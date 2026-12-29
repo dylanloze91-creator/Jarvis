@@ -233,11 +233,11 @@ export class DeveloperController {
     return {
       ...api,
       prepareFor: async (model) => {
-        if (!isQwen4(model) && !(await strata.release(true))) throw new Error('Strata n’a pas rendu la carte graphique : Qwen 4 y est encore chargé.');
+        if (!isQwen4(model) && !(await strata.release())) throw new Error('Strata n’a pas rendu la carte graphique : Qwen 4 y est encore chargé.');
       },
       unload: async (model, signal) => {
         const freed = await api.unload(model, signal);
-        return isQwen4(model) ? (await strata.release(true)) && freed : freed;
+        return isQwen4(model) ? (await strata.release()) && freed : freed;
       },
     };
   }

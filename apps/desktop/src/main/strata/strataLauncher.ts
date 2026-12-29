@@ -39,6 +39,7 @@ export function strataLaunchPlan(strata: StrataSettings | undefined, port: numbe
   if (!strata?.dossier?.trim()) return null;
   const dossier = strata.dossier.trim();
   const config = strata.config?.trim() ?? '';
+  if (!config) return { error: 'Il manque le fichier de configuration de Strata (réglage « config ») : je ne lance pas Strata.' };
   if (!LOCAL_PATH.test(dossier) || !LOCAL_PATH.test(config) || !/\.json$/i.test(config))
     return { error: 'Le dossier de Strata ou son fichier de configuration n’est pas un chemin de ce PC : je ne lance pas Strata.' };
   return {

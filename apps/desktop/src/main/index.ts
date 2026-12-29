@@ -429,7 +429,9 @@ const images = new ImagesService({
   gameHolds: () => gameWatch.holds(),
   // Qwen 4 par Strata : rechargé ou rendu par Strata, jamais chargé en double dans Ollama.
   fetchImpl: strata.fetch,
-  releaseOthers: async () => void (await strata.release(true)),
+  releaseOthers: async () => {
+    if (!(await strata.release())) console.warn('[jarvis] [strata] image : Strata garde la carte graphique, Forge aura moins de place.');
+  },
   getSettings: () => settings,
   splitServers: () => ollamaSplit.servers(),
   log: (line) => console.info(line),

@@ -12,7 +12,7 @@ const delta = (value: object, finish: string | null = null) => ({ choices: [{ de
 
 /** Un faux Strata, un faux Ollama et un faux gardien : ce que chacun a reçu. `free` : Strata rend-il la carte ? */
 function world(strata: (url: string, body: Record<string, unknown>) => Response | Promise<Response>, base: string | null = STRATA, free = true) {
-  const seen = { strata: [] as Array<{ url: string; body: Record<string, unknown> }>, ollama: [] as string[], relays: [] as string[], open: 0 };
+  const seen = { strata: [] as Array<{ url: string; body: Record<string, unknown> }>, ollama: [] as string[], relays: [] as string[] };
   let home: string | null = base;
   const inner = (async (url: unknown) => {
     seen.ollama.push(String(url));
@@ -25,9 +25,7 @@ function world(strata: (url: string, body: Record<string, unknown>) => Response 
   }) as typeof fetch;
   const fetchImpl = strataFetch(inner, {
     enter: async () => {
-      if (base === null) return null;
-      seen.open += 1;
-      return { base: home, done: () => void (seen.open -= 1) };
+      return base === null ? null : { base: home };
     },
     failed: async (why) => {
       seen.relays.push(why);
@@ -97,7 +95,7 @@ describe('Qwen 4 par Strata (tâche 05d)', () => {
       throw new TypeError('fetch failed');
     });
     expect((await coder(dead.fetch).complete({ system: 's', prompt: 'p', maxTokens: 50 })).text).toBe('par Ollama');
-    expect([dead.seen.relays, dead.seen.open]).toEqual([['Strata ne répond pas'], 0]);
+    expect(dead.seen.relays).toEqual(['Strata ne répond pas']);
     const broken = world(() => new Response('boum', { status: 500 }));
     expect((await coder(broken.fetch).complete({ system: 's', prompt: 'p', maxTokens: 50 })).text).toBe('par Ollama');
     expect(broken.seen.relays).toEqual(['Strata a répondu par une erreur (500)']);
@@ -107,14 +105,14 @@ describe('Qwen 4 par Strata (tâche 05d)', () => {
     const stuck = world(() => new Response('boum', { status: 500 }), STRATA, false);
     const call = stuck.fetch('http://127.0.0.1:11434/api/chat', { method: 'POST', body: JSON.stringify({ model: CODE, messages: [] }) });
     await expect(call).rejects.toThrow('je ne charge pas Qwen 4 une seconde fois');
-    expect([stuck.seen.ollama, stuck.seen.open]).toEqual([[], 0]);
+    expect(stuck.seen.ollama).toEqual([]);
   });
 
   it('une demande que Strata refuse (4xx) se dit : elle ne part pas à Ollama, qui la couperait en silence', async () => {
     for (const refusal of ['the request exceeds the available context size', 'bad request']) {
       const { seen, fetch } = world(() => new Response(JSON.stringify({ error: { message: refusal } }), { status: 400 }));
       await expect(fetch('http://x/api/chat', { method: 'POST', body: JSON.stringify({ model: CODE }) })).rejects.toBeInstanceOf(ProviderError);
-      expect([seen.ollama, seen.relays, seen.open]).toEqual([[], [], 0]);
+      expect([seen.ollama, seen.relays]).toEqual([[], []]);
     }
     expect(tooLongReply('the request exceeds the available context size')).toContain('trop long');
   });
@@ -126,7 +124,6 @@ describe('Qwen 4 par Strata (tâche 05d)', () => {
     expect(whole.status).toBe(502);
     const error = world(() => sse({ error: { message: 'request exceeds the context window: prompt (9 tokens) in the context (8)' } }));
     await expect(coder(error.fetch).complete({ system: 's', prompt: 'p', maxTokens: 50 })).rejects.toThrow('trop long');
-    expect([cut.seen.open, error.seen.open]).toEqual([0, 0]);
   });
 
   it('Strata charge le modèle : on attend, Ollama ne charge pas Qwen 4 en double', async () => {
@@ -142,7 +139,7 @@ describe('Qwen 4 par Strata (tâche 05d)', () => {
     const call = fetch('http://127.0.0.1:11434/api/chat', { method: 'POST', body: JSON.stringify({ model: CODE, messages: [] }) });
     await expect(call).rejects.toBeInstanceOf(ProviderError);
     await expect(call).rejects.toThrow('Ce texte est trop long pour Qwen 4 (70123 jetons, il en lit 65536 au plus) : je n’ai rien coupé');
-    expect([seen.ollama, seen.relays, seen.open]).toEqual([[], [], 0]);
+    expect([seen.ollama, seen.relays]).toEqual([[], []]);
     expect(tooLongReply('boum')).toBeNull();
   });
 
@@ -165,16 +162,8 @@ describe('Qwen 4 par Strata (tâche 05d)', () => {
     expect(seen.strata.map((one) => one.url)).toEqual([`${STRATA}/load`]);
     const reply = (await (await post('chat', { model: CODE, stream: false, format: 'json', messages: [] })).json()) as { message: object; done: boolean };
     expect(reply).toMatchObject({ message: { content: '{"a":1}', thinking: 'hm' }, done: true });
-    expect([seen.ollama.length, seen.open]).toEqual([1, 0]);
+    expect(seen.ollama.length).toBe(1);
     expect(toOpenAIRequest({ model: 'q', format: { type: 'object' } })).toMatchObject({ response_format: { type: 'json_schema', json_schema: { schema: { type: 'object' } } } });
-  });
-
-  it('le gardien sait quand une réponse est en cours, et quand elle est finie', async () => {
-    const { seen, fetch } = world(() => sse(delta({ content: 'a' }), delta({ content: 'b' }, 'stop')));
-    const response = await fetch('http://x/api/chat', { method: 'POST', body: JSON.stringify({ model: CODE }) });
-    expect(seen.open).toBe(1);
-    await response.text();
-    expect(seen.open).toBe(0);
   });
 
   it('Strata seulement sur ce PC', async () => {

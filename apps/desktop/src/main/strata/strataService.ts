@@ -3,13 +3,15 @@
  * seul sait où vit Qwen 4 (Strata ou Ollama) et lui seul le fait changer de côté, une décision à la fois. Le chemin des
  * demandes est dans le cœur (`strataFetch`), qui lui demande où aller avant chaque demande.
  *
- * La règle : Qwen 4 ne tient jamais deux fois. On ne passe d'un côté à l'autre que si l'autre a rendu la carte et que
- * plus aucune réponse n'y est en cours. Dans le doute, la demande échoue en le disant plutôt que de charger en double.
+ * La règle : Qwen 4 ne tient jamais deux fois. On ne passe d'un côté à l'autre que si l'autre a rendu la carte, et ce
+ * sont les serveurs qui le disent : Strata répond « occupé » tant qu'une réponse est en cours (elle n'est jamais coupée),
+ * et la liste d'Ollama est relue après le déchargement. Dans le doute, la demande échoue en le disant plutôt que de
+ * charger en double.
  *
  * Boucle locale seulement, rien n'est envoyé dehors, les variables d'Ollama ne bougent pas.
  */
 import { freemem } from 'node:os';
-import { isQwen4, strataFetch, strataLocalUrl, type Settings, type StrataEntry, type StrataTransport } from '@jarvis/core';
+import { ProviderError, isQwen4, strataFetch, strataLocalUrl, type Settings, type StrataEntry, type StrataTransport } from '@jarvis/core';
 import { FREE_RAM_BYTES, STRATA_RAM_BYTES, StrataProcess, strataLaunchPlan, type StrataLaunchPlan } from './strataLauncher.js';
 
 export const STRATA_DEFAULT_URL = 'http://127.0.0.1:8099';
@@ -44,10 +46,8 @@ export interface StrataDeps {
   getSettings: () => Pick<Settings, 'strata' | 'vx' | 'provider'>;
   /** Les serveurs Ollama où Qwen 4 pourrait être resté chargé. */
   ollamaUrls: () => string[];
-  /** Jarvis d'essai : `false`, il ne décharge jamais un modèle d'Ollama (la Live s'en sert peut-être). */
+  /** Jarvis d'essai : `false`, il ne décharge jamais un modèle d'Ollama ni d'un Strata qu'il n'a pas lancé (la Live s'en sert peut-être). */
   mayUnload?: () => boolean;
-  /** Un tour est en cours : Strata ne rend pas la carte au milieu d'une réponse. */
-  busy?: () => boolean;
   fetch?: typeof fetch;
   process?: StrataProcess;
   freeRam?: () => number;
@@ -56,12 +56,17 @@ export interface StrataDeps {
   log?: (line: string) => void;
 }
 
+/** Ce que Strata a répondu quand on lui a demandé la carte. */
+type Freed = 'libre' | 'occupe' | 'bloque';
+
 export class StrataService {
   private deps: StrataDeps | null = null;
   private process = new StrataProcess();
-  /** Où vit Qwen 4 pour Jarvis. Au départ Ollama : Strata se mérite (vivant, Ollama vidé, mémoire suffisante). */
+  /**
+   * Où vit Qwen 4 pour Jarvis. « ollama » : Strata a rendu la carte, vérifié. « strata » : Ollama n'a plus Qwen 4,
+   * vérifié. Au départ Ollama : Strata se mérite (vivant, Ollama vidé, mémoire suffisante).
+   */
   private home: Home = 'ollama';
-  private readonly inflight: Record<Home, number> = { strata: 0, ollama: 0 };
   /** Pourquoi Ollama sert alors que Strata est voulu ; `null` : pas encore essayé, ou Strata sert. */
   private reason: string | null = null;
   private lastTry = Number.NEGATIVE_INFINITY;
@@ -75,8 +80,9 @@ export class StrataService {
   private lastRelay: { at: number; why: string } | null = null;
   private readonly listeners = new Set<(line: string) => void>();
   private timer: ReturnType<typeof setInterval> | null = null;
-  /** Un jeu tourne : Strata rend la carte dès qu'aucune réponse n'est en cours, et ne se prépare pas. */
+  /** Un jeu tourne : Strata rend la carte dès que sa réponse en cours est finie, et ne se prépare pas. */
   private held = false;
+  private holdTimer: ReturnType<typeof setInterval> | null = null;
   /** Une décision à la fois. */
   private lock: Promise<unknown> = Promise.resolve();
 
@@ -91,6 +97,10 @@ export class StrataService {
 
   private get send(): typeof fetch {
     return this.deps?.fetch ?? fetch;
+  }
+
+  private sleep(ms: number): Promise<void> {
+    return (this.deps?.sleep ?? ((wait: number) => new Promise<void>((resolve) => setTimeout(resolve, wait))))(ms);
   }
 
   private log(line: string): void {
@@ -127,7 +137,7 @@ export class StrataService {
     enter: () => this.alone(() => this.enter()),
     failed: (why) => this.alone(() => this.failed(why)),
     send: (input, init) => this.send(input, init),
-    sleep: (ms) => (this.deps?.sleep ?? ((wait: number) => new Promise<void>((resolve) => setTimeout(resolve, wait))))(ms),
+    sleep: (ms) => this.sleep(ms),
   };
 
   /** `fetch` pour les appels qui ne passent pas par un fournisseur (atelier, préchauffage, images). */
@@ -143,53 +153,59 @@ export class StrataService {
   private async enter(): Promise<StrataEntry | null> {
     const base = this.base();
     if (!base) {
-      await this.leaveStrata();
+      // Le réglage ne veut plus de Strata. Il finit une réponse : rien n'est chargé à côté, la demande le dit.
+      if (!(await this.leaveStrata())) throw new ProviderError('Strata finit une réponse et garde la carte graphique : je ne charge pas Qwen 4 une seconde fois. Réessaie dans un instant.', 503);
       return null;
     }
+    // L'adresse a changé : l'ancien Strata rend d'abord la carte.
+    if (this.home === 'strata' && this.lastBase !== base && !(await this.leaveStrata())) throw new ProviderError('Strata finit une réponse à son ancienne adresse : réessaie dans un instant.', 503);
     if (this.home === 'ollama') await this.comeBack(base);
-    const home = this.home;
-    this.inflight[home] += 1;
-    if (home === 'strata') this.served += 1;
-    else {
-      this.relays += 1;
-      const why = this.reason ?? 'Strata n’est pas prêt';
-      this.lastRelay = { at: this.now(), why };
-      this.log(`${why} : Ollama prend le relais (${this.relays} fois depuis le lancement).`);
-      for (const tell of this.listeners) tell(`${why} : Qwen 4 passe par Ollama, ce sera plus lent.`);
+    if (this.home === 'strata') {
+      this.served += 1;
+      return { base };
     }
-    return { base: home === 'strata' ? base : null, done: () => void (this.inflight[home] -= 1) };
+    this.relays += 1;
+    const why = this.reason ?? 'Strata n’est pas prêt';
+    this.lastRelay = { at: this.now(), why };
+    this.log(`${why} : Ollama prend le relais (${this.relays} fois depuis le lancement).`);
+    for (const tell of this.listeners) tell(`${why} : Qwen 4 passe par Ollama, ce sera plus lent.`);
+    return { base: null };
   }
 
   /** Strata n'a pas répondu à une demande. Vrai : la carte est libre de son côté, Ollama peut servir. */
   private async failed(why: string): Promise<boolean> {
     if (this.home === 'ollama') return true;
-    const base = this.base();
-    // Une autre réponse est en cours chez lui : il ne peut pas rendre la carte, rien n'est chargé ailleurs.
-    if (this.inflight.strata > 0 || !(await this.freeStrata(base))) return false;
-    this.home = 'ollama';
-    this.reason = why;
+    if ((await this.freeStrata(this.base() ?? this.lastBase)) !== 'libre') return false;
+    this.toOllama(why);
     this.lastTry = this.now();
     return true;
   }
 
+  private toOllama(why: string | null): void {
+    this.home = 'ollama';
+    this.reason = why;
+    this.lastTry = Number.NEGATIVE_INFINITY;
+  }
+
   /** D'Ollama vers Strata, si tout le permet. Sinon `reason` dit pourquoi et Ollama continue de servir. */
   private async comeBack(base: string): Promise<void> {
-    // Une réponse est en cours sur Ollama, ou l'essai précédent est trop récent : on reste.
-    if (this.inflight.ollama > 0 || this.now() - this.lastTry < RETRY_MS) return;
+    if (this.held || this.now() - this.lastTry < RETRY_MS) return;
     this.lastTry = this.now();
     const health = (await this.health(base)) ?? (await this.launch(base));
     if (typeof health === 'string') return void (this.reason = health);
     if (!health) return void (this.reason = 'Strata ne répond pas');
-    // Il va charger Qwen 4 : la mémoire doit suffire une fois Ollama vidé, et 8 Go rester libres.
-    const stays = await this.leaveOllama();
-    if (stays) return void (this.reason = stays);
+    const inOllama = await this.inOllama();
+    if (inOllama.length && this.deps?.mayUnload?.() === false) return void (this.reason = 'Qwen 4 est déjà chargé dans Ollama par un autre Jarvis');
+    // Il va charger Qwen 4 : avant de rien décharger, la mémoire doit suffire une fois Ollama vidé, et 8 Go rester libres.
     if (!health.loaded) {
-      const free = (this.deps?.freeRam ?? freemem)();
+      const free = (this.deps?.freeRam ?? freemem)() + inOllama.reduce((sum, one) => sum + one.ramBytes, 0);
       if (free < STRATA_RAM_BYTES + FREE_RAM_BYTES) {
         const go = (bytes: number): number => Math.floor(bytes / 1024 ** 3);
         return void (this.reason = `Pas assez de mémoire pour charger Qwen 4 dans Strata (${go(free)} Go libres, il en faut ${go(STRATA_RAM_BYTES + FREE_RAM_BYTES)} pour en garder 8)`);
       }
     }
+    const stays = await this.leaveOllama(inOllama);
+    if (stays) return void (this.reason = stays);
     this.home = 'strata';
     this.reason = null;
     this.lastBase = base;
@@ -197,7 +213,7 @@ export class StrataService {
     this.log(`Qwen 4 passe par Strata${this.maxContext ? ` (${this.maxContext} jetons au plus)` : ''}.`);
   }
 
-  /** Strata répond-il, et a-t-il le modèle chargé ? `null` : il ne répond pas. */
+  /** Strata répond-il, et a-t-il le modèle chargé ? `null` : il ne répond pas, ou ce n'est pas lui. */
   private async health(base: string): Promise<{ loaded: boolean } | null> {
     try {
       const response = await this.send(`${base}/health`, { signal: AbortSignal.timeout(1_500) });
@@ -211,23 +227,33 @@ export class StrataService {
     }
   }
 
+  /** Quelque chose écoute-t-il à cette adresse ? */
+  private async answers(base: string): Promise<boolean> {
+    try {
+      await (await this.send(`${base}/health`, { signal: AbortSignal.timeout(1_500) })).text();
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   /** Lance le Strata de Jarvis s'il doit le lancer, et attend qu'il écoute. Une phrase : pourquoi il ne l'est pas. */
   private async launch(base: string): Promise<{ loaded: boolean } | string | null> {
     const plan = this.plan(base);
     if (!plan) return null;
     if ('error' in plan) return plan.error;
-    if (this.process.running(plan) && this.now() - this.launchedAt > MUTE_MS) await this.process.stop();
+    // Lancé depuis longtemps et rien n'écoute : il est arrêté, et le lancement suivant compte comme un de plus.
+    if (this.process.running(plan) && this.now() - this.launchedAt > MUTE_MS && !(await this.answers(base))) await this.process.stop();
     if (!this.process.running(plan)) {
       // Port ou dossier changé : l'ancien Strata de Jarvis s'arrête avant le nouveau.
       await this.process.stop();
       this.starts = this.starts.filter((at) => this.now() - at < STARTS_WINDOW_MS);
       if (this.starts.length >= MAX_STARTS) return 'Strata s’arrête à chaque lancement : j’attends avant de réessayer';
-      this.starts.push(this.now());
-      this.launchedAt = this.now();
       const problem = this.process.start(plan);
       if (problem) return problem;
+      this.starts.push(this.now());
+      this.launchedAt = this.now();
     }
-    const sleep = this.deps?.sleep ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
     const until = this.now() + LISTEN_MS;
     for (;;) {
       const health = await this.health(base);
@@ -237,94 +263,102 @@ export class StrataService {
         return 'Strata n’a pas démarré';
       }
       if (this.now() >= until) return 'Strata est lancé mais ne répond pas encore';
-      await sleep(500);
+      await this.sleep(500);
     }
-  }
-
-  /** Strata rend la carte à cette adresse. Vrai : elle est libre (déchargé, arrêté, ou plus personne ne répond). */
-  private async freeStrata(base: string | null): Promise<boolean> {
-    if (!base) return true;
-    try {
-      const response = await this.send(`${base}/unload?wait=5`, { method: 'POST', signal: AbortSignal.timeout(7_000) });
-      await response.text();
-      if (response.ok) return true;
-    } catch {
-      // Arrêté, ou muet : on regarde ci-dessous lequel des deux.
-    }
-    // Il n'a pas rendu la carte : le Strata de Jarvis est arrêté sur-le-champ (il reviendra, sans le modèle).
-    if (this.process.running()) {
-      await this.process.stop();
-      return true;
-    }
-    // Lancé à la main : libre seulement s'il ne répond plus du tout.
-    return (await this.health(base)) === null && !(await this.answers(base));
-  }
-
-  private async answers(base: string): Promise<boolean> {
-    try {
-      await this.send(`${base}/health`, { signal: AbortSignal.timeout(1_500) });
-      return true;
-    } catch {
-      return false;
-    }
-  }
-
-  /** Le réglage ne veut plus de Strata : il rend la carte là où il servait, et le Strata de Jarvis s'arrête. */
-  private async leaveStrata(): Promise<void> {
-    if (this.lastBase && this.inflight.strata === 0) {
-      await this.freeStrata(this.lastBase);
-      this.lastBase = null;
-    }
-    if (this.inflight.strata === 0) await this.process.stop();
-    this.home = 'ollama';
-    this.reason = null;
-    this.lastTry = Number.NEGATIVE_INFINITY;
-  }
-
-  /** Qwen 4 quitte Ollama avant que Strata serve. Une phrase : il y reste, et c'est Ollama qui sert. */
-  private async leaveOllama(): Promise<string | null> {
-    for (const url of new Set((this.deps?.ollamaUrls() ?? []).map((one) => one.replace(/\/+$/, '')))) {
-      let loaded: string[] = [];
-      try {
-        const response = await this.send(`${url}/api/ps`, { signal: AbortSignal.timeout(1_500) });
-        const body = (await response.json()) as { models?: Array<{ name?: string }> };
-        loaded = (body.models ?? []).flatMap((entry) => (entry.name && isQwen4(entry.name) ? [entry.name] : []));
-      } catch {
-        // Ollama arrêté : rien n'y est chargé.
-        continue;
-      }
-      if (loaded.length && this.deps?.mayUnload?.() === false) return 'Qwen 4 est déjà chargé dans Ollama par un autre Jarvis';
-      for (const model of loaded) {
-        try {
-          const answer = await this.send(`${url}/api/generate`, {
-            method: 'POST',
-            headers: { 'content-type': 'application/json' },
-            body: JSON.stringify({ model, keep_alive: 0 }),
-            signal: AbortSignal.timeout(20_000),
-          });
-          await answer.text();
-          if (!answer.ok) return 'Qwen 4 ne quitte pas Ollama';
-          this.log(`« ${model} » quitte Ollama : il sert par Strata.`);
-        } catch {
-          return 'Qwen 4 ne quitte pas Ollama';
-        }
-      }
-    }
-    return null;
   }
 
   /**
-   * Strata rend la carte (un jeu, Forge, le repos, un autre modèle de code). Vrai si elle est libre. `force` : même si
-   * un tour est en cours ailleurs ; une réponse en cours chez Strata n'est jamais coupée pour autant. Ne lève jamais.
+   * Demande la carte à Strata. « libre » : déchargé, rien de chargé, arrêté, ou plus personne à cette adresse.
+   * « occupé » : il finit une réponse, elle n'est jamais coupée. « bloqué » : il répond mais ne rend pas la carte.
    */
-  release(force = false): Promise<boolean> {
+  private async freeStrata(base: string | null): Promise<Freed> {
+    if (!base) return 'libre';
+    const ours = this.process.running();
+    // Un Jarvis d'essai ne décharge jamais un Strata qu'il n'a pas lancé : celui de la Live, peut-être.
+    if (!ours && this.deps?.mayUnload?.() === false) {
+      const health = await this.health(base);
+      return health?.loaded ? 'bloque' : health || !(await this.answers(base)) ? 'libre' : 'bloque';
+    }
+    try {
+      const response = await this.send(`${base}/unload?wait=5`, { method: 'POST', signal: AbortSignal.timeout(8_000) });
+      const body = (await response.json().catch(() => ({}))) as { status?: string };
+      if (response.ok && (body.status === 'unloaded' || body.status === 'not loaded')) return 'libre';
+      if (response.status === 409) return 'occupe';
+    } catch {
+      // Arrêté, ou muet : on regarde ci-dessous lequel des deux.
+    }
+    // Il ne rend pas la carte sans être occupé : le Strata de Jarvis est arrêté sur-le-champ (il reviendra, sans le modèle).
+    if (ours) {
+      await this.process.stop();
+      this.toOllama(null);
+      return 'libre';
+    }
+    // Lancé à la main : libre seulement si plus rien n'écoute.
+    return (await this.answers(base)) ? 'bloque' : 'libre';
+  }
+
+  /** Le réglage ne veut plus de Strata : il rend la carte là où il servait, et le Strata de Jarvis s'arrête. Faux : il la garde. */
+  private async leaveStrata(): Promise<boolean> {
+    if (this.home === 'strata' && (await this.freeStrata(this.lastBase)) !== 'libre') return false;
+    await this.process.stop();
+    this.lastBase = null;
+    this.toOllama(null);
+    return true;
+  }
+
+  /** Les Qwen 4 chargés dans Ollama, avec la mémoire vive que chacun rendra. */
+  private async inOllama(): Promise<Array<{ url: string; name: string; ramBytes: number }>> {
+    const found: Array<{ url: string; name: string; ramBytes: number }> = [];
+    for (const url of new Set((this.deps?.ollamaUrls() ?? []).map((one) => one.replace(/\/+$/, '')))) {
+      try {
+        const response = await this.send(`${url}/api/ps`, { signal: AbortSignal.timeout(1_500) });
+        const body = (await response.json()) as { models?: Array<{ name?: string; size?: number; size_vram?: number }> };
+        for (const entry of body.models ?? []) if (entry.name && isQwen4(entry.name)) found.push({ url, name: entry.name, ramBytes: Math.max(0, (entry.size ?? 0) - (entry.size_vram ?? 0)) });
+      } catch {
+        // Ollama arrêté : rien n'y est chargé.
+      }
+    }
+    return found;
+  }
+
+  /** Qwen 4 quitte Ollama, et la liste d'Ollama est relue. Une phrase : il y reste, et c'est Ollama qui sert. */
+  private async leaveOllama(loaded: Array<{ url: string; name: string }>): Promise<string | null> {
+    if (!loaded.length) return null;
+    for (const { url, name } of loaded) {
+      try {
+        const answer = await this.send(`${url}/api/generate`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ model: name, keep_alive: 0 }),
+          signal: AbortSignal.timeout(20_000),
+        });
+        await answer.text();
+        if (!answer.ok) return 'Qwen 4 ne quitte pas Ollama';
+      } catch {
+        return 'Qwen 4 ne quitte pas Ollama';
+      }
+    }
+    // Ollama ne décharge qu'après la réponse en cours : on ne croit que sa liste.
+    for (let look = 0; look < 6; look += 1) {
+      if (!(await this.inOllama()).length) {
+        this.log('Qwen 4 a quitté Ollama : il sert par Strata.');
+        return null;
+      }
+      await this.sleep(500);
+    }
+    return 'Qwen 4 répond encore dans Ollama';
+  }
+
+  /**
+   * Strata rend la carte (un jeu, Forge, le repos, un autre modèle de code). Vrai si elle est libre. Une réponse en
+   * cours chez Strata n'est jamais coupée : c'est alors faux. Ne lève jamais.
+   */
+  release(): Promise<boolean> {
     return this.alone(async () => {
-      const base = this.base() ?? this.lastBase;
-      if (!base || this.home !== 'strata') return true;
-      if (this.inflight.strata > 0 || (!force && this.deps?.busy?.())) return false;
-      const free = await this.freeStrata(base);
-      if (!free) this.log('Strata n’a pas rendu la carte graphique.');
-      return free;
+      if (this.home !== 'strata') return true;
+      const freed = await this.freeStrata(this.base() ?? this.lastBase);
+      if (freed !== 'libre') this.log(freed === 'occupe' ? 'Strata finit une réponse : il garde la carte graphique pour l’instant.' : 'Strata n’a pas rendu la carte graphique.');
+      return freed === 'libre';
     }).catch(() => false);
   }
 
@@ -335,26 +369,35 @@ export class StrataService {
   sync(): Promise<void> {
     return this.alone(async () => {
       const base = this.base();
-      if (!base) return this.leaveStrata();
-      if (this.held) {
-        if (this.home === 'strata' && this.inflight.strata === 0 && (await this.health(base))?.loaded) await this.freeStrata(base);
-        return;
-      }
+      if (!base) return void (await this.leaveStrata());
+      if (this.held) return;
+      if (this.home === 'strata' && this.lastBase !== base && !(await this.leaveStrata())) return;
       if (this.home === 'ollama') return this.comeBack(base);
-      // Tombé pendant qu'il servait, sans demande en cours : le sien est relancé (il ne charge rien avant la demande).
-      if (this.inflight.strata === 0 && !(await this.health(base))) {
-        this.home = 'ollama';
-        this.reason = 'Strata ne répond plus';
-        this.lastTry = Number.NEGATIVE_INFINITY;
-        await this.comeBack(base);
-      }
+      // Il servait. Un `/health` lent ne dit rien ; seul « plus rien n'écoute » le dit tombé, et la carte est alors libre.
+      if (await this.answers(base)) return;
+      const plan = this.plan(base);
+      if (plan && !('error' in plan) && this.process.running(plan)) return;
+      this.toOllama('Strata ne répond plus');
+      await this.comeBack(base);
     }).catch(() => undefined);
   }
 
-  /** Un jeu s'ouvre (`true`) : la carte est rendue, tout de suite ou dès la fin de la réponse en cours. */
+  /** Un jeu s'ouvre (`true`) : la carte est rendue, tout de suite ou dès que Strata a fini sa réponse. */
   async hold(on: boolean): Promise<void> {
     this.held = on;
-    await this.sync();
+    if (this.holdTimer) clearInterval(this.holdTimer);
+    this.holdTimer = null;
+    if (!on) return this.sync();
+    if (await this.release()) return;
+    this.holdTimer = setInterval(() => {
+      void this.release().then((free) => {
+        if ((free || !this.held) && this.holdTimer) {
+          clearInterval(this.holdTimer);
+          this.holdTimer = null;
+        }
+      });
+    }, 3_000);
+    this.holdTimer.unref?.();
   }
 
   /** Surveille Strata tant que Jarvis tourne. Réglage absent : rien n'est lancé, rien n'est lu. */
@@ -366,11 +409,16 @@ export class StrataService {
   }
 
   /** Fermeture de Jarvis : son Strata s'arrête avec lui ; un Strata lancé à la main rend seulement la carte. */
-  async stop(): Promise<void> {
+  stop(): Promise<void> {
     if (this.timer) clearInterval(this.timer);
-    this.timer = null;
-    if (this.process.running()) return this.process.stop();
-    if (this.home === 'strata' && this.inflight.strata === 0) await this.freeStrata(this.lastBase).catch(() => false);
+    if (this.holdTimer) clearInterval(this.holdTimer);
+    this.timer = this.holdTimer = null;
+    // Après ce qui est en cours, et plus rien ensuite : `held` empêche un retour pendant la fermeture.
+    this.held = true;
+    return this.alone(async () => {
+      if (this.process.running()) return this.process.stop();
+      if (this.home === 'strata') await this.freeStrata(this.lastBase);
+    }).catch(() => undefined);
   }
 
   /** À dire pendant l'attente : Ollama vient de prendre le relais. */

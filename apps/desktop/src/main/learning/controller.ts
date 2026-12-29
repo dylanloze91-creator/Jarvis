@@ -177,7 +177,11 @@ export class LocalLearningController {
     // La préparation a pu durer des minutes : un jeu s'est peut-être ouvert.
     if (this.leftToGame()) return;
     // L'entraînement prend toute la carte : Strata la rend aussi.
-    await strata.release(true);
+    if (!(await strata.release())) {
+      this.line = 'Apprentissage local reporté : Strata garde la carte graphique.';
+      this.emit();
+      return;
+    }
     const api = createOllamaApi(settings.baseUrl || 'http://127.0.0.1:11434');
     const running = await api.running();
     for (const model of running) {

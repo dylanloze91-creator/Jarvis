@@ -12,12 +12,13 @@ import { ProviderError } from '../providers/types.js';
 export interface StrataEntry {
   /** Adresse de Strata, ou `null` : c'est Ollama qui sert cette demande. */
   base: string | null;
-  /** À appeler une fois la réponse finie ou abandonnée : le gardien sait qui se sert encore du modèle. */
-  done: () => void;
 }
 
 export interface StrataTransport {
-  /** Avant chaque demande à Qwen 4. `null` : le réglage est coupé, tout part à Ollama comme avant. */
+  /**
+   * Avant chaque demande à Qwen 4. `null` : le réglage est coupé, tout part à Ollama comme avant. Peut lever : le
+   * modèle est encore occupé de l'autre côté, la demande échoue en le disant.
+   */
   enter: () => Promise<StrataEntry | null>;
   /**
    * Strata n'a pas pu répondre. Vrai : il a rendu la carte (ou il est arrêté) et Ollama peut servir. Faux : rien n'est
@@ -226,23 +227,19 @@ async function* ollamaLines(model: string, source: ReadableStream<Uint8Array>, n
   };
 }
 
-function stream(lines: AsyncGenerator<Record<string, unknown>>, done: () => void): ReadableStream<Uint8Array> {
+function stream(lines: AsyncGenerator<Record<string, unknown>>): ReadableStream<Uint8Array> {
   const encoder = new TextEncoder();
   return new ReadableStream<Uint8Array>({
     async pull(controller) {
       try {
         const next = await lines.next();
-        if (next.done) {
-          done();
-          controller.close();
-        } else controller.enqueue(encoder.encode(`${JSON.stringify(next.value)}\n`));
+        if (next.done) controller.close();
+        else controller.enqueue(encoder.encode(`${JSON.stringify(next.value)}\n`));
       } catch (error) {
-        done();
         controller.error(error);
       }
     },
     async cancel() {
-      done();
       await lines.return(undefined);
     },
   });
@@ -279,43 +276,6 @@ export function tooLongReply(raw: string): string | null {
 
 const STARTING_TRIES = 90;
 
-/** La réponse d'Ollama, telle quelle ; `done` part quand elle est finie ou abandonnée. */
-function tracked(response: Response, done: () => void): Response {
-  if (!response.body) {
-    done();
-    return response;
-  }
-  const reader = response.body.getReader();
-  const body = new ReadableStream<Uint8Array>({
-    async pull(controller) {
-      try {
-        const next = await reader.read();
-        if (next.done) {
-          done();
-          controller.close();
-        } else controller.enqueue(next.value);
-      } catch (error) {
-        done();
-        controller.error(error);
-      }
-    },
-    async cancel(reason) {
-      done();
-      await reader.cancel(reason).catch(() => undefined);
-    },
-  });
-  return new Response(body, { status: response.status, statusText: response.statusText, headers: response.headers });
-}
-
-function once(done: () => void): () => void {
-  let called = false;
-  return () => {
-    if (called) return;
-    called = true;
-    done();
-  };
-}
-
 /** `fetch` de Jarvis, avec Qwen 4 servi par Strata quand le gardien le dit. */
 export function strataFetch(inner: typeof fetch, transport: StrataTransport): typeof fetch {
   const sleep = transport.sleep ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
@@ -336,39 +296,20 @@ export function strataFetch(inner: typeof fetch, transport: StrataTransport): ty
     const send = transport.send ?? fetch;
     const signal = init.signal ?? undefined;
 
-    /** Ollama sert : la réponse passe telle quelle, le gardien sait quand elle finit. */
-    const byOllama = async (done: () => void): Promise<Response> => {
-      try {
-        return tracked(await inner(input, init), done);
-      } catch (error) {
-        done();
-        throw error;
-      }
-    };
     /** Strata n'a pas répondu : Ollama ne sert que si Strata a rendu la carte. */
-    const relay = async (why: string, done: () => void): Promise<Response> => {
-      done();
+    const relay = async (why: string): Promise<Response> => {
       if (!(await transport.failed(why).catch(() => false)))
-        throw new ProviderError(`${why}, et il ne rend pas la carte graphique : je ne charge pas Qwen 4 une seconde fois. Réessaie dans un instant.`, 503);
+        throw new ProviderError(`${why}, et il ne rend pas la carte graphique (il est peut-être occupé) : je ne charge pas Qwen 4 une seconde fois. Réessaie dans un instant.`, 503);
       const again = await transport.enter();
-      if (!again) return inner(input, init);
-      if (again.base) {
-        // Il est revenu entre-temps : la demande n'est pas rejouée deux fois de suite sur lui.
-        again.done();
-        throw new ProviderError(`${why}. Réessaie dans un instant.`, 503);
-      }
-      return byOllama(once(again.done));
+      // Il est revenu entre-temps : la demande n'est pas rejouée deux fois de suite sur lui.
+      if (again?.base) throw new ProviderError(`${why}. Réessaie dans un instant.`, 503);
+      return inner(input, init);
     };
 
     const entry = await transport.enter();
-    if (!entry) return inner(input, init);
-    const done = once(entry.done);
-    if (!entry.base) return byOllama(done);
+    if (!entry?.base) return inner(input, init);
     const base = strataLocalUrl(entry.base);
-    if (!base) {
-      done();
-      throw new ProviderError(`Adresse de Strata refusée (ce PC seulement) : ${entry.base}`);
-    }
+    if (!base) throw new ProviderError(`Adresse de Strata refusée (ce PC seulement) : ${entry.base}`);
 
     // Charger d'avance : chez Strata, pas chez Ollama.
     if (path === 'generate') {
@@ -376,17 +317,11 @@ export function strataFetch(inner: typeof fetch, transport: StrataTransport): ty
         const loaded = await send(`${base}/load`, { method: 'POST', ...(signal ? { signal } : {}) });
         await loaded.text().catch(() => '');
         // 503 : il charge déjà. Dans les deux cas rien à charger ailleurs.
-        if (loaded.ok || loaded.status === 503) {
-          done();
-          return json({ model, response: '', done: true });
-        }
+        if (loaded.ok || loaded.status === 503) return json({ model, response: '', done: true });
       } catch (error) {
-        if (signal?.aborted) {
-          done();
-          throw error;
-        }
+        if (signal?.aborted) throw error;
       }
-      return relay('Strata ne répond pas', done);
+      return relay('Strata ne répond pas');
     }
 
     let response: Response | null = null;
@@ -399,40 +334,27 @@ export function strataFetch(inner: typeof fetch, transport: StrataTransport): ty
           ...(signal ? { signal } : {}),
         });
       } catch (error) {
-        if (signal?.aborted) {
-          done();
-          throw error;
-        }
-        return relay('Strata ne répond pas', done);
+        if (signal?.aborted) throw error;
+        return relay('Strata ne répond pas');
       }
       // Il charge le modèle : on attend, on ne charge pas Qwen 4 une seconde fois ailleurs.
       if (response.status !== 503 || attempt >= STARTING_TRIES) break;
       await response.body?.cancel().catch(() => undefined);
       await sleep(2_000);
-      if (signal?.aborted) {
-        done();
-        throw new DOMException('Annulé.', 'AbortError');
-      }
+      if (signal?.aborted) throw new DOMException('Annulé.', 'AbortError');
     }
     if (!response.ok || !response.body) {
       const raw = await response.text().catch(() => '');
       const tooLong = tooLongReply(raw);
       // Une demande qu'il refuse serait refusée ou coupée ailleurs aussi : elle se dit, elle ne part pas à Ollama.
-      if (tooLong || (response.status >= 400 && response.status < 500)) {
-        done();
-        throw new ProviderError(tooLong ?? `Strata a refusé la demande (${response.status}) : ${raw.slice(0, 200)}`, response.status);
-      }
-      return relay(response.status === 503 ? 'Strata met trop longtemps à charger Qwen 4' : `Strata a répondu par une erreur (${response.status})`, done);
+      if (tooLong || (response.status >= 400 && response.status < 500)) throw new ProviderError(tooLong ?? `Strata a refusé la demande (${response.status}) : ${raw.slice(0, 200)}`, response.status);
+      return relay(response.status === 503 ? 'Strata met trop longtemps à charger Qwen 4' : `Strata a répondu par une erreur (${response.status})`);
     }
     const lines = ollamaLines(model, response.body, () => performance.now());
     if (body.stream === false) {
-      try {
-        const all = await whole(lines);
-        return json(all, all.error ? 502 : 200);
-      } finally {
-        done();
-      }
+      const all = await whole(lines);
+      return json(all, all.error ? 502 : 200);
     }
-    return new Response(stream(lines, done), { status: 200, headers: { 'content-type': 'application/x-ndjson' } });
+    return new Response(stream(lines), { status: 200, headers: { 'content-type': 'application/x-ndjson' } });
   };
 }

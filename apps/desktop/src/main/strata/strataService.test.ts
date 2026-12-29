@@ -21,6 +21,8 @@ interface Monde {
   chezOllama: boolean;
   /** Strata refuse de décharger (occupé). */
   occupe: boolean;
+  /** Strata répond une erreur à qui lui demande la carte. */
+  bloque: boolean;
   /** Ce que Strata répond à une demande. */
   reponse: () => Response;
   appels: string[];
@@ -37,26 +39,31 @@ interface Monde {
 const sse = (text: string): Response => new Response(`data: ${JSON.stringify({ choices: [{ delta: { content: text }, finish_reason: 'stop' }] })}\n\ndata: [DONE]\n\n`);
 
 function monde(strataSettings: Settings['strata'], more: Partial<Pick<Settings, 'vx' | 'provider'>> = {}, mayUnload = true) {
-  const m: Monde = { vivant: true, chezStrata: false, chezOllama: false, occupe: false, reponse: () => sse('par Strata'), appels: [], double: false, lances: [], tues: 0, heure: 1_000_000, libre: 48 * GO, demarre: true };
+  const m: Monde = { vivant: true, chezStrata: false, chezOllama: false, occupe: false, bloque: false, reponse: () => sse('par Strata'), appels: [], double: false, lances: [], tues: 0, heure: 1_000_000, libre: 48 * GO, demarre: true };
   const settings = { strata: strataSettings, provider: 'ollama', ...more } as Pick<Settings, 'strata' | 'vx' | 'provider'>;
   const voir = (): void => void (m.double ||= m.chezStrata && m.chezOllama);
   const net = (async (input: unknown, init?: RequestInit) => {
     const url = String(input);
     m.appels.push(`${init?.method ?? 'GET'} ${url.replace(STRATA, 'strata').replace(OLLAMA, 'ollama')}`);
+    if (url.startsWith('http://127.0.0.1:8100')) throw new TypeError('fetch failed');
     if (url.startsWith(STRATA)) {
       if (!m.vivant) throw new TypeError('fetch failed');
       if (url.endsWith('/health')) return new Response(JSON.stringify({ service: 'strata', max_context: 131_072, loaded: m.chezStrata }));
       if (url.includes('/unload')) {
-        if (m.occupe) return new Response('busy', { status: 409 });
+        m.appels.pop();
+        m.appels.push('POST strata/unload');
+        if (m.bloque) return new Response('boum', { status: 503 });
+        if (m.occupe) return new Response(JSON.stringify({ status: 'busy' }), { status: 409 });
+        const status = m.chezStrata ? 'unloaded' : 'not loaded';
         m.chezStrata = false;
-        return new Response('{}');
+        return new Response(JSON.stringify({ status }));
       }
       const reply = m.reponse();
       if (reply.ok) m.chezStrata = true;
       voir();
       return reply;
     }
-    if (url.endsWith('/api/ps')) return new Response(JSON.stringify({ models: m.chezOllama ? [{ name: 'qwen4:35b-a3b' }] : [] }));
+    if (url.endsWith('/api/ps')) return new Response(JSON.stringify({ models: m.chezOllama ? [{ name: 'qwen4:35b-a3b', size: 26 * GO, size_vram: 6 * GO }] : [] }));
     const body = JSON.parse(String(init?.body ?? '{}')) as { keep_alive?: number };
     if (url.endsWith('/api/generate') && body.keep_alive === 0) {
       m.chezOllama = false;
@@ -111,7 +118,7 @@ describe('Qwen 4 par Strata : le gardien (tâche 05d)', () => {
     const { m, service, ask } = monde({ enabled: true });
     m.chezOllama = true;
     expect(await ask()).toBe('strata');
-    expect(m.appels).toEqual(['GET strata/health', 'GET ollama/api/ps', 'POST ollama/api/generate', 'POST strata/v1/chat/completions']);
+    expect(m.appels).toEqual(['GET strata/health', 'GET ollama/api/ps', 'POST ollama/api/generate', 'GET ollama/api/ps', 'POST strata/v1/chat/completions']);
     expect(await ask()).toBe('strata');
     expect([m.double, service.status().state, service.contextLimit(), service.status().served]).toEqual([false, 'pret', 131_072, 2]);
   });
@@ -144,26 +151,39 @@ describe('Qwen 4 par Strata : le gardien (tâche 05d)', () => {
     expect(service.status().relays).toBe(1);
   });
 
-  it('une réponse en cours n’est jamais coupée : la carte n’est rendue qu’après', async () => {
-    const { m, service } = monde({ enabled: true });
-    const entry = await service.transport.enter();
-    expect(entry?.base).toBe(STRATA);
-    m.chezStrata = true;
-    expect([await service.release(true), m.chezStrata]).toEqual([false, true]);
+  it('une réponse en cours chez Strata n’est jamais coupée : il dit « occupé », la carte est rendue après', async () => {
+    const { m, service, ask } = monde({ enabled: true });
+    expect(await ask()).toBe('strata');
+    m.occupe = true;
+    expect([await service.release(), m.chezStrata]).toEqual([false, true]);
     await service.hold(true);
     expect(m.chezStrata).toBe(true);
-    entry!.done();
-    await service.sync();
-    expect(m.chezStrata).toBe(false);
+    m.occupe = false;
+    expect([await service.release(), m.chezStrata]).toEqual([true, false]);
     await service.hold(false);
   });
 
-  it('le réglage se coupe, ou VX s’allume : Strata rend la carte avant qu’Ollama serve', async () => {
+  it('le réglage se coupe, ou VX s’allume : Strata rend la carte avant qu’Ollama serve ; occupé, rien n’est chargé à côté', async () => {
     const { m, ask, settings } = monde({ enabled: true });
     expect(await ask()).toBe('strata');
     settings.vx = { enabled: true } as Settings['vx'];
+    m.occupe = true;
+    await expect(ask()).rejects.toThrow('je ne charge pas Qwen 4 une seconde fois');
+    expect(m.chezOllama).toBe(false);
+    m.occupe = false;
     expect(await ask()).toBe('ollama');
     expect([m.double, m.chezStrata]).toEqual([false, false]);
+  });
+
+  it('un `/health` lent ne fait pas croire Strata tombé ; plus rien n’écoute : Ollama sert, sans double', async () => {
+    const { m, service, ask } = monde({ enabled: true });
+    expect(await ask()).toBe('strata');
+    await service.sync();
+    expect(service.status().state).toBe('pret');
+    m.vivant = false;
+    m.chezStrata = false;
+    await service.sync();
+    expect([service.status().state, await ask(), m.double]).toEqual(['absent', 'ollama', false]);
   });
 
   it('Jarvis d’essai : Qwen 4 déjà dans Ollama (la Live) n’est jamais déchargé, c’est Ollama qui sert', async () => {
@@ -172,6 +192,10 @@ describe('Qwen 4 par Strata : le gardien (tâche 05d)', () => {
     expect(await ask()).toBe('ollama');
     expect(m.appels.filter((one) => one.includes('generate'))).toEqual([]);
     expect([m.double, service.status().detail]).toEqual([false, expect.stringContaining('un autre Jarvis')]);
+    // Le Strata d'un autre (la Live) : jamais déchargé par l'essai, même pour une image ou un jeu.
+    const shared = monde({ enabled: true }, {}, false);
+    expect(await shared.ask()).toBe('strata');
+    expect([await shared.service.release(), shared.m.chezStrata, shared.m.appels.filter((one) => one.includes('unload'))]).toEqual([false, true, []]);
   });
 
   it('un autre modèle ne passe jamais par Strata ; VX, autre fournisseur ou adresse hors du PC : la raison est dite', async () => {
@@ -221,28 +245,36 @@ describe('Qwen 4 par Strata : le gardien (tâche 05d)', () => {
       const { m, service, ask } = monde(LAUNCH);
       expect(await ask()).toBe('strata');
       m.occupe = true;
-      expect(await service.release(true)).toBe(false);
+      expect(await service.release()).toBe(false);
       await service.stop();
       expect([m.lances.length, m.tues, m.vivant]).toEqual([0, 0, true]);
     });
 
-    it('le Strata de Jarvis qui ne rend pas la carte est arrêté sur-le-champ, puis relancé sans le modèle', async () => {
-      const { m, service, ask } = monde(LAUNCH);
+    it('le Strata de Jarvis qui ne rend pas la carte sans être occupé est arrêté sur-le-champ, puis relancé sans le modèle', async () => {
+      const { m, ask } = monde(LAUNCH);
       m.vivant = false;
       expect(await ask()).toBe('strata');
-      m.occupe = true;
-      expect([await service.release(true), m.tues, m.chezStrata]).toEqual([true, 1, false]);
-      m.occupe = false;
-      await service.sync();
-      expect([m.lances.length, m.chezStrata, m.double]).toEqual([2, false, false]);
+      m.reponse = () => new Response('boum', { status: 500 });
+      m.bloque = true;
+      expect([await ask(), m.tues, m.chezStrata, m.double]).toEqual(['ollama', 1, false, false]);
+      m.bloque = false;
+      m.reponse = () => sse('par Strata');
+      m.heure += 31_000;
+      expect([await ask(), m.lances.length, m.double]).toEqual(['strata', 2, false]);
     });
 
-    it('pas assez de mémoire pour garder 8 Go : Strata ne sert pas, Ollama garde Qwen 4, et c’est dit', async () => {
+    it('pas assez de mémoire pour garder 8 Go : Strata ne sert pas, Ollama garde Qwen 4 sans être vidé, et c’est dit', async () => {
       const { m, service, ask } = monde(LAUNCH);
       m.vivant = false;
-      m.libre = 20 * GO;
+      m.chezOllama = true;
+      // 10 Go libres + 20 Go que rendrait Ollama : moins que les 32 qu'il faut.
+      m.libre = 10 * GO;
       expect(await ask()).toBe('ollama');
-      expect([service.status().detail, m.double]).toEqual([expect.stringContaining('Pas assez de mémoire'), false]);
+      expect([service.status().detail, m.double, m.chezOllama, m.appels.filter((one) => one.includes('generate'))]).toEqual([expect.stringContaining('Pas assez de mémoire'), false, true, []]);
+    });
+
+    it('un dossier faux ne compte pas comme un lancement, et le fichier de configuration qui manque est dit', async () => {
+      expect(strataLaunchPlan({ enabled: true, dossier: 'D:\\strata' }, 8099)).toMatchObject({ error: expect.stringContaining('fichier de configuration') });
     });
 
     it('un Strata qui tombe à chaque fois n’est pas relancé sans fin : trois lancements par demi-heure', async () => {
@@ -267,7 +299,7 @@ describe('Qwen 4 par Strata : le gardien (tâche 05d)', () => {
       settings.strata = { ...LAUNCH, url: 'http://127.0.0.1:8100' };
       m.heure += 31_000;
       await service.sync();
-      expect(m.tues).toBe(1);
+      expect([m.tues, m.chezStrata]).toEqual([1, false]);
     });
   });
 });
