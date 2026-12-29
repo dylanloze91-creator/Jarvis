@@ -12,7 +12,7 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 - **Recherche vérifiée** (10c) : avec le vrai Qwen 4, aucune valeur fausse dite sûre. Mais le vérificateur a montré qu'une phrase inventée pouvait sortir comme précision : j'ai changé de méthode, fait relire, corrigé ce que la relecture a trouvé. Il revérifie.
 - **Missions de code** (03r, 03t, avec 03o et 03p) : réunies avec le reste. Un choix à connaître : Qwen 4 qui code garde la grande mémoire de la 03v (131 072) au lieu des 65 536 de la 03r.
 - **Rien ne change dans ta Live** sans ton « publie ».
-- **À demander à Dylan** : la clé Tavily peut-elle servir à un nouvel examen de la recherche vérifiée ?
+- **Clé Tavily** : Dylan a dit oui (00 h 13), noté sur la carte 10c pour le testeur.
 
 ## Testeur
 
