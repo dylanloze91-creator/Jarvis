@@ -173,6 +173,10 @@ describe('retour de relecture : jamais la réponse d’une autre question (véhi
     const volts = { version: 1 as const, entrees: [note('a', tension, { retour: 'faux', reponse: '3,3 V, entre 3,0 et 3,6 V.' })] };
     expect(doute(volts, note('b', 'C’est quoi la tension d’alimentation du capteur ZX04 ?', { reponse: '3,3 V, de 2,7 à 3,6 V.' }), element)).toBe(tension);
     expect(doute(volts, note('b', tension, { reponse: '5 V, de 3,3 à 5,5 V.' }), element)).toBeNull();
+    const maxi = 'Quelle est la tension maximale d’un capteur ZX-04 ?';
+    const haut = { version: 1 as const, entrees: [note('a', maxi, { retour: 'faux', reponse: 'La tension typique est 3,3 V, le maximum 3,6 V.' })] };
+    expect(doute(haut, note('b', maxi, { reponse: 'La tension typique est 3,0 V, le maximum 3,6 V.' }), element)).toBe(maxi);
+    expect(doute(haut, note('b', maxi, { reponse: 'La tension typique est 3,3 V, le maximum 5,5 V.' }), element)).toBeNull();
     const dix = { version: 1 as const, entrees: [note('a', 'Peut-on mettre 15 A à la place de 10 A ?', { retour: 'faux', reponse: 'Oui.' })] };
     expect(doute(dix, note('b', 'Peut-on mettre 10 A à la place de 15 A ?', { reponse: 'Oui.' }), element)).toBeNull();
   });
@@ -208,6 +212,6 @@ it('un numéro de série mêlé est refusé, une référence de composant non', 
 it('un autre moteur que le sien n’est pas sa voiture', () => {
   const lue = controlerFiche({ vehicules: [{ marque: 'Exemplar', modele: 'Zita', annee: 2016, motorisation: '1.5 dXi' }] }) as { fiche: FicheMonde };
   const element = (question: string) => (deQuoi(question, lue.fiche) as { element: unknown }).element;
-  for (const question of ['Quelle huile pour ma Zita 1.2 à essence ?', 'Quelle huile pour ma Zita 1.2 à 60000 km ?', 'La Zita 1.2 a quelle huile ?', 'Quelle pression pour les pneus de la Zita en 1.2 ?', 'Quelle huile pour le 1.2 de la Zita ?', 'Quelle huile pour la Zita en 1.2 ?', 'Quelle huile pour ma voiture 1.2 ?', 'Quelle huile pour ma Exemplar Zita IV 1.2 ?', 'Quelle huile pour ma Zita la 1.2 ?']) expect(element(question), question).toBeNull();
+  for (const question of ['Quels pneus pour ma Zita 2.0 ?', 'Quelle huile pour ma Zita 2.0 et quelle pression des pneus ?', 'Quelle huile pour ma Zita 1.2 à essence ?', 'Quelle huile pour ma Zita 1.2 à 60000 km ?', 'La Zita 1.2 a quelle huile ?', 'Quelle pression pour les pneus de la Zita en 1.2 ?', 'Quelle huile pour le 1.2 de la Zita ?', 'Quelle huile pour la Zita en 1.2 ?', 'Quelle huile pour ma voiture 1.2 ?', 'Quelle huile pour ma Exemplar Zita IV 1.2 ?', 'Quelle huile pour ma Zita la 1.2 ?']) expect(element(question), question).toBeNull();
   for (const question of ['Quelle pression pour les pneus de ma voiture en 2,2 ?', 'Quelle jante pour la Zita en 6,5 pouces ?', 'Quelle jante pour la Zita en 6,5 ?', 'Quel fusible pour ma voiture en 7,5 A ?', 'Quelle huile pour le 1.5 de la Zita ?', 'Quelle huile pour ma voiture ?', 'Quel fil en 2,5 mm² pour la batterie de ma voiture ?', 'Quel chargeur pour la batterie de ma voiture en 3,5 heures ?']) expect(element(question), question).not.toBeNull();
 });

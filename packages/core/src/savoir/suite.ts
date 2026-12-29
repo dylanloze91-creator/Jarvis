@@ -8,6 +8,7 @@ import { choisirElement, contientMot, elementsDeLaFiche, MARQUES_VOITURE, motsDu
 import { analyserQuestion, sujetDangereux } from './questions.js';
 import type { Confiance, SourceSavoir } from './sources.js';
 import { attendUneValeur, conformite } from './attendu.js';
+import { roleDemande, valeurDemandee } from './roles.js';
 import { memeValeur, valeursDansTexte, type ValeurSavoir } from './valeurs.js';
 import { sansAccents } from './verification.js';
 
@@ -50,7 +51,8 @@ function autreVersion(question: string, nom: string, details = ''): boolean {
   // « 2,4 bars » n'est pas un moteur.
   const dite = new RegExp(`(?<![\\d_])(\\d_\\d)(?![\\d_])(?= ?(?:l|litres?|d?ci|hdi|e hdi|bluehdi|tdi|tce|tsi|tfsi|gti|cdi|jtd|vti|thp|crdi|multijet|puretech|ecoboost|essence|diesel|16v)(?![a-z]))|(?<=(?<![a-z0-9])(?:${[...motsDuNom(nom), 'le', 'la', 'en', 'moteur', 'voiture', 'version'].join('|')})(?: (?:1?\\d|i{1,3}|iv|vi{0,3}|ix|x))? )(\\d_\\d)(?! ?(?:h|heures?|min|minutes?|jours?|fois|bars?|v|volts?|amperes?|mm|cm|m|kg|nm|carres?|pouces?)(?![a-z]))`).exec(phrase);
   // Des pneus « en 2,2 », une jante « en 6,5 » : une pression, une largeur ; « en 1.2 » reste un moteur.
-  const plafond = /(?<![a-z])(?:pneus?|pression|gonfle[rz]?)(?![a-z])/.test(phrase) ? 1.8 : /(?<![a-z])(?:jantes?|roues?)(?![a-z])/.test(phrase) ? 4 : Infinity;
+  const apresEn = dite ? /(?<![a-z])en $/.test(phrase.slice(0, dite.index)) : false;
+  const plafond = !apresEn ? Infinity : /(?<![a-z])(?:pneus?|pression|gonfle[rz]?)(?![a-z])/.test(phrase) ? 1.8 : /(?<![a-z])(?:jantes?|roues?)(?![a-z])/.test(phrase) ? 4 : Infinity;
   const lue = dite?.[0].replace('_', '.');
   const cylindree = dite?.[1] || Number(lue) < plafond ? lue : undefined;
   const sienne = /(?<![\d.,])\d[.,]\d(?![\d.,])/.exec(details)?.[0].replace(',', '.');
@@ -218,10 +220,11 @@ function questionProche(a: string, b: string, element: ElementMonde | null): boo
 
 /** La valeur qui répond à la question : « 3,3 V » dans « 3,3 V, entre 3,0 et 3,6 V ». */
 function principale(questions: readonly string[], reponse: string): ValeurSavoir | undefined {
-  const valeurs = valeursDansTexte(reponse);
   // « C'est quoi la tension… » ne dit pas quelle valeur est attendue ; « quelle tension… », si.
   const sorte = questions.map((question) => analyserQuestion(question).sorte).find((une) => une && attendUneValeur(une));
-  return sorte ? (valeurs.find((valeur) => valeur.genre === 'repere' && sorte.repere) ?? valeurs.find((valeur) => conformite(valeur, sorte) === 'ok')) : undefined;
+  if (!sorte) return undefined;
+  const repere = sorte.repere ? valeursDansTexte(reponse).find((valeur) => valeur.genre === 'repere') : undefined;
+  return repere ?? valeurDemandee(questions.find((question) => roleDemande(question)) ?? questions[0]!, reponse, (valeur) => conformite(valeur, sorte) === 'ok');
 }
 
 /**

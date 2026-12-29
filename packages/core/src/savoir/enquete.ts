@@ -11,6 +11,7 @@ import { attendUneValeur, conformite, formeDeReponse } from './attendu.js';
 import { pageDuDomaine, pageNommeLesReferences, pageUtile, parleDUnVoisin, passagesSavoir } from './lecture.js';
 import { analyserQuestion, requetesSavoir, sujetDangereux, type QuestionSavoir, type SujetDangereux } from './questions.js';
 import { niveauSource, NOM_NIVEAU, rangNiveau, siteSavoir, type NiveauSource, type SourceSavoir } from './sources.js';
+import { roleDemande, rolesDits, valeurDemandee, type Role } from './roles.js';
 import { memeValeur, valeursDansTexte } from './valeurs.js';
 import { aEcritureEtrangere, estLangueEtrangere, estNonReponse, lireObjetJson, sansAccents, verifierExtrait } from './verification.js';
 
@@ -143,8 +144,12 @@ export function controlerReponse(brut: string, question: string, analyse: Questi
 
   const ecrit = [...preuves.map((one) => one.extrait), question].join('\n');
   // La numérotation d'une liste n'est pas un fait.
-  const dit = enCelsius(reponse.replace(/^\s*\d{1,2}[.)]\s/gm, ''), analyse);
   const lues = valeursDansTexte(enCelsius(preuves.map((one) => one.extrait).join('\n'), analyse));
+  // « Le fusible 23, sous le volant », quand la page écrit « F23 » : le même.
+  const dit = enCelsius(reponse.replace(/^\s*\d{1,2}[.)]\s/gm, ''), analyse).replace(/(fusible|relais) (\d{1,3})(?=[.,])/giu, (tout, mot: string, numero: string) => {
+    const repere = `${/^f/i.test(mot) ? 'F' : 'R'}${Number(numero)}`;
+    return lues.some((v) => v.cle === `repere:${repere}`) ? `${mot} ${repere}` : tout;
+  });
   // « 4k7 » se dit « 4,7 kΩ ».
   const connus = new Set([...nombres(ecrit), ...lues.flatMap((v) => nombres(v.affichage))]);
   // La même valeur redite avec un autre préfixe (« 800 mA (0,8 A) ») n'est pas un nombre inventé : relue avec son unité, partout où elle est écrite.
@@ -162,17 +167,12 @@ export function controlerReponse(brut: string, question: string, analyse: Questi
   const demandees = valeursDansTexte(question);
   const porte = (liste: typeof lues, v: (typeof lues)[number]): boolean => liste.some((w) => memeValeur(v, w));
   // Une ligne de tableau « 3.0 3.3 3.6 V » : chaque nombre garde son rang. Un minimum ne devient pas « 3,0 V maximum ».
-  const rangs = (v: (typeof lues)[number]) => lues.filter((w) => memeValeur(v, w)).map((w) => w.rang);
-  const tientLieu = (v: (typeof lues)[number], texte: string, seule: boolean): boolean => {
-    const interdits = /\bmax|\bau plus\b|\blimites?\b|\bsupporte|\bdepasse/i.test(sansAccents(texte)) ? ['mini', 'typique'] : /\bmini(?!at)|\bmin\b|\bau moins\b/i.test(sansAccents(texte)) ? ['typique', 'maxi'] : seule ? ['mini'] : [];
-    const siens = rangs(v);
-    return siens.length === 0 || siens.some((rang) => !rang || !interdits.includes(rang));
+  const auRang = (v: (typeof lues)[number], rang: Role): boolean => {
+    const siens = lues.filter((w) => memeValeur(v, w)).map((w) => w.rang);
+    return siens.length === 0 || siens.some((un) => !un || un === rang);
   };
-  const malPlacees = dit.split(/[,;\n]\s|[.!]\s/).filter((bout) => {
-    const siennes = valeursDansTexte(bout).filter((v) => rangs(v).some(Boolean));
-    return siennes.length > 0 && !siennes.some((v) => tientLieu(v, bout, false));
-  });
-  if (malPlacees.length) manques.push(`minimum, typique et maximum confondus : ${malPlacees.join(' ; ')}`);
+  const malPlacees = rolesDits(dit).filter((one) => !auRang(one.valeur, one.role));
+  if (malPlacees.length) manques.push(`minimum, typique et maximum confondus : ${malPlacees.map((one) => `${one.valeur.affichage} n’est pas le ${one.role}`).join(', ')}`);
   const etrangeres = valeursDansTexte(dit).filter((v) => !porte(lues, v) && !(porte(demandees, v) && lues.some((w) => w.grandeur === v.grandeur)));
   if (etrangeres.length) manques.push(`valeur absente des preuves : ${etrangeres.map((v) => v.affichage).join(', ')}`);
   const refs = new Set(references([ecrit, ...preuves.map((one) => one.page.titre)].join('\n')));
@@ -181,7 +181,11 @@ export function controlerReponse(brut: string, question: string, analyse: Questi
 
   const sorte = analyse.sorte;
   if (sorte) {
-    if (attendUneValeur(sorte) && !valeursDansTexte(dit).some((v) => porte(lues, v) && conformite(v, sorte) === 'ok' && tientLieu(v, question, true))) manques.push(`la réponse ne donne pas ${sorte.dit}`);
+    const role = roleDemande(question);
+    const repond = valeurDemandee(question, dit, (v) => porte(lues, v) && conformite(v, sorte) === 'ok');
+    // Sans maximum ni minimum demandé, le bas d'une plage ne répond pas à lui seul.
+    const donnee = repond && (role ? auRang(repond, role) : auRang(repond, 'typique') || auRang(repond, 'maxi') || valeursDansTexte(dit).some((v) => porte(lues, v) && !memeValeur(v, repond) && v.grandeur === repond.grandeur));
+    if (attendUneValeur(sorte) && !donnee) manques.push(`la réponse ne donne pas ${sorte.dit}`);
     const forme = formeDeReponse(preuves.map((one) => `${one.extrait}\n${one.page.titre}`).join('\n'), sorte);
     if (forme) manques.push(forme);
   }

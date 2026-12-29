@@ -194,9 +194,9 @@ export function valeursDansTexte(texte: string): ValeurSavoir[] {
    */
   const rangee = (fin: number, dernier: number, grandeur: Grandeur): [number, number] | null => {
     const m = /(?<![a-z0-9.,/-])(\d+\.\d+) (\d+(?:\.\d+)?) $/.exec(t.slice(Math.max(0, fin - 24), fin));
-    const devant = grandeur === 'tension' ? 'voltage|tension' : grandeur === 'courant' ? 'current|courant' : null;
+    const devant = grandeur === 'tension' ? 'voltage|tension|alimentation' : grandeur === 'courant' ? 'current|courant' : null;
     if (!m || !devant) return null;
-    const nommee = new RegExp(`\\b(?:${devant})(?: (?:range|dc|(?:d'|de )(?:alimentation|entree|sortie|service|fonctionnement|utilisation)))?(?: \\(?(?!ver)[vi][a-z]{1,4}\\d{0,2}\\)?)?(?: min\\S* typ\\S* max\\S*)?\\s*:?\\s*$`);
+    const nommee = new RegExp(`\\b(?:${devant})(?: (?:range|dc|(?:d'|de )(?:alimentation|entree|sortie|service|fonctionnement|utilisation)))?,?(?: \\(?(?!ver)[vi][a-z]{1,4}\\d{0,2}\\)?)?(?: min\\S* typ\\S* max\\S*)?\\s*:?\\s*$`);
     if (!nommee.test(t.slice(Math.max(0, fin - 80), fin - m[0].length).replace(/[’`]/g, "'"))) return null;
     const [mini, typique] = [Number(m[1]), Number(m[2])];
     return mini < typique && typique < dernier && dernier <= mini * 3 ? [mini, typique] : null;
