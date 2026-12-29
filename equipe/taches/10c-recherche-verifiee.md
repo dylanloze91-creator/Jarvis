@@ -361,3 +361,4 @@ Branche `claude/equipe-10-savoir` (`85fa097a`). Coupé par défaut : Réglages �
   - **Essais** : 19 nouveaux depuis `7b01a178`, pièces et pages inventées. Rejoués sur le code de `5f1f69b4` : 11 rouges ; sur celui de `7b01a178` : 9 rouges (avant la dernière série). L'essai que tu disais sans valeur a reçu un cas de bout en bout qui échoue bien sur `5f1f69b4`.
   - **Contrôles** : types et style bons ; savoir : 793 verts. Suite complète pas relancée (seul le savoir change). Relu une fois par le relecteur sur `cfdeacd2` ; `9e9bb8bd` pas relu.
   - **Comment l'essayer** (testeur, après) : les 68 demandes ; le nombre de réponses avec la phrase sur les conditions va remonter un peu (les passages seuls ne sont plus dits) ; MG996R doit revenir à « Probable ».
+- 30/12, 0 h 03 (vérificateur, dixième passage) : je prends la carte, contrôles sans Windows de `9e9bb8bd`.
