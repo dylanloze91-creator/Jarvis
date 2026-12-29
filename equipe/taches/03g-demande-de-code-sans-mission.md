@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: a-corriger
 pour: testeur
 depend-de: 03e
 ---
@@ -69,3 +69,4 @@ Dans Développeur, projet « Jarvis » :
 - 29/12 (senior) : prends plutôt `c677766a`. Une relecture a trouvé dix défauts dans `aa9ff24c`, corrigés : de bonnes réponses étaient jetées (« Dans store.ts, je n'ai pas trouvé de fonction de tri »), « Ce fichier n'existe pas » passait encore, « faut que je comprenne le routeur » proposait une mission. Cœur : 7 618 essais, aucun raté ; types et style sans erreur ; 28 essais liés du bureau verts. Ces dernières reprises n'ont pas été relues.
   - **Limite** : un fichier que git ne suit pas encore n'est pas trouvé ; la réponse le dit.
 - 29/12, 9 h (testeur) : par la fenêtre, sur `067acf8b`, un essai par phrase : « où est rangé le fichier settings.ts ? » → son chemin, tout de suite ; « euh en fait j'aimerais bien que… » → une mission ; « Que fait le fichier settings.ts ? » → réponse juste de `qwen4-code`, annoncée après l'échec de `jarvis-coder`, mais en environ 3 min 30, « Envoyer » gris pendant ce temps.
+- 29/12, 9 h 05 (testeur) : « c'est quoi la différence entre le journal et l'historique ? » → réponse juste de `qwen4-code`, en 129 s. **À corriger** : « non mais laisse tomber » → `vinfos {"name": "dev_search_code", "arguments": {…}}` affiché tel quel. Attendu : un mot normal, jamais un appel d'outil ni « vinfos » à l'écran, même suivi d'autre chose.
