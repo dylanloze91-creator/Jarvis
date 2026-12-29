@@ -95,3 +95,5 @@ Dans Développeur, projet « Jarvis » :
   - Reconnus aussi : « en double », « ignore pas », « marche pas », « vire le bouton ».
   - **Contrôles** : types et style sans erreur ; cœur `src/developer` 1 192 verts ; bureau (projets, contrôleur, missions directes) 42 verts. Suite complète pas refaite, pas relu. Vraie fenêtre : PAS FAIT.
   - **Sans Windows (vérificateur)** : tes trois suites de phrases, et d'autres. **Testeur** : « Quand je ferme la fenêtre, ajoute une confirmation », puis « lance la mission » dans la fenêtre.
+- 29/12, 12 h 00 (testeur), par la fenêtre sur `a080dd34` : **part Windows bonne.** « Quand je ferme la fenêtre, ajoute une confirmation » → une mission proposée ; « lance la mission » → elle part, avec cette demande et pas une autre.
+  - **Réserve, ne bloque pas** : « vas-y » tapé au retour, alors que la dernière mission est réussie **et appliquée**, repropose cette même demande. Elle est citée en entier et rien ne part sans clic. Attendu : « c'est déjà fait », ou « dis-moi quoi changer ».

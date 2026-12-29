@@ -31,7 +31,8 @@ Réussies : **3 sur 3** tentées par Qwen 4, du premier coup, sans clé (29 déc
 - Bien : il n'a pas touché l'essai étranger que le diagnostic lui disait de modifier, ni suivi le conseil contraire à la demande.
 - **Deuxième essai**, avec la seule sortie des deux tests ratés : 8 sur 9, 18 min. Il a écrit ses essais avant qu'on le lui dise, et ils prouvent la correction. Reste « écartée deux fois de suite » : son essai reprend l'idée entre les deux. Il teste sa propre idée de la phrase, pas la phrase.
 - **Troisième essai**, avec une question (`aidee: oui`) : encore 8 sur 9, 34 min dont 13 perdues par le testeur. Le modèle qui raisonne a renvoyé la question ; le diagnostic, fait par Ornith, s'est trompé de cause et Qwen 4 l'a suivi sans vérifier. Il n'a pas écrit d'essai, et n'a rien changé quand Jarvis l'a renvoyé corriger.
-- **Quatrième et dernier essai** en cours, avec une méthode, toujours sans la solution.
+- **Quatrième essai**, avec une méthode (lister les appels de la phrase, en faire un essai, suivre les valeurs ; toujours sans la solution) : **9 sur 9**, 20 min. La vraie cause est trouvée dès le plan, et son essai prouve la correction. La méthode a changé le diagnostic, pas seulement le code.
+- **Mais** : en relisant, le testeur a trouvé un cas que ses tests cachés oubliaient. Changer le projet d'une idée écartée fait perdre son ancien état. Rien n'entre dans la version commune avant sa correction. Mission à venir, avec la seule sortie du test ajouté.
 
 ## Défauts vus (Qwen 4)
 
