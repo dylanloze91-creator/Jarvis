@@ -225,8 +225,8 @@ describe('un essai trop lent ne cache pas les vrais échecs (tâche 03t)', () =>
   });
 
   it('les lignes pareilles d’un résultat restent toutes, avec ou sans essai trop lent', () => {
-    const faux = " FAIL  src/z.test.ts > trois\nAssertionError: expected [ 1, 1, 1 ] to deeply equal [ 1, 1 ]\n  [\n    1,\n    1,\n+   1,\n  ]\n ❯ src/z.test.ts:3:1\n FAIL  src/z.test.ts > encore\nAssertionError: même message\n FAIL  src/z.test.ts > toujours\nAssertionError: même message\n";
-    for (const extrait of [testExcerpt(faux), testExcerpt(`${lents}\n${faux}`)]) {
+    const faux = " FAIL  src/z.test.ts > trois\nAssertionError: expected [ 1, 1, 1 ] to deeply equal [ 1, 1 ]\n  [\n    1,\n    1,\n+   1,\n  ]\n ❯ src/z.test.ts:3:1\n FAIL  src/z.test.ts > encore\nAssertionError: même message\n FAIL  src/z.test.ts > toujours\nAssertionError: même message\n\n      Tests  3 failed (3)\n";
+    for (const extrait of [testExcerpt(faux), testExcerpt(`${lents}\n${faux.replace('3 failed (3)', '8 failed (8)')}`)]) {
       expect(extrait).toContain('    1,\n    1,\n+   1,');
       expect(extrait.split('\n').filter((line) => line.includes('même message'))).toHaveLength(2);
     }
