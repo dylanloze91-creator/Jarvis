@@ -10,7 +10,7 @@ Décidées avec Dylan, le patron, le 28 décembre 2026. Elles valent pour les tr
 | Développeur senior | Claude Code, « Jarvis senior » | construit |
 | Vérificateur | Claude Code **dans le cloud** | vérifie tout ce qui n'a pas besoin de Windows |
 | Testeur manager | Claude Code, « Jarvis testeur » | essaie tout ce qui a besoin de Windows ou du vrai modèle, valide ou renvoie, fusionne, forme l'apprenti |
-| Développeur du bureau | Claude Code **dans le cloud** | construit le bureau 3D (cartes `pour: bureau`), rien d'autre |
+| Développeur du bureau | Claude Code **dans le cloud** | construit et entretient l'appli du bureau 3D (cartes `pour: bureau`), rien d'autre |
 | Apprenti | Qwen 4, sur le PC | petites missions par Jarvis Développeur, corrige lui-même |
 | Aides à la demande | `chercheur`, `chercheur-croise`, `relecteur` | une recherche ou une relecture, puis s'arrêtent |
 
