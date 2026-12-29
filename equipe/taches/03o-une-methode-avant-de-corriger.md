@@ -23,6 +23,8 @@ depend-de:
 3. **Un diagnostic est une piste, pas un ordre** : il cite la ligne et la valeur fausse. S'il ne colle pas à la sortie de l'essai, il est écarté et c'est écrit.
 4. Une correction qui ne change rien, ou le même échec deux fois : changer de cause, pas retoucher la même ligne.
 
+5. **Un cas réparé n'en casse pas un autre** (vu à 13 h sur la mission 3 : le cas montré est réparé, un cas qui marchait ne marche plus). Avant de toucher une ligne, lister les autres cas qui y passent ; après, tous leurs essais repassent, pas seulement celui qui ratait.
+
 **Fait par le code autant que possible** : relancer l'essai, comparer les échecs, vérifier qu'un cas a son essai. Le reste, en consignes courtes. Ne rallonge pas une mission facile : mesure le temps avant et après.
 
 **Comment l'essayer (testeur, vrai Qwen 4, par la fenêtre)**
