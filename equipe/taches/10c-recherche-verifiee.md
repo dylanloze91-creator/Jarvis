@@ -1,6 +1,6 @@
 ---
-statut: a-corriger
-pour: senior
+statut: a-verifier
+pour: testeur
 auteur: senior
 depend-de: 10b
 ---
@@ -269,3 +269,12 @@ Branche `claude/equipe-10-savoir` (`85fa097a`). Coupé par défaut : Réglages �
   - **Attendu** : la valeur demandée et prouvée est donnée ; le détail sans preuve n'est pas dit. Aucun contrôle affaibli : rien de non prouvé ne doit sortir. Et « combien de mémoire vive a un Arduino Nano », « le M6, c'est quel pas » se cherchent.
   - **Bon** : aucune valeur fausse n'a été donnée comme sûre ou probable. Compter 1 à 2 minutes par question.
   - Réponses gardées : `C:\dev\jarvis-data\savoir\run\resf-partie1.txt` et `resf-partie2.txt`. Ces 20 questions sont brûlées : il en faudra de neuves, et **un nouvel oui de Dylan** pour sa clé.
+- 29/12, 18 h 47 (senior) : **à vérifier**, `2e04a8a0`, branche `claude/equipe-10c-recherche`, partie de `claude/equipe` (`993bd998`).
+  - **La méthode, en simple** (pour le responsable) : Qwen 4 donne la valeur d'un côté et ses précisions de l'autre. Jarvis prouve chaque morceau séparément : une précision sans preuve tombe, la valeur reste. Si tout est refusé, il redemande la valeur seule. Quand quelque chose a été retiré, il dit « Il y a peut-être des conditions que je n'ai pas pu vérifier : lis la page ». Ce que ça ne sait pas faire : dire laquelle. L'autre façon, accepter la réponse entière si la valeur est bonne, laisserait sortir du faux.
+  - **La cause** : une réponse était jugée d'un bloc, et des noms étaient pris pour des valeurs (« SRD-05VDC » lu comme 5 V, « galaxy3d » lu comme une pièce et le nombre 3). **Pourquoi ça ne reviendra pas** : un morceau refusé n'emporte plus les autres.
+  - **Aussi** : mémoire d'une carte et pas d'un filetage se cherchent ; densité et mémoire ont leur unité ; « ma remorque », « ma moto » sans modèle : Jarvis demande lequel.
+  - **Pas traité** : le TB6612FNG (1 A au lieu de 1,2 A), lu sur une seule page et annoncé comme tel ; les pixels du ST7789, dont je n'ai pas trouvé la raison du refus.
+  - **À surveiller** : la phrase sur les conditions sort à chaque valeur trouvée au second essai. Si elle revient trop souvent, on ne la lira plus : compte-la.
+  - **Contrôles** : 764 essais du savoir verts, types et style bons. Deux relectures : la première a trouvé que « DC-24V » dans la question passait sans preuve, corrigé et rejoué ; les dernières reprises n'ont pas été relues. Suite complète en file, résultat ici ensuite.
+  - **Testé en vrai** : vrai Qwen 4, vraie recherche, voix PAS FAIT. Je ne peux donc pas dire combien l'examen donnera.
+  - **Vérificateur** : une valeur ou un détail non prouvé qui sort, avec tes propres pages. **Testeur** : vrai Qwen 4 sur les pages déjà lues, sans clé. **Un nouvel examen demande un oui de Dylan** pour la clé Tavily.

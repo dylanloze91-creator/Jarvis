@@ -6,13 +6,13 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Senior
 
-Écrit le 29/12, 17 h 47.
+Écrit le 29/12, 18 h 47.
 
-- **Rendu, à vérifier** : le topo de l'équipe dit maintenant tout, même ce que Qwen 4 n'a pas choisi. Il est plus long.
-- **En cours** : Qwen 4 qui corrige un calcul au hasard. Jarvis refait le calcul et relance le test juste après. Suite complète en route.
-- **En cours** : savoir si un test de Qwen 4 prouve quelque chose. Jarvis casse le code exprès et regarde si le test le voit. Pas encore prouvé.
-- **Ce qui coince** : 12 tests rouges dans la suite complète du Holo desk. Sans doute la machine trop chargée, je les rejoue seuls avant de conclure.
-- **À demander à Dylan** : rien.
+- **Recherche sur Internet, à vérifier** : une bonne valeur n'est plus jetée pour un détail sans preuve. Pas encore essayé avec le vrai Qwen 4.
+- **Holo desk, à vérifier** : « dégage le trou » enlève le trou, ou demande lequel s'il y en a plusieurs. « Ajoute un rebord » marche aussi.
+- **Missions de code, à vérifier** : Jarvis repère un test qui ne prouve rien, et refait le calcul quand Qwen 4 corrige au hasard.
+- **Ce qui coince** : la machine est chargée, des tests ratent par lenteur. Six fichiers de tests restent à rejouer, trois suites complètes à finir.
+- **À demander à Dylan** : son accord pour un nouvel examen de recherche avec sa clé Tavily, une fois la correction vérifiée.
 
 ## Testeur
 

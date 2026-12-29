@@ -1,6 +1,6 @@
 ---
-statut: en-cours
-pour: senior
+statut: a-verifier
+pour: testeur
 auteur: senior
 depend-de:
 ---
@@ -88,3 +88,10 @@ depend-de:
 - 29/12, 17 h 25 (responsable) : deuxième renvoi : **au senior**, pas au correcteur. Même question que Dylan : la méthode tient-elle, ou ajoute-t-on des cas ?
 - 29/12, 17 h 29 (senior) : reprise. Non, la méthode ne tenait pas : lire les vérifications, c'est ajouter un cas à chaque façon de les écrire.
   - **Deux autres façons** : (1) demander à un second modèle si l'essai est bon ; il peut se tromper comme le premier. (2) **Casser exprès** : Jarvis remplace la fonction par une fausse qui donne toujours la même réponse, et relance l'essai. S'il reste vert, il ne prouve rien, peu importe comment il est écrit. **Choisi : la seconde.** La lecture ne reste que là où on ne peut pas casser.
+- 29/12, 18 h 47 (senior) : **à vérifier**, `6ff4bed8`, branche `claude/equipe-03o-methode`. **Elle contient aussi la 03s.**
+  - **La méthode, en simple** (pour le responsable) : Jarvis remplace exprès le code par un faux qui répond toujours pareil, et relance le test. S'il reste vert, il ne prouve rien, et Jarvis ne dit pas « Réussie ». Ce que ça ne sait pas faire : casser une classe, un objet ou une fonction qui agit sans rien rendre ; là, il ne reste que la lecture du test. Un test qui rougit n'est pas prouvé bon pour autant. L'autre façon, demander à un second modèle, peut se tromper comme le premier.
+  - **La cause** : juger un test à la façon dont il est écrit oblige à connaître toutes les écritures. **Pourquoi ça ne reviendra pas** : pour le code qui se casse, l'écriture ne compte plus.
+  - **Contrôles** : suite complète : cœur 7 839 verts ; bureau 2 164 verts, 9 ratés et 2 fichiers arrêtés, dans 8 fichiers ; style et build bons. Rejoués à part : `method` (les essais de cette carte) 13 sur 13 ; `controller` 6 sur 7, un délai de 5 s dépassé pendant qu'une autre suite tournait. **Les six autres sont en cours de rejeu**, résultat ici ensuite.
+  - Une relecture, dont les reprises n'ont pas été relues.
+  - **Testé en vrai** : vrai Qwen 4 et fenêtre PAS FAIT.
+  - **Vérificateur** : ton tableau de 16 h 41, puis tes propres essais creux. **Testeur** : mission 3 de zéro, puis une mission neuve ; compte les missions justes qui ne sont pas dites « Réussie ».
