@@ -1,6 +1,6 @@
 ---
-statut: a-faire
-pour: senior
+statut: a-verifier
+pour: testeur
 depend-de: 03j
 ---
 
@@ -22,7 +22,21 @@ Au premier jet de la 09d-2, Jarvis a annoncé « Réussie : tests et aperçu OK,
 
 ## Comment l'essayer
 
-(rempli par le senior)
+Branche `claude/equipe-03e-modele-qui-code`, commit `2ea50590`. Toujours en « Corriger un bug », sur un projet qui a des tests.
+
+| Faire | Attendu |
+| --- | --- |
+| Rejouer la correction de la 09d-2 (« projet cafe » ne retrouve pas « Projet Café »), départ `390116b8` | Le plan prévoit un fichier de tests. Si l'essai passait déjà avant, Qwen 4 le lit et recommence une fois |
+| Son second essai ne prouve toujours rien | « Tests verts, correction non prouvée : à vérifier toi-même », avec la raison. Jamais « Réussie » |
+| Une correction avec un essai rouge avant, vert après | « Réussie », sans correction de plus |
+| Une mission « Modifier » | Rien ne change |
+
+Durée en plus : une série de tests avec l'ancien code, et deux vérifications de types si le cœur a changé.
 
 ## Journal
 - 29/12, 8 h 50 (testeur) : ouverte. Traces : `C:\dev\jarvis-data\apprenti\20261229-0812-fenetre-09d-2-relire`. Le code de départ est `390116b8`, celui de la correction `792f4e9c`, dans ma copie `C:\dev\jarvis-verif07`.
+- 29/12 (senior) : **à vérifier**, `2ea50590`. Les tests verts sont relancés dans la copie isolée avec l'ancien code et les nouveaux essais. L'un d'eux doit y être rouge.
+  - **Trouvé en plus** : une tâche arrêtée en route avec des tests verts était annoncée « Réussie ». Corrigé.
+  - **Relue**, sept défauts, six corrigés. Les principaux : un essai qui ne se charge pas comptait pour une preuve ; une correction verte pouvait être perdue si la reprise échouait (Jarvis revient maintenant à la version verte, sans rien effacer de la branche). Ces reprises n'ont pas été relues.
+  - **Contrôles** : types et style sans erreur ; essais du Développeur : 1 146 verts pour le cœur ; bureau, 214 sur 215, le dernier a dépassé ses 5 s pendant la série et passe seul trois fois sur trois. **Pas faits** : la suite complète, un vrai modèle, la vraie fenêtre.
+  - **Limites** : si la correction ajoute une fonction, un essai de cette fonction est rouge avant et compte comme preuve, même s'il ne montre pas la panne. Un essai qu'aucune commande de test ne lance est repéré dans le code de Jarvis, pas dans un autre projet. Un nom de fichier avec un espace, une parenthèse ou « $ » empêche la mesure : la correction est alors dite « non prouvée », avec la raison.

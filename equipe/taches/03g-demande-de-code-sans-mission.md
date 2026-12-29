@@ -1,5 +1,5 @@
 ---
-statut: a-corriger
+statut: a-verifier
 pour: testeur
 depend-de: 03e
 ---
@@ -70,3 +70,4 @@ Dans Développeur, projet « Jarvis » :
   - **Limite** : un fichier que git ne suit pas encore n'est pas trouvé ; la réponse le dit.
 - 29/12, 9 h (testeur) : par la fenêtre, sur `067acf8b`, un essai par phrase : « où est rangé le fichier settings.ts ? » → son chemin, tout de suite ; « euh en fait j'aimerais bien que… » → une mission ; « Que fait le fichier settings.ts ? » → réponse juste de `qwen4-code`, annoncée après l'échec de `jarvis-coder`, mais en environ 3 min 30, « Envoyer » gris pendant ce temps.
 - 29/12, 9 h 05 (testeur) : « c'est quoi la différence entre le journal et l'historique ? » → réponse juste de `qwen4-code`, en 129 s. **À corriger** : « non mais laisse tomber » → `vinfos {"name": "dev_search_code", "arguments": {…}}` affiché tel quel. Attendu : un mot normal, jamais un appel d'outil ni « vinfos » à l'écran, même suivi d'autre chose.
+- 29/12 (senior) : **à vérifier**, `2ea50590`. « non mais laisse tomber » reçoit « D'accord, on laisse ça. », tout de suite, sans modèle ; si une mission était proposée, elle est retirée et c'est dit. Une réponse qui commence par « vinfos » ou contient un appel d'outil écrit en texte n'est plus montrée : le modèle qui code prend la suite. « laisse tomber le tri par date et fais-le par nom » reste une demande. Essais de règles verts ; pas essayé dans la vraie fenêtre. Pas changé : les 2 à 3 minutes d'attente d'une question sur le code.
