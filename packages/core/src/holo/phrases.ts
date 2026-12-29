@@ -20,11 +20,33 @@ const FERMER = new RegExp(`^${TETE}(?:ferme|fermer|quitte|quitter|coupe|couper|a
 const ANNULER = new RegExp(`^${TETE}(?:annule|annuler|annule ca|annule le dernier changement|reviens en arriere|version d avant|la version d avant|remets la version d avant)${FIN}$`);
 const REMETTRE = new RegExp(`^${TETE}(?:remets|remettre|replace|replacer) (?:la piece|la) (?:en place|a sa place|au milieu|au centre)${FIN}$`);
 
+/** « Oui, supprime » répond peut-être à une autre question : ne compte que si une partie est allumée. */
+const DEBUT_DEGAGER = '(?:(?:ok|allez|vas y|alors) )*((?:(?:oui|bon|et|ok) )+)?';
+
+/** « dégage ça », « supprime », « enlève cette partie », « vire ce trou » : ce qui est montré du doigt, jamais « enlève le rebord » (l'atelier le lit). */
+const DEGAGER = new RegExp(
+  `^${DEBUT_DEGAGER}${TETE}(?:degage|degager|(efface|effacer)|supprime|supprimer|enleve|enlever|retire|retirer|vire|virer|ote|oter)(?: moi)?` +
+    '(?: (?:ca(?: la)?|cela|(l|le|la|les)|cel(?:le|ui) (?:la|ci)|(?:cette|la) (?:partie|zone)(?: la)?|ce (?:morceau|bout|truc|machin|coin)(?: la)?|(?:ce|cet|cette|ces) (trou|ouverture|fenetre|encoche|rebord|nervure|plot|bossage|ecran|carte)s?(?: la)?))?' +
+    `(?: de la piece| que je (?:te )?montre)?${FIN}$`,
+);
+
+/**
+ * `null` : la phrase ne parle pas de ce qui est montré. `mot` : ce qu'elle nomme (« ce trou »), pour ne pas enlever autre chose.
+ * `siAllume` : « enlève-le », « efface ça » parlent aussi d'autre chose ; ils ne comptent que si une partie est allumée.
+ */
+export function lireDegager(texte: string): { mot: string | null; siAllume: boolean } | null {
+  const lu = DEGAGER.exec(nettoyer(texte));
+  return lu ? { mot: lu[4] ?? null, siAllume: Boolean(lu[1] ?? lu[2] ?? lu[3]) } : null;
+}
+
+/** « Enlève le trou », sans dire lequel : s'il y en a plusieurs et que rien n'est allumé, il faut demander. */
+const NOMMEE = new RegExp(`^${TETE}(?:enleve|enlever|retire|retirer|supprime|supprimer)(?: moi)? (?:le |la |l )(trou|ouverture|fenetre|encoche|rebord|nervure|plot|bossage|ecran|carte)${FIN}$`);
+export const lirePartieNommee = (texte: string): string | null => NOMMEE.exec(nettoyer(texte))?.[1] ?? null;
+
+const nettoyer = (texte: string): string => plier(texte).replace(/[.,-]/g, ' ').replace(/\s+/g, ' ').trim();
+
 export function lireOrdreHolo(texte: string): OrdreHolo | null {
-  const t = plier(texte)
-    .replace(/[.,]/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
+  const t = nettoyer(texte);
   if (!t || t.length > 80) return null;
   if (OUVRIR.test(t)) return 'ouvrir';
   if (FERMER.test(t)) return 'fermer';

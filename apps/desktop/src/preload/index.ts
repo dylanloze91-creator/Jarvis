@@ -347,6 +347,11 @@ const api: JarvisApi = {
     get: () => ipcRenderer.invoke(IpcChannel.recipesGet),
     act: (action) => ipcRenderer.invoke(IpcChannel.recipesAct, action),
   },
+  savoir: {
+    get: () => ipcRenderer.invoke(IpcChannel.savoirGet),
+    setFiche: (fiche: unknown) => ipcRenderer.invoke(IpcChannel.savoirFiche, fiche),
+    act: (action) => ipcRenderer.invoke(IpcChannel.savoirAct, action),
+  },
   know: {
     summary: () => ipcRenderer.invoke(IpcChannel.knowSummary),
     view: (id: string) => ipcRenderer.invoke(IpcChannel.knowView, id),

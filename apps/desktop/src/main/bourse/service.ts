@@ -244,7 +244,7 @@ export class BourseService {
       return `Je n’ai pas pu enregistrer ${value.name} : le disque a refusé.`;
     }
     const done = `C’est fait, je suis ${value.name} (${value.symbol}${value.kind === 'crypto' ? ', en euros' : ''}).`;
-    return values.length || this.deps.tells() ? done : `${done} Demande-moi « point bourse » quand tu veux. Pour le point du dimanche et les alertes, allume « Prendre les devants » dans Réglages → Parler à Jarvis → Initiative.`;
+    return values.length || this.deps.tells() ? done : `${done} Demande-moi « point bourse » quand tu veux. Pour le point du dimanche et les alertes, allume « Prendre les devants » dans Réglages → Parler → Initiative.`;
   }
 
   private async forgetAll(name: string, sure: boolean): Promise<string | null> {

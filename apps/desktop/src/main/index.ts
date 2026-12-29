@@ -20,7 +20,12 @@ import {
   shell as electronShell,
 } from 'electron';
 import {
+  setOllamaRoute,
+  strataFetch,
   modelServerRole,
+  TETE_TEAM,
+  teteAssignment,
+  teteOn,
   activeOrchestra,
   KEYLESS_NEWS_ORDER,
   searchWithFallback,
@@ -75,6 +80,7 @@ import {
   type SearchProviderDescriptor,
   type OrchestraTeam,
   sharedDiscussionOn,
+  elementsDeLaFiche,
   type Settings,
   validateRepo,
   normalizeDirectRequest,
@@ -112,7 +118,7 @@ import { SpotifyBridge } from './media/SpotifyBridge.js';
 import { SiteBlockBridge } from './siteblock/SiteBlockBridge.js';
 import { RoverClient } from './rover/RoverClient.js';
 import { ImagesService } from './images/ImagesService.js';
-import { ATELIER_RACINE, creerAtelierPC, dossierAtelier, fabricationPC, lireFichierAtelier } from './atelier/atelierPC.js';
+import { ATELIER_RACINE, creerAtelierPC, dossierAtelier, fabricationPC, lireFichierAtelier, rechercheCotesPC } from './atelier/atelierPC.js';
 import { creerHoloDiscussion } from './holo/holoDiscussion.js';
 import { HoloFenetre } from './holo/holoFenetre.js';
 import { HoloService } from './holo/holoService.js';
@@ -122,6 +128,9 @@ import { readPrinterNtfyAddress, sendNtfy } from './initiative/ntfy.js';
 import { homeOnly, phoneReminder } from './initiative/rappels.js';
 import { BourseService } from './bourse/service.js';
 import { InitiativeService, NEWS_AFTER_TALK_MS } from './initiative/service.js';
+import { readTeam } from './topo/lire.js';
+import { TopoFolder } from './topo/relecture.js';
+import { TopoService } from './topo/service.js';
 import { windowAnnounceChannel } from './pensebete/channels.js';
 import { createGoogleRuntime } from './google/runtime.js';
 import type { PathsPort } from './tools/equipes/chemins.js';
@@ -137,7 +146,9 @@ import { ouvrirFenetreWebcam } from './yeux/webcamFenetre.js';
 import { varierPhoto } from './yeux/varier.js';
 import { creerRegarderVideo } from './yeux/regarderVideo.js';
 import { creerYeux } from './yeux/yeux.js';
-import { HeadContext } from './headContext.js';
+import { headContext } from './headContext.js';
+import { strata } from './strata/strataService.js';
+import { patientFetch } from './developer/models/patientFetch.js';
 import { LiaisonVx } from './vx/liaison.js';
 import { fetchAvecTour, TourQwen4 } from './vx/tourQwen4.js';
 import { appendTeamValidation, type TeamValidationPayload } from './orchestra/teamValidation.js';
@@ -175,6 +186,8 @@ import { DiscussionMemory } from './discussion/memory.js';
 import { RecapKeeper } from './discussion/recap.js';
 import { SelfMemory } from './discussion/selfMemory.js';
 import { SouvenirImport } from './discussion/souvenirImport.js';
+import { SavoirDiscussion } from './savoir/discussion.js';
+import { readCarnetAction, SavoirStore } from './savoir/store.js';
 import { RecipeBook } from './recettes/book.js';
 import type { IdleModel } from './discussion/idleWork.js';
 import { FileConversationStore, readSettings, setSettingsDiskStripsSecrets, settingsFileExists, writeSettings } from './store.js';
@@ -277,8 +290,6 @@ const knowledge = new KnowledgeStore({
   fetchImpl: (input, init) => (gameWatch.holds() ? Promise.reject(new Error('un jeu tourne')) : fetch(input, init)),
 });
 const auditLog = new FileAuditLogStore();
-/** Taille du contexte de la tête (Qwen 4) sur ce PC, la même pour toutes les demandes. */
-const headContext = new HeadContext();
 const surOutil = essai ? ecouterJournal(auditLog) : null;
 const voice = new VoiceBridge(() => settings);
 const piper = new PiperService();
@@ -365,6 +376,21 @@ const ollamaSplit = new OllamaSplit({
   log: (line) => console.info(line),
 });
 
+/**
+ * Tâche 05d — Qwen 4 par Strata (réglage `strata`, absent = comme avant). Un seul endroit décide : toute demande faite
+ * à un modèle d'Ollama passe par cette route, qui n'envoie à Strata que Qwen 4.
+ */
+strata.configure({
+  getSettings: () => settings,
+  ollamaUrls: () => [settings.baseUrl.trim() || ollamaDescriptor.defaultBaseUrl || 'http://127.0.0.1:11434', ...Object.values(ollamaSplit.servers() ?? {})],
+  // Un essai ne décharge rien d'Ollama : la Live s'en sert peut-être. Qwen 4 déjà là : c'est Ollama qui sert, et c'est dit.
+  mayUnload: () => !essai,
+  // Sans le délai de 300 s du `fetch` de Node : Strata peut rester muet plus longtemps sur un long texte.
+  fetch: patientFetch,
+  log: (line) => console.info(`[jarvis] ${line}`),
+});
+setOllamaRoute((inner) => strataFetch(inner, strata.transport));
+
 /** Carte 09h — VX et les essais de l'équipe lisent « un jeu tourne » avant de charger un modèle. */
 const jeuEnCours = new JeuEnCours({ dossier: () => dossierVx() });
 /** Un jeu passe avant tout (carte 09f) : la carte graphique est à lui dès qu'il s'ouvre, jusqu'à la fin de la partie. */
@@ -376,11 +402,15 @@ const gameWatch = new GameWatch({
     chatActivity.hold(true);
     recaps.cancel();
     selfMemory.cancel();
+    topo.cancel();
     void images.releaseForGame().catch(() => undefined);
     void freeForGame();
+    // Strata rend la carte comme Ollama, et revient après la partie.
+    void strata.hold(true);
   },
   onEnd: () => {
     jeuEnCours.finie();
+    void strata.hold(false);
     gameWaitsForTurn = false;
     localLearning.afterGame();
     // Ce qui a été retenu pendant la partie se cherchera aussi par le sens.
@@ -404,6 +434,11 @@ const gamePort = {
 
 const images = new ImagesService({
   gameHolds: () => gameWatch.holds(),
+  // Qwen 4 par Strata : rechargé ou rendu par Strata, jamais chargé en double dans Ollama.
+  fetchImpl: strata.fetch,
+  releaseOthers: async () => {
+    if (!(await strata.release())) console.warn('[jarvis] [strata] image : Strata garde la carte graphique, Forge aura moins de place.');
+  },
   getSettings: () => settings,
   splitServers: () => ollamaSplit.servers(),
   log: (line) => console.info(line),
@@ -606,6 +641,7 @@ async function saveSettingsPatch(patch: Partial<Settings>): Promise<void> {
   if (speakerWhisperHeld(settings) && !speakerNativeWhisperOn(settings)) overlay?.browserWindow.webContents.send(IpcChannel.speakerHoldWhisper);
   // Une carte graphique par modèle : les deux serveurs suivent le réglage (lancés ou arrêtés), puis le préchauffage.
   const cartes = ollamaSplit.sync().catch(() => undefined);
+  void strata.sync();
   printWatch.sync();
   initiative.sync();
   if (speakerStaysAwake(settings) || speakerWarmupEnabled(settings)) void cartes.then(() => warmSpeakerSide());
@@ -668,6 +704,12 @@ const atelierReply = creerAtelierPC(() => settings, undefined, undefined, search
   numeroReserve: () => !muet && settings.holo !== undefined,
 });
 
+/** « Mon monde » et le carnet de réponses (carte 10, morceau 3). */
+const savoirStore = new SavoirStore(() => app.getPath('userData'));
+const savoirNotes = new SavoirDiscussion(savoirStore);
+/** Internet pour la recherche vérifiée (carte 10) : les moteurs, la lecture des pages et des PDF de l'atelier. */
+const internetDuSavoir = rechercheCotesPC(() => settings, searchRegistry);
+
 /** Jarvis et VX (le montage) : un seul se sert de Qwen 4 à la fois (`docs/specs/jarvis-et-vx.md`). Coupé par défaut. */
 const dossierVx = () => join(process.env.LOCALAPPDATA ?? app.getPath('appData'), 'Jarvis-VX');
 const tourQwen4 = new TourQwen4({ dossier: dossierVx });
@@ -722,6 +764,14 @@ const atelierDiscussion =
             return reponse;
           },
           remettre: () => holoFenetre.envoyer({ type: 'remettre' }),
+          partieAllumee: () => holoService.partieAllumee(),
+          combienDe: (mot) => holoService.combienDe(mot),
+          degager: async (mot) => {
+            const reponse = await holoService.enlever(mot);
+            holoFenetre.envoyer({ type: 'reponse', reponse });
+            return reponse;
+          },
+          colorier: (demande) => holoFenetre.envoyer({ type: 'zones', demande }),
           etatModifie: (dossier) => holoService.etatModifie(dossier),
           recent: () => holoFenetre.recent(),
           discussionAJour: (etat) => {
@@ -759,7 +809,7 @@ function talkingModel(): IdleModel | null {
 const recaps: RecapKeeper = new RecapKeeper({
   store,
   model: talkingModel,
-  busy: () => gpuInUse() || images.working || selfMemory.working,
+  busy: () => gpuInUse() || images.working || selfMemory.working || topo.working,
   log: (line) => console.log(line),
 });
 
@@ -769,7 +819,7 @@ const selfMemory: SelfMemory = new SelfMemory({
   knowledge,
   on: () => autoMemoryOn(settings),
   model: talkingModel,
-  busy: () => gpuInUse() || images.working || recaps.working,
+  busy: () => gpuInUse() || images.working || recaps.working || topo.working,
   onRetained: (records) => {
     const contents = overlay?.browserWindow.webContents;
     if (contents && !contents.isDestroyed()) contents.send(IpcChannel.memoryRetained, records.filter((item) => !item.retained?.toConfirm).map(({ id, content }) => ({ id, content })));
@@ -834,7 +884,7 @@ const session = new ChatSession({
   hasModel: (model) => installedModels.has(settings.baseUrl, model),
   heavyFetch: qwen4Fetch,
   ramBytes: headContext.ramBytes,
-  heavyWaiting: () => tourQwen4.attente(),
+  heavyWaiting: () => tourQwen4.attente() ?? strata.notice(),
   heavyTurn: (signal) => tourQwen4.prendre(signal),
   game: gamePort,
   isModelLoaded: (model) => loadedModels.isLoaded(ollamaSplit.urlFor('tete') ?? settings.baseUrl, model),
@@ -850,6 +900,8 @@ const session = new ChatSession({
   recipes,
   initiative: initiativePort,
   bourse: boursePort,
+  savoir: internetDuSavoir,
+  savoirNotes,
 });
 discussion.onChange((change) => {
   const contents = overlay?.browserWindow.webContents;
@@ -885,7 +937,7 @@ function newPhoneSession(): ChatSession {
     hasModel: (model) => installedModels.has(settings.baseUrl, model),
     heavyFetch: qwen4Fetch,
     ramBytes: headContext.ramBytes,
-    heavyWaiting: () => tourQwen4.attente(),
+    heavyWaiting: () => tourQwen4.attente() ?? strata.notice(),
     heavyTurn: (signal) => tourQwen4.prendre(signal),
     game: gamePort,
     isModelLoaded: (model) => loadedModels.isLoaded(ollamaSplit.urlFor('tete') ?? settings.baseUrl, model),
@@ -901,6 +953,8 @@ function newPhoneSession(): ChatSession {
     recipes,
     initiative: initiativePort,
     bourse: boursePort,
+    savoir: internetDuSavoir,
+    savoirNotes,
   });
 }
 const phoneSession = newPhoneSession();
@@ -1053,6 +1107,7 @@ function gpuInUse(): boolean {
  * modèles de la discussion encore chargés rendent la carte graphique (ils se rechargent à la demande).
  */
 const modelIdle = new ModelIdleRelease({
+  alsoRelease: async () => void (await strata.release()),
   getSettings: () => settings,
   // Un essai qui se sert des serveurs de la Live n'y décharge rien.
   extraBaseUrls: () => (ollamaSplit.borrowed() ? [] : Object.values(ollamaSplit.servers() ?? {})),
@@ -1063,6 +1118,7 @@ const modelIdle = new ModelIdleRelease({
 });
 chatActivity.onActivity = () => {
   modelIdle.noteUse();
+  if (chatActivity.busy) topo.cancel();
   if (gameWaitsForTurn && !chatActivity.busy) void freeForGame();
   for (const work of [recaps, selfMemory]) {
     if (chatActivity.busy) work.cancel();
@@ -1085,7 +1141,7 @@ async function warmSpeakerSide(): Promise<void> {
       : (ollamaDescriptor.defaultBaseUrl ?? 'http://127.0.0.1:11434'));
   if ((speakerStaysAwake(settings) || speakerWarmupEnabled(settings)) && !gameWatch.holds()) {
     // Mêmes options que le chat, sinon Ollama recharge le modèle (contexte 4 096 par défaut).
-    await warmOllamaModels(settings, base, fetch, (model) => ollamaLoadOptions(settings, model, headContext.ramBytes()));
+    await warmOllamaModels(settings, base, strata.fetch, (model) => ollamaLoadOptions(settings, model, headContext.ramBytes()));
   }
   if (speakerWarmupEnabled(settings) || speakerUsesPiper(settings)) {
     await piper.warm(settings.voice.ttsVoice || undefined);
@@ -1151,7 +1207,7 @@ const speakers = new SpeakerService({
       hasModel: (model) => installedModels.has(settings.baseUrl, model),
       heavyFetch: qwen4Fetch,
       ramBytes: headContext.ramBytes,
-      heavyWaiting: () => tourQwen4.attente(),
+      heavyWaiting: () => tourQwen4.attente() ?? strata.notice(),
       heavyTurn: (signal) => tourQwen4.prendre(signal),
       game: gamePort,
       isModelLoaded: (model) => loadedModels.isLoaded(ollamaSplit.urlFor('tete') ?? settings.baseUrl, model),
@@ -1167,6 +1223,8 @@ const speakers = new SpeakerService({
       recipes,
       initiative: initiativePort,
       bourse: boursePort,
+      savoir: internetDuSavoir,
+      savoirNotes,
     });
     return {
       send: async (sender, input) => {
@@ -1311,6 +1369,24 @@ const bourse: BourseService = new BourseService({
   log: (line) => console.info(line),
 });
 
+/** Carte 11c — le topo de l'équipe par ntfy : écrit par la tête, confirmé par le testeur. Coupé par défaut. */
+const topo: TopoService = new TopoService({
+  file: () => join(app.getPath('userData'), 'initiative', 'topo.json'),
+  settings: () => settings,
+  read: () => readTeam(),
+  model: async () => {
+    if (!activeOrchestra(settings) || !teteOn(settings.orchestra)) return null;
+    const { model, place } = teteAssignment(settings.orchestra);
+    const baseUrl = ollamaSplit.urlFor(modelServerRole(TETE_TEAM, settings.orchestra)) ?? settings.baseUrl;
+    if (!(await installedModels.has(baseUrl, model))) return null;
+    return { name: model, provider: registry.createOrFallback({ ...orchestraProviderConfig({ ...settings, baseUrl }, model, place, false, headContext.ramBytes()), fetch: qwen4Fetch }).provider };
+  },
+  busy: () => gameWatch.holds() || gpuInUse() || images.working || recaps.working || selfMemory.working,
+  folder: new TopoFolder(),
+  send: (title, text) => initiative.teamBrief(title, text),
+  log: (line) => console.info(line),
+});
+
 /** Impressions finies, ratées, en pause : coupé tant que `printer.announce` n'est pas coché. */
 const printWatch = new PrintWatch({
   enabled: () => settings.printer?.announce === true && printerClient(settings.printer) !== null,
@@ -1342,6 +1418,16 @@ backupService = new BackupService({
 });
 
 const privacy = new PrivacyService({
+  savoir: {
+    monde: {
+      lines: async () => (await savoirStore.fiche().then(elementsDeLaFiche)).map((one) => ({ id: one.id, text: one.contexte })),
+      clear: () => savoirStore.wipe('mon-monde'),
+    },
+    carnet: {
+      lines: async () => (await savoirStore.carnet()).entrees.map((one) => ({ id: one.id, text: `${one.titre} → ${one.reponse}` })),
+      clear: () => savoirStore.wipe('carnet'),
+    },
+  },
   userData: () => app.getPath('userData'),
   getSettings: () => settings,
   personalization,
@@ -1456,6 +1542,7 @@ async function bootstrap(): Promise<void> {
   if (migrated.changed) await writeSettings(migrated.disk);
   // Réglage absent (cas habituel) : rien n'est lancé, rien n'est lu.
   void ollamaSplit.sync().catch(() => undefined);
+  strata.start();
   gameWatch.sync();
   tools = buildTools();
   if (settings.machine?.profile === 'modest' && settings.spotifyClientId.trim()) {
@@ -1544,6 +1631,7 @@ async function bootstrap(): Promise<void> {
   void pensebete.start(PENSEBETE_FIRST_TICK_MS).catch((error: unknown) => console.error('[quotidien]', error));
   void initiative.start(PENSEBETE_FIRST_TICK_MS);
   bourse.start();
+  topo.start();
   powerMonitor.on('resume', () => {
     void pensebete.resync();
     initiative.sync();
@@ -1602,7 +1690,7 @@ async function ouvrirEssaiSansFenetre(racine: string): Promise<void> {
     nouvelleDiscussion: async () => {
       if (discussion.on()) await discussion.startNew();
     },
-    etat: () => ({ version: app.getVersion(), statut: session.status(), serveurs: ollamaSplit.status(), donnees: app.getPath('userData') }),
+    etat: () => ({ version: app.getVersion(), statut: session.status(), serveurs: ollamaSplit.status(), strata: strata.status(), donnees: app.getPath('userData') }),
     quitter: () => app.quit(),
   });
   app.on('will-quit', () => porte.fermer());
@@ -1927,6 +2015,12 @@ function registerIpc(): void {
       return Object.entries(user).flatMap(([key, value]) => (/^(?:pr[ée]nom|nom|name|firstname)$/iu.test(key.trim()) ? [value.trim()] : []));
     },
     used: () => settings.localLearning?.enabled !== false,
+  });
+  ipcMain.handle(IpcChannel.savoirGet, async () => ({ fiche: await savoirStore.fiche(), carnet: (await savoirStore.carnet()).entrees }));
+  ipcMain.handle(IpcChannel.savoirFiche, (_event, fiche: unknown) => savoirStore.setFiche(fiche));
+  ipcMain.handle(IpcChannel.savoirAct, async (_event, data: unknown) => {
+    const action = readCarnetAction(data);
+    return action ? savoirStore.act(action) : (await savoirStore.carnet()).entrees;
   });
   ipcMain.handle(IpcChannel.knowImportOpen, () => souvenirs.open());
   ipcMain.handle(IpcChannel.knowImportMe, () => souvenirs.itsMe());
@@ -2456,9 +2550,11 @@ app.on('will-quit', (event) => {
   void Promise.all([
     releaseBeforeQuit(() => modelIdle.releaseNow()),
     releaseBeforeQuit(() => ollamaSplit.stop(), 8_000),
+    releaseBeforeQuit(() => strata.stop(), 8_000),
   ]).finally(() => app.quit());
   printWatch.stop();
   initiative.stop();
+  topo.stop();
   bourse.stop();
   pensebete.stop();
   void phone.stop();

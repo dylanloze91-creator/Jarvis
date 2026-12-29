@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { ChatMissionReportPayload } from '@jarvis/core';
 import type { CodeTaskState, DeveloperState, ProjectView } from '../../../../../shared/developerIpc';
 import { ChatMissionReportCard } from '../../chat/ChatMissionReportCard';
-import { ProjectChatPanel } from './ProjectChatPanel';
+import { followKey, messagesSince, ProjectChatPanel } from './ProjectChatPanel';
 
 const done = async () => null;
 const report = (extra: Partial<ChatMissionReportPayload>): string =>
@@ -36,6 +36,25 @@ const panel = (missionTask: string, codeTask: CodeTaskState, activity: string[] 
       simple
     />,
   );
+
+describe('la discussion suit le dernier message (tâche 03q)', () => {
+  const thread = (first: number, extra: object = {}) =>
+    ({ projectChat: { projectId: 'jarvis', messages: Array.from({ length: 80 }, (_, i) => ({ id: `m${first + i}`, role: 'user', content: 'x', at: 1 })) }, missionOffer: null, ...extra }) as unknown as DeveloperState;
+  it('un fil plein garde 80 messages : un nouveau message le fait quand même descendre', () => {
+    expect(followKey(thread(1), 'jarvis')).not.toBe(followKey(thread(0), 'jarvis'));
+    expect(followKey(thread(0), 'jarvis')).toBe(followKey(thread(0), 'jarvis'));
+  });
+  it('la lecture à voix haute prend les messages arrivés depuis, fil plein ou non', () => {
+    const ids = (first: number, n: number) => Array.from({ length: n }, (_, i) => ({ id: `m${first + i}` }));
+    expect(messagesSince(ids(2, 80), 'm79').map((m) => m.id)).toEqual(['m80', 'm81']);
+    expect(messagesSince(ids(0, 80), 'm79')).toEqual([]);
+    expect(messagesSince(ids(0, 2), undefined)).toHaveLength(2);
+  });
+  it('la carte d’une mission proposée aussi, jamais celle d’un autre projet', () => {
+    expect(followKey(thread(0, { missionOffer: { projectId: 'jarvis', request: 'a' } }), 'jarvis')).not.toBe(followKey(thread(0), 'jarvis'));
+    expect(followKey(thread(0, { missionOffer: { projectId: 'autre', request: 'a' } }), 'jarvis')).toBe(followKey(thread(0), 'jarvis'));
+  });
+});
 
 describe('la fin d’une mission, avec ses boutons (tâche 03j)', () => {
   it('dans la discussion : « Appliquer », puis « Annuler l’application »', () => {

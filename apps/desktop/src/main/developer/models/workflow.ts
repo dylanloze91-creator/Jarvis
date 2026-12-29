@@ -1,5 +1,4 @@
 import { existsSync } from 'node:fs';
-import os from 'node:os';
 import { join } from 'node:path';
 import {
   appendModelRun,
@@ -12,7 +11,6 @@ import {
   checkHardware,
   codeModelById,
   codeModelOptions,
-  codeNumCtx,
   createCodeAIProvider,
   expertsInRamChanges,
   expertsInRamInstructions,
@@ -23,8 +21,14 @@ import {
   type ProviderRegistry,
   type ToolCallOutcome,
   type ToolManager,
+  codeNumCtx,
+  isQwen4,
+  modelManual,
+  type ModelUsage,
+  type ThoughtTrace,
 } from '@jarvis/core';
-import { patientFetch } from './patientFetch.js';
+import { headContext } from '../../headContext.js';
+import { strata } from '../../strata/strataService.js';
 import type {
   CodeModelState,
   DevStepStatus,
@@ -85,6 +89,8 @@ export interface WorkflowDeps {
   now?: () => number;
   /** RAM et processeur (os par défaut ; remplaçable dans les tests). */
   system?: HardwareProbeDeps['os'];
+  /** Ce qui est parti au modèle de code et ce qu'il a réfléchi : la trace de la mission (tâche 03v). */
+  onThought?: (trace: ThoughtTrace) => void;
 }
 
 export function emptyCodeModelState(
@@ -248,11 +254,17 @@ export class CodeModelWorkflow {
   }
 
   /** Réglages de requête du modèle de code choisi ; un modèle hors catalogue garde des valeurs neutres. */
-  optionsFor(modelId: string): OllamaCodeOptions {
+  optionsFor(modelId: string, usage: ModelUsage = 'code'): OllamaCodeOptions {
     const spec = codeModelById(modelId);
-    if (!spec) return { numCtx: codeNumCtx(modelId, (this.deps.system ?? os).totalmem()), keepAlive: '30m' };
     const validation = this.stored?.validation;
-    return codeModelOptions(spec, validation?.modelId === modelId && validation.expertsInRam);
+    const base = spec
+      ? codeModelOptions(spec, validation?.modelId === modelId && validation.expertsInRam)
+      : { numCtx: codeNumCtx(modelId, headContext.ramBytes() ? (this.deps.system?.totalmem() ?? headContext.ramBytes()) : 0), keepAlive: '30m' };
+    const { onThought } = this.deps;
+    // Strata lit ce qu'il a reçu à son lancement : Jarvis compte avec cette taille, pas avec celle d'Ollama.
+    const limit = isQwen4(modelId) ? strata.contextLimit() : null;
+    if (limit && base.numCtx && limit < base.numCtx) base.numCtx = limit;
+    return { ...base, ...modelManual(modelId, usage, base.numCtx), ...(onThought && usage === 'code' ? { onThought } : {}) };
   }
 
   /** Le téléchargement n'est permis que pour le modèle de la configuration validée. */
@@ -505,7 +517,7 @@ export class CodeModelWorkflow {
           model: modelId,
           baseUrl: this.deps.ollama().baseUrl,
           options: this.optionsFor(modelId),
-          fetch: patientFetch,
+          fetch: headContext.fetch,
         });
         const result = await runRealBenchmark({
           provider,

@@ -59,3 +59,4 @@ Dis franchement ce qui rate et si c'est l'outil ou le modèle. Chaque raté de l
 (rempli par le senior)
 
 ## Journal
+- 29/12 (Claude, le chat) : Dylan le redit, le but est de développer ses applications **à travers Jarvis**, comme avec Claude Code : une utilisation simple, quel que soit le modèle derrière. Jarvis lui-même et VX en font partie.

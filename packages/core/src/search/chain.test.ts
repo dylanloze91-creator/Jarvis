@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
+  chosenEngineRefusal,
+  missingKeyNotice,
+  redactKey,
   KEYLESS_NEWS_ORDER,
   KEYLESS_WEB_ORDER,
   describeAttempts,
@@ -181,5 +184,35 @@ describe('searchAllMerged (actualité)', () => {
     const response = await searchAllMerged(registry, ['google-news', 'bing-news'], { provider: 'google' }, { query: 'PSG' });
     expect(response.results).toHaveLength(1);
     expect(response.attempts.map((attempt) => attempt.ok)).toEqual([false, true]);
+  });
+});
+
+describe('chosenEngineRefusal : le moteur choisi ne marche pas', () => {
+  const essai = (id: string, plus: object) => ({ providerId: id, label: id === 'tavily' ? 'Tavily (clé gratuite, sans carte)' : id, ok: false, count: 0, ms: 1, ...plus });
+  it('nomme le moteur et la raison, une seule fois', () => {
+    const dit = chosenEngineRefusal([essai('tavily', { error: 'Tavily : quota ou fréquence dépassés.', refused: true }), essai('bing', { error: 'x', refused: true })], 'tavily');
+    expect(dit).toMatch(/^Tavily, ton moteur de recherche, ne répond pas \(quota ou fréquence dépassés\)\./);
+  });
+  it('moteur choisi sans clé : dit, avec quoi faire ; avec sa clé, ou un moteur sans clé : rien', () => {
+    const registry = createWebSearchRegistry();
+    expect(missingKeyNotice(registry, { provider: 'tavily', apiKey: ' ' })).toMatch(/pas de clé Tavily dans les réglages/);
+    expect(missingKeyNotice(registry, { provider: 'tavily', apiKey: 'cle-essai' })).toBeNull();
+    expect(missingKeyNotice(registry, { provider: 'google' })).toBeNull();
+  });
+  it('se tait s’il a répondu sans rien trouver, ou si un autre moteur seul est en panne', () => {
+    expect(chosenEngineRefusal([essai('tavily', { error: 'aucun résultat.' })], 'tavily')).toBeNull();
+    expect(chosenEngineRefusal([essai('bing', { refused: true })], 'tavily')).toBeNull();
+  });
+});
+
+describe('redactKey', () => {
+  it('une clé coupée par un saut de ligne ne ressort pas', () => {
+    expect(redactKey('Headers.append: "Bearer abcd12\nefgh34" is an invalid header value.', 'abcd12\nefgh34')).not.toMatch(/abcd12|efgh34/);
+  });
+  it('une page sans résultat n’est pas une panne', async () => {
+    const vide = { list: () => [{ id: 'google', label: 'Google' }], describe: () => ({ id: 'google', label: 'Google' }), create: () => ({ search: async () => { throw new SearchProviderError('page sans résultats', undefined, true); } }) };
+    const { attempts } = await searchWithFallback(vide as never, ['google'], { provider: 'google', apiKey: '' } as never, { query: 'x' });
+    expect(attempts).toHaveLength(1);
+    expect(chosenEngineRefusal(attempts, 'google')).toBeNull();
   });
 });

@@ -37,6 +37,9 @@ export class HeadContext {
   };
 }
 
+/** Un seul pour tout Jarvis : la mémoire qui a manqué à une mission manque aussi à la discussion, et l'inverse. */
+export const headContext = new HeadContext();
+
 /** Longueur de la discussion, sans la consigne ni les outils. */
 function spokenChars(body: string): number {
   const { messages = [] } = JSON.parse(body) as { messages?: Array<{ role?: string; content?: string }> };

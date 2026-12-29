@@ -456,7 +456,8 @@ describe('Holo desk — la profondeur', () => {
     const h = { t: 0 };
     jouer(m, h, 300, () => [{ ...CENTRE, pince: true, z: 0 }]);
     const r = jouer(m, h, 2000, (part) => [{ ...CENTRE, pince: true, z: 0.5 * Math.min(1, part * 2) }]);
-    expect(r.sortie.pose.position[2]).toBeCloseTo(0.5, 1);
+    // Deux fois plus doux depuis la 08a (demande de Dylan).
+    expect(r.sortie.pose.position[2]).toBeCloseTo(0.25, 1);
     // Elle reste sous les doigts à l'écran.
     expect(surEcran(r.sortie.pose.position)[0]).toBeCloseTo(0, 2);
   });

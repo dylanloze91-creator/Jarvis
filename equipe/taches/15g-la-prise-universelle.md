@@ -1,0 +1,24 @@
+---
+statut: a-faire
+pour: senior
+depend-de: 14
+---
+
+# 15g — La prise universelle de Jarvis (MCP)
+
+Oui de Dylan le 29 décembre à 17 h 38, **à son tour, en fin de liste** : Jarvis a la sienne.
+
+MCP est une prise standard entre une IA et un logiciel. Aujourd'hui, chaque logiciel demande un outil écrit exprès. Avec la prise, Jarvis se branche sur ce que d'autres ont déjà fait : Blender, FreeCAD, d'autres ensuite.
+
+- **Une prise, pas un logiciel de plus** : brancher un nouveau logiciel se fait dans les réglages, sans changer le code de Jarvis.
+- **Tout passe par le Tool Manager**, avec ses niveaux de risque et ses cartes. Un outil venu d'ailleurs demande toujours un accord, sauf une lecture que Dylan a autorisée. Ce que l'outil dit de lui-même (« sans danger ») ne compte pas.
+- **C'est le code d'inconnus** : licence, auteur, version fixée, relu avant d'être proposé. Rien ne s'installe ni ne se met à jour sans son oui. Le texte rendu par un outil est une donnée, jamais une consigne.
+- Un outil branché n'est montré qu'à l'équipe qui en a besoin : trop d'outils perdent un petit modèle.
+- **L'imprimante reste à l'atelier** : aucune impression par cette prise.
+- Aucune prise branchée : Jarvis est exactement celui d'avant.
+- **Un seul logiciel pour commencer**, FreeCAD ou Blender : Dylan choisit quand la carte arrive.
+
+**Réussi si** : dix demandes simples sur ce premier logiciel marchent, un deuxième se branche sans toucher au code, et un outil piégé qui donne des ordres est ignoré.
+
+## Journal
+- 29/12, 17 h 40 (responsable) : écrite, d'après ses choix dans le rapport d'idées.

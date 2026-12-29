@@ -20,7 +20,7 @@ import {
   type ReviewReport,
   type SourceFile,
 } from './codeSchemas.js';
-import { runToolLoop, type ToolLoopInput, type ToolLoopResult } from './toolLoop.js';
+import { answerAnyway, runToolLoop, type ToolLoopInput, type ToolLoopResult } from './toolLoop.js';
 import { JARVIS_PROJECT_PROFILE } from './engine/profiles/jarvis.js';
 
 /**
@@ -33,6 +33,8 @@ export interface CodeAIProvider {
   readonly model: string;
   readonly baseUrl: string;
   readonly locality: 'local';
+  /** Ce modèle réfléchit avant de répondre : ses étapes ont plus de temps (`limitFor`, tâche 03v). */
+  readonly thinks?: boolean;
   chat(): LLMProvider;
   runTools(input: Omit<ToolLoopInput, 'provider'>): Promise<ToolLoopResult>;
   complete(input: {
@@ -111,20 +113,18 @@ export function createCodeAIProvider(
     // 5.0.78 : la « réflexion » est coupée par défaut (`think: false`) : un modèle qui
     // l'a (Qwen3.5, Ornith…) épuisait le plafond de jetons de l'étape avant d'écrire
     // son JSON (revue vide). Un réglage explicite du catalogue garde la main.
+    // Tâche 03v : la notice d'un modèle aussi (`modelManual`), et sa réflexion a sa propre place.
     ollama: { think: false, ...(config.options ?? {}), recoverToolCalls: true },
     ...(config.fetch ? { fetch: config.fetch } : {}),
   });
 
+  // Les demandes du développeur sont à 0 par habitude ; la notice du modèle passe devant.
+  const temperature = config.options?.sampling?.temperature ?? 0;
   const complete: CodeAIProvider['complete'] = async ({ system, prompt, maxTokens, signal }) => {
     let text = '';
     let usage: ChatUsage | undefined;
-    for await (const event of llm.streamChat({
-      system,
-      messages: [createMessage('user', prompt)],
-      temperature: 0,
-      maxTokens,
-      signal,
-    })) {
+    const request = { system, messages: [createMessage('user', prompt)], temperature, maxTokens, signal };
+    for await (const event of answerAnyway(llm, request, () => (text = ''))) {
       if (event.type === 'text') text += event.delta;
       else if (event.type === 'done') usage = event.usage;
       else if (event.type === 'error') throw new Error(event.message);
@@ -159,10 +159,13 @@ export function createCodeAIProvider(
     model: config.model,
     baseUrl,
     locality: 'local',
+    thinks: Boolean(config.options?.think),
     chat: () => llm,
     runTools: (input) =>
       runToolLoop({
+        temperature,
         ...(config.options?.numCtx ? { contextTokens: config.options.numCtx } : {}),
+        ...(config.options?.thinkTokens ? { thinkTokens: config.options.thinkTokens } : {}),
         ...input,
         provider: llm,
       }),

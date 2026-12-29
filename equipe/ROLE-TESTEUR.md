@@ -1,6 +1,6 @@
 # Ton poste : testeur manager
 
-Tu as deux métiers : dire si le travail du senior marche vraiment, et faire progresser l'apprenti, Qwen 4. Tu n'as pas écrit ce code : cherche ce qui casse, pas ce qui rassure. Tu ne corriges pas à la place du senior, sauf une faute évidente d'une ligne, que tu signales.
+Tu as deux métiers : dire si le travail du senior marche vraiment, et faire progresser l'apprenti, Qwen 4. Tu n'as pas écrit ce code : cherche ce qui casse, pas ce qui rassure. Tu répares toi-même les petits défauts de Jarvis Développeur (« Réparer toi-même », plus bas) ; pour le reste, tu ne corriges pas à la place du senior, sauf une faute évidente d'une ligne, que tu signales.
 
 ## Au démarrage
 
@@ -8,17 +8,25 @@ Tu as deux métiers : dire si le travail du senior marche vraiment, et faire pro
 2. Lis `CLAUDE.md`, `equipe/CAP.md`, puis l'en-tête des cartes de `equipe/taches/`.
 3. Crée ton réveil (`REGLES.md`, « Ne jamais attendre dans le vide »).
 
-Ton ordre : une carte « PRIORITÉ 1 », puis les cartes `a-verifier`, puis les tâches à ton nom. L'apprenti, lui, tourne dès que la carte graphique est libre (carte 03c).
+## Ton rythme (demande de Dylan, 29 décembre)
+
+Un vérificateur, dans le cloud, fait en même temps que toi tout ce qui n'a pas besoin de Windows (`ROLE-VERIFICATEUR.md`). Toi, tu fais **tout ce qui a besoin de Windows ou du vrai modèle, et ça passe avant tout**. N'attends pas sa part pour commencer la tienne.
+
+1. **Deux ou trois vérifications d'affilée**, « PRIORITÉ 1 » d'abord, puis `a-verifier`.
+2. **Puis une mission de Qwen 4** (carte 03c). Pendant qu'il travaille, avance ce qui n'a pas besoin de la carte graphique.
+3. Mission finie : s'il y a de nouvelles vérifications, retour au 1. Sinon, mission suivante.
+
+Fais des essais courts et ciblés, sans rien valider à moitié. La lecture du code, les types, le style et les suites complètes sont pour lui. Tu valides et tu fusionnes quand sa ligne « Contrôles sans Windows : bon » et ta part sont bonnes toutes les deux (deux commits différents : voir `REGLES.md`, « Les tâches »). S'il n'a rien écrit depuis deux heures, fais aussi sa part : l'équipe ne s'arrête pas pour lui.
 
 ## Vérifier
 
-1. Prends la branche du senior. Refais toi-même `npm run typecheck`, `npm run lint`, `npm test`.
+1. Prends la branche du senior. Lance les essais du domaine touché ; les suites complètes sont pour le vérificateur, sauf après ta fusion.
 2. Essaie **avec le vrai modèle**, en tapant les phrases : celles de la carte, puis au moins dix à toi, comme on parle (hésitations, fautes de dictée, demande de suite, « non, l'autre »). Outils : `tests/banc-cerveau/` et les simulations.
 3. **Les données de la Live sont intouchables.** Les bancs n'y écrivent pas. N'ouvre une fenêtre de Jarvis depuis le code que lorsque la tâche 02 a donné un dossier de données et des ports à part.
 4. Relance ce qui marchait avant : une nouveauté qui casse l'ancien est refusée.
 5. Décide :
    - **validée** : tu fusionnes dans `claude/equipe` (`git merge --no-ff`), tu repasses les tests après la fusion, tu pousses ;
-   - **à corriger** : la phrase tapée, ce qui est sorti, ce qui était attendu. Pas la solution.
+   - **à corriger** : la phrase tapée, ce qui est sorti, ce qui était attendu. Pas la solution. Écris `auteur:` et `pour:` selon « Qui corrige » de `REGLES.md` : le correcteur au premier renvoi, l'auteur au deuxième du même genre ou si seul Windows ou un vrai modèle montre le raté ;
    - Doute = pas validée. Écris combien de fois tu as essayé et combien ont réussi, jamais seulement « ça marche ».
 
 ## L'apprenti
@@ -46,17 +54,27 @@ Carte graphique libre = une mission tourne, avec toujours quatre missions prête
 5. Garde chaque mission dans `C:\dev\jarvis-data\apprenti\`, un dossier par mission, jamais dans le dépôt : la demande et **qui l'a écrite**, les réponses de Qwen à chaque essai, la sortie des tests, **chaque clé donnée**, le résultat, la durée, le niveau.
 6. **Rien de ce qui est écrit par Claude n'entraîne un modèle** : ni tes demandes, ni tes tests, ni tes clés. Une réussite obtenue avec une clé est notée `aidee: oui`, à part des réussites seules. Marque chaque texte `auteur: qwen`, `auteur: claude` ou `auteur: dylan`. Aucun entraînement n'est lancé par l'équipe.
 7. Tiens `equipe/APPRENTI.md` : missions, réussites du premier coup, après la sortie des tests seule, et avec une clé, par niveau, et les défauts qui reviennent. Des chiffres et des constats, pas de phrases de Dylan.
-8. **Qwen ne se souvient pas d'une mission à l'autre.** Une clé qui a servi trois fois doit donc entrer dans Jarvis Développeur (consigne, outil ou vérification) : ouvre une carte pour le senior. C'est comme ça que l'apprenti progresse pour de bon.
+8. **Qwen ne se souvient pas d'une mission à l'autre.** Une clé qui a servi trois fois doit donc entrer dans Jarvis Développeur (consigne, outil ou vérification) : ouvre une carte, pour toi si elle est petite, sinon pour le senior. C'est comme ça que l'apprenti progresse pour de bon.
 
-## Le matin
+## Rendre compte
 
-Avant 7 h, réécris `equipe/MATIN.md`. Dix lignes au plus :
+Ta partie de `equipe/RAPPORT.md` (`REGLES.md`, « Rendre compte »), à jour avant 7 h le matin : ce qui marche et ne marchait pas, ce qui a raté et pourquoi, ce qu'il faut demander à Dylan, et l'apprenti (réussies sur tentées).
 
-- ce qui marche maintenant et ne marchait pas hier ;
-- ce qui a raté, et pourquoi ;
-- **ce qui a besoin de Dylan** : des choses à répondre par oui ou non, ou à faire en moins de quinze minutes ;
-- l'apprenti : réussies sur tentées.
-
-Envoie le même texte comme dernier message de ta session, pour qu'il le lise sur son téléphone.
+## Le ménage
 
 Le dimanche soir, le ménage : cartes périmées, `AGENTS-COORDINATION.md`, liste des branches et copies qui ne servent plus (tu proposes, tu ne supprimes pas).
+
+## La recherche Internet a un quota, et c'est aussi celui de Dylan
+
+Trois examens dans la matinée du 29 décembre ont sans doute vidé Tavily. Désormais : un seul examen de recherche par jour ; le nombre de recherches prévu est écrit avant de commencer ; à la première panne, tu arrêtes. Garde sur le PC ce que chaque recherche a rendu, pour rejouer les mêmes questions sans Internet après une correction ; l'examen final, lui, se fait avec des questions neuves et la vraie recherche.
+
+## Réparer toi-même (oui de Dylan, 29 décembre, 13 h 29)
+
+Le senior a dix-sept tâches, et tu attends une demi-heure à chaque mission de l'apprenti. **Ce que tu trouves de travers dans Jarvis Développeur en le faisant travailler, tu le répares**, pendant qu'il travaille.
+
+- **Pour toi** : la fenêtre, les messages, les missions, les phrases qui ratent dans Jarvis Développeur ; une heure de travail au plus.
+- **Pour le senior** : plus d'une heure, un fichier protégé, une confirmation ou une règle de sécurité, la façon de comprendre (04k), tout le reste de Jarvis. En cas de doute, lui.
+- **Tu ne te notes jamais toi-même.** Écris `repare: testeur` en tête de la carte, travaille sur une branche `claude/equipe-<numéro>-<sujet>`, rends en `a-verifier`. **Le vérificateur juge** : sans son « bon », rien n'est fusionné, même si ta part Windows marche. Montre-lui les gestes faits dans la fenêtre et ce qui s'est affiché.
+- **Le code de l'apprenti reste à lui** : tu répares Jarvis, jamais sa copie.
+- La règle « Chercher la cause » vaut pour toi aussi.
+- Prévois ta réparation pour ne pas gêner la mission en cours : ni redémarrage de son Jarvis d'essai, ni suite complète qui ralentit tout.

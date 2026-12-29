@@ -16,14 +16,16 @@
  */
 import type { Vec3 } from '../atelier/stl.js';
 import { FiltreVecteur } from './filtre.js';
-import { ecartPince, mainOuverteFace, mainValide, pointPince, reperePaume, type MainVue } from './mains.js';
-import { depuisEcran, imageVersScene, POSE_DEPART, rayonEcran, surEcran, Z_MAX, Z_MIN, type PoseHolo } from './scene.js';
+import { ecartPince, mainOuverteFace, MAJEUR_BOUT, majeurMontre, mainValide, pointPince, reperePaume, type MainVue } from './mains.js';
+import { depuisEcran, DOUCEUR_Z, imageVersScene, POSE_DEPART, rayonEcran, surEcran, Z_MAX, Z_MIN, type PoseHolo } from './scene.js';
 import { colonne, produit3, redresser, transposee, type Mat3 } from './vecteurs.js';
 
 /** Une main vue à cette image, avec sa profondeur déjà calculée (`profondeur.ts`). */
 export interface MainHolo extends MainVue {
-  /** Profondeur dans la scène (plus grand = plus près de l'écran). Seules ses variations comptent. */
+  /** Profondeur dans la scène (plus grand = plus près de l'écran). */
   z: number;
+  /** La profondeur d'une main posée près de l'utilisateur, si le réglage la connaît. Sinon : la plus éloignée de l'écran, parmi les prises. */
+  repos?: number;
 }
 
 export interface ImageMains {
@@ -64,6 +66,8 @@ export interface SortieHolo {
   evenements: EvenementHolo[];
   /** De 0 à 1 : avancement du geste « revenir » (pour le montrer à l'écran). */
   revenir: number;
+  /** Où le majeur tendu montre, dans l'image « comme à l'écran ». `null` : personne ne montre, ou la pièce est tenue. */
+  montre: { x: number; y: number } | null;
 }
 
 export interface ReglageGestes {
@@ -97,6 +101,8 @@ export const ETIRER_ANGLE = 25;
 export const ETIRER_VISIBLE = 0.5;
 export const ECHELLE_MIN = 0.02;
 export const ECHELLE_MAX = 50;
+/** Attrapée à une autre profondeur que la sienne : la pièce rejoint la main en douceur, sans saut. */
+const REJOINDRE_MS = 600;
 /** Deux images de la même main sont rapprochées en dessous de cette distance (largeur d'image). */
 const MEME_MAIN = 0.3;
 
@@ -110,6 +116,7 @@ interface Piste {
   poignet: { x: number; y: number };
   pince: { x: number; y: number };
   z: number;
+  repos: number | undefined;
   repere: Mat3 | null;
   pincee: boolean;
   /** Depuis quand l'écart des doigts contredit `pincee`. */
@@ -120,6 +127,8 @@ interface Piste {
   ouverteDepuis: number | null;
   /** Le geste « revenir » a déjà été donné : il faut refermer la main avant de le refaire. */
   revenirDonne: boolean;
+  montre: { x: number; y: number } | null;
+  filtreMontre: FiltreVecteur;
   filtrePoint: FiltreVecteur;
   filtreRepere: FiltreVecteur;
 }
@@ -127,7 +136,9 @@ interface Piste {
 interface PriseUne {
   piste: number;
   ecran0: [number, number];
-  z0: number;
+  /** Écart de profondeur entre la pièce et la main au moment de la prise, et l'heure de cette prise. */
+  ecartZ: number;
+  t0: number;
   repere0: Mat3 | null;
   pose0: PoseHolo;
 }
@@ -161,6 +172,13 @@ export class MoteurHolo {
   private prochaine = 1;
   private une: PriseUne | null = null;
   private deux: PriseDeux | null = null;
+  /**
+   * Sans réglage : la profondeur de la main où la pièce a sa taille normale, c'est-à-dire la prise faite le plus
+   * près de l'utilisateur. Gardée d'une prise à l'autre : rien ne dérive.
+   */
+  private zNormale: number | null = null;
+  /** Les mains de la dernière image, dans l'ordre où elles ont été données. */
+  private vues: Piste[] = [];
 
   constructor(private reglage: ReglageGestes) {}
 
@@ -177,16 +195,24 @@ export class MoteurHolo {
     this.reglage = { ...this.reglage, tailleMm, facteur };
     this.pose = garderPlace ? { ...this.pose, echelle: [1, 1, 1] } : POSE_DEPART;
     this.depart = POSE_DEPART;
+    if (!garderPlace) this.zNormale = null;
     this.lacherTout();
+  }
+
+  rapport(): number {
+    return this.reglage.rapport;
   }
 
   changerRapport(rapport: number): void {
     this.reglage = { ...this.reglage, rapport };
+    // Une autre webcam : les mains n'y ont pas la même taille.
+    this.zNormale = null;
   }
 
   /** Bouton ou voix : la pièce revient à sa place de départ, à sa taille fabriquée. */
   remettreEnPlace(): void {
     this.pose = this.depart;
+    this.zNormale = null;
     this.lacherTout();
   }
 
@@ -233,7 +259,7 @@ export class MoteurHolo {
       } else {
         if (p!.revenue) this.prendreUne(p!);
         // Les doigts commencent à s'ouvrir : la pièce ne bouge plus (sinon elle saute au moment de lâcher).
-        if (p!.contraireDepuis === null) this.suivreUne(p!);
+        if (p!.contraireDepuis === null) this.suivreUne(p!, t);
       }
     } else if ((this.mode === 'agrandir' || this.mode === 'etirer') && this.deux) {
       const a = piste(this.deux.a);
@@ -269,9 +295,10 @@ export class MoteurHolo {
       pose: this.pose,
       axe: this.axe,
       gelee,
-      mains: this.pistes.filter((p) => p.visible).map((p) => ({ pince: p.pince, pincee: p.pincee, tient: tenues.has(p.id) })),
+      mains: this.vues.map((p) => ({ pince: p.pince, pincee: p.pincee, tient: tenues.has(p.id) })),
       evenements,
       revenir,
+      montre: this.mode === 'libre' ? (this.vues.find((p) => p.montre)?.montre ?? null) : null,
     };
   }
 
@@ -283,6 +310,7 @@ export class MoteurHolo {
       p.visible = false;
       p.revenue = false;
     }
+    this.vues = [];
     const libres = new Set(this.pistes);
     for (const main of image.mains.filter(mainValide).slice(0, 2)) {
       const poignet = { x: main.points[0]!.x, y: main.points[0]!.y };
@@ -305,6 +333,7 @@ export class MoteurHolo {
           poignet,
           pince: pointPince(main),
           z: main.z,
+          repos: main.repos,
           repere: null,
           pincee: false,
           contraireDepuis: null,
@@ -312,17 +341,22 @@ export class MoteurHolo {
           dernierePince: -Infinity,
           ouverteDepuis: null,
           revenirDonne: false,
+          montre: null,
+          filtreMontre: new FiltreVecteur(2),
           filtrePoint: new FiltreVecteur(3),
           filtreRepere: new FiltreVecteur(9),
         } satisfies Piste);
       if (proche) libres.delete(proche);
       else this.pistes.push(p);
       // Revenue après une absence : le lissage repart de la nouvelle place (pas de glissade).
-      if (proche && t - p.vueA > 250) {
+      // De même quand la profondeur ne vient plus de la même source (réglage oublié, webcam de gauche coupée).
+      if (proche && (t - p.vueA > 250 || (p.repos === undefined) !== (main.repos === undefined))) {
         p.revenue = true;
         p.filtrePoint.oublier();
         p.filtreRepere.oublier();
       }
+      this.vues.push(p);
+      p.repos = main.repos;
       p.visible = true;
       p.vueA = t;
       p.poignet = poignet;
@@ -335,7 +369,17 @@ export class MoteurHolo {
 
       // La pince, avec deux seuils et un délai : un tremblement ne la fait ni entrer ni sortir.
       const e = ecartPince(main, rapport);
-      const veut = p.pincee ? e <= PINCE_SORTIE : e < PINCE_ENTREE;
+      // Le majeur qui montre n'attrape pas, même si le pouce touche l'index replié ; une prise déjà faite continue.
+      const montre = !p.pincee && majeurMontre(main, rapport);
+      const bout = main.points[MAJEUR_BOUT]!;
+      if (montre) {
+        const [mx, my] = p.filtreMontre.filtrer([bout.x, bout.y], t);
+        p.montre = { x: mx!, y: my! };
+      } else {
+        p.montre = null;
+        p.filtreMontre.oublier();
+      }
+      const veut = p.pincee ? e <= PINCE_SORTIE : e < PINCE_ENTREE && !montre;
       if (veut === p.pincee) p.contraireDepuis = null;
       else {
         p.contraireDepuis ??= t;
@@ -363,18 +407,26 @@ export class MoteurHolo {
     return Math.hypot(x - cx, y - cy) <= rayon;
   }
 
+  /** La profondeur de la pièce pour cette main : douce, et comptée depuis la main posée près de lui. */
+  private profondeurVoulue(p: Piste): number {
+    const normale = p.repos ?? (this.zNormale ??= p.z);
+    return Math.min(Z_MAX, Math.max(Z_MIN, DOUCEUR_Z * (p.z - normale)));
+  }
+
   private prendreUne(p: Piste): void {
     this.mode = 'tenue';
     this.axe = null;
     this.deux = null;
-    this.une = { piste: p.id, ecran0: imageVersScene(p.pince, this.reglage.rapport), z0: p.z, repere0: p.repere, pose0: this.pose };
+    // Première prise bras tendu, puis une autre près de lui : c'est la seconde qui dit la taille normale.
+    if (p.repos === undefined) this.zNormale = Math.min(this.zNormale ?? p.z, p.z);
+    this.une = { piste: p.id, ecran0: imageVersScene(p.pince, this.reglage.rapport), ecartZ: this.pose.position[2] - this.profondeurVoulue(p), t0: p.vueA, repere0: p.repere, pose0: this.pose };
   }
 
-  private suivreUne(p: Piste): void {
+  private suivreUne(p: Piste, t: number): void {
     const prise = this.une!;
     const ecran = imageVersScene(p.pince, this.reglage.rapport);
     const depart = surEcran(prise.pose0.position);
-    const z = Math.min(Z_MAX, Math.max(Z_MIN, prise.pose0.position[2] + (p.z - prise.z0)));
+    const z = Math.min(Z_MAX, Math.max(Z_MIN, this.profondeurVoulue(p) + prise.ecartZ * Math.exp(-(t - prise.t0) / REJOINDRE_MS)));
     const position = depuisEcran([depart[0] + ecran[0] - prise.ecran0[0], depart[1] + ecran[1] - prise.ecran0[1]], z);
     // La pièce tourne comme la paume a tourné depuis qu'elle l'a attrapée.
     let rotation = this.pose.rotation;
@@ -453,6 +505,7 @@ export class MoteurHolo {
         for (const autre of this.pistes) if (autre.ouverteDepuis !== null) autre.revenirDonne = true;
         const dejaEnPlace = poseEgale(this.pose, this.depart);
         this.pose = this.depart;
+        this.zNormale = null;
         evenements.push({ type: 'revenir', dejaEnPlace });
         return 0;
       }

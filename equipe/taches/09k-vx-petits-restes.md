@@ -51,3 +51,4 @@ Case VX cochée, un montage d'essai ouvert dans VX.
   - **Suites** : Jarvis cœur 7 500, bureau 2 124, banc 756 ; VX 1 003 ; types bons des deux côtés, aucun raté.
   - **Vu au passage, pas bloquant** : « dis à VX de raccourcir l'intro puis quelle heure est-il ? » donne l'heure deux fois. Après le tout premier raccourcissement, le montage est passé de 5 à 6 plans ; cause pas cherchée.
   - **Pas essayé** : le petit contexte de 32 768 jetons quand la mémoire manque, la voix.
+- 29/12, 0 h 22 (testeur) : **VX mis à jour sur le PC de Dylan**, avec son oui (`dev` = `f197905`, programme reconstruit). L'ancien est gardé : `C:\dev\jarvis-data\vx-avant-28-12\VX-28-12-18h32.exe`. Pas ouvert par moi : le programme chercherait ses vrais projets.
