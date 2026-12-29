@@ -195,9 +195,13 @@ describe('essais arrêtés par leur délai (tâche 03l)', () => {
       '',
       ' FAIL  src/faux.test.ts > trois',
       'AssertionError: expected 1 to be 2',
+      '      Tests  3 failed | 5 passed (8)',
     ].join('\n');
     const parsed = parseTestOutput(output, { exitCode: 1 });
     expect(parsed.failures).toHaveLength(3);
+    // Autre chose a rougi sans ligne FAIL : le délai n'explique pas tout, rien ne sera rejoué.
+    for (const autre of ['Unhandled Rejection', '     Errors  1 error', 'npm error Lifecycle script `test` failed with error:\nnpm error Lifecycle script `test` failed with error:'])
+      expect(parseTestOutput(`${output}\n${autre}`, { exitCode: 1 })).not.toHaveProperty('timeouts');
     expect(parsed.timeouts).toEqual(['test src/lent.test.ts > deux', 'test src/lent.test.ts > un']);
     expect(parseTestOutput(' FAIL  src/faux.test.ts > trois\nAssertionError: x', { exitCode: 1 })).not.toHaveProperty('timeouts');
   });

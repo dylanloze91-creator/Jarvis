@@ -376,6 +376,9 @@ export class TaskRun extends TaskRunBase {
   /** Une correction dont la demande nomme un fichier d'essai le met au plan, même si le modèle l'oublie (tâche 03k). */
   private withAskedTest(plan: TaskPlan): TaskPlan {
     if (!this.hooks.proveFix || plan.files.length >= 12 || plan.files.some((file) => isTestFile(file.path))) return plan;
+    // « Ne touche pas à idees.test.ts », « les essais ne changent pas » : rien n'entre au plan.
+    if (this.state.request.split(/[\n;]|[.!?](?=\s|$)/).some((line) => /(?:^|[\s,(])(?:ne|n['’]\S*|sans|jamais|pas|interdit\S*|garde\S*|laisse\S*)(?=[\s,)]|$)/iu.test(line) && /touch|modif|chang|r[ée][ée]cri|tel(?:s|le|les)? quel|intact|\.(?:test|spec)\./iu.test(line) && !/autre/iu.test(line)))
+      return plan;
     const near = plan.files.flatMap((file) => siblingTestPaths(file.path));
     for (const [name] of this.state.request.matchAll(/[\w@.-]+(?:[\\/][\w@.-]+)*\.(?:test|spec)\.[cm]?[jt]sx?/g)) {
       const said = normalizeRepoRelative(name);

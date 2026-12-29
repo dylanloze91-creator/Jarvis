@@ -58,6 +58,7 @@ import {
   templatePlan,
   type FactoryOutput,
   type GoalOutput,
+  type ReviewerOutput,
   type ResearcherOutput,
   type SkillDesign,
   goalPrompt,
@@ -96,7 +97,10 @@ import {
   type MissionGate,
   type RealBenchResult,
   reviewPrompt,
+  constraintCheckPrompt,
+  constraintCheckSchema,
   constraintSources,
+  doubtfulConstraints,
   withoutInventedConstraints,
   reviewSystem,
   reviewerSchema,
@@ -2661,6 +2665,7 @@ export class MissionWorkflow {
           signal,
           root,
         )
+          .then(async (first) => ({ ...first, output: await this.checkedReview(id, first.output, brief, signal, root) }))
           .catch((error: unknown) => {
             if (!(error instanceof SpecialistError) || signal.aborted) throw error;
             return error;
@@ -2682,12 +2687,7 @@ export class MissionWorkflow {
           structured.skipReason = run.message;
           return { blocking: [], model, summary, structured };
         }
-        const { review: checked, invented } = withoutInventedConstraints(
-          run.output,
-          constraintSources(brief, [this.profile.promptContext, this.profile.editHints, reviewSystem(this.profile)].filter(Boolean).join('\n')),
-        );
-        if (invented.length) this.deps.log?.(`Revue : contrainte introuvable, elle ne bloque pas : « ${invented.join(' », « ')} ».`);
-        const structured = structureReviewerOutput(checked, model, Date.now(), {
+        const structured = structureReviewerOutput(run.output, model, Date.now(), {
           coderModel: coder,
         });
         return {
@@ -2717,6 +2717,32 @@ export class MissionWorkflow {
         return diagnosisText(run.output);
       },
     };
+  }
+
+  /** Une contrainte introuvable se redemande une fois au relecteur ; sans réponse sûre, le point bloque (tâche 03l). */
+  private async checkedReview(id: string, output: ReviewerOutput, brief: MissionBrief, signal: AbortSignal, root: string): Promise<ReviewerOutput> {
+    const sources = constraintSources(brief, [this.profile.promptContext, this.profile.editHints].filter(Boolean).join('\n'));
+    const doubtful = doubtfulConstraints(output, sources);
+    if (!doubtful.length) return output;
+    let review = output;
+    try {
+      const check = await this.specialist(
+        id,
+        'REVIEWER',
+        { system: reviewSystem(this.profile), prompt: constraintCheckPrompt(doubtful, sources), schema: constraintCheckSchema, limit: STEP_LIMITS.review },
+        signal,
+        root,
+      );
+      const checked = withoutInventedConstraints(output, doubtful, check.output);
+      review = checked.review;
+      if (checked.invented.length) this.deps.log?.(`Revue : contrainte que personne n’a écrite, elle ne bloque pas : « ${checked.invented.join(' », « ')} ».`);
+    } catch (error) {
+      if (signal.aborted) throw error;
+      this.deps.log?.(`Revue : contrainte pas vérifiée, le point bloque toujours (${error instanceof Error ? error.message : String(error)}).`);
+    }
+    // La ligne garde la revue, pas la vérification.
+    this.patch(id, { status: 'done', output: review, error: undefined });
+    return review;
   }
 
   /** La tâche de cette mission ; null si elle n'a pas pu commencer, avec la raison. */

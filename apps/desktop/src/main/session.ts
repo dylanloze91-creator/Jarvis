@@ -1906,7 +1906,7 @@ export class ChatSession {
     if (!clear && !vague && !(hub.missionBusy() && asksToCancelIt(input.text))) return null;
     const conversation = await this.loadConversation(input.conversationId, this.deps.discussion?.on() ? this.deps.discussion : null);
     // Un modèle répondrait « je l'annule » sans pouvoir le faire : la règle dit ce qui est vrai.
-    if (vague) return { kind: 'dit', conversation, reply: { reply: 'Je n’ai rien annulé : la mission continue. Pour l’arrêter, dis « annule la mission ».' } };
+    if (vague) return { kind: 'dit', conversation, reply: { reply: 'Je n’ai rien annulé : la mission continue. Pour l’arrêter, dis seulement « annule la mission ». Tu voulais autre chose avec ? Redis-le-moi à part.' } };
     const last = conversation.messages.findLast((message) => message.role !== 'tool');
     if (!clear && !last?.chatMission && !/annule-la/iu.test(last?.content ?? '')) return null;
     return { kind: 'dit', conversation, reply: { reply: await hub.cancelMission() } };

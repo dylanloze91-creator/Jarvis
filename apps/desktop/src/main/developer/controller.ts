@@ -819,6 +819,7 @@ export class DeveloperController {
   /** Une fois par démarrage : la mission coupée par la fermeture de Jarvis est dite, puis une autre peut partir. */
   private sayInterrupted(): Promise<void> {
     return (this.interruptedSaid ??= (async () => {
+      if (!this.projects.view().projects) await this.projects.list();
       const projects = (this.projects.view().projects ?? []).map((project) => project.id);
       const cut = await this.missions.recoverInterrupted([JARVIS_PROJECT_ID, NEW_PROJECT_SCOPE, ...projects]);
       if (cut) this.notice = `La mission « ${cut.request.replace(/\s+/g, ' ').trim().slice(0, 80)} » a été coupée quand Jarvis s’est fermé. ${cut.kind === 'modify' || cut.kind === 'fix' ? 'Rien n’a changé dans ton projet. ' : ''}Tu peux la relancer.`;

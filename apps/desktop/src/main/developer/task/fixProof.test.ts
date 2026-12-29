@@ -215,6 +215,16 @@ describe('« Corriger un bug » : l’essai doit montrer la panne (tâche 03k)',
     }
   }, 180_000);
 
+  it('un essai que la demande dit de ne pas toucher n’entre jamais au plan', async () => {
+    oublie = true;
+    try {
+      const { task } = await corriger('protege', [FAIBLE, FORT], 'fix', false, 'Corrige la recherche dans src/idees.mjs, elle doit ignorer les accents. Ne modifie surtout pas idees.test.mjs.');
+      expect(task.plan?.files.map((file) => file.path)).not.toContain('src/idees.test.mjs');
+    } finally {
+      oublie = false;
+    }
+  }, 180_000);
+
   it('une mission « Modifier » ne passe pas par là', async () => {
     const { h, mission, task } = await corriger('ideesquatre', [FAIBLE, FAIBLE], 'modify');
     expect(task.proof).toBeUndefined();

@@ -26,11 +26,12 @@ const ANCIEN = 'export const total = (a) => a.length;';
 const JUSTE = 'export const total = (a) => a.reduce((s, n) => s + n, 0);';
 const FAUX = 'export const total = (a) => a.length + 1;';
 const REMARQUE_INVENTEE = 'Garde une somme en mémoire, ce qui viole la contrainte « pas de réduction de tableau ».';
-const REMARQUE_VRAIE = 'La consigne « additionne les nombres de la liste » n’est pas tenue pour une liste vide.';
+const REMARQUE_VRAIE = 'Le calcul est faux pour une liste vide.';
 
 let ecrit = JUSTE;
 let corrige: string | null = null;
 let remarque: string | null = null;
+let passage: string | null = null;
 let corrections: string[] = [];
 let diagnostics: string[] = [];
 
@@ -45,6 +46,7 @@ function script(body: ChatBody): Reply {
     diagnostics.push(demande);
     return { content: JSON.stringify({ hypotheses: [{ cause: 'mauvais calcul', file: 'src/total.mjs', fix: 'additionner' }], chosen: 0 }) };
   }
+  if (system.includes(REVIEW_MARKER) && demande.includes('recopie mot pour mot')) return { content: JSON.stringify({ passages: [{ contrainte: 'pas de réduction de tableau', passage }] }) };
   if (system.includes(REVIEW_MARKER)) {
     const issues = remarque ? [{ severity: 'bloquant', file: 'src/total.mjs', line: 1, message: remarque }] : [];
     return { content: JSON.stringify({ verdict: issues.length ? 'à revoir' : 'ok', issues }) };
@@ -136,6 +138,17 @@ describe('une mission ne corrige pas ce qui n’est pas en panne (tâche 03l)', 
     expect(task.review?.blocking).toEqual([]);
     expect(task.review?.findings[0]?.message).toContain('Ne bloque pas');
     expect(m.verdict).toBe('success');
+  }, 180_000);
+
+  it('la même, dont le relecteur montre le passage : elle bloque', async () => {
+    passage = 'additionner les nombres de la liste';
+    try {
+      const { mission: m, task } = await mission('prouvee', { remarque: REMARQUE_INVENTEE });
+      expect(task.review?.blocking).toHaveLength(1);
+      expect(m.verdict).toBe('failed');
+    } finally {
+      passage = null;
+    }
   }, 180_000);
 
   it('une vraie remarque bloque ; la demande est sous les yeux de celui qui diagnostique et corrige ; rien d’écrit = tests pas relancés', async () => {

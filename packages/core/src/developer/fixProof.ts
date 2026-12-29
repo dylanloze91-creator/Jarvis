@@ -92,6 +92,14 @@ export function judgeFixProof({ current, oldCode, baseline, changedTests, addedL
   // Une aide commune changée (testkit, fixture) peut rougir un essai d'un autre fichier : impossible de trancher.
   if (red.length && changedTests.some((path) => !/\.(?:test|spec)\.[cm]?[jt]sx?$/i.test(path)))
     return { proven: null, note: `seul un essai qui n’a pas été changé est rouge avec l’ancien code (${red[0]!.slice(0, 120)}) : rien ne dit qu’il montre la panne` };
+  // Nom construit (`cas ${n}`), ou ligne ajoutée à la table d'un essai existant : rouge, mais pas reconnu.
+  // Un délai dépassé, lui, ne montre rien.
+  const near = red.find((failure) => {
+    if (/time(?:d )?[ -]?out|délai/i.test(failure)) return false;
+    const path = /[\w@./-]+\.(?:test|spec)\.[cm]?[jt]sx?/.exec(failure)?.[0];
+    return !path || changedTests.some((changed) => changed === path || changed.endsWith(`/${path}`));
+  });
+  if (near) return { proven: null, note: `un essai est rouge avec l’ancien code (${near.slice(0, 120)}), sans que je puisse dire s’il vient de la correction` };
   return {
     proven: false,
     note: `les essais ajoutés ou changés (${changedTests.slice(0, 4).join(', ')}) passent aussi avec l’ancien code : ils ne montrent pas la panne`,

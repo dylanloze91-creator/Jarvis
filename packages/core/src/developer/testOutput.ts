@@ -30,6 +30,8 @@ export function stripAnsi(text: string): string {
 
 const TSC_ERROR = /^(.+?)\((\d+),(\d+)\): error (TS\d+): (.+)$/;
 const VITEST_FAIL = /^\s*(?:FAIL|×|✗)\s+(.+?)(?:\s+\d+ms)?$/;
+/** Une panne que les lignes FAIL ne racontent pas : l'échec ne vient pas que des délais. */
+const OTHER_TROUBLE = /Unhandled (?:Rejection|Error)|^\s*Errors\s+\d+ error|Startup Error|heap out of memory|Failed Suites|Worker (?:exited|terminated)|Coverage .*threshold/im;
 const VITEST_TIMEOUT = /^\s*(?:→ )?(?:Error: )?(?:Test|Hook) timed out in \d+ms/;
 const VITEST_SUMMARY = /^\s*Tests\s+(?:(\d+) failed)?(?:\s*\|\s*)?(?:(\d+) passed)?.*\((\d+)\)/;
 const ESLINT_FILE = /^(\/|[A-Za-z]:\\|\.{0,2}[\\/]?[\w@.-]+[\\/]).+\.[cm]?[jt]sx?$/;
@@ -66,6 +68,7 @@ export function parseTestOutput(
   let group: string[] = [];
   let grouping = false;
   const timeouts = new Set<string>();
+  let redSummaries = 0;
   for (const line of lines) {
     if (VITEST_TIMEOUT.test(line)) for (const failure of group) timeouts.add(failure);
     if (line.trim() && !VITEST_FAIL.test(line)) grouping = false;
@@ -86,6 +89,7 @@ export function parseTestOutput(
     }
     const summary = VITEST_SUMMARY.exec(line);
     if (summary) {
+      if (Number(summary[1] ?? 0)) redSummaries += 1;
       vitestFailed = (vitestFailed ?? 0) + Number(summary[1] ?? 0);
       vitestTotal = (vitestTotal ?? 0) + Number(summary[3] ?? 0);
       continue;
@@ -135,7 +139,10 @@ export function parseTestOutput(
     parts.push(`échec (code ${options.exitCode ?? 'aucun'})`);
   }
   if (parts.length === 0) parts.push(options.exitCode === 0 ? 'réussi' : 'échec');
-  return { failures: [...failures].sort(), summary: parts.join(', '), ...(timeouts.size ? { timeouts: [...timeouts].sort() } : {}) };
+  // Rejouer un essai seul n'a de sens que si les lignes FAIL disent tout ce qui a rougi.
+  const crashed = lines.filter((line) => /Lifecycle script .* failed/i.test(line)).length;
+  const explained = vitestFailed !== null && vitestFailed === failures.size && crashed <= redSummaries && !OTHER_TROUBLE.test(stripAnsi(output));
+  return { failures: [...failures].sort(), summary: parts.join(', '), ...(timeouts.size && explained ? { timeouts: [...timeouts].sort() } : {}) };
 }
 
 const DOTNET_ERROR = /^(.+?)\((\d+),(\d+)\): error ([A-Z]{2,}\d+): (.+?)(?:\s+\[[^\]]+\])?$/;
