@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: a-corriger
 pour: testeur
 depend-de: 10b
 ---
@@ -199,3 +199,16 @@ Branche `claude/equipe-10-savoir` (`85fa097a`). Coupé par défaut : Réglages �
   - Contrôles de ce changement : types et style bons, 667 essais de la recherche et 96 de la discussion verts. Pas relu, suite complète pas refaite dessus.
 - 29/12, 13 h 03 (vérificateur, troisième passage) : je prends la carte, contrôles sans Windows de `798b7b93`.
 - 29/12, 13 h 08 (responsable), **pour après l'examen en cours, pas maintenant** : Dylan voit la mention « De mémoire » plus large que les chiffres : tout ce qui se vérifie ou change avec le temps (prix, date, cote, nom, version d'un logiciel). Une explication générale n'en a pas besoin. Compte ces cas dans l'examen, puis dis si le filet doit s'étendre, sans mettre la mention partout.
+- 29/12, 13 h 13 (testeur), `798b7b93` : **troisième examen interrompu, pas de verdict.** Les quatre premières questions sont passées ; à partir de la cinquième, la recherche ne rendait plus rien, ou seulement Wikipédia. Tavily ne répond plus, sans doute son quota (trois examens aujourd'hui) : je le déduis, je ne l'ai pas lu. Le reste de l'examen ne se compte pas. À refaire avec des questions neuves quand la recherche remarche.
+
+  Ce qui reste valable, à corriger :
+
+  | Constat | Attendu |
+  | --- | --- |
+  | Quand Tavily ne répond plus, l'erreur du journal cite Google, DuckDuckGo, Bing et Wikipédia, **jamais Tavily** ; l'utilisateur lit « la recherche n'a rien rendu » | Dire que le moteur choisi refuse, et pourquoi (quota, clé), une fois |
+  | « On perce à combien pour tarauder en M5 ? » → « 4,1 mm. Pas sûr : une seule source, peu connue » | 4,2 mm. Première valeur fausse **avec** source : un seul site inconnu a suffi |
+  | « Quelle est la quantité d'huile pour la vidange de ma voiture ? » → « Je ne suis pas équipé pour gérer les opérations automobiles » | Demander quelle voiture, comme pour les pneus |
+  | « Pourquoi mon extrudeur claque en imprimant ? » → une réponse sans sens, de mémoire, qui invente une ancienne discussion | Une recherche |
+  | « Combien de tours minute fait un ventilateur Noctua NF-A12x25 ? » → « Je vais la lui demander », puis rien | Une recherche, ou dire que ce n'est pas fait |
+
+  **La mention marche mieux** : « 2 Mo de RAM » pour un Pico (faux, 264 Ko), 1,8° et 1,25 mm (justes) la portent tous les trois.

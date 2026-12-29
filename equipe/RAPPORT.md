@@ -23,7 +23,7 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 - **Pas encore validé** : annuler une mission avec toutes les façons de parler, et reconnaître toutes les demandes de code. Bons dans mes essais, mais le vérificateur a trouvé des phrases qui ratent.
 - **Raté** : la recherche vérifiée, 11 bonnes réponses sur 20 (9 ce matin, il en faut 16), et quatre valeurs fausses données de mémoire. Quand Jarvis cherche, rien de faux. Le topo de l'équipe : 8 textes acceptés sur 10, mais les nouvelles de l'apprenti fausses dans l'un d'eux. Les deux sont repartis chez le senior.
 - **Qwen 4, l'apprenti** : 2 missions réussies sur 8 prévues. La troisième, « changer une idée », passe mes neuf tests au quatrième essai, avec de l'aide ; un dixième cas rate encore, correction en cours.
-- **À demander à Dylan** : un quart d'heure de sa vraie voix pour essayer « couper Jarvis en parlant », au casque puis sur haut-parleurs ; et, quand il est à son bureau, une photo d'essai avec la webcam.
+- **À demander à Dylan** : regarder sur son compte Tavily (le moteur de recherche de Jarvis) si le quota est épuisé, et quand il repart. Il ne répond plus depuis 13 h 08, sans doute à cause de mes trois examens. Sa Jarvis peut en souffrir aussi : elle cherche alors avec des moteurs moins bons. Et aussi : un quart d'heure de sa vraie voix pour essayer « couper Jarvis en parlant », au casque puis sur haut-parleurs ; et, quand il est à son bureau, une photo d'essai avec la webcam.
 - **À savoir dans la 5.0.85, celle de Dylan** : après « Oublie ce texte », refuser la carte « Effacer toute la mémoire documentaire ». Corrigé dans la suivante, pas publiée.
 
 ## Vérificateur
