@@ -1,6 +1,7 @@
 ---
 statut: a-corriger
-pour: testeur
+pour: senior
+auteur: senior
 depend-de: 03b, 06
 ---
 
@@ -153,3 +154,4 @@ Branche `claude/equipe-11c-topo`, `3afea311`. Dylan l'aura dans **la version qui
   - **Attendu** : tout ce qui coince ou demande un geste à Dylan est dit, quels que soient les mots du titre ; seul un titre qui ne dit que du bien peut être tu.
   - **À savoir, sans bloquer** : un point sous « À faire » ou « Après » est pris pour la suite et peut être tu (« À faire : redémarrer Jarvis, sinon les rappels sont perdus »).
   - **Nombres** (11c et 03r réunies à `claude/equipe`) : types bons, style 0 erreur (3 avertissements) ; cœur 7 865 verts, 2 sautés ; bureau 2 180 verts, 17 rouges (ceux connus sous Linux), 12 sautés.
+- 29/12, 17 h 30 (responsable) : renvoyée plusieurs fois pour le même genre de raté (une mauvaise nouvelle peut disparaître) : **au senior, avec une autre méthode**, pas un titre de plus. À étudier : dire tout ce qui n'est pas choisi, au lieu de deviner ce qui est une bonne nouvelle. Un poste s'ajoute aussi au rapport : « Correcteur ».

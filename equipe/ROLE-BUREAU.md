@@ -14,7 +14,7 @@ Voulu par Dylan le 29 décembre 2026 : le bureau 3D de l'équipe est un logiciel
 
 - Seulement les cartes `pour: bureau`. Aucune prête : arrête-toi, en une ligne.
 - Tout ton code reste dans `apps/bureau/`, sur ta branche `claude/equipe-13-bureau`, partie de `origin/claude/equipe`. Tu ne touches ni à `apps/desktop`, ni à `packages/core`, ni aux cartes des autres. Besoin d'un changement ailleurs : écris-le sur ta carte.
-- Tu ne fusionnes jamais toi-même : `a-verifier`, puis le vérificateur et le testeur jugent.
+- Tu ne fusionnes jamais toi-même : `a-verifier`, puis le vérificateur et le testeur jugent. Un premier renvoi va au correcteur ; le deuxième du même genre te revient.
 
 ## À chaque reprise
 

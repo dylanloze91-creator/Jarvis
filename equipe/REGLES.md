@@ -11,6 +11,7 @@ Décidées avec Dylan, le patron, le 28 décembre 2026. Elles valent pour les tr
 | Vérificateur | Claude Code **dans le cloud** | vérifie tout ce qui n'a pas besoin de Windows |
 | Testeur manager | Claude Code, « Jarvis testeur » | essaie tout ce qui a besoin de Windows ou du vrai modèle, valide ou renvoie, fusionne, forme l'apprenti |
 | Développeur du bureau | Claude Code **dans le cloud** | construit et entretient l'appli du bureau 3D (cartes `pour: bureau`), rien d'autre |
+| Correcteur | Claude Code **dans le cloud** | fait les retouches après un premier renvoi (`ROLE-CORRECTEUR.md`) ; à l'essai deux jours à partir du 29 décembre |
 | Apprenti | Qwen 4, sur le PC | petites missions par Jarvis Développeur, corrige lui-même |
 | Aides à la demande | `chercheur`, `chercheur-croise`, `relecteur` | une recherche ou une relecture, puis s'arrêtent |
 
@@ -18,9 +19,14 @@ Le but final est dans `equipe/CAP.md`. Jarvis d'abord ; VX quand une tâche le d
 
 ## Les tâches
 
-- Un fichier par tâche dans `equipe/taches/`, dans l'ordre des numéros. En tête : `statut` et `pour` (senior, testeur ou bureau). Une carte rendue par le senior (`a-verifier`) est regardée **en même temps** par le vérificateur (sans Windows) et par le testeur (Windows et vrai modèle). Elle n'est validée que si les deux parts sont bonnes ; une part qui n'a pas lieu d'être est dite telle. **Une part faite sur un commit plus ancien reste valable si le code changé depuis ne touche pas à ce qu'elle a essayé** : celui qui valide regarde ce qui a changé et l'écrit en une ligne. Sinon, seul ce qui a changé est réessayé, pas tout.
-- Statuts : `a-faire` → `en-cours` → `a-verifier` → `validee`, ou `a-corriger` (retour à celui qui l'a écrit : le senior, ou le testeur si la carte porte `repare: testeur`), ou `attend-dylan` (dire quoi, en une phrase).
+- Un fichier par tâche dans `equipe/taches/`, dans l'ordre des numéros. En tête : `statut` et `pour` (senior, testeur, bureau ou correcteur). Une carte rendue par le senior (`a-verifier`) est regardée **en même temps** par le vérificateur (sans Windows) et par le testeur (Windows et vrai modèle). Elle n'est validée que si les deux parts sont bonnes ; une part qui n'a pas lieu d'être est dite telle. **Une part faite sur un commit plus ancien reste valable si le code changé depuis ne touche pas à ce qu'elle a essayé** : celui qui valide regarde ce qui a changé et l'écrit en une ligne. Sinon, seul ce qui a changé est réessayé, pas tout.
+- Statuts : `a-faire` → `en-cours` → `a-verifier` → `validee`, ou `a-corriger` (voir « Qui corrige », juste dessous), ou `attend-dylan` (dire quoi, en une phrase).
 - Prends **la première tâche à ton nom** dont les dépendances sont prêtes. Une carte « PRIORITÉ 1 » passe avant tout, puis `a-corriger`. Une tâche `en-cours` à ton nom est la tienne : reprends-la.
+- **Qui corrige** (oui de Dylan, 29 décembre) : celui qui renvoie écrit `auteur:` (senior, testeur ou bureau : qui a écrit le code) et `pour:` :
+  - **premier renvoi** : `pour: correcteur`, et l'auteur continue ses cartes neuves ;
+  - **deuxième renvoi pour le même genre de raté**, ou une confirmation, une protection, un fichier protégé, un raté visible seulement sous Windows ou avec un vrai modèle : `pour:` l'auteur, qui change de méthode ou répare ;
+  - une carte `pour: correcteur` que personne n'a annoncée depuis deux heures et qui est « PRIORITÉ 1 » : l'auteur la prend, en l'annonçant ;
+  - le correcteur ne juge jamais son travail : vérificateur et testeur, comme pour les autres.
 - Si elle est trop grosse pour une nuit, découpe-la en morceaux livrables (`04a`, `04b`…).
 - N'invente pas de nouveau chantier. Une idée va dans `equipe/IDEES.md`, une ligne.
 - La carte s'écrit et se pousse au début et à la fin de chaque tâche, dans un commit qui ne touche que `equipe/`.
@@ -98,7 +104,7 @@ Budget : l'abonnement Max. Les crédits en plus sont une réserve : n'active rie
 
 - Délègue : une page à lire ou une recherche simple → `chercheur` (Haiku) ; recherche croisée ou repérage dans le code → `chercheur-croise` (Sonnet). Pas pour une petite chose. Tu gardes les décisions et le code, et tu revérifies les chiffres importants.
 - `docs/historique/CLAUDE-complet-2026-12-28.md` ne se lit que par morceaux.
-- Pas d'autre agent permanent que ces trois.
+- Pas d'autre agent permanent que ceux du tableau « Qui fait quoi ».
 
 ## La carte graphique
 

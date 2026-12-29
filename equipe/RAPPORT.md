@@ -44,3 +44,9 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 - **Réparé, à vérifier** : les trois points du vérificateur. Toutes les demandes se lisent en entier, et un réglage partiel marche.
 - **Ce qui coince** : rien. Jamais ouvert sous Windows : c'est au testeur, les gestes sont sur la carte 13.
 - **À demander à Dylan** : quand il l'aura ouvert, est-ce que le petit son lui plaît ?
+
+## Correcteur
+
+Poste créé le 29/12, 17 h 30. Premier passage à 18 h 20.
+
+- **À demander à Dylan** : rien.

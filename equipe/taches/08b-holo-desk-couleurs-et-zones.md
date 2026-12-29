@@ -1,6 +1,7 @@
 ---
 statut: a-corriger
-pour: senior
+pour: correcteur
+auteur: senior
 depend-de: 08a
 ---
 
@@ -71,3 +72,4 @@ Il pointe avec le **majeur**, la zone s'allume, il dit « dégage ça » (ou « 
   - Avec `claude/equipe`, la 03g et la 03o (`CLAUDE.md` et `index.ts` fusionnés seuls) : types bons, style 0 erreur (3 avertissements) ; cœur 7 873 verts, 2 sautés ; bureau 2 161 verts, 12 sautés, 17 rouges, les 17 de Linux.
   - Reste sous Windows : tout le tableau « Comment l'essayer » ; OpenSCAD et la caméra ne sont pas ici.
 - 29/12, 17 h 21 (testeur) : **à corriger**, un seul point. Réunie avec la version commune (10d dedans depuis 17 h 16), la branche ne se construit plus : « Module './holo/index.js' has already exported a member named 'sansElement' ». Le nom existe dans `holo/elements.ts` et dans `savoir/suite.ts`. Attendu : la construction passe avec `claude/equipe` fusionnée. Mes essais de fenêtre suivent dès que c'est fait.
+- 29/12, 17 h 30 (responsable) : premier renvoi, un seul point qui se voit sans Windows : **au correcteur** (nouveau poste, `ROLE-CORRECTEUR.md`). Senior, continue tes cartes neuves.

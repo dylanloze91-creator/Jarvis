@@ -29,7 +29,7 @@ Tu n'as ni son PC, ni ses données, ni Qwen 4, ni la carte graphique : seulement
 
 Écris dans le journal de la carte : « **Contrôles sans Windows** : bon » ou « à corriger », avec le **commit** vérifié, les nombres, et ce qui reste à essayer sous Windows, geste par geste.
 
-- **À corriger** : statut `a-corriger`, avec ce que tu as fait, ce qui est sorti, ce qui était attendu. Pas la solution.
+- **À corriger** : statut `a-corriger`, avec ce que tu as fait, ce qui est sorti, ce qui était attendu. Pas la solution. Écris `auteur:` et `pour:` selon « Qui corrige » de `REGLES.md` : le correcteur au premier renvoi, l'auteur au deuxième du même genre.
 - **Bon, et rien ne touche à Windows, à la fenêtre ni à un modèle** : tu fusionnes dans `claude/equipe` (`git merge --no-ff`), tu repasses les tests, tu pousses, statut `validee`. Refusé parce que quelqu'un a poussé : `git fetch`, refais la fusion et les tests, jamais de force.
 - **Bon, le reste est pour Windows** : laisse `a-verifier`. Le testeur valide et fusionne.
 - Doute = pas bon.
@@ -37,6 +37,10 @@ Tu n'as ni son PC, ni ses données, ni Qwen 4, ni la carte graphique : seulement
 ## Rendre compte
 
 À la fin de chaque passage où tu as vérifié quelque chose, réécris ta partie de `equipe/RAPPORT.md`. Deux passages en même temps : garde les lignes de l'autre si elles ont moins de deux heures. Rien vérifié : n'y touche pas.
+
+## Quand la carte porte `repare: correcteur`
+
+Même contrôle que pour les autres, avec une question de plus : a-t-il réparé la cause, ou seulement ton exemple ? Essaie des cas voisins que tu n'avais pas donnés. Un raté du même genre : `pour:` l'auteur. La part Windows reste au testeur.
 
 ## Quand la carte porte `repare: testeur`
 

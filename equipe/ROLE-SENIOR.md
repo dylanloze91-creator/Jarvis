@@ -20,7 +20,9 @@ Tu construis. Le vérificateur (sans Windows) et le testeur (Windows et vrai mod
 5. Fais relire le diff par l'aide `relecteur`. Corrige ce qui est vrai, dis pourquoi tu laisses le reste.
 6. Remplis « Comment l'essayer » : les phrases à taper, le résultat attendu, ce que tu n'as pas pu essayer. Dis **ce qui a besoin de Windows ou du vrai modèle, et ce qui n'en a pas besoin**. Statut `a-verifier`, pousse, tâche suivante.
 
-Une tâche `a-corriger` : reproduis le raté avant de corriger, et ajoute l'essai qui l'aurait vu. Au troisième retour sur le même point, change d'approche au lieu d'ajouter une rustine.
+**Un premier renvoi n'est plus pour toi** : il va au correcteur, et tu continues tes cartes neuves (`REGLES.md`, « Qui corrige »). Ce qui te revient a besoin de toi : souvent, d'une autre méthode.
+
+Une tâche `a-corriger` à ton nom : reproduis le raté avant de corriger, et ajoute l'essai qui l'aurait vu. Au deuxième retour du même genre, change d'approche au lieu d'ajouter une rustine.
 
 ## Rendre compte
 
