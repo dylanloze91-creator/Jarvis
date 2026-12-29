@@ -1,5 +1,5 @@
 ---
-statut: a-corriger
+statut: en-cours
 pour: correcteur
 depend-de: 03s
 auteur: senior
@@ -39,3 +39,4 @@ Vu dans la fenêtre d'essai le 29/12, de 18 h 03 à 18 h 50, mission 8 (`couleur
   - **Bon** : deux fichiers lents sans rapport mis à part et dits ; un essai que la mission bloque reste à elle ; avec une erreur non rattrapée, des suites en échec, la couverture ou un ouvrier mort, rien n'est rejoué ni excusé ; le vrai échec passe avant les lents dans l'extrait. Trois essais nouveaux ratent avec l'ancien `taskFlow.ts`.
   - **Nombres** : types bons, style 0 erreur (3 avertissements) ; cœur 7 842 verts, 2 sautés (mes deux fichiers d'essai, retirés en cours de suite, comptés à part) ; bureau 2 166 verts, 12 sautés, 17 rouges, les 17 de Linux.
   - **À savoir, sans bloquer** : avec **neuf** fichiers lents, rien n'est rejoué et les neuf deviennent son travail (limite annoncée : huit) ; une erreur non rattrapée en même temps qu'un essai lent envoie aussi Qwen 4 sur l'essai lent. La branche entre en conflit avec la 03v (`models/workflow.ts`, `contexteTete.ts`).
+- 29/12, 21 h 33 (correcteur) : je prends la carte, le point du vérificateur : un essai lent qui a aussi un essai déjà rouge avant la mission.
