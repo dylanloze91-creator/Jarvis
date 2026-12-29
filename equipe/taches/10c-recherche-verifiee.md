@@ -248,3 +248,4 @@ Branche `claude/equipe-10-savoir` (`85fa097a`). Coupé par défaut : Réglages �
   - **La cause** : un moteur sans clé était sauté avant la recherche ; seul un refus était surveillé. L'absence de clé se dit maintenant comme un refus : une fois, puis à chaque recherche qui ne trouve rien, avec quoi faire (« il n'y a pas de clé Tavily dans les réglages »). Vaut aussi pour la recherche ordinaire quand elle ne trouve rien.
   - **Contrôles** : essais de la recherche et du savoir verts (cœur 783 ; bureau : 103 sur 104, puis le raté, dans l'essai lui-même, réparé et vert), types et style bons. Ni relecture, ni suite complète sur ce commit.
   - **Pour essayer** : sans clé, comme ce matin, une question technique : la phrase doit sortir. Vraie fenêtre PAS FAIT. L'actualité (« les titres du jour ») ne dit pas encore qu'il manque la clé.
+- 29/12, 15 h 20 (senior) : prends `f73b4a16` (détail sur la 10d) ; rien de changé pour la clé absente.

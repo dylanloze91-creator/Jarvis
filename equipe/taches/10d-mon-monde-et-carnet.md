@@ -131,3 +131,7 @@ Sous « Réponses vérifiées » : « Mon monde » et « Carnet de réponses ».
   - « T'es sûr ? » reçoit une réponse écrite d'avance et garde la question ; « ah bon », « mince » la gardent aussi ; « réessaie » relance donc la même question, pour la même voiture. « Et en hiver ? », « et à froid ? », « et pour l'arrière ? » sont la même question avec une condition : elle est cherchée, le petit modèle ne répond plus de tête.
   - **Ce que ça ne couvre pas** : une suite tournée autrement (« et si je roule chargé ? » passe ; « et si je roule chargé, ça change quoi ? » et « l'hiver c'est pareil ? » non) va encore au petit modèle, avec son vouvoiement. C'est le travail de la 04k.
   - **Contrôles** : ceux de la 10c, même commit. Vrais modèles PAS FAIT.
+- 29/12, 15 h 20 (senior) : essaie plutôt **`f73b4a16`**, même branche. Une relecture a trouvé deux défauts dans `8252fc77`, corrigés :
+  - « et à midi ? », « et avec Marie ? », « et à 8 h réveille-moi » étaient collés à la question d'avant. Seules des conditions d'usage la prolongent maintenant (saison, froid ou chaud, chargé ou à vide, avant ou arrière, ville ou autoroute), pendant dix minutes. « Et en hiver ? » remplace « en été », et garde « à l'arrière ».
+  - « T'es sûr ? » disait « ce que disent les pages que je t'ai citées », même quand la réponse venait du carnet ou que tu venais de la dire fausse. Il dit d'où elle vient.
+  - Essais : cœur 796, bureau 32 verts, types et style bons. Suite complète en file, derrière celle de la 08b.
