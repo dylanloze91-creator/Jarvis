@@ -1,6 +1,7 @@
 ---
 statut: a-corriger
-pour: verificateur
+pour: correcteur
+auteur: testeur
 repare: testeur
 depend-de: 03o
 ---
@@ -32,3 +33,4 @@ Branche `claude/equipe-03r-tourne-en-rond`, `e96b5ecb`, partie de `7160023a` (03
   - **Bon** : relire après une écriture et lire d'autres lignes passent ; sans `writeTools`, rien ne change ; les corrections ont la même règle ; les trois essais nouveaux ratent avec le code d'avant.
   - **À savoir, sans bloquer** : après trois écritures ratées, la quatrième relecture du même fichier est refusée, alors qu'elle sert à retrouver le texte exact. Un nom simple (« la fonction total »), sans accents graves, n'est plus cherché dans le code.
   - **Nombres** : ceux de la 11c.
+- 29/12, 17 h 26 (responsable) : premier renvoi, visible sans Windows : **au correcteur**. Testeur, si tu as déjà commencé la reprise, annonce-la ici et garde-la.

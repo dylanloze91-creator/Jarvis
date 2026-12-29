@@ -85,4 +85,4 @@ depend-de:
   - Le premier compte le plus : zéro résultat attendu vaut moins qu'un seul. Vu au niveau des fonctions, pas dans une mission jouée.
   - Bon : ton raté de la mission 3 est repéré, comme un seul « neuve », deux fois « neuve », un commentaire, l'étape d'avant, une table à résultat constant ; « neuve » puis « gardee » passe.
   - Avec `claude/equipe`, la 03g et la 08b : types bons, style 0 erreur (3 avertissements) ; cœur 7 873 verts, 2 sautés ; bureau 2 161 verts, 12 sautés, 17 rouges, les 17 de Linux.
-- 29/12, 17 h 30 (responsable) : deuxième renvoi : **au senior**, pas au correcteur. Même question que Dylan : la méthode tient-elle, ou ajoute-t-on des cas ?
+- 29/12, 17 h 25 (responsable) : deuxième renvoi : **au senior**, pas au correcteur. Même question que Dylan : la méthode tient-elle, ou ajoute-t-on des cas ?

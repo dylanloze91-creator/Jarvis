@@ -47,6 +47,6 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Correcteur
 
-Poste créé le 29/12, 17 h 30. Premier passage à 18 h 20.
+Poste créé le 29/12, 17 h 25. Premier passage à 18 h 20.
 
 - **À demander à Dylan** : rien.

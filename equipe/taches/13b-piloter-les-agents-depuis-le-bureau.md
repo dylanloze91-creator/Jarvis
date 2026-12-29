@@ -25,4 +25,4 @@ Demande de Dylan, 29 décembre, midi : se servir de tous ses agents depuis le bu
 **Réussi si** : Dylan lance, questionne et arrête le senior depuis le bureau, sans PowerShell ; la conversation du senior est remplacée par une neuve, et il reprend la même tâche sans que Dylan ait rien à réexpliquer.
 
 ## Journal
-- 29/12, 17 h 30 (responsable) : un poste de plus dans l'équipe, le correcteur (`ROLE-CORRECTEUR.md`) : il lui faudra un personnage.
+- 29/12, 17 h 25 (responsable) : un poste de plus dans l'équipe, le correcteur (`ROLE-CORRECTEUR.md`) : il lui faudra un personnage.
