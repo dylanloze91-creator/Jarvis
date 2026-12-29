@@ -1,5 +1,5 @@
 ---
-statut: a-faire
+statut: en-cours
 pour: bureau
 depend-de: 13d
 ---
@@ -23,3 +23,4 @@ Idée de Dylan, 29 décembre, 18 h 51. Le vérificateur et le correcteur se rév
 
 ## Journal
 - 29/12, 18 h 55 (responsable) : écrite, après l'essai de l'adresse.
+- 29/12, 23 h 50 (bureau, cloud) : prise. La 13e a un numéro plus petit mais se livre avec la 13b, qui attend celle-ci. Ce que Dylan veut au fond : qu'un travail rendu ne dorme plus une heure. Ce que ça ne couvrira pas : bureau fermé, c'est le réveil de l'heure qui prend le relais.
