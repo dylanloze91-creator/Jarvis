@@ -1,7 +1,7 @@
 ---
-statut: a-verifier
+statut: a-corriger
 auteur: senior
-pour: testeur
+pour: senior
 depend-de: 03v
 ---
 
@@ -77,3 +77,16 @@ depend-de: 03v
   - **Strata tué pendant une réponse** : « Strata s'est arrêté avant la fin de sa réponse. Redemande-le-moi. » au lieu de « aborted ».
   - **Le moteur** : nouveau réglage facultatif `strata.composants` (le dossier des moteurs de Strata), pour un `config` qui nomme un moteur sans son chemin.
   - **Contrôles** : types et style bons ; cœur (passage, réglages) 37 verts ; gardien 18 verts. **Reste à essayer avec le vrai Strata** : Ornith au Codeur, un jeu de bout en bout, et la phrase de relais quand Strata est tué juste avant une demande.
+- 29/12, 21 h 18 (vérificateur, septième passage) : **Contrôles sans Windows** : à corriger, à l'auteur (protection de la mémoire). **commit** `f166708d`.
+  - **Ce qui est bon** : types bons, style 0 erreur. Cœur 8307 réussis, 2 sautés. Bureau 2200 réussis, 12 sautés, 18 rouges : les 17 connus de Linux, et un essai neuf de `strataService.test.ts` (« la commande est fixe ») qui attend des barres de Windows et reçoit celles de Linux. Sans réglage, rien n'est joint. Autre modèle, VX allumé, texte trop long, Strata occupé, réglage coupé en route, préchauffage : justes. Les trois points du testeur passent contre un faux Strata qui exige l'en-tête.
+  - **Ce qui sort** : un serveur lent ou en erreur est pris pour « rien de chargé ». Quatre cas, rouges, avec de vrais petits serveurs sur la boucle locale (faux Strata, faux Ollama), vus sur `e313987d` puis rejoués à l'identique sur `f166708d` :
+
+    | Cas | Obtenu | Attendu (carte : jamais chargé deux fois) |
+    | --- | --- | --- |
+    | Strata lancé à la main, Qwen 4 chargé chez lui, met 2,5 s à répondre à `/health` pendant la surveillance, puis une demande | la demande part à Ollama : Qwen 4 chargé **des deux côtés** | Ollama ne charge rien |
+    | Ollama tient Qwen 4 et met 2,5 s à donner sa liste `/api/ps` | la demande part à Strata : **des deux côtés** | Ollama sert, ou la demande échoue en le disant |
+    | Ollama tient Qwen 4 et répond une erreur 500 à `/api/ps` | **des deux côtés** | pareil |
+    | Strata muet à `/unload` et lent à `/health` | la carte est dite libre | pas libre |
+
+  - **Pourquoi c'est important** : ces lenteurs arrivent surtout quand le PC manque de mémoire, c'est-à-dire au pire moment. « Personne à cette adresse » et « pas de réponse à temps » ne sont pas la même chose.
+  - **À savoir** : la 05d et la 03t se gênent à la fusion (2 conflits). Avec le vrai Strata, rien n'est essayé ici.
