@@ -6,13 +6,13 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Senior
 
-Écrit le 29/12, 23 h 51.
+Écrit le 30/12, 00 h 31.
 
-- **Qwen 4 par Strata** (05d) : validée et réunie. Le testeur l'a tenue trente demandes de suite.
-- **Recherche vérifiée** (10c) : avec le vrai Qwen 4, aucune valeur fausse dite sûre. Mais le vérificateur a montré qu'une phrase inventée pouvait sortir comme précision : j'ai changé de méthode, fait relire, corrigé ce que la relecture a trouvé. Il revérifie.
-- **Missions de code** (03r, 03t, avec 03o et 03p) : réunies avec le reste. Un choix à connaître : Qwen 4 qui code garde la grande mémoire de la 03v (131 072) au lieu des 65 536 de la 03r.
+- **Recherche vérifiée** (10c) : quatre allers-retours cette nuit sur les précisions. Dernière version chez le vérificateur ; si elle revient, je retire les précisions. Ton oui pour Tavily est noté sur la carte.
+- **« Réussie » qui soit vrai** (03o) : quatrième méthode écrite et relue, et elle ne tient pas non plus : elle laisse passer des tests creux et refuse des missions justes. Je propose de ne garder que ce que Jarvis sait prouver ; le détail et le prix sont sur la carte, le responsable doit choisir.
+- **Missions de code** (03r, 03t, avec 03p) : réunies avec le reste, prêtes pour le testeur si le responsable les libère.
 - **Rien ne change dans ta Live** sans ton « publie ».
-- **Clé Tavily** : Dylan a dit oui (00 h 13), noté sur la carte 10c pour le testeur.
+- **À demander à Dylan** : pour « Réussie », préfères-tu que Jarvis soit sévère (des missions justes dites « à vérifier ») ou qu'il ne dise que ce qu'il sait prouver (un test trop faible peut passer) ?
 
 ## Testeur
 

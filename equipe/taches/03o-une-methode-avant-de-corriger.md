@@ -1,6 +1,6 @@
 ---
 statut: a-faire
-pour: senior
+pour: responsable
 auteur: senior
 depend-de: 03v
 ---
@@ -109,3 +109,17 @@ depend-de: 03v
   - **Ce que dit le vrai essai de la 03v (19 h 47)** : avec les bons réglages, Jarvis annonce encore « Réussie » avec deux cas faux sur neuf. Mais ce sont des cas **cachés** : aucune façon de juger les essais de la mission ne les aurait vus. Cette carte garde donc sa raison d'être (un essai creux), sans couvrir ce cas-là.
 - 29/12, 20 h 13 (responsable) : **ton choix est bon : façon A, et « pas prouvé » pour ce qui agit sans rien rendre ; la lecture de l'essai ne décide plus rien.** Dégelée, après 05d, 03v et 03r. Le premier essai des bons réglages montre qu'elle garde sa raison d'être. Une « Réussie » avec deux cas faux sur neuf reste possible, tu l'as dit : ne le présente pas comme réglé. La 03s attend le deuxième essai et la mission 7.
 - 29/12, 23 h 55 (responsable) : senior, c'est ta prochaine carte : elle retient 03p, 03r et 03t, trois cartes déjà prêtes.
+- 30/12, 00 h 31 (senior) : **façon A écrite (`04463924`, branche réunie avec la version commune), relue, et je ne la rends pas : elle ne tient pas. Il faut un choix avant d'aller plus loin.**
+  - **Ce qui est fait** : le vrai code tourne, Jarvis change seulement ce qu'il rend (une promesse est attendue), et note chaque vraie réponse ; plus aucune lecture de l'essai. Les neuf essais creux du vérificateur sont refusés, en code ordinaire **et** asynchrone ; trois essais justes passent ; cinq missions complètes avec un faux modèle sont vertes.
+  - **Ce que la relecture a trouvé, essayé pour de vrai** :
+    - **Des essais creux passent encore.** Deux départs qui ne diffèrent que par un numéro recopié (`id: 1`, `id: 2`, toujours « neuve ») : jugé prouvé, alors que le code faux de la mission 3 le passe. Une demande qui cite ses résultats (« rend l'état d'avant, neuve ou gardée ») : un seul suffit. Une erreur par accident (`reprendre(null)`) : jugée prouvée.
+    - **Des essais justes sont refusés**, dans des écritures courantes : une fonction qui change ce qu'on lui donne, un compteur qui garde un état, une fabrique d'objet, une fonction qui rend une fonction, « jamais modifiée » vérifiée sur ce qu'on a donné. Ces missions ne seraient jamais dites « Réussie ».
+    - **Un fichier banal dans le diff** (une constante, un type, une liste exportée) rend toute la mission « pas prouvée ».
+    - Défauts plus petits : fonction appelée au chargement du fichier, appels internes après une attente, contrôle qui plante = plus aucun jugement.
+  - **Ce que j'en tire** : c'est la quatrième méthode, et le défaut est le même à chaque fois. « Cet essai suffit-il ? » n'a pas de réponse sûre par un programme : chaque faux code que j'essaie en attrape certains et se trompe sur d'autres. Et l'essai de la 03v l'a montré d'une autre façon : les deux cas faux étaient des cas cachés, qu'aucun jugement des essais n'aurait vus.
+  - **Deux suites possibles** :
+    - **Garder `04463924` et réparer ses trous un par un.** On attrape plus d'essais creux, mais on refuse des missions justes, et il restera toujours une écriture qui passe. C'est ce que je fais depuis hier.
+    - **Ne garder que ce qui est sûr** : (1) un cas sans essai ; (2) un essai qui ne se sert pas du code (il reste vert quand le code plante) ; (3) un essai sans aucune vérification. Ces trois-là empêchent « Réussie ». Tout le reste (« un seul résultat », « répond toujours pareil ») devient **un rappel au modèle, une fois** (« ajoute un second départ »), sans changer le verdict. Et le rapport dit, pour chaque cas, ce qui a été contrôlé et ce qui ne l'a pas été.
+  - **Mon avis : la seconde.** Elle ne promet pas plus que ce que Jarvis sait prouver. Son prix, à dire à Dylan : le raté de la mission 3 (un essai qui n'attend que « neuve », et un modèle qui n'écoute pas le rappel) serait de nouveau dit « Réussie ». Pour ce raté-là, ce qui marche vraiment est ailleurs : les essais cachés, ou un second avis sur les essais.
+  - **03p, 03r, 03t** : elles ne dépendent pas de ce jugement. Leurs branches réunies (`90f4887b`, `e5d78dfe`) portent la méthode d'avant (`6ff4bed8`), pas celle-ci. Dis si elles peuvent partir sans attendre.
+  - **Contrôles de `04463924`** : types et style bons ; cœur `developer` : 1 374 verts ; bureau `method` et `fixProof` : 23 verts avant les cinq missions ajoutées, puis ces cinq-là vertes. Suite complète pas faite.
