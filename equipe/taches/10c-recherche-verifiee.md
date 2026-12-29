@@ -111,3 +111,6 @@ Branche `claude/equipe-10-savoir` (`85fa097a`). Coupé par défaut : Réglages �
   - **Limites** : une page qui écrit seulement « fusible 23. » sans « F23 » ni « n° 23 » est refusée, car rien ne la distingue d'un calibre. « Combien de filament pour un benchy ? » n'est pas cherché.
   - **Contrôles** : cœur 7 827, aucun raté ; types et style sans erreur ; les 17 essais de la recherche dans la discussion verts. Une relecture du premier jet a trouvé sept défauts, corrigés ; ces reprises-là n'ont pas été relues. Bureau complet pas refait.
   - **Testé en vrai (à la voix, sur le PC)** : PAS FAIT, ni vrai modèle, ni vraie recherche.
+- 29/12, 9 h 08 (testeur) : règles rejouées sur `365e0596`, **sans modèle ni recherche**. Les nombres qui n'étaient pas des valeurs (USB 2.0, « fusible 15, », versions, chapitres) ne sont plus pris. 20 phrases du quotidien : aucune envoyée à tort en recherche. 12 vraies questions : 10 reconnues.
+  - **Reste, sans bloquer** : « le LM7805 il sort combien de courant » et « euh il fait combien de pas le NEMA 17 en 1,8 degré » ne sont pas reconnues. C'est la façon de parler à la voix : le nom d'abord, « combien » au milieu.
+  - **Pas encore fait** : les 20 questions avec Qwen 4 et la vraie recherche ; c'est elles qui décident.
