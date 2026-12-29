@@ -186,12 +186,16 @@ export function valeursDansTexte(texte: string): ValeurSavoir[] {
     const m = /(?<![a-z0-9.,-])(\d+(?:\.\d+)?)\s?(?:a|-|–|—|~|to|\/)\s?$/.exec(avant) ?? /\b(?:entre|between) (\d+(?:\.\d+)?) (?:et|and) $/.exec(avant);
     return m ? Number(m[1]) : null;
   };
-  /** Une ligne de tableau : « 3.0 3.3 3.6 V » (mini, typique, maxi). L'unité, écrite une fois, vaut pour les trois. */
+  /**
+   * Une ligne de tableau : « 3.0 3.3 3.6 V » (mini, typique, maxi). L'unité, écrite une fois, vaut pour les trois.
+   * Seulement une plage serrée, écrite avec des décimales : « fusible 12 15 20 A », « broches 1 2 5 V » sont des numéros.
+   */
   const rangee = (fin: number, dernier: number): number[] => {
     const m = /(?<![a-z0-9.,/-])(\d+(?:\.\d+)?) (\d+(?:\.\d+)?) $/.exec(t.slice(Math.max(0, fin - 24), fin));
     if (!m) return [];
     const [mini, typique] = [Number(m[1]), Number(m[2])];
-    return mini < typique && typique < dernier ? [mini, typique] : [];
+    if (/\b(?:fusibles?|relais|broches?|pins?|gpio|circuit|page|repere|numero|n°|no\.?|ligne|fuse|figure|fig\.?|table|section|version|connecteur|connector|note)\s*$/.test(t.slice(Math.max(0, fin - 48), fin - m[0].length))) return [];
+    return m[1]!.includes('.') && mini < typique && typique < dernier && dernier <= mini * 3 ? [mini, typique] : [];
   };
   const out: ValeurSavoir[] = [];
   const vus = new Set<string>();

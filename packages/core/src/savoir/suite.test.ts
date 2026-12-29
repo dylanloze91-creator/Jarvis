@@ -198,12 +198,12 @@ it('« filtre à essence » n’est pas « filtre », même pour un moteur essen
 it('un numéro de série mêlé est refusé, une référence de composant non', () => {
   const lue = (nom: string) => controlerFiche({ machines: [{ nom }] }).ok;
   for (const nom of ['CZ3X7K91B42', 'CN1A2B3C4D5E', 'X1C00A1B2345']) expect(lue(nom), nom).toBe(false);
-  for (const nom of ['Banc STM32F103C8T6', 'Carte ATMEGA328P', 'Ender 3 V3 SE']) expect(lue(nom), nom).toBe(true);
+  for (const nom of ['Banc STM32F103C8T6', 'Carte ATMEGA328P', 'Moteur NEMA17HS4401', 'Ender 3 V3 SE']) expect(lue(nom), nom).toBe(true);
 });
 
 it('un autre moteur que le sien n’est pas sa voiture', () => {
   const lue = controlerFiche({ vehicules: [{ marque: 'Exemplar', modele: 'Zita', annee: 2016, motorisation: '1.5 dXi' }] }) as { fiche: FicheMonde };
   const element = (question: string) => (deQuoi(question, lue.fiche) as { element: unknown }).element;
-  for (const question of ['Quelle huile pour le 1.2 de la Zita ?', 'Quelle huile pour la Zita en 1.2 ?', 'Quelle huile pour ma voiture 1.2 ?']) expect(element(question), question).toBeNull();
-  for (const question of ['Quelle huile pour le 1.5 de la Zita ?', 'Quelle huile pour ma voiture ?', 'Quel fil en 2,5 mm² pour la batterie de ma voiture ?']) expect(element(question), question).not.toBeNull();
+  for (const question of ['Quelle huile pour le 1.2 de la Zita ?', 'Quelle huile pour la Zita en 1.2 ?', 'Quelle huile pour ma voiture 1.2 ?', 'Quelle huile pour ma Exemplar Zita IV 1.2 ?', 'Quelle huile pour ma Zita la 1.2 ?']) expect(element(question), question).toBeNull();
+  for (const question of ['Quelle huile pour le 1.5 de la Zita ?', 'Quelle huile pour ma voiture ?', 'Quel fil en 2,5 mm² pour la batterie de ma voiture ?', 'Quel chargeur pour la batterie de ma voiture en 3,5 heures ?']) expect(element(question), question).not.toBeNull();
 });

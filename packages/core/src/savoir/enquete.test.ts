@@ -112,6 +112,11 @@ describe('ce que le code refuse', () => {
     // Ce qui n'est pas écrit reste refusé.
     ['Quelle tension d’alimentation pour un ZX32 ?', 'VDD33 Power supply voltage 3.0 3.3 3.6 V', 'Il s’alimente en 5 V.', 'valeur absente'],
     ['Quelle tension d’alimentation pour un ZX32 ?', 'ZX32 outputs 1 2 and pin 4 3.3 V', 'Il s’alimente en 4 V.', 'valeur absente'],
+    ['Quel fusible pour l’allume-cigare de la Zorglub 4 de 2016 ?', 'Allume-cigare : fusible 12 15 20 A', 'Le fusible est de 12 A.', 'valeur absente'],
+    ['Quelle tension pour un capteur ZX-04 ?', 'Capteur, broches 1 2 5 V : alimentation', 'Il lui faut 2 V.', 'valeur absente'],
+    ['Quel courant maximum pour un module L398N ?', 'Connecteur J 1 2 5 A maximum du module', '2 A.', 'valeur absente'],
+    ['Quel courant maximum pour un module L398N ?', 'Connecteur 1.2 2.5 3.3 A maximum du module', '2,5 A.', 'valeur absente'],
+    ['Quelle est l’épaisseur de cuivre d’un PCB ?', 'Le cuivre fait 35 µm d’épaisseur', '35 µm.', 'ok'],
     ['Quel courant maximum pour un transistor 3N3333 ?', 'The board has 18 ADC channels and draws 5 mA', '18 A.', 'valeur absente'],
     ['Quel courant maximum pour un transistor 3N3333 ?', 'Collector current (DC) IC max 800 mA', '800 mA, soit 8 A.', 'nombre absent'],
   ])('%s « %s »', (question, extrait, reponse, attendu) => {

@@ -46,7 +46,7 @@ function autreVersion(question: string, nom: string, details = ''): boolean {
   const annee = /(?<!\d)(?:19[5-9]\d|20\d\d)(?!\d)/.exec(phrase)?.[0];
   if (annee && !contientMot(plat(details), annee)) return true;
   // « 2,4 bars » n'est pas un moteur.
-  const cylindree = new RegExp(`(?<![\\d_])(\\d_\\d)(?![\\d_])(?= ?(?:l|litres?|d?ci|hdi|e hdi|bluehdi|tdi|tce|tsi|tfsi|gti|cdi|jtd|vti|thp|crdi|multijet|puretech|ecoboost|essence|diesel|16v)(?![a-z]))|(?<=(?<![a-z0-9])(?:${[...motsDuNom(nom), 'le', 'en', 'moteur', 'voiture', 'version'].join('|')}) )(\\d_\\d)(?! ?(?:bars?|v|volts?|a|amperes?|mm|cm|m|kg|nm|carres?)(?![a-z]))`).exec(phrase)?.[0].replace('_', '.');
+  const cylindree = new RegExp(`(?<![\\d_])(\\d_\\d)(?![\\d_])(?= ?(?:l|litres?|d?ci|hdi|e hdi|bluehdi|tdi|tce|tsi|tfsi|gti|cdi|jtd|vti|thp|crdi|multijet|puretech|ecoboost|essence|diesel|16v)(?![a-z]))|(?<=(?<![a-z0-9])(?:${[...motsDuNom(nom), 'le', 'la', 'en', 'moteur', 'voiture', 'version'].join('|')})(?: (?:1?\\d|i{1,3}|iv|vi{0,3}|ix|x))? )(\\d_\\d)(?! ?(?:h|heures?|min|minutes?|jours?|fois|bars?|v|volts?|a|amperes?|mm|cm|m|kg|nm|carres?)(?![a-z]))`).exec(phrase)?.[0].replace('_', '.');
   const sienne = /(?<![\d.,])\d[.,]\d(?![\d.,])/.exec(details)?.[0].replace(',', '.');
   return cylindree !== undefined && sienne !== undefined && cylindree !== sienne;
 }

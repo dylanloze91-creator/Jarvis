@@ -294,10 +294,19 @@ describe('causes et limites dites autrement (quatre recherches pas déclenchées
     'Combien de microsteps fait un driver A4988 ?',
     'Combien de broches a un ESP32 ?',
     'Combien de dents a une poulie de moteur NEMA 17 ?',
+    'Pourquoi mes plaquettes s’usent si vite ?',
+    'Combien d’ampères faut-il si j’ai quatre servos MG996R ?',
+    'Combien de volts il faut pour un servo MG996R si on a une batterie 2S ?',
+    'Combien coûte un Raspberry Pi 5 si j’ai déjà l’alimentation ?',
   ])('%s', (phrase) => expect(estQuestionSavoir(phrase)).toBe(true));
 
   it.each([
     'Combien de pneus il me reste ?',
+    'Combien de pneus j’ai ?',
+    'Combien de couches a fait l’imprimante ?',
+    'Combien de filament a l’imprimante ?',
+    'Combien de filament il faut pour la pièce ?',
+    'Pourquoi le micro se coupe ?',
     'Combien de temps il reste à mon impression 3D ?',
     'Mon impression 3D est finie ?',
     'Où en est mon impression 3D ?',

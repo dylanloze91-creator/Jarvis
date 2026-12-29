@@ -95,7 +95,7 @@ const DEMANDES: readonly [RegExp, Grandeur[]][] = [
   [/\bpuissance\b|\bwatts?\b/, ['puissance']],
   [/\btemperature\b/, ['temperature']],
   [/\bpression\b/, ['pression']],
-  [/\bportee\b(?! utile)|\bjeu (?:aux |des |de )?soupapes?\b|\bdiametre\b|\b(?:epaisseur|profondeur|ecartement)\b|\bquelle (?:est la )?(?:taille|dimension)\b/, ['longueur']],
+  [/\bportee\b(?! utile)|\bjeu (?:aux |des |de )?soupapes?\b|\bdiametre\b|\bquelle (?:est la )?(?:taille|dimension)\b/, ['longueur']],
   [/\bfrequence\b/, ['frequence']],
   [/\bcapacite\b/, ['charge', 'capacite']],
   [/\bquel(?:le)? (?:est le |est la )?disjoncteur\b/, ['courant']],
