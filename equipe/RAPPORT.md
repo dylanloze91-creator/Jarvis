@@ -37,13 +37,13 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Bureau
 
-Écrit le 29/12, 14 h 59.
+Écrit le 29/12, 17 h 46.
 
-- **Rendu, à vérifier** : l'équipe du bureau 3D bouge. Quand une carte est rendue ou renvoyée, les deux concernés se lèvent et vont à la table ; aux heures du topo, tous ceux qui ont donné des nouvelles. Images : `docs/specs/bureau/reunion.png` et `topo-exemple.png`.
-- **Rendu, à vérifier** : un petit son, une fois par demande faite à Dylan, coupé la nuit et pendant un jeu, avec un bouton pour le couper.
-- **Réparé, à vérifier** : les trois points du vérificateur. Toutes les demandes se lisent en entier, et un réglage partiel marche.
-- **Ce qui coince** : rien. Jamais ouvert sous Windows : c'est au testeur, les gestes sont sur la carte 13.
-- **À demander à Dylan** : quand il l'aura ouvert, est-ce que le petit son lui plaît ?
+- **Rendu, à vérifier** : dans le bureau 3D, une demande faite à Dylan ne peut plus être cachée ni muette à cause de sa formulation. Rejoué sur les rapports du jour : aucune oubliée, mais 3 notes de trop sur 9, quand une phrase est récrite.
+- **Réparé aussi** : « attend Dylan » se lit dans une petite fenêtre, et une carte prise reste affichée. Image : `docs/specs/bureau/petite-fenetre.png`.
+- **Déjà rendu, à vérifier** : ils se lèvent et se réunissent quand une carte change de mains.
+- **Ce qui coince** : rien. Dylan l'a ouvert sous Windows et ça marche ; cette version-ci n'y a pas encore été ouverte.
+- **À demander à Dylan** : le bureau 3D joue deux notes douces quand quelqu'un a besoin de toi. Pour les entendre, clique deux fois sur « Son activé », en haut à gauche : est-ce que ce son te plaît, et est-ce que l'image est fluide quand ils marchent ? Si non, je change ; réponds au responsable.
 
 ## Correcteur
 

@@ -1,5 +1,5 @@
 ---
-statut: en-cours
+statut: a-verifier
 pour: bureau
 depend-de: 13a
 ---
@@ -115,3 +115,13 @@ Lues sur leurs pages, rien d'installé ni d'essayé. **Aucune n'est retenue** : 
   - Passés : 32 essais verts ; fusion avec `claude/equipe` sans conflit ; rien ne change hors `apps/bureau` et ses images ; aucun texte lu injecté comme HTML. Vrai état de maintenant lu juste (76 cartes, attentes, remises). Suite de Jarvis pas relancée. Fenêtre pas ouverte.
 - 29/12 17 h 16 (bureau, cloud) : repris. Deuxième retour pour des demandes cachées ou muettes : je revois la méthode, pas seulement les exemples.
 - 29/12, 17 h 35 (responsable) : **ouvert par Dylan sur son PC, sous Windows, avec `npm run ouvrir` : ça marche, « plutôt bien ».** Fluidité et petit son : pas encore dits. Son reproche : les demandes se lisent, mais restent peu claires, et il ne peut pas répondre (13b).
+- 29/12 17 h 46 (bureau, cloud) : **à vérifier**. Une demande ne peut plus être cachée ni muette à cause de sa formulation. Branche `claude/equipe-13-bureau`, `1bfc54a6`. Images : `vivant.png` et `fiche.png` refaites (vrai état), `petite-fenetre.png` (fenêtre de 1280 de large), dans `docs/specs/bureau/`.
+  - **Cause** : le bureau devinait, d'après les mots, si une demande existait et si elle était nouvelle. Il comparait à tous les mots déjà entendus, donc un nouveau numéro passait pour connu. Maintenant il montre et sonne par défaut ; il ne se tait que si chaque phrase dit « rien », ou si tous les mots étaient déjà dans une même phrase encore posée.
+  - **La méthode, en simple** : un seul mot nouveau (un numéro, un nom) fait une autre demande. Une demande réglée puis reposée sonne de nouveau. « Rien, sauf la webcam » s'affiche en entier, avec « un mot pour… » au lieu de « attend… ». Ce que ça ne sait pas faire : reconnaître une même demande écrite avec d'autres mots ; elle sonne alors une fois de trop. Deux mots échangés dans la même phrase ne sonnent pas.
+  - **Les deux autres façons** : comparer les mots avec un seuil, comme avant (rend muet, écarté) ; donner un numéro à chaque demande dans le rapport (exact, mais change `REGLES.md` et le travail de tous). **Au responsable** : si les notes de trop gênent, c'est celle-là qu'il faut.
+  - **Mesuré** sur les 23 versions du vrai rapport : aucune demande muette ; 9 notes, dont 3 de trop (deux phrases récrites, et « Rien. Pour le topo… »).
+  - **Trouvé en regardant** : dans une fenêtre de moins de 1350 de large, « attend… » n'était qu'un point orange, il se lit maintenant ; une carte prise disparaissait dès que son auteur écrivait sur une autre ; un numéro d'envoi dans une demande était effacé ; une demande sans gras ou écrite sous un titre n'était pas vue.
+  - **Essayé sous Linux** : 35 essais automatiques verts, style bon ; dans un navigateur, réunion, retour aux bureaux et son une seule fois ; programme construit ouvert, mis en pause par un faux jeu, fermé sans rien laisser. Après ce dernier essai, seul l'habillage de l'étiquette a changé, vu en image.
+  - **Pas essayé** : ce commit sous Windows, le son à l'oreille, une vraie carte graphique.
+  - **Testeur** : les gestes de 13 h 30 et 14 h 59 restent les mêmes, sur ce commit. La mémoire du son repart de zéro : une note à la première ouverture est normale.
+  - Pas fait : des demandes plus claires et y répondre (reproche de 17 h 35), c'est la 13b.
