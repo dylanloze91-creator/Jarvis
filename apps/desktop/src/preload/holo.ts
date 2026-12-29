@@ -14,6 +14,7 @@ const pont: PontHolo = {
   reglages: () => ipcRenderer.invoke('holo:reglages'),
   redessiner: (cotesMm, cle) => ipcRenderer.invoke('holo:redessiner', cotesMm, cle),
   annuler: () => ipcRenderer.invoke('holo:annuler'),
+  montrer: (montree) => ipcRenderer.send('holo:montrer', montree),
   importer: () => ipcRenderer.invoke('holo:importer'),
   garderProfondeur: (reglage) => ipcRenderer.invoke('holo:garder-profondeur', reglage),
   garderWebcams: (choix) => ipcRenderer.invoke('holo:garder-webcams', choix),

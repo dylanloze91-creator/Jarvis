@@ -28,7 +28,10 @@ Le but final est dans `equipe/CAP.md`. Jarvis d'abord ; VX quand une tâche le d
   - une carte `pour: correcteur` que personne n'a annoncée depuis deux heures et qui est « PRIORITÉ 1 » : l'auteur la prend, en l'annonçant ;
   - le correcteur ne juge jamais son travail : vérificateur et testeur, comme pour les autres.
 - Si elle est trop grosse pour une nuit, découpe-la en morceaux livrables (`04a`, `04b`…).
-- N'invente pas de nouveau chantier. Une idée va dans `equipe/IDEES.md`, une ligne.
+- **La liste est fermée** (Dylan, 29 décembre, 19 h 12 : « on ne met plus rien en liste d'attente »). On finit ce qui est là. Pour tout le monde, responsable compris :
+  - une idée, même de Dylan, va dans `equipe/IDEES.md`, une ligne ; elle n'ouvre pas de carte ;
+  - un défaut trouvé en finissant une carte se répare **dans cette carte**. Une carte à part seulement s'il bloque une « PRIORITÉ 1 » ou met en danger ses données, son argent ou son PC ; le compte la montre à part ;
+  - on rouvre la liste quand Dylan le dit.
 - La carte s'écrit et se pousse au début et à la fin de chaque tâche, dans un commit qui ne touche que `equipe/`.
 
 ## Rendre compte (demande de Dylan, 29 décembre)

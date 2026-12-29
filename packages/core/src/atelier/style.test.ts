@@ -456,3 +456,28 @@ describe('après la deuxième série « examen »', () => {
     }
   });
 });
+
+/** Testeur, 29 décembre : « et un rebord » était ignoré sans le dire, et « ajoute un rebord » refusé par la phrase même qui le propose. */
+describe('« un rebord » tout court, dans une boîte', () => {
+  it('dès la demande, puis sur la pièce, et il s’enlève', () => {
+    expect(derniere(['une boite de 80 par 50 par 30 avec un trou de 8 devant et un rebord'])).toMatchObject({ kind: 'fabriquer', valeurs: { ajouts: expect.stringContaining('rebord'), decoupes: expect.stringContaining('rond') } });
+    const boite = 'fais moi une boite de 80 par 50 par 30';
+    expect(derniere([boite, 'ajoute un rebord'])).toMatchObject({ kind: 'fabriquer', changement: expect.stringContaining('rebord intérieur') });
+    for (const phrase of ['enlève le rebord', 'dégage le rebord']) expect(derniere([boite, 'ajoute un rebord', phrase])).toMatchObject({ kind: 'fabriquer', changement: expect.stringContaining('rebord') });
+  });
+  it('une étiquette, un support et « un rebord de 8 » gardent leur mesure', () => {
+    expect(derniere(['fais moi une boite avec couvercle de 80 par 50 par 30 avec un rebord de 8'])).toMatchObject({ valeurs: { rebord: 8 } });
+    expect(JSON.stringify(derniere(['fais moi un porte etiquette de 80 par 30 avec un rebord de 3']))).not.toContain('dans les boîtes seulement');
+  });
+});
+
+/** Testeur, 29 décembre : « dégage le trou » partait à un modèle, qui répondait n'importe quoi. */
+describe('« dégage le trou », dit de toutes les façons', () => {
+  const piece = ['fais moi une boite de 80 par 50 par 30 avec un trou de 8 devant'];
+  it.each(['dégage le trou', 'Dégage-moi le trou', 'vire le trou', 'ôte le trou', 'efface le trou', 'débarrasse-moi du trou', 'tu peux dégager le trou de devant', 'bazarde le petit trou', 'enlève le petit trou', 'enlève le trou'])('« %s » enlève le trou', (phrase) => {
+    expect(derniere([...piece, phrase])).toMatchObject({ kind: 'fabriquer', changement: expect.stringContaining('Retiré') });
+  });
+  it.each(['dégage la musique', 'efface la note', 'vire le minuteur', 'dégage ça', 'efface tout', 'dégage'])('« %s » ne devient pas « enlève »', (phrase) => {
+    expect(plier(phrase)).not.toContain('enleve');
+  });
+});

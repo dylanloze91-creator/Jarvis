@@ -4,6 +4,7 @@
  * L'adresse `https://<serveur>/<sujet>` est un secret : qui la connaît lit tout ce qui y passe. Elle est
  * gardée au coffre comme les clés, et n'apparaît ni dans un journal, ni au téléphone, ni dans une
  * réponse. Le serveur n'est pas à l'utilisateur : le texte n'y nomme ni fichier, ni adresse, ni contenu.
+ * Seule exception, voulue par l'utilisateur (carte 11c) : le topo de l'équipe, tiré d'un rapport déjà public.
  */
 
 export const NTFY_TOPIC = /^[-_A-Za-z0-9]{1,64}$/;
@@ -33,6 +34,8 @@ export interface NtfyMessage {
   text: string;
   /** Une question : l'adresse Tailscale où répondre, sans le jeton, et le jeton. */
   answer?: { origin: string; token: string };
+  /** Le topo de l'équipe : texte entier (déjà borné par `fitsNotification`), et la page qu'ouvre son bouton. */
+  topo?: { open: string | null };
 }
 
 /** Chemins de réponse sur le serveur du téléphone. */
@@ -44,7 +47,7 @@ export const ANSWER_TTL_MS = 10 * 60_000;
 
 /** La demande à envoyer au serveur : publication en JSON, la seule forme où les accents passent partout. */
 export function ntfyRequest(to: Extract<NtfyAddress, { ok: true }>, message: NtfyMessage): { url: string; body: string } {
-  const { answer } = message;
+  const { answer, topo } = message;
   const origin = answer?.origin.replace(/\/+$/, '');
   const button = (label: string, reply: 'oui' | 'non'): object => ({
     action: 'http',
@@ -60,7 +63,8 @@ export function ntfyRequest(to: Extract<NtfyAddress, { ok: true }>, message: Ntf
     body: JSON.stringify({
       topic: to.topic,
       title: message.title.slice(0, 80),
-      message: message.text.slice(0, 300),
+      message: topo ? message.text : message.text.slice(0, 300),
+      ...(topo?.open ? { click: topo.open, actions: [{ action: 'view', label: 'Ouvrir Jarvis', url: topo.open }] } : {}),
       ...(answer ? { click: `${origin}${ANSWER_PAGE_PREFIX}${answer.token}`, actions: [button('Oui', 'oui'), button('Non', 'non')] } : {}),
     }),
   };

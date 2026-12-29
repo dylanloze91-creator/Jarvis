@@ -140,7 +140,7 @@ export interface FinishedTurn extends AnsweredTurn {
 }
 
 const SORT_NAMES: Record<NewsSort, string> = { impression: 'la fin des impressions', travail: 'la fin des longs travaux', taches: 'ce qui traîne sur ta liste', bourse: 'le point de la semaine et les alertes de bourse' };
-const WHERE = 'dans Réglages → Parler à Jarvis → Initiative';
+const WHERE = 'dans Réglages → Parler → Initiative';
 const NOWHERE_TO_WRITE = 'Aucun téléphone ne reçoit mes notifications : je garde les nouvelles pour ton retour, et tes rappels ne sonneront que sur le PC.';
 
 export class InitiativeService {
@@ -222,6 +222,16 @@ export class InitiativeService {
   /** Une nouvelle toute faite : une valeur suivie qui bouge, le point de la semaine (`bourse/service.ts`). */
   async told(news: News): Promise<void> {
     if (this.on() && newsWanted(this.deps.settings(), news.sort)) await this.add(news);
+  }
+
+  /**
+   * Le topo de l'équipe (carte 11c) : une case à part, qui vaut même si les autres nouvelles sont coupées et
+   * même la nuit, à l'heure choisie. Par ntfy seulement, jamais une enceinte.
+   */
+  async teamBrief(title: string, text: string): Promise<boolean> {
+    if (this.deps.settings().initiative?.topo !== true) return false;
+    const open = await this.deps.phoneOrigin().catch(() => null);
+    return (await this.deps.ntfy({ title, text, topo: { open } })) === true;
   }
 
   private async add(news: News | null): Promise<void> {

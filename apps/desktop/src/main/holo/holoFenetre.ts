@@ -136,6 +136,7 @@ export class HoloFenetre {
       this.deps.journal?.('[holo] fenêtre fermée : caméra coupée');
     });
     this.fenetre = fenetre;
+    this.deps.service.montrer(null);
     this.deps.journal?.('[holo] fenêtre ouverte');
     void this.deps.charger(fenetre).catch((error: unknown) => this.deps.journal?.(`[holo] page non chargée : ${String(error)}`));
   }
@@ -187,6 +188,9 @@ export class HoloFenetre {
       } catch {
         return { ok: false, raison: 'Je n’ai pas pu lire ce fichier.' };
       }
+    });
+    ipcMain.on(IpcChannel.holoMontrer, (event, montree: unknown) => {
+      if (duHolo(event.sender)) service.montrer(montree);
     });
     ipcMain.on(IpcChannel.holoFermer, (event) => {
       if (duHolo(event.sender)) this.fermer();

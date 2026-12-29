@@ -23,6 +23,9 @@ import {
   setOllamaRoute,
   strataFetch,
   modelServerRole,
+  TETE_TEAM,
+  teteAssignment,
+  teteOn,
   activeOrchestra,
   KEYLESS_NEWS_ORDER,
   searchWithFallback,
@@ -125,6 +128,9 @@ import { readPrinterNtfyAddress, sendNtfy } from './initiative/ntfy.js';
 import { homeOnly, phoneReminder } from './initiative/rappels.js';
 import { BourseService } from './bourse/service.js';
 import { InitiativeService, NEWS_AFTER_TALK_MS } from './initiative/service.js';
+import { readTeam } from './topo/lire.js';
+import { TopoFolder } from './topo/relecture.js';
+import { TopoService } from './topo/service.js';
 import { windowAnnounceChannel } from './pensebete/channels.js';
 import { createGoogleRuntime } from './google/runtime.js';
 import type { PathsPort } from './tools/equipes/chemins.js';
@@ -396,6 +402,7 @@ const gameWatch = new GameWatch({
     chatActivity.hold(true);
     recaps.cancel();
     selfMemory.cancel();
+    topo.cancel();
     void images.releaseForGame().catch(() => undefined);
     void freeForGame();
     // Strata rend la carte comme Ollama, et revient après la partie.
@@ -757,6 +764,14 @@ const atelierDiscussion =
             return reponse;
           },
           remettre: () => holoFenetre.envoyer({ type: 'remettre' }),
+          partieAllumee: () => holoService.partieAllumee(),
+          combienDe: (mot) => holoService.combienDe(mot),
+          degager: async (mot) => {
+            const reponse = await holoService.enlever(mot);
+            holoFenetre.envoyer({ type: 'reponse', reponse });
+            return reponse;
+          },
+          colorier: (demande) => holoFenetre.envoyer({ type: 'zones', demande }),
           etatModifie: (dossier) => holoService.etatModifie(dossier),
           recent: () => holoFenetre.recent(),
           discussionAJour: (etat) => {
@@ -794,7 +809,7 @@ function talkingModel(): IdleModel | null {
 const recaps: RecapKeeper = new RecapKeeper({
   store,
   model: talkingModel,
-  busy: () => gpuInUse() || images.working || selfMemory.working,
+  busy: () => gpuInUse() || images.working || selfMemory.working || topo.working,
   log: (line) => console.log(line),
 });
 
@@ -804,7 +819,7 @@ const selfMemory: SelfMemory = new SelfMemory({
   knowledge,
   on: () => autoMemoryOn(settings),
   model: talkingModel,
-  busy: () => gpuInUse() || images.working || recaps.working,
+  busy: () => gpuInUse() || images.working || recaps.working || topo.working,
   onRetained: (records) => {
     const contents = overlay?.browserWindow.webContents;
     if (contents && !contents.isDestroyed()) contents.send(IpcChannel.memoryRetained, records.filter((item) => !item.retained?.toConfirm).map(({ id, content }) => ({ id, content })));
@@ -1103,6 +1118,7 @@ const modelIdle = new ModelIdleRelease({
 });
 chatActivity.onActivity = () => {
   modelIdle.noteUse();
+  if (chatActivity.busy) topo.cancel();
   if (gameWaitsForTurn && !chatActivity.busy) void freeForGame();
   for (const work of [recaps, selfMemory]) {
     if (chatActivity.busy) work.cancel();
@@ -1353,6 +1369,24 @@ const bourse: BourseService = new BourseService({
   log: (line) => console.info(line),
 });
 
+/** Carte 11c — le topo de l'équipe par ntfy : écrit par la tête, confirmé par le testeur. Coupé par défaut. */
+const topo: TopoService = new TopoService({
+  file: () => join(app.getPath('userData'), 'initiative', 'topo.json'),
+  settings: () => settings,
+  read: () => readTeam(),
+  model: async () => {
+    if (!activeOrchestra(settings) || !teteOn(settings.orchestra)) return null;
+    const { model, place } = teteAssignment(settings.orchestra);
+    const baseUrl = ollamaSplit.urlFor(modelServerRole(TETE_TEAM, settings.orchestra)) ?? settings.baseUrl;
+    if (!(await installedModels.has(baseUrl, model))) return null;
+    return { name: model, provider: registry.createOrFallback({ ...orchestraProviderConfig({ ...settings, baseUrl }, model, place, false, headContext.ramBytes()), fetch: qwen4Fetch }).provider };
+  },
+  busy: () => gameWatch.holds() || gpuInUse() || images.working || recaps.working || selfMemory.working,
+  folder: new TopoFolder(),
+  send: (title, text) => initiative.teamBrief(title, text),
+  log: (line) => console.info(line),
+});
+
 /** Impressions finies, ratées, en pause : coupé tant que `printer.announce` n'est pas coché. */
 const printWatch = new PrintWatch({
   enabled: () => settings.printer?.announce === true && printerClient(settings.printer) !== null,
@@ -1597,6 +1631,7 @@ async function bootstrap(): Promise<void> {
   void pensebete.start(PENSEBETE_FIRST_TICK_MS).catch((error: unknown) => console.error('[quotidien]', error));
   void initiative.start(PENSEBETE_FIRST_TICK_MS);
   bourse.start();
+  topo.start();
   powerMonitor.on('resume', () => {
     void pensebete.resync();
     initiative.sync();
@@ -2519,6 +2554,7 @@ app.on('will-quit', (event) => {
   ]).finally(() => app.quit());
   printWatch.stop();
   initiative.stop();
+  topo.stop();
   bourse.stop();
   pensebete.stop();
   void phone.stop();
