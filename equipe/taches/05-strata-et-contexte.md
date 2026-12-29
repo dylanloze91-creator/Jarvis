@@ -81,3 +81,8 @@ Un grand contexte est de la place, pas un but : Jarvis continue d'envoyer ce qui
   - **Trop long** : refusé tout de suite, avec une erreur claire. Rien n'est coupé.
   - **Trois pièges** : Strata écrivait les discussions sur le disque F (3,2 Go trouvés) : coupé par `conversation-spill-mib=0`. Il a remplacé son moteur tout seul, 0.1.94 par 0.1.97, malgré mon réglage : je le lance maintenant hors ligne, à confirmer à la prochaine version. Et l'Ollama réservé à la 2060 partait sur la 3080 par Vulkan : `OLLAMA_VULKAN=0`.
   - **Reste** : trente demandes de suite, une annulation, quinze minutes de repos, et les 62 demandes avec les nouveaux réglages. Après les missions.
+- 29/12, 23 h 39 (testeur) : **solidité : bonne.** Strata à 131 072 jetons, lancé à la main, vraie carte.
+  - Trente demandes de suite, de quelques mots à 3 000 lignes : 29 bonnes sur 29, plus une annulée en pleine réponse ; la suivante répond en 0,4 s. Les plus longues : 17 s à chaque fois, sans ralentir.
+  - Carte graphique : 8,8 Go du début à la fin. Mémoire libre : 25 à 27 Go, sans dérive.
+  - Après quinze minutes de repos : réponse juste en 0,6 s.
+  - Il reste les 62 demandes avec les nouveaux réglages, en cours.

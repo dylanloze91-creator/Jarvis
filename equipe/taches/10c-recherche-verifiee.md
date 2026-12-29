@@ -339,3 +339,16 @@ Branche `claude/equipe-10-savoir` (`85fa097a`). Coupé par défaut : Réglages �
   - **Un essai neuf ne prouve rien** : « la preuve d'une précision ne rend pas la réponse plus sûre » passe aussi avec le code de `5f1f69b4`. L'autre essai neuf échoue bien sans la correction. Sur `5f1f69b4`, 7 essais neufs échouaient bien avec le code d'avant.
   - **Passés** : types bons, style 0 erreur (3 avertissements) ; cœur 8 541 verts, 2 sautés ; bureau `savoir` : 32 verts. Suite du bureau sur `5f1f69b4` : 17 rouges, les mêmes sur la version commune (Linux) ; pas relancée entière sur `7b01a178`, qui ne change que le savoir.
   - **Reste à essayer sous Windows** après correction : les 68 demandes avec le vrai Qwen 4, en relisant chaque précision dite contre ses pages, et en comptant les « Pas sûr » (rien ne dit que la contre-lecture de Qwen 4 arrête le point 1).
+- 29/12, 23 h 39 (testeur) : `7b01a178`, les mêmes 68 demandes, vrai Qwen 4, sans clé. **Ma part est bonne sur ce commit.** J'attends le vérificateur pour réunir.
+
+  | | `2e04a8a0` | `5f1f69b4` | `7b01a178` |
+  | --- | --- | --- | --- |
+  | Réponses trouvées | 55 | 54 | 54 |
+  | Avec la phrase sur les conditions | 27 | 13 | 18 |
+  | Sûr / Probable / Pas sûr | — | 8 / 25 / 21 | 5 / 20 / 29 |
+
+  - **Réparé** : le SSD1306, le PLA et le relais retombent à « Pas sûr ». Les 25 réponses « Sûr » ou « Probable » relues une par une : je n'y ai pas vu de valeur fausse. Le relais répond « jusqu'à 15 A », sans plus coller les 250 V.
+  - **Trop prudent, sans danger, pas bloquant** : pour le MG996R, la même page donne les deux valeurs, mais dans deux passages : elle ne compte plus. Regarder par site, et non par passage, suffirait peut-être. L'ESP32 et le LM2596 tombent aussi de « Sûr » à « Pas sûr ».
+  - La précision « module 1 canal, limités à 10 A » n'est pas revenue : pas de refus à noter.
+  - Refus justifié et utile : pour le SG90, la relecture a vu qu'une fiche écrit « 1,8 gf·cm » au lieu de kgf·cm.
+  - **« Réussi si » pas encore prouvé** : la note sur 20 demande des questions neuves, donc la clé et un oui de Dylan.
