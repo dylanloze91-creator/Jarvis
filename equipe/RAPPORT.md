@@ -29,13 +29,14 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Vérificateur
 
-Écrit le 29/12, 19 h 07.
+Écrit le 29/12, 19 h 20.
 
 - **Bon et fusionné** : annuler une mission en parlant (03i), « retire la mission » (03g), la discussion de Développeur qui redescend (03q).
 - **Bon, à réunir par le testeur** (Windows déjà bon) : le topo sur le téléphone et « dégage le trou » dans le Holo desk. La recherche vérifiée est bonne aussi, à essayer avec le vrai Qwen 4.
 - **À corriger** : sur du code qui attend une réponse, un essai qui ne vérifie rien peut encore donner « Réussie » ; une correction dont le calcul est faux peut s'afficher « calculé par Jarvis ».
-- **Ce qui coince** : Qwen 4 qui tourne en rond est corrigé, mais ça et « rien d'écrit, on dit pourquoi » attendent la correction de la méthode. Le bureau : un autre passage le recontrôle en ce moment.
+- **Ce qui coince** : Qwen 4 qui tourne en rond est corrigé, mais ça et « rien d'écrit, on dit pourquoi » attendent la correction de la méthode.
 - **À demander à Dylan** : rien.
+- **Le bureau 3D** : bon sans Windows. Il n'oublie plus de cartes renvoyées et demande bien moins au processeur sous Linux ; le testeur doit le confirmer sur ton PC.
 
 ## Bureau
 
