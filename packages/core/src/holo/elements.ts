@@ -68,7 +68,7 @@ const motsDecoupe = ['trou', 'ouverture', 'fenetre'];
  * L'atelier redessine la pièce entière : ce qu'il adapte est dit.
  */
 export function changeAussi(gabaritId: string, valeurs: Valeurs, id: string): string | null {
-  const sans = sansElement(valeurs, id);
+  const sans = pieceSansElement(valeurs, id);
   if (!sans || !id.startsWith('ajout:')) return null;
   const formes = (v: Valeurs): string[] => (({ plus, moins }) => [...plus, ...moins])(placerAjouts(gabaritId, v));
   const avant = new Set(formes(valeurs));
@@ -80,7 +80,7 @@ export function changeAussi(gabaritId: string, valeurs: Valeurs, id: string): st
 }
 
 /** Les mesures de la pièce sans cet élément, et les mots qui le nomment ; `null` : il n'existe pas. */
-export function sansElement(valeurs: Valeurs, id: string): { valeurs: Valeurs; nom: string; mots: string[] } | null {
+export function pieceSansElement(valeurs: Valeurs, id: string): { valeurs: Valeurs; nom: string; mots: string[] } | null {
   const [genre, rang] = [id.split(':')[0], Number(id.split(':')[1])];
   if (genre === 'decoupe') {
     const liste = decoupesDe(valeurs);

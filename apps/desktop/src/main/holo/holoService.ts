@@ -34,7 +34,7 @@ import {
   plier,
   pourquoiPas,
   redessiner,
-  sansElement,
+  pieceSansElement,
   sansMorceau,
   TROP_GRAND,
   type ArrondiHolo,
@@ -254,7 +254,7 @@ export class HoloService {
       if (!montree || montree.cle !== this.cle || montree.version !== (v?.numero ?? null)) return { ok: false, raison: HOLO_QUELLE_PARTIE };
       const id = this.etat ? (v!.gabarit ?? this.etat.gabarit) : 'boite';
       const valeurs = v ? v.valeurs : VALEURS_ESSAI;
-      const sans = sansElement(valeurs, montree.id);
+      const sans = pieceSansElement(valeurs, montree.id);
       if (!sans) return { ok: false, raison: pourquoiPas(id, valeurs) };
       if (mot && !sans.mots.includes(mot) && !plier(sans.nom).includes(mot)) return { ok: false, raison: `Ce qui est allumé, c’est : ${sans.nom}. Montre l’autre partie, ou dis « dégage ça » pour enlever celle-ci.` };
       const g = gabaritNomme(id);

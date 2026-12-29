@@ -10,7 +10,7 @@ import {
   HOLO_PARTIE_MODELE,
   pourquoiPas,
   rayonPiece3d,
-  sansElement,
+  pieceSansElement,
   trianglesDe,
   viser,
   ZONE_ALLUME_MS,
@@ -103,12 +103,12 @@ describe('Holo desk — ce que le doigt montre (tâche 08b)', () => {
 
   it('enlever un élément laisse les autres tels quels', () => {
     const v = avecAjouts(avecDecoupes(BOITE, [decoupe({}), decoupe({ face: 'gauche' })]), [{ genre: 'nervure', sens: 'largeur' } as Ajout]);
-    const sans = sansElement(v, 'decoupe:0')!;
+    const sans = pieceSansElement(v, 'decoupe:0')!;
     expect(sans.nom).toMatch(/trou de 8 mm à l’avant/);
     expect(decoupesDe(sans.valeurs)).toEqual([decoupe({ face: 'gauche' })]);
     expect(ajoutsDe(sans.valeurs)).toEqual(ajoutsDe(v));
-    expect(ajoutsDe(sansElement(v, 'ajout:0')!.valeurs)).toEqual([]);
-    for (const id of ['base', 'decoupe:9', 'ajout:1', 'x']) expect(sansElement(v, id)).toBeNull();
+    expect(ajoutsDe(pieceSansElement(v, 'ajout:0')!.valeurs)).toEqual([]);
+    for (const id of ['base', 'decoupe:9', 'ajout:1', 'x']) expect(pieceSansElement(v, id)).toBeNull();
     expect(decoupesDe(v)).toHaveLength(2);
   });
 
