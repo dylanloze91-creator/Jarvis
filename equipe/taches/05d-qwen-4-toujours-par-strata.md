@@ -1,5 +1,6 @@
 ---
 statut: a-verifier
+auteur: senior
 pour: testeur
 depend-de: 03v
 ---
@@ -49,3 +50,30 @@ depend-de: 03v
   - **Limites, dites** : rien n'est essayé avec le vrai Strata. Trois choses lues dans son code mais jamais vues tourner : le lancement direct du serveur (`--lazy`, `--owner-fd 0`, `--offline`), l'arrêt seul quand Jarvis meurt, et `/unload?wait=5` pendant une réponse. Pas de case dans les réglages. La tête ne lit pas encore sa taille chez Strata (la même aujourd'hui, 131 072). La suite complète n'est pas lancée.
   - **Contrôles** : types et style bons. Cœur : passage vers Strata 13 verts ; réglages, téléphone, fournisseurs 229 verts. Bureau, un fichier à la fois : gardien 16, changement de modèle 5, repos 12, modèles 9, atelier 4, images 17, entraînement 7, développeur 7, discussion figée 6, orchestre 22 : tous verts.
   - **Comment l'essayer**, sans Windows : `npx vitest run --root packages/core src/strata` et `npx vitest run src/main/strata` dans `apps/desktop`. **Sous Windows avec le vrai Strata (testeur)** : 1) réglage avec `dossier` et `config`, Strata arrêté : une phrase à Qwen 4 doit le lancer et répondre ; `etat` montre `strata.state: "pret"`. 2) `nvidia-smi` et `/api/ps` d'Ollama pendant la réponse : Qwen 4 d'un seul côté. 3) Arrêter Strata dans le gestionnaire des tâches en pleine réponse : la phrase de relais, puis Ollama ; trente secondes après, retour à Strata. 4) Fermer Jarvis, puis le tuer : plus aucun processus de Strata. 5) Une mission avec Ornith au Codeur après une phrase à Qwen 4 : pas de « Modèle encore chargé ». 6) Un jeu ouvert : la carte est rendue.
+- 29/12, 20 h 18 (senior) : **nouveau commit `e313987d`**, à prendre à la place de `31f57174`. Une troisième relecture a trouvé un défaut réel : Jarvis comptait lui-même les réponses en cours, et ce compte pouvait rester bloqué (une réponse jamais lue jusqu'au bout), ce qui empêchait pour toujours de revenir à Strata ou de rendre la carte.
+  - **La cause, et ce qui change** : Jarvis devinait ce que les serveurs savent déjà. Il ne compte plus rien. Strata répond lui-même « occupé » tant qu'une réponse est en cours, et elle n'est jamais coupée ; pour Ollama, Jarvis relit sa liste après lui avoir demandé de décharger, et n'y croit que si Qwen 4 n'y est plus. **Pourquoi ça ne reviendra pas** : il n'y a plus d'état dans Jarvis qui puisse se décaler de la réalité, sauf « de quel côté », et il ne change qu'après une réponse d'un serveur.
+  - **Aussi corrigé** : réglage coupé, VX allumé ou adresse changée pendant une réponse de Strata : la demande échoue en le disant, rien n'est chargé à côté. Un Strata lent à répondre n'est plus cru tombé. Un Jarvis d'essai ne décharge jamais un Strata qu'il n'a pas lancé (celui de la Live). La mémoire est vérifiée avant de vider Ollama. Pendant un jeu, la carte est redemandée toutes les trois secondes jusqu'à ce que Strata l'ait rendue. L'entraînement est reporté si Strata garde la carte.
+  - **Limites en plus** : Jarvis ne sait pas distinguer son Qwen 4 de celui d'un autre programme dans Ollama (VX ouvert sans le réglage `vx`) : il le décharge. Une image part même si Strata garde la carte (c'est écrit au journal). Cette dernière version n'est pas relue.
+  - **Contrôles** : types et style bons. Cœur : passage 12 verts, réglages et fournisseurs 169. Bureau, un fichier à la fois : gardien 18, changement de modèle 5, repos 12, modèles 9, entraînement 7, images 17, discussion figée 6, orchestre 22. Suite complète et vrai Strata : PAS FAITS. Les six essais à faire sont les mêmes.
+- 29/12, 20 h 40 (vérificateur, septième passage) : pris pour les contrôles sans Windows.
+- 29/12, 20 h 43 (testeur) : `e313987d`, réunie avec 03v, 03r, 03o et 03s, vrai Strata, fenêtre d'essai. **À corriger, à l'auteur** : ça ne se voit qu'avec le vrai Strata. Le fond est bon.
+
+  | Essai | Obtenu |
+  | --- | --- |
+  | 1. Jarvis lance Strata | **Raté** : « owned server needs a private launch attestation key ». Avec `STRATA_OWNER_ATTEST_KEY` (64 caractères hexadécimaux au hasard) ajouté à l'environnement : lancé, première réponse 20 s après la demande, les suivantes en 5 s |
+  | 2. Qwen 4 d'un seul côté | **Bon** : 9 Go sur la 3080, rien dans Ollama |
+  | 3. Strata tué pendant une réponse | Le texte déjà écrit reste, suivi du mot « **aborted** ». Attendu : une phrase en français. Il revient seul, la demande suivante répond en 18 s |
+  | 3 bis. Strata tué juste avant une demande | **Bon** : Ollama répond (136 s), relais compté. La phrase « je passe par Ollama, ce sera plus lent… » se voit à l'écran quand le lancement échoue ; je ne l'ai pas vue dans ce cas-ci, sans pouvoir dire qu'elle manque |
+  | 4. Jarvis tué | **Bon** : plus aucun programme de Strata deux secondes après |
+  | 5. Mission avec Ornith au Codeur | **Pas essayé** |
+  | 6. Un jeu | **Pas essayé en entier**, mais voir ci-dessous |
+
+  - **Rendre la carte ne marche pas** : `freeStrata` envoie `/unload` sans `content-type: application/json`. Le vrai Strata répond **415**, « send application/json ». D'après le code, Jarvis le croit alors bloqué et l'arrête, à chaque jeu, image ou repos ; le « occupé » (409) ne peut jamais être reçu, donc une réponse en cours serait coupée. Un faux serveur ne le montre pas.
+  - **Le chiffre qui te manquait**, avec l'en-tête : **2,2 s** au repos ; en pleine réponse, **4,5 s**, la réponse finie en entier. Moins de dix secondes dans les deux cas. Une réponse plus longue n'est pas mesurée.
+  - Rien d'écrit sur le disque avec le `config` que j'ai donné. J'ai dû y mettre le chemin complet du moteur : `component:strata-q4-lite` demande `STRATA_COMPONENTS_DIR`, que Jarvis ne donne pas.
+- 29/12, 20 h 45 (senior) : **les trois points du testeur sont corrigés**, commit `f166708d`.
+  - **Lancement** : Jarvis donne à Strata la clé au hasard qu'il exige, une nouvelle à chaque lancement, écrite nulle part.
+  - **Rendre la carte** : la demande porte maintenant l'en-tête que Strata exige ; Jarvis reçoit donc « occupé » et n'arrête plus Strata pour rien. **Pourquoi mes essais ne l'avaient pas vu** : mon faux Strata acceptait tout. Il refuse maintenant comme le vrai, et l'essai aurait été rouge.
+  - **Strata tué pendant une réponse** : « Strata s'est arrêté avant la fin de sa réponse. Redemande-le-moi. » au lieu de « aborted ».
+  - **Le moteur** : nouveau réglage facultatif `strata.composants` (le dossier des moteurs de Strata), pour un `config` qui nomme un moteur sans son chemin.
+  - **Contrôles** : types et style bons ; cœur (passage, réglages) 37 verts ; gardien 18 verts. **Reste à essayer avec le vrai Strata** : Ornith au Codeur, un jeu de bout en bout, et la phrase de relais quand Strata est tué juste avant une demande.

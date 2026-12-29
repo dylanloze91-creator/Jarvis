@@ -53,3 +53,18 @@ depend-de:
   - **Ce qui reste faux** : « en orange les supports » (couleur dite avant) rend null, et « enlève le trou » rend « enlever ». Jarvis annonce « Réussie » et le relecteur Ornith n'a fait aucune remarque.
   - Essai 2 en cours, puis la mission 7 et une neuve.
 - 29/12, 20 h 03 (vérificateur, septième passage) : je prends la carte, contrôles sans Windows de `8e58258e`.
+- 29/12, 20 h 21 (vérificateur, septième passage) : **Contrôles sans Windows** : bon, **commit** `8e58258e`.
+  - Diff relu. Types bons, style 0 erreur (3 avertissements) ; cœur 8 294 verts, 2 sautés ; bureau 2 181 verts, 12 sautés, 18 rouges : les 17 de Linux (les mêmes sur la version commune) et un essai de `holo.test` vert rejoué seul.
+  - 12 cas à moi, faux Ollama : notice envoyée pour coder (`high`, 1 / 0,95 / 20, 18 884 jetons pour 2 500 de réponse) ; petit contexte, réflexion ramenée au quart ; réflexion sans fin ou réponse coupée relancée une seule fois sans réflexion ; annulation sans relance ; réflexion renvoyée au tour suivant, jamais dans la réponse ; `qwen3.5:4b`, `qwen2.5:7b` et Ornith : rien de neuf dans la demande. L'essai neuf rate (5 cas) avec l'ancien envoi.
+  - **À savoir, sans bloquer** : (1) en parlant, une phrase avec « combien », « fichier », « cherche », « document », « mémoire »… part à 0,2 de température **sans** les réglages de la notice (0,8, 20, pénalité 1,5) : c'est la phrase qui décide, comme avant ; la réflexion reste bien coupée. (2) Un modèle nommé `jarvis-qwen4` ou `qwen4.5` garde les anciens réglages. (3) Cette branche entre en conflit avec les 03o, 03r et 03t (`models/workflow.ts`, `contexteTete.ts`, `toolLoop.ts` avec la 03r) : à réunir à la main, et à repasser après.
+  - **Sous Windows** (rien de propre à Windows, tout est pour le vrai Qwen 4) : mission 8 de zéro, puis la 7 et une neuve, deux essais chacune ; lire `reflexion.txt` (`think="high"`, 1 / 0,95 / 20, lignes « ARRÊTÉE ») ; dans la discussion, une phrase ordinaire et « combien… » répondent sans attente.
+- 29/12, 20 h 43 (testeur) : les autres essais, toujours sans aide, par Strata :
+
+  | Mission | Avant | Essai 1 | Essai 2 |
+  | --- | --- | --- | --- |
+  | 8, couleurs | 1 sur 9, 47 min | 7 sur 9, 16 min | 6 sur 9, 12 min |
+  | 7, supports | 4 sur 9 | **9 sur 9**, 23 min | en cours |
+
+  - Mission 7 : premier jet presque bon, un essai rouge à lui, corrigé au premier coup. Deux fichiers changés, rien d'autre.
+  - Mission 8 : la même faute les deux fois, la couleur dite avant la zone (« en orange les supports »). **Ma demande ne le disait pas** ; je ne touche pas aux tests, mais ce raté-là vient en partie de moi.
+  - Reste l'essai 2 de la 7, puis une mission neuve.
