@@ -8,8 +8,11 @@ Tenu par le testeur manager. Des chiffres et des constats. Traces : `C:\dev\jarv
 | 2 | `contexte.mjs` : refuser une option mal tapée | 1 | **7 sur 7** | — | — | **réussie sans aide**, reprise dans la version commune |
 | 3 | La mission 1 refaite à neuf, demande clarifiée | 2 | **7 sur 7** | — | — | **réussie sans aide**, reprise |
 | 4 | Boîte à idées : garder une idée (09d, par la fenêtre) | 2 | **7 sur 7** | — | — | **réussie sans aide**, reprise |
+| 5 | Boîte à idées : relire (09d-2, par la fenêtre) | 2 | 6 sur 7 | **7 sur 7** | — | réussie au deuxième essai, sans clé, reprise |
+| 6 | Boîte à idées : changer, écarter, reprendre (09d-3, par la fenêtre) | 3 | 7 sur 9 | 8 sur 9 | 9 sur 9 avec une méthode | **pas réussie** : un cas ajouté rate encore, suite après la carte 03o |
+| 7 | Holo desk : faces à soutenir (08b-7, par la fenêtre) | 2 | rien d'écrit | — | — | relancée telle quelle, en cours |
 
-Réussies : **3 sur 3** tentées par Qwen 4, du premier coup, sans clé (29 décembre). Trois de suite : la prochaine mission dure peut être de niveau 3.
+Missions 2, 3 et 4 : réussies du premier coup, sans clé. Depuis, plus aucune du premier coup (29 décembre).
 
 **La mission 1 ne compte pas** : le code a été écrit par `qwen3.6:35b-a3b-coding`, pas par Qwen 4 (carte 03b). Les défauts ci-dessous sont donc ceux de ce modèle-là.
 
@@ -35,6 +38,10 @@ Réussies : **3 sur 3** tentées par Qwen 4, du premier coup, sans clé (29 déc
 - **Mais** : en relisant, le testeur a trouvé un cas que ses tests cachés oubliaient. Changer le projet d'une idée écartée fait perdre son ancien état. Rien n'entre dans la version commune avant sa correction. Mission lancée, avec la seule sortie du test ajouté.
 - **Correction de ce cas**, avec la seule sortie du test : le cas est réparé (30 min, avec une correction demandée par Jarvis) et son essai le prouve. **Mais elle casse un cas qui marchait** : écartée, remise gardée, écartée encore. Pas appliquée, pas fusionnée. Le diagnostic d'Ornith était faux ; Qwen 4 ne l'a pas suivi. Son relecteur a rendu une réponse illisible, et Jarvis l'a dit : « revue non faite, à vérifier toi-même ».
 - **Leçon** : il répare le cas montré sans se demander quels autres cas passent par les mêmes lignes.
+
+## Mission 08b-7, par la fenêtre (29/12)
+
+- **Premier essai** : raté, 13 min. Le plan est bon, puis Qwen 4 travaille 3 min 38 et n'écrit aucun fichier. Jarvis n'en garde pas la raison (carte 03p). Relancée sans rien changer à la demande.
 
 ## Défauts vus (Qwen 4)
 
