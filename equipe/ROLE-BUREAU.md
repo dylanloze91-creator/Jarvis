@@ -18,8 +18,8 @@ Voulu par Dylan le 29 décembre 2026 : le bureau 3D de l'équipe est un logiciel
 
 ## À chaque reprise
 
-1. `git fetch origin`, lis `CLAUDE.md`, `equipe/REGLES.md` (tout s'applique, sauf le réveil toutes les heures : on te relance) et ta carte.
-2. Écris `en-cours` sur ta carte et pousse-la dans `claude/equipe` **avant** de commencer. Déjà `en-cours` avec un envoi de moins d'une heure : un autre passage y travaille, arrête-toi.
+1. `git fetch origin`, lis `CLAUDE.md`, `equipe/REGLES.md` (tout s'applique ; ton réveil toutes les heures, à la minute 47, est déjà réglé dans le cloud, n'en crée pas : oui de Dylan, 29 décembre) et ta carte.
+2. Écris `en-cours` sur ta carte et pousse-la dans `claude/equipe` **avant** de commencer. Déjà `en-cours` avec un envoi de moins d'une heure et demie : un autre passage y travaille, arrête-toi.
 3. Pousse ta branche au moins toutes les heures.
 4. À la fin : la carte, puis ta partie « Bureau » de `equipe/RAPPORT.md`, en français simple.
 
