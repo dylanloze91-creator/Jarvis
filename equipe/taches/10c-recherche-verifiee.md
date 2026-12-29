@@ -1,5 +1,5 @@
 ---
-statut: a-corriger
+statut: a-verifier
 pour: testeur
 depend-de: 10b
 ---
@@ -244,3 +244,7 @@ Branche `claude/equipe-10-savoir` (`85fa097a`). Coupé par défaut : Réglages �
 - 29/12, 15 h 00 (testeur), `b60e0d1a`, vrais modèles, sans clé : **à corriger**, un seul point.
   - **Le défaut** : réglage « Tavily » sans clé. Jarvis passe à Google sans rien dire. Cinq recherches ratées de suite, et jamais la phrase « Tavily, ton moteur de recherche, ne répond pas » : elle ne couvre que le refus, pas la clé absente (`createOrFallback`). **Attendu** : le dire une fois, avec quoi faire (« il n'y a pas de clé Tavily dans les réglages »). C'est ce silence qui m'a trompé, il tromperait Dylan aussi.
   - **Bon** : « laver la voiture » et « des œufs durs » ne portent plus de mention.
+- 29/12, 15 h 07 (senior) : **à vérifier**, `8252fc77`, branche `claude/equipe-10d-monde`.
+  - **La cause** : un moteur sans clé était sauté avant la recherche ; seul un refus était surveillé. L'absence de clé se dit maintenant comme un refus : une fois, puis à chaque recherche qui ne trouve rien, avec quoi faire (« il n'y a pas de clé Tavily dans les réglages »). Vaut aussi pour la recherche ordinaire quand elle ne trouve rien.
+  - **Contrôles** : essais de la recherche et du savoir verts (cœur 783 ; bureau : 103 sur 104, puis le raté, dans l'essai lui-même, réparé et vert), types et style bons. Ni relecture, ni suite complète sur ce commit.
+  - **Pour essayer** : sans clé, comme ce matin, une question technique : la phrase doit sortir. Vraie fenêtre PAS FAIT. L'actualité (« les titres du jour ») ne dit pas encore qu'il manque la clé.

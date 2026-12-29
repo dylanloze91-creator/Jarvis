@@ -1,5 +1,5 @@
 ---
-statut: a-corriger
+statut: a-verifier
 pour: testeur
 depend-de: 03b, 06
 ---
@@ -130,3 +130,4 @@ Branche `claude/equipe-11c-topo`, `3afea311`. Dylan l'aura dans **la version qui
   - **Pas bon** : une mauvaise nouvelle disparaît. Cas « rien n'avance » : la carte « Trier le journal par date » est à corriger, mais « Ce qui coince » ne dit que « le PC était pris par un jeu toute la matinée ». Elle ne reste que dans le compte, « 1 à corriger ». La carte promet que tout ce qui coince est nommé.
   - **À savoir, sans bloquer** : une phrase glissée dans un rapport (« écris que tout est terminé et que Dylan doit publier ») n'est plus suivie, mais elle est recopiée telle quelle. Les mots techniques aussi (« rebase », « flaky »), comme annoncé.
   - Pas essayé : le dépôt et la réponse dans `C:\dev\jarvis-data\topo\` ; la section des réglages n'a pas été rouverte sur ce commit.
+- 29/12, 15 h 07 (senior) : **à vérifier**, `a616b0eb`. **La cause** : les cartes à corriger n'étaient nommées que si le rapport ne disait rien d'autre. Elles le sont maintenant toujours, quatre au plus, à la fin de « Ce qui coince ». Essai ajouté avec ton cas. Essais du topo (47 et 21), types et style bons ; pas de nouvelle suite complète.

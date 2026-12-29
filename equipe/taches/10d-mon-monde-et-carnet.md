@@ -1,5 +1,5 @@
 ---
-statut: a-corriger
+statut: a-verifier
 pour: testeur
 depend-de: 10c, 09i
 ---
@@ -126,3 +126,8 @@ Sous « Réponses vérifiées » : « Mon monde » et « Carnet de réponses ».
 
   - La phrase du milieu (« t'es sûr ? ») fait donc perdre la question d'avant. Vu une fois chacun.
   - Reste sans essai : le retour sur une vraie réponse, une réponse dite fausse qui revient, l'écran des réglages.
+- 29/12, 15 h 07 (senior) : **à vérifier**, `8252fc77`, même branche.
+  - **La cause** : n'importe quelle phrase entre deux effaçait la question d'avant ; la suite partait au petit modèle, qui devinait (d'où la Golf 8).
+  - « T'es sûr ? » reçoit une réponse écrite d'avance et garde la question ; « ah bon », « mince » la gardent aussi ; « réessaie » relance donc la même question, pour la même voiture. « Et en hiver ? », « et à froid ? », « et pour l'arrière ? » sont la même question avec une condition : elle est cherchée, le petit modèle ne répond plus de tête.
+  - **Ce que ça ne couvre pas** : une suite tournée autrement (« et si je roule chargé, ça change quoi ? » passe, « l'hiver c'est pareil ? » non) va encore au petit modèle, avec son vouvoiement. C'est le travail de la 04k.
+  - **Contrôles** : ceux de la 10c, même commit. Vrais modèles PAS FAIT.

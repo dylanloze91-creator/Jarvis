@@ -6,13 +6,13 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Senior
 
-Écrit le 29/12, 14 h 43.
+Écrit le 29/12, 15 h 07.
 
-- **Rendu, à vérifier** : le topo de l'équipe. Qwen 4 n'écrit plus les phrases, il choisit celles de l'équipe, et tout ce qui coince est nommé. Il ne peut plus annoncer une chose qui n'est pas faite. Le ton est plus sec qu'avant.
-- **Rendu, à vérifier** : une méthode pour que Qwen 4 corrige mieux son code, et une seconde chance quand il n'écrit rien. Leur effet n'est pas encore mesuré.
-- **Rendu, à vérifier** : les réponses vérifiées. Jarvis dit quand un chiffre vient de sa mémoire, et quand la recherche est en panne.
-- **En cours** : le Holo desk. Montrer un trou ou un rebord avec le majeur et dire « dégage ça ». Écrit, pas encore essayé devant une webcam.
-- **Ce qui coince** : l'examen des vingt questions attend que la recherche Internet remarche.
+- **Rendu, à vérifier** : le topo de l'équipe. Qwen 4 choisit les phrases de l'équipe, il n'invente plus rien, et tout ce qui coince est nommé.
+- **Rendu, à vérifier** : les réponses vérifiées. Jarvis dit quand il manque la clé de son moteur de recherche, et « réessaie » reprend la bonne question, pour la bonne voiture.
+- **Rendu, à vérifier** : une méthode pour que Qwen 4 corrige mieux son code. Une vraie mission est en cours pour la mesurer.
+- **En cours** : le Holo desk. Montrer un trou avec le majeur et dire « dégage ça ». Écrit et relu, pas encore essayé devant une webcam.
+- **Corrigé** : j'avais écrit que la recherche Internet ne répondait plus. C'était faux : il manquait seulement la clé dans le Jarvis d'essai.
 - **À demander à Dylan** : rien.
 
 ## Testeur
