@@ -6,7 +6,7 @@ Tenu par Claude (le chat) avec Dylan. À lire avant chaque tâche : un outil se 
 
 **Toute l'IA s'appelle Jarvis** : une seule discussion et une seule mémoire partout. VX, l'atelier et le Holo desk sont des applications dont il se sert ; Qwen n'est que le modèle du moment.
 
-Jarvis n'est pas un modèle : c'est l'assistant autour (tri, outils, mémoire, vérifications). Le modèle se change. Un petit modèle parle et trie ; Qwen 4 est la « tête » pour le travail lourd, dans Jarvis et dans VX. Claude reste pour les gros chantiers.
+Jarvis n'est pas un modèle : c'est l'assistant autour (tri, outils, mémoire, vérifications). Le modèle se change. **Tout passe par Jarvis** (Dylan, 29 décembre) : Dylan, VX, l'atelier et l'équipe parlent à Jarvis, et lui seul parle au modèle local. C'est lui qui apporte les outils, la mémoire et le contexte, pour que changer de modèle soit un réglage et rien d'autre. Donc : aucun nom de modèle écrit en dur hors des réglages et des essais, à l'écran on lit « Jarvis », et un nouveau modèle passe les mêmes examens que l'ancien avant de le remplacer. Un petit modèle parle et trie ; Qwen 4 est la « tête » pour le travail lourd, dans Jarvis et dans VX. Claude reste pour les gros chantiers.
 
 ## Ce qui bloque aujourd'hui
 
