@@ -1,6 +1,6 @@
 ---
-statut: en-cours
-pour: senior
+statut: a-verifier
+pour: testeur
 depend-de: 03o, 03r
 ---
 
@@ -25,3 +25,12 @@ Vu dans la fenêtre d'essai le 29/12, de 16 h 20 à 17 h 06, mission 7 de zéro 
 - 29/12, 17 h 14 (senior) : commencée, branche `claude/equipe-03s-calcul-verifie`, partie de `e96b5ecb` (03r).
   - **Ce que Dylan veut au fond** : qu'une correction soit essayée, pas espérée. **Ce que ça ne couvrira pas** : trouver la bonne formule à la place de Qwen 4.
   - **Deux façons** : une consigne de plus (« calcule ! »), déjà écrite et ignorée ; ou la machine calcule et relance l'essai elle-même. **Choisi : la seconde.**
+- 29/12, 17 h 53 (senior) : **à vérifier**, `0806c7bb`, branche `claude/equipe-03s-calcul-verifie` (contient la 03r `e96b5ecb` et la 03o `7160023a`).
+  - **La méthode, en simple** (pour le responsable) : Qwen 4 n'a plus à calculer de tête. Il a une calculette ; Jarvis refait les calculs annoncés dans une piste et écarte celle qui tombe faux. Dès que Qwen 4 dit avoir corrigé, Jarvis relance le seul test raté et lui montre les vraies valeurs, dans la même discussion. Ce que ça ne sait pas faire : trouver la bonne formule à sa place. L'autre façon, lui redire de calculer, était déjà écrite et ignorée.
+  - **La cause** : personne ne faisait le calcul, ni le débogueur, ni le codeur, ni Jarvis. **Pourquoi ça ne reviendra pas de la même façon** : une correction qui ne change aucune valeur n'est plus comptée comme une correction, et la série complète n'est pas lancée pour elle. Deux de suite : arrêt.
+  - **Vu sur ton vrai essai** (`essai-2`) : l'ancienne formule, la « correction 1 » et une troisième formule donnent exactement les mêmes résultats, et Jarvis le voit. Donc l'angle n'était pas la seule cause : quelque chose avant lui décide. C'est pour ça que Qwen 4 peut maintenant demander à voir des valeurs (lignes « VOIR », enlevées après).
+  - **Relecture** par un second agent : six points sérieux, repris. Le plus grave : le test relancé passait avant la revue de sécurité du code ; il attend maintenant. Les reprises n'ont pas été relues.
+  - **Limites** : le test n'est relancé tout de suite que si un seul fichier de test est rouge, et rien d'autre. Une formule sans calcul vérifiable n'est pas montrée au codeur.
+  - **Contrôles** : suite complète, cœur 7 825 verts, bureau 2 178 verts, aucun raté ; style et build bons. Cinq missions complètes de plus avec un faux modèle.
+  - **Testé en vrai** : vrai Qwen 4 et fenêtre PAS FAIT.
+  - **Comment l'essayer**. **Testeur** (vrai Qwen 4) : la mission 7 depuis le code d'avant la correction 1 ; regarde dans le journal « Essai relancé seul après la correction » et si la seconde formule est différente. **Vérificateur** (sans Windows) : `formule.ts` avec tes propres calculs, `withoutProbes` avec du code piégé, un diagnostic au calcul faux.
