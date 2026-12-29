@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: validee
 pour: testeur
 depend-de: 03e
 ---
@@ -38,3 +38,4 @@ Un essai. **Attendu** : le modèle affiché avant « Lancer » est celui qui éc
 - 29/12, 11 h 45 (vérificateur, second passage) : **Contrôles sans Windows** : bon. **commit** `07e4da78` (`a080dd34`, arrivé depuis, ne touche que la 03g). Lu, et essayé à part : le modèle choisi dans « Modèle par rôle » reste celui des étapes de correction, ajout, nouveau projet et document, même contre l'historique ; les nouveaux essais échouent sans le correctif (2 rouges).
   - Nombres de la branche : types bons, style 0 erreur (3 avertissements) ; cœur 7 664 verts, 2 sautés ; bureau 2 146 verts, 17 rouges, 12 sautés. 16 rouges sont les mêmes sur `claude/equipe` sous Linux ; le 17e (`essai.test.ts`, « coupe ce qui est à la Live ») ne vient que de Linux : le chemin `C:\dev\Jarvis` n'y est pas cherché.
   - Reste sous Windows : choisir `qwen4-code` à la fois pour la discussion et pour le code, lancer une mission : la carte doit dire `qwen4-code`, et le bilan le même nom.
+- 29/12, 12 h 28 (testeur) : **validée**, fusionnée dans `claude/equipe` avec `07e4da78`. Suites complètes sous Windows : cœur 7 683 verts, bureau 2 164 verts, aucun rouge. Pas essayé à la voix.

@@ -16,11 +16,12 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Testeur
 
-Écrit le 29/12, 11 h 38.
+Écrit le 29/12, 12 h 28.
 
-- **Bon sous Windows, dans la fenêtre** : choisir Qwen 4 pour coder ; annuler une mission en parlant normalement (« euh annule… ») ; annuler l'application ; la discussion et la zone de saisie visibles à l'accueil ; Jarvis ne dit plus « réussie » quand rien ne le prouve. Pas encore dans la version commune : il manque des contrôles du vérificateur (deux cartes bonnes, une renvoyée).
-- **Raté** : la recherche vérifiée, ce matin : 9 bonnes réponses sur 20 (il en faut 16) et cinq valeurs fausses, données de mémoire parce que Jarvis n'avait pas cherché. Quand il cherche, rien de faux. Corrigée par le senior ; examen à refaire avec vingt autres questions.
-- **En cours** : Qwen 4, mission 3 (« changer une idée »), quatrième et dernier essai. Les trois premiers ont raté : 7, 8 puis 8 tests cachés sur 9. Ses missions 1 et 2 sont dans la version commune.
+- **Validé et réuni dans la version commune** (pas encore dans la Live de Dylan) : huit réparations de Jarvis Développeur. On choisit Qwen 4 pour coder, une deuxième mission peut partir, la zone où l'on écrit reste à l'écran, et Jarvis ne dit plus « réussie » quand rien ne le prouve. Tous les tests sont verts.
+- **Pas encore validé** : annuler une mission avec toutes les façons de parler, et reconnaître toutes les demandes de code. Bons dans mes essais, mais le vérificateur a trouvé des phrases qui ratent.
+- **Raté** : la recherche vérifiée, 11 bonnes réponses sur 20 (9 ce matin, il en faut 16), et quatre valeurs fausses données de mémoire. Quand Jarvis cherche, rien de faux. Le topo de l'équipe : 8 textes acceptés sur 10, mais les nouvelles de l'apprenti fausses dans l'un d'eux. Les deux sont repartis chez le senior.
+- **Qwen 4, l'apprenti** : 2 missions réussies sur 8 prévues. La troisième, « changer une idée », passe mes neuf tests au quatrième essai, avec de l'aide ; un dixième cas rate encore, correction en cours.
 - **À demander à Dylan** : un quart d'heure de sa vraie voix pour essayer « couper Jarvis en parlant », au casque puis sur haut-parleurs ; et, quand il est à son bureau, une photo d'essai avec la webcam.
 - **À savoir dans la 5.0.85, celle de Dylan** : après « Oublie ce texte », refuser la carte « Effacer toute la mémoire documentaire ». Corrigé dans la suivante, pas publiée.
 
