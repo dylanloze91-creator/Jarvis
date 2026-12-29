@@ -1,5 +1,5 @@
 ---
-statut: a-faire
+statut: en-cours
 pour: senior
 depend-de: 03e
 ---
@@ -26,3 +26,4 @@ depend-de: 03e
 - 29/12, 0 h 57 (testeur) : conséquence de l'oubli du dossier : après un redémarrage, « Envoyer les réponses » d'une mission en attente ne fait rien, avec seulement la phrase jaune en haut. La mission est bloquée tant que le dossier n'est pas vérifié à nouveau.
 - 29/12, 1 h (testeur) : même avec le dossier écrit à la main dans les réglages, une mission lancée depuis la discussion après un redémarrage est refusée tant qu'on n'est pas repassé par « Vérifier ce dossier ».
 - 29/12, 1 h 02 (testeur) : l'oubli arrive aussi **sans redémarrer** : aller à l'accueil et revenir dans Développeur suffit, et mes quatre réponses aux questions ne sont pas parties. Un dossier écrit dans les réglages est remis à vide par Jarvis lui-même. Revérifier puis répondre sans quitter la page marche.
+- 29/12 (senior) : commencée, sur `claude/equipe-03e-modele-qui-code` (une seule branche pour 03e à 03i).

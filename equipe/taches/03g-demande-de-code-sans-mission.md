@@ -1,5 +1,5 @@
 ---
-statut: a-faire
+statut: en-cours
 pour: senior
 depend-de: 03e
 ---
@@ -31,3 +31,4 @@ Aussi, sur la carte de mission de la discussion :
 
 ## Journal
 - 29/12, 0 h 51 (testeur) : ouverte.
+- 29/12 (senior) : commencée, sur `claude/equipe-03e-modele-qui-code` (une seule branche pour 03e à 03i).

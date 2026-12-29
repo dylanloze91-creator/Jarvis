@@ -1,5 +1,5 @@
 ---
-statut: a-faire
+statut: en-cours
 pour: senior
 depend-de: 03e
 ---
@@ -25,3 +25,4 @@ Aussi : ma demande crée une fonction neuve, et la mission s'appelle « Corriger
 
 ## Journal
 - 29/12, 0 h 57 (testeur) : ouverte. Bon point : la mission et ses questions survivent à un redémarrage.
+- 29/12 (senior) : commencée, sur `claude/equipe-03e-modele-qui-code` (une seule branche pour 03e à 03i).

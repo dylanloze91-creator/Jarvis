@@ -1,5 +1,5 @@
 ---
-statut: a-faire
+statut: en-cours
 pour: senior
 depend-de: 03e
 ---
@@ -26,3 +26,4 @@ Un essai. **Attendu** : le modèle affiché avant « Lancer » est celui qui éc
 ## Journal
 - 29/12, 0 h 57 (testeur) : ouverte.
 - 29/12, 1 h 02 (testeur) : deuxième mission, discussion sur un autre modèle (`qwen2.5:3b`) : Qwen 4 garde bien sa place, rien n'est remplacé. Mais la ligne « Codeur : qwen3.6… à la place de… » de l'ancienne mission reste affichée en bas de la nouvelle : on croit encore à un remplacement.
+- 29/12 (senior) : commencée, sur `claude/equipe-03e-modele-qui-code` (une seule branche pour 03e à 03i).
