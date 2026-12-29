@@ -225,6 +225,26 @@ describe('« Mon monde » et le carnet (véhicules, pages et valeurs inventés)'
     return { ...jarvis, store, cherche };
   }
 
+  it('rien trouvé, puis « t’es sûr ? », « réessaie », « et en hiver ? » : la même question, pour la même voiture, sans le petit modèle', async () => {
+    const rien = { say: '{"trouve":false}' };
+    const jarvis = await garage(Array.from({ length: 12 }, () => rien), [ZITA]);
+    await jarvis.say('Quel couple de serrage pour les roues de la Zita ?');
+    const premiere = jarvis.cherche.length;
+    expect(premiere).toBeGreaterThan(0);
+    const doute = await jarvis.say('t’es sûr ?');
+    expect([doute.who, doute.reply]).toEqual([[], expect.stringMatching(/^Non : je n’ai rien trouvé de sûr/)]);
+    await jarvis.say('réessaie');
+    expect(jarvis.cherche.length).toBeGreaterThan(premiere);
+    for (const [phrase, mots, jamais] of [['et en hiver ?', /hiver/, /été/], ['et en été ?', /été/, /hiver/]] as const) {
+      const avant = jarvis.cherche.length;
+      expect((await jarvis.say(phrase)).of('route').at(-1)?.label, phrase).toBe('Recherche vérifiée');
+      const faites = jarvis.cherche.slice(avant);
+      expect(faites.some((requete) => mots.test(requete)), faites.join(' | ')).toBe(true);
+      expect(faites.some((requete) => jamais.test(requete))).toBe(false);
+    }
+    expect(jarvis.cherche.every((requete) => requete.includes('Zita 2016'))).toBe(true);
+  });
+
   it('« ma voiture » : la bonne est cherchée ; la même question revient du carnet, sans modèle ni recherche', async () => {
     const jarvis = await garage([trouve('C’est le fusible F23, de 15 A.'), BONNE], [ZITA]);
     const premiere = await jarvis.say(CLIM);

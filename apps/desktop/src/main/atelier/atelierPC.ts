@@ -16,6 +16,7 @@ import {
   phoneMayStartPrint,
   resolveLocalSummaryModel,
   chosenEngineRefusal,
+  missingKeyNotice,
   searchWithFallback,
   webProviderOrder,
   type SearchProviderRegistry,
@@ -81,7 +82,7 @@ export function rechercheCotesPC(getSettings: () => Settings, searchRegistry: Se
       const settings = getSettings();
       const config = { provider: settings.searchProvider, apiKey: settings.searchApiKey };
       const r = await searchWithFallback(searchRegistry, webProviderOrder(searchRegistry, config), config, { query, limit: 6, ...(signal ? { signal } : {}) });
-      if (!signal?.aborted) refus = chosenEngineRefusal(r.attempts, config.provider);
+      if (!signal?.aborted) refus = missingKeyNotice(searchRegistry, config) ?? chosenEngineRefusal(r.attempts, config.provider);
       return r.results.map((x) => x.url);
     },
     lire: async (url, signal) => {

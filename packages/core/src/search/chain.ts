@@ -240,6 +240,14 @@ export function describeAttempts(attempts: SearchAttempt[]): string {
     .join(' ; ');
 }
 
+/** Le moteur choisi demande une clé, et il n'y en a pas : la chaîne le saute, donc il faut le dire. `null` : rien ne manque. */
+export function missingKeyNotice(registry: SearchProviderRegistry, config: SearchProviderConfig): string | null {
+  const own = registry.describe(config.provider);
+  if (!own?.requiresApiKey || config.apiKey?.trim()) return null;
+  const name = own.label.replace(/\s*\(.*$/, '');
+  return `Tu as choisi ${name} comme moteur de recherche, mais il n’y a pas de clé ${name} dans les réglages (« Recherche Internet »). J’ai cherché avec les autres moteurs, qui trouvent moins bien.`;
+}
+
 /** Le moteur choisi dans les réglages ne marche pas : à dire, sinon l'utilisateur croit qu'Internet n'a rien. `null` : il a répondu. */
 export function chosenEngineRefusal(attempts: readonly SearchAttempt[], provider: string): string | null {
   const own = attempts.find((attempt) => attempt.providerId === provider);

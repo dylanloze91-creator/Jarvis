@@ -140,17 +140,32 @@ export function modeleDit(dit: string): string | null {
   return dit.trim().replace(/[.!\s]+$/, '').replace(/^(?:(?:oui|euh|ben|alors),?\s+)*(?:c['’ ]est\s+|j['’ ]ai\s+)?(?:une?|la|le|ma|mon)\s+/i, '');
 }
 
-export type SuiteSavoir = 'marche' | 'faux' | 'encore';
+export type SuiteSavoir = 'marche' | 'faux' | 'encore' | 'doute';
 const DEBUT = '^(?:(?:jarvis|merci|super|parfait|genial|nickel|oui|non|si|ben|eh bien|desole|pour info|en fait|finalement|au final|mais|bon) )*';
 const FIN = '(?: (?:jarvis|merci|super|du tout|en fait|parfaitement|bien|nickel|du premier coup|cette fois))*$';
 const MARCHE = new RegExp(`${DEBUT}(?:(?:ca|c) a (?:bien )?(?:marche|fonctionne)|c etait (?:bien )?(?:ca|bon|juste|la bonne(?: reponse)?|le bon)|(?:c est |c etait )?la bonne reponse|ta reponse etait (?:bonne|juste))${FIN}`);
 const FAUX = new RegExp(`${DEBUT}(?:(?:ca|c) (?:n )?a pas (?:marche|fonctionne)|(?:c est|c etait) (?:faux|pas (?:ca|bon|le bon|la bonne)|une? (?:erreur|mauvaise reponse))|ce n (?:est|etait) pas (?:ca|bon|le bon|la bonne)|(?:ta reponse (?:est|etait) )?(?:fausse|mauvaise reponse)|tu t es trompee?)${FIN}`);
 const ENCORE = new RegExp(`${DEBUT}(?:(?:re)?(?:cherche|verifie) (?:a nouveau|encore(?: une fois)?|de nouveau)|recherche|reverifie|refais (?:la|une) recherche|cherche mieux|cherche (?:encore )?sur internet|recherche (?:encore|a nouveau|de nouveau)|(?:re)?(?:essaie|essaye) (?:encore(?: une fois)?|a nouveau|de nouveau)|reessa(?:ie|ye)|relance (?:la|ta|une) recherche)${FIN}`);
 
+const DOUTE = new RegExp(`${DEBUT}(?:(?:tu (?:en )?es|t es|t en es|es tu) (?:vraiment |bien )?(?:sure?|certaine?)(?: de (?:toi|ca|ton coup))?|(?:c est )?(?:sur|vrai|certain)|vraiment)${FIN}`);
+const REACTION = /^(?:ah|oh|ok|okay|d accord|bon|ben|zut|mince|dommage|merci|tant pis|hmm+|euh|ah bon|serieux|je vois|c est (?:dommage|bete|pas grave)|pas grave|jarvis| )+$/;
+/** « Et en hiver ? », « et à froid ? », « et pour l'arrière ? » : la même question, avec une condition. « Et pour les crêpes ? » : non. */
+const CONDITION = /^(?:et|mais) ((?:en|a|au|aux|avec|sans|sur|par|quand|si|dans|pour l(?:es)? (?:avant|arriere|hiver|ete|roues?|pneus?|autoroute)) ?.*)$/;
+
+/** Une réaction qui ne demande rien : la question d'avant reste en tête. */
+export const reactionSeule = (dit: string): boolean => REACTION.test(plat(dit));
+
+/** Ce qui complète la question d'avant (« en hiver ») ; `null` : autre chose. */
+export function conditionDite(dit: string): string | null {
+  const phrase = plat(dit);
+  if (phrase.split(' ').length > 7 || !CONDITION.test(phrase)) return null;
+  return dit.trim().replace(/^(?:et|mais),?\s+/i, '').replace(/[\s?.!]+$/, '');
+}
+
 /** Ce qu'il dit juste après une réponse trouvée. « Ça marche » tout court veut dire « d'accord ». */
 export function suiteSavoir(dit: string): SuiteSavoir | null {
   const phrase = plat(dit);
-  return MARCHE.test(phrase) ? 'marche' : FAUX.test(phrase) ? 'faux' : ENCORE.test(phrase) ? 'encore' : null;
+  return MARCHE.test(phrase) ? 'marche' : FAUX.test(phrase) ? 'faux' : ENCORE.test(phrase) ? 'encore' : DOUTE.test(phrase) ? 'doute' : null;
 }
 
 const VOITURE_DITE = '(?:voiture|bagnole|caisse|auto|vehicule)';

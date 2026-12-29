@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   chosenEngineRefusal,
+  missingKeyNotice,
   redactKey,
   KEYLESS_NEWS_ORDER,
   KEYLESS_WEB_ORDER,
@@ -191,6 +192,12 @@ describe('chosenEngineRefusal : le moteur choisi ne marche pas', () => {
   it('nomme le moteur et la raison, une seule fois', () => {
     const dit = chosenEngineRefusal([essai('tavily', { error: 'Tavily : quota ou fréquence dépassés.', refused: true }), essai('bing', { error: 'x', refused: true })], 'tavily');
     expect(dit).toMatch(/^Tavily, ton moteur de recherche, ne répond pas \(quota ou fréquence dépassés\)\./);
+  });
+  it('moteur choisi sans clé : dit, avec quoi faire ; avec sa clé, ou un moteur sans clé : rien', () => {
+    const registry = createWebSearchRegistry();
+    expect(missingKeyNotice(registry, { provider: 'tavily', apiKey: ' ' })).toMatch(/pas de clé Tavily dans les réglages/);
+    expect(missingKeyNotice(registry, { provider: 'tavily', apiKey: 'cle-essai' })).toBeNull();
+    expect(missingKeyNotice(registry, { provider: 'google' })).toBeNull();
   });
   it('se tait s’il a répondu sans rien trouver, ou si un autre moteur seul est en panne', () => {
     expect(chosenEngineRefusal([essai('tavily', { error: 'aucun résultat.' })], 'tavily')).toBeNull();

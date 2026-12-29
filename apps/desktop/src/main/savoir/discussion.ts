@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import {
   choixDit,
+  conditionDite,
   dejaDiteFausse,
   deQuoi,
   direDoute,
@@ -11,6 +12,7 @@ import {
   nomsDeLaFiche,
   pourLeCarnet,
   preciser,
+  reactionSeule,
   suiteSavoir,
   type ElementMonde,
   type Enquete,
@@ -49,6 +51,8 @@ export class SavoirDiscussion {
   private readonly kept = new Map<string, Kept>();
   /** « Cherche à nouveau » : cette fois, sans le carnet. */
   private readonly again = new Set<string>();
+  /** « Et en hiver ? » : la question complétée, et celle d'avant, pour « et en été ? » ensuite. */
+  private readonly completed = new Map<string, { full: string; base: string }>();
 
   constructor(private readonly store: Pick<SavoirStore, 'fiche' | 'carnet' | 'change' | 'act'>) {}
 
@@ -70,7 +74,29 @@ export class SavoirDiscussion {
       return model && said.length <= 80 ? { text: preciser(kept.question, model) } : null;
     }
     const what = age > LAST_MS ? null : suiteSavoir(said);
-    if (!what || (!kept.entree && !kept.rate)) return null;
+    if (age > LAST_MS || (!kept.entree && !kept.rate)) return null;
+    if (!what) {
+      const condition = conditionDite(said);
+      if (condition) {
+        // Le petit modèle répondait seul, de tête (29 décembre) : c'est la même question, cherchée avec sa condition.
+        const before = this.completed.get(key);
+        const base = before?.full === kept.question ? before.base : kept.question;
+        const full = `${base.replace(/[\s?.!]+$/, '')} ${condition} ?`;
+        this.completed.set(key, { full, base });
+        return { text: full };
+      }
+      if (reactionSeule(said)) this.kept.set(key, kept);
+      return null;
+    }
+    // « T'es sûr ? » : la question d'avant reste, « réessaie » la relance (elle était perdue, le 29 décembre).
+    if (what === 'doute') {
+      this.kept.set(key, kept);
+      return {
+        reply: kept.rate
+          ? 'Non : je n’ai rien trouvé de sûr, donc je ne t’affirme rien. Dis « réessaie » et je recommence la recherche.'
+          : 'C’est ce que disent les pages que je t’ai citées, je ne l’ai pas vérifié autrement. Dis « cherche à nouveau » et je recommence.',
+      };
+    }
     // « Ça a marché » après « je n'ai rien trouvé » : le modèle donnait une pression de mémoire (29 décembre).
     if (kept.rate && what !== 'encore') {
       this.kept.set(key, kept);

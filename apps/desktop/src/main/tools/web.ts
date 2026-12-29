@@ -20,6 +20,7 @@ import {
   searchWithFallback,
   selectSources,
   webProviderOrder,
+  missingKeyNotice,
   SearchProviderError,
   redactKey,
   type ReadSource,
@@ -72,6 +73,8 @@ export function createWebSearchTool(deps: WebSearchDeps) {
       const config = searchConfig(settings);
       const { provider, fellBack } = deps.searchRegistry.createOrFallback(config);
 
+      const notice = missingKeyNotice(deps.searchRegistry, config);
+      const missing = notice ? ` ${notice}` : '';
       let primaryError: unknown = null;
       let primaryEmpty = false;
       try {
@@ -107,7 +110,7 @@ export function createWebSearchTool(deps: WebSearchDeps) {
       if (primaryEmpty) {
         return {
           ok: true,
-          content: `Aucun résultat trouvé pour « ${query} » via ${provider.label}.`,
+          content: `Aucun résultat trouvé pour « ${query} » via ${provider.label}.${missing}`,
           data: { providerId: provider.id, results: [] } satisfies SearchResponse,
         };
       }
@@ -118,7 +121,7 @@ export function createWebSearchTool(deps: WebSearchDeps) {
       return {
         ok: false,
         outcome: classified.outcome,
-        content: `La recherche Internet n'a pas abouti pour « ${query} ». ${provider.label} : ${primaryError instanceof SearchProviderError ? redactKey(primaryError.message, settings.searchApiKey) : classified.userMessage}${others}`,
+        content: `La recherche Internet n'a pas abouti pour « ${query} ». ${provider.label} : ${primaryError instanceof SearchProviderError ? redactKey(primaryError.message, settings.searchApiKey) : classified.userMessage}${others}${missing}`,
         technicalDetail: classified.technicalDetail,
       };
     },
