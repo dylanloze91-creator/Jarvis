@@ -4,6 +4,8 @@
  *   node tests/essai-strata/adaptateur.mjs --moteur http://127.0.0.1:8099 --modele nom-du-modele --port 11500
  *
  * Puis on donne `--ollama http://127.0.0.1:11500` au banc. Boucle locale seulement, des deux côtés.
+ * Avec `--ollama http://127.0.0.1:11434 --prefixe qwen4`, une seule adresse sert tout : les modèles dont le nom
+ * commence par ce préfixe vont au moteur, les autres passent tels quels à Ollama. Qwen 4 n'y est jamais chargé deux fois.
  * Rien n'est réécrit : le texte, les outils et les arguments passent tels quels. Des arguments d'outil
  * illisibles restent illisibles (chaîne brute) : c'est une faute du modèle, le banc doit la voir.
  */
@@ -97,22 +99,46 @@ async function* evenements(corps) {
 
 const NS = 1_000_000;
 
-export function creerAdaptateur({ moteur, modele = '', horloge = () => performance.now() }) {
+export function creerAdaptateur({ moteur, modele = '', ollama = '', prefixe = 'qwen4', horloge = () => performance.now() }) {
   const base = boucleLocale(moteur);
+  const autres = ollama ? boucleLocale(ollama) : '';
+  const pourLeMoteur = (nom) => !autres || String(nom ?? '').startsWith(prefixe);
   /** Réflexion reçue alors qu'elle est coupée : à dire dans le rapport. */
   const compteurs = { demandes: 0, avecReflexion: 0 };
+  /** Un autre modèle : la demande et la réponse d'Ollama, sans y toucher. */
+  const passer = async (req, res, corps) => {
+    const arret = new AbortController();
+    res.on('close', () => arret.abort());
+    const reponse = await fetch(`${autres}${req.url}`, { method: req.method, ...(corps.length ? { body: corps } : {}), signal: arret.signal });
+    res.writeHead(reponse.status, { 'content-type': reponse.headers.get('content-type') ?? 'application/json' });
+    for await (const morceau of reponse.body ?? []) res.write(morceau);
+    res.end();
+  };
+  /** Les listes d'Ollama ; ce que le moteur tient chargé s'y ajoute. */
+  const lister = async (chemin) => (autres ? ((await (await fetch(`${autres}${chemin}`)).json()).models ?? []) : []);
   const serveur = createServer(async (req, res) => {
     const json = (code, valeur) => {
       res.writeHead(code, { 'content-type': 'application/json' });
       res.end(JSON.stringify(valeur));
     };
     try {
-      if (req.url === '/api/tags') return json(200, { models: [{ name: modele, model: modele, size: 0 }] });
-      if (req.url === '/api/ps') return json(200, { models: [] });
+      const qwen = { name: modele, model: modele, size: 0 };
+      if (req.url === '/api/tags') {
+        const liste = await lister('/api/tags');
+        return json(200, { models: liste.some((m) => m.name === modele) ? liste : [...liste, qwen] });
+      }
+      if (req.url === '/api/ps') {
+        const charge = autres && (await fetch(`${base}/v1/models`).then((r) => r.ok, () => false));
+        return json(200, { models: [...(await lister('/api/ps')), ...(charge ? [qwen] : [])] });
+      }
       if (req.url === '/compteurs') return json(200, compteurs);
       const morceaux = [];
       for await (const morceau of req) morceaux.push(morceau);
-      const corps = JSON.parse(Buffer.concat(morceaux).toString('utf8') || '{}');
+      const brut = Buffer.concat(morceaux);
+      const texteBrut = brut.toString('utf8');
+      const corps = texteBrut.trim().startsWith('{') ? JSON.parse(texteBrut) : {};
+      // La fiche d'un modèle se lit toujours chez Ollama : rien n'y est chargé.
+      if (autres && (req.url === '/api/show' || !pourLeMoteur(corps.model ?? corps.name))) return await passer(req, res, brut);
       // Charger ou décharger se fait au lancement du moteur, pas par une demande.
       if (req.url === '/api/generate') return json(200, { model: modele, response: '', done: true });
       if (req.url !== '/api/chat') return json(404, { error: `Pas pris en charge : ${req.url}` });
@@ -208,7 +234,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     return place > 0 ? process.argv[place + 1] : defaut;
   };
   const port = Number(lire('port', '11500'));
-  creerAdaptateur({ moteur: lire('moteur', 'http://127.0.0.1:8080'), modele: lire('modele', '') }).listen(port, '127.0.0.1', () =>
+  creerAdaptateur({ moteur: lire('moteur', 'http://127.0.0.1:8080'), modele: lire('modele', ''), ollama: lire('ollama', ''), prefixe: lire('prefixe', 'qwen4') }).listen(port, '127.0.0.1', () =>
     console.log(`Traducteur prêt : http://127.0.0.1:${port}`),
   );
 }

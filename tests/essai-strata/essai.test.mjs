@@ -72,6 +72,26 @@ describe('traducteur, lu par le vrai fournisseur de Jarvis', () => {
     expect(vus[1]).not.toHaveProperty('chat_template_kwargs');
   });
 
+  it('une seule adresse : Qwen 4 au moteur, les autres à Ollama, jamais Qwen 4 chez Ollama', async () => {
+    const vus = [];
+    const recus = [];
+    const ollama = await ouvrir(createServer(async (req, res) => {
+      let corps = '';
+      for await (const bout of req) corps += bout;
+      recus.push([req.url, corps && JSON.parse(corps).model]);
+      res.end(JSON.stringify(req.method === 'GET' ? { models: [{ name: 'petit:4b' }] } : { message: { role: 'assistant', content: 'petit' }, done: true }));
+    }));
+    const base = await ouvrir(creerAdaptateur({ moteur: await moteur([texte('grand')], vus), modele: 'qwen4:35b', ollama }));
+    const envoyer = (chemin, model) => fetch(`${base}${chemin}`, { method: 'POST', body: JSON.stringify({ model, messages: [] }) }).then((r) => r.text());
+    expect(await envoyer('/api/chat', 'petit:4b')).toContain('petit');
+    expect(await envoyer('/api/chat', 'qwen4-code:latest')).toContain('grand');
+    await envoyer('/api/generate', 'qwen4-code:latest');
+    expect(vus).toHaveLength(1);
+    expect(recus).toEqual([['/api/chat', 'petit:4b']]);
+    expect((await (await fetch(`${base}/api/tags`)).json()).models.map((m) => m.name)).toEqual(['petit:4b', 'qwen4:35b']);
+    expect(() => creerAdaptateur({ moteur: base, ollama: 'http://exemple.fr' })).toThrow(/refusée/);
+  });
+
   it('une panne du moteur se voit, et rien ne sort du PC', async () => {
     const base = await ouvrir(creerAdaptateur({ moteur: await moteur([], [], 400), modele: 'essai' }));
     await expect(demander(base, [createMessage('user', 'x')])).rejects.toThrow(/contexte trop grand/);
