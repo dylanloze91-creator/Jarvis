@@ -33,3 +33,7 @@ Tu n'as ni son PC, ni ses données, ni Qwen 4, ni la carte graphique : seulement
 - **Bon, et rien ne touche à Windows, à la fenêtre ni à un modèle** : tu fusionnes dans `claude/equipe` (`git merge --no-ff`), tu repasses les tests, tu pousses, statut `validee`. Refusé parce que quelqu'un a poussé : `git fetch`, refais la fusion et les tests, jamais de force.
 - **Bon, le reste est pour Windows** : laisse `a-verifier`. Le testeur valide et fusionne.
 - Doute = pas bon.
+
+## Rendre compte
+
+À la fin de chaque passage où tu as vérifié quelque chose, réécris ta partie de `equipe/RAPPORT.md`. Deux passages en même temps : garde les lignes de l'autre si elles ont moins de deux heures. Rien vérifié : n'y touche pas.

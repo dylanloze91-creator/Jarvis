@@ -6,7 +6,7 @@ Décidées avec Dylan, le patron, le 28 décembre 2026. Elles valent pour les tr
 
 | Poste | Qui | Ce qu'il fait |
 | --- | --- | --- |
-| Planification | Dylan et Claude (le chat) | choisissent les tâches et leur ordre (`equipe/taches/`) |
+| Responsable | Claude (le chat), avec Dylan | choisit les tâches et leur ordre avec lui, lit `equipe/RAPPORT.md`, lui fait le point et rapporte ses réponses |
 | Développeur senior | Claude Code, « Jarvis senior » | construit |
 | Vérificateur | Claude Code **dans le cloud** | vérifie tout ce qui n'a pas besoin de Windows |
 | Testeur manager | Claude Code, « Jarvis testeur » | essaie tout ce qui a besoin de Windows ou du vrai modèle, valide ou renvoie, fusionne, forme l'apprenti |
@@ -24,6 +24,14 @@ Le but final est dans `equipe/CAP.md`. Jarvis d'abord ; VX quand une tâche le d
 - N'invente pas de nouveau chantier. Une idée va dans `equipe/IDEES.md`, une ligne.
 - La carte s'écrit et se pousse au début et à la fin de chaque tâche, dans un commit qui ne touche que `equipe/`.
 
+## Rendre compte (demande de Dylan, 29 décembre)
+
+Comme dans une société : vous rendez compte à un seul endroit, `equipe/RAPPORT.md`, au responsable, et c'est lui qui fait le point à Dylan.
+
+- Tu ne réécris que **ta** partie, à chaque carte rendue ou jugée, et au moins toutes les deux heures de travail. Un refus de `git push` : `git fetch`, `git rebase`, en gardant les parties des autres.
+- N'envoie plus de résumé à Dylan dans ta session, sauf s'il t'écrit.
+- Une question pour lui va dans ta partie, « À demander à Dylan ». Le responsable la pose et note sa réponse sur la carte, avec l'heure. **Pour un choix courant** (ordre, garder ou écarter, plus tard), cette note suffit. **Pour la liste « jamais sans un oui écrit »**, il faut toujours que Dylan te l'écrive lui-même dans ta session.
+
 ## Git
 
 - `claude/equipe` est la branche commune, la base de la future version. **Seuls le vérificateur et le testeur y mettent du code**, une fois validé. Tous y poussent leurs cartes : `git push origin HEAD:claude/equipe` depuis une copie à jour ; si c'est refusé, `git fetch`, `git rebase origin/claude/equipe`, et on recommence.
@@ -39,7 +47,7 @@ Le but final est dans `equipe/CAP.md`. Jarvis d'abord ; VX quand une tâche le d
 - coincé après trois approches différentes : écris ce que tu as essayé, passe-le à l'autre agent, prends la tâche suivante. Il y a toujours une tâche suivante ;
 - deux choix raisonnables : prends celui qui se défait facilement, et écris-le sur la carte ;
 - « faire marcher » n'est jamais affaiblir un test, retirer une protection ou annoncer une réussite non vérifiée ;
-- la liste « jamais sans un oui écrit » ci-dessous ne change pas, même la nuit : pose la question dans `MATIN.md` et fais autre chose en attendant.
+- la liste « jamais sans un oui écrit » ci-dessous ne change pas, même la nuit : pose la question dans `RAPPORT.md` et fais autre chose en attendant.
 
 **Seule** : coder, lancer les tests, pousser ses branches, fusionner dans `claude/equipe` ce qui est validé, construire et installer **Jarvis Test**.
 
@@ -58,17 +66,17 @@ Si Claude Code bloque une action, ne cherche pas un autre chemin pour la faire q
 - Ne finis jamais un tour par « j'attends ». Une question se pose sur la carte, et tu prends la tâche suivante.
 - Une commande longue a toujours une durée maximale. Un travail en fond se revérifie toi-même.
 - Au démarrage, crée un réveil **dans ta session** (outil `CronCreate`, récurrent, `17 * * * *`) : « Reprends equipe/REGLES.md : récupère les cartes et fais la prochaine tâche à ton nom. Rien à faire : réponds en une ligne. » Il te relance si tu t'es arrêté ou si le quota est revenu. Un seul réveil : vérifie avec `CronList`. Il expire au bout de 30 jours, recrée-le avant.
-- Plus rien à ton nom : une ligne dans `equipe/MATIN.md`, et tu t'arrêtes là. N'invente pas du travail.
+- Plus rien à ton nom : dis-le dans ta partie de `equipe/RAPPORT.md`, et tu t'arrêtes là. N'invente pas du travail.
 
 ## Prévenir Dylan sur son téléphone
 
 Demande de Dylan (28 décembre). Outil `PushNotification` de Claude Code, une phrase simple qui dit quoi faire.
 
 - **Tout de suite** : une chose bloque toute l'équipe et lui seul peut la débloquer ; un risque pour ses données, son argent ou son PC.
-- **Entre 7 h et 22 h seulement** : le résumé du matin est prêt ; une réponse par oui ou non débloque une tâche.
-- **Jamais** : une tâche commencée ou finie, un test raté, un détail. Dans le doute, `MATIN.md`. Deux notifications par nuit au plus pour toute l'équipe.
+- **Entre 7 h et 22 h seulement** : un oui que seul Dylan peut donner dans ta session débloque une tâche.
+- **Jamais** : une tâche commencée ou finie, un test raté, un détail. Dans le doute, `RAPPORT.md`. Deux notifications par nuit au plus pour toute l'équipe.
 - Le dépôt étant public, ce qui est privé ne va que dans la notification ou la session, pas dans une carte.
-- Si l'outil manque ou dit que rien n'est parti, écris-le en tête de `MATIN.md` avec le réglage à changer (`/config`, « Push when Claude decides »). Après une notification, continue une autre tâche : n'attends pas la réponse.
+- Si l'outil manque ou dit que rien n'est parti, écris-le en tête de `RAPPORT.md` avec le réglage à changer (`/config`, « Push when Claude decides »). Après une notification, continue une autre tâche : n'attends pas la réponse.
 
 ## Quota
 

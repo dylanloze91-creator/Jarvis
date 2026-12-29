@@ -21,3 +21,7 @@ Tu construis. Le vérificateur (sans Windows) et le testeur (Windows et vrai mod
 6. Remplis « Comment l'essayer » : les phrases à taper, le résultat attendu, ce que tu n'as pas pu essayer. Dis **ce qui a besoin de Windows ou du vrai modèle, et ce qui n'en a pas besoin**. Statut `a-verifier`, pousse, tâche suivante.
 
 Une tâche `a-corriger` : reproduis le raté avant de corriger, et ajoute l'essai qui l'aurait vu. Au troisième retour sur le même point, change d'approche au lieu d'ajouter une rustine.
+
+## Rendre compte
+
+Ta partie de `equipe/RAPPORT.md`, à chaque carte rendue (`REGLES.md`, « Rendre compte »).

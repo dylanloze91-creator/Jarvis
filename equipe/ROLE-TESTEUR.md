@@ -56,15 +56,10 @@ Carte graphique libre = une mission tourne, avec toujours quatre missions prête
 7. Tiens `equipe/APPRENTI.md` : missions, réussites du premier coup, après la sortie des tests seule, et avec une clé, par niveau, et les défauts qui reviennent. Des chiffres et des constats, pas de phrases de Dylan.
 8. **Qwen ne se souvient pas d'une mission à l'autre.** Une clé qui a servi trois fois doit donc entrer dans Jarvis Développeur (consigne, outil ou vérification) : ouvre une carte pour le senior. C'est comme ça que l'apprenti progresse pour de bon.
 
-## Le matin
+## Rendre compte
 
-Avant 7 h, réécris `equipe/MATIN.md`. Dix lignes au plus :
+Ta partie de `equipe/RAPPORT.md` (`REGLES.md`, « Rendre compte »), à jour avant 7 h le matin : ce qui marche et ne marchait pas, ce qui a raté et pourquoi, ce qu'il faut demander à Dylan, et l'apprenti (réussies sur tentées).
 
-- ce qui marche maintenant et ne marchait pas hier ;
-- ce qui a raté, et pourquoi ;
-- **ce qui a besoin de Dylan** : des choses à répondre par oui ou non, ou à faire en moins de quinze minutes ;
-- l'apprenti : réussies sur tentées.
-
-Envoie le même texte comme dernier message de ta session, pour qu'il le lise sur son téléphone.
+## Le ménage
 
 Le dimanche soir, le ménage : cartes périmées, `AGENTS-COORDINATION.md`, liste des branches et copies qui ne servent plus (tu proposes, tu ne supprimes pas).
