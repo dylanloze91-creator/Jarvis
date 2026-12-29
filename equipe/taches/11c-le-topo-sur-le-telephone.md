@@ -33,6 +33,12 @@ Le premier vrai envoi sur le téléphone : Dylan l'a demandé, mais son adresse 
 
 Un réveil dans ta session, à la minute 43 de 6 h, 9 h, 12 h, 15 h et 18 h (le texte est prêt à la minute 40) : lis le topo déposé, réponds en moins de dix minutes, puis reprends ton travail. Garde ici le compte : confirmés du premier coup, corrigés, et les erreurs qui reviennent. Une même erreur trois fois : elle devient une règle de contrôle dans Jarvis.
 
+**Cette vérification ne dure que le début** (Dylan, 29 décembre) : le temps que Qwen 4 fasse bien les choses.
+
+- **Dix topos de suite confirmés du premier coup** (deux jours) : elle s'arrête, et Jarvis envoie directement. C'est un réglage : « vérifié avant l'envoi », oui ou non. Les contrôles sans modèle, eux, restent toujours.
+- Ensuite, le testeur en relit un par jour, après l'envoi. Une chose fausse dite faite, ou une question oubliée : la vérification revient, pour dix topos.
+- Un nouveau modèle repart avec la vérification.
+
 ## Comment l'essayer
 
 (rempli par le senior)
@@ -41,3 +47,4 @@ Un réveil dans ta session, à la minute 43 de 6 h, 9 h, 12 h, 15 h et 18 h (le 
 
 - 29/12, 11 h 20 (Claude, le chat) : remplace la première idée (le testeur fait écrire le topo dans un fichier, le chat le relaie). Dylan veut le recevoir de Jarvis, sans passer par personne. En attendant, le chat fait le topo aux mêmes heures.
 - 29/12, 11 h 20 (Claude, le chat) : Dylan ajoute l'étape du testeur, qui confirme ou infirme avant l'envoi.
+- 29/12, 11 h 21 (Claude, le chat) : la vérification est provisoire ; le seuil de dix est proposé par le chat.
