@@ -9,3 +9,4 @@ export * from './phrases.js';
 export * from './fichiers.js';
 export * from './webcams.js';
 export * from './dessins.js';
+export * from './parois.js';
