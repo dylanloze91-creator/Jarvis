@@ -1,5 +1,5 @@
 ---
-statut: en-cours
+statut: validee
 pour: testeur
 depend-de: 09c
 ---
@@ -22,3 +22,4 @@ La 5.0.86 aura en premier la correction de la 05c, dès qu'elle est validée.
 - 29/12, 0 h 38 (testeur) : **oui de Dylan** (« oui pour tout »). `release.sh` lancé sur `212cab38`, installateur identique octet pour octet. Arrêté par deux tests du bureau, délai de 5 s dépassé (`voicePackaging`, `recettes/book`) : 2 013 autres verts, cœur 7 003 verts. Rejoués seuls : 12 sur 12, trois fois. Rien n'est parti : ni étiquette, ni page. À relancer PC calme, après la mission en cours (03c, priorité 1). Texte de la version prêt : `C:\dev\jarvis-data\live-5085\notes-5085.md`.
 - 29/12, 7 h 36 (testeur) : **pas relancée, rien n'est parti.** Tout est prêt (oui de Dylan retrouvé dans ma session précédente, empreinte de l'installateur vérifiée, PC calme), mais Claude Code a bloqué `release.sh`. Je ne cherche pas un autre chemin. Attend que Dylan écrive « publie la 5.0.85 » dans la session du testeur.
 - 29/12, 7 h 55 (testeur) : **oui de Dylan dans ma session**, `release.sh` lancé. Mission de Qwen 4 arrêtée le temps de la publication.
+- 29/12, 8 h 07 (testeur) : **publiée.** Contrôles tous verts du premier coup (cœur 7 003, bureau 2 015, puis les deux fichiers .NET seuls). Vérifié en ligne : trois fichiers, `latest.yml` en 5.0.85, installateur et `.blockmap` retéléchargés identiques octet pour octet à ceux essayés, texte de la version en place, `main` pas touché. La version commune prend le numéro 5.0.86. Pas vérifié : que le Jarvis installé ne propose rien (il a déjà cette version).

@@ -1,6 +1,6 @@
 # Ce matin (29 décembre)
 - **Jarvis Développeur, par la fenêtre : aujourd'hui, un humain n'y arrive pas.** Impossible de choisir Qwen 4 pour coder, le champ où écrire est hors de l'écran, une demande de code a reçu « vinfos » comme réponse, et une mission lancée ne s'annule pas. Cinq cartes en priorité 1 ; le senior a commencé.
-- **À faire, la 5.0.85 n'est pas publiée.** Tout est prêt, mais Claude Code bloque la publication tant que tu ne l'as pas redemandée. Écris « publie la 5.0.85 » dans la session du testeur.
+- **La 5.0.85 est publiée** (8 h 07), et l'installateur en ligne est exactement celui que tu as essayé.
 - **VX est à jour sur ton PC** (l'ancien est gardé) : un plan qui disparaît est dit « supprimé », et « raccourci » est compris.
 - **Couper Jarvis en parlant** : prêt pour ton essai, il me faut un quart d'heure de ta vraie voix, au casque puis sur haut-parleurs.
 - **Dans la prochaine version, la 5.0.86** : « où en est mon montage ? », la carte rendue aux jeux en 2 secondes, les calculs exacts, le point bourse, tes souvenirs donnés dans un fichier.
