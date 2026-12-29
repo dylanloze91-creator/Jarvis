@@ -29,7 +29,7 @@ export interface ToolLoopInput {
    * Réponse sans appel d'outil (5.0.1) : un message pour relancer le modèle
    * (par exemple « écris maintenant ce fichier »), ou null pour s'arrêter.
    */
-  nudge?: (answer: string, calls: readonly ToolLoopCall[]) => string | null;
+  nudge?: (answer: string, calls: readonly ToolLoopCall[]) => string | null | Promise<string | null>;
   /**
    * Réponse sans outil qui contient déjà un fichier (bloc de code).
    * `true` : le fichier est écrit, la boucle continue.
@@ -213,7 +213,7 @@ export async function runToolLoop(input: ToolLoopInput): Promise<ToolLoopResult>
           continue;
         }
       }
-      const more = round < maxRounds ? input.nudge?.(text, calls) : null;
+      const more = round < maxRounds ? await input.nudge?.(text, calls) : null;
       if (more) {
         messages.push(createMessage('assistant', text));
         messages.push(createMessage('user', more));

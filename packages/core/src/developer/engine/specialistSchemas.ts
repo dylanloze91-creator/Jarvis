@@ -86,6 +86,11 @@ export const debuggerSchema = z.object({
         /** Tâche 03o : mots de la sortie et ligne de code cités, vérifiés par `checkDiagnosis`. */
         preuve: z.string().optional().catch(undefined),
         ligne: z.string().optional().catch(undefined),
+        /** Tâche 03s : la formule proposée, essayée sur des nombres. Jarvis refait le calcul. */
+        calculs: z
+          .array(z.object({ formule: z.string(), valeurs: z.record(z.string(), z.number()).default({}), attendu: z.union([z.number(), z.boolean()]) }))
+          .optional()
+          .catch(undefined),
       }),
     )
     .min(1),

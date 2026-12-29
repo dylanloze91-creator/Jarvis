@@ -35,6 +35,10 @@ let cas: unknown = CAS;
 let premiers = UNE + DEUX;
 let corrections: string[] = [JUSTE];
 let ecrit = NAIF;
+/** Écrit après l'essai immédiat, dans la même correction. */
+let apres: string | null = null;
+let encore: string | null = null;
+let immediats: string[] = [];
 let ajout: string | null = DEUX;
 let preuve: string | undefined;
 let rappels: string[] = [];
@@ -76,6 +80,14 @@ function script(body: ChatBody): Reply {
   if (system.includes(FIX_MARKER)) {
     if (done === 0) corrige.push(users[0]!);
     const n = corrige.length - 1;
+    if (users.length > 1 && !immediats.includes(users.at(-1)!)) {
+      immediats.push(users.at(-1)!);
+      if (apres) {
+        const [avant, nouveau] = [corrections[n]!, apres];
+        [apres, encore] = [encore, null];
+        return edit('src/idees.mjs', avant, nouveau);
+      }
+    }
     return done === 0 && corrections[n] ? edit('src/idees.mjs', n ? corrections[n - 1]! : ecrit, corrections[n]!) : { content: 'Fait.' };
   }
   return { content: 'Je ne sais pas.' };
@@ -117,7 +129,10 @@ afterAll(async () => {
   rmSync(base, { recursive: true, force: true });
 });
 
-async function mission(nom: string, with_: { cas?: unknown; premiers?: string; corrections?: string[]; preuve?: string; ecrit?: string; ajout?: string | null } = {}) {
+async function mission(nom: string, with_: { cas?: unknown; premiers?: string; corrections?: string[]; preuve?: string; ecrit?: string; ajout?: string | null; apres?: string; encore?: string } = {}) {
+  encore = with_.encore ?? null;
+  apres = with_.apres ?? null;
+  immediats = [];
   ecrit = with_.ecrit ?? NAIF;
   ajout = with_.ajout === undefined ? DEUX : with_.ajout;
   cas = 'cas' in with_ ? with_.cas : CAS;
@@ -176,6 +191,31 @@ describe('la méthode donnée par Jarvis (tâche 03o)', () => {
     expect(task.repeatedFailure?.unused).toBe(1);
     // L'arrêt net dit vrai : les deux essais sont écrits.
     expect(task.report?.markdown).not.toContain('**sans essai**');
+  }, 90_000);
+
+  it('une correction qui ne change rien est vue tout de suite, et reprise dans la même correction (mission 7)', async () => {
+    const { mission: m, task } = await mission('methodehuit', { corrections: [RETOUCHE], apres: JUSTE });
+    expect(immediats).toHaveLength(1);
+    expect(immediats[0]).toContain('Aucun résultat n’a changé');
+    expect(immediats[0]).toContain('obtenu ecartee, attendu gardee');
+    expect(immediats[0]).toContain('dev_calcul');
+    expect(corrige).toHaveLength(1);
+    expect(task.runs).toHaveLength(2);
+    expect(m.verdict).toBe('success');
+  }, 90_000);
+
+  it('les valeurs demandées pendant la correction sont montrées, puis retirées du code', async () => {
+    const SONDE = `console.log('VOIR', 'essai', 1);\n${RETOUCHE}`;
+    const { mission: m, task } = await mission('methodedix', { corrections: [RETOUCHE], apres: SONDE, encore: JUSTE });
+    expect(immediats[1]).toContain('VOIR essai 1');
+    expect(readFileSync(join(task.worktreePath, 'src/idees.mjs'), 'utf8')).not.toContain('VOIR');
+    expect(m.verdict).toBe('success');
+  }, 90_000);
+
+  it('deux corrections qui ne changent rien : arrêt, sans rejouer la série complète', async () => {
+    const { task } = await mission('methodeneuf', { corrections: [RETOUCHE, NAIF, RETOUCHE] });
+    expect(task.runs).toHaveLength(1);
+    expect(task.report?.markdown).toContain('n’a changé aucun résultat');
   }, 90_000);
 
   it('un essai qui attend la valeur par défaut est renvoyé, et le bon essai trouve l’erreur', async () => {

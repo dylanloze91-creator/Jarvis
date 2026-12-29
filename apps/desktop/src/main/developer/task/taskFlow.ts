@@ -74,6 +74,10 @@ import {
   changedSince,
   FIX_METHOD,
   missingTestsNudge,
+  quickResultNudge,
+  redResults,
+  diffCode,
+  withoutProbes,
   weakTest,
   weakTestsNudge,
   readCases,
@@ -1283,6 +1287,62 @@ export class TaskRun extends TaskRunBase {
     return results;
   }
 
+  /** Les lignes « VOIR » ont servi pendant la correction : elles ne restent jamais dans le code rendu. */
+  private async removeProbes(signal: AbortSignal): Promise<void> {
+    if (!this.byMethod) return;
+    await this.refreshDiff(signal);
+    for (const { path } of this.state.diff) {
+      const content = await this.readSandbox(path);
+      const clean = content === null ? null : withoutProbes(content);
+      if (clean !== null && clean !== content) await this.call('dev_write_file', { path, content: clean }, signal);
+    }
+  }
+
+  /** Le code essayé seul qui n'a changé aucun résultat ; `null` : pas essayé, ou autre chose est sorti. */
+  private quickSame: string | null = null;
+
+  /**
+   * La correction est essayée tout de suite, sur le seul fichier rouge, et le codeur reçoit ses vraies valeurs dans la même
+   * discussion (tâche 03s). Avant, il fallait une série complète pour apprendre que rien n'avait changé.
+   */
+  private quickCheck(red: CodeTaskRun, before: ToolLoopInput['nudge'], signal: AbortSignal): ToolLoopInput['nudge'] {
+    if (!this.byMethod) return before;
+    const wanted = red.results.flatMap((result) =>
+      [...new Set(result.failures.flatMap((failure) => /^test (\S+\.test\.[cm]?[jt]sx?)(?= > )/.exec(failure)?.[1] ?? []))]
+        .filter((file) => this.state.diff.some(({ path }) => path === file || path.endsWith(`/${file}`)))
+        .map((file) => ({ suite: result.suite, file, known: result })),
+    );
+    // Plusieurs fichiers, ou un échec d'ailleurs (types, revue) : la série complète décide.
+    if (wanted.length !== 1) return before;
+    const { suite, file, known } = wanted[0]!;
+    const start = redResults(known.failures.filter((failure) => failure.includes(file)), known.excerpt);
+    let last = start;
+    let left = 5;
+    let tried: string | null = null;
+    return async (answer, calls) => {
+      const first = await before?.(answer, calls);
+      if (first) return first;
+      if (left <= 0 || signal.aborted || !calls.some((call) => call.status === 'ok' && WRITE_TOOLS.has(call.name))) return null;
+      const code = await this.sandbox!.diff(signal);
+      // Rien d'écrit depuis le dernier passage : le résultat serait le même.
+      if (code === tried) return null;
+      tried = code;
+      left -= 1;
+      const outcome = await this.call('dev_run_tests', { suite, file }, signal);
+      if (outcome.status !== 'ok') return null;
+      const alone = outcome.data as TestRunSummary;
+      const failures = alone.failures.filter((failure) => failure.includes(file));
+      this.quickSame = null;
+      if (!failures.length) return null;
+      const results = redResults(failures, alone.excerpt);
+      const same = results === last;
+      last = results;
+      if (results === start) this.quickSame = diffCode(code);
+      this.host.log(`Essai relancé seul après la correction : ${failures.length} échec(s)${same ? ', aucun résultat n’a changé' : ''}.`);
+      return quickResultNudge(file, failures, alone.excerpt, same, alone.seen);
+    };
+  }
+
   /**
    * Un essai arrêté par son délai, vert au départ, dans un fichier que la tâche ne touche pas : le PC était
    * peut-être chargé. Il est rejoué seul ; encore rouge, c'est un vrai échec (tâche 03l).
@@ -1865,7 +1925,7 @@ export class TaskRun extends TaskRunBase {
               excerpts,
               signal,
               this.modelTools(
-                toolView(this.manager, ['dev_read_file', 'dev_search_code', 'dev_search_files']),
+                toolView(this.manager, ['dev_read_file', 'dev_search_code', 'dev_search_files', ...(this.byMethod ? ['dev_calcul'] : [])]),
                 signal,
               ),
               tried,
@@ -1884,6 +1944,7 @@ export class TaskRun extends TaskRunBase {
         }
         this.hooks.onPhase?.('fix', 'running', `correction ${n} sur ${state.maxAttempts}`);
         const beforeFix = await this.sandbox.diff(signal);
+        this.quickSame = null;
         symbolCtx = await this.resolveEditSymbolContext(reviewed, state.request, signal);
         reviewed = this.applySymbolPlan(reviewed, symbolCtx);
         this.reviewed = reviewed;
@@ -1914,11 +1975,12 @@ export class TaskRun extends TaskRunBase {
                 tools,
                 system: fixSystemPrompt(reviewed, n, state.maxAttempts, this.profile, fixManual),
                 prompt: `Demande d’origine, qui passe avant l’avis de la revue :\n${state.request.trim()}\n\n${wroteNothing ? 'À la correction d’avant, tu n’as modifié aucun fichier. Lis ce qu’il faut en peu d’appels, puis écris la correction avec un outil d’écriture.\n\n' : ''}${fixPrompt(run.newFailures, excerpts, fixManual)}${diagnosis ? `\n\nPiste du débogueur (à vérifier, elle peut se tromper) :\n${diagnosis}` : ''}${tried ? `\n\n${tried}` : ''}${this.byMethod ? `\n\n${[fixCasesRule(state.cases ?? [], broken), FIX_METHOD].filter(Boolean).join('\n\n')}` : ''}`,
-                maxRounds: 16,
+                // Les essais immédiats et les calculs prennent des tours de plus.
+                maxRounds: this.byMethod ? 24 : 16,
                 writeTools: SANDBOX_MUTATION_TOOLS,
                 requestConfirmation: (request) => this.decide(request, signal),
                 beforeRound: pause,
-                nudge: this.writeNudge('fix'),
+                nudge: this.quickCheck(run, this.writeNudge('fix'), signal),
                 adoptPlainAnswer: (answer) => this.adoptPlainAnswer(tools, answer, signal),
               },
               STEP_LIMITS.fix,
@@ -1930,6 +1992,7 @@ export class TaskRun extends TaskRunBase {
           if (this.green) break;
           throw new TaskStopped(`Le modèle de code a échoué : ${fix.error}`);
         }
+        await this.removeProbes(signal);
         await this.checkpoint(`Correction ${n}`, signal);
         const hinted = await this.applyRecalledExperience([...run.newFailures, ...excerpts]);
         if (hinted.length) await this.checkpoint('Indice d’expérience', signal);
@@ -1952,6 +2015,21 @@ export class TaskRun extends TaskRunBase {
           continue;
         }
         wroteNothing = false;
+        // L'essai relancé seul donne les mêmes valeurs qu'avant : ce n'est pas une correction, la série complète le redirait (tâche 03s).
+        if (this.quickSame !== null && this.quickSame === diffCode(await this.sandbox.diff(signal))) {
+          const nothing = 'aucun résultat n’a changé, vu en relançant l’essai seul';
+          this.hooks.onPhase?.('fix', 'failed', nothing);
+          step(`fix-${n}`, 'failed', nothing);
+          step(`retest-${n}`, 'skipped');
+          this.host.log(`Correction ${n} : ${nothing}.`);
+          if (otherCauseAsked || n >= state.maxAttempts) {
+            state.repeatedFailure = { attempt: n, failures: run.newFailures.slice(0, 20), unused: state.maxAttempts - n };
+            throw new TaskStopped(this.finish(step, 'failed', `Arrêt net : la correction ${n} n’a changé aucun résultat. Reste à corriger : ${run.newFailures.slice(0, 2).join(' ; ')}.`));
+          }
+          otherCauseAsked = true;
+          lastFix = { failures: run.newFailures, changed: changedSince(beforeFix, await this.sandbox.diff(signal)) };
+          continue;
+        }
         lastFix = { failures: run.newFailures, changed: changedSince(beforeFix, await this.sandbox.diff(signal)) };
         this.hooks.onPhase?.('fix', 'done', `${fix.calls.length} action(s)`, {
           files: state.diff.map((f) => f.path),

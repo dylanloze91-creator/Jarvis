@@ -1,4 +1,5 @@
 import type { DebuggerOutput } from './engine/specialistSchemas.js';
+import { computeFormula, sameResult, sayValue } from './formule.js';
 import { onlyResult, readTests } from './testAsserts.js';
 
 /**
@@ -198,7 +199,7 @@ export function weakTestsNudge(weak: readonly { asked: string; why: string }[], 
 /** Ajouté à la demande de correction. */
 export const FIX_METHOD = `Méthode :
 1. Pars de la sortie ci-dessus : quelle valeur est attendue, quelle valeur est obtenue ?
-2. Suis cette valeur à chaque étape, appel par appel, jusqu’à la première qui est fausse. C’est cette ligne qu’il faut corriger.
+2. Suis cette valeur à chaque étape, appel par appel, jusqu’à la première qui est fausse. C’est cette ligne qu’il faut corriger. Pour un calcul, ne devine pas : donne la formule et les valeurs de l’essai à dev_calcul, avant et après ta correction.
 3. Une piste est à vérifier, pas à suivre : si elle ne colle pas à la sortie, écarte-la et dis-le.
 4. Avant de toucher une ligne, cherche les autres cas qui y passent : ils doivent marcher encore après.`;
 
@@ -238,7 +239,48 @@ function quoted(shown: string, proof: string): boolean {
 }
 
 /** Ajouté à la consigne du débogueur. */
-export const DIAGNOSIS_PROOF_RULE = `Pour chaque hypothèse, ajoute "preuve" (les mots exacts de la sortie qui la montrent, avec la valeur fausse) et "ligne" (la ligne de code en cause, recopiée du fichier). Une hypothèse dont la preuve n'est pas dans la sortie est écartée.`;
+export const DIAGNOSIS_PROOF_RULE = `Pour chaque hypothèse, ajoute "preuve" (les mots exacts de la sortie qui la montrent, avec la valeur fausse) et "ligne" (la ligne de code en cause, recopiée du fichier). Une hypothèse dont la preuve n'est pas dans la sortie est écartée.
+Si ta correction change un calcul, ajoute "calculs" : [{"formule": "la nouvelle formule, comme dans le code", "valeurs": {"nom": nombre}, "attendu": résultat}], avec les nombres d'au moins deux essais. Jarvis refait chaque calcul : une formule qui ne donne pas le résultat annoncé est écartée. Vérifie-la d'abord avec dev_calcul.`;
+
+const FORMULA = /\bMath\.\w+|\b(?:acos|asin|atan2?|cos|sin|tan|sqrt|hypot)\s*\(/;
+/** Les phrases qui portent une formule sont retirées ; le reste dit où regarder. */
+const withoutFormula = (cause: string): string => cause.split(/(?<=[.!?])\s+/).filter((part) => !FORMULA.test(part)).join(' ') || 'Un calcul est en cause';
+
+/** Les calculs d'une piste, refaits par Jarvis. */
+function checkSums(item: DebuggerOutput['hypotheses'][number]): { wrong?: string; right?: string; unchecked?: boolean } {
+  const done = (item.calculs ?? []).slice(0, 6).map((one) => ({ one, result: computeFormula(one.formule, one.valeurs) }));
+  const say = ({ one, result }: (typeof done)[number]): string =>
+    `${one.formule.slice(0, 120)}${Object.keys(one.valeurs).length ? ` avec ${Object.entries(one.valeurs).map(([name, value]) => `${name} = ${value}`).join(', ')}` : ''} donne ${result.ok ? sayValue(result.value) : '?'}`;
+  const wrong = done.find(({ one, result }) => result.ok && !sameResult(result.value, one.attendu));
+  if (wrong) return { wrong: `calcul refait par Jarvis, ${say(wrong)}, pas ${sayValue(wrong.one.attendu)}` };
+  const right = done.filter(({ result }) => result.ok);
+  if (right.length) return { right: right.map(say).join(' ; ') };
+  return { unchecked: FORMULA.test(`${item.fix} ${item.cause}`) };
+}
+
+/** Ce qui compte dans la sortie d'un essai rouge : les noms et les valeurs, pas les durées ni les numéros de ligne. */
+export function redResults(failures: readonly string[], excerpt: string): string {
+  const values = excerpt.split('\n').map((line) => line.trim()).filter((line) => /^(?:[-+] |AssertionError|Error:|Expected|Received|expected|received|\w*Error: )/.test(line));
+  return [...failures].sort().concat(values.map((line) => line.replace(/\b\d+(?:[.,]\d+)?\s?ms\b/g, ''))).join('\n');
+}
+
+/** Une ligne ajoutée pour voir une valeur, sur huit lignes au plus : Jarvis l'enlève après la correction. */
+const PROBE = /^[ \t]*console\.log\(\s*['"`]VOIR\b(?:[^\n]*\n){0,7}?[^\n]*\);?[ \t]*(?:\r?\n|$)/gm;
+export const withoutProbes = (source: string): string => source.replace(PROBE, '');
+/** Le code d'un diff, sans les lignes pour voir ni les numéros de ligne. */
+export const diffCode = (diff: string): string =>
+  diff.split('\n').filter((line) => /^[-+]/.test(line) && !/^\+\s*console\.log\(\s*['"`]VOIR\b/.test(line)).join('\n');
+
+/** Dit au codeur juste après sa correction : l'essai a déjà été relancé. */
+export function quickResultNudge(file: string, failures: readonly string[], excerpt: string, same: boolean, seen: readonly string[] = []): string {
+  const head = same
+    ? 'Aucun résultat n’a changé : les mêmes essais ratent, avec les mêmes valeurs. Ou bien ton nouveau calcul revient au même, ou bien ce n’est pas cette ligne qui décide du résultat : une condition avant elle a déjà répondu.'
+    : 'Ce n’est pas encore bon.';
+  const next = seen.length
+    ? `Les valeurs que tu as demandées :\n${seen.join('\n')}\n\nCompare-les une par une à ce que dit la demande. La première qui n’est pas normale montre la ligne à corriger. Si le code suit bien la demande et que c’est l’essai qui part d’une situation où un autre résultat est normal, corrige le départ de l’essai, jamais le résultat demandé.`
+    : 'Prends un seul essai raté et regarde ses vraies valeurs : ajoute dans le code, avant chaque réponse possible, une ligne console.log(\'VOIR\', \'nom\', valeur), puis réponds « prêt ». Jarvis relance l’essai, te montre ces valeurs, et enlève ces lignes à la fin. Pour essayer une formule, utilise dev_calcul.';
+  return `${head} Jarvis vient de relancer ${file} : ${failures.length} essai(s) en échec.\n${excerpt.slice(0, 4_000)}\n\n${next}`;
+}
 
 /**
  * Un diagnostic est une piste : une hypothèse qui cite une sortie ou une ligne introuvable est écartée (une cause fausse
@@ -264,8 +306,10 @@ export function checkDiagnosis(
         : source !== null && !quoted(squeeze(source), line)
           ? `la ligne « ${unquote(item.ligne!).slice(0, 120)} » n’est pas dans ${item.file}`
           : null;
-    if (why) rejected.push(`${item.cause.slice(0, 160)} : ${why}`);
-    else kept.push(`${chosen ? '→ ' : '- '}${item.cause}${item.file ? ` (${item.file})` : ''} : ${item.fix}${proof && shown ? ` [vu dans la sortie : « ${unquote(item.preuve!).slice(0, 160)} »]` : ' [sans preuve]'}`);
+    const sum = why ? null : checkSums(item);
+    if (why ?? sum?.wrong) rejected.push(`${item.cause.slice(0, 160)} : ${why ?? sum!.wrong}`);
+    // Une formule que personne n'a calculée n'est pas montrée : elle a été recopiée deux fois, fausse (mission 7).
+    else kept.push(`${chosen ? '→ ' : '- '}${sum?.unchecked ? withoutFormula(item.cause) : item.cause}${item.file ? ` (${item.file})` : ''} : ${sum?.unchecked ? 'une formule était proposée, mais sans calcul pour la vérifier. Trouve la tienne et essaie-la avec dev_calcul sur les nombres des essais' : item.fix}${sum?.right ? ` [calculé par Jarvis : ${sum.right}]` : ''}${proof && shown ? ` [vu dans la sortie : « ${unquote(item.preuve!).slice(0, 160)} »]` : ' [sans preuve]'}`);
   }
   return { text: kept.join('\n'), rejected };
 }

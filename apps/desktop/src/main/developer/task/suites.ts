@@ -5,6 +5,7 @@ import {
   profileSuiteCommand,
   suiteCommand,
   testExcerpt,
+  seenValues,
   TEST_SUITES,
   type ProjectProfile,
   type TestRunSummary,
@@ -60,6 +61,7 @@ export async function runSuite(
     excerpt: testExcerpt(output),
     durationMs: Date.now() - started,
     timedOut: outcome.timedOut,
+    ...(file && seenValues(output).length ? { seen: seenValues(output) } : {}),
     ...('timeouts' in parsed && parsed.timeouts ? { timeouts: parsed.timeouts } : {}),
   };
 }
