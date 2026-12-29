@@ -147,7 +147,15 @@ export function controlerReponse(brut: string, question: string, analyse: Questi
   const lues = valeursDansTexte(enCelsius(preuves.map((one) => one.extrait).join('\n'), analyse));
   // « 4k7 » se dit « 4,7 kΩ ».
   const connus = new Set([...nombres(ecrit), ...lues.flatMap((v) => nombres(v.affichage))]);
-  const inventes = [...new Set(nombres(dit))].filter((n) => !connus.has(n));
+  // La même valeur redite avec un autre préfixe (« 800 mA (0,8 A) ») n'est pas un nombre inventé : relue avec son unité, partout où elle est écrite.
+  const redite = (n: string): boolean => {
+    const endroits = [...dit.matchAll(/\d+(?:[.,]\d+)?/g)].filter((m) => String(Number(m[0].replace(',', '.'))) === n);
+    return endroits.length > 0 && endroits.every((m) => {
+      const lue = valeursDansTexte(/^\d+(?:[.,]\d+)?\s?[^\s),;.]+/.exec(dit.slice(m.index))?.[0] ?? '');
+      return lue.length === 1 && lues.some((w) => memeValeur(lue[0]!, w));
+    });
+  };
+  const inventes = [...new Set(nombres(dit))].filter((n) => !connus.has(n) && !redite(n));
   if (inventes.length) manques.push(`nombre absent des preuves : ${inventes.join(', ')}`);
   // Une valeur de la question peut être redite (« 12 V, c'est trop »), à condition que les pages en donnent une
   // de la même grandeur ; elle n'est jamais la réponse.

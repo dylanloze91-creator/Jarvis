@@ -104,6 +104,21 @@ describe('ce que le code refuse', () => {
     ['une autre grandeur que celle demandée', 'Il marche sous 6 V.', COUPLE, 'ne donne pas un couple'],
   ])('%s', (_quoi, reponse, extrait, raison) => expect(controle(reponse, extrait)).toContain(raison));
 
+  // Trois « rien trouvé » du 28 décembre : la bonne réponse, lue dans un tableau de fiche technique, était refusée.
+  it.each([
+    ['Quelle tension d’alimentation pour un ZX32 ?', 'VDD33 Power supply voltage 3.0 3.3 3.6 V', 'Il s’alimente en 3,3 V, entre 3,0 et 3,6 V.', 'ok'],
+    ['Quel courant maximum pour un transistor 3N3333 ?', 'Collector Current - Continuous IC 600 mAdc', '600 mA.', 'ok'],
+    ['Quel courant maximum pour un transistor 3N3333 ?', 'Collector current (DC) IC max 800 mA', '800 mA, soit 0,8 A.', 'ok'],
+    // Ce qui n'est pas écrit reste refusé.
+    ['Quelle tension d’alimentation pour un ZX32 ?', 'VDD33 Power supply voltage 3.0 3.3 3.6 V', 'Il s’alimente en 5 V.', 'valeur absente'],
+    ['Quelle tension d’alimentation pour un ZX32 ?', 'ZX32 outputs 1 2 and pin 4 3.3 V', 'Il s’alimente en 4 V.', 'valeur absente'],
+    ['Quel courant maximum pour un transistor 3N3333 ?', 'The board has 18 ADC channels and draws 5 mA', '18 A.', 'valeur absente'],
+    ['Quel courant maximum pour un transistor 3N3333 ?', 'Collector current (DC) IC max 800 mA', '800 mA, soit 8 A.', 'nombre absent'],
+  ])('%s « %s »', (question, extrait, reponse, attendu) => {
+    const lu = controlerReponse(JSON.stringify({ trouve: true, reponse, preuves: [{ page: 1, extrait }] }), question, analyserQuestion(question), [{ url: 'https://a.test', titre: 'Fiche inventée', niveau: 'site', texte: extrait }]);
+    expect(lu.ok ? 'ok' : lu.refus.join(' ; ')).toContain(attendu);
+  });
+
   // Trouvé en relecture : ces réponses passaient, ou étaient refusées à tort.
   const libre = (question: string, preuve: string, reponse: string, titre = 'Page inventée') => {
     const page: PageLue = { url: 'https://a.test', titre, niveau: 'site', texte: preuve };

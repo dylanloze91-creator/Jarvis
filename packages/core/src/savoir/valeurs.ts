@@ -48,7 +48,7 @@ interface Unite {
 }
 
 const UNITES: readonly Unite[] = [
-  { grandeur: 'courant', base: 'A', formes: { a: 1, amp: 1, amps: 1, ampere: 1, amperes: 1, ma: 1e-3, milliampere: 1e-3, milliamperes: 1e-3, 'µa': 1e-6, ua: 1e-6 } },
+  { grandeur: 'courant', base: 'A', formes: { a: 1, amp: 1, amps: 1, ampere: 1, amperes: 1, ma: 1e-3, adc: 1, madc: 1e-3, milliampere: 1e-3, milliamperes: 1e-3, 'µa': 1e-6, ua: 1e-6 } },
   { grandeur: 'tension', base: 'V', formes: { v: 1, volt: 1, volts: 1, vdc: 1, vac: 1, mv: 1e-3, millivolt: 1e-3, millivolts: 1e-3, kv: 1e3 } },
   { grandeur: 'puissance', base: 'W', formes: { w: 1, watt: 1, watts: 1, mw: 1e-3, kw: 1e3 } },
   { grandeur: 'resistance', base: 'Ω', formes: { 'ω': 1, ohm: 1, ohms: 1, 'kω': 1e3, kohm: 1e3, kohms: 1e3, 'k ohm': 1e3, 'k ohms': 1e3, 'k-ohm': 1e3, 'k-ohms': 1e3, 'kilo-ohm': 1e3, 'kilo-ohms': 1e3, 'kilo ohm': 1e3, 'kilo ohms': 1e3, kiloohm: 1e3, kiloohms: 1e3, kilohm: 1e3, kilohms: 1e3, 'mω': 1e6, mohm: 1e6, megohm: 1e6 } },
@@ -186,6 +186,13 @@ export function valeursDansTexte(texte: string): ValeurSavoir[] {
     const m = /(?<![a-z0-9.,-])(\d+(?:\.\d+)?)\s?(?:a|-|–|—|~|to|\/)\s?$/.exec(avant) ?? /\b(?:entre|between) (\d+(?:\.\d+)?) (?:et|and) $/.exec(avant);
     return m ? Number(m[1]) : null;
   };
+  /** Une ligne de tableau : « 3.0 3.3 3.6 V » (mini, typique, maxi). L'unité, écrite une fois, vaut pour les trois. */
+  const rangee = (fin: number, dernier: number): number[] => {
+    const m = /(?<![a-z0-9.,/-])(\d+(?:\.\d+)?) (\d+(?:\.\d+)?) $/.exec(t.slice(Math.max(0, fin - 24), fin));
+    if (!m) return [];
+    const [mini, typique] = [Number(m[1]), Number(m[2])];
+    return mini < typique && typique < dernier ? [mini, typique] : [];
+  };
   const out: ValeurSavoir[] = [];
   const vus = new Set<string>();
   const ajouter = (v: ValeurSavoir): void => {
@@ -210,9 +217,12 @@ export function valeursDansTexte(texte: string): ValeurSavoir[] {
       const lettre = original[m.index + m[1]!.length + m[2].length];
       if (lettre !== undefined && lettre === lettre.toLowerCase()) continue;
     }
+    // « 600 mAdc » est un courant continu ; « 18 ADC », des convertisseurs.
+    if (/adc$/.test(m[3]!) && !/Adc$/.test(original.slice(m.index, m.index + m[0].length))) continue;
     // Dite comme la page l'écrit (« 10 kg·cm »), comparée dans l'unité de base.
     const ecrite = forme[1].grandeur === 'prix' ? undefined : `${direNombre(brut)} ${etiquette(forme[1], forme[2])}`;
     ajouter({ ...mesure(brut * forme[2], forme[1].grandeur), ...(ecrite ? { affichage: ecrite } : {}) });
+    for (const n of rangee(m.index, brut)) ajouter({ ...mesure(n * forme[2], forme[1].grandeur), ...(ecrite ? { affichage: `${direNombre(n)} ${etiquette(forme[1], forme[2])}` } : {}) });
     const debut = debutDePlage(m.index);
     if (debut !== null && debut < brut) ajouter({ ...mesure(debut * forme[2], forme[1].grandeur), ...(ecrite ? { affichage: `${direNombre(debut)} ${etiquette(forme[1], forme[2])}` } : {}) });
     prises.push([m.index, m.index + m[0].length]);

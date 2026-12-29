@@ -282,3 +282,30 @@ describe('le 230 V', () => {
   it.each(['Comment brancher une prise ?', 'Comment changer un interrupteur ?', 'Comment démonter un condensateur de micro-ondes ?'])('averti : %s', (phrase) => expect(sujetDangereux(phrase)?.sujet).toBe('230 V'));
   it.each(['Comment changer un interrupteur de feu stop de ma voiture ?', 'Comment brancher un interrupteur sur un Arduino ?', 'Comment brancher la prise de diagnostic de la voiture ?'])('basse tension : %s', (phrase) => expect(sujetDangereux(phrase)?.sujet).not.toBe('230 V'));
 });
+
+describe('causes et limites dites autrement (quatre recherches pas déclenchées le 28 décembre)', () => {
+  it.each([
+    'Pourquoi les couches de mon impression 3D ne tiennent pas entre elles ?',
+    'Pourquoi mes phares se remplissent de buée ?',
+    'Pourquoi mon alternateur fait du bruit ?',
+    'Pourquoi ma courroie grince le matin ?',
+    'Quelle épaisseur minimale pour un disque de frein ?',
+    'Quel écartement pour une bougie de tondeuse ?',
+    'Combien de microsteps fait un driver A4988 ?',
+    'Combien de broches a un ESP32 ?',
+    'Combien de dents a une poulie de moteur NEMA 17 ?',
+  ])('%s', (phrase) => expect(estQuestionSavoir(phrase)).toBe(true));
+
+  it.each([
+    'Combien de pneus il me reste ?',
+    'Combien de temps il reste à mon impression 3D ?',
+    'Mon impression 3D est finie ?',
+    'Où en est mon impression 3D ?',
+    'Pourquoi tu as éteint la led ?',
+    'Pourquoi ma voiture est rouge ?',
+    'Quel robot est le plus drôle dans Star Wars ?',
+    'Combien de filaments j’ai notés dans ma liste ?',
+    'Quelle est la température maximale demain ?',
+    'Lance une impression 3D du support',
+  ])('pas prise : %s', (phrase) => expect(estQuestionSavoir(phrase)).toBe(false));
+});

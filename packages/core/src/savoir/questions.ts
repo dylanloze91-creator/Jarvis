@@ -46,7 +46,7 @@ const MOTS_DOMAINE: Record<DomaineSavoir, RegExp> = {
   robotique:
     /\b(?:robots?|rover|servos?|servomoteurs?|moteurs? pas a pas|pas a pas|stepper|nema ?\d+|moteurs? (?:cc|dc|brushless|a courant continu)|motoreducteurs?|reducteurs?|encodeurs?|drivers? (?:de )?moteur|l298n?|drv8825|a4988|tmc\d+|tb6612|charge utile|charge portee|bras (?:robot|articule)|chenilles?|roues? (?:motrices?|codeuses?)|couple|lidar|odometrie|pid\b)\b/,
   machines:
-    /\b(?:imprimantes? 3d|imprimantes?|buses?|filaments?|pla\b|petg|abs\b|tpu|plateau|extrudeur|hotend|klipper|marlin|octoprint|slicer|trancheur|traceurs?|plotter|decoupe(?:use)?s?|cricut|silhouette cameo|lasers?|graveuses?|gravure|cnc|fraiseuses?|presse a chaud|sublimation|dtf\b|brodeuses?|plastifieuse|massicot|compresseur|perceuse|scie|ponceuse|machines?)\b/,
+    /\b(?:imprimantes? 3d|imprimantes?|impressions? 3d|buses?|filaments?|pla\b|petg|abs\b|tpu|plateau|extrudeur|hotend|klipper|marlin|octoprint|slicer|trancheur|traceurs?|plotter|decoupe(?:use)?s?|cricut|silhouette cameo|lasers?|graveuses?|gravure|cnc|fraiseuses?|presse a chaud|sublimation|dtf\b|brodeuses?|plastifieuse|massicot|compresseur|perceuse|scie|ponceuse|machines?)\b/,
 };
 
 /** Le sujet d'une question, ou `null` (hors des sujets visés). Le plus précis d'abord. */
@@ -74,6 +74,12 @@ const FORMES: readonly RegExp[] = [
   /\bpourquoi\b.*\b(?:ne|n')\s?\S+(?: \S+)? (?:plus|pas)\b/,
   /\bpourquoi\b.*\b(?:chauffe|grille|saute|clignote|siffle|vibre|fume|cale|broute|fuit|bave|se decolle|se bouche|s'eteint|redemarre|reboote|plante)\b/,
   /\bquel(?:le)?s? (?:est |sont |serait )?(?:(?:le|la|les|l') ?)?(?:fusible|relais|tension|couple|courant|intensite|section|resistance|puissance|broche|pin|brochage|diametre|pression|temperature|capacite|calibre|type|reference|vitesse|frequence|consommation|autonomie|buse|filament|huile|ampoule|pile|batterie|cable|fil|moteur|driver|capteur|alimentation|difference|prix|voltage|amperage|charge|taille|dimension|protocole|debit|portee|jeu (?:aux |des |de )?soupapes?|disjoncteur|lame|condensateur|transistor|regulateur|servo|connecteur|outil|materiau|logiciel|firmware|plateau|carte|composant|ecran|micro|ampli)/,
+  // Une cause : ce qui arrive tout seul à une chose (« se vide », « perd de l'huile », « fait du bruit »).
+  /\bpourquoi (?:est[- ]ce que )?(?:mon|ma|mes|le|la|les|l'|un|une|des) ?\S.*\b(?:s'(?:use|arrete|encrasse|emballe|allume)|se (?:vide|remplit|remplissent|decharge|deregle|bloque|coupe|fissure|dechire|deforme|raye|tord|decale|coince|decolle|dechargent|usent|bouchent|decollent|vident)|perd(?:ent)?|fait du bruit|font du bruit|grince|couine|patine|surchauffe|deborde|coule|gele|tremble|consomme trop|tire a (?:gauche|droite))\b/,
+  // Une grandeur que les pages techniques donnent, ou une limite.
+  /\bquel(?:le)?s? (?:est |sont )?(?:(?:le|la|les) |l')?(?:epaisseur|profondeur|ecartement|rendement|densite|norme|espacement|garde au sol|rapport de reduction)\b/,
+  /\bquel(?:le)?s? \S.*\b(?:minimale?s?|maximale?s?|minimum|maximum|legale?s?|recommandee?s?|conseillee?s?)\b/,
+  /\bcombien d(?:e |')\S+(?: \S+){0,4} (?:a|ont|fait|font|faut|supporte(?:nt)?|contient|compte|possede)\b/,
   /\ba quoi (?:ca |ça )?sert\b|\b(?:ca|ça) sert a quoi\b/,
   /\bc'est quoi\b|\bqu'est[- ]ce qu(?:e |')(?:c'est|un|une|le|la|l)\b/,
   /\bcombien (?:(?:ca |ça )?coute(?:nt)?|vaut|valent|(?:ca |ça )?consomme|de (?:volts?|amperes?|watts?|ohms?|temps|couple|broches?)|d'(?:amperes?|ohms?))\b|\b(?:quel est le |a quel )prix\b|\bprix d(?:e |'|u |es )/,
@@ -88,7 +94,7 @@ const FORMES: readonly RegExp[] = [
 
 /** La vie de tous les jours : où est rangée une chose à soi, une note, une liste, le Wi-Fi, un film, la cuisine. */
 const PAS_DU_SAVOIR =
-  /\bou (?:est[- ]ce que )?j'ai (?:mis|range|laisse|pose|gare|perdu)\b|\bgaree?\b|\bou (?:est|sont) (?:la |le |les |ma |mon |mes )?(?:facture|carte grise|papiers|cles?)\b|\b(?:dicter|une note|(?:a|dans|sur) (?:la|ma) liste)\b|\bimprimante\b.*\bwi-?fi\b|\b(?:une|quelle|la) serie (?:tele|sur|qui|avec)\b|\b(?:chansons?|livres?|romans?|recettes?)\b|\b(?:un|quel|comme) film\b(?! (?:fep|pfa|chauffant|polyimide|kapton|protecteur|adhesif))|\bmachine a (?:cafe|laver|coudre|pain)\b|\blave-(?:linge|vaisselle)\b|\bcouples? (?:le |les )?(?:plus )?(?:celebres?|connus?|maries?|mythiques?|amoureux|star)\b|\bcouple\b.*\b(?:cinema|celebrites|acteurs)\b|\b(?:temperature|etat) (?:actuelle? )?(?:du plateau |de la buse )?(?:de |sur )(?:l'|mon |ma |cette )imprimante(?: 3d)?\W*$/;
+  /\bcombien\b.*\b(?:j'ai|on a|as-tu|tu as|il (?:me |nous |t')?reste|reste-t-il)\b|\bimpressions? 3d\b.*\b(?:reste|finie?|terminee?|avance|en est|en cours)\b|\b(?:reste|finie?|terminee?|avance|en est)\b.*\bimpressions? 3d\b|\bou (?:est[- ]ce que )?j'ai (?:mis|range|laisse|pose|gare|perdu)\b|\bgaree?\b|\bou (?:est|sont) (?:la |le |les |ma |mon |mes )?(?:facture|carte grise|papiers|cles?)\b|\b(?:dicter|une note|(?:a|dans|sur) (?:la|ma) liste)\b|\bimprimante\b.*\bwi-?fi\b|\b(?:une|quelle|la) serie (?:tele|sur|qui|avec)\b|\b(?:chansons?|livres?|romans?|recettes?)\b|\b(?:un|quel|comme) film\b(?! (?:fep|pfa|chauffant|polyimide|kapton|protecteur|adhesif))|\bmachine a (?:cafe|laver|coudre|pain)\b|\blave-(?:linge|vaisselle)\b|\bcouples? (?:le |les )?(?:plus )?(?:celebres?|connus?|maries?|mythiques?|amoureux|star)\b|\bcouple\b.*\b(?:cinema|celebrites|acteurs)\b|\b(?:temperature|etat) (?:actuelle? )?(?:du plateau |de la buse )?(?:de |sur )(?:l'|mon |ma |cette )imprimante(?: 3d)?\W*$/;
 
 /** Ordres : une phrase qui commence par l'un d'eux n'est pas une question de savoir. */
 const ORDRE_EN_TETE =
