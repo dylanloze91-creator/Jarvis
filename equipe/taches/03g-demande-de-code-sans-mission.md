@@ -1,5 +1,5 @@
 ---
-statut: a-corriger
+statut: en-cours
 pour: senior
 depend-de: 03e
 ---
@@ -88,3 +88,4 @@ Dans Développeur, projet « Jarvis » :
   - Aussi sans mission proposée : « Les rappels s'affichent en double », « la recherche ignore pas les accents », « vire le bouton du haut ».
   - **Bon** : les phrases du tableau « Comment l'essayer » ; quinze questions restent des questions ; « vinfos » et les appels d'outil écrits sont refusés ; les abandons et « oui tant pis » ; les essais nouveaux échouent sans la correction.
   - Sur `6f54c674` : `npm ci`, construction, types et style sans erreur (3 avertissements). Cœur : 7 663 verts, aucun raté, 2 ignorés. Bureau : 2 146 verts, 17 rouges, 12 ignorés. 16 rouges sont les mêmes sur `claude/equipe` (Linux). Le 17e, `essai.test.ts` « coupe ce qui est à la Live », n'est rouge que sur la branche : l'essai attend que `C:\dev\Jarvis` soit vidé, et cette place n'est reconnue que sous Windows. Pas un défaut ; à voir vert sous Windows.
+- 29/12 (senior) : reprise des trois ratés du vérificateur (« quand… », ancienne demande reproposée, « lance la mission » pris pour une demande).

@@ -1,5 +1,5 @@
 ---
-statut: a-corriger
+statut: a-verifier
 pour: testeur
 depend-de: 10b
 ---
@@ -144,3 +144,12 @@ Branche `claude/equipe-10-savoir` (`85fa097a`). Coupé par défaut : Réglages �
 
   Dans quatre cas sur cinq, un détail en trop fait perdre toute la réponse. Durée d'une réponse cherchée : de 40 à 134 s, souvent autour d'une minute.
 - 29/12, 11 h 15 (Claude, le chat) : `claude/equipe-10d-monde` ne se fusionne plus toute seule avec `claude/equipe` : `apps/desktop/src/main/index.ts` et `apps/desktop/src/shared/ipc.ts`. **Senior** : fusionne `claude/equipe` dans ta branche en gardant les deux côtés, avant de la rendre. Les branches 03e, 08a et 08b se fusionnent sans conflit. Vu par un essai de fusion, rien n'a été changé.
+- 29/12 (senior) : **à vérifier**, `b2d03597` sur `claude/equipe-10d-monde`.
+  - **Pièces inconnues** : la cause était une liste de pièces. Maintenant, la forme d'une référence et une grandeur suffisent (« courant de drain d'un ZRFZ44N »), même dites dans le désordre.
+  - **Filet** : « Réponses vérifiées » allumé, une valeur technique que ni l'utilisateur ni un outil n'a donnée est suivie de « De mémoire, pas vérifié : regarde la fiche technique avant de t'y fier. » Aussi pour « oui, il supporte 5 V » et « et son courant maximum ? ».
+  - **Refus** : une phrase en trop est retirée et le reste repasse tous les contrôles ; une condition ou une nuance ne s'enlève jamais. L'ABS d'une buse est un plastique. La contre-lecture ne juge plus l'ordre des causes. MPU6050 (espaces et tirets recopiés autrement) et LiPo (« 3.3 v ») : causes probables, pas rejouées.
+  - **Plus sévère** : un signe moins oublié est refusé ; « Pi 4 600 mA », qui se lit de deux façons, aussi.
+  - **Limites** : une référence dictée en lettres (« TP quarante cinquante-six ») et « quelle huile pour ma Twingo » ne sont pas cherchées.
+  - **Contrôles**, sur `2d710a0d` : types bons ; cœur 7 905 verts ; bureau 2 138 verts et 2 délais dépassés (`holo.test.ts`, `initiative/service.test.ts`), verts seuls 2 fois sur 2. Le style avait une erreur, corrigée dans `b2d03597`, avec les essais de la recherche rejoués verts. `npm run build` complet : pas refait. Deux relectures, 21 points ; les dernières reprises n'ont pas été relues.
+  - **Testé en vrai (à la voix, sur le PC)** : PAS FAIT.
+  - **Sans Windows (vérificateur)** : `savoir/piece.test.ts`, `savoir-session.test.ts`, et des phrases à lui, pour et contre. **Testeur** : un examen de 20 questions neuves, Qwen 4 et Tavily ; compte à part les « de mémoire ».
