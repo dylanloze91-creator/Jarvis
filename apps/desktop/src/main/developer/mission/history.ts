@@ -1,5 +1,5 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
-import { mkdir, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
+import { appendFile, copyFile, mkdir, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import {
   isMissionState,
@@ -222,6 +222,9 @@ async function replaceJournal(
  * `<userData>/developer/projects/<projet>/missions/<id>.json`. Rien n'est
  * écrit dans le dépôt du projet.
  */
+/** Une mission entière tient largement dedans ; au-delà, la trace s'arrête là. */
+const THOUGHT_MAX_CHARS = 4_000_000;
+
 export class MissionStore {
   /** Écritures en file : deux mises à jour proches d'une mission ne se marchent pas dessus. */
   private queue: Promise<void> = Promise.resolve();
@@ -276,12 +279,38 @@ export class MissionStore {
     return next;
   }
 
+  /** Taille de la trace déjà écrite, par mission : au plus `THOUGHT_MAX_CHARS`. */
+  private readonly thoughts = new Map<string, number>();
+
+  /** Ajoute à la trace de la mission ce qui est parti au modèle et ce qu'il a réfléchi. Ne gêne jamais la mission. */
+  thought(projectId: string, missionId: string, text: string): void {
+    if (!ID.test(missionId) || !ID.test(projectId)) return;
+    const written = this.thoughts.get(missionId) ?? 0;
+    if (written > THOUGHT_MAX_CHARS) return;
+    this.thoughts.set(missionId, written + text.length);
+    const folder = join(this.dir(projectId), missionId);
+    const next = this.queue.then(async () => {
+      await settle((this.io.mkdir ?? mkdir)(folder, { recursive: true }), deadlineOf(this.io));
+      await settle(appendFile(join(folder, 'reflexion.txt'), text), deadlineOf(this.io));
+    });
+    this.queue = next.catch(() => undefined);
+  }
+
   /** Une mission « Nouveau projet » rejoint son projet une fois créé. */
   async move(mission: MissionState, from: string): Promise<void> {
     await this.save(mission);
     if (from === mission.projectId || !ID.test(mission.id)) return;
     const remove = this.io.rm ?? rm;
     const next = this.queue.then(async () => {
+      // Écrite avant que le projet existe : elle le suit.
+      const trace = join(this.dir(from), mission.id, 'reflexion.txt');
+      if (existsSync(trace)) {
+        const folder = join(this.dir(mission.projectId), mission.id);
+        await settle(
+          (this.io.mkdir ?? mkdir)(folder, { recursive: true }).then(() => copyFile(trace, join(folder, 'reflexion.txt'))),
+          deadlineOf(this.io),
+        ).catch(() => undefined);
+      }
       await settle(
         remove(join(this.dir(from), `${mission.id}.json`), { force: true }),
         deadlineOf(this.io),

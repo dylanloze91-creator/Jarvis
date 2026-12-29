@@ -53,3 +53,8 @@ Séance de cinq minutes pour Dylan, avec ses mains. **À faire quand la rotation
   - **Relecture** : quatre défauts (réglage oublié en pleine prise, première prise bras tendu, main qui traverse l'écran sans la webcam de gauche, « pincé » figé pendant le réglage), corrigés. Ces reprises n'ont pas été relues.
   - **Contrôles** : 52 essais des gestes et 29 de la fenêtre verts, style et types de la fenêtre sans erreur ; transparence vue en image, sans caméra. **Pas faits** : vraies mains, marques « pincé / ouvert » vues à l'écran, suites complètes.
   - **Limite** : avec une seule webcam, la taille normale est celle de la prise faite le plus près de soi. Si la première est faite bras tendu, il faut une prise près de soi pour la retrouver.
+- 29/12, 22 h 32 (senior) : **la rotation est branchée** (mission 5, `tourner.ts` écrit par Qwen 4), branche `claude/equipe-08a-gestes`, `0c759b78`, réunie avec la branche commune. Reste le lâcher (mission 6), pas encore livré.
+  - **Nombres, mains fabriquées** : 45° de main donnent entre 84 et 90° de pièce (avant : 45°). Deux fois 40° de main, avec un lâcher entre les deux : environ 155° de pièce, sans retour en arrière à la reprise. Main immobile pendant une seconde : la pièce ne bouge pas (moins de 0,01°).
+  - **Un essai changé d'attendu**, par la décision de Dylan écrite sur la carte : « 90° de main = 90° de pièce » devient « 45° de main, environ 90° de pièce ».
+  - **Limite vue** : quelques degrés se perdent si on lâche au moment même où la main finit de tourner (le lissage de la main est en retard).
+  - **Contrôles** : types et style du Holo desk bons ; cœur, Holo desk : 135 verts ; bureau, Holo desk : 35 verts. Pas relu. Vraies mains : PAS FAIT (il faut le oui de Dylan pour la webcam).

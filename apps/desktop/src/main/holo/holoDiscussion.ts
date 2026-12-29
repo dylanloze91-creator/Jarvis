@@ -14,10 +14,16 @@ import {
   HOLO_FERME,
   HOLO_OUVERT,
   HOLO_PAS_OUVERT,
+  demandeCouleurs,
   dernierAtelier,
+  lireDegager,
+  lirePartieNommee,
+  HOLO_QUELLE_PARTIE,
   lireOrdreHolo,
   type AtelierEtat,
   type ChatMessage,
+  type CouleursDites,
+  type DemandeCouleurs,
 } from '@jarvis/core';
 import type { EtatPiece, ReponseHolo } from './holoService.js';
 
@@ -40,6 +46,14 @@ export interface HoloPourDiscussion {
   fermer(): void;
   annuler(): Promise<ReponseHolo>;
   remettre(): void;
+  /** Enlève la partie allumée du doigt ; `mot` : ce que la phrase nomme (« ce trou »). */
+  degager(mot: string | null): Promise<ReponseHolo>;
+  /** Une partie de la pièce est allumée en ce moment. */
+  partieAllumee(): boolean;
+  /** Combien de parties de la pièce portent ce nom. */
+  combienDe(mot: string): number;
+  /** Colorie des zones de la pièce à l'écran ; `null` : enlève les couleurs. */
+  colorier(demande: DemandeCouleurs): void;
   /** La pièce telle que le Holo desk l'a laissée : celle de ce dossier, ou (`null`) celle de la fenêtre. */
   etatModifie(dossier: string | null): EtatPiece | null;
   /** Fenêtre ouverte, ou fermée depuis peu : « imprime-la » peut viser sa pièce sans la nommer. */
@@ -58,7 +72,8 @@ export function avecPieceHolo(messages: readonly ChatMessage[], holo: EtatPiece 
   return [...messages, note];
 }
 
-export function creerHoloDiscussion(holo: HoloPourDiscussion, atelier: Atelier): Atelier {
+/** `lireCouleurs` : la lecture des phrases de couleurs (`holo/couleurs.ts`, carte 08b) ; absente, rien n'est lu. */
+export function creerHoloDiscussion(holo: HoloPourDiscussion, atelier: Atelier, lireCouleurs: (phrase: string) => CouleursDites = () => null): Atelier {
   return async (input) => {
     const ordre = lireOrdreHolo(input.text);
     if (ordre === 'ouvrir' || ordre === 'fermer') {
@@ -83,6 +98,27 @@ export function creerHoloDiscussion(holo: HoloPourDiscussion, atelier: Atelier):
       const r = await holo.annuler();
       return { texte: r.ok ? r.message : r.raison };
     }
+    const degager = input.place === 'fenetre' && holo.actif() && holo.ouvert() ? lireDegager(input.text) : null;
+    if (degager && (!degager.siAllume || holo.partieAllumee())) {
+      const r = await holo.degager(degager.mot);
+      return { texte: r.ok ? [r.message, ...r.notes].join(' ') : r.raison };
+    }
+    const nommee = input.place === 'fenetre' && holo.actif() && holo.ouvert() ? lirePartieNommee(input.text) : null;
+    if (nommee) {
+      if (holo.partieAllumee()) {
+        const r = await holo.degager(nommee);
+        return { texte: r.ok ? [r.message, ...r.notes].join(' ') : r.raison };
+      }
+      // Un seul : l'atelier l'enlève. Plusieurs : jamais un au hasard.
+      const combien = holo.combienDe(nommee);
+      if (combien > 1) return { texte: `Il y en a ${combien}. ${HOLO_QUELLE_PARTIE}` };
+    }
+    // Holo desk ouvert seulement : « en jaune » n'est alors jamais une image, ni un changement de la pièce.
+    const couleurs = input.place === 'fenetre' && holo.actif() && holo.ouvert() ? demandeCouleurs(lireCouleurs(input.text)) : null;
+    if (couleurs) {
+      holo.colorier(couleurs.demande);
+      return { texte: couleurs.texte };
+    }
     // Une discussion qui a déjà cette pièce à l'écran voit sa dernière version. Une discussion sans pièce ne la
     // voit que sur le PC, fenêtre ouverte ou à peine fermée : jamais le lendemain, ni depuis le téléphone.
     const vu = dernierAtelier(input.messages);
@@ -90,6 +126,8 @@ export function creerHoloDiscussion(holo: HoloPourDiscussion, atelier: Atelier):
     const piece = holo.actif() && (dossier !== null || (input.place === 'fenetre' && holo.recent())) ? holo.etatModifie(dossier) : null;
     const reponse = await atelier({ ...input, messages: avecPieceHolo(input.messages, piece) });
     if (reponse?.etat) holo.discussionAJour(reponse.etat);
+    // Personne ne sait de quoi il s'agit : une question, jamais un modèle qui ne voit pas la pièce.
+    if (!reponse && nommee) return { texte: HOLO_QUELLE_PARTIE };
     return reponse;
   };
 }

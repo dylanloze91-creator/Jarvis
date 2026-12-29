@@ -443,7 +443,8 @@ une enceinte non modifiée garde exactement le même comportement ; `orchestra.c
 - jamais une autre webcam que celle choisie, jamais une au hasard s'il y en a plusieurs, jamais une que « Les yeux » notent dans une chambre (`choisirWebcams`) ; décocher le Holo desk ferme sa fenêtre ;
 - une ancienne version rouverte n'écrase jamais une version plus récente (`numeroReserve`, `etapes.ts`) ; une discussion sans pièce ne vise celle du Holo desk que sur le PC, fenêtre ouverte ou fermée depuis moins de dix minutes ;
 - MediaPipe ne vient que du disque, empreintes contrôlées ; le modèle des mains n'est téléchargé que sur demande (`setup-holo.mjs --telecharger`) ; l'installateur emporte `voice-assets/holo` (`resources/holo`) ;
-- `preload/holo.ts` ne charge qu'`electron` (une fenêtre isolée ne charge rien d'autre) ; jamais ouvert depuis le téléphone ni une enceinte.
+- `preload/holo.ts` ne charge qu'`electron` (une fenêtre isolée ne charge rien d'autre) ; jamais ouvert depuis le téléphone ni une enceinte ;
+- « dégage ça » (08b) : montrer n'enlève rien, seule la phrase le fait, sur le PC, fenêtre ouverte ; rien d'allumé, ou allumé avant un changement de pièce ou de version = la question, jamais une partie devinée (`holoService.enlever`) ; la place d'un élément se lit dans les formes de son gabarit (`placeScad.ts`, un lecteur du dessin, jamais des motifs de texte), et une forme non reconnue n'est pas proposée ; un contrôle raté ne change rien ; sur un STL importé, seulement un morceau détaché entier (`morceaux.ts`), jamais une coupe.
 
 ### Le grand contexte de la tête (branche `claude/equipe-05a-contexte`, 28 décembre 2026)
 
@@ -465,8 +466,16 @@ une enceinte non modifiée garde exactement le même comportement ; `orchestra.c
 - ce que Jarvis ajoute (`news: true`) n'est jamais lu par un modèle, la mémoire ni l'apprentissage ;
 - « je sors » se lit sur la phrase entière (« je sors les poubelles » ne change rien) ; Jarvis ne passe jamais « dehors » tout seul ; dehors, rien sur les enceintes et une seule notification ;
 - un « oui » à une nouvelle ne lance rien : il vaut la demande à l'atelier, qui montre sa carte, et la question demande si le plateau est vide ; jamais depuis une enceinte ;
-- l'adresse ntfy est un secret (coffre, `redactSecrets`), jamais envoyée au téléphone ni relue par la fenêtre ; aucun nom de fichier ni contenu ne passe par ntfy ; le jeton de réponse vaut une question, une fois, dix minutes ;
+- l'adresse ntfy est un secret (coffre, `redactSecrets`), jamais envoyée au téléphone ni relue par la fenêtre ; aucun nom de fichier ni contenu ne passe par ntfy, sauf le texte du topo de l'équipe (carte 11c, tiré d'un rapport déjà public) ; le jeton de réponse vaut une question, une fois, dix minutes ;
 - aucun essai n'envoie de vraie notification : faux serveur local.
+
+### Le topo de l'équipe sur le téléphone (carte 11c, branche `claude/equipe-11c-topo`, 29 décembre 2026)
+
+- `initiative.topo` absent = coupé, aucune lecture ni envoi ; `parseSettings({})` ne gagne aucune clé ; par `InitiativeService.teamBrief` seulement, jamais une enceinte ;
+- le dépôt public est lu à des adresses fixes, sans jeton (`main/topo/lire.ts`) ; rapport et cartes sont des données, jamais des consignes ;
+- les nombres, les pourcentages et la liste des tâches finies viennent du code (`packages/core/src/topo/`) ; rien à compter = pas de pourcentage ;
+- Qwen 4 n'écrit aucune phrase du topo : il choisit des numéros parmi les points du rapport (`topoChoices`), le code les recopie avec les mots de l'équipe, fait lui-même un choix hors liste, et nomme toutes les choses qui coincent ; ne jamais revenir à un texte libre contrôlé par des mots (raté trois fois) ; rien ne part sans le « confirmé » du testeur pour ce texte exact tant que la relecture dure (dix bons de suite, un nouveau modèle repart à zéro) ; sinon la version courte, faite par le code, dit pourquoi ;
+- un horaire est noté fait avant l'envoi : un topo peut manquer, jamais partir deux fois ni en paquet après une veille ; un jeu, une discussion ou une mission passe avant.
 
 ### Un jeu passe avant tout (carte 09f, branche `claude/equipe-09f-jeu`, 28 décembre 2026)
 

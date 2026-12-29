@@ -41,3 +41,5 @@ Branche `claude/equipe-03r-tourne-en-rond`, `e96b5ecb`, partie de `7160023a` (03
   - **Pas essayé** : suite complète, Windows, vrai Qwen 4.
   - **Sous Windows** : rien de propre à Windows. La fermeture des lectures n'a toujours pas été vue avec le vrai modèle.
   - **Non traité (« sans bloquer » du vérificateur)** : après des écritures ratées, la 4e relecture du même fichier reste refusée ; un nom simple sans accents graves n'est plus cherché.
+- 29/12, 18 h 52 (vérificateur, cinquième passage) : je prends la carte, contrôles sans Windows de `c07f3ae5`.
+- 29/12, 18 h 58 (vérificateur, cinquième passage) : **Contrôles sans Windows** : bon, **commit** `c07f3ae5`. 20 000 suites de tours tirées au hasard, 15 390 arrêts : jamais un arrêt sans que le modèle ait d'abord reçu l'ordre d'écrire avec le seul outil d'écriture ; après une écriture réussie, les outils reviennent. L'essai neuf échoue avec `toolLoop.ts` de `e96b5ecb`. Sous Windows : rien de propre à Windows ; la fermeture des lectures n'a toujours pas été vue avec le vrai modèle. La branche contient la 03o d'avant (`7160023a`), renvoyée ci-dessous : à ne fusionner qu'après elle, ou en le disant.

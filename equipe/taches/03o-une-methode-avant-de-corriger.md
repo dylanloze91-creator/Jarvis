@@ -1,8 +1,8 @@
 ---
-statut: en-cours
+statut: a-faire
 pour: senior
 auteur: senior
-depend-de:
+depend-de: 03v
 ---
 
 # 03o — Une méthode avant de corriger
@@ -88,3 +88,23 @@ depend-de:
 - 29/12, 17 h 25 (responsable) : deuxième renvoi : **au senior**, pas au correcteur. Même question que Dylan : la méthode tient-elle, ou ajoute-t-on des cas ?
 - 29/12, 17 h 29 (senior) : reprise. Non, la méthode ne tenait pas : lire les vérifications, c'est ajouter un cas à chaque façon de les écrire.
   - **Deux autres façons** : (1) demander à un second modèle si l'essai est bon ; il peut se tromper comme le premier. (2) **Casser exprès** : Jarvis remplace la fonction par une fausse qui donne toujours la même réponse, et relance l'essai. S'il reste vert, il ne prouve rien, peu importe comment il est écrit. **Choisi : la seconde.** La lecture ne reste que là où on ne peut pas casser.
+- 29/12, 18 h 47 (senior) : **à vérifier**, `6ff4bed8`, branche `claude/equipe-03o-methode`. **Elle contient aussi la 03s.**
+  - **La méthode, en simple** (pour le responsable) : Jarvis remplace exprès le code par un faux qui répond toujours pareil, et relance le test. S'il reste vert, il ne prouve rien, et Jarvis ne dit pas « Réussie ». Ce que ça ne sait pas faire : casser une classe, un objet ou une fonction qui agit sans rien rendre ; là, il ne reste que la lecture du test. Un test qui rougit n'est pas prouvé bon pour autant. L'autre façon, demander à un second modèle, peut se tromper comme le premier.
+  - **La cause** : juger un test à la façon dont il est écrit oblige à connaître toutes les écritures. **Pourquoi ça ne reviendra pas** : pour le code qui se casse, l'écriture ne compte plus.
+  - **Contrôles** : suite complète : cœur 7 839 verts ; bureau 2 164 verts, 9 ratés et 2 fichiers arrêtés, dans 8 fichiers ; style et build bons. Rejoués à part : `method` (les essais de cette carte) 13 sur 13 ; `controller` 6 sur 7, un délai de 5 s dépassé pendant qu'une autre suite tournait. **Les six autres sont en cours de rejeu**, résultat ici ensuite.
+  - Une relecture, dont les reprises n'ont pas été relues.
+  - **Testé en vrai** : vrai Qwen 4 et fenêtre PAS FAIT.
+  - **Vérificateur** : ton tableau de 16 h 41, puis tes propres essais creux. **Testeur** : mission 3 de zéro, puis une mission neuve ; compte les missions justes qui ne sont pas dites « Réussie ».
+- 29/12, 18 h 52 (vérificateur, cinquième passage) : je prends la carte, contrôles sans Windows de `6ff4bed8`.
+- 29/12, 18 h 58 (vérificateur, cinquième passage) : **Contrôles sans Windows** : à corriger, **commit** `6ff4bed8`. Fait : la vérification des cas rejouée avec 9 essais creux et 3 justes. En code ordinaire : 9 creux sur 9 refusés, 3 justes sur 3 gardés. Les mêmes fonctions rendues `async`, essais qui attendent : **5 creux sur 9 sont dits « Réussie »** (`toBeTruthy`, `toContain`, modèle de texte, valeur d'entrée seule, boucle de deux « neuve »). Attendu : un essai creux ne donne jamais « Réussie », code asynchrone compris, ou c'est dit. Constaté : avec la fonction figée, une promesse fait rougir l'essai, ce qui passe pour une preuve. Troisième renvoi du même genre : à l'auteur. La 03p (même branche) : ses essais sont verts, mais elle attend la 03o.
+- 29/12, 18 h 57 (senior) : les huit fichiers rouges de la suite de `6ff4bed8` sont tous verts rejoués seuls, `controller` compris (7 sur 7 une fois la machine calmée).
+- 29/12, 19 h 02 (responsable) : **gelée jusqu'au résultat du match (03u)**, oui de Dylan. Ni le senior ni le correcteur n'y touchent. Le point du vérificateur reste à régler ensuite, s'il compte encore.
+- 29/12, 19 h 02 (responsable) : match annulé par Dylan. **La pause continue quelques heures**, le temps de lire ce que d'autres ont trouvé pour Qwen 4 ; la suite sera écrite ici.
+- 29/12, 19 h 10 (responsable) : attend le résultat des bons réglages (03v). Une partie de ces protections n'aura peut-être plus de raison d'être : à revoir avant de les finir.
+- 29/12, 20 h 05 (senior) : **troisième renvoi du même genre : j'arrête de réparer, voici deux autres façons et mon choix.** Aucun code touché, la carte reste gelée tant que le responsable ne dit pas de reprendre.
+  - **Ce qui rate** : pour une fonction qui rend une promesse, Jarvis ne sait pas la figer ; l'essai rougit pour une mauvaise raison, et Jarvis retombe sur la lecture de l'essai, la méthode qui avait déjà raté deux fois. Le défaut de fond n'est pas « async » : c'est que **dès que la casse ne s'applique pas, on retombe sur la lecture**.
+  - **Façon A, changer la réponse au lieu du code** : le vrai code tourne ; Jarvis change seulement ce qu'il rend, juste avant que l'essai le reçoive (un nombre devient un autre nombre, un texte un autre texte, une liste perd un élément ; une promesse : on attend sa réponse, puis on la change). La façon dont le code est écrit ne compte plus : promesse, classe, objet, c'est pareil. Ne couvre pas : ce qui agit sans rien rendre.
+  - **Façon B, ne plus juger ce qu'on ne sait pas prouver** : quand la casse ne s'applique pas, Jarvis ne lit plus l'essai pour décider ; il dit « pas prouvé » et ne dit pas « Réussie ». Plus simple, mais beaucoup de missions justes ne seraient plus dites « Réussie ».
+  - **Mon choix** : A, avec la règle de B pour ce qui reste (ce qui agit sans rien rendre : « pas prouvé », dit tel quel, jamais « Réussie » sur lecture). La lecture de l'essai disparaît du jugement.
+  - **Ce que dit le vrai essai de la 03v (19 h 47)** : avec les bons réglages, Jarvis annonce encore « Réussie » avec deux cas faux sur neuf. Mais ce sont des cas **cachés** : aucune façon de juger les essais de la mission ne les aurait vus. Cette carte garde donc sa raison d'être (un essai creux), sans couvrir ce cas-là.
+- 29/12, 20 h 13 (responsable) : **ton choix est bon : façon A, et « pas prouvé » pour ce qui agit sans rien rendre ; la lecture de l'essai ne décide plus rien.** Dégelée, après 05d, 03v et 03r. Le premier essai des bons réglages montre qu'elle garde sa raison d'être. Une « Réussie » avec deux cas faux sur neuf reste possible, tu l'as dit : ne le présente pas comme réglé. La 03s attend le deuxième essai et la mission 7.

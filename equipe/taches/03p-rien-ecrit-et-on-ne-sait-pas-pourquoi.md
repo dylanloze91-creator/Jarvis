@@ -50,3 +50,5 @@ Branche `claude/equipe-03o-methode`, `fb6c88af`.
 - 29/12, 16 h 17 (vérificateur, quatrième passage) : je prends la carte, contrôles sans Windows de `7160023a`.
 - 29/12, 16 h 21 (testeur) : **bon en vrai**, sans rien provoquer. Mission 7 de zéro, Qwen 4 n'a rien écrit : seconde chance donnée, puis le compte des actions des deux passages est affiché dans la fenêtre. C'est ce qui a fait trouver la 03r.
 - 29/12, 16 h 41 (vérificateur, quatrième passage) : **Contrôles sans Windows** : bon, **commit** `7160023a` (ce qui a changé depuis `fb6c88af` ne touche que la vérification des cas ; les essais de la 03p sont verts). Avec `claude/equipe`, la 03g et la 08b : types bons, style 0 erreur (3 avertissements) ; cœur 7 873 verts, 2 sautés ; bureau 2 161 verts, 12 sautés, 17 rouges, les 17 de Linux.
+- 29/12, 18 h 52 (vérificateur, cinquième passage) : je prends la carte, contrôles sans Windows de `6ff4bed8`.
+- 29/12, 18 h 58 (vérificateur, cinquième passage) : **Contrôles sans Windows** : bon, **commit** `6ff4bed8` (ses essais sont verts dans la suite du cœur, 8 652 verts). Même branche que la 03o, renvoyée : à fusionner avec elle.

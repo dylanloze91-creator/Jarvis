@@ -582,7 +582,7 @@ export function demandePiece(
     // Un écran se pose sous un couvercle : la boîte en prend un.
     const g = gDemande.id === 'boite' && posables.some((c) => c.ecran) ? (gabarit('boite_couvercle') ?? gDemande) : gDemande;
     const carteSansPlots = posables.length > 0 && !/\bplots?\b/.test(plier(text));
-    const matiere = lireAjouts(carteSansPlots ? `${plier(text)} plots` : plier(text));
+    const matiere = lireAjouts(carteSansPlots ? `${plier(text)} plots` : plier(text), g.id);
     const opsMatiere = matiere.ops.filter((op) => op.action !== 'enlever');
     const lu = lireDecoupes(matiere.reste, { exigerFace: aSonTrou(g) });
     const ajouts = lu.ops.filter((op) => op.action !== 'enlever');
@@ -1531,7 +1531,7 @@ function decider(text: string, precedentDonne: AtelierEtat | null, contexte: Con
   }
   // Matière ajoutée d'abord : « ajoute quatre bossages », « le bossage plus haut », « fais que le
   // couvercle s'emboîte ». Les découpes sont lues dans ce qui reste.
-  const matiere = court ? lireAjouts(tPiece) : { ops: [], reste: tPiece };
+  const matiere = court ? lireAjouts(tPiece, g.id) : { ops: [], reste: tPiece };
   if (matiere.ops.length) {
     // Un écran se pose sous un couvercle : une boîte ouverte en prend un.
     const ecran = matiere.ops.some((op) => op.action === 'ajouter' && op.champs.composant && composant(op.champs.composant)?.ecran);

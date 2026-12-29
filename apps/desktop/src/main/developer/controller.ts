@@ -57,6 +57,7 @@ import {
   onlyItsReply,
   unusableReply,
   whereFileReply,
+  type ThoughtTrace,
 } from '@jarvis/core';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
@@ -114,7 +115,7 @@ import { createReadTools } from './tools/readTools.js';
 import { samePath } from './task/sandbox.js';
 import { ollamaModelsDir } from './models/hardwareProbe.js';
 import { createOllamaApi, type OllamaApi } from './models/ollamaApi.js';
-import { patientFetch } from './models/patientFetch.js';
+import { headContext } from '../headContext.js';
 import { CodeModelStore } from './models/store.js';
 import { CodeModelWorkflow, type WorkflowDeps } from './models/workflow.js';
 import { ChatActivity } from './task/chatActivity.js';
@@ -214,6 +215,7 @@ export class DeveloperController {
   private chatLineTail: Promise<void> = Promise.resolve();
   private controller: AbortController | null = null;
   private readonly pending = new Map<string, (approved: boolean) => void>();
+  private readonly missionStore: MissionStore;
   private readonly models: CodeModelWorkflow;
   private readonly tasks: CodeTaskWorkflow;
   private readonly manualStore: DeveloperManualStore;
@@ -242,6 +244,7 @@ export class DeveloperController {
     this.env = deps.env ?? process.env;
     this.repoPath = deps.getSettings().developer.repoPath;
     const freeBytes = (path: string) => (deps.freeBytes ?? measureFree)(path);
+    this.missionStore = new MissionStore(() => join(deps.userDataPath(), 'developer', 'projects'), deps.journalIo);
     this.models = new CodeModelWorkflow(
       {
         runTask: (kind, title, steps, work) => this.runTask(kind, title, steps, work),
@@ -287,6 +290,7 @@ export class DeveloperController {
           deps.getSettings().provider === 'ollama' ? deps.getSettings().model : null,
         machineProfile: () => deps.getSettings().machine?.profile,
         system: deps.system,
+        onThought: (trace) => this.keepThought(trace),
       },
     );
     this.manager = createDeveloperToolManager({
@@ -434,10 +438,7 @@ export class DeveloperController {
         run: this.run,
         settings: () => deps.getSettings(),
         modelOptions: (model) => this.models.optionsFor(model),
-        store: new MissionStore(
-          () => join(deps.userDataPath(), 'developer', 'projects'),
-          deps.journalIo,
-        ),
+        store: this.missionStore,
         projects: this.projects,
         now: deps.now ? () => deps.now!().getTime() : undefined,
         realBenches: () => this.models.state().realBenches,
@@ -678,8 +679,9 @@ export class DeveloperController {
         const code = createCodeAIProvider(this.deps.registry, {
           model,
           baseUrl: this.ollama().baseUrl,
-          options: this.models.optionsFor(model),
-          fetch: patientFetch,
+          // Une question posée dans la fenêtre : Dylan attend la réponse, le modèle ne réfléchit pas d'abord.
+          options: this.models.optionsFor(model, 'parler'),
+          fetch: headContext.fetch,
         });
         const result = await runAsk(
           {
@@ -1293,8 +1295,8 @@ export class DeveloperController {
           const code = createCodeAIProvider(this.deps.registry, {
             model: talking,
             baseUrl: this.ollama().baseUrl,
-            options: this.models.optionsFor(talking),
-            fetch: patientFetch,
+            options: this.models.optionsFor(talking, 'parler'),
+            fetch: headContext.fetch,
           });
           const result = await runProjectChatTurn(
             {
@@ -2263,6 +2265,21 @@ export class DeveloperController {
       this.logTimer = null;
       this.emit();
     }, 250);
+  }
+
+  /** La trace d'une mission : ce qui est vraiment parti au modèle, et ce qu'il a réfléchi. Jamais dans la discussion. */
+  private keepThought({ model, think, options, thinking, cut, usage }: ThoughtTrace): void {
+    if (cut) this.appendLog(`${model} a réfléchi trop longtemps sans rien répondre : arrêté, la même demande repart sans réflexion.`);
+    const mission = this.missions.view().mission;
+    // Un banc ou une question après une mission finie ne va pas dans la trace de cette mission.
+    if (!mission || (mission.status !== 'running' && mission.status !== 'task')) return;
+    const sent = `think=${JSON.stringify(think)} ${JSON.stringify(options)}`;
+    const count = usage ? ` · ${usage.outputTokens} jetons écrits, réflexion comprise` : '';
+    this.missionStore.thought(
+      mission.projectId,
+      mission.id,
+      `=== ${new Date().toISOString()} · ${model} · ${sent}${count}${cut ? ' · ARRÊTÉE' : ''}\n${redactSecrets(thinking.trim() || '(aucune réflexion)').slice(0, 60_000)}\n\n`,
+    );
   }
 
   private appendLog(line: string): void {

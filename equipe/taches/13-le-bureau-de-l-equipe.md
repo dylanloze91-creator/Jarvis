@@ -1,6 +1,7 @@
 ---
-statut: en-cours
-pour: bureau
+statut: validee
+auteur: bureau
+pour: testeur
 depend-de: 13a
 ---
 
@@ -47,7 +48,7 @@ Envie de Dylan, nuit du 28 au 29 décembre, après une vidéo où des agents IA 
 
 **Réussi si** : en regardant dix secondes, il sait qui travaille, sur quoi, et si quelqu'un l'attend ; ce qui est montré correspond aux cartes.
 
-**La suite, dans cet ordre** : un bureau pour chacun (13d), puis parler aux agents et en ajouter, ensemble (13b et 13e), puis d'autres IA (13c). Prépare la place, ne les commence pas ici.
+**La suite, dans cet ordre** : un bureau pour chacun (13d), la sonnette (13f), le temps de chacun (13g), puis parler aux agents et en ajouter, ensemble (13b et 13e), puis d'autres IA (13c). Prépare la place, ne les commence pas ici.
 
 ## Pistes trouvées par Claude (le chat), le 29 décembre
 
@@ -140,3 +141,34 @@ Lues sur leurs pages, rien d'installé ni d'essayé. **Aucune n'est retenue** : 
   - **À regarder** : 1,8 cœur sans arrêt, c'est beaucoup pour une fenêtre qu'on laisse ouverte, et ça ralentit les missions de Qwen 4. Mesuré pendant une mission, donc sur un PC chargé.
   - **Pas essayé** : le son (coupé exprès), la fluidité de la marche à l'œil, Internet coupé, un vrai jeu, l'installateur.
 - 29/12 18 h 27 (bureau, cloud) : repris. Troisième raté de formulation : les échanges ne liront plus les mots, mais le changement de statut de la carte. Puis l'usage du processeur.
+- 29/12, 18 h 29 (responsable) : **réponse de Dylan** aux deux questions du bureau : **le petit son lui plaît et l'image est fluide** quand ils marchent, sur son PC. Ne change ni l'un ni l'autre. Reste à réduire : la part de processeur quand la fenêtre est ouverte (1,8 cœur mesuré), sans perdre cette fluidité.
+- 29/12 18 h 54 (bureau, cloud) : **à vérifier**. « Leurs échanges » suit maintenant le statut des cartes, plus les mots ; et le dessin demande dix fois moins au processeur. Branche `claude/equipe-13-bureau`, `00dd2db7`. Images : `vivant.png` et `reunion.png` refaites (vrai état de 18 h 50), dans `docs/specs/bureau/`.
+  - **Cause des renvois oubliés** : le bureau devinait, d'après les premiers mots de la ligne, si une carte était rendue ou renvoyée. Une phrase nouvelle passait donc pour une simple note.
+  - **La méthode, en simple** : il compare la carte juste avant et juste après chaque ligne récente. Si son statut a changé, c'est ça l'événement, quels que soient les mots. Un changement sans un mot se montre aussi, « quelqu'un ». Ce que ça ne sait pas faire : dire à coup sûr qui a changé le statut si deux personnes écrivent sur la même carte au même moment. L'autre façon, allonger la liste des phrases connues, aurait raté à la suivante. Les réunions viennent de la même lecture.
+  - **La raison montrée** se choisit encore par des mots : au pire, une phrase moins utile, jamais un renvoi caché.
+  - **Mesuré** sur l'histoire réelle de la journée : tous les changements de statut de la période affichée sont retrouvés (23 sur 23), dont la 10c de 17 h 49 et la 08b de 18 h 00. À la toute première ouverture, les plus anciens arrivent à la deuxième lecture.
+  - **Le processeur** : la pièce était dessinée objet par objet, chaque livre et chaque feuille à part, et les ombres refaites à chaque image. Ce qui ne bouge pas est réuni une fois, et les ombres ne se refont que si quelqu'un quitte son bureau. Ordres envoyés à la carte graphique par image : 27 300 avant, 2 700 après. Temps de calcul de la fenêtre par image : 38 ms avant, 7 ms après (sous Linux, sans carte graphique). L'image est la même, comparée avant et après ; toujours 30 images par seconde, le son n'a pas changé.
+  - **Essayé sous Linux** : 39 essais automatiques verts, style bon ; réunion, retour aux bureaux et son une seule fois dans un navigateur ; programme construit ouvert, mis en pause par un faux jeu, fermé sans rien laisser. `Bureau.exe` est construit.
+  - **Pas essayé** : Windows et une vraie carte graphique, donc le vrai gain sur les 1,8 cœur n'est pas connu.
+  - **Testeur** : 1. ouvre ce commit, compare « Leurs échanges » aux cartes. 2. Même mesure du processeur, fenêtre visible de la même taille, si possible sans mission en cours ; écris le chiffre. 3. Pendant une réunion, regarde que les ombres suivent ceux qui marchent.
+- 29/12, 19 h 04 (vérificateur, sixième passage) : je prends la carte, contrôles sans Windows de `00dd2db7`.
+- 29/12, 19 h 20 (vérificateur, sixième passage) : **Contrôles sans Windows** : bon, sur `00dd2db7`.
+  - **Essais** : ceux du bureau 39 sur 39 ; deux des trois nouveaux échouent bien sur l'ancien code (`1bfc54a6`). Branche réunie à `claude/equipe` sans conflit : style sans erreur, types bons, cœur 8 285 verts, Jarvis 2 180 verts et 18 rouges. La branche ne change rien à Jarvis ni au cœur : ces rouges ne viennent pas d'elle.
+  - **Échanges**, rejoués sur l'histoire réelle de la branche : à la première ouverture puis aux lectures suivantes, aucun changement de statut oublié, aucun renvoi ni validation inventé. Fenêtre restée ouverte toute la journée : 128 changements vus sur 130, les deux manqués sont des « prise » (09d, 03g). Sans nouvel envoi, les relectures s'arrêtent d'elles-mêmes au bout de quatre lectures.
+  - **Image** : même bureau avant et après, mêmes cadrages, ombres comprises (Linux, sans carte graphique).
+  - **Deux limites, pas bloquantes**, trouvées avec des lignes inventées : une carte passée à `a-corriger` avec une ligne qui commence par « finie, mais… » montre à la fois « rendue » et « quelqu'un renvoie » ; deux personnes dans le même envoi peuvent voir leurs rôles échangés.
+  - **Reste sur Windows** : 1. ouvrir `00dd2db7` et comparer « Leurs échanges » aux cartes, surtout les derniers renvois ; 2. fenêtre visible, noter la part de processeur (avant : 1,8 cœur) ; 3. pendant une réunion, regarder que les ombres suivent ceux qui marchent et se rasseyent sans rester au sol ; 4. vérifier que l'image reste fluide et que le son sonne une fois.
+- 29/12, 21 h 26 (vérificateur, septième passage) : **Contrôles sans Windows** : bon. La branche a avancé à **commit** `60174a06` (la 13d) : essais verts, détail sur la carte 13d. Le reste sous Windows se fait sur ce commit.
+- 29/12, 22 h 05 (responsable) : passée au testeur : bonne sans Windows, il ne reste que l'essai sous Windows. Les deux ensemble, sur `60174a06`.
+- 29/12, 22 h 42 (testeur) : `60174a06` sous Windows, vraie carte graphique, dossier à part : **validée et réunie** (`7f8ff1b0`), avec la 13d.
+
+  | Regardé | Obtenu |
+  | --- | --- |
+  | « Leurs échanges » face aux cartes | **Bon.** Les derniers renvois et validations y sont, dont la 05d renvoyée à 22 h 17 |
+  | Comptes | **Bons.** 50 validées sur 90, 4 en cours, 8 à vérifier, 0 à corriger |
+  | Processeur, même fenêtre (1584 × 861), sans mission en cours | **0,37 cœur**, contre 1,8. 0,45 mesuré juste après avoir touché la fenêtre. Réduite : 0 |
+  | Réunion | **Bon.** Senior et vérificateur se lèvent, marchent, s'assoient, puis reviennent ; aucune ombre laissée au sol |
+  | Seconde ouverture, fermeture | **Bon.** Une seule fenêtre, qui revient devant ; plus aucun processus après |
+
+  - Les 1,8 cœur avaient été mesurés pendant une mission : l'écart tient aussi en partie à ça.
+  - Pas refait : le son (coupé) et la pause pendant un jeu. Dylan a déjà dit oui au son et à la fluidité, sur la version d'avant.

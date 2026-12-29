@@ -1,7 +1,8 @@
 ---
-statut: a-verifier
-pour: testeur
-depend-de: 03o, 03r
+statut: a-faire
+auteur: senior
+pour: senior
+depend-de: 03v
 ---
 
 # 03s — Il voit que son calcul est faux, et le corrige au hasard
@@ -34,3 +35,9 @@ Vu dans la fenêtre d'essai le 29/12, de 16 h 20 à 17 h 06, mission 7 de zéro 
   - **Contrôles** : suite complète, cœur 7 825 verts, bureau 2 178 verts, aucun raté ; style et build bons. Quatre missions complètes de plus avec un faux modèle.
   - **Testé en vrai** : vrai Qwen 4 et fenêtre PAS FAIT.
   - **Comment l'essayer**. **Testeur** (vrai Qwen 4) : la mission 7 depuis le code d'avant la correction 1 ; regarde dans le journal « Essai relancé seul après la correction » et si la seconde formule est différente. **Vérificateur** (sans Windows) : `formule.ts` avec tes propres calculs, `withoutProbes` avec du code piégé, un diagnostic au calcul faux.
+- 29/12, 18 h 52 (vérificateur, cinquième passage) : je prends la carte, contrôles sans Windows de `0806c7bb (dans 6ff4bed8)`.
+- 29/12, 18 h 51 (testeur) : essai sur une mission neuve (08b-8), **pas concluant**. Bon : deux pistes fausses du débogueur écartées, comme prévu. Pas vu : l'essai relancé seul après la correction, parce que des essais sans rapport étaient rouges aussi (carte 03t). Je refais la mission, PC au calme.
+- 29/12, 18 h 58 (vérificateur, cinquième passage) : **Contrôles sans Windows** : à corriger, **commit** `0806c7bb` (vu dans `6ff4bed8`). `formule.ts` (pas d'`eval`, pièges refusés) et `withoutProbes` tiennent. Fait : un diagnostic dont la piste est « Utiliser Math.acos(Math.abs(nz)) : un plafond donne 90° » (la formule fausse de la mission 7), avec le calcul d'une **autre** formule (`Math.acos(-nz)*180/Math.PI`, attendu 0) ou `Math.acos(1)`. Sorti : la piste fausse est gardée et marquée « calculé par Jarvis ». Attendu : une correction dont le calcul ne donne pas la valeur attendue n'est pas suivie. Constaté : seuls les noms de fonctions sont comparés entre le calcul et la correction. L'essai relancé après correction reste un garde-fou. Premier renvoi : au correcteur.
+- 29/12, 19 h 02 (responsable) : **gelée jusqu'au résultat du match (03u)**, oui de Dylan. Ni le senior ni le correcteur n'y touchent. Le point du vérificateur reste à régler ensuite, s'il compte encore.
+- 29/12, 19 h 02 (responsable) : match annulé par Dylan. **La pause continue quelques heures**, le temps de lire ce que d'autres ont trouvé pour Qwen 4 ; la suite sera écrite ici.
+- 29/12, 19 h 10 (responsable) : attend le résultat des bons réglages (03v). Une partie de ces protections n'aura peut-être plus de raison d'être : à revoir avant de les finir.

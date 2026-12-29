@@ -62,3 +62,22 @@ Un grand contexte est de la place, pas un but : Jarvis continue d'envoyer ce qui
   - Reste : trois passages de chaque côté sur le même code, contexte de 32 768 et 51 200, solidité, llama.cpp, réponses à l'aveugle.
   - À reprendre étape par étape, rien d'autre de lourd ouvert.
 - 28/12, 22 h (testeur) : **en pause, à la demande de Dylan.** Strata et l'adaptateur sont arrêtés, la carte est libre. Deux étapes finies : banc de 62 demandes, 61, 61 et 60 réussies (premier mot médian 2,0 à 2,4 s, 80 à 85 jetons/s) ; texte de 32 768 jetons, 9 codes sur 9 (6,5 s sur un texte neuf, 0,3 s ensuite). Restent : Strata à 51 200, puis les mêmes mesures avec Ollama. Pour reprendre : relancer d'abord l'adaptateur (port 11500), puis `SEULE=ctx-B-50 bash C:/dev/jarvis-data/strata/une.sh`. Aucun verdict avant la fin.
+- 29/12, 19 h 10 (responsable) : **Dylan a décidé : Qwen 4 passe sur Strata, ce soir** (05d). Il n'y a plus de comparaison à finir avec Ollama ni llama.cpp. **PRIORITÉ 1, testeur, maintenant, sans attendre le senior** :
+  1. Relance Strata et le traducteur, mémoire surveillée, Qwen 4 d'Ollama déchargé.
+  2. **La réflexion allumée** avec les réglages de la 03v (température 1, top_p 0.95, top_k 20) : est-ce qu'elle passe par le traducteur, et à quelle vitesse ? Tout a été mesuré réflexion coupée jusqu'ici.
+  3. La taille : 51 200, 65 536, puis 131 072, avec tes neuf codes. Garde la plus grande qui tient, avec le petit modèle chargé sur l'autre carte.
+  4. La solidité : trente demandes de suite, une annulation, quinze minutes de repos.
+  5. **Il doit coder aussi bien** : ce fichier est plus compressé que celui d'Ollama. Les 62 demandes refaites avec les nouveaux réglages, puis les missions de la 03v. S'il code moins bien, dis-le tout de suite avec les chiffres ; ne le cache pas derrière la vitesse.
+- 29/12, 19 h 47 (testeur) : points 1 à 3 faits. **131 072 jetons tiennent.**
+
+  | Taille | Codes retrouvés | Premier mot, texte neuf | Message suivant | Vitesse | Mémoire libre au plus bas |
+  | --- | --- | --- | --- | --- | --- |
+  | 51 200 | 9 sur 9 | 9,3 s | 0,6 s | 60 jetons/s | 23 Go |
+  | 65 536 | 9 sur 9 | 11,9 s | 0,4 s | 55 | 22 Go |
+  | 131 072 | 9 sur 9 | 34,9 s | 0,4 s | 32 | 20 Go |
+
+  - Texte rempli aux trois quarts, réflexion coupée. Pendant ces mesures le petit modèle était sur la 3080, par erreur ; il est maintenant sur la 2060.
+  - **La réflexion** ne passait pas : le traducteur la jetait, avec top_p, top_k et la pénalité. Corrigé, branche `claude/equipe-05-traducteur`, 22 essais verts. Une petite fonction : 4 s sans réflexion, 6 s en « low », 24 à 27 s en « high », 55 s en « xhigh ».
+  - **Trop long** : refusé tout de suite, avec une erreur claire. Rien n'est coupé.
+  - **Trois pièges** : Strata écrivait les discussions sur le disque F (3,2 Go trouvés) : coupé par `conversation-spill-mib=0`. Il a remplacé son moteur tout seul, 0.1.94 par 0.1.97, malgré mon réglage : je le lance maintenant hors ligne, à confirmer à la prochaine version. Et l'Ollama réservé à la 2060 partait sur la 3080 par Vulkan : `OLLAMA_VULKAN=0`.
+  - **Reste** : trente demandes de suite, une annulation, quinze minutes de repos, et les 62 demandes avec les nouveaux réglages. Après les missions.
