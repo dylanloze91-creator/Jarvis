@@ -4,7 +4,7 @@ import { CodeModelFormatError, extractJson } from '../codeSchemas.js';
 import type { ChatUsage } from '../../providers/types.js';
 import type { ToolManager } from '../../tools/manager.js';
 import { addUsage, toolView, type ToolLoopCall } from '../toolLoop.js';
-import { limitText, retryLimit, withDeadline, type StepLimit } from './limits.js';
+import { limitFor, limitText, retryLimit, withDeadline, type StepLimit } from './limits.js';
 import type { SpecialistRole } from './roles.js';
 
 export interface SpecialistCall<T> {
@@ -70,8 +70,9 @@ async function turn(
   system: string,
   prompt: string,
   withTools: boolean,
-  limit: StepLimit | undefined,
+  step: StepLimit | undefined,
 ): Promise<{ text: string; rounds: number; calls: ToolLoopCall[]; usage: ChatUsage }> {
+  const limit = step && limitFor(step, code);
   const deadline = limit ? withDeadline(call.signal, limit.timeoutMs) : null;
   const signal = deadline?.signal ?? call.signal;
   const timedOut = (): SpecialistError =>

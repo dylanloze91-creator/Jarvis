@@ -29,6 +29,7 @@ import {
   addUsage,
   type ChatUsage,
   STEP_LIMITS,
+  limitFor,
   limitText,
   retryLimit,
   withDeadline,
@@ -360,7 +361,7 @@ export class TaskRun extends TaskRunBase {
     limit: StepLimit,
     signal: AbortSignal,
   ): Promise<Awaited<ReturnType<CodeAIProvider['runTools']>> & { expired: boolean }> {
-    const deadline = withDeadline(signal, limit.timeoutMs);
+    const deadline = withDeadline(signal, limitFor(limit, code).timeoutMs);
     try {
       const result = await code.runTools({
         ...input,
@@ -435,7 +436,7 @@ export class TaskRun extends TaskRunBase {
       }
       throw new Error(`Le modèle de code n’a pas répondu : ${first.error}`);
     }
-    let problem = first.expired ? `délai dépassé (${limitText(STEP_LIMITS.plan)})` : '';
+    let problem = first.expired ? `délai dépassé (${limitText(limitFor(STEP_LIMITS.plan, code))})` : '';
     if (!first.expired) {
       try {
         return parsePlanReply(first.finalText, this.profile);
@@ -638,8 +639,8 @@ export class TaskRun extends TaskRunBase {
     pause: () => Promise<void>,
     failure?: { failures: string[]; excerpts: string[]; diagnosis: string },
   ): Promise<{ written: string[]; usage: ChatUsage; expired: boolean }> {
-    const perCallMs = 8 * 60_000;
     const perCallTokens = 2_500;
+    const perCallMs = limitFor({ maxTokens: perCallTokens, timeoutMs: 8 * 60_000 }, code).timeoutMs;
     let expired = false;
     const planned = this.reviewed!.files.filter(
       (f) => f.action !== 'delete' && !f.problem && !f.core,
@@ -1645,7 +1646,7 @@ export class TaskRun extends TaskRunBase {
       throw new TaskStopped(`Le modèle de code a échoué : ${edit.error}`);
     if (edit.expired)
       this.host.log(
-        `Modification : délai atteint (${limitText(STEP_LIMITS.edit)}), on teste ce qui est écrit.`,
+        `Modification : délai atteint (${limitText(limitFor(STEP_LIMITS.edit, code))}), on teste ce qui est écrit.`,
       );
     await this.checkpoint('Modification (plan validé)', signal);
     const baselineNotes = (state.baseline ?? []).flatMap((item) => [...item.failures, item.excerpt]);

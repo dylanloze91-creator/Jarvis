@@ -28,6 +28,7 @@ export { OpenAIProvider, openAIDescriptor } from './providers/openai.js';
 export { AnthropicProvider, anthropicDescriptor } from './providers/anthropic.js';
 export { ProviderRegistry, createDefaultRegistry } from './providers/registry.js';
 
+export * from './providers/modelManual.js';
 export {
   OllamaProvider,
   ollamaDescriptor,

@@ -1,4 +1,5 @@
 import { existsSync } from 'node:fs';
+import os from 'node:os';
 import { join } from 'node:path';
 import {
   appendModelRun,
@@ -21,6 +22,10 @@ import {
   type ProviderRegistry,
   type ToolCallOutcome,
   type ToolManager,
+  codeNumCtx,
+  modelManual,
+  type ModelUsage,
+  type ThoughtTrace,
 } from '@jarvis/core';
 import { patientFetch } from './patientFetch.js';
 import type {
@@ -83,6 +88,8 @@ export interface WorkflowDeps {
   now?: () => number;
   /** RAM et processeur (os par défaut ; remplaçable dans les tests). */
   system?: HardwareProbeDeps['os'];
+  /** Ce qui est parti au modèle de code et ce qu'il a réfléchi : la trace de la mission (tâche 03v). */
+  onThought?: (trace: ThoughtTrace) => void;
 }
 
 export function emptyCodeModelState(
@@ -246,11 +253,14 @@ export class CodeModelWorkflow {
   }
 
   /** Réglages de requête du modèle de code choisi ; un modèle hors catalogue garde des valeurs neutres. */
-  optionsFor(modelId: string): OllamaCodeOptions {
+  optionsFor(modelId: string, usage: ModelUsage = 'code'): OllamaCodeOptions {
     const spec = codeModelById(modelId);
-    if (!spec) return { numCtx: 16_384, keepAlive: '30m' };
     const validation = this.stored?.validation;
-    return codeModelOptions(spec, validation?.modelId === modelId && validation.expertsInRam);
+    const base = spec
+      ? codeModelOptions(spec, validation?.modelId === modelId && validation.expertsInRam)
+      : { numCtx: codeNumCtx(modelId, (this.deps.system ?? os).totalmem()), keepAlive: '30m' };
+    const { onThought } = this.deps;
+    return { ...base, ...modelManual(modelId, usage, base.numCtx), ...(onThought && usage === 'code' ? { onThought } : {}) };
   }
 
   /** Le téléchargement n'est permis que pour le modèle de la configuration validée. */

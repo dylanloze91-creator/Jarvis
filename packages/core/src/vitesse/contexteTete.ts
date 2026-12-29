@@ -10,6 +10,7 @@
  */
 import type { ModelPlace } from '../agent/orchestraTeams.js';
 import { estimateTokens, exchangesOf, messagesTokens } from '../history/budget.js';
+import { isQwen4 } from '../providers/modelManual.js';
 import { OLLAMA_RECOMMENDED_NUM_CTX } from '../providers/ollama.js';
 import type { ChatMessage } from '../types.js';
 
@@ -21,6 +22,14 @@ export const HEAD_MIN_RAM_BYTES = 60 * 1024 ** 3;
 export function modelNumCtx(model: string, place: ModelPlace, ramBytes = 0): number {
   const head = place === 'carte' && /^qwen4:35b/i.test(model.trim());
   return head && ramBytes >= HEAD_MIN_RAM_BYTES ? HEAD_NUM_CTX : OLLAMA_RECOMMENDED_NUM_CTX;
+}
+
+/**
+ * Contexte d'un modèle de code absent du catalogue. Qwen 4 garde sa réflexion d'un tour à l'autre et lit des fichiers : il
+ * a la même taille que la tête quand le PC le permet, sinon celle d'avant.
+ */
+export function codeNumCtx(model: string, ramBytes: number): number {
+  return isQwen4(model) && ramBytes >= HEAD_MIN_RAM_BYTES ? HEAD_NUM_CTX : 16_384;
 }
 
 /** Au-delà, le texte ne tient plus, avec les outils et la consigne, chez le petit modèle qui parle. */

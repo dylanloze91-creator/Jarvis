@@ -1,5 +1,5 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
-import { mkdir, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
+import { appendFile, mkdir, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import {
   isMissionState,
@@ -274,6 +274,17 @@ export class MissionStore {
       () => undefined,
     );
     return next;
+  }
+
+  /** Ajoute à la trace de la mission ce qui est parti au modèle et ce qu'il a réfléchi. Ne gêne jamais la mission. */
+  thought(projectId: string, missionId: string, text: string): void {
+    if (!ID.test(missionId) || !ID.test(projectId)) return;
+    const folder = join(this.dir(projectId), missionId);
+    const next = this.queue.then(async () => {
+      await settle((this.io.mkdir ?? mkdir)(folder, { recursive: true }), deadlineOf(this.io));
+      await settle(appendFile(join(folder, 'reflexion.txt'), text), deadlineOf(this.io));
+    });
+    this.queue = next.catch(() => undefined);
   }
 
   /** Une mission « Nouveau projet » rejoint son projet une fois créé. */

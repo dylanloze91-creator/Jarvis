@@ -5,12 +5,14 @@ import { parseLooseJson, recoverToolCallsFromText } from './toolCallRecovery.js'
 import type { ToolSchema } from './types.js';
 import {
   ProviderError,
+  ThinkingOverflowError,
   type ChatRequest,
   type ChatStreamEvent,
   type FinishReason,
   type ChatUsage,
   type LLMProvider,
   type OllamaCodeOptions,
+  type OllamaSampling,
   type ProviderConfig,
   type ProviderDescriptor,
 } from './types.js';
@@ -48,7 +50,7 @@ interface OllamaToolCallChunk {
 }
 
 interface OllamaChatChunk {
-  message?: { role?: string; content?: string; tool_calls?: OllamaToolCallChunk[] };
+  message?: { role?: string; content?: string; thinking?: string; tool_calls?: OllamaToolCallChunk[] };
   done?: boolean;
   done_reason?: string;
   error?: string;
@@ -109,32 +111,43 @@ export class OllamaProvider implements LLMProvider {
 
   async *streamChat(request: ChatRequest): AsyncIterable<ChatStreamEvent> {
     const code = this.codeOptions;
+    const think = request.think === false && code?.think !== undefined ? false : code?.think;
+    const thinks = think !== undefined && think !== false;
+    // Une demande stricte (tri, réponse d'un mot, preuve à recopier) garde sa température basse.
+    const strict = !thinks && request.think !== false && (request.temperature ?? 0.25) <= 0.2;
+    const sampling = strict ? undefined : request.think === false ? (code?.plainSampling ?? code?.sampling) : code?.sampling;
+    const thinkTokens = thinks ? (code?.thinkTokens ?? 0) : 0;
+    const options: Record<string, unknown> = {
+      temperature: request.temperature ?? 0.25,
+      ...(sampling ? samplingOptions(sampling) : {}),
+      num_ctx: code?.numCtx ?? OLLAMA_RECOMMENDED_NUM_CTX,
+      ...(request.maxTokens ? { num_predict: request.maxTokens + thinkTokens } : {}),
+      ...(code?.numGpu !== undefined ? { num_gpu: code.numGpu } : {}),
+      ...(code?.numThread !== undefined ? { num_thread: code.numThread } : {}),
+      ...(code?.numBatch !== undefined ? { num_batch: code.numBatch } : {}),
+    };
     const body: Record<string, unknown> = {
       model: this.model,
       stream: true,
       messages: toOllamaMessages(request),
-      options: {
-        temperature: request.temperature ?? 0.25,
-        num_ctx: code?.numCtx ?? OLLAMA_RECOMMENDED_NUM_CTX,
-        ...(request.maxTokens ? { num_predict: request.maxTokens } : {}),
-        ...(code?.numGpu !== undefined ? { num_gpu: code.numGpu } : {}),
-        ...(code?.numThread !== undefined ? { num_thread: code.numThread } : {}),
-        ...(code?.numBatch !== undefined ? { num_batch: code.numBatch } : {}),
-      },
+      options,
     };
     if (request.tools?.length) {
       body.tools = request.tools.map(toOllamaTool);
     }
-    if (code?.think !== undefined) body.think = code.think;
+    if (think !== undefined) body.think = think;
     if (code?.keepAlive !== undefined) body.keep_alive = code.keepAlive;
 
+    // Une réflexion arrêtée doit s'arrêter aussi chez Ollama : lâcher la lecture ne suffirait pas.
+    const stop = thinkTokens ? new AbortController() : null;
+    const signal = stop ? (request.signal ? AbortSignal.any([request.signal, stop.signal]) : stop.signal) : request.signal;
     let response: Response;
     try {
       response = await (this.transport ?? fetch)(`${this.baseUrl}/api/chat`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify(body),
-        signal: request.signal,
+        signal,
       });
     } catch (error) {
       // Dit par le transport lui-même (« VX se sert encore de Qwen 4 ») : déjà en clair.
@@ -152,13 +165,28 @@ export class OllamaProvider implements LLMProvider {
       );
     }
 
-    yield* this.consume(response.body, code !== undefined, request.tools ?? []);
+    const thought = { text: '', max: thinkTokens, cut: false };
+    let usage: ChatUsage | undefined;
+    try {
+      for await (const event of this.consume(response.body, code !== undefined, request.tools ?? [], thought)) {
+        if (event.type === 'done') {
+          usage = event.usage;
+          if (thought.text && code?.keepThinking) yield { type: 'thinking', text: thought.text };
+        }
+        yield event;
+      }
+    } finally {
+      if (thought.cut) stop?.abort();
+      if (code?.onThought) code.onThought({ model: this.model, think, options, thinking: thought.text, cut: thought.cut, ...(usage ? { usage } : {}) });
+    }
   }
 
   private async *consume(
     body: ReadableStream<Uint8Array>,
     reportUsage: boolean,
     offeredTools: readonly ToolSchema[],
+    /** Ce que le modèle réfléchit, à part du texte. `max` : jetons au plus, 0 sans limite. */
+    thought: { text: string; max: number; cut: boolean },
   ): AsyncGenerator<ChatStreamEvent> {
     const pending = new Map<number, ToolCall>();
     let sawStructuredToolCall = false;
@@ -215,6 +243,12 @@ export class OllamaProvider implements LLMProvider {
       }
 
       const content = chunk.message?.content;
+      if (chunk.message?.thinking) {
+        thought.text += chunk.message.thinking;
+        // Un jeton fait 3 à 4 lettres : au-delà, il a dépassé sa place sans que le plafond d'Ollama l'arrête.
+        if (thought.max && !fullText && !sawStructuredToolCall && thought.text.length > thought.max * 5) thought.cut = true;
+      }
+      if (thought.cut) throw new ThinkingOverflowError(this.model);
       if (content) {
         fullText += content;
         if (!sniffed) {
@@ -255,6 +289,11 @@ export class OllamaProvider implements LLMProvider {
         if (reportUsage) usage = usageOf(chunk);
         break;
       }
+    }
+
+    if (thought.max && thought.text && doneReason === 'length' && !fullText.trim() && !sawStructuredToolCall) {
+      thought.cut = true;
+      throw new ThinkingOverflowError(this.model);
     }
 
     if (malformedDetail) {
@@ -316,6 +355,16 @@ export class OllamaProvider implements LLMProvider {
   }
 }
 
+function samplingOptions(sampling: OllamaSampling): Record<string, number> {
+  return {
+    temperature: sampling.temperature,
+    top_p: sampling.topP,
+    top_k: sampling.topK,
+    min_p: sampling.minP,
+    presence_penalty: sampling.presencePenalty,
+  };
+}
+
 function toOllamaTool(tool: ToolSchema): Record<string, unknown> {
   return {
     type: 'function',
@@ -345,6 +394,7 @@ function convert(message: ChatMessage): Record<string, unknown> {
     return {
       role: 'assistant',
       content: message.content || '',
+      ...(message.thinking ? { thinking: message.thinking } : {}),
       tool_calls: message.toolCalls.map((call) => ({
         function: { name: call.name, arguments: call.arguments },
       })),
@@ -353,7 +403,7 @@ function convert(message: ChatMessage): Record<string, unknown> {
   if (message.images?.length) {
     return { role: message.role, content: message.content, images: message.images };
   }
-  return { role: message.role, content: message.content };
+  return { role: message.role, content: message.content, ...(message.thinking ? { thinking: message.thinking } : {}) };
 }
 
 /**

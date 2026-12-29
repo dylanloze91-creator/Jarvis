@@ -82,6 +82,8 @@ export interface ChatMessage {
   id: string;
   role: MessageRole;
   content: string;
+  /** Réflexion du modèle de code, renvoyée au tour suivant de la même boucle ; jamais affichée ni gardée dans une discussion. */
+  thinking?: string;
   /** Images jointes (base64 brut, API Ollama). */
   images?: string[];
   /** Photos jointes par l'utilisateur (module images). */
