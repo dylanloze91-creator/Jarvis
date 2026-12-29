@@ -68,3 +68,7 @@ depend-de:
   - Mission 7 : premier jet presque bon, un essai rouge à lui, corrigé au premier coup. Deux fichiers changés, rien d'autre.
   - Mission 8 : la même faute les deux fois, la couleur dite avant la zone (« en orange les supports »). **Ma demande ne le disait pas** ; je ne touche pas aux tests, mais ce raté-là vient en partie de moi.
   - Reste l'essai 2 de la 7, puis une mission neuve.
+- 29/12, 21 h 12 (testeur) : **mission 7, essai 2 : raté de peu, et je corrige ce que j'ai écrit plus haut.** Il a passé mes neuf cas en 17 min, mais en relisant son code j'ai trouvé une vraie erreur : il ne cherche le point le plus bas de la pièce que sur le premier coin de chaque triangle. Mes tests cachés avaient un trou ; j'ai ajouté ce cas. **Essai 1 : 10 sur 10. Essai 2 : 9 sur 10.**
+  - Ni ses essais, ni le relecteur Ornith (« 0 remarque ») ne l'ont vu, et Jarvis l'a dit « Réussie ». C'est le code de l'essai 1 qui ira dans la version commune.
+  - Appliqué par la fenêtre : la carte, « Autoriser », et le code est arrivé dans la copie. Ce chemin-là marche.
+  - Mission neuve en cours : 08a-5, la pièce tourne deux fois plus que la main.
