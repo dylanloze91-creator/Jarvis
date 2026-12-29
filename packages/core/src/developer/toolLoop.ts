@@ -1,4 +1,4 @@
-import type { ChatUsage, LLMProvider } from '../providers/types.js';
+import { ThinkingOverflowError, type ChatRequest, type ChatStreamEvent, type ChatUsage, type LLMProvider } from '../providers/types.js';
 import { fitLoopMessages } from './loopContext.js';
 import type { ToolManager } from '../tools/manager.js';
 import type { ConfirmationRequest } from '../tools/types.js';
@@ -40,6 +40,8 @@ export interface ToolLoopInput {
    * qu'Ollama ne coupe le début (la consigne) sans le dire. Absente : rien n'est retiré.
    */
   contextTokens?: number;
+  /** Place gardée pour réfléchir, en plus de `maxTokens` (tâche 03v). */
+  thinkTokens?: number;
   /**
    * Étapes de lecture seule : le dernier tour se fait sans outil, pour que le modèle conclue avec ce qu'il
    * a lu au lieu de tout perdre. Même chose s'il redemande sans cesse la même lecture.
@@ -119,6 +121,22 @@ export function toolView(
   };
 }
 
+/**
+ * Une réflexion sans fin est arrêtée, et la même demande repart une fois sans réflexion : une réponse simple vaut mieux
+ * que rien (panne de novembre 2026 : plafond mangé, rien d'écrit).
+ */
+export async function* answerAnyway(provider: LLMProvider, request: ChatRequest, reset: () => void): AsyncGenerator<ChatStreamEvent> {
+  try {
+    yield* provider.streamChat(request);
+  } catch (error) {
+    if (!(error instanceof ThinkingOverflowError) || request.signal?.aborted) throw error;
+    reset();
+    for await (const event of provider.streamChat({ ...request, think: false }))
+      // Ce qu'il a réfléchi pour rien compte aussi dans le total.
+      yield event.type === 'done' && error.usage ? { ...event, usage: addUsage(error.usage, event.usage) } : event;
+  }
+}
+
 export async function runToolLoop(input: ToolLoopInput): Promise<ToolLoopResult> {
   const maxRounds = input.maxRounds ?? 6;
   const messages: ChatMessage[] = [
@@ -133,7 +151,8 @@ export async function runToolLoop(input: ToolLoopInput): Promise<ToolLoopResult>
   let concluding = false;
   for (let round = 1; round <= maxRounds; round += 1) {
     let text = '';
-    const pending: ToolCall[] = [];
+    let thinking = '';
+    let pending: ToolCall[] = [];
     try {
       await input.beforeRound?.(round);
       if (
@@ -151,20 +170,27 @@ export async function runToolLoop(input: ToolLoopInput): Promise<ToolLoopResult>
             system: input.system,
             tools: schemas,
             limit: input.contextTokens,
-            reserve: input.maxTokens,
+            reserve: input.thinkTokens ? (input.maxTokens ?? 1_000) + input.thinkTokens : input.maxTokens,
           })
         : null;
       // Un résultat allégé n'est plus sous les yeux du modèle : le relire redevient utile.
       for (const [key, read] of seen) if (sent?.trimmed.has(read.messageId)) seen.delete(key);
-      for await (const event of input.provider.streamChat({
+      const request: ChatRequest = {
         system: input.system,
         messages: sent?.messages ?? messages,
         tools: schemas,
         temperature: input.temperature ?? 0,
         ...(input.maxTokens ? { maxTokens: input.maxTokens } : {}),
         signal: input.signal,
-      })) {
+      };
+      const reset = (): void => {
+        text = '';
+        thinking = '';
+        pending = [];
+      };
+      for await (const event of answerAnyway(input.provider, request, reset)) {
         if (event.type === 'text') text += event.delta;
+        else if (event.type === 'thinking') thinking = event.text;
         else if (event.type === 'tool_call') pending.push(event.call);
         else if (event.type === 'done') usage = addUsage(usage, event.usage);
         else if (event.type === 'error') throw new Error(event.message);
@@ -194,21 +220,21 @@ export async function runToolLoop(input: ToolLoopInput): Promise<ToolLoopResult>
       if (input.adoptPlainAnswer && round < maxRounds) {
         const adopted = await input.adoptPlainAnswer(text);
         if (adopted) {
-          messages.push(createMessage('assistant', text));
+          messages.push(createMessage('assistant', text, thinking ? { thinking } : {}));
           messages.push(createMessage('user', 'Fichier enregistré.'));
           continue;
         }
       }
       const more = round < maxRounds ? input.nudge?.(text, calls) : null;
       if (more) {
-        messages.push(createMessage('assistant', text));
+        messages.push(createMessage('assistant', text, thinking ? { thinking } : {}));
         messages.push(createMessage('user', more));
         continue;
       }
       finalText = text;
       return { finalText, calls, rounds: round, stoppedBy: 'answer', error: null, usage };
     }
-    messages.push(createMessage('assistant', text, { toolCalls: pending }));
+    messages.push(createMessage('assistant', text, { toolCalls: pending, ...(thinking ? { thinking } : {}) }));
     for (const call of pending) {
       const outcome = await input.tools.execute(call, {
         requestConfirmation: input.requestConfirmation ?? (async () => false),

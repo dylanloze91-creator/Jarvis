@@ -1,6 +1,7 @@
 import {
   ASK_TOOLS,
   STEP_LIMITS,
+  limitFor,
   limitText,
   onlyItsReply,
   projectChatPrompt,
@@ -47,8 +48,9 @@ export interface ProjectChatDeps {
 async function limited(
   deps: ProjectChatDeps,
   input: Omit<Parameters<ProjectChatDeps['code']['runTools']>[0], 'signal' | 'maxTokens'>,
-  limit: StepLimit,
+  step: StepLimit,
 ) {
+  const limit = limitFor(step, deps.code);
   const deadline = withDeadline(deps.signal, limit.timeoutMs);
   try {
     const result = await deps.code.runTools({

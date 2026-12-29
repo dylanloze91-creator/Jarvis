@@ -10,6 +10,7 @@ import {
   retryLimit,
   limitText,
   STEP_LIMITS,
+  limitFor,
   toolView,
   withDeadline,
   type StepLimit,
@@ -56,8 +57,9 @@ export interface AskDeps {
 async function limited(
   deps: AskDeps,
   input: Omit<Parameters<AskDeps['code']['runTools']>[0], 'signal' | 'maxTokens'>,
-  limit: StepLimit,
+  step: StepLimit,
 ) {
+  const limit = limitFor(step, deps.code);
   const deadline = withDeadline(deps.signal, limit.timeoutMs);
   try {
     const result = await deps.code.runTools({

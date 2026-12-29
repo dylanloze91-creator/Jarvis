@@ -144,7 +144,7 @@ import { ouvrirFenetreWebcam } from './yeux/webcamFenetre.js';
 import { varierPhoto } from './yeux/varier.js';
 import { creerRegarderVideo } from './yeux/regarderVideo.js';
 import { creerYeux } from './yeux/yeux.js';
-import { HeadContext } from './headContext.js';
+import { headContext } from './headContext.js';
 import { LiaisonVx } from './vx/liaison.js';
 import { fetchAvecTour, TourQwen4 } from './vx/tourQwen4.js';
 import { appendTeamValidation, type TeamValidationPayload } from './orchestra/teamValidation.js';
@@ -286,8 +286,6 @@ const knowledge = new KnowledgeStore({
   fetchImpl: (input, init) => (gameWatch.holds() ? Promise.reject(new Error('un jeu tourne')) : fetch(input, init)),
 });
 const auditLog = new FileAuditLogStore();
-/** Taille du contexte de la tête (Qwen 4) sur ce PC, la même pour toutes les demandes. */
-const headContext = new HeadContext();
 const surOutil = essai ? ecouterJournal(auditLog) : null;
 const voice = new VoiceBridge(() => settings);
 const piper = new PiperService();
