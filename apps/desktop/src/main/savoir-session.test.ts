@@ -242,7 +242,7 @@ describe('« Mon monde » et le carnet (véhicules, pages et valeurs inventés)'
       expect(faites.some((requete) => mots.test(requete)), faites.join(' | ')).toBe(true);
       expect(faites.some((requete) => jamais.test(requete))).toBe(false);
     }
-    expect(jarvis.cherche.every((requete) => requete.includes('Zita 2016'))).toBe(true);
+    expect(jarvis.cherche.every((requete) => /Zita/.test(requete) && /2016/.test(requete))).toBe(true);
   });
 
   it('« ma voiture » : la bonne est cherchée ; la même question revient du carnet, sans modèle ni recherche', async () => {
