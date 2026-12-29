@@ -17,14 +17,13 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Testeur
 
-Écrit le 29/12, 15 h 00.
+Écrit le 29/12, 15 h 40.
 
-- **Validé et réuni dans la version commune** (pas encore dans la Live de Dylan) : huit réparations de Jarvis Développeur. On choisit Qwen 4 pour coder, une deuxième mission peut partir, la zone où l'on écrit reste à l'écran, et Jarvis ne dit plus « réussie » quand rien ne le prouve. Tous les tests sont verts.
-- **Réparé par moi, pas encore jugé** : « lance la mission que tu as proposée » remplaçait la bonne mission par cette phrase. Maintenant la mission proposée reste, et Jarvis demande « Je la lance, ou je la retire ? ». Le vérificateur doit dire si c'est bon ; mon essai dans la fenêtre reste à faire.
-- **Je me suis trompé sur Tavily** : il n'est pas en panne et rien ne dit que le quota de Dylan est vide. J'avais oublié de remettre sa clé dans mon Jarvis d'essai. Mes trois examens d'aujourd'hui (9 et 11 sur 20, le troisième arrêté) ont donc été passés sans Tavily et ne disent pas ce que vaut la recherche vérifiée avec lui. À refaire.
-- **Repris par le senior** : Jarvis ne donne plus de pression de pneus ni de couple de mémoire après une recherche ratée. Reste à dire quand la clé de recherche manque.
-- **Qwen 4, l'apprenti** : 2 missions réussies sur 8 prévues par la fenêtre. « Changer une idée » n'est pas finie. Sur le calcul des supports d'impression, il n'a rien écrit la première fois ; la deuxième, il a compté l'angle à l'envers, et il est en train de se corriger.
-- **À demander à Dylan** : **inutile de regarder son compte Tavily**, c'était mon erreur. À la place, un oui dans ma session pour reprendre sa clé Tavily dans le coffre de sa Jarvis et la mettre dans mon Jarvis d'essai, le temps d'un examen (environ 20 à 60 recherches), puis la retirer. Et : un quart d'heure de sa vraie voix pour essayer « couper Jarvis en parlant », au casque puis sur haut-parleurs ; et, quand il est à son bureau, une photo d'essai avec la webcam.
+- **Bon dans mes essais, j'attends le vérificateur** : cinq choses. Annuler une mission en parlant ; « lance la mission que tu as proposée » ; la discussion de Développeur qui ne descendait plus au bout de 80 messages (trouvée et réparée par moi) ; « Mon monde » et le carnet de réponses ; le topo de l'équipe, dix textes justes sur dix, plus rien d'inventé.
+- **Je me suis trompé sur Tavily** : il n'est pas en panne et rien ne dit que le quota de Dylan est vide. J'avais oublié de remettre sa clé dans mon Jarvis d'essai. Mes trois examens d'aujourd'hui (9 et 11 sur 20, le troisième arrêté) ont été passés sans Tavily et ne disent pas ce que vaut la recherche avec lui.
+- **Raté** : la méthode censée aider Qwen 4 à ne rien oublier. Mission 3 refaite de zéro : 7 cas sur 9, comme sans elle, mais deux fois plus vite. Il écrit un essai par cas, mais un essai qui ne peut pas rater, et Jarvis annonce « Réussie ». Repartie chez le senior.
+- **Qwen 4, l'apprenti** : 2 missions réussies sur 8 prévues par la fenêtre, aucune de plus aujourd'hui depuis ce matin. Le calcul des supports d'impression est arrivé à 8 cas sur 9 ; il le refait de zéro en ce moment.
+- **À demander à Dylan** : un oui écrit dans ma session pour reprendre sa clé Tavily dans le coffre de sa Jarvis, la mettre dans mon Jarvis d'essai le temps d'un examen (20 à 60 recherches), puis la retirer. Inutile de regarder son compte Tavily, c'était mon erreur. Et : un quart d'heure de sa vraie voix pour essayer « couper Jarvis en parlant », au casque puis sur haut-parleurs ; et, quand il est à son bureau, une photo d'essai avec la webcam.
 - **À savoir dans la 5.0.85, celle de Dylan** : après « Oublie ce texte », refuser la carte « Effacer toute la mémoire documentaire ». Corrigé dans la suivante, pas publiée.
 
 ## Vérificateur

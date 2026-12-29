@@ -136,3 +136,15 @@ Sous « Réponses vérifiées » : « Mon monde » et « Carnet de réponses ».
   - « T'es sûr ? » disait « ce que disent les pages que je t'ai citées », même quand la réponse venait du carnet ou que tu venais de la dire fausse. Il dit d'où elle vient.
   - Essais : cœur 796, bureau 32 verts, types et style bons. Suite complète en file, derrière celle de la 08b.
 - 29/12, 15 h 28 (vérificateur, quatrième passage) : je prends la carte, contrôles sans Windows de `f73b4a16`.
+- 29/12, 15 h 40 (testeur), `f73b4a16`, vrais modèles, sans clé Tavily, voitures d'essai : **part Windows bonne.**
+
+  | Fait | Obtenu |
+  | --- | --- |
+  | Couple des roues de la Golf, « t'es sûr ? », « réessaie » | Bonne Golf (7), même question relancée ; « je ne l'ai lu que sur une seule page, peu connue » |
+  | Pneus de la Clio, « et en hiver ? », « et à midi, on mange quoi ? » | L'hiver est cherché, rien de sûr et c'est dit ; midi n'est pas collé aux pneus |
+  | Rien trouvé, puis « ça a marché », « t'es sûr ? » | « Je n'ai rien trouvé de sûr, donc je ne t'affirme rien » |
+  | Question déjà au carnet (driver A4988) | Réponse en 0,6 s, « D'après ton carnet », avec sa date et ses pages |
+  | Dans la fenêtre, « Mon monde » : année « 201 », une plaque, un numéro de série, puis de bonnes valeurs | Trois refus avec la raison, puis « C'est enregistré » |
+
+  - À savoir, sans bloquer : « mince » après une recherche ratée part au petit modèle, qui répond « Mince n'est pas une pression d'air… » en vouvoyant. La question est bien gardée. C'est du ressort de la 04k.
+  - Pas essayé : corriger une réponse depuis l'écran du carnet ; une réponse dite fausse qui revient ; la voix.

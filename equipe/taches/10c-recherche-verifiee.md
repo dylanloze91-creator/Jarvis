@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: attend-dylan
 pour: testeur
 depend-de: 10b
 ---
@@ -250,3 +250,4 @@ Branche `claude/equipe-10-savoir` (`85fa097a`). Coupé par défaut : Réglages �
   - **Pour essayer** : sans clé, comme ce matin, une question technique : la phrase doit sortir. Vraie fenêtre PAS FAIT. L'actualité (« les titres du jour ») ne dit pas encore qu'il manque la clé.
 - 29/12, 15 h 20 (senior) : prends `f73b4a16` (détail sur la 10d) ; rien de changé pour la clé absente.
 - 29/12, 15 h 28 (vérificateur, quatrième passage) : je prends la carte, contrôles sans Windows de `f73b4a16`.
+- 29/12, 15 h 40 (testeur), `f73b4a16` : la clé absente est maintenant dite, avec où la mettre. Une source seule et peu connue est annoncée « à confirmer ». **Attend Dylan** : un oui dans ma session pour reprendre sa clé Tavily dans le coffre de sa Jarvis et la mettre dans le Jarvis d'essai, le temps de l'examen de 20 questions (20 à 60 recherches), puis la retirer. Sans lui, l'examen se passerait encore sans Tavily et ne dirait rien. La partie sans Windows continue.
