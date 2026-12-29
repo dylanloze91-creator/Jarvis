@@ -215,22 +215,45 @@ describe('quatrième examen (29 décembre) : un détail sans preuve n’emporte 
       expect(enquete.texte).not.toContain(CONDITIONS);
     });
 
-    it('seulement un passage recopié : dit s’il est en français, signalé comme condition s’il ne l’est pas', async () => {
-      const francais = await avec([{ extrait: CHAUD_FR, page: 1 }]);
-      expect(francais.enquete.reponse).toBe(`Il coupe 10 A. ${CHAUD_FR}`);
-      const anglais = await avec([{ extrait: CHAUD_EN, page: 1 }]);
-      expect(anglais.enquete.reponse).toBe('Il coupe 10 A.');
-      expect(anglais.enquete.texte).toContain(CONDITIONS);
+    // Relecture du 29/12 : un passage dit tel quel était sa propre preuve ; découpé, il changeait de sens.
+    it.each([
+      ['en français', CHAUD_FR],
+      ['en anglais', CHAUD_EN],
+      ['découpé : la condition a disparu', 'le relais ZRD-05VDC ne coupe plus que 7 A'],
+      ['découpé : le sens est inversé', 'ce relais peut couper 30 A dans une voiture'],
+      ['une ligne de tableau', 'Tension de bobine | 5 V | Courant de bobine | 70 mA'],
+      ['en espagnol', 'La tensión de la bobina no debe superar los 6 V en ningún caso.'],
+      ['sans rapport', 'Livraison gratuite pour toute commande de plus de 50 euros en France.'],
+    ])('un passage recopié n’est jamais dit à la place d’une phrase : %s', async (_quoi, extrait) => {
+      const page = `${PAGE}\nIl est faux que ce relais peut couper 30 A dans une voiture.\nTension de bobine | 5 V | Courant de bobine | 70 mA\nLa tensión de la bobina no debe superar los 6 V en ningún caso.\nLivraison gratuite pour toute commande de plus de 50 euros en France.`;
+      for (const precisions of [[{ extrait, page: 1 }], [{ texte: 'Il ne faut jamais le brancher sur le secteur.', extrait, page: 1 }]]) {
+        const { enquete } = await chercher([{ trouve: true, reponse: 'Il coupe 10 A.', precisions, preuves }], [], RELAIS, { 'https://boutique.test/relais': page });
+        expect(enquete.reponse).toBe('Il coupe 10 A.');
+        expect(enquete.texte).toContain(CONDITIONS);
+      }
+    });
+
+    it('une condition qui n’est pas dite est toujours signalée : deux phrases dans un objet, « Aucune » avec un passage, un autre nom de champ', async () => {
+      const deux = await avec([{ texte: 'Il tombe à 7 A au-dessus de 60 °C.', condition: 'Jamais sur du 400 V.', page: 1, extrait: CHAUD_EN }]);
+      expect(deux.enquete.reponse).toBe('Il coupe 10 A. Il tombe à 7 A au-dessus de 60 °C.');
+      expect(deux.enquete.texte).toContain(CONDITIONS);
+      const aucune = await avec([{ texte: 'Aucune', extrait: CHAUD_EN }]);
+      expect(aucune.enquete.texte).toContain(CONDITIONS);
+      for (const cle of ['précisions', 'conditions']) {
+        const { enquete } = await chercher([{ trouve: true, reponse: 'Il coupe 10 A.', [cle]: ['Jamais sur du 400 V.'], preuves }], [], RELAIS, { 'https://boutique.test/relais': PAGE });
+        expect(enquete.texte, cle).toContain(CONDITIONS);
+      }
     });
 
     it('la bonne forme ne fait rien passer : preuve inventée, ou nombre absent de sa preuve, la précision n’est pas dite', async () => {
       for (const fausse of [
         [{ texte: 'Il tombe à 5 A au-dessus de 60 °C.', page: 1, extrait: 'Above 60 °C the ZRD-05VDC contact rating drops to 5A.' }],
         [{ texte: 'Il tombe à 5 A au-dessus de 60 °C.', page: 1, extrait: CHAUD_EN }],
-        [{ texte: 'Il tombe à 7 A au-dessus de 60 °C.', page: 4, extrait: CHAUD_EN }, { texte: 'Il tient 400 V.' }],
+        [{ texte: 'Il tombe à 7 A au-dessus de 60 °C.', page: 4, extrait: CHAUD_EN }],
+        [{ texte: 'Il tient 400 V.' }],
       ]) {
         const { enquete } = await avec(fausse);
-        expect(enquete.reponse, JSON.stringify(fausse)).not.toMatch(/5 A|400 V/);
+        expect(enquete.reponse, JSON.stringify(fausse)).toBe('Il coupe 10 A.');
         expect(enquete.texte).toContain(CONDITIONS);
       }
     });
@@ -310,6 +333,28 @@ describe('quatrième examen (29 décembre) : un détail sans preuve n’emporte 
       const cinq = [fiche('The ZX32 board accepts 5 V at most.')];
       expect(confianceDe('Non, pas en 12 V : la carte ZX32 accepte 5 V au plus.', analyserQuestion(douze), cinq, false, douze).mot).toBe('Probable');
       expect(confianceDe('Non : la carte ZX32 accepte 5 V au plus.', analyserQuestion(douze), cinq, false, douze).mot).toBe('Probable');
+    });
+
+    it('relecture : la valeur de la question, seule dans la réponse, doit être donnée par le site ; « selon la version » d’une autre grandeur ne retire rien', () => {
+      const de = (url: string, niveau: 'specialise' | 'officiel' | 'site', extrait: string) => ({ page: { url, titre: 't', niveau, texte: extrait }, extrait });
+      const choix = 'Quelle tension pour la carte ZX32, 5 V ou 12 V ?';
+      const donne = de('https://un.test/zx32', 'specialise', 'The ZX32 board accepts 5 V at most on its input.');
+      for (const autre of ['The ZX32 board is powered through its USB port.', 'The ZX32 board needs 12 V on VIN.']) {
+        expect(confianceDe('Il lui faut 5 V.', analyserQuestion(choix), [donne, de('https://deux.test/zx32', 'specialise', autre)], false, choix).mot, autre).toBe('Probable');
+        expect(confianceDe('Il lui faut 5 V.', analyserQuestion(choix), [de('https://un.test/zx32', 'site', donne.extrait), de('https://fabricant.test/zx32', 'officiel', autre)], false, choix).mot, autre).toBe('Pas sûr');
+      }
+      const version = de('https://un.test/relais', 'specialise', 'Le relais ZRD-05VDC coupe 10 A ; la tension de bobine varie selon la version.');
+      expect(confianceDe('Il coupe 10 A.', analyserQuestion(RELAIS), [version], false, RELAIS).mot).toBe('Probable');
+      expect(confianceDe('Il coupe 10 A.', analyserQuestion(RELAIS), [de('https://un.test/relais', 'specialise', 'Le relais ZRD coupe 10 A ou 15 A selon le modèle.')], false, RELAIS).mot).toBe('Pas sûr');
+      // Deux valeurs, chacune sur un site : pas sûr, mais sans dire « une seule page ».
+      const partage = [de('https://fabricant.test/relais', 'officiel', 'Contact rating of the ZRD-05VDC relay: 10A.'), de('https://deux.test/relais', 'site', CHAUD_EN)];
+      expect(confianceDe('Il coupe 10 A, et 7 A au-dessus de 60 °C.', analyserQuestion(RELAIS), partage, false, RELAIS)).toEqual({ mot: 'Pas sûr', raison: 'aucun site ne le dit en entier à lui seul' });
+    });
+
+    it('une preuve de la réponse sans numéro de page n’est pas rangée sur une page au hasard', () => {
+      const pages = [{ url: 'https://fabricant.test/zrd', titre: 'Gamme ZRD', texte: 'Gamme ZRD. Modèle 12 V : Rated current: 10A. Autres modèles : voir fiche.' }, { url: 'https://forum.test/zrd', titre: 'ZRD-05VDC', texte: 'ZRD-05VDC relay. Rated current: 10A.' }];
+      const brut = JSON.stringify({ trouve: true, reponse: 'Il coupe 10 A.', preuves: [{ extrait: 'Rated current: 10A' }] });
+      expect(controlerReponse(brut, RELAIS, analyserQuestion(RELAIS), pages as never).ok).toBe(false);
     });
 
     it('« 5V » tout court est une réponse, pas une réponse vide', () => {
