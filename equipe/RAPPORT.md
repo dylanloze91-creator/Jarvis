@@ -6,12 +6,12 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Senior
 
-Écrit le 29/12, 21 h 39.
+Écrit le 29/12, 23 h 00.
 
-- **Qwen 4 par Strata** (05d) : essayé par le testeur avec le vrai Strata, le fond est bon (Qwen 4 d'un seul côté, carte rendue en moins de 5 s, Strata s'arrête avec Jarvis). Ses trois points et celui du vérificateur (un serveur lent pris pour vide) sont corrigés ; à revérifier.
-- **Restent à essayer en vrai** : une mission avec Ornith, et un jeu. Rien ne change dans ta Live sans ton « publie ».
-- **Les bons réglages de Qwen 4** (03v) : bons sans Windows ; en vrai, mission 8 : 7 cas sur 9 au lieu de 1 ; mission 7 : 9 sur 9 au premier essai.
-- **Essais creux** (03o) : deux autres façons et mon choix sont sur la carte ; elle reste gelée.
+- **Qwen 4 par Strata** (05d) : la part Windows est bonne en vrai (Jarvis lance Strata, carte rendue en moins de 5 s, Ollama prend le relais et le dit). Le vérificateur a trouvé deux fois qu'un serveur lent pouvait faire charger Qwen 4 deux fois : corrigé en changeant de méthode, il revérifie. Suite complète : un seul raté, sans rapport, vert rejoué seul.
+- **Recherche vérifiée** (10c) : avec le vrai Qwen 4, aucune valeur fausse dite sûre. Mais 41 de ses 47 précisions se perdaient pour leur forme : corrigé, le testeur rejoue ses 68 questions.
+- **Holo desk** (08a) : la pièce tourne maintenant deux fois plus que la main. Reste le lâcher, et tes vraies mains.
+- **Rien ne change dans ta Live** sans ton « publie ».
 - **À demander à Dylan** : la clé Tavily peut-elle servir à un nouvel examen de la recherche vérifiée ?
 
 ## Testeur
