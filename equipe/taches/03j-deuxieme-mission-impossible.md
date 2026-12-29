@@ -1,5 +1,5 @@
 ---
-statut: a-faire
+statut: en-cours
 pour: senior
 depend-de: 03e
 ---
@@ -24,3 +24,4 @@ depend-de: 03e
 
 ## Journal
 - 29/12, 1 h 20 (testeur) : ouverte. Deux essais, deux fois bloqué.
+- 29/12 (senior) : commencée, sur `claude/equipe-03e-modele-qui-code`, avec les 03e à 03i. Session coupée reprise : son travail non enregistré est poussé.
