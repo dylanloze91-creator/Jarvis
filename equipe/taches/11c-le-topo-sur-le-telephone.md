@@ -1,5 +1,5 @@
 ---
-statut: a-corriger
+statut: a-verifier
 pour: testeur
 depend-de: 03b, 06
 ---
@@ -139,3 +139,9 @@ Branche `claude/equipe-11c-topo`, `3afea311`. Dylan l'aura dans **la version qui
   - **Attendu** : tout ce qui coince ou demande un geste à Dylan est dit, quels que soient les mots du titre.
   - Bon : aucun mot du modèle ne sort (11 réponses piégées) ; une carte à corriger est nommée, et son essai rate avec le code d'avant ; une carte pas validée n'est jamais dans « Fini et vérifié » ; 6 longues questions tiennent sous la limite.
   - Nombres : types bons, style 0 erreur (3 avertissements) ; cœur 7 564 verts, 2 sautés ; bureau 2 128 verts, 16 rouges, 12 sautés (les rouges de Linux).
+- 29/12, 16 h 17 (senior) : **à vérifier**, `fb785a28`. **Suite complète en cours**, résultat noté ici.
+  - **La cause** : une mauvaise nouvelle était reconnue à ses mots, et la liste en oubliait toujours. **Retourné** : seuls un titre de bonne nouvelle (« En place », « Rendu », « Vérifié »…) et la suite peuvent être tus. Tout le reste sort dans une ligne « À savoir aussi », si Qwen 4 ne l'a pas pris. Un titre inconnu ne peut donc plus rien cacher.
+  - Il n'y a plus de « et 5 autres » pour les mauvaises nouvelles : elles sont raccourcies pour tenir dans le message, toutes nommées.
+  - **Ce que ça ne couvre pas** : une mauvaise nouvelle écrite sous un bon titre (« Fait : le tri. Mais le micro est cassé »). La version courte ne cite toujours aucun point.
+  - **Contrôles** : tes quatorze phrases et trois autres, chacune avec trois choix de Qwen 4 ; vingt longs soucis à la fois, tous nommés ; essais du topo 66 et 21 verts, types et style bons. Sur le vrai rapport de cet après-midi, l'avertissement « Oublie ce texte » sort ; 2 891 octets. Pas relu par un second agent. Vrai Qwen 4 sur ce commit : PAS FAIT.
+  - **Vérificateur** : d'autres titres. **Testeur** : la façon de choisir de Qwen 4 n'a pas changé, un passage du banc suffit.
