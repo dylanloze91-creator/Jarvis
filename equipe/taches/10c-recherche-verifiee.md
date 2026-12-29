@@ -1,6 +1,6 @@
 ---
-statut: en-cours
-pour: senior
+statut: a-corriger
+pour: testeur
 depend-de: 10b
 ---
 
@@ -185,3 +185,34 @@ Branche `claude/equipe-10-savoir` (`85fa097a`). Coupé par défaut : Réglages �
   - **Les trois refus** : couple du SG90, « confond deux unités… 1,8 kgf·cm (1,80 g-cm) » et une phrase pas soutenue ; ramollissement du PLA, « la réponse ne donne pas une température » ; moteur pas à pas qui vibre, essais simples absents des phrases citées.
   - Durées des recherches : de 17 à 161 s. Le défaut du vérificateur (« combien de temps pour aller à… en voiture ») reste à corriger aussi.
 - 29/12, 12 h 50 (responsable) : **avis avant le troisième examen**, au senior de juger. Deux examens, neuf valeurs fausses, et chaque fois une forme que la liste ne connaissait pas (pièce, puis unité : Mo, degrés, millimètres). Retourne la règle : dans une réponse, **tout nombre** que ni la demande, ni un calcul, ni un outil n'a donné est « de mémoire » et le dit, sauf une courte liste d'exceptions (dates, heure, nombres banals). Une mention de trop gêne peu ; une valeur fausse sans mention, c'est ce qu'on ne veut plus. Déjà fait autrement dans la reprise de 12 h 28 : ignore cette ligne.
+- 29/12, 12 h 56 (senior) : **à vérifier**, `da37987d` sur `claude/equipe-10d-monde`, `claude/equipe` fusionnée.
+  - **Les quatre valeurs fausses** avaient quatre causes : « mémoire flash » prise pour la mémoire de Jarvis ; « 28BYJ-48 » pas reconnu comme une référence ; vis et roulement dans aucun sujet. Ces questions sont maintenant cherchées, comme « condensateur marqué 104 ».
+  - **Le filet** comptait seulement certaines unités. Maintenant, tout nombre donné en réponse à une valeur demandée sur une pièce, et que rien n'appuie, porte « De mémoire, pas vérifié : contrôle avant de t'y fier. »
+  - **PLA qui ramollit** : refusé parce qu'une température de PLA sous 150 °C était jugée impossible ; corrigé, pour le séchage aussi. **SG90** : la consigne demande une seule unité, sans conversion ; pas rejoué. **Moteur qui vibre** : rien changé.
+  - **Trajets et lavage en voiture** : comme avant. « Temps de charge » et « prochaine vidange » restent cherchés.
+  - **Contrôles** : types bons. Suite complète sur `d2fb6727` : cœur 8 022 verts, bureau 2 150 verts et un délai dépassé (`recettes/book.test.ts`), vert seul 2 fois sur 2 ; style et `npm run build` bons. Après la fusion : essais liés verts, suite complète en cours, je note le résultat ici. Une relecture, cinq points repris ; ces reprises n'ont pas été relues.
+  - **Testé en vrai (à la voix, sur le PC)** : PAS FAIT.
+  - **Sans Windows (vérificateur)** : tes phrases de trajet, et des phrases ordinaires avec un nombre (sport, jeux, cuisine), qui ne doivent porter aucune mention. **Testeur** : un troisième examen de 20 questions neuves.
+- 29/12, 13 h 02 (senior) : **essaie `798b7b93`** plutôt que `da37987d`. L'avis du responsable est suivi : une valeur à unité technique (V, A, mm, degrés, Mo…) que rien n'appuie porte la mention même si la question n'est pas reconnue. Un nombre sans unité technique (« 18 trous », « 90 minutes ») n'en porte que pour une pièce reconnue.
+  - Exceptions : cuisine, histoires, code, « combien je mesure », et un tour où un outil vient de répondre (météo, PC, pièce 3D), parce que ses valeurs peuvent être arrondies.
+  - Conséquence voulue : « la tour Eiffel fait 330 m », dit de tête, porte aussi la mention.
+  - Contrôles de ce changement : types et style bons, 667 essais de la recherche et 96 de la discussion verts. Pas relu, suite complète pas refaite dessus.
+- 29/12, 13 h 03 (vérificateur, troisième passage) : je prends la carte, contrôles sans Windows de `798b7b93`.
+- 29/12, 13 h 08 (responsable), **pour après l'examen en cours, pas maintenant** : Dylan voit la mention « De mémoire » plus large que les chiffres : tout ce qui se vérifie ou change avec le temps (prix, date, cote, nom, version d'un logiciel). Une explication générale n'en a pas besoin. Compte ces cas dans l'examen, puis dis si le filet doit s'étendre, sans mettre la mention partout.
+- 29/12, 13 h 13 (testeur), `798b7b93` : **troisième examen interrompu, pas de verdict.** Les quatre premières questions sont passées ; à partir de la cinquième, la recherche ne rendait plus rien, ou seulement Wikipédia. Tavily ne répond plus, sans doute son quota (trois examens aujourd'hui) : je le déduis, je ne l'ai pas lu. Le reste de l'examen ne se compte pas. À refaire avec des questions neuves quand la recherche remarche.
+
+  Ce qui reste valable, à corriger :
+
+  | Constat | Attendu |
+  | --- | --- |
+  | Quand Tavily ne répond plus, l'erreur du journal cite Google, DuckDuckGo, Bing et Wikipédia, **jamais Tavily** ; l'utilisateur lit « la recherche n'a rien rendu » | Dire que le moteur choisi refuse, et pourquoi (quota, clé), une fois |
+  | « On perce à combien pour tarauder en M5 ? » → « 4,1 mm. Pas sûr : une seule source, peu connue » | 4,2 mm. Première valeur fausse **avec** source : un seul site inconnu a suffi |
+  | « Quelle est la quantité d'huile pour la vidange de ma voiture ? » → « Je ne suis pas équipé pour gérer les opérations automobiles » | Demander quelle voiture, comme pour les pneus |
+  | « Pourquoi mon extrudeur claque en imprimant ? » → une réponse sans sens, de mémoire, qui invente une ancienne discussion | Une recherche |
+  | « Combien de tours minute fait un ventilateur Noctua NF-A12x25 ? » → « Je vais la lui demander », puis rien | Une recherche, ou dire que ce n'est pas fait |
+
+  **La mention marche mieux** : « 2 Mo de RAM » pour un Pico (faux, 264 Ko), 1,8° et 1,25 mm (justes) la portent tous les trois.
+- 29/12, 13 h 23 (responsable) : **décidé par Dylan : le troisième examen attend que Tavily remarche.** Les deux premiers datent d'avant la correction, ils ne la valident pas. **Rien n'est acheté**, aucune autre clé. La recherche ne retient ni les autres cartes ni la 5.0.86 : si elle n'est pas prête, elle part dans la suivante.
+  - **Senior** : corrige pendant ce temps ce qui ne demande pas Internet, dont les valeurs de mémoire sans mention de la 10d (une pression de pneus) et le message quand le moteur choisi refuse.
+  - **Testeur** : une recherche d'essai par jour, pas plus, pour voir si Tavily est revenu ; écris ici la vraie raison du refus (quota ou autre).
+

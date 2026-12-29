@@ -30,6 +30,8 @@ Pour le senior : le branchement dans la vraie fenêtre du Holo desk (vraies main
 
 **Ne le sous-estime pas** : dans le doute, c'est pour lui. Un morceau ne va au senior qu'avec une raison précise (fichier protégé, vraie voix, vraie caméra) ou après un essai raté. Pour commencer : la 09d, déjà découpée, puis les calculs de la 08a et de la 08b. Réserve le morceau sur sa carte pour ne pas travailler à deux sur le même fichier.
 
+**Une mission, une chose à obtenir** (oui de Dylan, 29 décembre, 12 h 49). La mission 3 en demandait quatre d'un coup : changer le projet, changer l'état, écarter, reprendre. Coupe les suivantes ainsi. Plus court ne veut pas dire plus facile : garde les cas difficiles et tes tests cachés. La méthode que tu as donnée au quatrième essai passe dans Jarvis (carte 03o) ; en attendant, une mission où tu la donnes reste « aidée ».
+
 ## 2. Donne-les-lui comme un humain
 
 - **Par l'interface de Jarvis Développeur**, dans la fenêtre du Jarvis d'essai : tu écris la demande, tu lis ce qui s'affiche, tu réponds aux questions, tu cliques. **Plus par la commande** de la carte 03, qui ne sert plus que de secours pendant une réparation.

@@ -11,6 +11,7 @@ Demande de Dylan, 29 décembre, midi : se servir de tous ses agents depuis le bu
 **L'idée centrale : le personnage reste, la conversation change.** Un personnage, c'est un nom, une tête, un caractère, un poste (sa fiche `equipe/ROLE-…`), ses tâches et ce qu'il a fait. La conversation ou le modèle derrière peut finir, être remplacé ou recommencer à neuf : pour Dylan, c'est toujours le même employé.
 
 - **Cliquer sur un personnage** : ce qu'il fait, sa tâche, ses derniers résultats ; le **lancer**, l'**arrêter**, le **relancer**, lui **parler**.
+- **Lui parler, au clavier et à la voix** (oui de Dylan, 29 décembre, 12 h 49) : le clavier d'abord, la voix ensuite. On parle au personnage choisi, et son nom reste affiché : pas d'ordre donné au mauvais. Reprends l'écoute et la voix locales de Jarvis au lieu d'en refaire. Le micro ne s'ouvre que sur un geste de Dylan, se voit quand il est ouvert, et se coupe à la fermeture. Un accord de la liste « jamais sans un oui écrit » ne se donne pas à la voix.
 - **Une reprise invisible** : une nouvelle conversation relit la fiche, la carte en cours et un court résumé, puis continue. S'il a perdu quelque chose, le bureau le dit ; il ne fait pas semblant.
 - **Jamais deux fois le même** : reprends le lanceur de la carte 01 et son verrou, n'en écris pas un second.
 - **Arrêter** demande une confirmation si un travail n'est pas poussé, et laisse le temps de le pousser.

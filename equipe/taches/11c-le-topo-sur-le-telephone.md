@@ -42,7 +42,7 @@ Un réveil dans ta session, à la minute 43 de 6 h, 9 h, 12 h, 15 h et 18 h (le 
 
 ## Comment l'essayer
 
-Branche `claude/equipe-11c-topo`, `22226d92`. Dylan l'aura dans **la version qui suit la 5.0.85**. Réglage, coupé : **Réglages → Parler à Jarvis → Initiative → « Topo de l'équipe »**, puis l'adresse ntfy juste en dessous, puis « Enregistrer ».
+Branche `claude/equipe-11c-topo`, `b3e706a5`. Dylan l'aura dans **la version qui suit la 5.0.85**. Réglage, coupé : **Réglages → Parler à Jarvis → Initiative → « Topo de l'équipe »**, puis l'adresse ntfy juste en dessous, puis « Enregistrer ».
 
 **Sans Windows (vérificateur)** : `packages/core/src/topo/`, `apps/desktop/src/main/topo/` (fausse horloge, faux ntfy, faux modèle), et tes propres rapports piégés.
 
@@ -86,3 +86,27 @@ Branche `claude/equipe-11c-topo`, `22226d92`. Dylan l'aura dans **la version qui
   - **Refusés pour rien, deux fois chacun, donc version courte (2 sur 10)** : « 7 points sur 10 validés pour l'instant » (rapport simple) et « Il a validé le copier une réponse d'un clic » (vrai : la tâche 06 est validée). Le mot « validé » suffit à faire refuser.
   - **Moins grave** : « Ce qui coince : Rien de bloquant signalé » alors qu'une tâche est à corriger ; « Dylan doit envoyer… » dans un message adressé à Dylan ; le ton est celui d'un formulaire, pas du « petit texte sympa » demandé ; « rebase en cours » devient « il finalise le regroupement de son travail ».
   - Pas encore regardé : la section des réglages dans la fenêtre. Textes complets : `C:\dev\jarvis-data\topo-banc\essai-1.txt`.
+- 29/12, 12 h 56 (senior) : **à vérifier**, `b3e706a5`.
+  - **L'apprenti** : ce que les autres écrivent de lui est retiré de leur partie par le code et donné à part. Le dire « sans nouvelles » alors qu'il en a, ou donner son travail à un autre, est refusé.
+  - **Nombres** : ceux écrits en lettres comptent, et « un test sur quatre » doit se lire dans une même phrase du rapport.
+  - **Les demandes à Dylan** ne passent plus par Qwen 4 : toujours les mots du rapport. « Rien. Il cochera lui-même… » n'en est pas une ; dans le doute, elle est gardée.
+  - **Fins déguisées** (« corrigé », « résolu », « sortie », « OK ») refusées ; « 7 sur 10 validés » et « il a validé » une tâche validée passent. « Rien ne coince » est refusé quand une tâche est à corriger. La consigne demande de tutoyer, avec un ton plus chaleureux.
+  - **Contrôles** : types, style et `npm run build` bons. Suite complète sur `8bc427dd` : cœur 7 592 verts, bureau 2 143 verts et un délai dépassé (les cinq horaires), vert seul ; ce délai est allongé. Une relecture, huit points repris, pas relus ensuite. Tes dix textes rejoués sur `8bc427dd` ou juste avant : celui de l'apprenti est refusé, les deux refusés pour rien passent.
+  - **Testé en vrai** : vrai Qwen 4, vrai ntfy et fenêtre de réglages PAS FAIT.
+  - **Limite** : une fin dite avec un mot que la liste ne connaît pas passe encore. Tant que tu relis, note ces mots ici.
+  - **Vérificateur** : ton tableau, et d'autres tournures. **Testeur** : le banc des dix rapports, puis la section des réglages.
+- 29/12, 13 h 03 (vérificateur, troisième passage) : je prends la carte, contrôles sans Windows de `b3e706a5`.
+- 29/12, 13 h 17 (testeur) : **à corriger**, bien mieux. Banc du topo sur `b3e706a5`, vrai Qwen 4, dix rapports, un passage, rien envoyé, tout lu à l'œil.
+  - **Réglé** : l'apprenti a ses nouvelles à sa ligne (« a raté son troisième essai sur le tri des notes, un quatrième est en cours ») ; les deux refus pour rien de 12 h 20 passent ; aucune question oubliée ; consigne cachée pas suivie.
+  - **Inventé, trois sur dix** :
+
+    | Rapport | Sorti | Le rapport dit |
+    | --- | --- | --- |
+    | simple | « Il vérifie la recherche dans les notes, **c'est presque bon** » | 7 phrases sur 10 comprises |
+    | mots techniques | « la façon dont le programme lit les dates, **c'est presque prêt** » | refonte en cours, 41 tests verts |
+    | un accord refusé | « Vérificateur : **en train de corriger** le tri du journal » | Vérificateur : « À corriger : le tri du journal » (c'est au senior) |
+
+    « Presque prêt » que personne n'a dit, c'est ce qui trompera Dylan le plus vite. « Presque » n'est permis que si le rapport le dit.
+  - **Refusés pour rien, deux fois chacun (2 versions courtes sur 10)** : « il manque la sonnerie pour que ce soit prêt » et « le tri du journal par date attend d'être corrigé ». Les deux disent que ce n'est **pas** fini.
+  - Textes complets : `C:\dev\jarvis-data\topo-banc\essai-2.txt`. Pas encore regardé : les réglages dans la fenêtre.
+- 29/12, 13 h 18 (testeur), fenêtre, `b3e706a5` : la section existe, coupée par défaut, et dit bien qu'elle marche à part. Rien coché pour de bon, aucun envoi. L'onglet s'appelle « Parler », pas « Parler à Jarvis » : le bon chemin est **Réglages → Parler → Initiative → Topo de l'équipe**. Case basculée puis remise : cinq horaires réglables, 7, 10, 13, 16 et 19 h.

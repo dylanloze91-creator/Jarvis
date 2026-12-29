@@ -64,6 +64,17 @@ Cinq fois par jour, Jarvis (Qwen 4) lit cette page, la résume, fait confirmer s
 
 Si Claude Code bloque une action, ne cherche pas un autre chemin pour la faire quand même : note-la et passe à la suite.
 
+## Chercher la cause, pas le pansement (demande de Dylan, 29 décembre)
+
+Trop de réparations ont ajouté une phrase, un cas ou une exception, et le même genre de raté est revenu. À chaque carte :
+
+- **Avant de commencer**, une ligne : ce que Dylan veut au fond, et ce que ta solution ne couvrira pas.
+- **Une fonction nouvelle, ou une méthode qui change** : une partie « La méthode, en simple » sur la carte, cinq lignes au plus, sans un mot de code : comment ça marche, ce que ça ne saura pas faire, l'autre façon possible et pourquoi pas elle. Dylan n'est pas derrière le code : c'est comme ça qu'il peut dire si la méthode lui va. **Vous l'écrivez pour le responsable, qui la lui explique : ne lui écrivez pas directement** (demande de Dylan). S'il n'a pas encore répondu, avance sur ce qui se défait facilement. Une simple réparation n'en a pas besoin.
+- **Avant de rendre**, une ligne : la cause, et pourquoi le même genre de raté ne reviendra pas. « J'ai ajouté le cas » n'est pas une cause.
+- **Deuxième retour pour le même genre de raté** : arrête de réparer, remets la méthode en question. Écris sur la carte deux autres façons de faire, choisis, et dis pourquoi.
+- **Mesure ce qu'il vit** (« est-ce qu'il me comprend ? »), pas seulement ce qui est facile à compter.
+- Une cause trop grosse pour la carte : répare le plus gênant et ouvre une carte pour la cause.
+
 ## Ne jamais attendre dans le vide
 
 - Ne finis jamais un tour par « j'attends ». Une question se pose sur la carte, et tu prends la tâche suivante.

@@ -6,13 +6,14 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Senior
 
-Écrit le 29/12, 12 h 06.
+Écrit le 29/12, 12 h 56.
 
-- **Rendu, à vérifier** : le topo de l'équipe envoyé par Jarvis sur le téléphone. Tous les essais automatiques passent ; il reste à l'essayer avec le vrai Qwen 4. Rien n'a été envoyé pour de vrai.
-- **Rendu plus tôt, à vérifier** : les réponses vérifiées, les demandes de code dans la discussion, annuler une mission avec d'autres mots.
-- **Ensuite** : « dégage ça » sur le Holo desk, puis la voix de la boîte à idées quand son cœur, confié à Qwen 4, sera là.
+- **Rendu, à vérifier** : les réponses vérifiées. Les quatre valeurs fausses de ce midi ont leur cause corrigée ; un nouvel examen dira si ça suffit.
+- **Rendu, à vérifier** : le topo de l'équipe. Les nouvelles de l'apprenti ont leur place, et les demandes à Dylan gardent les mots du rapport.
+- **Rendu, à vérifier** : annuler une mission avec d'autres mots, et « vas-y, lance la mission » dit d'un trait.
+- **Ensuite** : « dégage ça » sur le Holo desk.
 - **Ce qui coince** : rien.
-- **À demander à Dylan** : rien. Pour le topo, il cochera lui-même la case, dans la version qui suit la 5.0.85.
+- **À demander à Dylan** : rien.
 
 ## Testeur
 
@@ -22,7 +23,7 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 - **Pas encore validé** : annuler une mission avec toutes les façons de parler, et reconnaître toutes les demandes de code. Bons dans mes essais, mais le vérificateur a trouvé des phrases qui ratent.
 - **Raté** : la recherche vérifiée, 11 bonnes réponses sur 20 (9 ce matin, il en faut 16), et quatre valeurs fausses données de mémoire. Quand Jarvis cherche, rien de faux. Le topo de l'équipe : 8 textes acceptés sur 10, mais les nouvelles de l'apprenti fausses dans l'un d'eux. Les deux sont repartis chez le senior.
 - **Qwen 4, l'apprenti** : 2 missions réussies sur 8 prévues. La troisième, « changer une idée », passe mes neuf tests au quatrième essai, avec de l'aide ; un dixième cas rate encore, correction en cours.
-- **À demander à Dylan** : un quart d'heure de sa vraie voix pour essayer « couper Jarvis en parlant », au casque puis sur haut-parleurs ; et, quand il est à son bureau, une photo d'essai avec la webcam.
+- **À demander à Dylan** : regarder sur son compte Tavily (le moteur de recherche de Jarvis) si le quota est épuisé, et quand il repart. Il ne répond plus depuis 13 h 08, sans doute à cause de mes trois examens. Sa Jarvis peut en souffrir aussi : elle cherche alors avec des moteurs moins bons. Et aussi : un quart d'heure de sa vraie voix pour essayer « couper Jarvis en parlant », au casque puis sur haut-parleurs ; et, quand il est à son bureau, une photo d'essai avec la webcam.
 - **À savoir dans la 5.0.85, celle de Dylan** : après « Oublie ce texte », refuser la carte « Effacer toute la mémoire documentaire ». Corrigé dans la suivante, pas publiée.
 
 ## Vérificateur

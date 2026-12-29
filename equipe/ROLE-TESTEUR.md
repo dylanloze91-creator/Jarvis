@@ -63,3 +63,7 @@ Ta partie de `equipe/RAPPORT.md` (`REGLES.md`, « Rendre compte »), à jour ava
 ## Le ménage
 
 Le dimanche soir, le ménage : cartes périmées, `AGENTS-COORDINATION.md`, liste des branches et copies qui ne servent plus (tu proposes, tu ne supprimes pas).
+
+## La recherche Internet a un quota, et c'est aussi celui de Dylan
+
+Trois examens dans la matinée du 29 décembre ont sans doute vidé Tavily. Désormais : un seul examen de recherche par jour ; le nombre de recherches prévu est écrit avant de commencer ; à la première panne, tu arrêtes. Garde sur le PC ce que chaque recherche a rendu, pour rejouer les mêmes questions sans Internet après une correction ; l'examen final, lui, se fait avec des questions neuves et la vraie recherche.

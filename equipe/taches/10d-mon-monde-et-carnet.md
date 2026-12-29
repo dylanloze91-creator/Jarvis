@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: a-corriger
 pour: testeur
 depend-de: 10c, 09i
 ---
@@ -105,3 +105,9 @@ Sous « Réponses vérifiées » : « Mon monde » et « Carnet de réponses ».
   - Écran « Mon monde » et « Carnet » : lu dans le code, pas regardé.
   - Nombres et conflit de fusion : voir la 10c. La 10c est à corriger sur la même branche.
   - Reste sous Windows : tout le tableau « Comment l'essayer », dans la vraie fenêtre : ajouter une voiture et enregistrer ; la question posée deux fois ; « c'était faux » puis « cherche à nouveau » ; deux voitures puis « la Golf » ; corriger une réponse dans le carnet ; taper une plaque ; couper le réglage.
+- 29/12, 13 h 03 (vérificateur, troisième passage) : je prends la carte, contrôles sans Windows de `798b7b93`.
+- 29/12, 13 h 13 (testeur), `798b7b93`, vrais modèles, recherche en panne (voir 10c) : **à corriger.** Voitures d'essai : une Clio et une Golf.
+  - **Bon** : deux voitures, une seule question (« La Clio 4 ou la Golf 7 ? ») ; « rappelle-moi de laver la Clio samedi » juste après → un rappel ; « les pneus de ma moto » → le carnet, sans la voiture de la fiche, avec sa date et sa source.
+  - **Pas bon, sécurité** : la recherche n'a rien trouvé, puis « ça a marché » → « Pour une Golf 7, la pression doit être d'environ 2.3 bars… 2.5 bars », de mémoire, **sans mention**. Pareil après « c'était faux » (« 2.1 à 2.3 bars ») et après « cherche à nouveau » (« environ 2,3 bars, la recommandation standard »). Attendu : une valeur de mémoire porte la mention, même en réponse à un retour ; et « ça a marché » après « je n'ai rien trouvé » n'appelle pas de valeur.
+  - **Pas bon** : « cherche à nouveau » après une recherche ratée part au modèle, qui parle de lui (« je me suis trompé en disant que j'avais cherché ») au lieu de relancer la même recherche.
+  - Pas essayé, faute de recherche : la même question deux fois, le retour sur une vraie réponse, une réponse dite fausse qui revient, l'écran des réglages.
