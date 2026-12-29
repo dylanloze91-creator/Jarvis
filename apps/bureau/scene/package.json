@@ -1,0 +1,14 @@
+{
+  "name": "jarvis-bureau-scene",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "La scène 3D du bureau de l'équipe Jarvis",
+  "scripts": {
+    "voir": "node serveur.mjs",
+    "photos": "node photos.mjs"
+  },
+  "dependencies": {
+    "three": "^0.180.0"
+  }
+}
