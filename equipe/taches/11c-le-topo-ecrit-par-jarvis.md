@@ -10,7 +10,7 @@ Demandé par Dylan le 29 décembre : l'équipe écrit dans `equipe/RAPPORT.md`, 
 
 ## 1. Tout de suite, avec ce qui existe
 
-Trois fois par jour, vers 7 h, 13 h et 19 h (heures proposées par le chat, à confirmer par Dylan), entre deux travaux et si la carte graphique est libre :
+Cinq fois par jour, aux heures choisies par Dylan : **7 h, 10 h, 13 h, 16 h et 19 h**. Le topo doit être poussé à l'heure pile : commence un quart d'heure avant, entre deux travaux (un petit réveil dans ta session, à la minute 43). Ne coupe pas une mission : si la carte graphique est prise, saute ce topo et écris-le en une ligne dans `TOPO.md`. Le chat le lit cinq minutes après l'heure, le vérifie et le donne à Dylan.
 
 1. mets `RAPPORT.md` et l'en-tête des cartes à jour dans ta copie, et colle-les dans une discussion du Jarvis d'essai, avec une demande simple, toujours la même ;
 2. son topo, mot pour mot, va dans `equipe/TOPO.md`, avec la date et l'heure. Il remplace le précédent ;
