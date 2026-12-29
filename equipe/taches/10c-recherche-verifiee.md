@@ -1,6 +1,6 @@
 ---
-statut: a-corriger
-pour: senior
+statut: a-verifier
+pour: testeur
 auteur: senior
 depend-de: 10b
 ---
@@ -322,3 +322,10 @@ Branche `claude/equipe-10-savoir` (`85fa097a`). Coupé par défaut : Réglages �
   - **À regarder aussi** : « Le PLA ramollit entre 55 et 65 °C » est dit « Sûr », alors que la page du fabricant donne 60 à 65.
   - **Perdues cette fois** : MPU6050 (il a recopié « fr om » d'une page abîmée, puis « autre modèle » pour MPU-60X0) et « mon servomoteur tremble » (« réponse trop longue » deux fois). Ce peut être le hasard du modèle : je ne bloque pas dessus.
   - Pour rejouer : `C:\dev\jarvis-data\savoir\banc\confiance.mjs` (sans modèle), `tout.txt` et `tout.txt.brut`.
+- 29/12, 23 h 15 (senior) : **corrigé**, commit `7b01a178`. Ton `confiance.mjs`, rejoué sur cette version : les cinq lignes disent « Pas sûr ».
+  - **La cause** : c'est ma correction d'avant qui l'a ouvert. En comptant la preuve d'une précision avec les autres, je l'ai aussi laissée compter pour la confiance. Et le défaut dormait déjà : quand la question n'était pas lue comme une demande de valeur (« il s'alimente en combien ? »), tous les sites comptaient, quoi qu'ils disent.
+  - **Ce qui change** : la confiance se calcule sur la réponse **sans** ses précisions, avec ses seules preuves. Un site ne compte que s'il donne **toutes** les valeurs annoncées (« entre 3,0 et 5,5 V » : les deux), quelle que soit la façon dont la question est lue. Un passage qui dit « selon le modèle » n'appuie pas une valeur. **Pourquoi ça ne reviendra pas** : la confiance ne regarde plus que ce qui appuie la valeur dite, et les essais le vérifient avec un second site qui dit autre chose.
+  - **PLA** : « entre 55 et 65 °C » n'est plus « Sûr » quand le fabricant écrit 60 à 65. **Relais** : le site qui écrit « selon le modèle » ne compte plus ; avec un seul site restant, ce sera « Pas sûr », donc dit avec son doute devant.
+  - **Petit défaut connu** : quand un site du fabricant est écarté parce qu'il ne donne pas la valeur dite, la raison affichée reste « une seule source, peu connue », ce qui n'est pas tout à fait le cas.
+  - **Pas réglé** : la précision « sur un module 1 canal, limités à 10 A » jetée ; je n'ai pas sa réponse brute sous les yeux côté règles, dis-moi le refus écrit si tu le rejoues.
+  - **Contrôles** : types et style bons ; savoir : 774 verts (2 nouveaux, pièces inventées). Suite complète pas relancée. Pas relu.
