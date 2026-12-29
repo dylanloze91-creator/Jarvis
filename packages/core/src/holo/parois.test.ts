@@ -32,8 +32,10 @@ describe('Holo desk — parois intérieures et extérieures (tâche 08b)', () =>
   });
 
   it('un tube : le trou dedans, le tour et les bouts dehors', () => {
-    for (const { c, n, dedans } of faces(lire(maillageTube(30, 10, 20)))) {
-      expect(dedans).toBe(Math.abs(n[2]!) < 0.1 && Math.hypot(c[0]!, c[1]!) < 10);
+    const m = lire(maillageTube(30, 10, 20));
+    const centre = [0, 1].map((a) => (m.min[a]! + m.max[a]!) / 2);
+    for (const { c, n, dedans } of faces(m)) {
+      expect(dedans).toBe(Math.abs(n[2]!) < 0.1 && Math.hypot(c[0]! - centre[0]!, c[1]! - centre[1]!) < 10);
     }
   });
 
