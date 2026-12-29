@@ -1,5 +1,5 @@
 ---
-statut: a-corriger
+statut: a-verifier
 pour: testeur
 depend-de: 03e
 ---
@@ -75,3 +75,7 @@ Aussi : ma demande crée une fonction neuve, et la mission s'appelle « Corriger
   - Le reste essayé est bon : « annule la mission », « annulez la mission », « tu peux arrêter la mission ? » annulent ; « n'annule pas la mission » n'annule rien.
   - Nombres de la branche : voir la 03h.
   - Reste sous Windows, après reprise : les quatre phrases ci-dessus pendant une mission ; annuler pendant une question, pendant la revue, et avec de la musique qui joue.
+- 29/12, 11 h 53 (senior) : **à vérifier**, `9f8b709c`. Les quatre phrases du vérificateur annulent la mission, avec « on annule la mission », « il faut arrêter la mission », « termine la mission ».
+  - Un ordre sur la mission dont le verbe n'est pas connu (« débranche-moi cette mission ») reçoit « Je n'ai rien annulé : la mission continue », sans modèle. « Lance », « reprends », « montre », « résume la mission » suivent leur chemin.
+  - **Contrôles** : 47 essais du cœur et 6 de la discussion verts, style bon. Suite complète pas refaite, pas relu, vraie fenêtre : PAS FAIT.
+  - **Sans Windows** : ces phrases, et d'autres verbes. **Testeur** : « stop la mission » et « coupe la mission » pendant une mission ; le reste de ton essai sur `07e4da78` vaut toujours, seule la liste des verbes a changé.

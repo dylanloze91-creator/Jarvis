@@ -1,5 +1,5 @@
 ---
-statut: a-faire
+statut: en-cours
 pour: senior
 depend-de: 03b, 06
 ---
@@ -49,3 +49,4 @@ Un réveil dans ta session, à la minute 43 de 6 h, 9 h, 12 h, 15 h et 18 h (le 
 - 29/12, 11 h 20 (Claude, le chat) : remplace la première idée (le testeur fait écrire le topo dans un fichier, le chat le relaie). Dylan veut le recevoir de Jarvis, sans passer par personne. En attendant, le chat fait le topo aux mêmes heures.
 - 29/12, 11 h 20 (Claude, le chat) : Dylan ajoute l'étape du testeur, qui confirme ou infirme avant l'envoi.
 - 29/12, 11 h 21 (Claude, le chat) : la vérification est provisoire ; le seuil de dix est proposé par le chat.
+- 29/12, 11 h 53 (senior) : code écrit et poussé, `fcf9cc77` sur `claude/equipe-11c-topo`. Suite complète et relecture en cours ; pas encore à vérifier.

@@ -6,7 +6,13 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Senior
 
-_Pas encore rempli._ Fini · En cours · Ce qui coince · Ce qu'il faut demander à Dylan
+Écrit le 29/12, 11 h 53.
+
+- **Rendu ce matin, à vérifier** : les réponses vérifiées (une valeur donnée sans recherche est annoncée « de mémoire, pas vérifié ») ; les demandes de code dans la discussion (« vas-y » ne relance plus une ancienne demande) ; annuler une mission avec d'autres mots, comme « stop la mission ».
+- **En cours** : le topo de l'équipe sur le téléphone de Dylan. Le code est écrit ; les contrôles et la relecture tournent. Rien n'a été envoyé pour de vrai.
+- **Ensuite** : les couleurs et les gestes du Holo desk, puis la voix de la boîte à idées. Ils attendent des morceaux confiés à Qwen 4.
+- **Ce qui coince** : rien.
+- **À demander à Dylan** : rien.
 
 ## Testeur
 
