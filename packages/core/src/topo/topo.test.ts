@@ -19,6 +19,7 @@ const REPORT = `# Rapport
 - **Raté** : la recherche, 9 bonnes réponses sur 20.
 - **À demander à Dylan** : un quart d'heure de sa vraie voix pour couper la parole ; et une photo d'essai avec la webcam du bureau.
 - **À savoir** : rien.
+- **En cours** : Qwen 4, mission sur les idées. Troisième essai raté, 7 tests cachés sur 9. Un quatrième tourne.
 
 ## Vérificateur
 
@@ -104,6 +105,12 @@ describe('contrôler sans modèle', () => {
     ['un pourcentage', GOOD.replace('Il construit', 'À 20 %, il construit'), /pourcentage/],
     ['une adresse', GOOD.replace('SUITE: Le', 'SUITE: https://exemple.fr Le'), /adresse internet/],
     ['un membre oublié', GOOD.replace(/TESTEUR:.*\n/, ''), /TESTEUR manque/],
+    ['un membre dit muet alors qu’il a des nouvelles', GOOD.replace('Il apprend à garder les idées', 'Pas de nouvelles'), /nouvelles de Jarvis l’apprenti/],
+    ['l’échec de l’apprenti donné au testeur', GOOD.replace('Il refait l\'examen de la recherche', 'En train de tester les idées, un quatrième essai tourne'), /travail de Jarvis l’apprenti/],
+    ['« un test sur quatre »', GOOD.replace('SUITE: Le minuteur en grand', 'SUITE: Le minuteur, un test sur quatre est en cours'), /un sur 4/],
+    ['deux nombres du rapport mariés à tort', GOOD.replace('9 bonnes réponses sur 20', '7 bonnes réponses sur 20'), /7 sur 20/],
+    ['un nombre inventé en lettres', GOOD.replace('Il construit', 'Encore douze essais et il construit'), /nombre 12/],
+    ['une tâche validée qui en cache une autre', GOOD.replace('Il refait l\'examen de la recherche', 'Il a validé les rappels en premier et le minuteur est terminé'), /ligne FINI/],
     ['du texte libre', 'Bonjour Dylan, tout est fini !', /COINCE manque/],
   ])('refuse %s', (_name, reply, reason) => {
     expect(wrongs(reply)).toMatch(reason);
@@ -129,6 +136,29 @@ describe('contrôler sans modèle', () => {
     const withHour = state();
     withHour.report.parts.senior += ' À 11h.';
     expect(checkTopo(readTopoDraft(GOOD.replace('Il construit le minuteur en grand', line)), withHour, null)).toEqual([]);
+  });
+
+  it.each(['Il teste la recherche, 9 réponses sur 20 validées pour l’instant', 'Il a validé les rappels en premier', 'Il attend les deux réponses de Dylan sur la recherche'])('refusé pour rien par le vrai Qwen 4, passe : %s', (line) => {
+    expect(wrongs(GOOD.replace('Il refait l\'examen de la recherche', line))).toBe('');
+  });
+
+  it('ce qui est dit de l’apprenti quitte la partie du testeur ; un essai « avec le vrai Qwen 4 » y reste', () => {
+    const { parts } = readTeamReport('## Testeur\n\n- **Bon** : la recherche, essayée avec le vrai Qwen 4.\n- **Qwen 4** : raté.\n  Il recommence.\n- **À savoir** : le PC est lent. L’apprenti a fini sa mission. Il attend.\n\n## Senior\n\n- **Ensuite** : la voix, confiée à Qwen 4.');
+    expect(parts.jarvis).toBe('- **Qwen 4** : raté.\n  Il recommence.\n- L’apprenti a fini sa mission. Il attend.');
+    expect(parts.testeur).toBe('- **Bon** : la recherche, essayée avec le vrai Qwen 4.\n- **À savoir** : le PC est lent.');
+    expect(parts.senior).toContain('confiée à Qwen 4');
+  });
+
+  it('« rien. » suivi d’une précision ne demande rien ; suivi d’une demande, si', () => {
+    const asked = (text: string): string[] => readTeamReport(`## Senior\n\n- **À demander à Dylan** : ${text}`).questions;
+    expect(asked('rien. Il cochera lui-même la case.')).toEqual([]);
+    for (const text of ['Rien. Ah si : la couleur te plaît ?', 'Rien, sauf ton accord pour la photo.', 'Rien. Il faudra une photo du bureau.']) expect(asked(text)).toHaveLength(1);
+  });
+
+  it('rien d’écrit sur quelqu’un : « pas de nouvelles », même si le modèle invente', () => {
+    const invented = GOOD.replace('VÉRIFICATEUR: pas de nouvelles', 'VÉRIFICATEUR: Il relit 40 cartes');
+    expect(wrongs(invented)).toBe('');
+    expect(assembleTopo(readTopoDraft(invented), state(), at(9, 45))).toContain('Vérificateur : pas de nouvelles.');
   });
 
   it('« pas encore fini » n’annonce rien de fini ; une tâche déjà dite au topo d’avant ne revient pas', () => {

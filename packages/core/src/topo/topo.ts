@@ -80,7 +80,7 @@ export const TOPO_SYSTEM = [
   'SENIOR: ce qu’il fait',
   'TESTEUR: ce qu’il fait',
   'VERIFICATEUR: ce qu’il fait',
-  'JARVIS: ce que fait Jarvis l’apprenti, appelé Qwen 4 dans le rapport',
+  'JARVIS: ce que fait Jarvis l’apprenti, appelé Qwen 4 dans le rapport ; son travail et ses essais ratés ne sont pas ceux du testeur',
   'Si le rapport ne dit rien d’un membre, écris « pas de nouvelles ». Ce qui est fini, prêt, réussi, réparé ou qui marche maintenant ne se dit que sur une ligne FINI.',
 ].join('\n');
 
@@ -95,7 +95,7 @@ export function topoRequest(state: TeamState, before: Record<string, string> | n
     `QUESTIONS POUR DYLAN\n${report.questions.map((one, index) => `${index + 1}. ${one}`).join('\n') || 'aucune'}`,
     `TÂCHES FINIES${before ? ' DEPUIS LE DERNIER TOPO' : ''}\n${list(newlyDone(state, before).slice(-25))}`,
     `TÂCHES PAS FINIES\n${being.map((card) => `${card.title} : ${said[card.status]}`).join('\n') || 'aucune'}`,
-    ...TEAM_MEMBERS.filter((one) => one !== 'jarvis').map((one) => `RAPPORT DU ${MEMBER_NAMES[one].toUpperCase()}\n${report.parts[one] ? cut(report.parts[one], PART_MAX) : 'rien d’écrit'}`),
+    ...TEAM_MEMBERS.map((one) => `RAPPORT ${one === 'jarvis' ? 'SUR' : 'DU'} ${MEMBER_NAMES[one].toUpperCase()}\n${report.parts[one] ? cut(report.parts[one], PART_MAX) : 'rien d’écrit'}`),
     ...(wrong.length ? [`TON TEXTE D’AVANT\n${previous}`, `CE QUI EST FAUX OU MANQUE DEDANS (corrige seulement ça)\n${wrong.map((one) => `- ${cut(one, 300)}`).join('\n')}`] : []),
   ].join('\n\n');
 }
@@ -133,8 +133,25 @@ const NOT_DONE = /(?<![\p{L}])(?:pas|jamais|bient[oô]t|presque|non|rien|aucune?
 const NOTHING_DONE = /^(?:rien|aucune?)(?![\p{L}])/iu;
 
 function claimsDone(text: string): boolean {
-  return [...text.matchAll(SAYS_DONE)].some((found) => !NOT_DONE.test(text.slice(0, found.index)));
+  return [...text.matchAll(SAYS_DONE)].some((found) => {
+    const before = text.slice(0, found.index);
+    // « 7 points sur 10 validés » : un compte, pas une fin.
+    const count = /(\d+)[^,.;:!?\d]{0,30} sur (\d+)[^,.;:!?\d]{0,20}$/u.exec(before);
+    return !NOT_DONE.test(before) && !(count && Number(count[1]) < Number(count[2]));
+  });
 }
+
+/** « Il a validé la copie d'un clic » : vrai si chaque bout de phrase parle d'une tâche validée plus que d'une autre. */
+function claimsWrongly(text: string, state: TeamState): boolean {
+  const best = (clause: string, done: boolean): number =>
+    Math.max(0, ...state.cards.filter((card) => (card.status === 'validee') === done).map((card) => sharedWords(clause, `${card.title} ${card.slug.replace(/-/g, ' ')}`)));
+  return text.split(/[,;.!?]\s|\s(?:et|mais|puis)\s/u).some((clause) => claimsDone(clause) && !(best(clause, true) > best(clause, false)));
+}
+
+const NO_NEWS = /^(?:pas|aucune?|rien) (?:de |d.)?(?:nouvelles?|neuf|écrit)/iu;
+
+/** Rien d'écrit sur quelqu'un : « pas de nouvelles », quoi que dise le modèle. */
+const memberLine = (member: TeamMember, draft: TopoDraft, state: TeamState): string | undefined => (state.report.parts[member] ? draft.members[member] : 'pas de nouvelles');
 
 const REFUSES = /(?<![\p{L}])(?:rien|aucune?|pas besoin|ne [^.]{0,20}pas)(?![\p{L}])/iu;
 
@@ -175,25 +192,43 @@ export function checkTopo(draft: TopoDraft, state: TeamState, before: Record<str
   }
   if (!draft.stuck) wrong.push('La ligne COINCE manque.');
   if (!draft.next) wrong.push('La ligne SUITE manque.');
-  for (const member of TEAM_MEMBERS) if (!draft.members[member]) wrong.push(`La ligne ${member.toUpperCase()} manque.`);
+  const { parts } = state.report;
+  const members = TEAM_MEMBERS.map((member) => ({ member, text: memberLine(member, draft, state) }));
+  for (const { member, text } of members) {
+    if (!text) wrong.push(`La ligne ${member.toUpperCase()} manque.`);
+    else if (parts[member] && NO_NEWS.test(text)) wrong.push(`Il y a des nouvelles de ${MEMBER_NAMES[member]} dans le rapport : ${cut(parts[member], 200)}`);
+    else if (member !== 'jarvis' && parts.jarvis && sharedWords(text, parts.jarvis) >= 2 && sharedWords(text, parts.jarvis) > sharedWords(text, parts[member] ?? '')) wrong.push(`« ${cut(text, 80)} » : c’est le travail de Jarvis l’apprenti, pas celui du ${MEMBER_NAMES[member]}.`);
+  }
 
   // Les nombres du rapport et des titres ; ni les numéros de tâches, ni ceux des questions.
-  const source = numbersOf([...Object.values(state.report.parts), ...state.report.questions, ...state.cards.map((card) => card.title)].join('\n'));
+  const written = [...Object.values(parts), ...state.report.questions, ...state.cards.map((card) => card.title)].join('\n').replace(/^_?(?:Écrit|Mis à jour) le .*$/gimu, '');
+  const source = numbersOf(written);
+  const sentences = written.split(/\n|[.!?;]\s/).map(numbersOf);
   const ids = new Set(state.cards.map((card) => card.id));
-  for (const text of [...draft.done.map((one) => one.text), draft.stuck, draft.next, ...Object.values(draft.members)]) {
+  const said = members.flatMap((one) => one.text ?? []);
+  for (const text of [...draft.done.map((one) => one.text), draft.stuck, draft.next, ...said]) {
     if (text.length > LINE_MAX) wrong.push(`Trop long, 200 caractères au plus : « ${cut(text, 80)} »`);
     if (/%|pour ?cent/i.test(text)) wrong.push(`Pas de pourcentage : « ${cut(text, 80)} »`);
     if (/https?:|www\./i.test(text)) wrong.push(`Pas d’adresse internet : « ${cut(text, 80)} »`);
     // « 11h » est une heure.
     if ((text.match(/(?<![\p{L}\d])\d{2}[a-z](?![\p{L}\d])/gu) ?? []).some((one) => ids.has(one) && !/^[12]\dh$/.test(one))) wrong.push(`Pas de numéro de tâche dans la phrase : « ${cut(text, 80)} »`);
     for (const number of numbersOf(text)) if (!source.has(number)) wrong.push(`Le nombre ${number} n’est pas dans le rapport : « ${cut(text, 80)} »`);
+    // « Un test sur quatre » : les deux nombres viennent de la même phrase du rapport.
+    for (const [, part, whole] of inDigits(text).matchAll(/(?<![\d.,])(\d+|une?)(?: [^\s\d,.;:!?]+){0,4} sur (\d+)(?![\d.,]\d)/giu))
+      if (!sentences.some((one) => one.has(whole!) && one.has(/^\d/.test(part!) ? part! : '1'))) wrong.push(`« ${part} sur ${whole} » n’est pas dans le rapport : « ${cut(text, 80)} »`);
   }
-  for (const text of [draft.stuck, draft.next, ...Object.values(draft.members)]) if (claimsDone(text)) wrong.push(`Une chose finie se dit sur une ligne FINI, avec sa tâche : « ${cut(text, 80)} »`);
+  for (const text of [draft.stuck, draft.next, ...said]) if (claimsWrongly(text, state)) wrong.push(`Une chose finie se dit sur une ligne FINI, avec sa tâche : « ${cut(text, 80)} »`);
   return wrong;
 }
 
+const WORDS = 'deux trois quatre cinq six sept huit neuf dix onze douze treize quatorze quinze seize vingt'.split(' ');
+const DIGITS: Record<string, string> = Object.fromEntries(WORDS.map((word, index) => [word, word === 'vingt' ? '20' : String(index + 2)]));
+/** « Quatre » compte comme « 4 » ; ni « les deux », ni le nom de Qwen 4. */
+const inDigits = (text: string): string =>
+  text.replace(/qwen ?4/giu, 'Qwen').replace(new RegExp(`(?<![\\p{L}-])(?<!(?:les|ces|ses|tes) )(?:${WORDS.join('|')})(?![\\p{L}-])`, 'giu'), (word) => DIGITS[word.toLowerCase()]!);
+
 function numbersOf(text: string): Set<string> {
-  return new Set((text.match(/\d+(?:[.,]\d+)*/g) ?? []).map((one) => one.replace(/,/g, '.')));
+  return new Set((inDigits(text).match(/\d+(?:[.,]\d+)*/g) ?? []).map((one) => one.replace(/,/g, '.')));
 }
 
 const ended = (text: string): string => (/[.!?…]$/.test(text) ? text : `${text}.`);
@@ -216,7 +251,7 @@ export function assembleTopo(draft: TopoDraft, state: TeamState, now: number): s
     `La suite : ${ended(draft.next)}`,
     ...TEAM_MEMBERS.map((member) => {
       const count = counts.members[member];
-      return `${MEMBER_NAMES[member]}${count ? `, ${count.percent} % (${count.what})` : ''} : ${ended(draft.members[member] ?? 'pas de nouvelles')}`;
+      return `${MEMBER_NAMES[member]}${count ? `, ${count.percent} % (${count.what})` : ''} : ${ended(memberLine(member, draft, state) ?? 'pas de nouvelles')}`;
     }),
     `En tout : ${tally(state)}`,
   ].join('\n');

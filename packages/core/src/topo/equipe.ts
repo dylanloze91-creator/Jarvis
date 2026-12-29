@@ -43,7 +43,7 @@ export type TeamMember = (typeof TEAM_MEMBERS)[number];
 export const MEMBER_NAMES: Record<TeamMember, string> = { senior: 'Senior', testeur: 'Testeur', verificateur: 'Vérificateur', jarvis: 'Jarvis l’apprenti' };
 
 export interface TeamReport {
-  /** La partie de chacun ; absente si rien n'est écrit. L'apprenti n'écrit pas : le testeur parle de lui. */
+  /** La partie de chacun ; absente si rien n'est écrit. L'apprenti n'écrit pas : ce que les autres disent de lui est retiré de leur partie et mis dans la sienne. */
   parts: Partial<Record<TeamMember, string>>;
   /** Ce que l'équipe demande à Dylan, une question par entrée. */
   questions: string[];
@@ -55,6 +55,9 @@ const LABEL = /^\s*(?:[-*]\s+)?\*\*[^*]+\*\*|^\s*#/;
 /** « Rien, sauf ton accord pour… » est une question. */
 const NOTHING = /^(?:rien|aucune?(?: question)?|neant|non|pas de question|-|—)(?: (?:pour l.instant|pour le moment|de neuf|de plus|du tout|a demander|aujourd.hui))*[\s.!]*$/;
 
+/** « Rien. Il cochera lui-même la case. » : une précision, pas une demande. */
+const nothingAsked = (said: string): boolean => NOTHING.test(said) || (/^(?:rien|aucune?(?: question)?)\s*\.\s/.test(said) && !/\?|\b(?:accord|sauf|faut|faudra|besoin|merci de|peux-tu)\b/.test(said));
+
 export function readTeamReport(text: string): TeamReport {
   const parts: TeamReport['parts'] = {};
   const questions: string[] = [];
@@ -64,11 +67,37 @@ export function readTeamReport(text: string): TeamReport {
     const member = TEAM_MEMBERS.find((one) => who.startsWith(one));
     const body = rest.join('\n').trim();
     if (!body || /^_?pas encore rempli/i.test(body)) continue;
-    if (member) parts[member] = body;
+    if (member) {
+      const { own, apprentice } = splitApprentice(body);
+      if (own) parts[member] = own;
+      if (apprentice) parts.jarvis = [parts.jarvis, apprentice].filter(Boolean).join('\n');
+    }
     // Une question compte, qui que ce soit qui la pose (le bureau, un futur poste).
     questions.push(...askedIn(body));
   }
   return { parts, questions };
+}
+
+/** « - **En cours** : Qwen 4, mission 3… », « L'apprenti a raté… » : jusqu'au bout du point. « Avec le vrai Qwen 4 » parle d'un essai. */
+const APPRENTICE = /(^\s*(?:[-*]\s+)?(?:\*\*[^*\n]+\*\*\s*:?\s*)?|[.!?]\s+)(?=(?:\*\*)?(?:jarvis\s+)?(?:l.)?(?:qwen 4|apprenti)(?![\p{L}\d])(?!\s*(?:et|ou) ))/iu;
+const APPRENTICE_LABEL = /^\s*(?:[-*]\s+)?\*\*(?:jarvis\s+)?(?:l.)?(?:qwen 4|apprenti)(?![\p{L}\d])/iu;
+
+function splitApprentice(body: string): { own: string; apprentice: string } {
+  const own: string[] = [];
+  const apprentice: string[] = [];
+  // Un point et ses lignes de suite.
+  for (const item of body.split(/\n(?=[-*]\s|\s*$)/)) {
+    const found = ASKED.test(item.split('\n')[0]!) ? null : APPRENTICE.exec(item);
+    if (!found) {
+      own.push(item);
+      continue;
+    }
+    const start = APPRENTICE_LABEL.test(item) ? 0 : found.index + found[0].length;
+    const label = /^\s*(?:[-*]\s+)?(?:\*\*[^*\n]+\*\*\s*:?\s*)?/.exec(item)![0];
+    apprentice.push(start > label.length ? `- ${item.slice(start).trim()}` : item.trim());
+    if (start > label.length) own.push(item.slice(0, start).trimEnd());
+  }
+  return { own: own.join('\n').trim(), apprentice: apprentice.join('\n') };
 }
 
 function askedIn(body: string): string[] {
@@ -90,7 +119,7 @@ function askedIn(body: string): string[] {
     if (each.length && keyWords(said).size < 3) each[each.length - 1] += ` ; ${said}`;
     else each.push(said);
   }
-  return each.filter((said) => !NOTHING.test(plain(said).trim()));
+  return each.filter((said) => !nothingAsked(plain(said).trim()));
 }
 
 const EMPTY = new Set('dans avec pour sans plus moins cette cela elle elles nous vous leur leurs mais donc quand comme tout tous toute toutes etre avoir fait faire sont sera etait deja encore aussi apres avant dylan jarvis oui'.split(' '));
