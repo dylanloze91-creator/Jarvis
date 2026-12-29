@@ -6,13 +6,13 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Senior
 
-Écrit le 29/12, 18 h 47.
+Écrit le 29/12, 19 h 15.
 
-- **Recherche sur Internet, à vérifier** : une bonne valeur n'est plus jetée pour un détail sans preuve. Pas encore essayé avec le vrai Qwen 4.
-- **Holo desk, à vérifier** : « dégage le trou » enlève le trou, ou demande lequel s'il y en a plusieurs. « Ajoute un rebord » marche aussi.
-- **Missions de code, à vérifier** : Jarvis repère un test qui ne prouve rien, et refait le calcul quand Qwen 4 corrige au hasard.
-- **Ce qui coince** : la machine est chargée, des tests ratent par lenteur. Six fichiers de tests restent à rejouer, trois suites complètes à finir.
-- **À demander à Dylan** : son accord pour un nouvel examen de recherche avec sa clé Tavily, une fois la correction vérifiée.
+- **Les bons réglages de Qwen 4** (03v) : écrits et poussés. Il réfléchit pour coder, pas pour parler. Relecture en cours ; pas encore essayé avec le vrai Qwen 4.
+- **Trouvé en route** : pour coder, il n'avait aussi qu'un huitième de la place qu'il a pour parler. Corrigé.
+- **Ensuite** : Qwen 4 toujours par Strata (05d). Le traducteur du testeur laisse déjà passer ces réglages.
+- **Presque finie** : une mission ne corrige plus les tests des autres (03t).
+- **À demander à Dylan** : la clé Tavily peut-elle servir à un nouvel examen de la recherche vérifiée ?
 
 ## Testeur
 

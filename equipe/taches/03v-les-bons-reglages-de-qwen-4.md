@@ -30,3 +30,11 @@ depend-de:
 ## Journal
 - 29/12, 19 h 10 (responsable) : écrite.
 - 29/12, 19 h 08 (senior) : prise, branche `claude/equipe-03v-reglages`, partie de la version commune : elle ne dépend ni de la 03o ni de la 03s. **Au fond** : Qwen 4 doit travailler comme sa notice le demande, sans que Dylan attende quand il lui parle.
+- 29/12, 19 h 15 (senior) : écrite et poussée, `8c487a37`. **Relecture en cours, rien d'essayé avec le vrai Qwen 4.**
+  - **La notice, relue** ([Qwen](https://huggingface.co/Qwen/Qwen4-35B-A3B)) : les chiffres de la carte sont exacts, « high » est son niveau normal, et sa réflexion doit lui être renvoyée à chaque tour. Elle ne conseille aucune longueur.
+  - **Ce qui partait, lu dans le code** : `think: false` et température 0, sans top_p, top_k ni pénalité. **Ce qui part maintenant** : les deux lignes du tableau, vérifiées sur la demande envoyée à un faux Ollama. Avec le vrai modèle, chaque mission l'écrit elle-même dans `missions/<mission>/reflexion.txt`.
+  - **Coder** : missions, plan, correction, revue, banc. **Parler** : discussion, et questions posées dans la fenêtre Développeur.
+  - **Place pour réfléchir** : 16 384 jetons au plus, à part de la réponse, et quatre fois plus de temps par étape. Une réflexion sans fin est arrêtée et c'est dit ; la même demande repart une fois sans réflexion.
+  - **Aussi trouvé** : pour coder, Qwen 4 n'avait que 16 384 jetons de contexte ; il en a 131 072 sur ce PC, comme pour parler.
+  - **Ce qui comptait sur des réponses identiques** : les demandes d'un mot (trier, « est-ce à moi qu'il parle ? », « ai-je compris ? ») et la recherche vérifiée, qui recopie ses preuves. Elles restent à 0, sans réflexion. L'atelier 3D, les yeux et le résumé de discussion y sont aussi : pas touchés.
+  - **Les autres modèles, écarts notés, rien changé** : Ornith ([fiche](https://huggingface.co/ornith-ai/Ornith-1.0-9B)) demande 0.6 / 0.95 / 20 et réfléchit d'office ; nous envoyons 0, réflexion coupée. qwen3.5:4b ([fiche](https://huggingface.co/Qwen/Qwen3.5-4B)), sans réflexion : 0.7 / 0.8 / 20, pénalité 1.5 ; nous n'envoyons que la température.
