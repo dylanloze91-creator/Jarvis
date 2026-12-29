@@ -22,16 +22,21 @@ import {
   choisirWebcams,
   webcamHoloPermise,
   tailleImage,
+  teintesParTriangle,
+  HOLO_ZONES_IMPORTE,
+  HOLO_ZONES_IMPOSSIBLES,
   type ArrondiHolo,
   type MainVue,
   type MesureReglage,
   type ReglageProfondeur,
   type SortieHolo,
   type Vec3,
+  type ZonesColoriees,
 } from '@jarvis/core';
 import type { PieceHolo, PontHolo, ReponseHolo } from '../../../shared/holo';
 import { COULEUR_PIECE, COULEUR_REFUS, COULEUR_TENUE, OPACITE_TENUE, SceneHolo } from './sceneHolo';
 import { SuiviMains } from './suiviMains';
+import type { DemandeZones, ZonesCalculees } from './zonesWorker';
 
 declare global {
   interface Window {
@@ -116,6 +121,43 @@ function poserPiece(nouvelle: PieceHolo, garderPlace: boolean): void {
         : `Version ${nouvelle.version ?? 1} de l’atelier`;
   $<HTMLButtonElement>('annuler').disabled = !nouvelle.peutAnnuler;
   if (nouvelle.avertissement) dire(nouvelle.avertissement, { duree: 9000 });
+  colorierZones();
+}
+
+// ── les zones coloriées ────────────────────────────────────────────────────────────────────────
+
+let zones: ZonesColoriees = {};
+let calcul: Worker | null = null;
+/** Le numéro de la dernière demande : une réponse arrivée après un changement de pièce ne compte pas. */
+let numeroZones = 0;
+/** Les parois de la pièce affichée, une fois calculées. */
+let parois: { stl: Uint8Array; interieur: Uint8Array | null } | null = null;
+
+function poserTeintes(): void {
+  if (!piece || !parois) return scene.colorier(null);
+  // L'ordre des triangles est celui du fichier, pour la page comme pour le calcul.
+  const triangles = parois.interieur?.length ?? 0;
+  scene.colorier(triangles ? teintesParTriangle(triangles, zones, { interieur: parois.interieur, supports: null }) : null);
+}
+
+function colorierZones(): void {
+  numeroZones += 1;
+  if ($('message').textContent === HOLO_ZONES_IMPORTE) dire('');
+  if (!piece || !(zones.interieur || zones.exterieur)) return scene.colorier(null);
+  if (parois?.stl === piece.stl) return poserTeintes();
+  scene.colorier(null);
+  const { stl, genre } = piece;
+  const numero = numeroZones;
+  calcul ??= new Worker(new URL('./zonesWorker.ts', import.meta.url), { type: 'module' });
+  calcul.onerror = () => dire('Les couleurs n’ont pas pu être calculées.', { erreur: true });
+  calcul.onmessage = ({ data }: MessageEvent<ZonesCalculees>) => {
+    if (data.numero !== numero || numero !== numeroZones || piece?.stl !== stl) return;
+    parois = { stl, interieur: data.interieur };
+    poserTeintes();
+    if (!data.interieur) dire(HOLO_ZONES_IMPOSSIBLES, { erreur: true, duree: 9000 });
+    else if (genre === 'importee') dire(HOLO_ZONES_IMPORTE, { duree: 9000 });
+  };
+  calcul.postMessage({ numero, stl } satisfies DemandeZones);
 }
 
 async function chargerPiece(garderPlace: boolean): Promise<void> {
@@ -554,6 +596,10 @@ async function demarrer(): Promise<void> {
   pont.surEvenement((evenement) => {
     if (evenement.type === 'piece') void chargerPiece(false);
     else if (evenement.type === 'remettre') remettre();
+    else if (evenement.type === 'zones') {
+      zones = evenement.zones;
+      colorierZones();
+    }
     else recevoir(evenement.reponse, true);
   });
 

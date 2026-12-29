@@ -10,3 +10,4 @@ export * from './fichiers.js';
 export * from './webcams.js';
 export * from './dessins.js';
 export * from './parois.js';
+export * from './teintes.js';

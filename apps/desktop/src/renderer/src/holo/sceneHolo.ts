@@ -28,6 +28,8 @@ void main() {
  */
 const FS_PIECE_HOLO = FS_PIECE.replace('uniform vec3 uCouleur;', 'uniform vec3 uCouleur;\nuniform float uOpacite;\nvarying vec4 vTeinte;')
   .replace(/(void main\(\) \{)([\s\S]*)$/, (_, debut: string, corps: string) => `${debut}\n  vec3 couleurPiece = mix(uCouleur, vTeinte.rgb, vTeinte.a);${corps.replace(/\buCouleur\b/g, 'couleurPiece')}`)
+  // Le liseré bleuté ferait virer le jaune au vert : sur une face coloriée, il est blanc et discret.
+  .replace('vec3(bord * 0.4, bord * 0.9, bord)', 'mix(vec3(bord * 0.4, bord * 0.9, bord), vec3(bord * 0.3), vTeinte.a)')
   .replace(/, 1\.0\);\s*\}\s*$/, ', uOpacite);\n}');
 /** Pièce tenue : la part qu'elle cache de la vidéo. */
 export const OPACITE_TENUE = 0.55;
