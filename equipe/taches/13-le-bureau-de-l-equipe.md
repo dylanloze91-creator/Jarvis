@@ -43,6 +43,8 @@ Envie de Dylan, nuit du 28 au 29 décembre, après une vidéo où des agents IA 
 - S'appuie sur la même lecture de l'état que la 11a : une seule, pas deux.
 - Plus tard, peut-être, et seulement s'il le demande : une vraie réunion où les agents discutent d'une stratégie. Celle-là consomme.
 
+- **Parler à travers le bureau** (demande de Dylan, 29 décembre, pendant la 13a) : une barre en bas de la fenêtre. À construire après son oui sur l'aspect. À régler avec lui : à qui il parle (Jarvis seul, ou aussi les Claude), et à la voix, au clavier ou les deux. Le bureau reste sans modèle à lui : il transmet, l'autre répond. « Aucun appel à un modèle en plus » vaut donc pour regarder, pas pour une phrase que Dylan envoie. Passer par Jarvis demandera un changement hors de `apps/bureau`.
+
 **Réussi si** : en regardant dix secondes, il sait qui travaille, sur quoi, et si quelqu'un l'attend ; ce qui est montré correspond aux cartes.
 
 **La suite, dans cet ordre** : piloter les agents (13b), puis d'autres IA (13c). Prépare la place, ne les commence pas ici.

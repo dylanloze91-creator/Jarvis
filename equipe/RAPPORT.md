@@ -30,4 +30,9 @@ _Pas encore rempli._ Vérifié · Bon · À corriger, à chaque passage
 
 ## Bureau
 
-_Pas encore rempli._ Fini · En cours · Ce qui coince
+_Mis à jour le 29/12 12 h 04._
+
+- **Fini** : la première image du bureau (13a). Trois images dans `docs/specs/bureau/` : toute la pièce, Jarvis de près, deux humains à leur poste. C'est la vraie scène 3D du futur logiciel, pas un dessin jetable.
+- **En cours** : rien. La suite (carte 13) attend l'avis de Dylan.
+- **Ce qui coince** : rien. Pas encore essayé sous Windows ni sur une vraie carte graphique.
+- **À demander à Dylan** : 1. L'aspect te plaît ? 2. Pour parler à travers le bureau : à Jarvis seulement, ou aussi aux Claude ? À la voix, au clavier, ou les deux ?
