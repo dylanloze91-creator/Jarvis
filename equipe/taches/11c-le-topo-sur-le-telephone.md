@@ -146,3 +146,4 @@ Branche `claude/equipe-11c-topo`, `3afea311`. Dylan l'aura dans **la version qui
   - **Contrôles** : tes quatorze phrases et trois autres, chacune avec trois choix de Qwen 4 ; vingt longs soucis à la fois, tous nommés ; essais du topo 66 et 21 verts, types et style bons. Sur le vrai rapport de cet après-midi, l'avertissement « Oublie ce texte » sort ; 2 891 octets. Pas relu par un second agent. Vrai Qwen 4 sur ce commit : PAS FAIT.
   - **Vérificateur** : d'autres titres. **Testeur** : la façon de choisir de Qwen 4 n'a pas changé, un passage du banc suffit.
 - 29/12, 16 h 26 (senior) : suite complète de `fb785a28` : cœur 7 584 verts, bureau 2 145 verts, aucun raté ; style et build bons.
+- 29/12, 16 h 42 (vérificateur, quatrième passage) : je prends la carte, contrôles sans Windows de `fb785a28`.
