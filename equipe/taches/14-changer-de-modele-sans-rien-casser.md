@@ -1,12 +1,12 @@
 ---
 statut: a-faire
 pour: senior
-depend-de: 09j, 11b
+depend-de: 09j, 11b, 11d
 ---
 
 # 14 — Changer de modèle sans rien casser
 
-Oui de Dylan le 29 décembre, « **pas une priorité** » : après le bureau (13), VX (09j) et les cartes 11a et 11b.
+Oui de Dylan le 29 décembre, « **pas une priorité** » : après le bureau (13), VX (09j) et les cartes 11a, 11b et 11d.
 
 Le modèle local n'est que le moteur du moment. Aujourd'hui, le nom de Qwen 4 est écrit dans une vingtaine de fichiers de `apps/desktop/src` et `packages/core/src` (compte rapide du chat, à refaire).
 

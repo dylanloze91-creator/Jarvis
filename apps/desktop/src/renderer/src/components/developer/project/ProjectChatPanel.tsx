@@ -2,15 +2,33 @@ import { useEffect, useRef, useState } from 'react';
 import Markdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { Camera, MessageCircle, MonitorPlay, Rocket, Scale } from 'lucide-react';
+import { JARVIS_PROJECT_ID } from '@jarvis/core';
 import { Button } from '@/components/ui/button';
 import type { DeveloperApi, DeveloperState, ProjectView } from '../../../../../shared/developerIpc';
 import { DiffView } from '../task/DiffView';
+import { TaskReport } from '../task/TaskReport';
 import { TestResults } from '../task/TestResults';
+import { MissionOfferCard } from '../mission/MissionOfferCard';
 import { SupervisorAgentList } from '../mission/SupervisorAgentList';
 
 type Act = (action: (api: DeveloperApi) => Promise<DeveloperState | void>) => void;
 
 /** Discussion avec le modèle de code sur ce projet. */
+/**
+ * Ce qui fait descendre la discussion (tâche 03q). Le dernier message, jamais leur nombre : le fil n'en garde
+ * que 80, et une fois plein son nombre ne change plus. La carte proposée compte aussi : elle réduit la place.
+ */
+export function followKey(state: DeveloperState, projectId: string): string {
+  const chat = state.projectChat?.projectId === projectId ? state.projectChat : null;
+  const offer = state.missionOffer?.projectId === projectId ? state.missionOffer.request : '';
+  return JSON.stringify([chat?.messages.at(-1)?.id, chat?.run?.phase, offer]);
+}
+
+/** Les messages arrivés après celui-ci, même quand un fil plein a perdu ses plus anciens (tâche 03q). */
+export function messagesSince<T extends { id: string }>(messages: readonly T[], lastId: string | undefined): T[] {
+  return messages.slice(messages.findIndex((message) => message.id === lastId) + 1);
+}
+
 export function ProjectChatPanel({
   project,
   state,
@@ -41,13 +59,17 @@ export function ProjectChatPanel({
   const bottom = useRef<HTMLDivElement>(null);
   const chat =
     state.projectChat?.projectId === project.id ? state.projectChat : null;
+  const task = state.codeTask;
+  /** La mission finie de ce projet : le même résultat et les mêmes boutons que dans la discussion (tâche 03j). */
+  const missionReport =
+    task?.report && task.id === state.mission?.taskId && (task.projectId ?? JARVIS_PROJECT_ID) === project.id ? task : null;
   useEffect(() => {
     if ((open || simple) && !chat) act((api) => api.openProjectChat(project.id));
   }, [open, simple, project.id, chat]);
   useEffect(() => {
     if (unifiedSurface) return;
     bottom.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [chat?.messages.length, chat?.run?.phase, unifiedSurface]);
+  }, [followKey(state, project.id), missionReport?.id, unifiedSurface]);
   const canSend =
     (open || simple) &&
     !state.busy &&
@@ -57,6 +79,8 @@ export function ProjectChatPanel({
   const compareAlt = chat?.compareOffer?.alternateModel;
   const otherModels = installedModels.filter((m) => m && m !== codeModel);
   const run = chat?.run;
+  const activity = chat?.activity ?? [];
+  const shownSteps = missionReport ? 1 : 3;
 
   if (simple) {
     return (
@@ -72,20 +96,30 @@ export function ProjectChatPanel({
         {state.mission?.projectId === project.id ? (
           <SupervisorAgentList agents={state.mission.agents ?? []} />
         ) : null}
-        {(chat?.activity?.length ?? 0) > 0 ? (
+        {activity.length > 0 ? (
           <div
-            className="rounded-xl border border-white/10 bg-black/25 px-3 py-2 text-[12px] text-slate-300"
+            className="shrink-0 rounded-xl border border-white/10 bg-black/25 px-3 py-2 text-[12px] text-slate-300"
             data-project-chat-activity
-            aria-live="polite"
           >
             <p className="text-[10px] uppercase tracking-wide text-slate-500">Jarvis</p>
-            <ul className="mt-1 flex flex-col gap-0.5">
-              {(chat?.activity ?? []).map((line, index) => (
-                <li key={`${index}-${line.slice(0, 24)}`} className="text-slate-200">
+            {/* Trois lignes au plus, une seule quand le rapport est là : le rapport et le champ restent visibles (tâche 03j). */}
+            <ul className="mt-1 flex flex-col gap-0.5" aria-live="polite">
+              {activity.slice(-shownSteps).map((line, index) => (
+                <li key={`${index}-${line.slice(0, 24)}`} className="line-clamp-2 text-slate-200">
                   {line}
                 </li>
               ))}
             </ul>
+            {activity.length > shownSteps ? (
+              <details className="mt-1 text-slate-400" data-project-chat-steps>
+                <summary className="no-drag cursor-pointer text-[11px]">Tout le suivi ({activity.length} étapes)</summary>
+                <ol className="mt-1 flex max-h-40 flex-col gap-0.5 overflow-y-auto pr-1">
+                  {activity.map((line, index) => (
+                    <li key={`${index}-${line.slice(0, 24)}`}>{line}</li>
+                  ))}
+                </ol>
+              </details>
+            ) : null}
           </div>
         ) : null}
         {run && run.phase !== 'idle' ? (
@@ -171,8 +205,22 @@ export function ProjectChatPanel({
               )}
             </div>
           ))}
+          {missionReport ? (
+            <TaskReport
+              task={missionReport}
+              busy={state.busy}
+              onKeep={() => act((api) => api.keepTask())}
+              onRollback={(sha) => act((api) => api.rollbackTask(sha))}
+              onDiscard={() => act((api) => api.discardTask())}
+              onApply={() => act((api) => api.applyTask())}
+              onRevert={() => act((api) => api.revertTask())}
+            />
+          ) : null}
           <div ref={bottom} />
         </div>
+        {state.missionOffer?.projectId === project.id && !state.busy ? (
+          <MissionOfferCard offer={state.missionOffer} codeModel={codeModel} act={act} />
+        ) : null}
         {hideComposer ? null : (
         <div className="developer-cursor-composer no-drag shrink-0">
           <textarea
@@ -221,9 +269,9 @@ export function ProjectChatPanel({
         </div>
         )}
         {state.codeTask && (state.busy || state.codeTask.diff.length || state.codeTask.runs.length) ? (
-          <details className="rounded-lg border border-white/8 bg-black/20 px-3 py-2 text-xs text-slate-400">
+          <details className="shrink-0 rounded-lg border border-white/8 bg-black/20 px-3 py-2 text-xs text-slate-400">
             <summary className="cursor-pointer text-slate-300">Détail technique (optionnel)</summary>
-            <div className="mt-2 flex flex-col gap-2">
+            <div className="mt-2 flex max-h-48 flex-col gap-2 overflow-y-auto">
               {state.codeTask.diff.length ? (
                 <DiffView files={state.codeTask.diff} tags={{}} />
               ) : null}

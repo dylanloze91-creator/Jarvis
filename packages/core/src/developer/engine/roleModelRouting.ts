@@ -133,7 +133,8 @@ export function chooseCreationCoder(input: {
   const selected = input.selected.trim();
   const chat = input.chatModel?.trim() ?? '';
   const sizeOf = input.parameterSize;
-  const isChat = Boolean(chat) && selected === chat;
+  // Tâche 03e : choisi exprès pour coder, il code, même s'il sert aussi à la discussion.
+  const isChat = Boolean(chat) && selected === chat && !input.userChosen;
   const fits =
     Boolean(selected) &&
     !isChat &&
@@ -244,7 +245,10 @@ export function routeRoleToInstalledModel(
     };
   }
 
-  if (!roleChoice && memoryCategory) {
+  // Tâche 03e : le modèle choisi dans la fenêtre fait aussi les étapes sans choix à elles ;
+  // l'historique des missions ne prend pas sa place.
+  const chosenForAll = Boolean(codeModel) && developer.roleModels?.CODER?.trim() === codeModel && installed.has(codeModel);
+  if (!roleChoice && memoryCategory && !chosenForAll) {
     const memoryPick = pickModelFromRunMemory(installed, memoryCategory, runs);
     if (memoryPick && installed.has(memoryPick.model)) {
       // Sans historique mesuré, l’exploration ne doit pas écraser un modèle de code choisi.

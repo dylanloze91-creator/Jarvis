@@ -86,6 +86,17 @@ import {
   routerUserPrompt,
   solveArithmetic,
   exactCalc,
+  enqueter,
+  DE_MEMOIRE,
+  affirme,
+  suiteTechnique,
+  demandeQuelqueChose,
+  parleDUnePiece,
+  repondEncoreA,
+  domaineSavoir,
+  valeurDeMemoire,
+  estQuestionSavoir,
+  type DepsEnquete,
   type CalculEnAttente,
   teamMissedNotice,
   teamAssignment,
@@ -104,6 +115,9 @@ import {
   CHAT_MISSION_DIRECT_INTRO,
   CODE_MISSION_TOOL_PROMPT,
   directMissionRequest,
+  asksToCancelIt,
+  asksToCancelMission,
+  maybeCancelsMission,
   applianceReply,
   addsWhatWasSaid,
   earlierTalkNote,
@@ -298,6 +312,7 @@ import {
   answersAnyway,
   GAME_HOLD_REPLY,
 } from '@jarvis/core';
+import type { SavoirDiscussion, Search } from './savoir/discussion.js';
 import { describeDirectResult, type ImagesService } from './images/ImagesService.js';
 import type { ChatEvent, RuntimeStatus, SendChatInput } from '../shared/ipc.js';
 import type { CurrentDiscussion } from './discussion/current.js';
@@ -491,6 +506,10 @@ interface SessionDeps {
   initiative?: InitiativePort;
   /** Carte 09g — « suis Airbus », « fais-moi le point bourse » : par règles, chiffres de la source. Absent : comme avant. */
   bourse?: Pick<BourseService, 'answer'>;
+  /** Carte 10 — Internet pour la recherche vérifiée ; le modèle est la tête. Absent : comme avant. */
+  savoir?: Pick<DepsEnquete, 'chercher' | 'lire' | 'lirePlan'> & { /** Pourquoi le moteur choisi n'a pas répondu à la dernière recherche. */ refusMoteur?(): string | null };
+  /** Autour d'elle : la fiche « Mon monde », le carnet de réponses, et la phrase d'après. Absent : la recherche seule. */
+  savoirNotes?: Pick<SavoirDiscussion, 'names' | 'follow' | 'before' | 'after'>;
   /**
    * Une veille, un arrêt ou un redémarrage du PC est annoncé et pas encore parti : « annule » l'arrête
    * alors sans modèle (outils manquants, lot 3a). Absent : rien ne change.
@@ -787,6 +806,7 @@ export class ChatSession {
     this.controller = controller;
     // Lot 5a (25 décembre 2026) — « mets du jazz et monte le volume à 70 » : une étape à la fois.
     const plan =
+      (await this.missionStop(input)) ??
       (await this.newsReply(input).catch(() => null)) ??
       (await this.readOn(input)) ??
       (await this.readPlan(input, controller.signal).catch((error: unknown) => {
@@ -943,17 +963,23 @@ export class ChatSession {
     // Carte 10 — un calcul exact, une conversion, ou la valeur que Jarvis vient de demander.
     // Toute phrase, même prise ailleurs, efface la valeur attendue.
     const calcKey = `${deviceKey(device)}:${conversation.id}`;
+    // « La Clio », « ça a marché », « cherche à nouveau », juste après une réponse trouvée.
+    const found =
+      activeOrchestra(settings) && settings.savoir?.enabled === true
+        ? ((await this.deps.savoirNotes?.follow(calcKey, stopsPower || aboutNews || aboutStocks || pasted || how.answered || how.instead || attachments.length || waited ? '' : said).catch(() => null)) ?? null)
+        : null;
+    if (found && 'text' in found) input = { ...input, text: found.text };
     const calcKept = this.calcs.get(calcKey);
     this.calcs.delete(calcKey);
     const calc =
-      stopsPower || aboutNews || aboutStocks || pasted || how.answered || how.instead || attachments.length || (waited && !replayed) || !activeOrchestra(settings)
+      found || stopsPower || aboutNews || aboutStocks || pasted || how.answered || how.instead || attachments.length || (waited && !replayed) || !activeOrchestra(settings)
         ? null
         : this.exactCalc(calcKey, calcKept, input.text, input.source === 'voice' || device?.kind === 'enceinte' || device?.kind === 'siri');
     // Lot 5a (25 décembre 2026) — « non, le toit je le veux jaune », « non, 20 minutes », « un peu moins » :
     // la phrase corrige ou prolonge ce qui vient d'être fait. Elle est récrite en demande complète
     // (`suites.ts`), puis suit le chemin habituel, avec ses cartes. Sans chef d'orchestre, rien ne change.
     let follow =
-      nextStep || pasted || stopsPower || aboutNews || aboutStocks || calc || how.answered || attachments.length || answer?.action === 'drop' || replayed || (this.memory.dailyQuestions.has(conversation.id) && !askedElsewhere)
+      found || nextStep || pasted || stopsPower || aboutNews || aboutStocks || calc || how.answered || attachments.length || answer?.action === 'drop' || replayed || (this.memory.dailyQuestions.has(conversation.id) && !askedElsewhere)
         ? null
         : this.followUp(settings, input.text, conversation);
     // « Arrête tout » pendant qu'un minuteur sonne : c'est la sonnerie, pas la musique.
@@ -966,8 +992,9 @@ export class ChatSession {
       how.answered ??
       (aboutNews ? { reply: aboutNews } : null) ??
       (aboutStocks ? { reply: aboutStocks, team: 'web' as const } : null) ??
+      (found && 'reply' in found ? { reply: found.reply, team: 'web' as const, label: 'Carnet' } : null) ??
       (calc ? { reply: calc, team: 'conversation' as const, label: 'Calcul exact' } : null) ??
-      (pasted || attachments.length || answer?.action === 'drop' || precisionTeam || follow?.note
+      (found || pasted || attachments.length || answer?.action === 'drop' || precisionTeam || follow?.note
         ? null
         : ((await this.memoryRequest(conversation.id, input, asked !== undefined)) ??
           (await this.pensebeteRequest(conversation.id, input, askedElsewhere, follow?.daily, { first: follow?.dailyFirst, settings, history: conversation.messages, signal: controller.signal })) ??
@@ -975,7 +1002,7 @@ export class ChatSession {
     // Lot 5b bis (25 décembre 2026) — ce qu'il dit de lui, sous une forme courante, est écrit avant la
     // réponse : « c'est noté » est alors vrai. Une réponse à une question de Jarvis n'en est pas une.
     const telling =
-      step || pasted || attachments.length || (daily && daily.team === 'memoire') || follow || answer || (asked && !askedElsewhere) || !activeOrchestra(settings) ? null : readTelling(said);
+      found || step || pasted || attachments.length || (daily && daily.team === 'memoire') || follow || answer || (asked && !askedElsewhere) || !activeOrchestra(settings) ? null : readTelling(said);
     const learned = telling?.facts.length ? await this.learn(said, conversation.id, device) : false;
     /** Il raconte, il ne demande rien : une phrase de l'équipe Conversation, sans tri ni outil. */
     const tellsOnly = telling?.plain === true && !how.team && onlyTells(said);
@@ -1119,6 +1146,8 @@ export class ChatSession {
           nextStep || follow || replayed || attachments.length ? null : lastAction(conversation.messages),
           follow?.order,
           (turn, elapsedMs) => emit({ type: 'waiting', message: `${turn}… (${waitingDuration(elapsedMs)})`, elapsedMs, ...sayTurn(turn) }),
+          source === 'voice' || device?.kind === 'enceinte' || device?.kind === 'siri',
+          calcKey,
         )
       : null;
     if (route && step) route.note = [route.note, step.note].filter(Boolean).join('\n\n');
@@ -1142,6 +1171,8 @@ export class ChatSession {
     const chatMissionHub = this.deps.getChatMissionHub?.() ?? null;
     const chatMissionsOn =
       Boolean(chatMissionHub?.enabled()) && chatMissionsEnabled(settings) && route?.team === 'code';
+    // Tâche 03h : la carte doit montrer le modèle qui écrira vraiment.
+    if (chatMissionsOn) await chatMissionHub?.prepareCoders();
     const wakeWord = { word: settings.voice.wakeWord, variants: settings.voice.wakeWordVariants };
     const directReq =
       chatMissionsOn && route?.team === 'code'
@@ -1674,6 +1705,27 @@ export class ChatSession {
       });
     }
 
+    // Carte 10c — une valeur technique que rien n'appuie est dite « de mémoire » : jamais comme un fait vérifié.
+    if (route && route.reply === undefined && settings.savoir?.enabled === true && !textInSight && !attachments.length && !controller.signal.aborted && !timedOut && !superseded()) {
+      const turnMessages = messages.slice(conversation.messages.length);
+      const last = turnMessages.findLast((message) => message.role === 'assistant' && message.content.trim() && !isHandoffNotice(message.content));
+      const support = messages
+        .filter((message) => (message.role === 'user' && message !== userMessage && affirme(message.content)) || message.role === 'tool' || (message.role === 'assistant' && message.content.includes('\nSources (')))
+        .map((message) => message.content);
+      // « Et son courant maximum ? » : la pièce est dans la phrase d'avant.
+      const asked = suiteTechnique(input.text) ? `${messages.filter((message) => message.role === 'user' && message !== userMessage).at(-1)?.content ?? ''}\n${input.text}` : input.text;
+      // Question non reconnue : une valeur qu'un outil vient de lire (météo, PC, pièce 3D) peut être arrondie, elle n'est pas de mémoire.
+      const piece = parleDUnePiece(asked, domaineSavoir(asked) !== null);
+      // « Ça a marché », « et alors ? » après une question technique : la valeur donnée répond encore à elle (examen du 29 décembre).
+      const before = last !== undefined && messages.filter((message) => message.role === 'user' && message !== userMessage).slice(-3).some((message) => parleDUnePiece(message.content, domaineSavoir(message.content) !== null) && repondEncoreA(message.content, input.text, last.content));
+      if (last && (piece || ((before || demandeQuelqueChose(asked)) && !turnMessages.some((message) => message.role === 'tool'))) && valeurDeMemoire(input.text, last.content, support, piece)) {
+        const note = `\n\n${DE_MEMOIRE}`;
+        last.content += note;
+        told += note;
+        emit({ type: 'delta', text: note });
+      }
+    }
+
     if (appendMissionProposal && !controller.signal.aborted && !superseded()) {
       appendMissionProposal();
       visibleReply = true;
@@ -1889,6 +1941,21 @@ export class ChatSession {
     if (steps.length > PLAN_MAX_STEPS && answersOnly(steps) && (await this.teteReady(settings, orchestra))) return { kind: 'tete' };
     if (settings.debugLogging) debugLog(true, 'orchestre', `plan de ${steps.length} étapes (${sure ? 'règles' : 'cerveau'})`);
     return { kind: 'neuf', conversation, run: newPlan(randomId(), steps), facts: planFacts(text) };
+  }
+
+  /** « Annule la mission » : par règles, sans modèle, d'où que vienne la phrase (tâche 03i). */
+  private async missionStop(input: SendChatInput): Promise<KnownTurn | null> {
+    const hub = this.deps.getChatMissionHub?.() ?? null;
+    if (!hub?.enabled() || input.attachments?.length || input.video) return null;
+    const clear = asksToCancelMission(input.text);
+    const vague = !clear && hub.missionBusy() && maybeCancelsMission(input.text);
+    if (!clear && !vague && !(hub.missionBusy() && asksToCancelIt(input.text))) return null;
+    const conversation = await this.loadConversation(input.conversationId, this.deps.discussion?.on() ? this.deps.discussion : null);
+    // Un modèle répondrait « je l'annule » sans pouvoir le faire : la règle dit ce qui est vrai.
+    if (vague) return { kind: 'dit', conversation, reply: { reply: 'Je n’ai rien annulé : la mission continue. Pour l’arrêter, dis seulement « annule la mission ». Tu voulais autre chose avec ? Redis-le-moi à part.' } };
+    const last = conversation.messages.findLast((message) => message.role !== 'tool');
+    if (!clear && !last?.chatMission && !/annule-la/iu.test(last?.content ?? '')) return null;
+    return { kind: 'dit', conversation, reply: { reply: await hub.cancelMission() } };
   }
 
   /**
@@ -2857,6 +2924,10 @@ export class ChatSession {
     ready?: DirectOrder,
     /** VX se sert de Qwen 4 pendant que la phrase attend d'être triée. */
     onWait?: (turn: string, elapsedMs: number) => void,
+    /** La réponse sera lue à voix haute. */
+    aloud = false,
+    /** L'appareil et la discussion, pour la phrase d'après une recherche. */
+    savoirKey = '',
   ): Promise<TurnRoute | null> {
     // Un long texte confié à la tête (`longTextForHead`) : le calcul, l'heure, la bourse et les ordres n'y cherchent rien.
     const pasted = forced === TETE_TEAM && isLongText(text);
@@ -2941,6 +3012,21 @@ export class ChatSession {
     if (chats && givenTextIds(messages).length > 0) team = 'conversation';
     // « Qu'as-tu retenu sur moi ? » : la Mémoire, même si ces mots se trouvent aussi dans le long texte.
     const kept = textInView !== null && team === 'memoire' && !memoryChoiceIsForText(text, textInView);
+    // Une règle qui sait à qui va la phrase (imprimante, PC, listes…) passe avant ; une pièce jointe se lit, elle ne se cherche pas.
+    // Un long texte sous les yeux de la tête, et la question parle de lui : c'est lui qui répond, pas Internet.
+    const knows = !forced && !pasted && !(textInView && refersToText(text, textInView)) && (!team || team === 'web' || team === 'conversation' || team === TETE_TEAM) && !messages.at(-1)?.attachments?.length;
+    if (knows && this.deps.savoir && settings.savoir?.enabled === true && available.has(TETE_TEAM) && estQuestionSavoir(text, { nomsDeLaFiche: (await this.deps.savoirNotes?.names()) ?? [] })) {
+      const about = (await this.deps.savoirNotes?.before(savoirKey, text)) ?? null;
+      if (about && 'reply' in about) return { team: 'web', label: about.label, model: 'sans modèle', how: 'express', reply: about.reply };
+      if (this.gameHolds(settings, TETE_TEAM)) return this.heldRoute();
+      const reply = await this.verifiedSearch(settings, orchestra, this.deps.savoir, text, about, savoirKey, aloud, signal, onWait).catch((error: unknown) => {
+        if (signal.aborted) return null;
+        throw error;
+      });
+      // Une partie commencée pendant la recherche.
+      if (reply === GAME_HOLD_REPLY) return this.heldRoute();
+      return reply === null ? null : { team: 'web', label: 'Recherche vérifiée', model: this.teamProvider(settings, orchestra, TETE_TEAM).model, how: 'express', reply };
+    }
     // « Camille passe quel jour déjà ? » : dit plus haut dans cette discussion, pas à chercher en mémoire.
     const earlier = !forced && !kept && (!team || team === 'memoire') && available.has('conversation') ? earlierTalkNote(text, messages.slice(0, -1)) : null;
     // « Et le plus profond du monde ? », « je pars sur celle-là » : la discussion continue (tâches 04a et 04d).
@@ -3065,6 +3151,55 @@ export class ChatSession {
       return { team, label: TEAM_SPECS[team].label, model: 'sans modèle', how, provider, teams, expressTool: toolRule };
     }
     return { team, label: TEAM_SPECS[team].label, model, how, provider, teams, ...slow, ...(note ? { note } : {}), ...(request ? { request } : {}) };
+  }
+
+  /** Le dernier refus du moteur de recherche déjà dit. */
+  private engineRefusal: string | null = null;
+
+  /** Carte 10 — des pages lues par la tête, chaque affirmation retrouvée dedans. Un échec se dit, jamais de mémoire. */
+  private async verifiedSearch(
+    settings: Settings,
+    orchestra: OrchestraConfig,
+    internet: NonNullable<SessionDeps['savoir']>,
+    text: string,
+    about: Search | null,
+    key: string,
+    aloud: boolean,
+    signal: AbortSignal,
+    onWait?: (turn: string, elapsedMs: number) => void,
+  ): Promise<string> {
+    const since = Date.now();
+    const { provider } = this.teamProvider(settings, orchestra, TETE_TEAM);
+    const found = await enqueter(
+      about?.question ?? text,
+      {
+        ...internet,
+        avancement: (message) => onWait?.(message, Date.now() - since),
+        modele: async (system, request, abort) => {
+          if (this.gameHolds(settings, TETE_TEAM)) throw new Error(GAME_HOLD_REPLY);
+          let reply = '';
+          for await (const event of provider.streamChat({ system, messages: [createMessage('user', request)], temperature: 0, maxTokens: 1500, ...(abort ? { signal: abort } : {}) })) {
+            if (event.type === 'text') reply += event.delta;
+            if (event.type === 'error') throw new Error(event.message);
+          }
+          return reply;
+        },
+      },
+      { oral: aloud, signal, ...(about ? { pourChercher: about.pourChercher } : {}) },
+    );
+    debugLog(settings.debugLogging, 'savoir', `${found.issue} · ${found.pages.length} pages · ${Date.now() - since} ms${found.refus.length ? ` · refusé : ${found.refus.join(' ; ')}` : ''}`);
+    if (found.refus.includes(GAME_HOLD_REPLY)) return GAME_HOLD_REPLY;
+    const said = (await this.deps.savoirNotes?.after(key, text, about?.element ?? null, found, aloud)) ?? found.texte;
+    // Aucune recherche faite : la panne d'une recherche d'avant ne dit rien de celle-ci.
+    if (found.issue === 'quel-modele') return said;
+    // Le moteur choisi refuse (quota, clé) : dit une fois, et à chaque recherche qui ne trouve rien à cause de lui.
+    const refusal = internet.refusMoteur?.() ?? null;
+    const tell = refusal !== null && (refusal !== this.engineRefusal || found.issue !== 'trouve');
+    this.engineRefusal = refusal;
+    if (refusal) debugLog(settings.debugLogging, 'savoir', refusal);
+    if (!tell) return said;
+    const cut = said.indexOf('\n\nSources (');
+    return cut < 0 ? `${said}\n\n${refusal}` : `${said.slice(0, cut)}\n\n${refusal}${said.slice(cut)}`;
   }
 
   /** Le modèle d'une équipe du chef d'orchestre, sur son serveur, avec le transport des modèles lents s'il le faut. */

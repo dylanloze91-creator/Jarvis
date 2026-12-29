@@ -16,12 +16,14 @@ export interface ChatMissionProposalPayload {
   projectId: string | null;
   kind: MissionKind;
   codeModel: string | null;
+  /** Le modèle choisi n'écrira pas (absent, trop gros) : dit sur la carte, avant « Lancer » (tâche 03h). */
+  coderNotice?: string;
   /** Modèle Codeur absent ou non configuré. */
   codeModelMissing: boolean;
   gate: MissionGate;
   status: ChatMissionProposalStatus;
   missionId?: string;
-  /** Une mission tourne déjà : la proposition reste visible mais non lançable. */
+  /** Pourquoi le lancement n'a pas eu lieu, ou n'aurait pas lieu maintenant. « Lancer » reste possible. */
   blockedMessage?: string;
   /** Langage nommé par l'utilisateur (Python, Rust…). */
   requestedLanguage?: string;
@@ -52,6 +54,10 @@ export interface ChatMissionReportPayload {
   worktreePath: string | null;
   taskClosed: null | 'kept' | 'discarded';
   applied: boolean;
+  /** « Annuler l'application » a été fait. */
+  reverted?: boolean;
+  /** Une fusion est à annuler. */
+  canRevert?: boolean;
 }
 
 export type ChatMissionEnvelope =
@@ -61,13 +67,7 @@ export type ChatMissionEnvelope =
   | { kind: 'notice'; text: string };
 
 export function trackFromMission(mission: MissionState): ChatMissionTrackPayload {
-  const waitingQuestions =
-    mission.status === 'waiting-answers'
-      ? mission.steps
-          .filter((step) => step.status === 'waiting' && step.actor === 'REASONER')
-          .map((step) => step.detail ?? step.label)
-          .filter(Boolean)
-      : [];
+  const waitingQuestions = mission.status === 'waiting-answers' ? (mission.goal?.questions ?? []) : [];
   return {
     missionId: mission.id,
     projectId: mission.projectId,

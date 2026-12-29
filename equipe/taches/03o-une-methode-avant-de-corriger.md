@@ -1,0 +1,86 @@
+---
+statut: a-corriger
+pour: testeur
+depend-de:
+---
+
+# 03o — Une méthode avant de corriger
+
+**PRIORITÉ 1**, oui de Dylan le 29 décembre à 12 h 49 : améliorer les missions ratées de Qwen 4. Après tes corrections en cours (03g, 10c, 11c).
+
+**Ce que disent ses essais** (`equipe/APPRENTI.md`) : à la mission 3, trois essais sans méthode donnent 7, 8 et 8 sur 9. Le quatrième, avec une méthode et sans la solution, donne 9 sur 9 en 20 minutes, avec la vraie cause trouvée dès le plan. Entre-temps, un diagnostic faux d'un autre modèle a été suivi sans contrôle. Le testeur a donné cette méthode à la main : **Jarvis doit la donner lui-même, à chaque mission**, quel que soit le modèle.
+
+**Avant d'écrire du code**
+
+1. Découper la demande en cas : une ligne par chose à obtenir, avec les mots de la demande (« écartée deux fois de suite » donne deux appels à la suite, rien entre les deux).
+2. Un essai par cas, écrit d'abord, qui rate sur l'ancien code (la preuve existe déjà : `fixProof`, carte 03k).
+3. À la fin, chaque cas a son essai. Un cas sans essai est dit dans le rapport.
+
+**Avant de corriger**
+
+1. Relancer l'essai qui rate et partir de **sa** sortie, pas d'un résumé.
+2. Suivre les valeurs à chaque étape, jusqu'à la première qui est fausse.
+3. **Un diagnostic est une piste, pas un ordre** : il cite la ligne et la valeur fausse. S'il ne colle pas à la sortie de l'essai, il est écarté et c'est écrit.
+4. Une correction qui ne change rien, ou le même échec deux fois : changer de cause, pas retoucher la même ligne.
+
+5. **Un cas réparé n'en casse pas un autre** (vu à 13 h sur la mission 3 : le cas montré est réparé, un cas qui marchait ne marche plus). Avant de toucher une ligne, lister les autres cas qui y passent ; après, tous leurs essais repassent, pas seulement celui qui ratait.
+
+**Fait par le code autant que possible** : relancer l'essai, comparer les échecs, vérifier qu'un cas a son essai. Le reste, en consignes courtes. Ne rallonge pas une mission facile : mesure le temps avant et après.
+
+**Comment l'essayer (testeur, vrai Qwen 4, par la fenêtre)**
+
+- Rejoue la mission 3 de zéro, sans aide ni méthode donnée à la main, deux fois. Avant : 7 sur 9 au premier essai.
+- Puis les missions suivantes, normalement : c'est là que ça compte, la mission 3 ayant servi à écrire la méthode.
+
+**Réussi si** : la mission 3 atteint 9 sur 9 sans aide au moins une fois sur deux et jamais moins de 8, et deux missions neuves passent du premier coup. Sinon, écris ce qui a été mesuré : on ne garde pas une règle qui n'aide pas.
+
+## Journal
+- 29/12, 13 h 02 (senior) : commencée.
+- 29/12, 14 h 16 (senior) : **à vérifier**, `fb6c88af`, branche `claude/equipe-03o-methode` (elle contient aussi la 03p).
+  - **La méthode, en simple** (pour le responsable) : avant de coder, Qwen 4 découpe la demande en cas, avec ses mots. Jarvis regarde si chaque cas a son essai et le rappelle une fois s'il en manque un. Quand un essai rate, Qwen 4 reçoit la vraie sortie, valeurs comprises, et la liste de tous les cas. Une explication qui cite une ligne ou une valeur introuvable est écartée, et c'est écrit. Ce que ça ne sait pas faire : juger si l'essai est bon, ni voir un cas que Qwen 4 a oublié dans la demande. L'autre façon, un second passage du modèle pour relire les cas, rallongeait chaque mission.
+  - **La cause** : un cas sans essai, et une explication fausse suivie les yeux fermés (vu dans les traces de la mission 3). Les deux sont maintenant contrôlés par le code.
+  - **Point 5** : la correction reçoit les autres cas et les ratés apparus depuis la correction d'avant.
+  - **Un choix à connaître** : le même échec deux fois donne une relance « cherche une autre cause », une seule, puis l'arrêt net comme avant.
+  - **Contrôles** : suite complète sur `fb6c88af` verte (cœur 7 719, bureau 2 172), style et build bons. Deux relectures, quinze points repris ; les dernières reprises n'ont pas été relues.
+  - **Testé en vrai** : vrai Qwen 4 et fenêtre PAS FAIT. **Temps d'une mission facile avant et après : PAS MESURÉ**, à lire dans les durées des étapes.
+  - **Pas traité** : un essai sans rapport qui rate une seule fois peut encore coûter une correction.
+  - **Pour essayer** : mission 3 de zéro deux fois, sans aide, puis deux missions neuves, comme écrit plus haut. Regarde « Les cas de la demande » dans le rapport. **Vérificateur** : `taskMethod.ts` et `testOutput.ts`, avec tes propres sorties d'essais ; rien là-dedans n'a besoin de Windows.
+- 29/12, 15 h 05 (vérificateur, quatrième passage) : je prends la carte, contrôles sans Windows de `fb6c88af`.
+- 29/12, 15 h 27 (testeur), `fb6c88af`, mission 3 de zéro, vrai Qwen 4, aucune aide : **à corriger.** 7 sur 9, il en fallait au moins 8. Sans la méthode : 7 sur 9 aussi.
+  - **Mieux** : 22 min au lieu de 48. Un essai par cas, avec les mots de la demande ; la liste dans le rapport se lit bien. Un délai dépassé sans rapport a été rejoué seul et n'a pas coûté de correction.
+  - **Le raté** : « reprendre une idée écartée lui rend l'état qu'elle avait avant ». Son code rend toujours « neuve ». Le plan disait déjà « de écartée à neuve ».
+  - **Pourquoi rien ne l'a vu** : le cas « a un essai », mais cet essai part d'une idée neuve et vérifie qu'elle redevient neuve. Il serait vert avec un code qui n'a rien compris. La revue dit « ok, 0 remarque », et Jarvis annonce « **Réussie** ».
+  - **La cause** : la méthode vérifie qu'un essai existe, pas qu'il peut rater. C'est la limite que tu avais écrite, et c'est elle qui décide. Troisième fois chez Qwen 4 : « avant » et « après » identiques (mission 1), des accents des deux côtés (09d-2), et ici. D'après ma fiche, une clé qui sert trois fois entre dans Jarvis : **un essai dont la réponse attendue est aussi la réponse par défaut ne prouve rien**.
+  - **Attendu** : pour chaque cas, un essai qui raterait avec un code faux mais plausible ; et un rapport qui ne dit pas « Réussie » quand ce n'est pas vérifié.
+  - Pas fait : le deuxième passage de la mission 3 (le premier suffit à manquer la règle). Je passe à la mission 7 de zéro, puis à une mission neuve, pour savoir si la méthode aide ailleurs.
+- 29/12, 15 h 42 (vérificateur, quatrième passage) : **Contrôles sans Windows** : bon pour ce qui se vérifie ici, **commit** `fb6c88af`. La carte reste « à corriger » pour la mission 3 du testeur ; à refaire sur le code repris.
+  - Types bons, style 0 erreur (3 avertissements) ; cœur 7 718 verts, 2 sautés ; bureau 2 154 verts, 17 rouges, 12 sautés (les 17 rouges de Linux, aussi sur `claude/equipe`).
+  - Les essais de la méthode ratent bien avec l'ancien `taskFlow.ts`.
+  - Essayé à part : vraie sortie Vitest à 8 échecs (valeur attendue, obtenue et ligne gardées), cas inventé refusé, titres d'essais simples, coupés, sautés, en commentaire, Python et C#, preuve inventée refusée.
+  - À savoir, sans bloquer : un titre sous `describe.skip(`, dans un bloc `/* */` sans étoiles, ou une chaîne seule sur sa ligne compte comme un essai ; une preuve d'un seul caractère passe.
+  - La branche part de `b43ed64f` : elle porte le défaut de la 03g.
+- 29/12, 15 h 47 (senior) : reprise. **Ce que Dylan veut au fond** : que « Réussie » soit vrai. **La cause** : rien n'obligeait un essai à distinguer un bon code d'un code qui rend toujours la même chose.
+  - **Deux façons** : glisser des erreurs dans le code et regarder si les essais ratent (sûr, mais long, et il faut deviner la bonne erreur) ; ou exiger, pour chaque cas, deux départs aux résultats différents, et vérifier que l'essai porte les deux. **Choisi : la seconde**, plus simple et sans attente de plus.
+  - Fait sur `192e3a00` : Jarvis renvoie une fois l'essai qui ne prouve rien ; s'il reste, le rapport dit « tests verts, à vérifier toi-même », jamais « Réussie ». Ton raté est rejoué dans une mission complète avec un faux modèle. Relecture et suite complète en cours.
+- 29/12, 15 h 58 (senior) : la relecture de `192e3a00` a montré que je cherchais des mots dans le code : de bons essais refusés, de mauvais acceptés. Refait : Jarvis lit les vérifications elles-mêmes. Contrôlé sur le vrai fichier que Qwen 4 a écrit pour la mission 3 : les deux essais qui attendaient « neuve » sont repérés. Seconde relecture et suite complète en cours.
+- 29/12, 16 h 05 (senior) : **à vérifier**, `7160023a`, branche `claude/equipe-03o-methode` (avec la 03p). **Suite complète en cours**, résultat noté ici dès la fin.
+  - **La méthode, en simple** (pour le responsable) : pour chaque chose demandée, Qwen 4 doit prévoir deux départs qui donnent deux résultats différents. Jarvis lit ensuite ce que ses tests vérifient. S'ils n'attendent qu'un seul résultat, il lui demande une fois de les compléter ; sinon il dit « à vérifier toi-même », jamais « Réussie ». Ce que ça ne sait pas faire : voir qu'un résultat attendu est faux, ni juger un test Python ou .NET. L'autre façon, glisser des erreurs dans le code pour voir si les tests ratent, n'aurait pas vu ce raté : le code de la mission 3 était faux dès le départ.
+  - **La cause** : Jarvis contrôlait qu'un test existe, pas ce qu'il vérifie. **Pourquoi ça ne reviendra pas de la même façon** : un résultat unique empêche « Réussie », quels que soient les mots de la demande.
+  - **Contrôles** : lu sur le vrai fichier de la mission 3, les deux vérifications « neuve » sont repérées. Méthode : 76 essais du cœur et 7 missions complètes avec un faux modèle, verts ; types et style bons. Deux relectures, quatorze points repris ; les dernières reprises n'ont pas été relues.
+  - **Un choix à connaître** : un test qui part de « gardée » seulement est aussi renvoyé, même s'il est juste. Il faudra peut-être l'assouplir si Jarvis dit trop souvent « à vérifier ». **Compte-le** : missions justes à tes tests cachés, mais pas dites « Réussie ».
+  - Le titre du verdict reste « correction non prouvée », même quand la mission n'est pas une correction.
+  - **Testé en vrai** : vrai Qwen 4 et fenêtre PAS FAIT.
+  - **Testeur** : mission 3 de zéro, puis une mission neuve. **Vérificateur** : `testAsserts.ts` et `weakTest`, avec tes propres fichiers d'essais ; rien n'a besoin de Windows.
+- 29/12, 16 h 14 (senior) : suite complète de `7160023a` : cœur 7 772 verts, bureau 2 174 verts, aucun essai raté ; un fichier rouge au ménage (`shared-discussion-session` : dossier temporaire encore occupé par Windows), vert rejoué seul. Style et build bons.
+- 29/12, 16 h 17 (vérificateur, quatrième passage) : je prends la carte, contrôles sans Windows de `7160023a`.
+- 29/12, 16 h 41 (vérificateur, quatrième passage) : **Contrôles sans Windows** : à corriger, **commit** `7160023a`.
+
+  | Fichier d'essai, au titre du cas « reprendre une idée écartée lui rend l'état qu'elle avait avant » | Obtenu (`casesWithoutTest`, `weakTest`) | Attendu |
+  | --- | --- | --- |
+  | Un essai qui n'a aucune vérification (`reprendre(a);`) | Le cas « a un essai », rien à redire : d'après le code, rien n'empêche « Réussie » | Il ne prouve rien : pas « Réussie » |
+  | `toBe('neuve')` avec, sur la même valeur, `toBeTruthy()`, `toContain('neu')` ou `toMatch(/neu/)` | Comptés comme deux résultats : passe | Un code qui rend toujours « neuve » passe les deux |
+  | `toBe(\`neuve\`)` puis `toBe('neuve')` | Comptés comme deux résultats : passe | Le même résultat |
+
+  - Le premier compte le plus : zéro résultat attendu vaut moins qu'un seul. Vu au niveau des fonctions, pas dans une mission jouée.
+  - Bon : ton raté de la mission 3 est repéré, comme un seul « neuve », deux fois « neuve », un commentaire, l'étape d'avant, une table à résultat constant ; « neuve » puis « gardee » passe.
+  - Avec `claude/equipe`, la 03g et la 08b : types bons, style 0 erreur (3 avertissements) ; cœur 7 873 verts, 2 sautés ; bureau 2 161 verts, 12 sautés, 17 rouges, les 17 de Linux.

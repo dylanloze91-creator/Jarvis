@@ -88,6 +88,8 @@ export interface CodeTaskState {
   report: { markdown: string; verdict: 'success' | 'failed' | 'stopped' } | null;
   /** Cause technique réelle si la tâche s'arrête avant de pouvoir produire un rapport. */
   failureReason?: string;
+  /** Correction de bug : un essai montre-t-il la panne avec l'ancien code ? (tâche 03k) */
+  proof?: { proven: boolean | null; note: string };
   /** Revue du diff par le REVIEWER d'une mission (0.5.2). */
   review?: {
     summary: string;
@@ -133,6 +135,11 @@ export interface CodeTaskState {
     revertedAt: number | null;
     revert: string | null;
   } | null;
+}
+
+/** Une vraie fusion, pas encore annulée. « Déjà à jour » n'a rien fusionné : il n'y a rien à défaire. */
+export function canRevertApply(applied: CodeTaskState['applied']): boolean {
+  return Boolean(applied && applied.revertedAt === null && applied.merge !== applied.preHead);
 }
 
 /** Un projet de Jarvis Développeur (0.5.3) : Jarvis lui-même, ou un projet Node importé ou créé. */
@@ -283,6 +290,8 @@ export const DeveloperChannel = {
   realBenchmark: 'dev:real-benchmark',
   missionStart: 'dev:mission-start',
   missionAnswer: 'dev:mission-answer',
+  missionCancel: 'dev:mission-cancel',
+  missionOfferDecline: 'dev:mission-offer-decline',
   missions: 'dev:missions',
   missionOpen: 'dev:mission-open',
   missionResume: 'dev:mission-resume',
@@ -376,6 +385,8 @@ export interface DeveloperState {
   notice: string | null;
   model: CodeModelState;
   codeTask: CodeTaskState | null;
+  /** La mission dont vient `codeTask` : une plus récente a pu être lancée sans rien écrire. */
+  taskMission?: { id: string; projectId: string } | null;
   /** Copies isolées jarvis-dev/* trouvées (null : pas encore listées). */
   sandboxes: SandboxView[] | null;
   worktreeRoot: string;
@@ -395,6 +406,14 @@ export interface DeveloperState {
   projects: ProjectView[] | null;
   /** Discussion projet ouverte (onglet Projet). */
   projectChat: ProjectChatView | null;
+  /** Mission proposée dans la discussion d'un projet (tâche 03g) : un clic la lance. */
+  missionOffer?: {
+    projectId: string;
+    kind: MissionKind;
+    request: string;
+    /** Le modèle qui écrira vraiment, et pourquoi si ce n'est pas celui choisi. */
+    coder?: { model: string; reason: string } | null;
+  } | null;
   /** Dossier des nouveaux projets (décision D2). */
   projectsRoot: string;
   /** SDK .NET trouvé (0.5.4) et commande d'installation à lancer soi-même ; null : pas encore cherché. */
@@ -429,8 +448,9 @@ export interface DeveloperApi {
   startTask(request: string): Promise<DeveloperState>;
   approvePlan(approved: boolean): Promise<DeveloperState>;
   rollbackTask(checkpoint: string): Promise<DeveloperState>;
-  discardTask(): Promise<DeveloperState>;
-  keepTask(): Promise<DeveloperState>;
+  /** `missionId` : la mission de la carte cliquée. Une carte n'agit jamais sur le travail d'une autre (tâche 03j). */
+  discardTask(missionId?: string): Promise<DeveloperState>;
+  keepTask(missionId?: string): Promise<DeveloperState>;
   listSandboxes(): Promise<DeveloperState>;
   cleanSandboxes(paths: string[]): Promise<DeveloperState>;
   ask(question: string): Promise<DeveloperState>;
@@ -442,7 +462,10 @@ export interface DeveloperApi {
     skipQuestions: boolean,
     projectId?: string,
   ): Promise<DeveloperState>;
-  answerMission(answers: string[]): Promise<DeveloperState>;
+  answerMission(answers: string[], missionId?: string): Promise<DeveloperState>;
+  /** Annule la mission, en plein travail ou pendant une question (tâche 03i). */
+  cancelMission(missionId?: string): Promise<DeveloperState>;
+  declineMissionOffer(): Promise<DeveloperState>;
   listMissions(projectId?: string): Promise<DeveloperState>;
   openMission(id: string, projectId?: string): Promise<DeveloperState>;
   /** Reprend une mission arrêtée en route (objectif, réponses et conception gardés). */
@@ -460,8 +483,8 @@ export interface DeveloperApi {
   setProjectChatPreview(projectId: string, open: boolean): Promise<DeveloperState>;
   compareProjectChatModels(projectId: string, alternateModel: string): Promise<DeveloperState>;
   startMissionFromChat(projectId: string): Promise<DeveloperState>;
-  applyTask(): Promise<DeveloperState>;
-  revertTask(): Promise<DeveloperState>;
+  applyTask(missionId?: string): Promise<DeveloperState>;
+  revertTask(missionId?: string): Promise<DeveloperState>;
   /** Proposition retenue d'une mission « Améliorer » → nouvelle mission sur le même projet (0.5.5). */
   startProposal(missionId: string, index: number, projectId: string): Promise<DeveloperState>;
 }

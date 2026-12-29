@@ -1,12 +1,15 @@
 ---
 statut: en-cours
 pour: testeur
+missions: 2/8
 depend-de: 03b
 ---
 
 # 03c — Faire travailler Qwen 4 par la fenêtre de Jarvis Développeur
 
 **PRIORITÉ 1**, demande de Dylan, nuit du 28 au 29 décembre. Passe avant Strata et avant les autres vérifications. Trois choses, rien de plus.
+
+> **Ordre du moment (Dylan, 29 décembre, 10 h)** : deux ou trois vérifications Windows d'affilée, puis une mission de Qwen 4, puis on recommence (`ROLE-TESTEUR.md`, « Ton rythme »). D'abord 03e, 03h, 03i, 03j, puis 10c et 10d avec le vrai modèle ; une réparation rendue par le senior (03f, 03g, 03k, 03l) passe devant. Un travail en cours n'est pas coupé.
 
 ## 1. Choisis les missions de Qwen 4
 
@@ -27,6 +30,8 @@ Pour le senior : le branchement dans la vraie fenêtre du Holo desk (vraies main
 
 **Ne le sous-estime pas** : dans le doute, c'est pour lui. Un morceau ne va au senior qu'avec une raison précise (fichier protégé, vraie voix, vraie caméra) ou après un essai raté. Pour commencer : la 09d, déjà découpée, puis les calculs de la 08a et de la 08b. Réserve le morceau sur sa carte pour ne pas travailler à deux sur le même fichier.
 
+**Une mission, une chose à obtenir** (oui de Dylan, 29 décembre, 12 h 49). La mission 3 en demandait quatre d'un coup : changer le projet, changer l'état, écarter, reprendre. Coupe les suivantes ainsi. Plus court ne veut pas dire plus facile : garde les cas difficiles et tes tests cachés. La méthode que tu as donnée au quatrième essai passe dans Jarvis (carte 03o) ; en attendant, une mission où tu la donnes reste « aidée ».
+
 ## 2. Donne-les-lui comme un humain
 
 - **Par l'interface de Jarvis Développeur**, dans la fenêtre du Jarvis d'essai : tu écris la demande, tu lis ce qui s'affiche, tu réponds aux questions, tu cliques. **Plus par la commande** de la carte 03, qui ne sert plus que de secours pendant une réparation.
@@ -35,7 +40,9 @@ Pour le senior : le branchement dans la vraie fenêtre du Holo desk (vraies main
 - Le reste ne change pas : tests cachés, des clés et jamais la solution, traces gardées, vérifier que c'est bien Qwen 4 qui a écrit. Son code passe par toi avant la version commune.
 - Carte graphique libre : une mission tourne. Au moins quatre par nuit. Un jeu ou Dylan passe toujours avant.
 
-## 3. Un problème d'utilisation : au senior, tout de suite
+## 3. Un problème d'utilisation : réparé tout de suite
+
+> **Changé le 29 décembre à 13 h 29 (oui de Dylan)** : petit défaut, tu le répares toi-même et le vérificateur juge (`ROLE-TESTEUR.md`, « Réparer toi-même »). Gros défaut : au senior, comme ci-dessous.
 
 Bouton introuvable, message incompréhensible, attente sans nouvelles, mission arrêtée à tort, travail perdu, résultat qu'on ne sait pas essayer… Ouvre une carte `03e`, `03f`… `pour: senior`, avec « PRIORITÉ 1 » : ce que tu as fait, ce que tu as vu, ce qu'un humain attendait. Une carte par problème. Préviens-le.
 
@@ -50,3 +57,14 @@ Une mission ratée par Qwen 4 n'est pas un problème d'utilisation. La même sor
 - 29/12, 0 h 38 (testeur) : **commencée**. Huit missions choisies ; je commence par la 1, par la fenêtre du Jarvis d'essai. Projet visé : ma copie `C:\dev\jarvis-verif07`.
 - 29/12, 1 h (testeur) : un humain ne peut pas y arriver aujourd'hui. Cinq cartes ouvertes en une demi-heure : 03e (choisir Qwen 4), 03f (champ invisible, dossier oublié), 03g (l'onglet ne lance rien), 03h (un autre modèle écrit), 03i (impossible d'annuler, questions invisibles). La mission 1 tourne avec de l'aide extérieure (réglages écrits à la main) : elle sert à voir la suite du parcours et **ne compte pas** dans les cinq.
 - 29/12, 7 h 45 (testeur) : la mission 1 est **réussie du premier coup** par Qwen 4 (7 tests cachés sur 7, 19 min), relue et reprise dans la version commune. Pendant la réparation de la fenêtre (03e à 03j), la mission 2 passe par la commande de secours ; elle ne comptera pas dans les cinq.
+- 29/12, 8 h 40 (testeur) : mission 2 (relire ses idées) allée de la demande à « Appliquer » **par la fenêtre seule, sans blocage** : la première. Son code : 6 tests cachés sur 7, il a oublié les accents. Sa correction est demandée par une deuxième mission, avec la seule sortie du test raté.
+- 29/12, 9 h 10 (testeur) : correction de la mission 2 : 7 tests cachés sur 7, 13 min, appliquée par la fenêtre, code dans `claude/equipe`. La mission 3 tourne, par la fenêtre. Prêtes d'avance avec leurs tests cachés : 4, 5, 6, 7 et 8.
+- 29/12, 9 h 58 (testeur) : mission 3 (changer, écarter, reprendre) allée au bout par la fenêtre en 48 min, sans blocage : **ratée**, 7 tests cachés sur 9, et Jarvis l'annonce bien « Échec ». Une partie du temps vient de Jarvis (carte 03l). Deuxième essai à venir, avec la seule sortie des tests. En ce moment : rejeu de la 03k.
+- 29/12, 10 h 18 (testeur) : mission 3, deuxième essai, lancé par la fenêtre. Son premier jet a été remis dans ma copie par Git, hors de la fenêtre : cet essai ne compte donc pas dans les cinq de suite.
+  - **À surveiller, pas encore une carte** : Jarvis a annoncé « Réussie, revue sans point bloquant » alors qu'une consigne écrite noir sur blanc manquait, et que l'essai nommé « les accents » n'en contient aucun. La revue, par Ornith, a duré 13 s.
+- 29/12, 12 h 00 (testeur) : mission 3 : troisième essai raté (8 tests cachés sur 9, avec une question), quatrième réussi (9 sur 9, avec une méthode), allé de la demande à « Appliquer » par la fenêtre. En relisant, j'ai trouvé un cas que mes tests oubliaient : une correction sera demandée avant la fusion. Elle ne compte pas dans les cinq : elle a été aidée. Pendant l'examen de la 10c, la carte graphique est prise.
+- 29/12, 13 h 31 (testeur) : mission 7 (supports), par la fenêtre, premier essai : **ratée**, Qwen 4 n'a rien écrit (13 min, carte 03p). Relancée telle quelle. Mission 3 : la dernière correction répare un cas et en casse un autre ; elle attend son tour.
+- 29/12, 14 h 17 (testeur) : mission 7, deuxième essai : **ratée de peu**, 38 min. Qwen 4 écrit cette fois, mais compte l'angle à l'envers (4 sur 9). Ornith se trompe de cause ; Qwen 4 ne le suit pas et trouve seul la bonne : 8 sur 9. Restent « pile 45° », et quatre de ses propres essais dont les triangles sont dessinés à l'envers, ce qui a arrêté la mission. Troisième essai lancé, avec les sorties des essais ratés, sans clé.
+- 29/12, 14 h 56 (testeur) : mission 7, troisième essai, avec les seules sorties : 8 sur 9 au bout de 40 min, **arrêté par le testeur**. Qwen 4 a retourné un calcul juste (3 sur 9) pour faire passer ses propres essais, dessinés à l'envers ; la revue l'a bloqué et il l'a remis. Suite : missions 3 et 7 de zéro, sans aide, avec la méthode de la 03o.
+- 29/12, 15 h 27 (testeur) : mission 3 refaite de zéro avec la méthode 03o, sans aide : **ratée**, 7 sur 9 en 22 min (détail sur la 03o).
+- 29/12, 17 h 07 (testeur) : mission 7 de zéro, sans aide : **ratée**. Essai 1, 18 min : rien écrit, il relisait sans fin (réparé, 03r). Essai 2, 46 min : écrit, 4 cas sur 9, angle à l'envers ; ses essais le voient, deux corrections sans effet (03s). Il a voulu toucher un fichier hors demande : refusé. Pas d'essai 3 avant la 03s. Suite : une mission neuve, 08b-8 (couleurs).

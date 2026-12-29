@@ -1,0 +1,52 @@
+---
+statut: a-verifier
+pour: testeur
+depend-de: 03o
+---
+
+# 03p — Qwen 4 n'écrit rien : la mission s'arrête, et personne ne sait pourquoi
+
+Vu dans la fenêtre d'essai, 29/12, mission 7 (`supports.ts`, un fichier neuf), version avec `b43ed64f`.
+
+Le plan est bon. Qwen 4 travaille 3 min 38, n'écrit aucun fichier, et la mission s'arrête : « Échec : Arrêtée avant la fin : Tâche arrêtée : Le modèle n'a rien modifié... ».
+
+| Constat | Attendu |
+| --- | --- |
+| Rien ne dit ce que Qwen 4 a fait pendant 3 min 38 : ni ses lectures, ni sa réponse, ni pourquoi il s'est arrêté. Le dossier de la mission n'en garde rien | La fin de sa réponse et le nombre d'actions, gardés avec la mission et lisibles |
+| Dix minutes de plan et de tests perdues pour un seul passage vide | Une seconde chance avant d'arrêter, en lui disant qu'aucun fichier n'existe encore. Une seule |
+| Trois morceaux de phrase et « ... » à la fin | « Échec : Qwen 4 n'a écrit aucun fichier. Ta copie n'a pas changé. » |
+
+**Bon** : l'échec est annoncé honnêtement et la copie n'est pas touchée.
+
+Vu une fois. La même mission est relancée telle quelle ; la suite est notée ici.
+
+**Réussi si** : avec un faux modèle qui n'écrit rien, puis écrit : la mission va au bout ; rien deux fois : échec clair, avec la fin de sa réponse.
+
+## Comment l'essayer
+
+Branche `claude/equipe-03o-methode`, `fb6c88af`.
+
+**Sans Windows** : `correctionPourRien.test.ts`, faux modèle.
+
+| Cas | Attendu |
+| --- | --- |
+| Rien d'écrit, puis un fichier | La mission va au bout |
+| Rien d'écrit deux fois | « Échec : Qwen 4 n'a écrit aucun fichier, même relancé. Ta copie n'a pas changé. » ; l'étape et le rapport gardent, pour chaque passage, le nombre d'actions et la fin de sa réponse |
+| Une carte de confirmation refusée | Pas de seconde chance ; « rien n'est écrit, la carte de confirmation n'a pas été acceptée » |
+
+**Testeur** : rien à provoquer exprès. Relance la mission 7 ; si elle n'écrit encore rien, « Ce que le modèle a fait » dans le rapport dit pourquoi.
+
+## Journal
+- 29/12, 13 h 31 (testeur) : ouverte.
+- 29/12, 14 h 16 (senior) : **à vérifier**, `fb6c88af`, branche `claude/equipe-03o-methode`.
+  - **La cause** : un passage vide arrêtait la mission tout de suite, et la réponse du modèle n'était gardée nulle part. Pourquoi Qwen 4 n'a rien écrit ce jour-là reste inconnu ; la prochaine fois, ce sera lisible.
+  - **Contrôles** : suite complète verte (cœur 7 719, bureau 2 172), style et build bons. Une relecture : une écriture refusée passait pour « rien d'écrit » ; corrigé, avec son essai.
+  - **Testé en vrai** : PAS FAIT. **Pas couvert** : un nouveau projet fait fichier par fichier garde le message d'avant, sans seconde chance.
+- 29/12, 15 h 05 (vérificateur, quatrième passage) : je prends la carte, contrôles sans Windows de `fb6c88af`.
+- 29/12, 15 h 42 (vérificateur, quatrième passage) : **Contrôles sans Windows** : bon, **commit** `fb6c88af`.
+  - Types bons, style 0 erreur (3 avertissements) ; cœur 7 718 verts, 2 sautés ; bureau 2 154 verts, 17 rouges, 12 sautés (les 17 rouges de Linux).
+  - Les trois cas de la carte passent, et leurs trois essais ratent avec l'ancien `taskFlow.ts`.
+  - Reste sous Windows : la mission 7 avec Qwen 4 ; lire « Ce que le modèle a fait » si elle n'écrit rien. La branche part de `b43ed64f`, avec le défaut de la 03g : ne pas la fusionner sans lui réglé.
+- 29/12, 16 h 17 (vérificateur, quatrième passage) : je prends la carte, contrôles sans Windows de `7160023a`.
+- 29/12, 16 h 21 (testeur) : **bon en vrai**, sans rien provoquer. Mission 7 de zéro, Qwen 4 n'a rien écrit : seconde chance donnée, puis le compte des actions des deux passages est affiché dans la fenêtre. C'est ce qui a fait trouver la 03r.
+- 29/12, 16 h 41 (vérificateur, quatrième passage) : **Contrôles sans Windows** : bon, **commit** `7160023a` (ce qui a changé depuis `fb6c88af` ne touche que la vérification des cas ; les essais de la 03p sont verts). Avec `claude/equipe`, la 03g et la 08b : types bons, style 0 erreur (3 avertissements) ; cœur 7 873 verts, 2 sautés ; bureau 2 161 verts, 12 sautés, 17 rouges, les 17 de Linux.

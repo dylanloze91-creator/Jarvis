@@ -133,7 +133,11 @@ export function taskScript(options: ScriptOptions = {}) {
       return next ? { call: next } : { content: 'Modifications faites.' };
     }
     if (system.includes(FIX_MARKER)) {
-      if (options.neverFix) return { content: 'Je ne vois pas le problème.' };
+      // Écrit quelque chose d'inutile : l'échec reste le même (rien d'écrit : `correctionPourRien.test.ts`).
+      if (options.neverFix)
+        return done === 0
+          ? { call: { name: 'dev_edit_file', arguments: { path: 'src/version.ts', search: ' // TYPE_ERROR', replace: ' // TYPE_ERROR, vu' } } }
+          : { content: 'Je ne vois pas le problème.' };
       const steps = [
         { name: 'dev_read_file', arguments: { path: 'src/version.ts' } },
         {

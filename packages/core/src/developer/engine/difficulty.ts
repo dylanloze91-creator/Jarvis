@@ -1,3 +1,4 @@
+import { CODE_MODEL_PLACE } from '../codeModels.js';
 import { fallbackFactory } from './fallbacks.js';
 import type { RealBenchResult } from './realBench.js';
 import type { MissionKind } from './router.js';
@@ -146,6 +147,12 @@ function splitItems(request: string, template: ProjectTemplateId | null): string
 /** Champs ajoutés par Jarvis à une mission née d'une proposition : ils ne sont pas des demandes. */
 const PROPOSAL_FIELDS = /\s(?:Preuves|Gain attendu|Risque|Tests de preuve)\s*:/;
 
+/** Fichiers de code cités, sans leurs essais. */
+function namedFiles(text: string): number {
+  const cited = text.match(/[\w./\\-]+\.(?:tsx?|jsx?|mjs|cjs|cs|css|html)(?!\w)/giu) ?? [];
+  return new Set(cited.map((file) => file.toLowerCase()).filter((file) => !/\.test\.|^(?:three|node|p5|vue|next|nuxt|react|d3|chart|express|phaser|pixi)\.js$/u.test(file))).size;
+}
+
 export function estimateDifficulty(kind: MissionKind, request: string): DifficultyEstimate {
   const text = clean(request).split(PROPOSAL_FIELDS)[0]!;
   const creates = kind === 'new-project' || kind === 'skill';
@@ -192,6 +199,13 @@ export function estimateDifficulty(kind: MissionKind, request: string): Difficul
   if (heavy.length) {
     level = Math.min(3, level + (heavy.length >= 2 ? 2 : 1)) as DifficultyLevel;
     reasons.push(`fonctions lourdes : ${heavy.join(', ')}`);
+  }
+  const files = creates || REWRITE.test(text) || WHOLE.test(text) ? 0 : namedFiles(text);
+  if (files === 1 || files === 2) {
+    // Tâche 03g : les précisions sur un fichier nommé ne font pas « un programme entier ».
+    // Les fonctions lourdes, elles, comptent toujours.
+    const where = files === 1 ? 'du code à écrire dans un seul fichier nommé' : 'du code à écrire dans deux fichiers nommés';
+    return heavy.length ? { level: Math.max(2, level) as DifficultyLevel, template, items: [], reasons: [...reasons, where] } : { level: 2, template, items: [], reasons: [where] };
   }
   const items = splitItems(text, template);
   if (items.length >= 5) {
@@ -317,7 +331,7 @@ export function assessMission(
     return {
       ...base,
       ok: false,
-      message: `Mission non lancée : ${capability.model} n’a réussi aucune tâche de code au banc réel (${capability.detail}). Choisis un autre modèle pour le rôle Codeur (onglet Modèle de code).`,
+      message: `Mission non lancée : ${capability.model} n’a réussi aucune tâche de code au banc réel (${capability.detail}). Choisis un autre modèle (${CODE_MODEL_PLACE}).`,
       suggestion: null,
     };
   }

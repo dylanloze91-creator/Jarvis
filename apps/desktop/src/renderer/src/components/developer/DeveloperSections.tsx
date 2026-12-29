@@ -1,3 +1,4 @@
+import { repoNotReady } from '@jarvis/core';
 import { FileSearch, Loader2, Square } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import type { DeveloperApi, DeveloperState } from '../../../../shared/developerIpc';
@@ -25,7 +26,7 @@ export function ProjectActions({
     <>
       {!repoReady ? (
         <div className="flex flex-col gap-2 rounded-xl border border-amber-400/25 bg-amber-400/10 px-3.5 py-3 text-xs text-amber-100">
-          Choisis et vérifie d’abord la copie de travail.
+          {repoNotReady(state.repoPath, state.repo?.checks ?? null)}
           <div>
             <Button size="sm" onClick={onOpenSettings}>
               Réglages → Développeur

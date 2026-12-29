@@ -14,6 +14,14 @@ Choisie par Dylan le 28 décembre au soir. But : plus il se sert de Jarvis, plus
 4. **Corriger** : l'équipe reproduit d'abord le raté avec une phrase **inventée** qui échoue pareil, puis corrige la cause, avec cette phrase comme essai. Pas de règle écrite pour une seule phrase. Pas reproduit : noté, pas deviné.
 5. **Le dire** : une ligne dans le mot du matin, « trois ratés corrigés cette semaine », et lesquels.
 
+**Où ça va : Jarvis se répare lui-même** (envie de Dylan, 29 décembre, 13 h 29). Pas dans cette carte, mais prépare la place, par paliers :
+
+1. il repère et trie ses ratés (cette carte) ;
+2. l'apprenti essaie de réparer les plus petits dans une copie à part, avec un essai qui rate avant et passe après ;
+3. il en répare de plus gros, à mesure que ses réussites le permettent.
+
+Toujours : un autre que lui juge, la version de Dylan ne change que sur son « publie », et Jarvis ne touche jamais à ses propres protections. Le palier 2 commence quand cinq missions de suite ont réussi (03c).
+
 **Ce qui est privé.** Le journal reste sur le PC, visible et effaçable dans les réglages, jamais dans le dépôt. Un tour privé (VX, Imager direct) n'y entre pas. L'équipe est faite de Claude Code : **lire un raté envoie ces phrases chez Anthropic**. Donc, tant que Dylan n'a pas dit oui à ça dans ta session, l'équipe ne reçoit que le résumé fait par Qwen 4, sans ses phrases.
 
 **Réussi si** : sur trente échanges inventés, au moins neuf ratés sur dix sont repérés et aucune simple retouche n'est prise pour un raté ; dix ratés semblables donnent une seule tâche ; un raté effacé dans les réglages disparaît partout. Aucun texte de Claude ne part dans des données d'entraînement.

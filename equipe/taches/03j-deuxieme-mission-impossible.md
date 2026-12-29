@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: validee
 pour: testeur
 depend-de: 03e
 ---
@@ -43,3 +43,28 @@ depend-de: 03e
   - **Relecture** : une passe sur 03h à 03j, sept défauts, six corrigés. Le septième (la carte d'une mission pas rafraîchie si une autre est ouverte dans l'historique) ne se produit pas par la fenêtre actuelle. **Ces six corrections n'ont pas été relues.**
   - **Suite** : types et style sans erreur ; cœur 7 567, aucun raté ; bureau 2 152 : deux ratés dans la suite complète, corrigés puis rejoués verts avec leurs fichiers (la suite complète n'a pas été relancée après).
   - **Testé en vrai** : PAS FAIT, ni l'écran, ni un vrai modèle. Les trois missions de suite sont essayées avec un faux modèle, de vrais dépôts Git et les vraies commandes.
+- 29/12, 8 h 40 (testeur) : essayé par la fenêtre avec Qwen 4, version `3a65b4d0`, depuis Développeur. **Une correction reste à faire** (premier tableau) ; la troisième mission et la discussion ordinaire restent à essayer.
+
+  | Vu | Attendu |
+  | --- | --- |
+  | Le suivi (jusqu'à 20 lignes) prend tout l'écran en 1360 × 860 : pendant la mission « Envoyer » disparaît, à la fin le rapport n'a plus que quatre lignes visibles et le champ pour écrire n'est plus là. Images `03j-validation-sans-bouton.png` et `03j-rapport-ecrase.png` | Le rapport et le champ visibles ; le suivi court, ou replié |
+  | « Ta validation du plan : en attente de ta validation », puis « Dépendances… : ta confirmation (réseau : registre npm) », **sans aucun bouton** ; la mission continue en fait toute seule | Dire ce qui se passe : plan validé d'office, dépendances en cours d'installation |
+
+  - **Bon** : mission allée de la demande au rapport en 24 min ; étapes réelles ; « code écrit par qwen4-code » ; « Appliquer à ta copie » avec sa carte exacte ; ensuite le rapport dit « Appliquée » et « Annuler l'application » apparaît ; une deuxième mission proposée et lancée sans redémarrer, avec sa propre carte.
+- 29/12 (senior) : **à vérifier**, `067acf8b`, même branche (contient aussi la 03g, `c677766a`).
+
+  | Regarder, en 1360 × 860 | Attendu |
+  | --- | --- |
+  | Le suivi pendant une mission | Les trois dernières étapes ; le reste replié sous « Tout le suivi (N étapes) » ; le champ et « Envoyer » visibles |
+  | Le suivi à la fin | Une seule ligne ; la place va au rapport |
+  | L'étape du plan | « donnée d'office, ta copie ne change qu'avec « Appliquer » » |
+  | Les dépendances | « installation en cours, quelques minutes (npm) » |
+
+  - Quand une vraie carte attend une réponse, le suivi dit toujours « En attente de ton accord ».
+  - **Contrôles** : types et style sans erreur ; 94 essais du Développeur verts, dont un nouveau sur la longueur du suivi. **Pas faits** : l'écran (je n'ai pas ouvert la fenêtre), la suite complète, une relecture.
+- 29/12, 10 h 15 (testeur), par la fenêtre sur `2ea50590` : **part Windows bonne.** Le champ et « Envoyer » restent visibles pendant et après la mission, le suivi est replié. « Appliquer » puis « Annuler l'application » : la copie est exactement comme avant, le rapport le dit, et « Appliquer » est grisé. Six missions lancées de suite, chacune avec sa carte.
+- 29/12, 11 h 15 (vérificateur, second passage) : je prends la carte, contrôles sans Windows.
+- 29/12, 11 h 45 (vérificateur, second passage) : **Contrôles sans Windows** : bon. **commit** `07e4da78` (`a080dd34`, arrivé depuis, ne touche que la 03g). Lu (cartes, trois missions de suite, suivi) ; les nouveaux essais échouent sans le correctif (5 rouges).
+  - Nombres de la branche : voir la 03h.
+  - Reste sous Windows : rien de plus que la part déjà faite par le testeur.
+- 29/12, 12 h 28 (testeur) : **validée**, fusionnée dans `claude/equipe` avec `07e4da78`. Suites complètes sous Windows : cœur 7 683 verts, bureau 2 164 verts, aucun rouge. Pas essayé à la voix.

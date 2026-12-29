@@ -144,6 +144,12 @@ export function formatModelSize(bytes: number): string {
   return `${(bytes / GB).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} Go`;
 }
 
+/** Où se choisit le modèle qui code. Tout message qui en parle emploie cette phrase (tâche 03e). */
+export const CODE_MODEL_PLACE = 'onglet Développeur, ligne « Modèle qui code »';
+
+/** Où se choisit la copie de travail de Jarvis (tâche 03f). */
+export const REPO_PLACE = 'onglet Développeur, bouton « Réglages », « Copie de travail »';
+
 export function codeModelById(id: string): CodeModelSpec | undefined {
   return CODE_MODEL_CATALOG.find((model) => model.id === id);
 }

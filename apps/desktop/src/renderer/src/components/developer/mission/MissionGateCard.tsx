@@ -1,5 +1,5 @@
 import { Gauge, ShieldAlert } from 'lucide-react';
-import { CAPABILITY_LABELS, DIFFICULTY_LABELS, type MissionGate } from '@jarvis/core';
+import { CAPABILITY_LABELS, CODE_MODEL_PLACE, DIFFICULTY_LABELS, type MissionGate } from '@jarvis/core';
 import { Button } from '@/components/ui/button';
 
 /**
@@ -63,7 +63,7 @@ export function MissionGateCard({
       ) : (
         <p className="text-[11px] text-slate-300">
           {gate.capability.level === 0
-            ? 'Choisis un autre modèle pour le rôle Codeur (onglet Modèle de code), après son banc réel.'
+            ? `Choisis un autre modèle (${CODE_MODEL_PLACE}).`
             : 'Découpe la demande : une règle ou une fonction à la fois.'}
         </p>
       )}

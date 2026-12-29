@@ -5,7 +5,7 @@ import {
   type ConversationStore,
 } from '@jarvis/core';
 import type { ChatEvent } from '../../shared/ipc.js';
-import type { CodeTaskState, DeveloperState } from '../../shared/developerIpc.js';
+import { canRevertApply, type CodeTaskState, type DeveloperState } from '../../shared/developerIpc.js';
 import type { ChatMissionHub } from './hub.js';
 
 export interface ChatMissionSyncDeps {
@@ -19,20 +19,21 @@ export class ChatMissionSync {
   constructor(private readonly deps: ChatMissionSyncDeps) {}
 
   async onDeveloperState(state: DeveloperState): Promise<void> {
-    const conversationId = this.deps.hub.conversationId();
-    const messageId = this.deps.hub.missionMessageId();
-    if (!conversationId || !messageId) return;
-
+    await this.syncTaskOwner(state);
     const mission = state.mission;
+    const card = mission ? this.deps.hub.cardOf(mission.id) : null;
+    if (!mission || !card) return;
+    // Le rapport d'une tâche d'avant n'est pas celui de cette mission.
+    const task = mission?.taskId && state.codeTask?.id === mission.taskId ? state.codeTask : null;
     let envelope: ChatMissionEnvelope | null = null;
     if (mission && (mission.status === 'running' || mission.status === 'task' || mission.status === 'waiting-answers')) {
       envelope = { kind: 'track', data: trackFromMission(mission) };
     } else if (mission && (mission.status === 'finished' || mission.status === 'failed' || mission.status === 'cancelled')) {
-      const report = state.codeTask?.report?.markdown ?? mission.summary ?? '';
-      if (report || state.codeTask) {
+      const report = task?.report?.markdown ?? (mission.status === 'cancelled' ? '' : mission.summary) ?? '';
+      if (report || task) {
         envelope = {
           kind: 'report',
-          data: reportEnvelope(mission.id, mission.projectId, state.codeTask, report),
+          data: reportEnvelope(mission.id, mission.projectId, task, report),
         };
       } else {
         envelope = { kind: 'track', data: trackFromMission(mission) };
@@ -40,22 +41,33 @@ export class ChatMissionSync {
     }
 
     if (!envelope) return;
-    await this.patchMessage(conversationId, messageId, envelope, mission?.id);
+    await this.patchMessage(card.conversationId, card.messageId, envelope, mission.id, task !== null);
+  }
+
+  /** « Appliquer » sur le rapport d'avant, alors qu'une mission plus récente n'a rien écrit : sa carte suit aussi. */
+  private async syncTaskOwner({ mission, taskMission: owner, codeTask: task }: DeveloperState): Promise<void> {
+    if (!owner || owner.id === mission?.id || !task?.report) return;
+    const card = this.deps.hub.cardOf(owner.id);
+    if (!card) return;
+    await this.patchMessage(card.conversationId, card.messageId, { kind: 'report', data: reportEnvelope(owner.id, owner.projectId, task, task.report.markdown) }, owner.id, true);
   }
 
   private async patchMessage(
     conversationId: string,
     messageId: string,
     envelope: ChatMissionEnvelope,
-    missionId?: string,
+    missionId: string,
+    fresh: boolean,
   ): Promise<void> {
+    let kept = false;
     // Un tour (sur n'importe quel appareil) peut écrire en même temps : seule la carte change.
-    const updated = await this.deps.store.update(conversationId, (stored) =>
-      stored
-        ? patchMessage(stored, messageId, (message) => ({ ...message, chatMission: envelope, ...(missionId ? { missionId } : {}) }))
-        : null,
-    );
-    if (!updated) return;
+    const updated = await this.deps.store.update(conversationId, (stored) => {
+      const before = stored?.messages.find((message) => message.id === messageId)?.chatMission;
+      // Mission relue du disque, sans sa tâche : le vrai rapport déjà écrit reste.
+      kept = (!fresh && before?.kind === 'report' && before.data.missionId === missionId) || JSON.stringify(before) === JSON.stringify(envelope);
+      return stored && !kept ? patchMessage(stored, messageId, (message) => ({ ...message, chatMission: envelope, missionId })) : null;
+    });
+    if (!updated || kept) return;
     this.deps.pushEvent({ type: 'mission_update', conversationId, messageId, envelope });
   }
 }
@@ -73,5 +85,7 @@ function reportEnvelope(
     worktreePath: task?.worktreePath ?? null,
     taskClosed: task?.closed ?? null,
     applied: Boolean(task?.applied && !task.applied.revertedAt),
+    ...(task?.applied?.revertedAt ? { reverted: true } : {}),
+    ...(task && canRevertApply(task.applied) ? { canRevert: true } : {}),
   };
 }

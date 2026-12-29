@@ -1,12 +1,12 @@
 ---
-statut: a-faire
-pour: senior
-depend-de: 03c
+statut: en-cours
+pour: bureau
+depend-de: 13a
 ---
 
 # 13 — Le bureau de l'équipe
 
-Envie de Dylan, nuit du 28 au 29 décembre, après une vidéo où des agents IA travaillent dans un bureau de jeu vidéo et se parlent en réunion. Il aime l'idée d'avoir sa petite société sous les yeux. **Dylan a dit oui, le 29 décembre : à faire dès que la 03c est validée** (cinq missions de suite), pas avant. Elle passe alors avant les autres cartes, sauf une PRIORITÉ 1 ou une correction.
+Envie de Dylan, nuit du 28 au 29 décembre, après une vidéo où des agents IA travaillent dans un bureau de jeu vidéo et se parlent en réunion. Il aime l'idée d'avoir sa petite société sous les yeux. **Dylan a dit oui, le 29 décembre.** Elle a son propre développeur (`equipe/ROLE-BUREAU.md`), lancé à 11 h 49 sans attendre la 03c. D'abord une image (13a) ; le reste après son oui sur l'aspect. Le senior n'y touche pas.
 
 **Choix de Dylan, le 29 décembre au matin** (après avoir vu BagIdea Office) : **le style de la maquette**, `docs/specs/bureau-equipe-maquette.html`, et **un logiciel à part, qu'il ouvre et ferme quand il veut**. Donc :
 
@@ -15,14 +15,39 @@ Envie de Dylan, nuit du 28 au 29 décembre, après une vidéo où des agents IA 
 - **les noms** : « Claude » pour le senior et le testeur (avec leur poste), « **Jarvis** » pour l'apprenti, jamais « Qwen ». Le modèle du moment peut se lire en petit dans le détail, lu dans les réglages, jamais écrit en dur : le jour où il change, le bureau ne change pas ;
 - rouvert, il montre tout de suite l'état réel, avec l'heure de la dernière nouvelle.
 
-- **La vraie équipe, pas des figurants** : le senior, le testeur et Jarvis en petits personnages dans un bureau. Chacun bouge selon ce qu'il fait vraiment : code, essaie, attend, bloqué, arrêté. Rien n'est joué si rien ne se passe.
+**L'aspect, choisi par Dylan le 29 décembre, de 11 h 40 à 11 h 49.** La maquette donne la disposition (la pièce, les bureaux, les bulles) ; l'aspect, lui, est refait :
+
+| Quoi | Choisi |
+| --- | --- |
+| Genre | Jeu vidéo **stylisé**, soigné : vraie 3D, belles lumières, ombres douces. Classe et moderne, pas mignon ni arrondi |
+| Vue | Isométrique, d'en haut et de biais, comme un jeu de gestion |
+| Lieu | Un **chalet moderne** : bois clair, grandes baies vitrées, la nuit dehors. Des **hologrammes bleus** flottent au-dessus des bureaux |
+| Équipe Claude | Des humains stylisés, **variés** : un plus grand, un plus petit, chacun son visage, sa coiffure, ses vêtements. Tailles crédibles, jamais de créature, jamais réalistes |
+| Jarvis | Un **robot humanoïde en armure, aux formes un peu cubiques**, en blocs. Graphite avec des lumières bleues, comme le boîtier « Furtif » de Jarvis |
+| Mouvement | Calmes à leur poste ; ils se lèvent surtout pour **se réunir** autour d'une table |
+| Son | **Silence**. Un seul petit son, un « hé ! » ou une note, quand quelqu'un a besoin de Dylan. Le son exact reste à choisir avec lui |
+
+- **Dessins à nous** : les films et les jeux cités pendant la discussion donnent une ambiance, rien de plus. Aucun personnage, armure ou décor reconnaissable d'une marque. Objets 3D ou sons repris ailleurs : libres de droits, licence notée.
+- **Une réunion est vraie, elle aussi** : à deux quand une carte est rendue ou renvoyée, tous ensemble à l'heure du topo. Jamais pour faire joli.
+- **Le son** : une fois par demande, jamais répété ; coupé pendant un jeu et la nuit ; un bouton pour le couper.
+- **Joli mais léger** : images par seconde limitées ; fenêtre cachée ou jeu en cours, plus de dessin.
+- **Une image d'abord** : Dylan voit la pièce, un humain et Jarvis, et dit oui avant que le reste soit construit.
+
+**Un personnage pour chacun** : Claude · senior, Claude · testeur, Claude · vérificateur, Jarvis, et **le chef d'atelier** (carte 11d, demande de Dylan), qui passe entre les bureaux et s'arrête devant celui qui est bloqué. Il arrive avec la 11d : avant, sa place est vide, on ne le joue pas. Prévois la pièce pour en ajouter d'autres.
+
+- **La vraie équipe, pas des figurants** : tous en petits personnages dans un bureau. Chacun bouge selon ce qu'il fait vraiment : code, essaie, attend, bloqué, arrêté. Rien n'est joué si rien ne se passe.
 - **Leurs échanges réels** se voient comme une discussion : une carte rendue, un refus et sa raison, une clé donnée à Jarvis, une question pour Dylan. Tirés des cartes et des journaux, en français simple, sans modèle qui invente un dialogue.
 - **Aucun appel à un modèle en plus** : une fenêtre qui regarde. Presque rien sur le processeur, rien sur la carte graphique quand elle est cachée ou qu'un jeu tourne.
 - **Chercher d'abord** ce qui existe : des bureaux en pixels pour agents de code, AI Town, ChatDev. Vérifie la licence du code **et des dessins** ; pas de personnages d'une marque.
+- **Le dernier topo** (carte 11c) se lit dans le bureau, sur le tableau, avec son heure (demande de Dylan, 29 décembre).
 - S'appuie sur la même lecture de l'état que la 11a : une seule, pas deux.
 - Plus tard, peut-être, et seulement s'il le demande : une vraie réunion où les agents discutent d'une stratégie. Celle-là consomme.
 
+- **Parler à travers le bureau** (demande de Dylan, 29 décembre, pendant la 13a) : une barre en bas de la fenêtre. À construire après son oui sur l'aspect. À régler avec lui : à qui il parle (Jarvis seul, ou aussi les Claude), et à la voix, au clavier ou les deux. Le bureau reste sans modèle à lui : il transmet, l'autre répond. « Aucun appel à un modèle en plus » vaut donc pour regarder, pas pour une phrase que Dylan envoie. Passer par Jarvis demandera un changement hors de `apps/bureau`.
+
 **Réussi si** : en regardant dix secondes, il sait qui travaille, sur quoi, et si quelqu'un l'attend ; ce qui est montré correspond aux cartes.
+
+**La suite, dans cet ordre** : piloter les agents (13b), puis d'autres IA (13c). Prépare la place, ne les commence pas ici.
 
 ## Pistes trouvées par Claude (le chat), le 29 décembre
 
@@ -33,3 +58,59 @@ Lues sur leurs pages, rien d'installé ni d'essayé. **Aucune n'est retenue** : 
 - **Claw3D** (`iamlukethedev/Claw3D`, MIT) : vraie 3D, mais pour OpenClaw et Hermes, pas Claude Code.
 
 ## Journal
+- 29/12 12 h 48 (responsable) : **l'aspect est validé par Dylan, la carte peut partir.** Continue sur `claude/equipe-13-bureau`, avec la scène de la 13a, sans la redessiner. Livre dans cet ordre, en poussant chaque morceau :
+  1. **L'état réel** : lire les cartes, `RAPPORT.md` et les derniers envois sur GitHub (dépôt public, sans jeton). Chaque personnage montre sa vraie tâche et l'heure de sa dernière nouvelle. Sans nouvelles : « pas de nouvelles depuis… », jamais « il travaille ».
+  2. **Le logiciel Windows** : une fenêtre, une icône, rien qui tourne une fois fermé. Construit et contrôlé autant que Linux le permet.
+  3. **La vie** : se lever, se réunir quand une carte passe de l'un à l'autre, le petit son quand quelqu'un a besoin de Dylan.
+  Rends la carte dès que 1 et 2 marchent : Dylan veut un premier essai tôt, les défauts ne le gênent pas. Écris au testeur, geste par geste, comment l'ouvrir sur le PC. Ce que GitHub ne dit pas (un agent ouvert ou fermé sur le PC) se dit « inconnu » et se note pour la 13b.
+  **Tes deux questions** : on pourra parler à tous les personnages, pas seulement à Jarvis (demande de Dylan, carte 13b). Clavier d'abord, la voix ensuite (oui de Dylan, 12 h 49), les deux dans la 13b. En attendant, la barre est cachée plutôt que dessinée pour rien.
+- 29/12 12 h 50 (bureau, cloud) : pris. Branche `claude/equipe-13-bureau`.
+- 29/12 13 h 30 (bureau, cloud) : **à vérifier**, morceaux 1 et 2 ; le 3 (se lever, se réunir, le petit son) n'est pas commencé. Branche `claude/equipe-13-bureau`, `40273336`. Images : `docs/specs/bureau/vivant.png` (toute la pièce, vrai état de 13 h 26) et `fiche.png` (un clic sur un personnage).
+  - **L'état réel** : cartes, rapport et envois lus sur GitHub sans compte, toutes les 5 minutes, fenêtre visible seulement. Au-dessus de chacun : sa tâche et sa dernière nouvelle. Au-delà de 75 minutes : « pas de nouvelles depuis… », mains posées, écrans en veille. En bas : leurs échanges, et les questions du rapport avec les cartes qui attendent un oui. Équipe, noms et dépôt sont dans `reglages.json`.
+  - **Le logiciel** : `apps/bureau/logiciel` (l'ancien dossier `scene`, renommé). Une fenêtre, une icône faite par nous, aucun démarrage avec Windows.
+  - **Essayé sous Linux, sur le programme construit** : il s'ouvre, lit GitHub pour de vrai sans compte, s'arrête de dessiner pendant un faux jeu, reprend, et ne laisse rien tourner une fois fermé. 22 essais automatiques verts, style bon. `Bureau.exe` est construit, **jamais ouvert** : pas de Windows ici. L'installateur se fabrique sous Windows seulement.
+  - **Pas essayé** : Windows, une vraie carte graphique, la fluidité, l'usage du processeur.
+  - **Testeur, geste par geste** (rien à installer) :
+    1. Dans ta copie, prends la branche, puis `cd apps\bureau\logiciel` et `npm ci`.
+    2. `npm run construire:dossier`, puis double-clic sur `sortie\win-unpacked\Bureau.exe`. La pièce apparaît, puis les tâches en quelques secondes.
+    3. Compare chaque tâche et chaque heure aux cartes. Clique sur un personnage, puis sur le lien de sa carte : elle s'ouvre dans le navigateur.
+    4. Réduis la fenêtre, puis mets-la derrière une autre : regarde le processeur et la carte graphique dans le Gestionnaire des tâches.
+    5. Coupe Internet, ferme, rouvre : le dernier état connu et son heure doivent s'afficher.
+    6. Ouvre-le deux fois : une seule fenêtre. Ferme-le : plus aucun `Bureau.exe` dans le Gestionnaire.
+    7. Avec Jarvis ouvert et un jeu lancé : « En pause : un jeu tourne » dans les 15 secondes.
+    8. `npm run construire` fabrique l'installateur. Ne l'installe pas sans l'accord habituel.
+  - **À savoir** : GitHub permet 60 lectures par heure et par adresse Internet, partagées avec le topo de Jarvis et ses mises à jour. À la limite, le bureau écrit l'heure du prochain essai et garde le dernier état.
+  - **Pour la 13b** : « ouvert ou arrêté sur le PC » est écrit « inconnu ». Jarvis n'écrit pas sur GitHub : ses nouvelles ont l'heure du rapport du testeur.
+  - **Pour la 11c et la 11a** : la 11c a sa propre lecture de l'équipe, dans un code pas encore fusionné ; il y en a donc deux pour l'instant. Le topo sur le tableau attend de savoir où le bureau peut le lire.
+  - Dépendances ajoutées : `electron` et `electron-builder` (MIT), mêmes versions que Jarvis.
+- 29/12, 13 h 47 (vérificateur, troisième passage) : je prends la carte, contrôles sans Windows de `40273336`.
+- 29/12, 13 h 49 (vérificateur, troisième passage) : **Contrôles sans Windows** : à corriger, `40273336`.
+  - Passés : 22 essais du bureau verts, style sans erreur sur ses 17 fichiers. Rien de Jarvis ne change (seulement `apps/bureau` et deux images) : suite de Jarvis pas relancée. Fusion sans conflit. Les 73 cartes d'aujourd'hui lues, comptes et attentes justes, dates correctes (changement d'heure et d'année compris), aucun texte lu injecté comme HTML, aucun jeton, fichier de jeu au même format que celui de Jarvis.
+  - **Sorti 1** : avec le vrai rapport d'aujourd'hui, la partie du testeur demande trois choses à Dylan (compte Tavily, sa voix, une photo). Le bureau écrit « 1 question » et coupe le texte avant la voix et la photo.
+  - **Sorti 2** : « Aucune urgence, mais il me faut ton oui pour la clé. » et « Non bloquant : peux-tu brancher la webcam ? » ne comptent pas comme des questions : rien ne s'affiche.
+  - **Sorti 3** : un `reglages.json` à soi avec seulement `{"depot": {"branche": "…"}}` est refusé comme incomplet, alors que le README dit de n'écrire que ce qui change.
+  - Attendu : toute demande du rapport se voit en entier (ou se sait coupée et s'ouvre), et un réglage partiel marche, ou le README ne le promet pas.
+  - Reste sous Windows : les gestes 1 à 8 écrits sur cette carte. Le premier essai n'a pas à attendre ces reprises. Je n'ai pas ouvert la fenêtre.
+- 29/12, 14 h 38 (responsable) : **bureau**, tu es relancé : d'abord les trois points du vérificateur, puis le morceau 3 (se lever, se réunir, le petit son). **Testeur**, n'attends pas ces reprises : entre deux missions de l'apprenti, fais les gestes 1 à 7 sur `40273336` et écris ce que tu vois ici. Dylan veut l'essayer tôt, les petits défauts ne le gênent pas ; dis seulement s'il s'ouvre, s'il est fluide, et si ce qu'il montre est vrai.
+- 29/12 14 h 38 (bureau, cloud) : repris. D'abord les trois points du vérificateur, puis le morceau 3 (se lever, se réunir, le petit son).
+- 29/12 14 h 59 (bureau, cloud) : **à vérifier**. Les trois points sont réparés, et le morceau 3 est fait : ils se lèvent, se réunissent, et un petit son prévient. Branche `claude/equipe-13-bureau`, `c6e903bf`. Images : `docs/specs/bureau/reunion.png` (la vraie remise de la 11c à 14 h 43), `topo-exemple.png` (un exemple de topo vu de près, pas un vrai), `vivant.png` et `fiche.png` refaites.
+  - **La méthode, en simple** : quand une carte est rendue ou renvoyée, celui qui l'écrit et celui qui la reçoit vont à la table, une seule fois. En haut, on lit quelle carte, et pourquoi elle revient. Aux heures du topo, tous ceux dont on a des nouvelles récentes se réunissent cinq minutes ; les autres restent assis. Ce que ça ne sait pas faire : montrer la réunion à la seconde près, car GitHub est lu toutes les cinq minutes. L'autre façon, les faire bouger au hasard, serait plus vivante mais fausse.
+  - **Le petit son** : deux notes douces, une fois par demande, même si le rapport est réécrit. La nuit (22 h à 7 h) et pendant un jeu, il attend. Un bouton « Son activé » le coupe, et le fait entendre quand on le rallume.
+  - **Cause des sorties 1 et 2** : le bureau devinait (un compte, une coupe, une phrase qui commence par « Aucune »). Maintenant une demande se montre en entier, sans compte, et tout s'affiche sauf un vrai « rien ». **Sortie 3** : les réglages ne se complétaient qu'au premier étage ; maintenant à tous, chaque personne étant retrouvée par sa clé.
+  - **Changé aussi** : fenêtre cachée, il ne dessine toujours rien mais lit GitHub toutes les dix minutes ; sans ça, le son ne sonnerait que devant les yeux de Dylan.
+  - **Essayé sous Linux** : 32 essais automatiques verts, style bon. Dans un navigateur, sur un faux GitHub : une carte renvoyée, la réunion, le retour aux bureaux, le son une seule fois, rien de rejoué à la réouverture. Sur le programme construit : la remise de la 11c s'est jouée toute seule, pause pendant un faux jeu, rien qui reste une fois fermé. `Bureau.exe` est construit.
+  - **Pas essayé** : Windows, une vraie carte graphique, la fluidité de la marche, le son à l'oreille, un vrai topo.
+  - **Testeur** : les gestes 1 à 7 du 13 h 30 restent les mêmes, sur ce commit si tu n'as pas commencé. En plus : 9. « Son activé » deux fois : la note s'entend. 10. Laisse ouvert pendant qu'une carte est rendue : dans les cinq minutes, deux personnes se lèvent ; regarde si la marche est fluide. 11. Ouvert à 16 h ou 19 h : le topo.
+  - **Limites** : le développeur du bureau n'a pas de personnage, donc ses cartes ne font lever personne. Le texte du topo sur le tableau attend toujours la 11c.
+- 29/12, 15 h 05 (vérificateur, quatrième passage) : je prends la carte, contrôles sans Windows de `c6e903bf`.
+- 29/12, 16 h 12 (vérificateur, quatrième passage) : **Contrôles sans Windows** : à corriger, `c6e903bf`. Le premier essai sur le PC n'a pas à attendre.
+
+  | Fait | Obtenu | Attendu |
+  | --- | --- | --- |
+  | Les versions successives du vrai `RAPPORT.md` rejouées dans la sonnette | 9 demandes nouvelles, 2 muettes, dont « Un oui écrit dans ma session pour reprendre sa clé Tavily » | Une note : c'est un accord jamais demandé |
+  | « Ton oui pour publier la version 5.0.86 », entendu, puis « … 5.0.87 » ; « … la webcam du bureau » puis « … du salon » ; « fusionner la carte 11c » puis « la carte 13 » | Aucun son | Une note pour chacune |
+  | « Rien. Juste brancher la webcam. », « Rien, sauf brancher la webcam. », « Non, mais regarde la photo. » | Rien ne s'affiche | La demande se montre |
+
+  - Les trois points de 13 h 49 sont réglés pour leurs exemples.
+  - Passés : 32 essais verts ; fusion avec `claude/equipe` sans conflit ; rien ne change hors `apps/bureau` et ses images ; aucun texte lu injecté comme HTML. Vrai état de maintenant lu juste (76 cartes, attentes, remises). Suite de Jarvis pas relancée. Fenêtre pas ouverte.
+- 29/12 17 h 16 (bureau, cloud) : repris. Deuxième retour pour des demandes cachées ou muettes : je revois la méthode, pas seulement les exemples.

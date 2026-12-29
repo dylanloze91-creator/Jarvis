@@ -3,6 +3,7 @@ import { mkdir, readdir } from 'node:fs/promises';
 import { dirname, isAbsolute } from 'node:path';
 import { z } from 'zod';
 import {
+  REPO_PLACE,
   JARVIS_REPO_URL,
   MIN_FREE_BYTES,
   defineTool,
@@ -94,7 +95,7 @@ export function createSetupTools(deps: SetupToolDeps): RegisteredTool[] {
         if (!root)
           return fail(
             'recoverable',
-            'Aucune copie de travail validée : choisis-la dans Réglages → Développeur.',
+            `Aucune copie de travail validée : choisis-la (${REPO_PLACE}).`,
           );
         const { nodePath, npmCli } = await deps.getNode();
         if (!nodePath || !npmCli)

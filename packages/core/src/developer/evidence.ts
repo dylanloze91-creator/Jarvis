@@ -2,6 +2,7 @@
  * Preuve de mission. Le statut vient des contrôles observés, pas de la dernière phrase du modèle.
  * Une candidate de jeu reste à l’écart de l’export tant qu’elle n’est pas validée.
  */
+import { FIX_UNPROVEN_VERDICT } from './fixProof.js';
 import { redactSecrets } from '../security/redact.js';
 import { buildFinetuneDataset, type DatasetBuild, type DatasetCategory, type DatasetSource } from '../learning/dataset.js';
 import { proposeSkillFromMission } from '../learning/skillProof.js';
@@ -80,6 +81,8 @@ export interface EvidenceDraft {
    * Des tests verts sans revue ne sont pas un succès vérifié : « à vérifier toi-même ».
    */
   reviewSkipped?: string;
+  /** Correction dont aucun essai ne montre la panne (raison) : « non vérifiée » aussi (tâche 03k). */
+  fixUnproven?: string;
 }
 
 /** Phrase du verdict quand les tests sont verts mais que la revue n'a pas eu lieu (5.0.78). */
@@ -239,7 +242,10 @@ function judge(draft: EvidenceDraft, checks: EvidenceCheck[]): { status: Evidenc
     if (mismatch) return { status: 'unverified', reason: 'Le diff ne correspond pas aux fichiers livrés.' };
   }
   if (draft.reviewSkipped) {
-    return { status: 'unverified', reason: `${REVIEW_SKIPPED_VERDICT} (${draft.reviewSkipped}).` };
+    return { status: 'unverified', reason: `${REVIEW_SKIPPED_VERDICT} (${draft.reviewSkipped}).${draft.fixUnproven ? ` Correction non prouvée : ${draft.fixUnproven}.` : ''}` };
+  }
+  if (draft.fixUnproven) {
+    return { status: 'unverified', reason: `${FIX_UNPROVEN_VERDICT} (${draft.fixUnproven}).` };
   }
   const optionalRed = checks.filter((check) => !check.required && check.ran && check.passed === false);
   if (optionalRed.length) {
@@ -437,10 +443,14 @@ export interface TaskEvidenceInput {
   language?: string;
   seenFingerprints?: readonly string[];
   audit?: string[];
+  /** Pourquoi la tâche s'est arrêtée (`declaredVerdict` « stopped »). */
+  stopReason?: string;
   /** Faux : la dernière série ne satisfait pas ses critères, même si une commande a un code. */
   lastSeriesOk?: boolean;
   /** Revue non faite (raison) : la preuve reste « non vérifiée » (5.0.78). */
   reviewSkipped?: string;
+  /** Aucun essai ne montre la panne corrigée (raison) : « non vérifiée » (tâche 03k). */
+  fixUnproven?: string;
 }
 
 function suiteKind(suite: string): EvidenceCheckKind {
@@ -483,6 +493,19 @@ export function evidenceFromTask(input: TaskEvidenceInput): MissionEvidence {
       reason: passed ? result.summary : result.failures[0] || result.summary,
     };
   });
+  // Des tests verts ne suffisent pas : arrêtée en route (panne, revue impossible…), elle n'est pas « Réussie ».
+  if (input.declaredVerdict === 'stopped' && !input.cancelled && input.lastSeriesOk !== false) {
+    checks.push({
+      name: 'fin de la tâche',
+      kind: 'criterion',
+      required: true,
+      ran: true,
+      passed: false,
+      exitCode: null,
+      testsRan: null,
+      reason: `Arrêtée avant la fin${input.stopReason ? ` : ${input.stopReason}` : ''}.`,
+    });
+  }
   if (input.lastSeriesOk === false) {
     checks.push({
       name: 'résultat de la série',
@@ -542,6 +565,7 @@ export function evidenceFromTask(input: TaskEvidenceInput): MissionEvidence {
     afterSource: input.afterSource,
     seenFingerprints: input.seenFingerprints,
     reviewSkipped: input.reviewSkipped,
+    fixUnproven: input.fixUnproven,
     audit: [
       ...(input.audit ?? []),
       ...input.runs.map((run) => `série « ${run.label} » : indicateur ok=${run.ok}`),

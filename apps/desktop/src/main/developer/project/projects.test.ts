@@ -195,6 +195,167 @@ describe('projets (0.5.3)', () => {
     expect(existsSync(join(photos, 'memory.json'))).toBe(false);
   }, 60_000);
 
+  it('discussion de Jarvis : une demande de code propose une mission, même juste après un redémarrage (tâche 03g)', async () => {
+    fake.installed.set('petit:chat', 2e9);
+    // `validate` n'est pas appelé : la copie enregistrée est revérifiée toute seule.
+    // Données à part : l'essai suivant compte les missions de Jarvis.
+    const h = createHarness({ base: join(base, 'offre'), repo: jarvis, fake, developer: { codeModel: 'petit:chat', chatModel: 'petit:chat', repoPath: jarvis } });
+    const say = async (text: string) => {
+      const state = await h.instance.sendProjectChat('jarvis', text);
+      return { state, last: state.projectChat?.messages.at(-1)?.content ?? '' };
+    };
+    const before = fake.requests.length;
+    const asked = await say('Je veux un compteur de tasses dans Jarvis, avec une erreur claire si le nom est vide.');
+    expect(asked.state.missionOffer).toEqual({ projectId: 'jarvis', kind: 'modify', request: 'Je veux un compteur de tasses dans Jarvis, avec une erreur claire si le nom est vide.', coder: await h.instance.plannedCoder('modify') });
+    expect(asked.last).toContain('Lancer la mission');
+    expect(asked.state.mission).toBeNull();
+    // « réessaie » reprend la dernière demande.
+    expect((await say('réessaie s’il te plaît')).state.missionOffer?.request).toContain('compteur de tasses');
+    // Un jeu : un projet à part, et la suite est possible.
+    const game = await say('Crée un jeu de plateforme 2D');
+    expect(game.state.missionOffer?.kind).toBe('new-project');
+    // Trop long pour une mission : c'est dit avant, avec la limite.
+    const long = await say(`Ajoute un bouton. ${'Il est bleu. '.repeat(200)}`);
+    expect(long.state.missionOffer).toBeNull();
+    expect(long.last).toMatch(/2000/);
+    // Aucun modèle n'a été dérangé pour proposer.
+    expect(fake.requests.slice(before).filter((request) => JSON.stringify(request).includes('/api/chat'))).toEqual([]);
+    // « Non merci » : un « ok » plus tard ne lance rien.
+    await say('Je veux un compteur de tasses dans Jarvis.');
+    expect(h.instance.declineMissionOffer().missionOffer).toBeNull();
+    expect((await say('ok')).state.mission).toBeNull();
+    // « non mais laisse tomber » retire la proposition ; « oui tant pis » fait demander.
+    await say('Je veux un compteur de tasses dans Jarvis.');
+    const unsure = await say('oui tant pis');
+    expect(unsure.state.missionOffer?.request).toContain('compteur de tasses');
+    expect(unsure.state.mission).toBeNull();
+    expect(unsure.last).toMatch(/Je la lance, ou je la retire/);
+    const dropped = await say('non mais laisse tomber');
+    expect(dropped.state.missionOffer).toBeNull();
+    expect(dropped.last).toMatch(/je retire la mission/);
+    expect((await say('ok')).state.mission).toBeNull();
+    // « Vas-y » ou « lance la mission » ne remontent jamais à une demande plus ancienne.
+    fake.scripts.set('petit:chat', () => ({ content: 'Le journal garde les actions récentes.' }));
+    for (const suite of ['vas-y', 'lance la mission']) {
+      await say('Ajoute un compteur de tasses dans Jarvis');
+      await say('Le journal est vraiment joli');
+      const vague = await say(suite);
+      expect(vague.state.missionOffer).toBeNull();
+      expect(vague.last).toContain('Le journal est vraiment joli');
+      expect(vague.state.mission).toBeNull();
+    }
+    await say('Quand je ferme la fenêtre, ajoute une confirmation');
+    h.instance.declineMissionOffer();
+    expect((await say('lance la mission')).state.missionOffer?.request).toBe('Quand je ferme la fenêtre, ajoute une confirmation');
+    h.instance.declineMissionOffer();
+    // Dites d'un trait, et même après une autre phrase : jamais au modèle, qui dirait « je lance » sans rien lancer.
+    const talked = fake.requests.length;
+    for (const suite of ['vas-y, lance la mission', 'oui lance ta mission maintenant']) {
+      const again = await say(suite);
+      expect(again.state.missionOffer?.request).toBe('Quand je ferme la fenêtre, ajoute une confirmation');
+      expect(again.state.mission).toBeNull();
+      h.instance.declineMissionOffer();
+    }
+    expect(fake.requests.slice(talked).filter((request) => JSON.stringify(request).includes('/api/chat'))).toEqual([]);
+    // Une phrase sur la mission sans travail dedans : la proposition reste, ou la dernière demande revient ; jamais la phrase.
+    const vert = 'Ajoute un bouton vert dans Jarvis';
+    const calls = fake.requests.length;
+    for (const phrase of ['lance la mission de tout à l’heure', 'tu peux lancer la mission ?', 'vas-y, relance la mission', 'ne lance pas la mission', 'tu as lancé la mission ?']) {
+      await say(vert);
+      const kept = await say(phrase);
+      expect([phrase, kept.state.missionOffer?.request, kept.state.mission]).toEqual([phrase, vert, null]);
+      expect(kept.last).toMatch(/Rien n’est lancé.*bouton vert.*Je la lance, ou je la retire/);
+    }
+    for (const phrase of ['lance la mission, vas-y', 'ok vas-y lance la mission merci beaucoup', 'lance la mission demain', 'vas-y, relance la mission']) {
+      await say(vert);
+      h.instance.declineMissionOffer();
+      const back = await say(phrase);
+      expect([phrase, back.state.missionOffer?.request, back.state.mission]).toEqual([phrase, vert, null]);
+    }
+    h.instance.declineMissionOffer();
+    const no = await say('non, lance pas la mission');
+    expect([no.state.missionOffer, no.last]).toEqual([null, 'D’accord, je ne lance rien.']);
+    // Les réponses à « Je la lance, ou je la retire ? » : retirée, et c'est dit ; pas claire, la question revient.
+    for (const phrase of ['retire la mission', 'oui retire la mission', 'retire-la s’il te plaît', 'supprime la mission', 'annule la mission', 'annule', 'non merci']) {
+      await say(vert);
+      const gone = await say(phrase);
+      expect([phrase, gone.state.missionOffer, gone.last]).toEqual([phrase, null, 'D’accord, je retire la mission proposée. Rien n’est lancé.']);
+    }
+    expect((await say('retire la mission')).last).toMatch(/Aucune mission n’est proposée/);
+    await say(vert);
+    const later = await say('ok merci');
+    expect([later.state.missionOffer?.request, later.state.mission]).toEqual([vert, null]);
+    h.instance.declineMissionOffer();
+    expect(fake.requests.slice(calls).filter((request) => JSON.stringify(request).includes('/api/chat'))).toEqual([]);
+    // « vas-y » lance ce qui vient d'être proposé.
+    await say('Je veux un compteur de tasses dans Jarvis.');
+    fake.scripts.set('petit:chat', () => ({ content: 'Je ne sais pas.' }));
+    const started = await say('oui, vas-y');
+    expect(started.state.mission?.request).toContain('compteur de tasses');
+    expect(started.state.missionOffer).toBeNull();
+    await h.instance.discardTask();
+    // Jarvis d'essai : la copie de la Live n'est ni trouvée, ni acceptée (tâche 03f).
+    const essai = createHarness({ base: join(base, 'essai'), repo: jarvis, fake, developer: { repoPath: '' }, reservedRepo: () => true });
+    expect((await essai.instance.validate(jarvis)).notice).toMatch(/Jarvis Live/);
+    expect((await essai.instance.detect()).repo?.ok ?? false).toBe(false);
+    // Le code de Jarvis ne s'importe pas une seconde fois, même sans copie choisie.
+    const bare = createHarness({ base: join(base, 'autre'), repo: jarvis, fake, developer: { codeModel: 'petit:chat', repoPath: '' } });
+    expect((await bare.instance.importProject(jarvis)).developerBulletin).toMatch(/ne s’importe pas/);
+    fake.installed.delete('petit:chat');
+  }, 60_000);
+
+  it('question dans la discussion : jamais « vinfos », un fichier se retrouve, l’autre modèle prend la suite (tâche 03g)', async () => {
+    for (const name of ['muet:chat', 'choisi:code']) fake.installed.set(name, 2e9);
+    const prompts: string[] = [];
+    fake.scripts.set('muet:chat', () => ({ content: 'vinfos\n\nUtilisateur : Je veux que le journal trie par date' }));
+    fake.scripts.set('choisi:code', (body) => {
+      prompts.push(body.messages.map((m) => m.content).join('\n'));
+      return { content: 'Le journal garde les actions, l’historique garde les discussions.' };
+    });
+    const h = createHarness({ base: join(base, 'questions'), repo: jarvis, fake, developer: { codeModel: 'choisi:code', chatModel: 'muet:chat', repoPath: jarvis } });
+    const say = async (text: string) => (await h.instance.sendProjectChat('jarvis', text)).projectChat?.messages.at(-1)?.content ?? '';
+    const before = fake.requests.length;
+    expect(await say('où est rangé le fichier index.ts ?')).toMatch(/src\/index\.ts/);
+    expect(await say('où est rangé le fichier absent.ts ?')).toMatch(/ne trouve aucun fichier « absent\.ts »/);
+    expect(fake.requests.slice(before).filter((request) => JSON.stringify(request).includes('/api/chat'))).toEqual([]);
+
+    const reply = await say('c’est quoi la différence entre le journal et l’historique ?');
+    expect(reply).toBe('« muet:chat » n’a pas su répondre, c’est « choisi:code » qui répond.\n\nLe journal garde les actions, l’historique garde les discussions.');
+    // Le fichier nommé est donné au modèle avec son vrai chemin.
+    await say('Que fait le fichier index.ts ?');
+    expect(prompts.at(-1)).toMatch(/retrouvés dans le projet : .*src\/index\.ts/);
+    // Personne ne sait répondre : c'est dit, avec quoi faire.
+    fake.scripts.set('choisi:code', () => ({ content: 'Le fichier index.ts n’existe pas dans le projet.' }));
+    const none = await say('Que fait le fichier index.ts ?');
+    expect(none).toMatch(/^Je n’ai pas pu répondre/);
+    expect(none).toContain('Modèle du chat');
+    for (const name of ['muet:chat', 'choisi:code']) fake.installed.delete(name);
+  }, 60_000);
+
+  it('modification demandée en discutant : écrite par le modèle qui code, pas par celui qui discute (tâche 03e)', async () => {
+    for (const name of ['choisi:code', 'petit:chat']) {
+      fake.installed.set(name, 2e9);
+      fake.scripts.set(name, () => ({ content: 'Je ne sais pas.' }));
+    }
+    const ask = async (coder: string) => {
+      const h = createHarness({
+        base,
+        repo: jarvis,
+        fake,
+        developer: { codeModel: coder, chatModel: 'petit:chat', roleModels: { CODER: coder } },
+        intercept: offlineNpm,
+      });
+      await h.instance.validate(jarvis);
+      await h.instance.importProject(photos);
+      return h.instance.sendProjectChat('photos', 'Ajoute une constante VERSION et exporte-la.');
+    };
+    expect((await ask('choisi:code')).codeTask?.model).toBe('choisi:code');
+    const gone = await ask('parti:7b');
+    expect(gone.codeTask?.model).toBe('petit:chat');
+    expect(gone.projectChat?.messages.map((message) => message.content).join('\n')).toContain('« parti:7b », choisi pour coder, n’est plus dans Ollama. C’est « petit:chat » qui écrit le code.');
+    for (const name of ['choisi:code', 'petit:chat']) fake.installed.delete(name);
+  }, 60_000);
+
   it('mission sur un projet importé : sa copie isolée, ses tests, sa mémoire ; Jarvis intact', async () => {
     const h = createHarness({
       base,

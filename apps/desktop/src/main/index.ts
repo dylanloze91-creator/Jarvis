@@ -75,6 +75,7 @@ import {
   type SearchProviderDescriptor,
   type OrchestraTeam,
   sharedDiscussionOn,
+  elementsDeLaFiche,
   type Settings,
   validateRepo,
   normalizeDirectRequest,
@@ -105,14 +106,14 @@ import {
 import { ESSAI_APP_ID, ESSAI_NOM, ESSAI_SERVER_PORTS, essai } from './essai/edition.js';
 import { REFUS_ESSAI, garderOutils } from './essai/garde.js';
 import { ecouterJournal, reglagesDeDepart } from './essai/depart.js';
-import { reglagesEssai } from './essai/reglages.js';
+import { copieDeLaLive, reglagesEssai } from './essai/reglages.js';
 import { PorteEssai } from './essai/porte.js';
 import { FileAuditLogStore } from './audit-store.js';
 import { SpotifyBridge } from './media/SpotifyBridge.js';
 import { SiteBlockBridge } from './siteblock/SiteBlockBridge.js';
 import { RoverClient } from './rover/RoverClient.js';
 import { ImagesService } from './images/ImagesService.js';
-import { ATELIER_RACINE, creerAtelierPC, dossierAtelier, fabricationPC, lireFichierAtelier } from './atelier/atelierPC.js';
+import { ATELIER_RACINE, creerAtelierPC, dossierAtelier, fabricationPC, lireFichierAtelier, rechercheCotesPC } from './atelier/atelierPC.js';
 import { creerHoloDiscussion } from './holo/holoDiscussion.js';
 import { HoloFenetre } from './holo/holoFenetre.js';
 import { HoloService } from './holo/holoService.js';
@@ -175,6 +176,8 @@ import { DiscussionMemory } from './discussion/memory.js';
 import { RecapKeeper } from './discussion/recap.js';
 import { SelfMemory } from './discussion/selfMemory.js';
 import { SouvenirImport } from './discussion/souvenirImport.js';
+import { SavoirDiscussion } from './savoir/discussion.js';
+import { readCarnetAction, SavoirStore } from './savoir/store.js';
 import { RecipeBook } from './recettes/book.js';
 import type { IdleModel } from './discussion/idleWork.js';
 import { FileConversationStore, readSettings, setSettingsDiskStripsSecrets, settingsFileExists, writeSettings } from './store.js';
@@ -668,6 +671,12 @@ const atelierReply = creerAtelierPC(() => settings, undefined, undefined, search
   numeroReserve: () => !muet && settings.holo !== undefined,
 });
 
+/** « Mon monde » et le carnet de réponses (carte 10, morceau 3). */
+const savoirStore = new SavoirStore(() => app.getPath('userData'));
+const savoirNotes = new SavoirDiscussion(savoirStore);
+/** Internet pour la recherche vérifiée (carte 10) : les moteurs, la lecture des pages et des PDF de l'atelier. */
+const internetDuSavoir = rechercheCotesPC(() => settings, searchRegistry);
+
 /** Jarvis et VX (le montage) : un seul se sert de Qwen 4 à la fois (`docs/specs/jarvis-et-vx.md`). Coupé par défaut. */
 const dossierVx = () => join(process.env.LOCALAPPDATA ?? app.getPath('appData'), 'Jarvis-VX');
 const tourQwen4 = new TourQwen4({ dossier: dossierVx });
@@ -857,6 +866,8 @@ const session = new ChatSession({
   recipes,
   initiative: initiativePort,
   bourse: boursePort,
+  savoir: internetDuSavoir,
+  savoirNotes,
 });
 discussion.onChange((change) => {
   const contents = overlay?.browserWindow.webContents;
@@ -908,6 +919,8 @@ function newPhoneSession(): ChatSession {
     recipes,
     initiative: initiativePort,
     bourse: boursePort,
+    savoir: internetDuSavoir,
+    savoirNotes,
   });
 }
 const phoneSession = newPhoneSession();
@@ -1174,6 +1187,8 @@ const speakers = new SpeakerService({
       recipes,
       initiative: initiativePort,
       bourse: boursePort,
+      savoir: internetDuSavoir,
+      savoirNotes,
     });
     return {
       send: async (sender, input) => {
@@ -1349,6 +1364,16 @@ backupService = new BackupService({
 });
 
 const privacy = new PrivacyService({
+  savoir: {
+    monde: {
+      lines: async () => (await savoirStore.fiche().then(elementsDeLaFiche)).map((one) => ({ id: one.id, text: one.contexte })),
+      clear: () => savoirStore.wipe('mon-monde'),
+    },
+    carnet: {
+      lines: async () => (await savoirStore.carnet()).entrees.map((one) => ({ id: one.id, text: `${one.titre} → ${one.reponse}` })),
+      clear: () => savoirStore.wipe('carnet'),
+    },
+  },
   userData: () => app.getPath('userData'),
   getSettings: () => settings,
   personalization,
@@ -1935,6 +1960,12 @@ function registerIpc(): void {
     },
     used: () => settings.localLearning?.enabled !== false,
   });
+  ipcMain.handle(IpcChannel.savoirGet, async () => ({ fiche: await savoirStore.fiche(), carnet: (await savoirStore.carnet()).entrees }));
+  ipcMain.handle(IpcChannel.savoirFiche, (_event, fiche: unknown) => savoirStore.setFiche(fiche));
+  ipcMain.handle(IpcChannel.savoirAct, async (_event, data: unknown) => {
+    const action = readCarnetAction(data);
+    return action ? savoirStore.act(action) : (await savoirStore.carnet()).entrees;
+  });
   ipcMain.handle(IpcChannel.knowImportOpen, () => souvenirs.open());
   ipcMain.handle(IpcChannel.knowImportMe, () => souvenirs.itsMe());
   ipcMain.handle(IpcChannel.knowImportApply, (_event, ids: unknown) =>
@@ -2359,6 +2390,7 @@ function registerIpc(): void {
 
   // Jarvis Développeur : session séparée du chat, créée seulement si le mode est activé.
   developerIpc = registerDeveloperIpc(ipcMain, {
+    ...(essai ? { reservedRepo: copieDeLaLive } : {}),
     getSettings: () => settings,
     appVersion: () => app.getVersion(),
     platform: process.platform,
@@ -2407,7 +2439,6 @@ function registerIpc(): void {
     openMission: async (missionId, projectId) => {
       await developerIpc?.ensure()?.openMission(missionId, projectId);
     },
-    missionWorktree: () => developerIpc?.current()?.state().codeTask?.worktreePath ?? null,
   });
   openPlayProject(pendingPlayProjectId);
 }

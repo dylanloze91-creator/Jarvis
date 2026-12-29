@@ -1,7 +1,11 @@
 import type { ChatMissionEnvelope } from '@jarvis/core';
+import type { DeveloperState } from '../../../../shared/developerIpc';
 import { ChatMissionProposalCard } from './ChatMissionProposalCard';
 import { ChatMissionReportCard } from './ChatMissionReportCard';
 import { ChatMissionTrackCard } from './ChatMissionTrackCard';
+
+/** Ce que Jarvis répond à un bouton du rapport : fait, refusé, ou pourquoi pas. */
+const outcome = (state: DeveloperState): string | null => state.notice ?? state.task?.message ?? null;
 
 export function ChatMissionBlock({
   messageId,
@@ -55,11 +59,10 @@ export function ChatMissionBlock({
         data={envelope.data}
         onAnswer={
           envelope.data.waitingQuestions.length
-            ? (text) => {
-                void window.jarvis.developer.answerMission([text]);
-              }
+            ? async (answers) => (await window.jarvis.developer.answerMission(answers, envelope.data.missionId)).notice
             : undefined
         }
+        onCancel={async () => (await window.jarvis.developer.cancelMission(envelope.data.missionId)).notice}
       />
     );
   }
@@ -67,12 +70,13 @@ export function ChatMissionBlock({
     <ChatMissionReportCard
       data={envelope.data}
       busy={busy}
-      onApply={() => void window.jarvis.developer.applyTask()}
+      onApply={() => window.jarvis.developer.applyTask(envelope.data.missionId).then(outcome)}
+      onRevert={() => window.jarvis.developer.revertTask(envelope.data.missionId).then(outcome)}
       onOpenFolder={() =>
         void window.jarvis.chat.openMissionFolder({ messageId, missionId: envelope.data.missionId })
       }
-      onKeep={() => void window.jarvis.developer.keepTask()}
-      onDiscard={() => void window.jarvis.developer.discardTask()}
+      onKeep={() => window.jarvis.developer.keepTask(envelope.data.missionId).then(outcome)}
+      onDiscard={() => window.jarvis.developer.discardTask(envelope.data.missionId).then(outcome)}
     />
   );
 }

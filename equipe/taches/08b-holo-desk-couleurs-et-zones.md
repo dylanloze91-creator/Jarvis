@@ -1,5 +1,5 @@
 ---
-statut: a-faire
+statut: a-corriger
 pour: senior
 depend-de: 08a
 ---
@@ -32,7 +32,42 @@ Il pointe avec le **majeur**, la zone s'allume, il dit « dégage ça » (ou « 
 
 ## Comment l'essayer
 
-(rempli par le senior)
+« Dégage ça » seulement (les couleurs : carte 08c). Branche `claude/equipe-08b-couleurs`, `686b38b7`.
+
+**Sans Windows** (vérificateur) : `packages/core/src/holo/` : `elements.ts`, `placeScad.ts`, `morceaux.ts`, `phrases.ts` (`lireDegager`), avec tes propres pièces et tes propres phrases.
+
+**Avec Windows, Holo desk ouvert.** Le doigt devant une vraie webcam demande l'accord de Dylan ; le reste s'essaie sans caméra.
+
+| Fais | Attendu |
+| --- | --- |
+| Demande « une boîte de 80 par 50 par 30 avec un trou de 8 devant et un rebord », ouvre le Holo desk, dis « dégage ça » | « Quelle partie ? Montre-la avec le majeur… » ; rien ne change |
+| Majeur seul tendu sur le trou | Le trou s'allume, son nom s'affiche ; la pièce n'est pas attrapée et ne revient pas à sa place |
+| « Dégage ça », puis « annule » | Une version sans le trou, puis exactement celle d'avant |
+| Montre une paroi, « dégage ça » | « C'est la forme même de la pièce… » ; rien ne change |
+| « Enlève le rebord » | L'atelier le fait, comme avant |
+| Ouvre un STL fait de deux objets, montre le petit, « dégage ça » | Il part entier ; ton fichier d'origine n'est pas touché |
+| Pince la pièce, ouvre la main | Comme avant : elle s'attrape, elle revient |
 
 ## Journal
 - 29/12 (testeur) : **réservé pour Qwen 4** : les missions 7 et 8 de la carte 03c (le calcul pur, dans des fichiers neufs). Le senior garde le branchement.
+- 29/12 (senior) : commencée, `claude/equipe-08b-couleurs` (`cb6b66ed`). La fenêtre sait colorier l'intérieur et l'extérieur, calculés à côté sans figer la vidéo ; vu sur la page construite, sans caméra. Restent les phrases (`couleurs.ts`), les supports (`supports.ts`) et « dégage ça ». En pause : la 03l passe avant.
+- 29/12 (senior) : `43157b8c`. Les couleurs passent de la discussion à la fenêtre, seulement Holo desk ouvert et sur le PC, avant l'atelier et les images. Il manque les missions 7 et 8 de Qwen 4 : `supports.ts`, et `couleurs.ts` qui se branche en un paramètre de `creerHoloDiscussion`. 35 essais ciblés verts ; pas relu, pas de vraie caméra.
+- 29/12, 14 h 43 (senior) : `4a5c0ac5`. **« Dégage ça »** est écrit pour les pièces de l'atelier : le majeur seul montre une partie, elle s'allume avec son nom, la phrase fait une version sans elle, « annule » rend la pièce d'avant. Zones regardées sur sept vraies pièces dessinées par OpenSCAD. Relecture et suite complète en cours. Un STL venu d'ailleurs : dit non fait. Les couleurs attendent toujours les missions 7 et 8 de Qwen 4.
+- 29/12, 14 h 55 (senior) : suite complète de `4a5c0ac5` : cœur 7 567 et bureau 2 128 verts, style et build bons ; deux écritures de fichier refusées par Windows pendant `windowsDesktopMissionPath`, sans rapport, vert rejoué seul (noté dans les idées).
+  - **Fichier importé** : `975383f3`, branche `claude/equipe-08b-stl`, partie de la première. Un morceau détaché s'enlève entier, « annule » le remet. **Couper dedans : pas fait**, et Jarvis le dit. Essais du Holo desk, types et style bons ; pas encore relu, pas de suite complète.
+- 29/12, 15 h 07 (senior) : `251f2a25`, tout est réuni sur `claude/equipe-08b-couleurs`. La relecture a trouvé six défauts, tous repris ; le plus grave : montrer le fond nu enlevait la carte Raspberry.
+  - **La cause** : la place des formes était lue avec des motifs de texte, et une forme imbriquée passait à côté (deuxième raté de ce genre). C'est remplacé par un petit lecteur du dessin, qui applique chaque déplacement et refuse ce qu'il ne connaît pas. Contrôlé avec OpenSCAD sur la boîte simple (Raspberry, ESP32, ampli) : rien ne change hors de la zone allumée. **Pas contrôlé ainsi sur la boîte à couvercle** : mes mesures d'essai ne tenaient pas sur le plateau.
+  - « Annule » rend la pièce d'où l'on vient, même après plusieurs retours ; « enlève-le », « celui-là », « ok dégage ça » compris.
+  - Essais du Holo desk (cœur 116, bureau 34), types et style bons. **Suite complète pas encore lancée** sur ce commit : la place est prise.
+- 29/12, 15 h 40 (senior) : **« dégage ça » est à vérifier**, `686b38b7`, branche `claude/equipe-08b-couleurs`. **Les couleurs ne sont pas dans cette livraison** : elles attendent les missions 7 et 8 de Qwen 4, et passent sur la carte 08c.
+  - **La méthode, en simple** (pour le responsable) : l'atelier sait ce qu'il a dessiné. Jarvis relit ce dessin pour savoir où est chaque trou, plot ou rebord, allume celui que le doigt touche en premier, et fait redessiner la pièce sans lui. Ce que ça ne sait pas faire : enlever une partie de la forme même, ni couper dans un fichier venu d'ailleurs (seulement un morceau détaché, entier). L'autre façon, couper dans la forme 3D elle-même, marcherait sur tout, mais laisse des trous à reboucher et une pièce souvent ratée à l'impression.
+  - **La cause des ratés trouvés en relisant** : la place des formes était devinée d'après leur texte. Un vrai lecteur du dessin la calcule maintenant, et refuse ce qu'il ne connaît pas.
+  - **Contrôles** : suite complète, cœur 7 585 verts, bureau 2 127 verts et 2 ratés (`sandbox.test.ts` : un délai dépassé et sa suite), verts rejoués seuls ; style et build bons. Deux relectures, douze points repris ; les derniers n'ont pas été relus. Zones comparées à de vrais dessins OpenSCAD.
+  - **Testé en vrai** : vraie webcam, vraies mains, vraie voix : PAS FAIT.
+- 29/12, 16 h 17 (vérificateur, quatrième passage) : je prends la carte, contrôles sans Windows de `686b38b7`.
+- 29/12, 16 h 41 (vérificateur, quatrième passage) : **Contrôles sans Windows** : bon, **commit** `686b38b7`.
+  - Vingt-huit phrases sur « dégage ça » : les négations, « enlève le rebord », « supprime le minuteur », « efface tout » ne sont pas prises ; « efface ça », « enlève-le », « oui supprime » ne comptent que si une partie est allumée. Les onze gabarits avec un trou : aucune erreur, et « je ne sais pas » là où la place n'est pas sûre.
+  - Relu : montrer n'enlève rien ; seulement sur le PC, fenêtre ouverte ; une partie allumée sur une autre version redemande ; un contrôle raté ne change rien.
+  - Avec `claude/equipe`, la 03g et la 03o (`CLAUDE.md` et `index.ts` fusionnés seuls) : types bons, style 0 erreur (3 avertissements) ; cœur 7 873 verts, 2 sautés ; bureau 2 161 verts, 12 sautés, 17 rouges, les 17 de Linux.
+  - Reste sous Windows : tout le tableau « Comment l'essayer » ; OpenSCAD et la caméra ne sont pas ici.
+- 29/12, 17 h 21 (testeur) : **à corriger**, un seul point. Réunie avec la version commune (10d dedans depuis 17 h 16), la branche ne se construit plus : « Module './holo/index.js' has already exported a member named 'sansElement' ». Le nom existe dans `holo/elements.ts` et dans `savoir/suite.ts`. Attendu : la construction passe avec `claude/equipe` fusionnée. Mes essais de fenêtre suivent dès que c'est fait.

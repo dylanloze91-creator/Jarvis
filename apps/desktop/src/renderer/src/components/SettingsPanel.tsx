@@ -53,6 +53,7 @@ import { HealthSettingsSection } from '@/components/HealthSettingsSection';
 import { KnowSettingsSection } from '@/components/KnowSettingsSection';
 import { SecretInput } from '@/components/SecretInput';
 import { absorbSavedSettings, settingsPatch, type SettingsDraft } from '@/lib/settingsPatch';
+import { SavoirNotes } from './SavoirNotes';
 import type { RuntimeStatus } from '../../../shared/ipc';
 
 /** Catégorie rouverte à la prochaine visite des réglages (session en cours). */
@@ -617,6 +618,18 @@ export function SettingsPanel({
                 />
               </Field>
             ) : null}
+            <div data-settings-highlight="savoir">
+              <label className="flex items-start gap-2 text-xs text-slate-200">
+                <input type="checkbox" checked={draft.savoir?.enabled === true} onChange={(event) => patch({ savoir: { ...draft.savoir, enabled: event.target.checked } })} />
+                <span>
+                  Réponses vérifiées : voiture, électronique, robotique, machines.
+                  <span className="mt-1 block text-slate-400">
+                    Jarvis lit plusieurs pages avec Qwen 4 et ne dit que ce qu’il y a retrouvé, avec les liens. Plus lent. Choisis Tavily ci-dessus : sans clé, les moteurs refusent souvent de répondre.
+                  </span>
+                </span>
+              </label>
+              {draft.savoir?.enabled === true ? <SavoirNotes /> : null}
+            </div>
           </>,
         )}
         {accordion(

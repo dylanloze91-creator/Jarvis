@@ -108,7 +108,7 @@ export class GoogleNewsRssProvider implements SearchProvider {
       .map((item) => googleNewsResult(item))
       .filter((item): item is SearchResultItem => item !== null)
       .slice(0, limit);
-    if (results.length === 0) throw new SearchProviderError('Google Actualités : aucun article.');
+    if (results.length === 0) throw new SearchProviderError('Google Actualités : aucun article.', undefined, true);
     return { providerId: this.id, results };
   }
 }
@@ -181,7 +181,7 @@ export class BingNewsRssProvider implements SearchProvider {
       })
       .filter((item): item is NonNullable<typeof item> => item !== null)
       .slice(0, limit);
-    if (results.length === 0) throw new SearchProviderError('Bing Actualités : aucun article.');
+    if (results.length === 0) throw new SearchProviderError('Bing Actualités : aucun article.', undefined, true);
     return { providerId: this.id, results };
   }
 }
