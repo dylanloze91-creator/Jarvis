@@ -37,3 +37,7 @@ Tu n'as ni son PC, ni ses données, ni Qwen 4, ni la carte graphique : seulement
 ## Rendre compte
 
 À la fin de chaque passage où tu as vérifié quelque chose, réécris ta partie de `equipe/RAPPORT.md`. Deux passages en même temps : garde les lignes de l'autre si elles ont moins de deux heures. Rien vérifié : n'y touche pas.
+
+## Quand la carte porte `repare: testeur`
+
+Le testeur a écrit ce code : **tu es alors le seul juge**. Relis tout le diff, refais les essais, et lis ce qu'il a vu dans la fenêtre sans le croire sur parole. Pas de trace de ce qu'il a vu : à corriger. Un fichier protégé, une confirmation ou une règle de sécurité touchés : à corriger, et la carte passe au senior. Bon des deux côtés : tu fusionnes toi-même.

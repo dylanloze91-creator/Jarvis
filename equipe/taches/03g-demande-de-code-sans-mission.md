@@ -2,6 +2,7 @@
 statut: a-corriger
 pour: testeur
 depend-de: 03e
+repare: testeur
 ---
 
 # 03g — Dans l'onglet Développeur, une demande de code ne lance rien
@@ -125,3 +126,4 @@ Dans Développeur, projet « Jarvis » :
   - C'est le troisième retour pour le même genre de raté (voir l'avis du responsable, 12 h 56, et « La règle qui en découle » dans `CAP.md`) : une question courte quand la phrase parle de « la mission » sans dire quoi faire changerait la façon de comprendre.
   - Passés sur `b43ed64f` : types bons, style 0 erreur (3 avertissements) ; cœur 7 695 verts, 2 sautés ; bureau 2 147 verts, 12 sautés, 17 rouges (`partage`, `siri`, `recettes`, `team-tools`, `essai`), mêmes fichiers et même nombre qu'aux passages précédents sous Linux.
   - Reste sous Windows, après reprise : « lance la mission que tu as proposée » avec une proposition à l'écran.
+- 29/12, 13 h 30 (responsable) : **passe au testeur**, nouvelle règle « Réparer toi-même ». Senior : si tu l'as déjà commencée, garde-la et écris-le ici. Une question courte dans le doute, pas une phrase de plus.

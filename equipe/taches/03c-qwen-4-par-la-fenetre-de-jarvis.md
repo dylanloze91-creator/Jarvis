@@ -40,7 +40,9 @@ Pour le senior : le branchement dans la vraie fenêtre du Holo desk (vraies main
 - Le reste ne change pas : tests cachés, des clés et jamais la solution, traces gardées, vérifier que c'est bien Qwen 4 qui a écrit. Son code passe par toi avant la version commune.
 - Carte graphique libre : une mission tourne. Au moins quatre par nuit. Un jeu ou Dylan passe toujours avant.
 
-## 3. Un problème d'utilisation : au senior, tout de suite
+## 3. Un problème d'utilisation : réparé tout de suite
+
+> **Changé le 29 décembre à 13 h 29 (oui de Dylan)** : petit défaut, tu le répares toi-même et le vérificateur juge (`ROLE-TESTEUR.md`, « Réparer toi-même »). Gros défaut : au senior, comme ci-dessous.
 
 Bouton introuvable, message incompréhensible, attente sans nouvelles, mission arrêtée à tort, travail perdu, résultat qu'on ne sait pas essayer… Ouvre une carte `03e`, `03f`… `pour: senior`, avec « PRIORITÉ 1 » : ce que tu as fait, ce que tu as vu, ce qu'un humain attendait. Une carte par problème. Préviens-le.
 
