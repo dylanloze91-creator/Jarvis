@@ -117,8 +117,9 @@ function enCelsius(texte: string, analyse: QuestionSavoir): string {
 function nombresNegatifs(texte: string): { tous: Set<string>; seuls: Set<string> } {
   const signes = [...texte.matchAll(/(?<![\d.,])\d+(?:[.,]\d+)?/g)].map((m) => {
     const avant = texte.slice(Math.max(0, m.index - 24), m.index);
-    // « de -40 », « min -40 », « | -40 » : un signe. « 3,0 -3,6 », « ESP32-40 », « 80 °C -40 » : un tiret.
-    const colle = /(?:^|[^\p{L}\d°.,])[-–]$/u.test(avant) && !/(?:\d|°\s?[cf]?|\d\s?\p{L}{1,3})\s+[-–]$/iu.test(avant);
+    // « de -40 », « DHT22 -40 », « | -40 » : collé au nombre, après une espace, c'est un signe. « ESP32-40 », « 3,0-3,6 » : un tiret.
+    // « 20 -80 » se lit des deux façons : compté comme un signe, donc refusé plutôt que mal dit.
+    const colle = /(?:^|[^\p{L}\d°.,])[-–]$/u.test(avant);
     return { n: String(Number(m[0].replace(',', '.'))), moins: colle || /(?<!\bau )\bmoins\s+$/iu.test(avant) };
   });
   const tous = new Set(signes.filter((one) => one.moins).map((one) => one.n));

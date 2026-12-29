@@ -86,7 +86,7 @@ const FORMES: readonly RegExp[] = [
   /\bquel(?:le)?s? (?:est |sont )?(?:(?:le|la|les) |l')?(?:hauteur|longueur|largeur|distance|pente|serrage|poids|masse|usure|angle|inductance|impedance|regime)\b.*\b(?:minimale?s?|maximale?s?|minimum|maximum|legale?s?|recommandee?s?|conseillee?s?)\b/,
   // Ce qui se compte dans une fiche technique ; « combien de rappels », « de kilomètres », « de pièces » parlent de ses affaires.
   /\bcombien d(?:e |')(?:broches?|pins?|gpio|pas|micro-?(?:steps?|pas)|dents|volts?|amperes?|watts?|ohms?|bits?|canaux|sorties|entrees|ports?|poles?|phases?|bornes?|cellules?|cylindres?|soupapes?|bougies?|injecteurs?|leds?|servos?|moteurs?|tours|chevaux|vitesses|newtons?|bars?|degres|litres?)\b(?: \S+){0,5} (?:a|ont|fait|font|faut|supporte(?:nt)?|contient|compte|possede)\b/,
-  /\ba quoi (?:ca |ça )?sert\b|\bsert a quoi\b|\bc'est (?:lequel|laquelle)\b/,
+  /\ba quoi (?:ca |ça )?sert\b|\bsert a quoi\b|\b(?:fusibles?|relais|broches?|pins?)\b.*\bc'est (?:lequel|laquelle)\b/,
   /\bc'est quoi\b|\bqu'est[- ]ce qu(?:e |')(?:c'est|un|une|le|la|l)\b/,
   /\bcombien (?:(?:ca |ça )?coute(?:nt)?|vaut|valent|(?:ca |ça )?consomme|de (?:volts?|amperes?|watts?|ohms?|temps|couple|broches?)|d'(?:amperes?|ohms?))\b|\b(?:quel est le |a quel )prix\b|\bprix d(?:e |'|u |es )/,
   /\best[- ]ce que (?:ca |ça )existe\b|\b(?:ca |ça )existe\b|\bexiste-t-il\b|\best[- ]ce qu'il existe\b|\by a-t-il\b|\bil existe\b.*\?/,

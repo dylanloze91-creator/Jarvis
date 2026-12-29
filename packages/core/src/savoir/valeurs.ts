@@ -223,8 +223,10 @@ export function valeursDansTexte(texte: string): ValeurSavoir[] {
     if (!libre(m.index, m[0].length)) continue;
     const forme = FORMES.find(([f]) => f === m[3]);
     if (!forme) continue;
-    // « 1 500 mA » : mille cinq cents, pas cinq cents.
-    const milliers = /^\d{3}$/.test(m[1]!) ? /(?<![a-z0-9.,]|\d )([1-9]\d{0,2}) $/.exec(t.slice(Math.max(0, m.index - 8), m.index))?.[1] : undefined;
+    // « courant : 1 500 mA » : mille cinq cents. « Raspberry Pi 4 600 mA » se lit de deux façons : aucune des deux n'est retenue.
+    const devant = /^\d{3}$/.test(m[1]!) ? /(?<![a-z0-9.,]|\d )([1-9]\d{0,2}) $/.exec(t.slice(Math.max(0, m.index - 8), m.index)) : null;
+    if (devant && !/(?:^|[:=(|]\s?|\b(?:current|courant|puissance|power|vitesse|speed|de|of|a|to|est|is|max(?:imum|imale?)?) )$/.test(t.slice(0, m.index - devant[0].length).slice(-24))) continue;
+    const milliers = devant?.[1];
     const brut = Number(`${milliers ?? ''}${m[1]}`);
     if (!Number.isFinite(brut)) continue;
     if (UNITE_UNE_LETTRE.has(m[3]!) && m[2]) {

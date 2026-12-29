@@ -1,7 +1,7 @@
 /** Une valeur demandée sur une pièce que Jarvis ne connaît pas (examen du 29 décembre). **Pièces, pages et chiffres inventés.** */
 import { describe, expect, it } from 'vitest';
 import { enqueter, type DepsEnquete } from './enquete.js';
-import { DE_MEMOIRE, parleDUnePiece, valeurDeMemoire } from './piece.js';
+import { DE_MEMOIRE, parleDUnePiece, suiteTechnique, valeurDeMemoire } from './piece.js';
 import { analyserQuestion, domaineSavoir, estQuestionSavoir, requetesSavoir, sujetDangereux } from './questions.js';
 import { valeursDansTexte } from './valeurs.js';
 import { extraitDansLaPage, signesSimples } from './verification.js';
@@ -40,6 +40,8 @@ describe('une pièce inconnue des listes', () => {
     'Peux-tu coder un programme qui lit le courant maximum d’un ZNA219 ?',
     'Écris-moi un script pour le ZX4056',
     'Combien de jeux sur PS5 ?',
+    'mon imprimante préférée c’est laquelle',
+    'le robot dans ce dessin animé c’est lequel',
     'Quelle vitesse max sur la N118 ?',
     'Quelle puissance pour un A380 ?',
     'Quelle température dehors d’après le capteur ?',
@@ -71,6 +73,11 @@ describe('une valeur que rien n’appuie', () => {
     ['Quel angle fait un pas de NEMA 17 ?', 'Il tourne de 1,8 degré.', [], false],
     [Q, 'Il a 4 Mo de mémoire flash et prend 5 V.', [], true],
     [Q, 'Si tu n’as pas vérifié ton alim : 5 V.', [], true],
+    ['Quelle température de buse pour du PETG ?', 'Ne dépasse pas 260 degrés.', [], true],
+    [Q, 'Il a 4 Mo de mémoire. Alimente-le en 5 V.', [], true],
+    [Q, 'Pense à vérifier la polarité. Il accepte 46 V.', [], true],
+    ['Quelle broche SDA sur l’ESP32 ?', 'C’est la GPIO 2.', [], true],
+    ['Le GPIO de l’ESP32 est tolérant 5 V, non', 'Oui, il tient 5 V.', [], true],
     ['Quelle buse sur la machine ?', 'La buse fait 0,4 mm.', [], true],
     ['Quelle broche SDA sur l’ESP32 ?', 'C’est la broche GPIO 21.', [], true],
     ['Quelle adresse I2C pour le MPU6050 ?', 'C’est 0x68.', ['Adresse : 0x68'], false],
@@ -78,6 +85,10 @@ describe('une valeur que rien n’appuie', () => {
     ['Combien de pas fait un NEMA 17 ?', 'Ça dépend de son angle.', [], false],
   ] as const)('%s → %s', (question, reponse, appuis, attendu) => {
     expect(valeurDeMemoire(question, reponse, appuis)).toBe(attendu);
+  });
+
+  it('une suite technique vise la pièce d’avant, une autre question non', () => {
+    expect(['et son courant maximum ?', 'et pour les crêpes ?', 'la tour Eiffel fait quelle hauteur ?', 'il y a combien jusqu’à Lyon ?'].map(suiteTechnique)).toEqual([true, false, false, false]);
   });
 
   it('le filet couvre une tournure que la recherche ne prend pas, jamais du code', () => {
@@ -98,6 +109,8 @@ describe('l’extrait, à l’espacement près', () => {
   it('« 16 v » n’est pas 16 volts, « 1 500 mA » n’est pas 500 mA', () => {
     const lues = (texte: string): string[] => valeursDansTexte(texte).map((v) => v.affichage);
     expect([lues('Moteur 1.6 16 v'), lues('Alimentation 3.3 v'), lues('courant 1 500 mA')]).toEqual([[], ['3,3 V'], ['1500 mA']]);
+    expect([lues('Raspberry Pi 4 600 mA typical'), lues('ESP32 240 mA')]).toEqual([[], ['240 mA']]);
+    for (const [page, extrait] of [['The ESP32 240 MHz dual core', '240 MHz dual core'], ['LM7805 5 V output is regulated', '5 V output is regulated'], ['| VDD | 2.3 3.3 3.6 V | ok', '3.6 V | ok'], ['Table 2 12 V maximum input', '12 V maximum input']] as const) expect(extraitDansLaPage(page, extrait)).toBeNull();
     expect(extraitDansLaPage('courant 1 500 mA maximum', '500 mA maximum')).not.toBeNull();
   });
   it('les signes proches', () => expect(signesSimples('250 ºC, 250℃, −40, n º 3')).toBe('250 °C, 250°C, -40, n º 3'));
@@ -155,7 +168,7 @@ describe('un détail en trop ne fait plus perdre la réponse', () => {
 
   it('« 40 à 80 °C » quand la page écrit « -40 » : refusé ; avec le signe : dit', async () => {
     const q = 'Quelle plage de température mesure un capteur DHT22 ?';
-    for (const autre of ['DHT22 : température de -40 °C à 80 °C.', 'DHT22 temperature from -40 °C to 80 °C', 'DHT22 | Operating temperature | -40 °C to 80 °C |', 'DHT22 temperature min -40 °C max 80 °C']) {
+    for (const autre of ['DHT22 : température de -40 °C à 80 °C.', 'Le DHT22 de -40 °C à 80 °C, température.', 'DHT22 -40 °C to 80 °C temperature', 'DHT22 temperature from -40 °C to 80 °C', 'DHT22 | Operating temperature | -40 °C to 80 °C |', 'DHT22 temperature min -40 °C max 80 °C']) {
       const lue = `Capteur DHT22 (page inventée), tension et broches\n${autre}`;
       expect((await enqueter(q, deps(['Il mesure de 40 °C à 80 °C.', 'Il mesure de 40 °C à 80 °C.'], [], autre, lue))).issue).toBe('rien');
       expect((await enqueter(q, deps(['Il mesure de -40 °C à 80 °C.'], [], autre, lue))).issue).toBe('trouve');

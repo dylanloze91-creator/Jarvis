@@ -53,8 +53,8 @@ export const DE_MEMOIRE = 'De mémoire, pas vérifié : regarde la fiche techniq
 
 /** « Est-ce que ça supporte 5 V ? » : la valeur est à vérifier, elle n'appuie rien. */
 const OUI_OU_NON = /\?|\best[- ]ce que\b|\b(?:peut|peux|puis-je|supporte|tient|encaisse|accepte|suffit|marche)\b/;
-const AVOUE = /\bde (?:memoire|tete)(?=\s*[,:.;)]|$)|\bje n'ai (?:pas|rien) (?:pu )?verifie|\bpas verifiee?s?(?=\s*[,:.;)]|$)|\b(?:a|reste a) verifier\b/;
-const ANGLE = /pivot|tourn|angle|rotation|inclin|orient|rotat|\bpas\b/i;
+const AVOUE = /(?:^|[.!?;(]\s*)de (?:memoire|tete)\b|,\s*de (?:memoire|tete)\s*(?:[.,;)]|$)|\bje n'ai (?:pas|rien) (?:pu )?verifie|\bnon verifiee?s?\b/;
+const ANGLE = /pivot|tourn|angle|rotation|inclin|orient|rotat|\bpas de \d|\b(?:un|par|chaque) pas\b|\bnema\b/i;
 /** Une broche ou une adresse : une valeur sans unité. */
 const REPERES = /\b(?:gpio|broches?|pins?)\s*(?:n°\s*|numero\s+)?\d+\b|\b0x[0-9a-f]{2}\b/g;
 
@@ -66,14 +66,15 @@ export function valeurDeMemoire(question: string, reponse: string, appuis: reado
   const dit = plier(reponse);
   if (AVOUE.test(dit)) return false;
   const q = plier(question);
-  const posee = OUI_OU_NON.test(q) && !/\b(?:quel(?:le)?s?|combien|comment|pourquoi)\b/.test(q);
+  // « Le GPIO est tolérant 5 V, non » puis « Oui, il tient 5 V » : confirmé, pas vérifié.
+  const posee = (OUI_OU_NON.test(q) || /^(?:oui|exact|effectivement|tout a fait|absolument|correct|en effet|c'est (?:ca|bien|vrai))\b/.test(dit)) && !/\b(?:quel(?:le)?s?|combien|comment|pourquoi)\b/.test(q);
   const ecrit = [...(posee ? [] : [question]), ...appuis].join('\n');
   // « Entre 230 et 250 degrés », comme on le dit.
   const chaud = (texte: string): string => (ANGLE.test(texte) || ANGLE.test(question) ? texte : texte.replace(/(\d)\s?(?:°|degr[ée]s?)(?!\s?(?:[CF](?![\p{L}])|celsius|fahrenheit))/giu, '$1 °C'));
   const connues = valeursDansTexte(chaud(ecrit));
   if (valeursDansTexte(chaud(reponse)).some((v) => v.grandeur && TECHNIQUES.has(v.grandeur) && !connues.some((c) => memeValeur(c, v)))) return true;
   const su = plier(ecrit);
-  if ([...dit.matchAll(REPERES)].some(([repere]) => !su.includes(/0x\w+|\d+$/.exec(repere)![0]))) return true;
+  if ([...dit.matchAll(REPERES)].some(([repere]) => !new RegExp(`(?<![a-z0-9.,])${/0x\w+|\d+$/.exec(repere)![0]}(?![a-z0-9]|[.,]\d)`).test(su))) return true;
   const compte = /\bcombien (?:de |d')(\S{3,})/.exec(q)?.[1]?.replace(/s$/, '');
   if (!compte) return false;
   const dits = [...dit.matchAll(new RegExp(`(\\d+(?:[.,]\\d+)?)\\s+(?:\\S+\\s+)?${compte.replace(/[^a-z0-9-]/g, '')}`, 'g'))].map((m) => m[1]!);
@@ -82,3 +83,6 @@ export function valeurDeMemoire(question: string, reponse: string, appuis: reado
 
 /** Ce que l'utilisateur affirme appuie une réponse ; ce qu'il demande, non. */
 export const affirme = (texte: string): boolean => !OUI_OU_NON.test(plier(texte)) && !DEMANDE.test(plier(texte));
+
+/** « Et son courant maximum ? » : la pièce est dans la phrase d'avant. « Et pour les crêpes ? » : non. */
+export const suiteTechnique = (texte: string): boolean => texte.trim().split(/\s+/).length <= 8 && GRANDEUR.test(plier(texte));

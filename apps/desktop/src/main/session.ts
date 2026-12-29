@@ -89,6 +89,7 @@ import {
   enqueter,
   DE_MEMOIRE,
   affirme,
+  suiteTechnique,
   parleDUnePiece,
   domaineSavoir,
   valeurDeMemoire,
@@ -1693,7 +1694,7 @@ export class ChatSession {
         .filter((message) => (message.role === 'user' && message !== userMessage && affirme(message.content)) || message.role === 'tool' || (message.role === 'assistant' && message.content.includes('\nSources (')))
         .map((message) => message.content);
       // « Et son courant maximum ? » : la pièce est dans la phrase d'avant.
-      const asked = input.text.split(/\s+/).length <= 8 ? `${messages.filter((message) => message.role === 'user' && message !== userMessage).at(-1)?.content ?? ''}\n${input.text}` : input.text;
+      const asked = suiteTechnique(input.text) ? `${messages.filter((message) => message.role === 'user' && message !== userMessage).at(-1)?.content ?? ''}\n${input.text}` : input.text;
       if (last && parleDUnePiece(asked, domaineSavoir(asked) !== null) && valeurDeMemoire(input.text, last.content, support)) {
         const note = `\n\n${DE_MEMOIRE}`;
         last.content += note;
