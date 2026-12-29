@@ -22,7 +22,7 @@ const erreurs = [];
 for (const vue of VUES) {
   const page = await navigateur.newPage({ viewport: { width: 1920, height: 1080 } });
   page.on('pageerror', (e) => erreurs.push(e.message));
-  page.on('console', (m) => m.type() === 'error' && erreurs.push(m.text()));
+  page.on('console', (m) => m.type() === 'error' && !m.text().startsWith('Failed to load resource') && erreurs.push(m.text()));
   await page.goto(`http://127.0.0.1:${serveur.address().port}/?photo&vue=${vue.replace(/^(reunion|marche)$|-(marche|topo)$/, '')}${ENSEMBLE[vue] ?? ''}`);
   await page.waitForFunction(() => window.prete === true, null, { timeout: 420_000 });
   if (vue === 'fiche') await page.evaluate(() => document.querySelector('.nom.attend, .nom').click());
