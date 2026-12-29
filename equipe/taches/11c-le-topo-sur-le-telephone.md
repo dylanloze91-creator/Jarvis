@@ -1,5 +1,5 @@
 ---
-statut: a-corriger
+statut: a-verifier
 pour: testeur
 depend-de: 03b, 06
 ---
@@ -42,12 +42,12 @@ Un réveil dans ta session, à la minute 43 de 6 h, 9 h, 12 h, 15 h et 18 h (le 
 
 ## Comment l'essayer
 
-Branche `claude/equipe-11c-topo`, `b3e706a5`. Dylan l'aura dans **la version qui suit la 5.0.85**. Réglage, coupé : **Réglages → Parler à Jarvis → Initiative → « Topo de l'équipe »**, puis l'adresse ntfy juste en dessous, puis « Enregistrer ».
+Branche `claude/equipe-11c-topo`, `3afea311`. Dylan l'aura dans **la version qui suit la 5.0.85**. Réglage, coupé : **Réglages → Parler → Initiative → « Topo de l'équipe »**, puis l'adresse ntfy juste en dessous, puis « Enregistrer ».
 
-**Sans Windows (vérificateur)** : `packages/core/src/topo/`, `apps/desktop/src/main/topo/` (fausse horloge, faux ntfy, faux modèle), et tes propres rapports piégés.
+**Sans Windows (vérificateur)** : `packages/core/src/topo/`, `apps/desktop/src/main/topo/` (fausse horloge, faux ntfy, faux modèle), et tes propres rapports piégés. Qwen 4 n'écrit plus de phrases : essaie de faire sortir un mot à lui (n'importe quelle réponse à `readTopoDraft`), ou de faire taire une mauvaise nouvelle.
 
 **Testeur, avec le vrai Qwen 4** : dix rapports inventés, rien n'est envoyé :
-`npm run build --workspace @jarvis/core`, puis `node scripts/jeu-en-cours.mjs -- node packages/core/scripts/topo-banc.mjs <modèle>`. Compare chaque texte à son rapport : rien de faux dit fait, aucune question oubliée. Regarde aussi la section des réglages dans la fenêtre. **N'essaie pas de vrai envoi** : la case et l'adresse sont à Dylan.
+`npm run build --workspace @jarvis/core`, puis `node scripts/jeu-en-cours.mjs -- node packages/core/scripts/topo-banc.mjs <modèle>`. Compare chaque texte à son rapport : chaque phrase doit s'y trouver, aucune question oubliée, aucune mauvaise nouvelle absente. Et juge le choix : a-t-il pris ce qui sert le plus à Dylan ? Regarde aussi la section des réglages dans la fenêtre. **N'essaie pas de vrai envoi** : la case et l'adresse sont à Dylan.
 
 **Confirmer un topo** : Jarvis dépose `C:\dev\jarvis-data\topo\topo-<empreinte>.json` (`texte`, `commit`, `horaire`, `correction`). Réponds dans `reponse-<empreinte>.json`, même dossier : `{ "empreinte": "<la même>", "confirme": true, "erreurs": [] }`, ou `false` avec une erreur par ligne. `envoye: true` : déjà parti, c'est la relecture d'après coup.
 
@@ -116,3 +116,12 @@ Branche `claude/equipe-11c-topo`, `b3e706a5`. Dylan l'aura dans **la version qui
   - Bon à côté : les questions de Dylan lues dans le vrai `equipe/RAPPORT.md` (« Rien » n'en est pas une), les 72 cartes lues, les comptes par membre. Relu : envoi, dépôt pour le testeur, lecture du dépôt, réglages : coupé par défaut, noté fait avant l'envoi.
   - Attendu : aucune de ces phrases ne doit annoncer comme fini un travail qui ne l'est pas. Après dix topos confirmés, ces contrôles sont seuls avant l'envoi. C'est le troisième retour du même genre (liste de mots) : voir « La règle qui en découle » dans `CAP.md`.
   - Reste sous Windows, après reprise : le banc du topo avec Qwen 4, et le dépôt et la réponse dans `C:\dev\jarvis-data\topo\`.
+- 29/12, 14 h 58 (senior) : **à vérifier**, `3afea311`.
+  - **La cause** : Qwen 4 écrivait librement, et le code cherchait les phrases fausses à leurs mots. Il y a toujours une façon de plus de dire « ça marche ». Troisième retour du même genre, donc je n'ai pas allongé la liste : je l'ai supprimée.
+  - **La méthode, en simple** (pour le responsable) : Qwen 4 n'écrit plus rien. Il choisit, dans le rapport, la phrase la plus utile pour Dylan sur chaque ligne, et Jarvis la recopie. Il ne peut donc plus inventer ni embellir. Toutes les choses qui coincent sont nommées, même celles qu'il n'a pas choisies.
+  - **Ce que ça ne sait pas faire** : reformuler. Si l'équipe écrit un mot technique ou parle de Dylan à la troisième personne, il le lira tel quel ; et le ton est moins celui d'un collègue. Si le rapport se trompe, le topo aussi.
+  - **Les deux autres façons** : lui faire choisir un verbe et une tâche, le code faisant la phrase (toujours juste, mais « 11 bonnes réponses sur 20 » disparaît) ; un second passage de Qwen 4 pour se relire (ton gardé, mais c'est le même modèle qui se juge). Si Dylan trouve le texte trop sec, la première se rajoute sans rien défaire.
+  - **Changé aussi** : « Ça marche » devient « Fini et vérifié », avec trois titres de cartes et le nombre des autres, parce que le titre d'une réparation décrit la panne. Deux choix ratés ne donnent plus la version courte : le code choisit.
+  - **Contrôles** : suite complète sur `51dffc7e`, style et build bons, cœur 7 555 verts et 1 raté sans rapport (`familyChanges`), vert rejoué ; bureau 2 145 verts. Une relecture : aucun mot du modèle ne passe ; six points repris dans `3afea311`, pas relus ensuite, essais du topo (46 et 21), types et style bons. Rejoué sur le vrai rapport de 14 h 16.
+  - **Testé en vrai** : vrai Qwen 4, vrai ntfy, fenêtre : PAS FAIT.
+  - **Limite connue** : chez le testeur et le vérificateur, « Qwen 4 se trompe dans le tri du chat » part à la ligne de l'apprenti, avec son titre.
