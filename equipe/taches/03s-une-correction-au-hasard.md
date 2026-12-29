@@ -31,6 +31,6 @@ Vu dans la fenêtre d'essai le 29/12, de 16 h 20 à 17 h 06, mission 7 de zéro 
   - **Vu sur ton vrai essai** (`essai-2`) : l'ancienne formule, la « correction 1 » et une troisième formule donnent exactement les mêmes résultats, et Jarvis le voit. Donc l'angle n'était pas la seule cause : quelque chose avant lui décide. C'est pour ça que Qwen 4 peut maintenant demander à voir des valeurs (lignes « VOIR », enlevées après).
   - **Relecture** par un second agent : six points sérieux, repris. Le plus grave : le test relancé passait avant la revue de sécurité du code ; il attend maintenant. Les reprises n'ont pas été relues.
   - **Limites** : le test n'est relancé tout de suite que si un seul fichier de test est rouge, et rien d'autre. Une formule sans calcul vérifiable n'est pas montrée au codeur.
-  - **Contrôles** : suite complète, cœur 7 825 verts, bureau 2 178 verts, aucun raté ; style et build bons. Cinq missions complètes de plus avec un faux modèle.
+  - **Contrôles** : suite complète, cœur 7 825 verts, bureau 2 178 verts, aucun raté ; style et build bons. Quatre missions complètes de plus avec un faux modèle.
   - **Testé en vrai** : vrai Qwen 4 et fenêtre PAS FAIT.
   - **Comment l'essayer**. **Testeur** (vrai Qwen 4) : la mission 7 depuis le code d'avant la correction 1 ; regarde dans le journal « Essai relancé seul après la correction » et si la seconde formule est différente. **Vérificateur** (sans Windows) : `formule.ts` avec tes propres calculs, `withoutProbes` avec du code piégé, un diagnostic au calcul faux.
