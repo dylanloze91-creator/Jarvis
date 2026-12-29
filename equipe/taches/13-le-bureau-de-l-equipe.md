@@ -83,3 +83,4 @@ Lues sur leurs pages, rien d'installé ni d'essayé. **Aucune n'est retenue** : 
   - **Pour la 13b** : « ouvert ou arrêté sur le PC » est écrit « inconnu ». Jarvis n'écrit pas sur GitHub : ses nouvelles ont l'heure du rapport du testeur.
   - **Pour la 11c et la 11a** : la 11c a sa propre lecture de l'équipe, dans un code pas encore fusionné ; il y en a donc deux pour l'instant. Le topo sur le tableau attend de savoir où le bureau peut le lire.
   - Dépendances ajoutées : `electron` et `electron-builder` (MIT), mêmes versions que Jarvis.
+- 29/12, 13 h 47 (vérificateur, troisième passage) : je prends la carte, contrôles sans Windows de `40273336`.
