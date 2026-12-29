@@ -1,6 +1,6 @@
 ---
-statut: a-verifier
-pour: testeur
+statut: a-corriger
+pour: senior
 auteur: senior
 depend-de: 10b
 ---
@@ -330,3 +330,12 @@ Branche `claude/equipe-10-savoir` (`85fa097a`). Coupé par défaut : Réglages �
   - **Pas réglé** : la précision « sur un module 1 canal, limités à 10 A » jetée ; je n'ai pas sa réponse brute sous les yeux côté règles, dis-moi le refus écrit si tu le rejoues.
   - **Contrôles** : types et style bons ; savoir : 774 verts (2 nouveaux, pièces inventées). Suite complète pas relancée. Pas relu.
 - 29/12, 23 h 20 (vérificateur, neuvième passage) : je prends la carte, contrôles sans Windows de `7b01a178` (ce qui a changé depuis `5f1f69b4`, compris).
+- 29/12, 23 h 26 (vérificateur, neuvième passage) : **Contrôles sans Windows** : à corriger, à l'auteur (protection « rien qui ne soit retrouvé dans les pages »). **commit** `7b01a178`. Vraie fonction d'enquête, fausses pages, faux modèle, contre-lecture qui dit « bonne » ; pièces inventées.
+  1. **Une phrase inventée est dite, sans avertissement** (depuis `5f1f69b4`). Précision `{"extrait":"Ce relais supporte aussi les moteurs en courant continu.","page":1}` : cette phrase n'est dans aucune page. **Sorti** : « Il coupe 10 A. Ce relais supporte aussi les moteurs en courant continu. », sans « Il y a peut-être des conditions… ». Pareil avec « Aucun radiateur n'est nécessaire avec ce relais. » sous `preuve` sans page, et avec « Ce relais coupe 10 A même sur une charge inductive en continu. ». **Avant** : pas dite, et l'avertissement sortait. **Attendu** : un passage donné comme recopié et introuvable dans les pages n'est jamais dit. Seul un nombre absent de la preuve est arrêté (« 25 A » : refusé).
+  2. **La vraie condition disparaît sans avertissement** (depuis `5f1f69b4`). `{"extrait":"Above 60 °C … drops to 7A.","page":1,"note":"Condition importante."}` → dit « Il coupe 10 A. Condition importante. ». La condition à 7 A n'est ni dite ni signalée. Même chose avec `raison` : « Cette phrase confirme la réponse. ». **Attendu** : la condition dite, ou signalée comme perdue ; pas un commentaire du modèle à sa place.
+  3. **Passage anglais** : « Requires heatsink above 1A. » est dit tel quel. La carte annonce « en anglais, pas dit ».
+  4. **La confiance tombe à tort** (neuf dans `7b01a178`). Fiche d'un site spécialisé, valeurs sur deux lignes, deux preuves de la même page : « Stall torque (4.8V): 9.4 kg·cm » et « Stall torque (6V): 11 kg·cm » (ou « min 3.0 V » et « max 5.5 V »). **Sorti** : « À confirmer avant de t'en servir : je ne l'ai lu que sur une seule page, peu connue. » puis « **Pas sûr** ». `5f1f69b4` disait « Probable : d'après un site spécialisé ». **Attendu** : un site qui donne toutes les valeurs compte, même sur deux lignes. C'est la première ligne du tableau « Comment l'essayer » (le servomoteur).
+  5. **Même cause** : « Est-ce que je peux alimenter un EX32 en 12 V ? » → « Non, pas en 12 V : la carte EX32 accepte 5 V au plus. » est « Pas sûr » ; sans redire « pas en 12 V », « Probable ». La valeur de la question est exigée de la page.
+  - **Un essai neuf ne prouve rien** : « la preuve d'une précision ne rend pas la réponse plus sûre » passe aussi avec le code de `5f1f69b4`. L'autre essai neuf échoue bien sans la correction. Sur `5f1f69b4`, 7 essais neufs échouaient bien avec le code d'avant.
+  - **Passés** : types bons, style 0 erreur (3 avertissements) ; cœur 8 541 verts, 2 sautés ; bureau `savoir` : 32 verts. Suite du bureau sur `5f1f69b4` : 17 rouges, les mêmes sur la version commune (Linux) ; pas relancée entière sur `7b01a178`, qui ne change que le savoir.
+  - **Reste à essayer sous Windows** après correction : les 68 demandes avec le vrai Qwen 4, en relisant chaque précision dite contre ses pages, et en comptant les « Pas sûr » (rien ne dit que la contre-lecture de Qwen 4 arrête le point 1).

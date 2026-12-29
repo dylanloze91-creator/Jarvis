@@ -30,10 +30,12 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Vérificateur
 
-Écrit le 29/12, 22 h 48.
+Écrit le 29/12, 23 h 26.
 
-- **Bon sans Windows, à essayer par le testeur** : Qwen 4 par Strata (05d). Le double chargement au démarrage est réparé ; il reste deux cas rares, avec un Strata que Jarvis n'a pas lancé, notés sur la carte.
-- **Bon aussi** : les essais trop lents (03t) ne sont plus mis sur le dos de Qwen 4. Pas réunie : elle contient des cartes en pause.
+- **À corriger, la recherche vérifiée** (10c) : elle peut dire une phrase inventée par le modèle, qui n'est dans aucune page, sans avertir. Retourné au senior.
+- **Aussi** : la dernière retouche fait dire « Pas sûr » à de bonnes réponses, quand la fiche met les valeurs sur deux lignes.
+- **Essayé** sans le vrai Qwen 4, avec de fausses pages ; les essais automatiques sont verts, ils ne couvraient pas ces cas.
+- **Bon sans Windows** : les essais trop lents (03t), toujours pas réunis.
 - **À demander à Dylan** : rien.
 
 ## Bureau
