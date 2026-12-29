@@ -5,8 +5,8 @@
 export interface ReadTest {
   /** Titres des groupes, puis le sien. */
   title: string;
-  /** Ce qui est regardé (« .etat », ou vide) et la valeur attendue. */
-  checks: { of: string; expected: string; equality: boolean }[];
+  /** La fonction dont vient le résultat (vide : pas trouvée), ce qui en est regardé (« .etat », ou vide) et la valeur attendue. */
+  checks: { by: string; of: string; expected: string; equality: boolean }[];
   /** Attend une erreur. */
   throws: boolean;
   /** Joué sur plusieurs valeurs (table, boucle) avec un résultat attendu qui en dépend. */
@@ -65,6 +65,17 @@ const TITLE = /'((?:[^'\\]|\\.)*)'|"((?:[^"\\]|\\.)*)"|`((?:[^`\\]|\\.)*)`/;
 const EQUALITY = /^(?:toBe|toEqual|toStrictEqual|toMatchObject|equal|strictEqual|deepEqual|deepStrictEqual)$/;
 /** Une valeur écrite telle quelle, sans variable (« { etat: 'neuve' } » en est une). */
 const literal = (masked: string): boolean => !/[A-Za-z_$]/.test(masked.replace(/[\w$]+\s*:/g, '').replace(/\b(?:true|false|null|undefined)\b/g, ''));
+
+/**
+ * La dernière fonction appelée pour obtenir ce qui est vérifié : « reprendre(…).etat », ou la variable telle qu'elle vaut à
+ * cet endroit. « D'abord écartée » vérifie l'étape d'avant, pas « reprendre ».
+ */
+function calledFor(subject: string, before: string): string {
+  const [, name, call] = /^(?:await\s+)?([\w$]+(?:\.[\w$]+(?=\s*\())*)\s*(\()?/.exec(subject.trim()) ?? [];
+  if (!name || call) return name ?? '';
+  const given = [...before.matchAll(new RegExp(`(?<![\\w$.])${name.replace(/\$/g, '\\$')}\\s*(?::[^=;\\n]*)?=\\s*(?:await\\s+)?([\\w$.]+)\\s*(\\()?`, 'g'))].at(-1);
+  return given?.[2] ? given[1]! : '';
+}
 
 function splitArgs(source: string, masked: string, from: number, to: number): string[] {
   const args: string[] = [];
@@ -140,7 +151,7 @@ export function readTests(source: string): ReadTest[] {
       if (!plain && loops) test.many = true;
       const equality = EQUALITY.test(matcher);
       // Une variable vaut autre chose d'un essai à l'autre : elle compte par essai.
-      test.checks.push({ of: /\.([\w$]+)\s*$/.exec(subject)?.[1] ?? '', expected: `${equality ? '' : `${matcher} `}${expected}${plain ? '' : ` #${call.index}`}`.trim(), equality });
+      test.checks.push({ by: calledFor(subject, body.slice(0, one.index)), of: /\.([\w$]+)\s*$/.exec(subject)?.[1] ?? '', expected: `${equality ? '' : `${matcher} `}${expected}${plain ? '' : ` #${call.index}`}`.trim(), equality });
     }
     found.push(test);
   }
@@ -154,11 +165,10 @@ export function readTests(source: string): ReadTest[] {
 export function onlyResult(tests: readonly ReadTest[]): string | null {
   const checks = tests.flatMap((test) => test.checks);
   if (!checks.length || tests.some((test) => test.throws || test.many)) return null;
-  const whole = checks.filter((check) => !check.of);
-  for (const of of new Set(checks.map((check) => check.of))) {
-    const same = checks.filter((check) => check.of === of);
-    const others = of ? whole.filter((check) => check.equality) : [];
-    if (new Set([...same, ...others].map((check) => check.expected)).size > 1) return null;
+  for (const { by, of } of checks) {
+    // L'objet entier et l'une de ses propriétés parlent de la même chose.
+    const same = checks.filter((check) => check.by === by && (check.of === of || (!check.of && check.equality)));
+    if (new Set(same.map((check) => check.expected)).size > 1) return null;
   }
-  return checks[0]!.expected.replace(/ #\d+$/, '');
+  return checks.at(-1)!.expected.replace(/ #\d+$/, '');
 }

@@ -100,6 +100,8 @@ describe('un essai qui raterait avec un code faux (mission 3, 29 décembre)', ()
     ['une longueur à côté', essai(`${neuve}\n  expect(liste).toHaveLength(1);`)],
     ['l’état relu sur la même idée', essai('  expect(reprendre(ecarter(i)).etat).toBe(i.etat);')],
     ['node:test', essai("  assert.equal(reprendre(ecarter(i)).etat, 'neuve');")],
+    ['une étape vérifiée avant (essai de Qwen 4)', essai("  let liste = [idee];\n  liste = changerIdee(liste, '1', { etat: 'ecartee' });\n  expect(liste[0].etat).toBe('ecartee');\n  liste = reprendreIdee(liste, '1');\n  expect(liste[0].etat).toBe('neuve');")],
+    ['une étape, deux variables', essai("  const a = ecarter(i);\n  expect(a.etat).toBe('ecartee');\n  const b: Idee = await reprendre(a);\n  expect(b.etat).toBe('neuve');")],
     ['un essai sauté', essai(neuve) + essai(gardee).replace('it(', 'it.skip(')],
   ])('ne prouve rien : %s', (_nom, source) => {
     expect(weakTest(cas, [source])).toContain('un seul résultat');
@@ -107,6 +109,7 @@ describe('un essai qui raterait avec un code faux (mission 3, 29 décembre)', ()
 
   it.each([
     ['les deux dans un essai', essai(`${neuve}\n${gardee}`)],
+    ['deux variables, même fonction', essai("  const a = reprendre(x);\n  const b = reprendre(y);\n  expect(a.etat).toBe('neuve');\n  expect(b.etat).toBe('gardee');")],
     ['dans deux essais', essai(neuve) + essai(gardee, `${titre} (2)`)],
     ['dans deux fichiers d’un groupe', `describe('${titre}', () => {\n  it('un', () => {\n${neuve}\n  });\n  it('deux', () => {\n${gardee}\n  });\n});`],
     ['une table', `it.each(['neuve', 'gardee'])('${titre} : %s', (etat) => {\n  expect(f(etat).etat).toBe(etat);\n});`],
@@ -133,6 +136,10 @@ describe('un essai qui raterait avec un code faux (mission 3, 29 décembre)', ()
     const deux = { asked: 'reprendre une idée écartée deux fois de suite', check: 'x' };
     const source = essai(neuve, simple.asked) + essai(gardee, deux.asked);
     expect(weakTest(simple, [source], [simple, deux])).toContain('un seul résultat');
+  });
+  it('la demande donne elle-même le résultat : rien à redire', () => {
+    const asked = 'une vieille idée écartée redevient neuve';
+    expect(weakTest({ asked, check: 'x' }, [essai(neuve, asked)])).toBeNull();
   });
   it('« jamais modifiée » et « une erreur » n’ont qu’un résultat, une couleur n’a pas d’essai ; « toujours » n’excuse rien', () => {
     for (const asked of ['la liste que je donne n’est jamais modifiée', 'un identifiant inconnu donne une erreur']) expect(weakTest({ asked, check: 'x' }, [essai(neuve, asked)]), asked).toBeNull();

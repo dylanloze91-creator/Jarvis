@@ -151,7 +151,11 @@ export function weakTest(item: TaskCase, sources: readonly string[], all: readon
   const rank = (one: TaskCase, title: Set<string>): number => share(words(one.asked), title) + share(title, words(one.asked)) / 10;
   const own = near.filter(({ title }) => all.every((other) => !other.check || rank(other, title) <= rank(item, title)));
   const only = onlyResult((own.length ? own : near).map(({ test }) => test));
-  return only === null ? null : `il n’attend qu’un seul résultat${only ? ` (${only.slice(0, 80)})` : ''} : un code qui le rendrait toujours passerait`;
+  if (only === null) return null;
+  // « redevient neuve » : la demande donne elle-même le résultat, il n'y en a pas d'autre à chercher.
+  const value = words(only);
+  if (/^['"`\d-]|^null$/.test(only) && value.size && share(value, words(item.asked)) === 1) return null;
+  return `il n’attend qu’un seul résultat${only ? ` (${only.slice(0, 80)})` : ''} : un code qui le rendrait toujours passerait`;
 }
 
 /** Ajouté à la demande du plan. */
