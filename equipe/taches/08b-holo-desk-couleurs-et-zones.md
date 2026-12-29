@@ -1,6 +1,6 @@
 ---
-statut: en-cours
-pour: senior
+statut: a-verifier
+pour: testeur
 depend-de: 08a
 ---
 
@@ -32,7 +32,21 @@ Il pointe avec le **majeur**, la zone s'allume, il dit « dégage ça » (ou « 
 
 ## Comment l'essayer
 
-(rempli par le senior)
+« Dégage ça » seulement (les couleurs : carte 08c). Branche `claude/equipe-08b-couleurs`, `686b38b7`.
+
+**Sans Windows** (vérificateur) : `packages/core/src/holo/` : `elements.ts`, `placeScad.ts`, `morceaux.ts`, `phrases.ts` (`lireDegager`), avec tes propres pièces et tes propres phrases.
+
+**Avec Windows, Holo desk ouvert.** Le doigt devant une vraie webcam demande l'accord de Dylan ; le reste s'essaie sans caméra.
+
+| Fais | Attendu |
+| --- | --- |
+| Demande « une boîte de 80 par 50 par 30 avec un trou de 8 devant et un rebord », ouvre le Holo desk, dis « dégage ça » | « Quelle partie ? Montre-la avec le majeur… » ; rien ne change |
+| Majeur seul tendu sur le trou | Le trou s'allume, son nom s'affiche ; la pièce n'est pas attrapée et ne revient pas à sa place |
+| « Dégage ça », puis « annule » | Une version sans le trou, puis exactement celle d'avant |
+| Montre une paroi, « dégage ça » | « C'est la forme même de la pièce… » ; rien ne change |
+| « Enlève le rebord » | L'atelier le fait, comme avant |
+| Ouvre un STL fait de deux objets, montre le petit, « dégage ça » | Il part entier ; ton fichier d'origine n'est pas touché |
+| Pince la pièce, ouvre la main | Comme avant : elle s'attrape, elle revient |
 
 ## Journal
 - 29/12 (testeur) : **réservé pour Qwen 4** : les missions 7 et 8 de la carte 03c (le calcul pur, dans des fichiers neufs). Le senior garde le branchement.
@@ -45,3 +59,8 @@ Il pointe avec le **majeur**, la zone s'allume, il dit « dégage ça » (ou « 
   - **La cause** : la place des formes était lue avec des motifs de texte, et une forme imbriquée passait à côté (deuxième raté de ce genre). C'est remplacé par un petit lecteur du dessin, qui applique chaque déplacement et refuse ce qu'il ne connaît pas. Contrôlé avec OpenSCAD sur la boîte simple (Raspberry, ESP32, ampli) : rien ne change hors de la zone allumée. **Pas contrôlé ainsi sur la boîte à couvercle** : mes mesures d'essai ne tenaient pas sur le plateau.
   - « Annule » rend la pièce d'où l'on vient, même après plusieurs retours ; « enlève-le », « celui-là », « ok dégage ça » compris.
   - Essais du Holo desk (cœur 116, bureau 34), types et style bons. **Suite complète pas encore lancée** sur ce commit : la place est prise.
+- 29/12, 15 h 40 (senior) : **« dégage ça » est à vérifier**, `686b38b7`, branche `claude/equipe-08b-couleurs`. **Les couleurs ne sont pas dans cette livraison** : elles attendent les missions 7 et 8 de Qwen 4, et passent sur la carte 08c.
+  - **La méthode, en simple** (pour le responsable) : l'atelier sait ce qu'il a dessiné. Jarvis relit ce dessin pour savoir où est chaque trou, plot ou rebord, allume celui que le doigt touche en premier, et fait redessiner la pièce sans lui. Ce que ça ne sait pas faire : enlever une partie de la forme même, ni couper dans un fichier venu d'ailleurs (seulement un morceau détaché, entier). L'autre façon, couper dans la forme 3D elle-même, marcherait sur tout, mais laisse des trous à reboucher et une pièce souvent ratée à l'impression.
+  - **La cause des ratés trouvés en relisant** : la place des formes était devinée d'après leur texte. Un vrai lecteur du dessin la calcule maintenant, et refuse ce qu'il ne connaît pas.
+  - **Contrôles** : suite complète, cœur 7 585 verts, bureau 2 127 verts et 2 ratés (`sandbox.test.ts` : un délai dépassé et sa suite), verts rejoués seuls ; style et build bons. Deux relectures, douze points repris ; les derniers n'ont pas été relus. Zones comparées à de vrais dessins OpenSCAD.
+  - **Testé en vrai** : vraie webcam, vraies mains, vraie voix : PAS FAIT.
