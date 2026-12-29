@@ -17,9 +17,12 @@ export function extractKnowledgeIntent(prompt: string): KnowledgeToolPlan | null
     return { tool: 'clear_jarvis_memory', args: {} };
   }
 
+  // « Combien de mémoire flash dans un ESP-12F ? » : celle d'une puce, pas la sienne.
+  const otherMemory = /m[ée]moire\s+(?:flash|vive|morte|cache|vid[ée]o|interne|ram|rom|eeprom|sram)\b|m[ée]moire\b.*\b(?:une?|esp\w*|arduino|raspberry|stm32\w*|puce|microcontr[ôo]leur)(?![\p{L}\d])/iu.test(text);
   if (
-    /(?:combien|stats?|statistiques?|taille)\s+(?:de\s+)?(?:ta\s+|la\s+)?m[ée]moire/i.test(text) ||
-    /m[ée]moire\s+(?:documentaire\s+)?(?:actuelle|locale)/i.test(text)
+    !otherMemory &&
+    (/(?:combien|stats?|statistiques?|taille)\s+(?:de\s+)?(?:ta\s+|la\s+)?m[ée]moire/i.test(text) ||
+    /m[ée]moire\s+(?:documentaire\s+)?(?:actuelle|locale)/i.test(text))
   ) {
     return { tool: 'get_jarvis_memory_stats', args: {} };
   }

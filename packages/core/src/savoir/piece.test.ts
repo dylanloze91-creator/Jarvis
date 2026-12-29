@@ -29,6 +29,12 @@ describe('une pièce inconnue des listes', () => {
     'le SG90 il encaisse quoi comme tension',
     'euh dis-moi le courant que peut sortir un QMS1117',
     'la température du plateau pour de l’ABS c’est combien',
+    'Combien de mémoire flash dans un ESP8266 ESP-12F ?',
+    'Quel est l’angle de pas d’un moteur 28ZYJ-48 ?',
+    'Une vis M3, on perce à combien avant de tarauder ?',
+    'quel trou je fais pour tarauder du M4',
+    'Quel est le diamètre intérieur d’un roulement 608 ?',
+    'Un condensateur marqué 104, ça fait combien ?',
   ])('cherchée : %s', (phrase) => expect(estQuestionSavoir(phrase)).toBe(true));
 
   it.each([
@@ -47,6 +53,15 @@ describe('une pièce inconnue des listes', () => {
     'Quelle température dehors d’après le capteur ?',
     'Quel âge avait-il en 1998 ?',
     'Mets le volume au maximum',
+    'Combien de mémoire as-tu ?',
+    'le trou fait combien pour une vis M4 sur ma pièce',
+    'Le train de 14h15 arrive à quel quai, combien de minutes ?',
+    'Quel est le poids d’un éléphant ?',
+    'Quel angle fait la tour de Pise ?',
+    'Quelle est la longueur du Nil ?',
+    'C’est quoi un roulement de tambour ?',
+    'Une question me taraude, quel jour on est ?',
+    'Quel bus passe à 10min-15min ?',
   ])('pas prise : %s', (phrase) => expect(estQuestionSavoir(phrase)).toBe(false));
 
   it('de l’électronique, cherchée avec les mots des fiches', () => {
@@ -70,7 +85,7 @@ describe('une valeur que rien n’appuie', () => {
     ['J’ai 12 V, quel courant pour un ZX4056 ?', 'Avec 12 V, ça dépend.', [], false],
     ['Est-ce que le GPIO de l’ESP32 supporte 5 V ?', 'Oui, il supporte 5 V.', [], true],
     ['Quelle température de buse pour du PETG ?', 'Entre 230 et 250 degrés.', [], true],
-    ['Quel angle fait un pas de NEMA 17 ?', 'Il tourne de 1,8 degré.', [], false],
+    ['Quel angle fait un pas de NEMA 17 ?', 'Il tourne de 1,8 degré.', [], true],
     [Q, 'Il a 4 Mo de mémoire flash et prend 5 V.', [], true],
     [Q, 'Si tu n’as pas vérifié ton alim : 5 V.', [], true],
     ['Quelle température de buse pour du PETG ?', 'Ne dépasse pas 260 degrés.', [], true],
@@ -82,6 +97,15 @@ describe('une valeur que rien n’appuie', () => {
     ['Quelle broche SDA sur l’ESP32 ?', 'C’est la broche GPIO 21.', [], true],
     ['Quelle adresse I2C pour le MPU6050 ?', 'C’est 0x68.', ['Adresse : 0x68'], false],
     ['Combien de pas fait un NEMA 17 ?', 'Il fait 111,11 pas par tour.', [], true],
+    ['Combien de mémoire flash dans un ZX-12F ?', 'Il possède généralement 2 Mo.', [], true],
+    ['Combien de mémoire flash dans un ZX-12F ?', 'Le ZX-12F en a 4 Mo.', ['ZX-12F, 4 Mo de flash'], false],
+    ['Combien de mémoire flash dans un ZX-12F ?', 'Un ZX-12F ? Je ne sais pas.', [], false],
+    ['Quel est l’angle de pas d’un 28ZYJ-48 ?', 'Environ 0,7 degré.', [], true],
+    ['Une vis M3, on perce à combien ?', 'Pour une vis M3, perce à 2 mm.', [], true],
+    ['Quel est le diamètre intérieur d’un roulement 608 ?', 'C’est un roulement de 25 mm.', [], true],
+    ['Un condensateur marqué 104, ça fait combien ?', '104, c’est 100 nanofarads.', [], true],
+    ['Quel module choisir pour un ZX4056 ?', '1. Le petit\n2. Le grand', [], false],
+    [Q, 'Il donne 1 500 mA.', ['Fiche : 1,5 A max'], false],
     ['Combien de pas fait un NEMA 17 ?', 'Ça dépend de son angle.', [], false],
   ] as const)('%s → %s', (question, reponse, appuis, attendu) => {
     expect(valeurDeMemoire(question, reponse, appuis)).toBe(attendu);
@@ -96,6 +120,8 @@ describe('une valeur que rien n’appuie', () => {
     expect([estQuestionSavoir(phrase), parleDUnePiece(phrase, false)]).toEqual([false, true]);
     expect(parleDUnePiece('Code-moi un programme pour le ZX4056', false)).toBe(false);
     expect(parleDUnePiece('Raconte-moi une blague', false)).toBe(false);
+    for (const une of ['Combien de mémoire dans un ZX-12F ?', 'Un roulement comme ça, il fait quel diamètre ?', 'Quel foret pour cette vis ?', 'Quelle taille fait un X9-B2 ?']) expect(parleDUnePiece(une, false)).toBe(true);
+    for (const autre of ['Quel film passe à 20h30 ?', 'Combien de personnes en 1998 ?', 'C’est quoi le 2e plus haut sommet ?', 'Combien coûte une PS5 ?', 'Quel sac pour 20kg ?']) expect(parleDUnePiece(autre, false)).toBe(false);
   });
 });
 

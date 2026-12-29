@@ -100,7 +100,7 @@ const FORMES: readonly RegExp[] = [
 
 /** La vie de tous les jours : où est rangée une chose à soi, une note, une liste, le Wi-Fi, un film, la cuisine. */
 const PAS_DU_SAVOIR =
-  /\bcombien de temps (?:a|va|dure|durera|prend|prendra|reste|il reste)\b.*\bimpressions? 3d\b|\bcombien d(?:e |')\S+(?: (?!si |quand )\S+)? (?:est-ce que )?(?:j'ai|on a|as-tu|tu as)\b|\bcombien\b.*\b(?:il (?:me |nous |t')?reste|reste-t-il)\b|\bcombien de (?:couches?|filaments?|temps)\b.*\b(?:a|fait|utilise|consomme) (?:l'|mon |ma |cette )imprimante\b|\bcombien de filaments?\b.*\b(?:la|ma|cette) piece\b|\bpourquoi (?:le|mon) micro\b|\bimpressions? 3d\b.*\b(?:reste|finie?|terminee?|avance|en est|en cours)\b|\b(?:reste|finie?|terminee?|avance|en est)\b.*\bimpressions? 3d\b|\bou (?:est[- ]ce que )?j'ai (?:mis|range|laisse|pose|gare|perdu)\b|\bgaree?\b|\bou (?:est|sont) (?:la |le |les |ma |mon |mes )?(?:facture|carte grise|papiers|cles?)\b|\b(?:dicter|une note|(?:a|dans|sur) (?:la|ma) liste)\b|\bimprimante\b.*\bwi-?fi\b|\b(?:une|quelle|la) serie (?:tele|sur|qui|avec)\b|\b(?:chansons?|livres?|romans?|recettes?)\b|\b(?:un|quel|comme) film\b(?! (?:fep|pfa|chauffant|polyimide|kapton|protecteur|adhesif))|\bmachine a (?:cafe|laver|coudre|pain)\b|\blave-(?:linge|vaisselle)\b|\bcouples? (?:le |les )?(?:plus )?(?:celebres?|connus?|maries?|mythiques?|amoureux|star)\b|\bcouple\b.*\b(?:cinema|celebrites|acteurs)\b|\b(?:temperature|etat) (?:actuelle? )?(?:du plateau |de la buse )?(?:de |sur )(?:l'|mon |ma |cette )imprimante(?: 3d)?\W*$/;
+  /\bcombien de temps (?:a|va|dure|durera|prend|prendra|reste|il reste)\b.*\bimpressions? 3d\b|\bcombien d(?:e |')\S+(?: (?!si |quand )\S+)? (?:est-ce que )?(?:j'ai|on a|as-tu|tu as)\b|\bcombien\b.*\b(?:il (?:me |nous |t')?reste|reste-t-il)\b|\bcombien de (?:couches?|filaments?|temps)\b.*\b(?:a|fait|utilise|consomme) (?:l'|mon |ma |cette )imprimante\b|\bcombien de filaments?\b.*\b(?:la|ma|cette) piece\b|\b(?:sur|dans|de) (?:la|ma|cette) piece\W*$|\bpourquoi (?:le|mon) micro\b|\bimpressions? 3d\b.*\b(?:reste|finie?|terminee?|avance|en est|en cours)\b|\b(?:reste|finie?|terminee?|avance|en est)\b.*\bimpressions? 3d\b|\bou (?:est[- ]ce que )?j'ai (?:mis|range|laisse|pose|gare|perdu)\b|\bgaree?\b|\bou (?:est|sont) (?:la |le |les |ma |mon |mes )?(?:facture|carte grise|papiers|cles?)\b|\b(?:dicter|une note|(?:a|dans|sur) (?:la|ma) liste)\b|\bimprimante\b.*\bwi-?fi\b|\b(?:une|quelle|la) serie (?:tele|sur|qui|avec)\b|\b(?:chansons?|livres?|romans?|recettes?)\b|\b(?:un|quel|comme) film\b(?! (?:fep|pfa|chauffant|polyimide|kapton|protecteur|adhesif))|\bmachine a (?:cafe|laver|coudre|pain)\b|\blave-(?:linge|vaisselle)\b|\bcouples? (?:le |les )?(?:plus )?(?:celebres?|connus?|maries?|mythiques?|amoureux|star)\b|\bcouple\b.*\b(?:cinema|celebrites|acteurs)\b|\b(?:temperature|etat) (?:actuelle? )?(?:du plateau |de la buse )?(?:de |sur )(?:l'|mon |ma |cette )imprimante(?: 3d)?\W*$/;
 
 /** Un trajet, un lavage, une course : la voiture y sert, la question ne porte pas sur elle. */
 const TRAJET =
@@ -199,6 +199,10 @@ const EXPRESSIONS: readonly [string, string][] = (
     ['tour complet', 'tour complet'],
     ['roue libre', 'roue libre'],
     ['pas a pas', 'pas à pas'],
+    ['angle de pas', 'angle de pas'],
+    ['memoire flash', 'mémoire flash'],
+    ['diametre interieur', 'diamètre intérieur'],
+    ['diametre exterieur', 'diamètre extérieur'],
     ['pont en h', 'pont en H'],
     ['vanne egr', 'vanne EGR'],
     ['prise obd', 'prise OBD'],
@@ -327,6 +331,8 @@ export const EN_ANGLAIS: Record<string, string> = {
   'tension de sortie': 'output voltage', 'tension de seuil': 'threshold voltage', 'plage de temperature': 'temperature range',
   'niveau logique': 'logic level', 'charge utile': 'payload', 'condensateur de decouplage': 'decoupling capacitor', 'tour complet': 'continuous rotation',
   'presse a chaud': 'heat press', 'imprimante 3d': '3D printer', 'traceur de decoupe': 'cutting plotter', encodeur: 'encoder', driver: 'driver',
+  roulement: 'bearing', roulements: 'bearing', tarauder: 'tap drill size', taraudage: 'tap drill size', filetage: 'thread', perce: 'drill', percer: 'drill', percage: 'drill',
+  'angle de pas': 'step angle', 'diametre interieur': 'inner diameter', 'diametre exterieur': 'outer diameter', 'memoire flash': 'flash memory', ramollit: 'glass transition temperature',
   diode: 'diode', servo: 'servo', filament: 'filament', lame: 'blade', laser: 'laser', gravure: 'engraving', disjoncteur: 'circuit breaker',
 };
 

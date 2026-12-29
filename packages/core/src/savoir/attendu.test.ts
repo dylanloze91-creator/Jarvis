@@ -21,6 +21,16 @@ describe('a. la sorte de réponse attendue, tirée de la question', () => {
     expect(sorte('Quel driver pour un moteur pas à pas ?').genre).toBe('choix');
   });
 
+  it('le plastique qui ramollit ou qui sèche n’est pas à la température de la buse', () => {
+    for (const q of ['À quelle température ramollit le PLA ?', 'À quelle température sécher du PETG ?']) expect(conformite(v('60 °C'), sorte(q))).toBe('ok');
+    expect(conformite(v('60 °C'), sorte('Quelle température de buse pour du PLA ?'))).toBe('hors-ordre');
+  });
+
+  it('un perçage est une longueur, un condensateur marqué une capacité', () => {
+    expect(conformite(v('2,5 mm'), sorte('Une vis M3, on perce à combien avant de tarauder ?'))).toBe('ok');
+    expect(conformite(v('100 nF'), sorte('Un condensateur marqué 104, ça fait combien ?'))).toBe('ok');
+  });
+
   it('une valeur de la mauvaise sorte ou hors de l’ordre de grandeur n’est pas conforme', () => {
     const conso = sorte('Combien consomme une carte Raspberry Exemple ?');
     expect(conformite(v('5 V'), conso)).toBe('autre-sorte');

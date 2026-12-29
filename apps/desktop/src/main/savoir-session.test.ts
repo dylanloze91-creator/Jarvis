@@ -82,6 +82,24 @@ describe('la recherche vérifiée', () => {
     expect((await jarvis.say('Quel courant de drain maximum pour un ZRFZ44N ?')).of('route').at(-1)?.label).toBe('Recherche vérifiée');
   });
 
+  it.each([
+    'Combien de mémoire flash dans un ESP8266 ESP-12F ?',
+    'Quel est l’angle de pas d’un moteur 28BYJ-48 ?',
+    'Une vis M3, on perce à combien avant de tarauder ?',
+    'Quel est le diamètre intérieur d’un roulement 608 ?',
+    'Un condensateur marqué 104, ça fait combien ?',
+    'À quelle température ramollit le PLA ?',
+  ])('examen du 29 décembre, cherchée et non répondue de mémoire : %s', async (phrase) => {
+    const jarvis = await start([{ say: '{"trouve":false}' }]);
+    expect((await jarvis.say(phrase)).of('route').at(-1)?.label).toBe('Recherche vérifiée');
+  });
+
+  it('un trajet en voiture garde son chemin', async () => {
+    const jarvis = await start([]);
+    expect((await jarvis.say('combien de temps pour aller à Lyon en voiture')).of('route').at(-1)?.label).not.toBe('Recherche vérifiée');
+    expect(jarvis.lues).toEqual([]);
+  });
+
   it('une valeur technique répondue sans recherche est dite « de mémoire », à l’écran et dans la discussion', async () => {
     const phrase = 'Le ZX4056, ça tient bien la charge en général ?';
     for (const [dit, appris, note] of [

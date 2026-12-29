@@ -95,7 +95,9 @@ const DEMANDES: readonly [RegExp, Grandeur[]][] = [
   [/\bpuissance\b|\bwatts?\b/, ['puissance']],
   [/\btemperature\b/, ['temperature']],
   [/\bpression\b/, ['pression']],
-  [/\bportee\b(?! utile)|\bjeu (?:aux |des |de )?soupapes?\b|\bdiametre\b|\bquelle (?:est la )?(?:taille|dimension)\b/, ['longueur']],
+  [/\bportee\b(?! utile)|\bjeu (?:aux |des |de )?soupapes?\b|\bdiametre\b|\bperc(?:e|er|es|age)\b|\bavant-trou\b|\bquelle (?:est la )?(?:taille|dimension)\b/, ['longueur']],
+  [/\bcondensateur\b.*\b(?:marque|code)/, ['capacite']],
+  [/\bresistance\b.*\b(?:marquee?|codee?)\b/, ['resistance']],
   [/\bfrequence\b/, ['frequence']],
   [/\bcapacite\b/, ['charge', 'capacite']],
   [/\bquel(?:le)? (?:est le |est la )?disjoncteur\b/, ['courant']],
@@ -129,6 +131,8 @@ function bornes(g: Grandeur, t: string, domaine: DomaineSavoir | null): readonly
       if (/\bpneus?\b/.test(t)) return [1.2, 5];
       return [0.01, 1000];
     case 'temperature':
+      // La tenue du plastique ou son séchage, pas l'impression.
+      if (/\bramolli\w*|\btransition vitreuse\b|\bdeform\w*|\bse(?:che|chage|cher)\b|\betuv\w*|\brecui\w*|\btient\b|\bresiste\w*|\b(?:caisson|enceinte|chambre)\b/.test(t)) return [20, 330];
       if (/\b(?:plateau|lit chauffant|bed)\b/.test(t)) return [20, 130];
       if (/\b(?:buses?|filaments?|pla|petg|abs|tpu|extrudeur|hotend)\b/.test(t)) return [150, 330];
       return [-60, 2500];

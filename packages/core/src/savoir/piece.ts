@@ -9,10 +9,18 @@ const plier = (texte: string): string => sansAccents(texte).replace(/[’`]/g, "
 
 /** Des lettres et des chiffres collés, comme une référence de composant. Ni une console, ni une carte graphique, ni un format. */
 const PIECE =
-  /(?<![a-z0-9])(?!(?:rtx|gtx|gt|rx|ddr|iphone|ipad|ps|mp|covid|pm|ww|win|windows|usb|hdmi|vers|art|ch|page|tome)-?\d|a3\d0(?![a-z0-9])|b7\d7(?![a-z0-9])|[nd]\d{3,4}(?![a-z0-9]))(?:[a-z]{2,6}-?\d{2,}[a-z0-9-]*|[a-z]-?\d{3,}[a-z0-9-]*|\d{1,2}[a-z]{1,3}\d{2,}[a-z0-9]*|7[89]\d\d|18650|21700)(?![a-z0-9])/;
+  /(?<![a-z0-9])(?!(?:rtx|gtx|gt|rx|ddr|iphone|ipad|ps|mp|covid|pm|ww|win|windows|usb|hdmi|vers|art|ch|page|tome)-?\d|a3\d0(?![a-z0-9])|b7\d7(?![a-z0-9])|[nd]\d{3,4}(?![a-z0-9]))(?:[a-z]{2,6}-?\d{2,}[a-z0-9-]*|[a-z]-?\d{3,}[a-z0-9-]*|\d{1,2}(?!h\d)[a-z]{1,3}\d{2,}[a-z0-9]*|\d{2}(?!min|mah|mhz|khz)[a-z]{3}-\d{2,}[a-z0-9]*|7[89]\d\d|18650|21700)(?![a-z0-9])/;
+/** Nommée par un nombre ou un filetage : « roulement 608 », « vis M3 », « condensateur marqué 104 ». */
+const QUINCAILLERIE = "vis|ecrous?|boulons?|goujons?|tiges?|inserts?|tarau(?:der?|dages?|ds?)|filet(?:er?|ages?|ee?s?)|avant-trous?|trous?|perc(?:er?|es|ages?)|forets?";
+const NOMMEE = new RegExp(
+  `\\broulements?\\b(?: a billes)?(?: [a-z]{3})? \\d{3,5}\\b|\\b(?:condensateurs?|resistances?|inductances?|cms)\\b(?: \\S+)?(?: est)? (?:marque|code|note|inscrit)\\S* \\S*\\d|\\b(?:${QUINCAILLERIE})\\b.*\\bm\\d{1,2}\\b|\\bm\\d{1,2}\\b.*\\b(?:${QUINCAILLERIE})\\b`,
+);
+const nommeUnePiece = (t: string): boolean => PIECE.test(t) || NOMMEE.test(t);
 const ELECTRIQUE = 'courants?|intensite|amperage|amperes?|milliamperes?|tensions?|voltage|volts?|watts?|puissance|ohms?|impedance|resistance|gain';
 const GRANDEURS = `${ELECTRIQUE}|couple|temperatures?|frequences?|portee|precision|resolution|vitesse|debit|consommation|capacite|rendement|pression|seuil|plage|gamme|broches?|pins?|brochage|adresse`;
 const GRANDEUR = new RegExp(`\\b(?:${GRANDEURS}|consomme|supporte|encaisse|delivre|pese)\\b`);
+/** Ce qui ne se demande qu'à une pièce nommée : « le poids », « la mémoire » tout court parlent d'autre chose. */
+const GRANDEUR_DE_PIECE = /\b(?:angle|diametre|epaisseur|longueur|largeur|poids|memoire|flash|s?ram|eeprom|perc(?:er?|es|age)|avant-trou|trou|foret|pas)\b/;
 const DEMANDE = /\b(?:quel(?:le)?s?|combien|jusqu'a|c'est quoi|quoi comme|dis-moi|donne-moi|max(?:i|imum|imale?)?|min(?:i|imum|imale?)?)\b/;
 /** Le nom d'abord, comme on parle : « le servo, il fait combien de couple ». */
 const DEMANDE_PROCHE = new RegExp(`\\b(?:quel(?:le)?s? (?:\\S+ ){0,4}?|combien (?:de |d')(?:\\S+ )?)(?:${GRANDEURS}|pas|dents)\\b`);
@@ -23,33 +31,38 @@ const FICHE = new RegExp(`^(?:euh |jarvis,? )*(?:la |le |l')?(?:${GRANDEURS})\\b
 /** Écrire du code pour une pièce n'est pas demander sa valeur. */
 const ECRIRE = /\b(?:code[rsz]?|programme[rsz]?|script|fonction|appli(?:cation)?|logiciel|ecri[rst]\w*|fichiers?|sketch|bibliotheque|librairie)\b/;
 
+/** Tout ce qui mêle lettres et chiffres (« X9-B2 »), sauf une mesure, une heure, un rang ou un appareil de tous les jours. */
+const LARGE = /(?<![a-z0-9.,-])(?!\d+(?:h\d*|e|er|eme|nde?|d|x\d+|k|[mckd]?m[23]?|[mk]?g|[mc]?l|min|s|v|a|w|ma|mah|kwh?|[kmgt]o|[km]?hz)(?![a-z0-9])|(?:covid|ps|iphone|ipad|mp|a|b|n|d|g|e)-?\d)(?=[a-z]+-?\d|\d+-?[a-z])[a-z0-9]+(?:-[a-z0-9]+)*/;
+
 /**
  * Le filet : plus large que ce qui se cherche, sinon il raterait les mêmes phrases. `connu` : un des sujets visés.
  * Du code pour une pièce porte des nombres à lui : il n'est pas concerné.
  */
 export function parleDUnePiece(texte: string, connu: boolean): boolean {
   const t = plier(texte);
-  return !ECRIRE.test(t) && (connu || PIECE.test(t) || (DEMANDE.test(t) && new RegExp(`\\b(?:${ELECTRIQUE})\\b`).test(t)));
+  return !ECRIRE.test(t) && (connu || nommeUnePiece(t) || (DEMANDE.test(t) && (LARGE.test(t) || new RegExp(`\\b(?:${ELECTRIQUE}|roulements?|${QUINCAILLERIE})\\b`).test(t))));
 }
 
 /** « Quel courant de charge pour un ZX4056 ? » : de l'électronique, même si la pièce n'est dans aucune liste. */
 export function pieceElectronique(texte: string): boolean {
   const t = plier(texte);
-  return PIECE.test(t) && new RegExp(`\\b(?:${ELECTRIQUE}|broches?|pins?|brochage)\\b`).test(t);
+  return PIECE.test(t) && new RegExp(`\\b(?:${ELECTRIQUE}|memoire flash|broches?|pins?|brochage)\\b`).test(t);
 }
 
 /** Une valeur technique est-elle demandée ? `connu` : la phrase porte déjà sur un des sujets visés. */
 export function demandeValeurTechnique(texte: string, connu: boolean): boolean {
   const t = plier(texte);
   if (ECRIRE.test(t)) return false;
-  return (PIECE.test(t) && ((DEMANDE.test(t) && (GRANDEUR.test(t) || /\bcombien\b/.test(t))) || (FICHE.test(t) && t.split(' ').length <= 10))) || (connu && (DEMANDE_PROCHE.test(t) || DEMANDE_APRES.test(t)));
+  return (nommeUnePiece(t) && ((DEMANDE.test(t) && (GRANDEUR.test(t) || GRANDEUR_DE_PIECE.test(t) || /\bcombien\b/.test(t))) || (FICHE.test(t) && t.split(' ').length <= 10))) || (connu && (DEMANDE_PROCHE.test(t) || DEMANDE_APRES.test(t)));
 }
+
+const sansMilliers = (texte: string): string => texte.replace(/(\d)[ \u00a0\u202f](?=\d{3}(?!\d))/g, '$1');
 
 const TECHNIQUES: ReadonlySet<Grandeur> = new Set<Grandeur>([
   'courant', 'tension', 'puissance', 'resistance', 'section', 'couple', 'charge', 'energie', 'frequence', 'temperature', 'pression', 'vitesse-rotation', 'capacite', 'longueur', 'masse',
 ]);
 
-export const DE_MEMOIRE = 'De mémoire, pas vérifié : regarde la fiche technique avant de t’y fier.';
+export const DE_MEMOIRE = 'De mémoire, pas vérifié : contrôle avant de t’y fier.';
 
 /** « Est-ce que ça supporte 5 V ? » : la valeur est à vérifier, elle n'appuie rien. */
 const OUI_OU_NON = /\?|\best[- ]ce que\b|\b(?:peut|peux|puis-je|supporte|tient|encaisse|accepte|suffit|marche)\b/;
@@ -60,7 +73,8 @@ const REPERES = /\b(?:gpio|broches?|pins?)\s*(?:n°\s*|numero\s+)?\d+\b|\b0x[0-9
 
 /**
  * La réponse donne-t-elle une valeur que rien n'appuie ? `appuis` : ce que l'utilisateur a affirmé et ce que les outils ont lu.
- * Un compte (« combien de pas ») n'a pas d'unité : le nombre seul suffit.
+ * Une valeur demandée : tout nombre sans appui compte, quelle que soit son unité. Une liste d'unités en oublie toujours
+ * (examen du 29 décembre : des Mo, des degrés d'angle).
  */
 export function valeurDeMemoire(question: string, reponse: string, appuis: readonly string[]): boolean {
   const dit = plier(reponse);
@@ -75,10 +89,14 @@ export function valeurDeMemoire(question: string, reponse: string, appuis: reado
   if (valeursDansTexte(chaud(reponse)).some((v) => v.grandeur && TECHNIQUES.has(v.grandeur) && !connues.some((c) => memeValeur(c, v)))) return true;
   const su = plier(ecrit);
   if ([...dit.matchAll(REPERES)].some(([repere]) => !new RegExp(`(?<![a-z0-9.,])${/0x\w+|\d+$/.exec(repere)![0]}(?![a-z0-9]|[.,]\\d)`).test(su))) return true;
-  const compte = /\bcombien (?:de |d')(\S{3,})/.exec(q)?.[1]?.replace(/s$/, '');
-  if (!compte) return false;
-  const dits = [...dit.matchAll(new RegExp(`(\\d+(?:[.,]\\d+)?)\\s+(?:\\S+\\s+)?${compte.replace(/[^a-z0-9-]/g, '')}`, 'g'))].map((m) => m[1]!);
-  return dits.some((n) => !new RegExp(`(?<![\\d.,])${n.replace('.', '\\.')}(?![\\d]|[.,]\\d)`).test(ecrit));
+  if (posee || !DEMANDE.test(q)) return false;
+  // Ni la numérotation d'une liste, ni un nombre pris dans une référence (« ZX4056 », « ESP-12F »).
+  const seuls = (texte: string): string[] => [...sansMilliers(texte).matchAll(/(?<![a-z0-9.,]|[a-z0-9]-)\d+(?:[.,]\d+)?(?![.,]?\d|-?[a-z]+-?\d)(?: ?[^\s\d),;.]+)?/g)].map((m) => m[0]);
+  const nombre = (lu: string): number => Number(/^[\d.,]+/.exec(lu)![0].replace(',', '.'));
+  // « 1 500 mA » quand la fiche écrit « 1,5 A » : la même valeur.
+  const redite = (lu: string): boolean => valeursDansTexte(lu).some((v) => connues.some((c) => memeValeur(c, v)));
+  const appuyes = new Set(seuls(su).map(nombre));
+  return seuls(reponse.split('\n').map((ligne) => plier(ligne).replace(/^(?:[*#-]+ ?)*\d{1,2}[.)] /, '')).join('\n')).some((lu) => !appuyes.has(nombre(lu)) && !redite(lu));
 }
 
 /** Ce que l'utilisateur affirme appuie une réponse ; ce qu'il demande, non. */
