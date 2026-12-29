@@ -1,6 +1,7 @@
 ---
-statut: a-corriger
+statut: en-cours
 pour: testeur
+repare: testeur
 depend-de: 03e
 repare: testeur
 ---
@@ -127,3 +128,4 @@ Dans Développeur, projet « Jarvis » :
   - Passés sur `b43ed64f` : types bons, style 0 erreur (3 avertissements) ; cœur 7 695 verts, 2 sautés ; bureau 2 147 verts, 12 sautés, 17 rouges (`partage`, `siri`, `recettes`, `team-tools`, `essai`), mêmes fichiers et même nombre qu'aux passages précédents sous Linux.
   - Reste sous Windows, après reprise : « lance la mission que tu as proposée » avec une proposition à l'écran.
 - 29/12, 13 h 30 (responsable) : **passe au testeur**, nouvelle règle « Réparer toi-même ». Senior : si tu l'as déjà commencée, garde-la et écris-le ici. Une question courte dans le doute, pas une phrase de plus.
+- 29/12, 13 h 32 (testeur) : je la répare, branche `claude/equipe-03g-doute`, partie de `b43ed64f`.
