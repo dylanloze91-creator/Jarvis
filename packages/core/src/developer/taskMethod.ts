@@ -1,6 +1,6 @@
 import type { DebuggerOutput } from './engine/specialistSchemas.js';
 import { computeFormula, sameResult, sayValue } from './formule.js';
-import { onlyResult, readTests } from './testAsserts.js';
+import { closing, mask, onlyResult, readTests } from './testAsserts.js';
 
 /**
  * La méthode d'une mission de code (tâche 03o) : la demande découpée en cas, un essai par cas, et une correction qui
@@ -242,7 +242,9 @@ function quoted(shown: string, proof: string): boolean {
 export const DIAGNOSIS_PROOF_RULE = `Pour chaque hypothèse, ajoute "preuve" (les mots exacts de la sortie qui la montrent, avec la valeur fausse) et "ligne" (la ligne de code en cause, recopiée du fichier). Une hypothèse dont la preuve n'est pas dans la sortie est écartée.
 Si ta correction change un calcul, ajoute "calculs" : [{"formule": "la nouvelle formule, comme dans le code", "valeurs": {"nom": nombre}, "attendu": résultat}], avec les nombres d'au moins deux essais. Jarvis refait chaque calcul : une formule qui ne donne pas le résultat annoncé est écartée. Vérifie-la d'abord avec dev_calcul.`;
 
-const FORMULA = /\bMath\.\w+|\b(?:acos|asin|atan2?|cos|sin|tan|sqrt|hypot)\s*\(/;
+/** Ce qui ne se vérifie pas de tête. « Math.max(0, i - 1) » se lit : il ne cache rien. */
+const FORMULA = /\b(?:acos|asin|atan2?|cos|sin|tan|sqrt|hypot|cbrt|pow|exp|log(?:2|10)?)\s*\(/;
+const formulasIn = (text: string): string[] => [...text.matchAll(new RegExp(FORMULA, 'g'))].map((found) => found[0].replace(/\W/g, ''));
 /** Les phrases qui portent une formule sont retirées ; le reste dit où regarder. */
 const withoutFormula = (cause: string): string => cause.split(/(?<=[.!?])\s+/).filter((part) => !FORMULA.test(part)).join(' ') || 'Un calcul est en cause';
 
@@ -254,7 +256,9 @@ function checkSums(item: DebuggerOutput['hypotheses'][number]): { wrong?: string
   const wrong = done.find(({ one, result }) => result.ok && !sameResult(result.value, one.attendu));
   if (wrong) return { wrong: `calcul refait par Jarvis, ${say(wrong)}, pas ${sayValue(wrong.one.attendu)}` };
   const right = done.filter(({ result }) => result.ok);
-  if (right.length) return { right: right.map(say).join(' ; ') };
+  // Le calcul montré doit être celui de la correction : « 90 donne 90 » ne prouve rien.
+  const shown = new Set(right.flatMap(({ one }) => formulasIn(one.formule)));
+  if (right.length && formulasIn(item.fix).every((name) => shown.has(name))) return { right: right.map(say).join(' ; ') };
   return { unchecked: FORMULA.test(`${item.fix} ${item.cause}`) };
 }
 
@@ -264,9 +268,31 @@ export function redResults(failures: readonly string[], excerpt: string): string
   return [...failures].sort().concat(values.map((line) => line.replace(/\b\d+(?:[.,]\d+)?\s?ms\b/g, ''))).join('\n');
 }
 
-/** Une ligne ajoutée pour voir une valeur, sur huit lignes au plus : Jarvis l'enlève après la correction. */
-const PROBE = /^[ \t]*console\.log\(\s*['"`]VOIR\b(?:[^\n]*\n){0,7}?[^\n]*\);?[ \t]*(?:\r?\n|$)/gm;
-export const withoutProbes = (source: string): string => source.replace(PROBE, '');
+/**
+ * Enlève les « console.log('VOIR', …) » ajoutés pour voir une valeur, et rien d'autre : l'appel est suivi jusqu'à sa vraie
+ * parenthèse, le reste de la ligne reste. Un appel mal fermé n'est pas touché.
+ */
+export function withoutProbes(source: string): string {
+  let out = source;
+  for (let from = 0; ; ) {
+    const masked = mask(out);
+    const at = masked.indexOf('console.log(', from);
+    if (at < 0) return out;
+    from = at + 1;
+    const end = closing(masked, at + 'console.log'.length);
+    if (end < 0 || !/^\s*['"`]VOIR\b/.test(out.slice(at + 'console.log('.length, end))) continue;
+    const line = out.lastIndexOf('\n', at - 1) + 1;
+    const before = out.slice(line, at);
+    const after = /^[ \t]*;?[ \t]*(?:\/\/[^\r\n]*)?/.exec(out.slice(end + 1))![0];
+    const next = /^(?:\r?\n|$)/.exec(out.slice(end + 1 + after.length));
+    // Seul sur sa ligne : la ligne part. Mais « if (a) » seul au-dessus tiendrait alors l'instruction d'après.
+    const held = /(?:\)|\belse|=>)\s*$/.test(masked.slice(0, line).trimEnd()) && !before.trim();
+    if (next && !before.trim() && !held) out = out.slice(0, line) + out.slice(end + 1 + after.length + next[0].length);
+    else if (held || (before.trim() && !/[{};]\s*$/.test(before))) out = `${out.slice(0, at)}void 0${out.slice(end + 1)}`;
+    else out = out.slice(0, at) + out.slice(end + 1).replace(/^[ \t]*;?[ \t]*/, '');
+    from = Math.max(0, line);
+  }
+}
 /** Le code d'un diff, sans les lignes pour voir ni les numéros de ligne. */
 export const diffCode = (diff: string): string =>
   diff.split('\n').filter((line) => /^[-+]/.test(line) && !/^\+\s*console\.log\(\s*['"`]VOIR\b/.test(line)).join('\n');
@@ -291,6 +317,8 @@ export function checkDiagnosis(
   output: DebuggerOutput,
   seen: readonly string[],
   readFile: (path: string) => string | null,
+  /** Faux : le codeur n'a pas dev_calcul (fichiers rendus en entier), la formule reste montrée. */
+  canCompute = true,
 ): { text: string; rejected: string[] } {
   const shown = squeeze(seen.join('\n'));
   const kept: string[] = [];
@@ -309,7 +337,7 @@ export function checkDiagnosis(
     const sum = why ? null : checkSums(item);
     if (why ?? sum?.wrong) rejected.push(`${item.cause.slice(0, 160)} : ${why ?? sum!.wrong}`);
     // Une formule que personne n'a calculée n'est pas montrée : elle a été recopiée deux fois, fausse (mission 7).
-    else kept.push(`${chosen ? '→ ' : '- '}${sum?.unchecked ? withoutFormula(item.cause) : item.cause}${item.file ? ` (${item.file})` : ''} : ${sum?.unchecked ? 'une formule était proposée, mais sans calcul pour la vérifier. Trouve la tienne et essaie-la avec dev_calcul sur les nombres des essais' : item.fix}${sum?.right ? ` [calculé par Jarvis : ${sum.right}]` : ''}${proof && shown ? ` [vu dans la sortie : « ${unquote(item.preuve!).slice(0, 160)} »]` : ' [sans preuve]'}`);
+    else kept.push(`${chosen ? '→ ' : '- '}${canCompute && sum?.unchecked ? withoutFormula(item.cause) : item.cause}${item.file ? ` (${item.file})` : ''} : ${canCompute && sum?.unchecked ? 'une formule était proposée, mais sans calcul pour la vérifier. Trouve la tienne et essaie-la avec dev_calcul sur les nombres des essais' : item.fix}${sum?.right ? ` [calculé par Jarvis : ${sum.right}]` : ''}${proof && shown ? ` [vu dans la sortie : « ${unquote(item.preuve!).slice(0, 160)} »]` : ' [sans preuve]'}`);
   }
   return { text: kept.join('\n'), rejected };
 }

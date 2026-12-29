@@ -1307,14 +1307,12 @@ export class TaskRun extends TaskRunBase {
    */
   private quickCheck(red: CodeTaskRun, before: ToolLoopInput['nudge'], signal: AbortSignal): ToolLoopInput['nudge'] {
     if (!this.byMethod) return before;
-    const wanted = red.results.flatMap((result) =>
-      [...new Set(result.failures.flatMap((failure) => /^test (\S+\.test\.[cm]?[jt]sx?)(?= > )/.exec(failure)?.[1] ?? []))]
-        .filter((file) => this.state.diff.some(({ path }) => path === file || path.endsWith(`/${file}`)))
-        .map((file) => ({ suite: result.suite, file, known: result })),
-    );
-    // Plusieurs fichiers, ou un échec d'ailleurs (types, revue) : la série complète décide.
-    if (wanted.length !== 1) return before;
-    const { suite, file, known } = wanted[0]!;
+    // Plusieurs fichiers, ou un seul échec d'ailleurs (types, revue, preuve) : la série complète décide.
+    const files = new Set(red.newFailures.map((failure) => /^[\w-]+: test (\S+\.test\.[cm]?[jt]sx?) > /.exec(failure)?.[1] ?? null));
+    const [file] = files;
+    const known = file ? red.results.find((result) => result.failures.some((failure) => failure.startsWith(`test ${file} > `))) : undefined;
+    if (files.size !== 1 || !file || !known || !this.state.diff.some(({ path }) => path === file || path.endsWith(`/${file}`))) return before;
+    const { suite } = known;
     const start = redResults(known.failures.filter((failure) => failure.includes(file)), known.excerpt);
     let last = start;
     let left = 5;
@@ -1327,6 +1325,8 @@ export class TaskRun extends TaskRunBase {
       // Rien d'écrit depuis le dernier passage : le résultat serait le même.
       if (code === tried) return null;
       tried = code;
+      // La revue du diff passe avant tout essai : un point sensible, et c'est la série complète, après la carte.
+      if (scanDiff(await this.refreshDiff(signal)).some((finding) => !this.acknowledged.has(findingKey(finding)))) return null;
       left -= 1;
       const outcome = await this.call('dev_run_tests', { suite, file }, signal);
       if (outcome.status !== 'ok') return null;
@@ -1335,9 +1335,11 @@ export class TaskRun extends TaskRunBase {
       this.quickSame = null;
       if (!failures.length) return null;
       const results = redResults(failures, alone.excerpt);
-      const same = results === last;
+      // La sortie ne montre que les quatre premiers essais rouges : au-delà, on ne peut pas dire que rien n'a changé.
+      const readable = failures.length <= 4;
+      const same = readable && results === last;
       last = results;
-      if (results === start) this.quickSame = diffCode(code);
+      if (readable && results === start) this.quickSame = diffCode(code);
       this.host.log(`Essai relancé seul après la correction : ${failures.length} échec(s)${same ? ', aucun résultat n’a changé' : ''}.`);
       return quickResultNudge(file, failures, alone.excerpt, same, alone.seen);
     };
@@ -1925,7 +1927,7 @@ export class TaskRun extends TaskRunBase {
               excerpts,
               signal,
               this.modelTools(
-                toolView(this.manager, ['dev_read_file', 'dev_search_code', 'dev_search_files', ...(this.byMethod ? ['dev_calcul'] : [])]),
+                toolView(this.manager, ['dev_read_file', 'dev_search_code', 'dev_search_files', 'dev_calcul']),
                 signal,
               ),
               tried,
@@ -1987,12 +1989,12 @@ export class TaskRun extends TaskRunBase {
               signal,
             );
         if (signal.aborted) throw new Error('Annulé.');
+        await this.removeProbes(signal);
         if (fix.stoppedBy === 'error' && !fix.expired) {
           this.hooks.onPhase?.('fix', 'failed', fix.error ?? 'erreur du modèle');
           if (this.green) break;
           throw new TaskStopped(`Le modèle de code a échoué : ${fix.error}`);
         }
-        await this.removeProbes(signal);
         await this.checkpoint(`Correction ${n}`, signal);
         const hinted = await this.applyRecalledExperience([...run.newFailures, ...excerpts]);
         if (hinted.length) await this.checkpoint('Indice d’expérience', signal);

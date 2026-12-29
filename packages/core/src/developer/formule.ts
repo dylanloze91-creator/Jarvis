@@ -123,7 +123,7 @@ export function computeFormula(text: string, given: Readonly<Record<string, numb
   const values = new Map<string, FormulaValue>(Object.entries(given));
   const steps: { name: string; value: FormulaValue }[] = [];
   try {
-    for (const part of text.split(/;|\n/).map((one) => one.trim()).filter(Boolean)) {
+    for (const part of text.split(/;|(?<![-+*/%(,?:&|=<>]\s*)\n(?!\s*[-+*/%),?:&|=<>])/).map((one) => one.trim()).filter(Boolean)) {
       const named = /^(?:const |let )?\s*([\p{L}_$][\p{L}\p{N}_$]*)\s*=(?!=)\s*(.+)$/su.exec(part);
       const value = evaluate(named?.[2] ?? part, values);
       if (named) values.set(named[1]!, value);

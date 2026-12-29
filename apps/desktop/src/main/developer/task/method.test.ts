@@ -212,6 +212,12 @@ describe('la méthode donnée par Jarvis (tâche 03o)', () => {
     expect(m.verdict).toBe('success');
   }, 90_000);
 
+  it('un point sensible dans la correction : aucun essai immédiat, la revue du diff passe avant', async () => {
+    const { task } = await mission('methodeonze', { corrections: [`${RETOUCHE}\nexport const lancer = () => import('node:child_process');`, JUSTE] });
+    expect(task.findings.length).toBeGreaterThan(0);
+    expect(immediats).toEqual([]);
+  }, 90_000);
+
   it('deux corrections qui ne changent rien : arrêt, sans rejouer la série complète', async () => {
     const { task } = await mission('methodeneuf', { corrections: [RETOUCHE, NAIF, RETOUCHE] });
     expect(task.runs).toHaveLength(1);

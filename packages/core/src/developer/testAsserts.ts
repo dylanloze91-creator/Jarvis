@@ -16,7 +16,7 @@ export interface ReadTest {
 }
 
 /** Le même texte, à la même longueur, sans le contenu des chaînes, des commentaires et des expressions régulières. */
-function mask(source: string): string {
+export function mask(source: string): string {
   const out = source.split('');
   const blank = (from: number, to: number): void => {
     for (let i = from; i < to && i < out.length; i++) if (out[i] !== '\n') out[i] = ' ';
@@ -51,7 +51,7 @@ function mask(source: string): string {
 }
 
 /** La fermeture de la parenthèse ouverte en `at`, ou -1. */
-function closing(masked: string, at: number): number {
+export function closing(masked: string, at: number): number {
   let depth = 0;
   for (let i = at; i < masked.length; i++) {
     if ('([{'.includes(masked[i]!)) depth++;

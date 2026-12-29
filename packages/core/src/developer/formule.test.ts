@@ -20,6 +20,9 @@ describe('une formule calculée par Jarvis (tâche 03s)', () => {
     expect(calc('angle = Math.asin(-nz); angle * 180 / Math.PI', { nz: -1 })).toBeCloseTo(90);
     expect(calc('const nz = -0.5\nMath.asin(-nz) * 180 / Math.PI')).toBeCloseTo(30);
   });
+  it('une formule coupée sur plusieurs lignes est une seule formule', () => {
+    expect([calc('1\n+ 2'), calc('Math.sqrt(9)\n- 1'), calc('a = 10\n - 3\nb = a * 2')]).toEqual([3, 2, 14]);
+  });
   it.each(['process.exit(1)', 'constructor("x")()', 'a.b', 'x[0]', '"a" + 1', 'Math.random()', 'toString()', '', '1 +', '(1', '1 2', `${'('.repeat(200)}1${')'.repeat(200)}`, `${'-'.repeat(500)}1`, 'x = > 1'])('refuse « %s » sans rien exécuter', (text) => {
     expect(computeFormula(text)).toMatchObject({ ok: false });
   });
@@ -53,8 +56,32 @@ describe('une piste dont la formule est fausse (mission 7, 29 décembre)', () =>
     const { text } = avis({ fix: 'Math.asin(-nz)', calculs: [{ formule: 'Math.asin(-nz) * 180 / Math.PI', valeurs: { nz: -1 }, attendu: 90 }, { formule: 'Math.asin(-nz)', valeurs: { nz: 0 }, attendu: 0 }] });
     expect(text).toContain('[calculé par Jarvis : Math.asin(-nz) * 180 / Math.PI avec nz = -1 donne 90 ; Math.asin(-nz) avec nz = 0 donne 0]');
   });
+  it('un calcul sans rapport avec la correction ne prouve rien', () => {
+    expect(avis({ fix: 'Math.acos(-nz)', calculs: [{ formule: '90', valeurs: {}, attendu: 90 }] }).text).not.toContain('calculé par Jarvis');
+  });
+  it('« Math.max(0, i - 1) » se lit sans calcul : la piste reste entière', () => {
+    expect(avis({ cause: 'on sort de la liste', fix: 'borner avec Math.max(0, i - 1)' }).text).toContain('Math.max(0, i - 1)');
+  });
+  it('sans outil de calcul, la formule reste montrée', () => {
+    expect(checkDiagnosis({ hypotheses: [{ cause, file: 'a.ts', fix }], chosen: 0, filesToRead: [] }, [], () => null, false).text).toContain('Math.acos(Math.abs(nz))');
+  });
   it('une piste sans formule ne change pas', () => {
     expect(avis({ cause: 'le tri manque', fix: 'trier par date' }).text).toBe('→ le tri manque (a.ts) : trier par date [sans preuve]');
+  });
+});
+
+describe('les lignes pour voir s’enlèvent sans toucher au reste', () => {
+  it.each([
+    ["console.log('VOIR', 'nz', nz); // voir\nconst a = nz * 2;\nreturn abs(a)\n", 'const a = nz * 2;\nreturn abs(a)\n'],
+    ["console.log('VOIR', x); total += x;\ntotal *= 2;\n", 'total += x;\ntotal *= 2;\n'],
+    ["if (a) { console.log('VOIR', a); return true; }\n", 'if (a) { return true; }\n'],
+    ["if (a) console.log('VOIR', a);\nsuite();\n", 'if (a) void 0;\nsuite();\n'],
+    ["if (a)\n  console.log('VOIR', a);\nsuite();\n", 'if (a)\n  void 0;\nsuite();\n'],
+    ["console.log('VOIR', f(')'), `${g(1)}`)\nsuite();\n", 'suite();\n'],
+    ["// console.log('VOIR', a);\nconsole.log('VOIRIE', a);\nconsole.log('bonjour');\n", "// console.log('VOIR', a);\nconsole.log('VOIRIE', a);\nconsole.log('bonjour');\n"],
+    ["console.log('VOIR', a\n", "console.log('VOIR', a\n"],
+  ])('%j', (code, attendu) => {
+    expect(withoutProbes(code)).toBe(attendu);
   });
 });
 
