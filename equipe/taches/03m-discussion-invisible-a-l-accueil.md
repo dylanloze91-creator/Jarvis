@@ -22,4 +22,4 @@ Une réponse arrive et on ne le sait pas. Les cartes de confirmation passent peu
 (rempli par le senior)
 
 ## Journal
-- 29/12, 10 h 30 (testeur) : ouverte. Image : `C:\dev\jarvis-data\apprenti\03m-discussion-invisible.png`.
+- 29/12, 10 h 15 (testeur) : ouverte. Image : `C:\dev\jarvis-data\apprenti\03m-discussion-invisible.png`.

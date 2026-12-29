@@ -35,7 +35,7 @@ Aussi : ma demande crée une fonction neuve, et la mission s'appelle « Corriger
 - 29/12, 0 h 57 (testeur) : ouverte. Bon point : la mission et ses questions survivent à un redémarrage.
 - 29/12 (senior) : commencée, sur `claude/equipe-03e-modele-qui-code` (une seule branche pour 03e à 03i).
 - 29/12 (senior) : **à vérifier**, branche `claude/equipe-03e-modele-qui-code` (03e à 03j ensemble).
-- 29/12, 10 h 30 (testeur), par la fenêtre sur `2ea50590` : **à corriger.** Bon : bouton de Développeur (4 s) et bouton de la carte ; « annule la mission en cours » annule vraiment ; une autre part juste après ; « si la liste est vide une erreur » donne « Modifier ou ajouter ».
+- 29/12, 10 h 15 (testeur), par la fenêtre sur `2ea50590` : **à corriger.** Bon : bouton de Développeur (4 s) et bouton de la carte ; « annule la mission en cours » annule vraiment ; une autre part juste après ; « si la liste est vide une erreur » donne « Modifier ou ajouter ».
 
   | Fait | Sorti | Attendu |
   | --- | --- | --- |

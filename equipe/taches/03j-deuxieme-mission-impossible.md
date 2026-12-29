@@ -62,4 +62,4 @@ depend-de: 03e
 
   - Quand une vraie carte attend une réponse, le suivi dit toujours « En attente de ton accord ».
   - **Contrôles** : types et style sans erreur ; 94 essais du Développeur verts, dont un nouveau sur la longueur du suivi. **Pas faits** : l'écran (je n'ai pas ouvert la fenêtre), la suite complète, une relecture.
-- 29/12, 10 h 30 (testeur), par la fenêtre sur `2ea50590` : **part Windows bonne.** Le champ et « Envoyer » restent visibles pendant et après la mission, le suivi est replié. « Appliquer » puis « Annuler l'application » : la copie est exactement comme avant, le rapport le dit, et « Appliquer » est grisé. Six missions lancées de suite, chacune avec sa carte.
+- 29/12, 10 h 15 (testeur), par la fenêtre sur `2ea50590` : **part Windows bonne.** Le champ et « Envoyer » restent visibles pendant et après la mission, le suivi est replié. « Appliquer » puis « Annuler l'application » : la copie est exactement comme avant, le rapport le dit, et « Appliquer » est grisé. Six missions lancées de suite, chacune avec sa carte.
