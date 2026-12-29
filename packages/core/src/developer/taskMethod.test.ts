@@ -102,6 +102,21 @@ describe('un essai qui raterait avec un code faux (mission 3, 29 décembre)', ()
     ['node:test', essai("  assert.equal(reprendre(ecarter(i)).etat, 'neuve');")],
     ['une étape vérifiée avant (essai de Qwen 4)', essai("  let liste = [idee];\n  liste = changerIdee(liste, '1', { etat: 'ecartee' });\n  expect(liste[0].etat).toBe('ecartee');\n  liste = reprendreIdee(liste, '1');\n  expect(liste[0].etat).toBe('neuve');")],
     ['une étape, deux variables', essai("  const a = ecarter(i);\n  expect(a.etat).toBe('ecartee');\n  const b: Idee = await reprendre(a);\n  expect(b.etat).toBe('neuve');")],
+    ['un « pas écartée » à côté', essai(`  const r = reprendre(ecarter({ etat: 'neuve' }));
+  expect(r.etat).toBe('neuve');
+  expect(r.etat).not.toBe('ecartee');`)],
+    ['un toBeDefined à côté', essai(`  const r = reprendre(ecarter({ etat: 'neuve' }));
+  expect(r.etat).toBeDefined();
+  expect(r.etat).toBe('neuve');`)],
+    ['un toBeDefined seul', essai(`  expect(reprendre(ecarter({ etat: 'neuve' })).etat).toBeDefined();`)],
+    ['l’objet entier à côté', essai(`  const r = reprendre(ecarter({ etat: 'neuve' }));
+  expect(r.etat).toBe('neuve');
+  expect(r).toEqual({ etat: 'neuve', avant: 'neuve' });`)],
+    ['d’autres guillemets', essai(`  expect(reprendre(ecarter({ etat: 'neuve' })).etat).toBe('neuve');
+  expect(reprendre(ecarter({ etat: 'neuve' })).etat).toEqual("neuve");`)],
+    ['un « ne plante pas » à côté', essai(`  expect(() => reprendre({})).not.toThrow();
+  expect(reprendre(ecarter({ etat: 'neuve' })).etat).toBe('neuve');`)],
+    ['deux fois le même départ en variable', essai("  const i = { etat: 'neuve' };\n  expect(reprendre(ecarter(i)).etat).toBe(i.etat);") + essai("  const i = { etat: 'neuve' };\n  expect(reprendre(ecarter(i)).etat).toBe(i.etat);", `${titre} (2)`)],
     ['un essai sauté', essai(neuve) + essai(gardee).replace('it(', 'it.skip(')],
   ])('ne prouve rien : %s', (_nom, source) => {
     expect(weakTest(cas, [source])).toContain('un seul résultat');
@@ -126,6 +141,23 @@ describe('un essai qui raterait avec un code faux (mission 3, 29 décembre)', ()
     ['une erreur attendue, promesse', essai("  await expect(f('x')).rejects.toThrow();")],
     ['node:test', essai("  assert.equal(f(1), 'a');\n  assert.strictEqual(f(2), 'b');")],
     ['une expression régulière et une parenthèse en texte', essai(`  const r = /['")(]/;\n  const t = ')';\n${neuve}\n${gardee}`)],
+    ['écran, deux textes', essai(`  render(<Idee etat="neuve"/>); expect(screen.getByText('neuve')).toBeInTheDocument(); cleanup();
+  render(<Idee etat="gardee"/>); expect(screen.getByText('gardee')).toBeInTheDocument();`)],
+    ['écran, deux sélecteurs', essai(`  expect(a.querySelector('.neuve')).not.toBeNull();
+  expect(b.querySelector('.gardee')).not.toBeNull();`)],
+    ['une boucle autour', `for (const [depart, rendu] of [['neuve','neuve'],['gardee','gardee']]) { it('${titre} ' + depart, () => expect(reprendre(ecarter({ etat: depart })).etat).toBe(rendu)); }`],
+    ['un forEach autour', `CAS.forEach(([depart, rendu]) => it('${titre} ' + depart, () => expect(reprendre(ecarter({ etat: depart })).etat).toBe(rendu)));`],
+    ['une fonction d’aide', essai(`  const verifie = (etat) => expect(reprendre(ecarter({ etat })).etat).toBe(etat);
+  verifie('neuve');
+  verifie('gardee');`)],
+    ['assert.ok', essai(`  assert.ok(reprendre(ecarter({ etat: 'neuve' })).etat === 'neuve');
+  assert.ok(reprendre(ecarter({ etat: 'gardee' })).etat === 'gardee');`)],
+    ['contient, ne contient pas', essai(`  expect(f(1)).toContain('a');
+  expect(f(2)).not.toContain('a');`)],
+    ['du JSX et une apostrophe', essai(`  const { container } = render(<Compteur onClick={clic} />);
+  render(<p>L'idée</p>); expect(f(1)).toBe(0);
+  const s = (x) => { return /'/.test(x); };
+  expect(f(2)).toBe(2);`)],
     ['Python : pas lu, pas reproché', 'def test_reprendre_une_idee_ecartee_lui_rend_son_etat_avant():\n    assert f(1) == 2'],
   ])('rien à redire : %s', (_nom, source) => {
     expect(weakTest(cas, [source])).toBeNull();
@@ -140,6 +172,13 @@ describe('un essai qui raterait avec un code faux (mission 3, 29 décembre)', ()
   it('la demande donne elle-même le résultat : rien à redire', () => {
     const asked = 'une vieille idée écartée redevient neuve';
     expect(weakTest({ asked, check: 'x' }, [essai(neuve, asked)])).toBeNull();
+    const depart = 'écarter une idée neuve puis la reprendre rend son état d’avant';
+    expect(weakTest({ asked: depart, check: 'x' }, [essai(neuve, depart)])).toContain('un seul résultat');
+  });
+  it('un fichier mal fermé ou démesuré ne bloque pas', () => {
+    const debut = Date.now();
+    for (const source of [`it('${titre}', () => {\n`.repeat(20_000), 'x'.repeat(3_000_000)]) expect(weakTest(cas, [source])).toBeNull();
+    expect(Date.now() - debut).toBeLessThan(3_000);
   });
   it('« jamais modifiée » et « une erreur » n’ont qu’un résultat, une couleur n’a pas d’essai ; « toujours » n’excuse rien', () => {
     for (const asked of ['la liste que je donne n’est jamais modifiée', 'un identifiant inconnu donne une erreur']) expect(weakTest({ asked, check: 'x' }, [essai(neuve, asked)]), asked).toBeNull();

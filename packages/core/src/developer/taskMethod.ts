@@ -132,6 +132,8 @@ export function casesWithoutTest(cases: readonly TaskCase[], sources: readonly s
 
 /** « Jamais modifiée », « donne une erreur » : un seul résultat possible, il n'y a rien à opposer. */
 const ONE_RESULT = /\bjamais (?:modifi|chang|touch|perd|effac|supprim)|\binchange|\bintact|\bsans (?:rien )?(?:changer|modifier|toucher)|\bne (?:change|bouge|modifie)\w* (?:pas|rien)|\berreur/;
+/** Ce qui suit est le résultat demandé, pas le départ. */
+const GIVEN = /\b(?:redevien|devien|donne|rend|renvoie|retourne|vaut|valent|reste|passe a|affiche)/;
 const flat = (text: string): string => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
 /** Les exemples du plan ne distinguent rien : aucun, un seul, ou toujours le même résultat. */
@@ -153,8 +155,11 @@ export function weakTest(item: TaskCase, sources: readonly string[], all: readon
   const only = onlyResult((own.length ? own : near).map(({ test }) => test));
   if (only === null) return null;
   // « redevient neuve » : la demande donne elle-même le résultat, il n'y en a pas d'autre à chercher.
-  const value = words(only);
-  if (/^['"`\d-]|^null$/.test(only) && value.size && share(value, words(item.asked)) === 1) return null;
+  const asked = flat(item.asked);
+  const value = /^['"`]?([^'"`]+)['"`]?$/.exec(flat(only))?.[1]?.trim();
+  const after = asked.slice(Math.max(0, asked.search(GIVEN)));
+  if (value && GIVEN.test(asked) && new RegExp(`(?:^|[^a-z0-9])${value.replace(/[^a-z0-9 ]/g, '.')}(?:$|[^a-z0-9])`).test(after)) return null;
+  if (/^(?:null|undefined|''|\[\]|\{\})$/.test(only) && /\b(?:enleve|retire|efface|vide|supprime)/.test(asked)) return null;
   return `il n’attend qu’un seul résultat${only ? ` (${only.slice(0, 80)})` : ''} : un code qui le rendrait toujours passerait`;
 }
 

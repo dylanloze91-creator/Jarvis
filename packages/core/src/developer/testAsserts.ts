@@ -7,6 +7,8 @@ export interface ReadTest {
   title: string;
   /** La fonction dont vient le résultat (vide : pas trouvée), ce qui en est regardé (« .etat », ou vide) et la valeur attendue. */
   checks: { by: string; of: string; expected: string; equality: boolean }[];
+  /** Une vérification qui ne dit pas quel résultat est attendu (« toBeDefined »). */
+  vague: boolean;
   /** Attend une erreur. */
   throws: boolean;
   /** Joué sur plusieurs valeurs (table, boucle) avec un résultat attendu qui en dépend. */
@@ -20,6 +22,8 @@ function mask(source: string): string {
     for (let i = from; i < to && i < out.length; i++) if (out[i] !== '\n') out[i] = ' ';
   };
   let last = '';
+  /** Une barre oblique ouvre-t-elle une expression régulière ? Après « } » ou « > », c'est du JSX, sauf « => ». */
+  const opensRegex = (at: number): boolean => !last || '(,=:[!&|?{;'.includes(last) || /(?:=>|\breturn)\s*$/.test(source.slice(Math.max(0, at - 20), at));
   for (let i = 0; i < source.length; i++) {
     const c = source[i]!;
     const start = i;
@@ -30,7 +34,7 @@ function mask(source: string): string {
       const end = source.indexOf('*/', i + 2);
       i = end < 0 ? source.length : end + 1;
       blank(start, i + 1);
-    } else if (c === "'" || c === '"' || c === '`' || (c === '/' && (!last || '(,=:[!&|?{};>'.includes(last)))) {
+    } else if ((c === "'" && !/[\p{L}\p{N}]/u.test(source[i - 1] ?? '')) || c === '"' || c === '`' || (c === '/' && opensRegex(i))) {
       let inside = false;
       for (i++; i < source.length; i++) {
         const d = source[i]!;
@@ -62,6 +66,12 @@ const nextIs = (masked: string, at: number, char: string): number => {
 };
 const tidy = (text: string): string => text.replace(/\s+/g, ' ').replace(/,\s*$/, '').trim();
 const TITLE = /'((?:[^'\\]|\\.)*)'|"((?:[^"\\]|\\.)*)"|`((?:[^`\\]|\\.)*)`/;
+/** Dit seulement qu'il y a quelque chose, ou ce que ce n'est pas : jamais un résultat de plus. */
+const VAGUE = /^(?:toBeDefined|toBeInstanceOf|toBeTypeOf|toHaveProperty|notEqual|notStrictEqual|notDeepEqual|notDeepStrictEqual)$/;
+/** « screen.getByText('neuve') » : ce qui est attendu est dans la recherche. */
+const QUERY = /\b(?:getBy|getAllBy|findBy|findAllBy|queryBy|queryAllBy|querySelector|getElementBy|locator)\w*\s*\(/;
+/** Le corps définit une fonction d'aide qui vérifie. */
+const HELPER = /(?:=\s*(?:async\s*)?(?:\([^()]*\)|\w+)\s*(?::[^=]+)?=>|\bfunction\s+\w+)/;
 const EQUALITY = /^(?:toBe|toEqual|toStrictEqual|toMatchObject|equal|strictEqual|deepEqual|deepStrictEqual)$/;
 /** Une valeur écrite telle quelle, sans variable (« { etat: 'neuve' } » en est une). */
 const literal = (masked: string): boolean => !/[A-Za-z_$]/.test(masked.replace(/[\w$]+\s*:/g, '').replace(/\b(?:true|false|null|undefined)\b/g, ''));
@@ -91,7 +101,16 @@ function splitArgs(source: string, masked: string, from: number, to: number): st
 }
 
 export function readTests(source: string): ReadTest[] {
+  // Un fichier démesuré n'est pas un essai écrit pour la demande.
+  if (source.length > 500_000) return [];
   const masked = mask(source);
+  const loopsAround = [...masked.matchAll(/(?<![\w$.])for\s*\(|\.forEach\s*\(/g)].map((loop) => {
+    const open = loop.index + loop[0].length - 1;
+    const end = closing(masked, open);
+    const block = loop[0].startsWith('for') && end >= 0 ? nextIs(masked, end + 1, '{') : -1;
+    return { from: loop.index, to: block >= 0 ? closing(masked, block) : end };
+  });
+  let unclosed = 0;
   const groups: { from: number; to: number; title: string; off: boolean; many: boolean }[] = [];
   const found: ReadTest[] = [];
   for (const call of masked.matchAll(/(?<![\w$.])(describe|it|test)((?:\.\w+)*)\s*\(/g)) {
@@ -106,7 +125,10 @@ export function readTests(source: string): ReadTest[] {
         close = closing(masked, open);
       }
     }
-    if (close < 0) continue;
+    if (close < 0) {
+      if (++unclosed > 20) return [];
+      continue;
+    }
     const around = groups.filter((group) => group.from < call.index && group.to > close);
     const text = TITLE.exec(source.slice(open + 1, close));
     const title = [...around.map((group) => group.title), text ? (text[1] ?? text[2] ?? text[3])! : ''].join(' ').trim();
@@ -116,9 +138,11 @@ export function readTests(source: string): ReadTest[] {
       continue;
     }
     if (off) continue;
-    const test: ReadTest = { title, checks: [], throws: false, many: false };
+    const test: ReadTest = { title, checks: [], vague: false, throws: false, many: false };
     const body = masked.slice(open, close);
-    const loops = each || around.some((group) => group.many) || /\bfor\s*\(|\.forEach\s*\(/.test(body);
+    const loops = each || around.some((group) => group.many) || /\bfor\s*\(|\.forEach\s*\(/.test(body) || HELPER.test(body.slice(body.indexOf('{') + 1)) || loopsAround.some((loop) => loop.from < call.index && loop.to > close);
+    /** Le texte de l'essai sans son titre : deux essais au même texte partent de la même chose. */
+    const same = tidy(source.slice(open + 1, close).replace(text?.[0] ?? '', ''));
     for (const one of body.matchAll(/(?<![\w$.])(expect|assert)((?:\.\w+)?)\s*\(/g)) {
       const at = open + one.index + one[0].length - 1;
       const end = closing(masked, at);
@@ -127,6 +151,7 @@ export function readTests(source: string): ReadTest[] {
       let matcher = one[2]!.slice(1);
       let expected = '';
       let plain = true;
+      let minus = '';
       if (one[1] === 'expect') {
         const after = /^((?:\s*\.\s*\w+)+)\s*(\()?/.exec(masked.slice(end + 1));
         if (!after) continue;
@@ -139,19 +164,41 @@ export function readTests(source: string): ReadTest[] {
           expected = tidy(source.slice(from + 1, to));
           plain = literal(masked.slice(from + 1, to));
         }
-        if (chain.includes('not')) expected = `pas ${expected}`;
-        if (chain.includes('rejects')) test.throws = true;
+        const not = chain.includes('not');
+        if ((chain.includes('rejects') || /^toThrow/.test(matcher)) && !not) test.throws = true;
+        if (/^toThrow/.test(matcher) && not) continue;
+        if (QUERY.test(subject)) {
+          expected = `${not ? 'sauf ' : ''}${matcher} ${expected} ${tidy(subject)}`;
+          subject = '';
+          matcher = 'toBe';
+        } else if (VAGUE.test(matcher)) {
+          test.vague = true;
+          continue;
+        } else if (not) minus = 'pas ';
       } else {
         const args = splitArgs(source, masked, at + 1, end);
         subject = args[0] ?? '';
         expected = args[1] ?? '';
         plain = literal(mask(expected));
+        if (/^(?:throws|rejects)$/.test(matcher)) test.throws = true;
+        if (VAGUE.test(matcher) || /^(?:doesNotThrow|doesNotReject)$/.test(matcher)) {
+          test.vague ||= VAGUE.test(matcher);
+          continue;
+        }
       }
-      if (/^(?:toThrow\w*|throws|rejects)$/.test(matcher)) test.throws = true;
+      // « assert.ok(x === 'neuve') », « expect(x === 'neuve').toBe(true) » : le résultat attendu est dans la condition.
+      const condition = /^(?:ok|)$/.test(matcher) || /^(?:true|)$/.test(expected) ? /^([^=!]+?)\s*={2,3}\s*([^=].*)$/s.exec(subject) : null;
+      if (condition) {
+        subject = condition[1]!;
+        expected = tidy(condition[2]!);
+        plain = literal(mask(expected));
+        matcher = 'toBe';
+      }
+      expected = expected.replace(/"([^"'\\]*)"/g, "'$1'");
       if (!plain && loops) test.many = true;
       const equality = EQUALITY.test(matcher);
-      // Une variable vaut autre chose d'un essai à l'autre : elle compte par essai.
-      test.checks.push({ by: calledFor(subject, body.slice(0, one.index)), of: /\.([\w$]+)\s*$/.exec(subject)?.[1] ?? '', expected: `${equality ? '' : `${matcher} `}${expected}${plain ? '' : ` #${call.index}`}`.trim(), equality });
+      // Une variable vaut autre chose d'un essai à l'autre : elle compte par essai au texte différent.
+      test.checks.push({ by: calledFor(subject, body.slice(0, one.index)), of: /\.([\w$]+)\s*$/.exec(subject)?.[1] ?? '', expected: `${minus}${equality ? '' : `${matcher} `}${expected}${plain ? '' : ` #${same}`}`.trim(), equality });
     }
     found.push(test);
   }
@@ -164,11 +211,19 @@ export function readTests(source: string): ReadTest[] {
  */
 export function onlyResult(tests: readonly ReadTest[]): string | null {
   const checks = tests.flatMap((test) => test.checks);
-  if (!checks.length || tests.some((test) => test.throws || test.many)) return null;
+  if (tests.some((test) => test.throws || test.many)) return null;
+  if (!checks.length) return tests.some((test) => test.vague) ? '' : null;
   for (const { by, of } of checks) {
     // L'objet entier et l'une de ses propriétés parlent de la même chose.
-    const same = checks.filter((check) => check.by === by && (check.of === of || (!check.of && check.equality)));
-    if (new Set(same.map((check) => check.expected)).size > 1) return null;
+    const values = checks
+      .filter((check) => check.by === by && (check.of === of || (!check.of && check.equality)))
+      .flatMap((check) => {
+        if (check.of === of) return [check.expected];
+        const inside = new RegExp(`\\b${of.replace(/\$/g, '\\$')}\\s*:\\s*([^,}]+)`).exec(check.expected);
+        return inside ? [inside[1]!.trim()] : [];
+      });
+    // « Pas 'ecartee' » à côté de « 'neuve' » ne dit rien de plus ; « contient a » et « ne contient pas a », si.
+    if (new Set(values.filter((value) => !value.startsWith('pas ') || values.includes(value.slice(4)))).size > 1) return null;
   }
-  return checks.at(-1)!.expected.replace(/ #\d+$/, '');
+  return checks.at(-1)!.expected.replace(/ #.*$/s, '');
 }
