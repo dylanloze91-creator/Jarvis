@@ -1329,7 +1329,9 @@ export class DeveloperController {
     const step = this.task?.steps.find((s) => s.status === 'running');
     if (!step) return null;
     const detail = step.detail?.trim();
-    return detail ? `${step.label} : ${detail}` : `${step.label}…`;
+    // « (rien n'est modifié) » vaut pour l'étape, pas pour la suite : sans la parenthèse, rien ne trompe.
+    const label = step.label.replace(/ \(.*\)$/u, '');
+    return detail ? `${label} : ${detail}` : `${label}…`;
   }
 
   /** Chat → mission « Nouveau projet » (plateforme 2D, appli, etc.). */

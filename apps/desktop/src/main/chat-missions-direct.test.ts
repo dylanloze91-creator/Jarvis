@@ -182,7 +182,7 @@ describe('missions directes depuis la discussion (5.0.69)', () => {
     let status = 'waiting-answers';
     const hub = new ChatMissionHub({
       getSettings,
-      developer: () => ({ state: () => ({ mission: { status } }), cancelMission: async () => void (status = 'cancelled') }) as never,
+      developer: () => ({ state: () => ({ mission: { status } }), cancelMission: async () => ((status = 'cancelled'), { notice: 'Mission annulée.' }) }) as never,
     });
     const { session, sender, events } = sessionWithHub(hub, (config) => ({
       id: 'ollama',
