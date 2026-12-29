@@ -10,6 +10,7 @@ Décidées avec Dylan, le patron, le 28 décembre 2026. Elles valent pour les tr
 | Développeur senior | Claude Code, « Jarvis senior » | construit |
 | Vérificateur | Claude Code **dans le cloud** | vérifie tout ce qui n'a pas besoin de Windows |
 | Testeur manager | Claude Code, « Jarvis testeur » | essaie tout ce qui a besoin de Windows ou du vrai modèle, valide ou renvoie, fusionne, forme l'apprenti |
+| Développeur du bureau | Claude Code **dans le cloud** | construit le bureau 3D (cartes `pour: bureau`), rien d'autre |
 | Apprenti | Qwen 4, sur le PC | petites missions par Jarvis Développeur, corrige lui-même |
 | Aides à la demande | `chercheur`, `chercheur-croise`, `relecteur` | une recherche ou une relecture, puis s'arrêtent |
 
@@ -17,7 +18,7 @@ Le but final est dans `equipe/CAP.md`. Jarvis d'abord ; VX quand une tâche le d
 
 ## Les tâches
 
-- Un fichier par tâche dans `equipe/taches/`, dans l'ordre des numéros. En tête : `statut` et `pour` (senior ou testeur). Une carte rendue par le senior (`a-verifier`) est regardée **en même temps** par le vérificateur (sans Windows) et par le testeur (Windows et vrai modèle). Elle n'est validée que si les deux parts sont bonnes ; une part qui n'a pas lieu d'être est dite telle. **Une part faite sur un commit plus ancien reste valable si le code changé depuis ne touche pas à ce qu'elle a essayé** : celui qui valide regarde ce qui a changé et l'écrit en une ligne. Sinon, seul ce qui a changé est réessayé, pas tout.
+- Un fichier par tâche dans `equipe/taches/`, dans l'ordre des numéros. En tête : `statut` et `pour` (senior, testeur ou bureau). Une carte rendue par le senior (`a-verifier`) est regardée **en même temps** par le vérificateur (sans Windows) et par le testeur (Windows et vrai modèle). Elle n'est validée que si les deux parts sont bonnes ; une part qui n'a pas lieu d'être est dite telle. **Une part faite sur un commit plus ancien reste valable si le code changé depuis ne touche pas à ce qu'elle a essayé** : celui qui valide regarde ce qui a changé et l'écrit en une ligne. Sinon, seul ce qui a changé est réessayé, pas tout.
 - Statuts : `a-faire` → `en-cours` → `a-verifier` → `validee`, ou `a-corriger` (retour au senior), ou `attend-dylan` (dire quoi, en une phrase).
 - Prends **la première tâche à ton nom** dont les dépendances sont prêtes. Une carte « PRIORITÉ 1 » passe avant tout, puis `a-corriger`. Une tâche `en-cours` à ton nom est la tienne : reprends-la.
 - Si elle est trop grosse pour une nuit, découpe-la en morceaux livrables (`04a`, `04b`…).

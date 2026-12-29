@@ -21,3 +21,7 @@ _Pas encore rempli._ Fini · En cours · Ce qui coince · Ce qu'il faut demander
 ## Vérificateur
 
 _Pas encore rempli._ Vérifié · Bon · À corriger, à chaque passage
+
+## Bureau
+
+_Pas encore rempli._ Fini · En cours · Ce qui coince

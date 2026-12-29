@@ -1,7 +1,7 @@
 ---
 statut: a-faire
 pour: senior
-depend-de: 13
+depend-de: 03c, 11c
 ---
 
 # 09j — Jarvis est l'IA entière, VX est une de ses applications

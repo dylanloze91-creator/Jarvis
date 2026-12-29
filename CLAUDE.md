@@ -3,7 +3,7 @@
 État réel de cet arbre, version courte. **Le détail de chaque version est dans `docs/historique/CLAUDE-complet-2026-12-28.md`** (300 000 caractères : ne le lis jamais en entier, cherche le titre de la section puis lis ce morceau). Avant de toucher à un domaine, lis sa section là-bas ; les règles « à ne pas casser » sont toutes gardées ici.
 
 - **Version** : `apps/desktop/package.json` → `"version": "5.0.86"`, jamais de suffixe `-beta`. Publiée : 5.0.85 (29 décembre 2026, commit `212cab38`). La 5.0.86 est en préparation ; elle attend le « publie » de l'utilisateur.
-- **Équipe** : si tu es lancé comme développeur senior, vérificateur ou testeur manager, ta fiche est dans `equipe/`.
+- **Équipe** : si tu es lancé comme développeur senior, développeur du bureau, vérificateur ou testeur manager, ta fiche est dans `equipe/`.
 
 ## Qu’est-ce que c’est
 

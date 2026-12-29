@@ -1,12 +1,12 @@
 ---
 statut: a-faire
-pour: senior
-depend-de: 03c
+pour: bureau
+depend-de: 13a
 ---
 
 # 13 — Le bureau de l'équipe
 
-Envie de Dylan, nuit du 28 au 29 décembre, après une vidéo où des agents IA travaillent dans un bureau de jeu vidéo et se parlent en réunion. Il aime l'idée d'avoir sa petite société sous les yeux. **Dylan a dit oui, le 29 décembre : à faire dès que la 03c est validée** (cinq missions de suite), pas avant. Elle passe alors avant les autres cartes, sauf une PRIORITÉ 1 ou une correction.
+Envie de Dylan, nuit du 28 au 29 décembre, après une vidéo où des agents IA travaillent dans un bureau de jeu vidéo et se parlent en réunion. Il aime l'idée d'avoir sa petite société sous les yeux. **Dylan a dit oui, le 29 décembre.** Elle a son propre développeur (`equipe/ROLE-BUREAU.md`), lancé à 11 h 49 sans attendre la 03c. D'abord une image (13a) ; le reste après son oui sur l'aspect. Le senior n'y touche pas.
 
 **Choix de Dylan, le 29 décembre au matin** (après avoir vu BagIdea Office) : **le style de la maquette**, `docs/specs/bureau-equipe-maquette.html`, et **un logiciel à part, qu'il ouvre et ferme quand il veut**. Donc :
 
