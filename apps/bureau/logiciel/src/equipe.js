@@ -3,6 +3,7 @@ import { groupe, boite, mat, lueur, THREE } from './outils.js';
 import { humain, jarvis } from './personnages.js';
 import { bureau, chaise, lampe, halo } from './decor.js';
 import { panneau, projecteur, globe } from './hologrammes.js';
+import { PLACES, TABLE, lampeDe } from './plan.js';
 
 const ALLURES = {
   senior: {
@@ -23,14 +24,6 @@ const ALLURES = {
     yeux: '#2f6b5a', coiffure: 'chignon', lunettes: false, casque: true,
     haut: '#6b56a8', col: '#e7e1d4', veste: '#2b2540', bas: '#20242f', chaussures: '#20242f', phase: 3.2,
   },
-};
-
-const PLACES = {
-  fond: { x: -3.9, z: -3.3, ry: 0.55 },
-  droite: { x: 1.15, z: -4.05, ry: 0.3 },
-  gauche: { x: -4.25, z: 2.15, ry: 1.2 },
-  'avant-droite': { x: 3.9, z: -0.75, ry: 0.2 },
-  avant: { x: 1.9, z: 3.5, ry: 0.35 },
 };
 
 function hologrammes(g, genre, graine) {
@@ -54,7 +47,7 @@ export function equipe(scene, membres) {
     const desk = bureau(scene, x, z, ry, n);
     const centre = desk.localToWorld(new THREE.Vector3(0, 0, 0.45));
     halo(scene, centre.x, centre.z, 1.5, '#ff9a3c', 0.11);
-    const pied = desk.localToWorld(new THREE.Vector3(m.place === 'avant' ? 1.35 : -1.4, 0, -0.75));
+    const pied = lampeDe(m.place);
     lampe(scene, pied.x, pied.z);
 
     if (vide) {
@@ -80,14 +73,15 @@ export function equipe(scene, membres) {
     const allumes = ecrans.map((e) => e.material.opacity);
     postes[m.cle] = {
       place: m.place, teinte: fiche.teinte, ancre: [x, p.userData.hauteur + 0.24, z], x, z, ry,
-      /** Des nouvelles récentes : il tape, ses écrans brillent. Sinon il est là, au repos, écrans en veille. */
-      vivre(actif) {
-        p.userData.vie.frappe = actif;
-        ecrans.forEach((e, i) => (e.material.opacity = allumes[i] * (actif ? 1 : 0.28)));
+      perso: p,
+      /** Des nouvelles récentes : ses écrans brillent, et il tape s'il est à son bureau. Sinon : mains posées, écrans en veille. */
+      vivre(actif, assisIci = true) {
+        p.userData.vie.frappe = actif && assisIci;
+        ecrans.forEach((e, i) => (e.material.opacity = allumes[i] * (actif && assisIci ? 1 : 0.28)));
       },
     };
     n++;
   }
-  globe(scene, -0.1, 1.42, 0.1);
+  globe(scene, TABLE.x, 1.42, TABLE.z);
   return postes;
 }

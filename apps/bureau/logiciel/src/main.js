@@ -10,6 +10,9 @@ import { equipe } from './equipe.js';
 import { animer } from './personnages.js';
 import { flottants } from './hologrammes.js';
 import { bureauVivant, chargerReglages } from './interface.js';
+import { Agenda } from './etat/moments.js';
+import { TABLE } from './plan.js';
+import { Table } from './reunion.js';
 
 const params = new URLSearchParams(location.search);
 const photo = params.has('photo');
@@ -113,6 +116,7 @@ const VUES = {
   jarvis: { cible: [j.x + 0.05, 1.05, j.z + 0.3], azimut: 12, hauteur: 13, haut: 2.1, noms: [cleRobot] },
   equipe: { cible: [-3.95, 1.08, -0.55], azimut: 45, hauteur: 22, haut: 3.9, noms: [un('fond')[0], un('gauche')[0]] },
 };
+VUES.table = { cible: [TABLE.x, 0.75, TABLE.z], azimut: 45, hauteur: 32, haut: 5.2 };
 const nomVue = VUES[params.get('vue')] ? params.get('vue') : 'ensemble';
 const vue = VUES[nomVue];
 document.body.dataset.vue = nomVue;
@@ -149,12 +153,42 @@ composer.addPass(ao);
 composer.addPass(new UnrealBloomPass(taille(), 0.42, 0.45, 0.92));
 composer.addPass(new OutputPass());
 
-const vivant = bureauVivant({ reglages, postes, photo });
+// Les réunions : l'agenda décide d'après les cartes, la table les fait marcher.
+const agenda = reglages && new Agenda(reglages);
+const table = new Table(postes, (cle, chezLui) => vivant.deplacer(cle, chezLui));
+const immobile = matchMedia('(prefers-reduced-motion: reduce)');
+const MINUTE_A_TABLE = 40; // secondes passées assis pour une carte
+let reunion = null;
+let finAnnonce = 0;
+
+const vivant = bureauVivant({ reglages, postes, photo, surEtat: (etat) => photo || agenda.suivre(etat, Date.now()) });
+
+function reunir(r) {
+  const secondes = r.genre === 'topo' ? Math.max(20, (r.fin - Date.now()) / 1000 - 12) : MINUTE_A_TABLE;
+  reunion = r;
+  finAnnonce = performance.now() + (secondes + 12) * 1000;
+  // Animations coupées dans Windows : personne ne marche, l'annonce suffit.
+  if (!immobile.matches) table.reunir(r.qui, secondes);
+  vivant.annoncer(r);
+}
+
+function vivreEnsemble(dt) {
+  if (table.maj(dt)) placerNoms();
+  if (reunion && (immobile.matches ? performance.now() > finAnnonce : !table.presents.length)) {
+    reunion = null;
+    vivant.annoncer(null);
+  }
+  if (!reunion && table.libre) {
+    const r = agenda?.prochaine(Date.now());
+    if (r) reunir(r);
+  }
+}
 
 function placerNoms() {
   for (const [cle, p] of Object.entries(postes)) {
     const e = vivant.etiquettes[cle];
-    const v = new THREE.Vector3(...p.ancre).project(camera);
+    const g = p.perso;
+    const v = (g ? new THREE.Vector3(g.position.x, g.userData.hauteur + (e.classList.contains('ailleurs') ? 0.06 : 0.24), g.position.z) : new THREE.Vector3(...p.ancre)).project(camera);
     e.hidden = (vue.noms && !vue.noms.includes(cle)) || Math.abs(v.x) > 0.97 || Math.abs(v.y) > 0.95;
     e.style.left = `${((v.x + 1) / 2) * innerWidth}px`;
     e.style.top = `${((1 - v.y) / 2) * innerHeight}px`;
@@ -186,7 +220,8 @@ renderer.domElement.addEventListener('webglcontextlost', () => vivant.panne('La 
 renderer.domElement.addEventListener('click', (ev) => {
   const pres = Object.entries(postes)
     .map(([cle, p]) => {
-      const v = new THREE.Vector3(p.x, 1, p.z).project(camera);
+      const { x, z } = p.perso?.position ?? p;
+      const v = new THREE.Vector3(x, 1, z).project(camera);
       return { cle, d: Math.hypot(((v.x + 1) / 2) * innerWidth - ev.clientX, ((1 - v.y) / 2) * innerHeight - ev.clientY) };
     })
     .sort((a, b) => a.d - b.d)[0];
@@ -195,6 +230,16 @@ renderer.domElement.addEventListener('click', (ev) => {
 
 if (photo) {
   await vivant.premiere;
+  // ?reunion=table|marche : la dernière carte qui a vraiment changé de mains. &topo : tous ceux dont on a des nouvelles.
+  const etat = vivant.etat();
+  const passage = etat?.passages[0];
+  if (params.has('reunion') && passage) {
+    const topo = { genre: 'topo', heure: 16, fin: Date.now(), qui: etat.personnes.filter((p) => p.frais).map((p) => p.cle) };
+    reunir(params.has('topo') ? topo : { ...passage, qui: [passage.de, passage.a], absent: null });
+    const marche = params.get('reunion') === 'marche';
+    for (let t = 0; t < (marche ? Number(params.get('t') ?? 3.4) : 40) && (marche || table.temps < 3); t += 0.04) table.maj(0.04);
+    placerNoms();
+  }
   dessiner(1.2);
   window.prete = true;
 } else {
@@ -203,6 +248,8 @@ if (photo) {
     requestAnimationFrame(boucle);
     const cadence = document.hasFocus() ? DEVANT : DERRIERE;
     if (document.hidden || vivant.enPause() || ms - dernier < 1000 / cadence - 1) return;
+    // Après une pause, on reprend là où l'on en était.
+    vivreEnsemble(Math.min(0.25, (ms - dernier) / 1000));
     dernier = ms;
     dessiner(ms / 1000);
     window.images = (window.images ?? 0) + 1;

@@ -1,4 +1,5 @@
-import { THREE, mat, lueur, boite, boule, cylindre, maille, membre, groupe } from './outils.js';
+import { THREE, mat, lueur, boite, boule, cylindre, maille, membre, membreMobile, tendre, groupe } from './outils.js';
+import { poseDe } from './pose.js';
 
 export const vivants = [];
 
@@ -89,17 +90,31 @@ export function humain(parent, o, x, z, ry) {
   const peau = mat(o.peau, { roughness: 0.55 });
   const chaussure = mat(o.chaussures, { roughness: 0.5 });
   const assis = o.assis;
-  const hanche = assis ? 0.58 : 0.94;
+  const mesures = {
+    assis: { hanche: 0.58, genou: [0.14, 0.58, 0.42], pied: [0.15, 0.1, 0.46], coude: [0.245 * k, 0.215, 0.11], main: [0.12, 0.23, 0.37] },
+    debout: { hanche: 0.94, genou: [0.11, 0.52, 0.015], pied: [0.125, 0.1, 0], coude: [0.235 * k, 0.17, 0], main: [0.25 * k, -0.08, 0.05] },
+    hancheX: 0.1 * k,
+  };
+  const pose = poseDe(mesures, { debout: assis ? 0 : 1 });
+  const { hanche } = pose;
+  const suivre = []; // ce qui se replace quand la pose change
 
-  for (const c of [-1, 1]) {
-    const hx = c * 0.1 * k;
-    const genou = assis ? [c * 0.14, 0.58, 0.42] : [c * 0.11, 0.52, 0.015];
-    const pied = assis ? [c * 0.15, 0.1, 0.46] : [c * 0.125, 0.1, 0];
-    membre(corps, [hx, hanche, 0], genou, 0.093 * k, 0.07 * k, bas);
-    membre(corps, genou, pied, 0.07 * k, 0.052 * k, bas);
-    boite(corps, 0.12, 0.095, 0.25, chaussure, pied[0], 0.05, pied[2] + 0.055, 0.045);
+  for (const [i, c] of [-1, 1].entries()) {
+    const { h, genou, pied } = pose.jambes[i];
+    const cuisse = membreMobile(corps, h, genou, 0.093 * k, 0.07 * k, bas);
+    const mollet = membreMobile(corps, genou, pied, 0.07 * k, 0.052 * k, bas);
+    const soulier = boite(corps, 0.12, 0.095, 0.25, chaussure, c * 0.1, 0.05, 0, 0.045);
+    const placer = (p) => {
+      const j = p.jambes[i];
+      cuisse(j.h, j.genou);
+      mollet(j.genou, j.pied);
+      soulier.position.set(j.pied[0], j.pied[1] - 0.05, j.pied[2] + 0.055);
+    };
+    placer(pose);
+    suivre.push(placer);
   }
-  boule(corps, 0.15 * k, bas, 0, hanche + 0.01, 0, [1.15, 0.72, 0.85]);
+  const bassin = boule(corps, 0.15 * k, bas, 0, hanche + 0.01, 0, [1.15, 0.72, 0.85]);
+  suivre.push((p) => (bassin.position.y = p.hanche + 0.01));
 
   const buste = groupe(corps, 0, hanche, 0);
   const profil = [
@@ -120,14 +135,19 @@ export function humain(parent, o, x, z, ry) {
   if (o.capuche) boule(buste, 0.12, haut, 0, 0.49, -0.1, [1.15, 0.7, 0.7]);
 
   const bras = [];
-  for (const c of [-1, 1]) {
+  for (const [i, c] of [-1, 1].entries()) {
     const epaule = [c * 0.19 * k, 0.45, 0];
-    const coude = assis ? [c * 0.245 * k, 0.215, 0.11] : [c * 0.235 * k, 0.17, 0];
-    const main = assis ? [c * 0.12, 0.23, 0.37] : [c * 0.25 * k, -0.08, 0.05];
+    const { coude, main } = pose.bras[i];
     const a = groupe(buste);
-    membre(a, epaule, coude, 0.065 * k, 0.047 * k, haut);
-    membre(a, coude, main, 0.047 * k, 0.034, o.mancheCourte ? peau : haut);
-    boule(a, 0.043, peau, main[0], main[1], main[2] + 0.022, [0.95, 0.65, 1.25]);
+    const haut2 = membreMobile(a, epaule, coude, 0.065 * k, 0.047 * k, haut);
+    const avant = membreMobile(a, coude, main, 0.047 * k, 0.034, o.mancheCourte ? peau : haut);
+    const paume = boule(a, 0.043, peau, main[0], main[1], main[2] + 0.022, [0.95, 0.65, 1.25]);
+    suivre.push((p) => {
+      const b = p.bras[i];
+      haut2(epaule, b.coude);
+      avant(b.coude, b.main);
+      paume.position.set(b.main[0], b.main[1], b.main[2] + 0.022);
+    });
     bras.push(a);
   }
 
@@ -144,10 +164,24 @@ export function humain(parent, o, x, z, ry) {
     for (const c of [-1, 1]) cylindre(buste, 0.048, 0.048, 0.045, m, c * 0.11, 0.55, 0.075).rotation.x = 1.2;
   }
 
-  g.userData.vie = { buste, tete, bras, frappe: assis, phase: o.phase, y: hanche };
-  vivants.push(g.userData.vie);
-  g.userData.hauteur = (hanche + 0.99) * o.taille;
+  vivant(g, { buste, tete, bras, phase: o.phase, assis, mesures, suivre, pose, taille: o.taille, tetes: 0.99 });
   return g;
+}
+
+/** Ce qu'il faut pour le faire vivre : respirer, taper, et changer de pose (`poser`). */
+function vivant(g, { buste, tete, bras, phase, assis, mesures, suivre, pose, taille, tetes }) {
+  const vie = {
+    buste, tete, bras, phase, frappe: assis, regard: 0, y: pose.hanche, taille,
+    poser(etat) {
+      const p = poseDe(mesures, etat);
+      vie.y = p.hanche;
+      for (const f of suivre) f(p);
+      g.userData.hauteur = (p.hanche + tetes) * taille;
+    },
+  };
+  g.userData.vie = vie;
+  g.userData.hauteur = (pose.hanche + tetes) * taille;
+  vivants.push(vie);
 }
 
 /** Jarvis : armure en blocs, graphite, lumières bleues. Dessin à nous. */
@@ -157,36 +191,57 @@ export function jarvis(parent, x, z, ry, assis = false) {
   const sombre = mat('#353c49', { metalness: 0.55, roughness: 0.45, envMapIntensity: 2.6 });
   const joint = mat('#181c24', { metalness: 0.4, roughness: 0.6, envMapIntensity: 2 });
   const bleu = lueur('#1e86ff', 2.6);
-  const hanche = assis ? 0.62 : 0.98;
+  const mesures = {
+    assis: { hanche: 0.62, genou: [0.16, 0.62, 0.43], pied: [0.17, 0.14, 0.47], coude: [0.37, 0.22, 0.12], main: [0.18, 0.21, 0.38] },
+    debout: { hanche: 0.98, genou: [0.15, 0.54, 0.02], pied: [0.17, 0.13, 0], coude: [0.37, 0.18, 0], main: [0.39, -0.09, 0.05] },
+    hancheX: 0.13,
+  };
+  const pose = poseDe(mesures, { debout: assis ? 0 : 1 });
+  const { hanche } = pose;
+  const suivre = [];
+  /** Une pièce qui garde son écart avec une articulation. */
+  const accrocher = (piece, lire) => {
+    const [x, y, z] = lire(pose);
+    const e = [piece.position.x - x, piece.position.y - y, piece.position.z - z];
+    suivre.push((p) => {
+      const q = lire(p);
+      piece.position.set(q[0] + e[0], q[1] + e[1], q[2] + e[2]);
+    });
+  };
 
   const bloc = (p, a, b, l, pr, m) => {
     // un bloc tendu entre deux points
-    const va = new THREE.Vector3(...a);
-    const axe = new THREE.Vector3(...b).sub(va);
     const h = groupe(p);
-    h.position.copy(va).addScaledVector(axe, 0.5);
-    const long = axe.length();
-    h.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), axe.normalize());
+    const long = new THREE.Vector3(...a).distanceTo(new THREE.Vector3(...b));
     boite(h, l, long * 0.86, pr, m, 0, 0, 0, 0.028);
+    h.userData.tendre = (a2, b2) => tendre(h, a2, b2, long, -1);
+    h.userData.tendre(a, b);
     return h;
   };
 
-  for (const c of [-1, 1]) {
-    const hx = c * 0.13;
-    const genou = assis ? [c * 0.16, 0.62, 0.43] : [c * 0.15, 0.54, 0.02];
-    const pied = assis ? [c * 0.17, 0.14, 0.47] : [c * 0.17, 0.13, 0];
-    const cuisse = bloc(g, [hx, hanche, 0], genou, 0.16, 0.17, sombre);
-    boite(cuisse, 0.12, 0.2, 0.04, armure, 0, 0, assis ? -0.09 : 0.09, 0.015);
+  for (const [i, c] of [-1, 1].entries()) {
+    const { h, genou, pied } = pose.jambes[i];
+    const cuisse = bloc(g, h, genou, 0.16, 0.17, sombre);
+    const plaque = boite(cuisse, 0.12, 0.2, 0.04, armure, 0, 0, assis ? -0.09 : 0.09, 0.015);
     const tibia = bloc(g, genou, pied, 0.17, 0.19, armure);
     boite(tibia, 0.028, 0.2, 0.02, bleu, c * 0.035, 0.02, 0.097, 0.008);
-    boite(g, 0.13, 0.13, 0.13, joint, ...genou, 0.03);
-    boite(g, 0.15, 0.09, 0.17, armure, genou[0], genou[1] + 0.01, genou[2] + 0.055, 0.025);
-    boite(g, 0.19, 0.12, 0.31, sombre, pied[0], 0.063, pied[2] + 0.06, 0.035);
-    boite(g, 0.195, 0.025, 0.1, armure, pied[0], 0.128, pied[2] + 0.14, 0.008);
+    const auGenou = (p) => p.jambes[i].genou;
+    const auPied = (p) => p.jambes[i].semelle;
+    accrocher(boite(g, 0.13, 0.13, 0.13, joint, ...genou, 0.03), auGenou);
+    accrocher(boite(g, 0.15, 0.09, 0.17, armure, genou[0], genou[1] + 0.01, genou[2] + 0.055, 0.025), auGenou);
+    accrocher(boite(g, 0.19, 0.12, 0.31, sombre, pied[0], 0.063, pied[2] + 0.06, 0.035), auPied);
+    accrocher(boite(g, 0.195, 0.025, 0.1, armure, pied[0], 0.128, pied[2] + 0.14, 0.008), auPied);
+    suivre.push((p) => {
+      const j = p.jambes[i];
+      cuisse.userData.tendre(j.h, j.genou);
+      tibia.userData.tendre(j.genou, j.pied);
+      plaque.position.z = p.debout > 0.5 ? 0.09 : -0.09;
+    });
   }
-  boite(g, 0.34, 0.14, 0.21, joint, 0, hanche + 0.01, 0, 0.035);
-  boite(g, 0.14, 0.13, 0.05, armure, 0, hanche - 0.01, 0.11, 0.02);
-  for (const c of [-1, 1]) boite(g, 0.09, 0.17, 0.23, armure, c * 0.2, hanche, 0, 0.025);
+  const auBassin = (p) => [0, p.hanche, 0];
+  accrocher(boite(g, 0.34, 0.14, 0.21, joint, 0, hanche + 0.01, 0, 0.035), auBassin);
+  accrocher(boite(g, 0.14, 0.13, 0.05, armure, 0, hanche - 0.01, 0.11, 0.02), auBassin);
+  for (const c of [-1, 1]) accrocher(boite(g, 0.09, 0.17, 0.23, armure, c * 0.2, hanche, 0, 0.025), auBassin);
 
   const buste = groupe(g, 0, hanche, 0);
   boite(buste, 0.25, 0.17, 0.17, joint, 0, 0.14, 0, 0.04);
@@ -204,21 +259,25 @@ export function jarvis(parent, x, z, ry, assis = false) {
   boite(buste, 0.22, 0.05, 0.19, joint, 0, 0.545, 0, 0.018);
 
   const bras = [];
-  for (const c of [-1, 1]) {
+  for (const [i, c] of [-1, 1].entries()) {
     const epaule = [c * 0.32, 0.46, 0];
-    const coude = assis ? [c * 0.37, 0.22, 0.12] : [c * 0.37, 0.18, 0];
-    const main = assis ? [c * 0.18, 0.21, 0.38] : [c * 0.39, -0.09, 0.05];
+    const { coude, main } = pose.bras[i];
     const a = groupe(buste);
     boite(a, 0.19, 0.16, 0.23, armure, c * 0.33, 0.49, 0, 0.045);
     boite(a, 0.12, 0.02, 0.236, bleu, c * 0.34, 0.435, 0, 0.006);
     boite(a, 0.09, 0.09, 0.1, joint, c * 0.25, 0.46, 0, 0.025);
-    bloc(a, epaule, coude, 0.11, 0.12, sombre);
-    boite(a, 0.1, 0.1, 0.1, joint, ...coude, 0.03);
+    const haut = bloc(a, epaule, coude, 0.11, 0.12, sombre);
+    accrocher(boite(a, 0.1, 0.1, 0.1, joint, ...coude, 0.03), (p) => p.bras[i].coude);
     const avant = bloc(a, coude, main, 0.14, 0.15, armure);
     boite(avant, 0.012, 0.13, 0.03, bleu, c * 0.072, 0, 0, 0.004);
-    boite(a, 0.1, 0.075, 0.12, sombre, main[0], main[1], main[2] + 0.02, 0.022);
-    for (let i = -1; i <= 1; i++)
-      boite(a, 0.024, 0.028, 0.07, joint, main[0] + i * 0.03, main[1] - 0.015, main[2] + 0.1, 0.008);
+    const aMain = (p) => p.bras[i].main;
+    accrocher(boite(a, 0.1, 0.075, 0.12, sombre, main[0], main[1], main[2] + 0.02, 0.022), aMain);
+    for (let d = -1; d <= 1; d++)
+      accrocher(boite(a, 0.024, 0.028, 0.07, joint, main[0] + d * 0.03, main[1] - 0.015, main[2] + 0.1, 0.008), aMain);
+    suivre.push((p) => {
+      haut.userData.tendre(epaule, p.bras[i].coude);
+      avant.userData.tendre(p.bras[i].coude, p.bras[i].main);
+    });
     bras.push(a);
   }
 
@@ -235,16 +294,14 @@ export function jarvis(parent, x, z, ry, assis = false) {
     boite(tete, 0.008, 0.07, 0.022, bleu, c * 0.196, -0.005, -0.01, 0.003);
   }
 
-  g.userData.vie = { buste, tete, bras, frappe: assis, phase: 4.1, y: hanche };
-  vivants.push(g.userData.vie);
-  g.userData.hauteur = hanche + 0.95;
+  vivant(g, { buste, tete, bras, phase: 4.1, assis, mesures, suivre, pose, taille: 1, tetes: 0.95 });
   return g;
 }
 
 export function animer(t) {
   for (const v of vivants) {
     v.buste.position.y = v.y + Math.sin(t * 1.6 + v.phase) * 0.004;
-    v.tete.rotation.y = Math.sin(t * 0.37 + v.phase * 2) * 0.12;
+    v.tete.rotation.y = v.regard + Math.sin(t * 0.37 + v.phase * 2) * 0.12;
     v.bras.forEach((b, i) => {
       b.position.y = v.frappe ? Math.max(0, Math.sin(t * 9 + i * Math.PI + v.phase)) * 0.008 : 0;
     });

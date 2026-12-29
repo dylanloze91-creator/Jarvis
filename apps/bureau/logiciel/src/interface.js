@@ -1,6 +1,8 @@
 /** Ce qui s'écrit par-dessus la pièce : les noms, les nouvelles, ce qui attend le patron, la fiche de chacun. */
 import { SourceGitHub, verifierReglages } from './etat/github.js';
 import { calculer, phraseDeNouvelle } from './etat/lecture.js';
+import { Sonnette, faitNuit } from './etat/moments.js';
+import { sonner } from './son.js';
 
 const LOGICIEL = location.protocol === 'bureau:';
 const GENRES = {
@@ -35,7 +37,7 @@ export async function chargerReglages() {
   }
 }
 
-export function bureauVivant({ reglages, postes, photo }) {
+export function bureauVivant({ reglages, postes, photo, surEtat = () => {} }) {
   const $ = (id) => document.getElementById(id);
   const etiquettes = {};
   let etat = null;
@@ -52,6 +54,9 @@ export function bureauVivant({ reglages, postes, photo }) {
     // Pas de mémoire dans ce navigateur : on relira tout.
   }
   const source = reglages && new SourceGitHub(reglages, { stockage });
+
+  const sonnette = new Sonnette(stockage, source?.cle ?? 'bureau');
+  const ailleurs = new Set(); // ceux qui ont quitté leur bureau pour la table
 
   document.title = reglages?.titre ?? 'Le bureau';
   $('titre').textContent = document.title;
@@ -105,8 +110,8 @@ export function bureauVivant({ reglages, postes, photo }) {
       e.classList.toggle('silence', !p.frais);
       e.classList.toggle('attend', p.questions.length > 0);
       e.title = p.tache?.titre ?? '';
-      e.querySelector('.demande').textContent = p.questions.length ? `question pour ${etat.patron}` : '';
-      postes[p.cle].vivre?.(p.frais);
+      e.querySelector('.demande').textContent = p.questions.length ? `attend ${etat.patron}` : '';
+      postes[p.cle].vivre?.(p.frais, !ailleurs.has(p.cle));
     }
   }
 
@@ -134,7 +139,8 @@ export function bureauVivant({ reglages, postes, photo }) {
     const n = etat?.questions.length ?? 0;
     $('attente').hidden = !etat || ouverte !== null || (!n && !etat.enAttente.length);
     if ($('attente').hidden) return;
-    $('titre-attente').textContent = n ? `${n} question${n > 1 ? 's' : ''} pour ${etat.patron}` : 'Aucune question en ce moment';
+    // Pas de nombre : une même ligne du rapport peut demander trois choses, et le compte serait faux.
+    $('titre-attente').textContent = n ? `Demandes pour ${etat.patron}` : 'Aucune demande en ce moment';
     $('attente').classList.toggle('calme', !n);
     $('liste-attente').replaceChildren(
       ...etat.questions.map((q) => {
@@ -213,6 +219,52 @@ export function bureauVivant({ reglages, postes, photo }) {
     if (cle) $('fiche').scrollTop = 0;
   }
 
+  /** Une carte change de mains, ou c'est l'heure du topo : la raison se lit en haut. `null` : fini. */
+  function annoncer(r) {
+    $('reunion').hidden = !r;
+    if (!r) return;
+    $('reunion').className = r.genre;
+    if (r.genre === 'topo') {
+      const rapports = etat.personnes.filter((p) => r.qui.includes(p.cle) && p.rapport).map((p) => `${p.poste} ${heure(p.rapport)}`);
+      $('reunion').replaceChildren(
+        el('div', 'entete', el('b', '', `Le topo de ${r.heure} h`)),
+        el('p', '', rapports.length ? `Leurs rapports : ${rapports.join(', ')}.` : 'Ceux qui ont donné des nouvelles se réunissent.'));
+      return;
+    }
+    const cartes = `${r.cartes.length > 1 ? 'les' : 'la'} ${r.cartes.slice(0, 3).join(', ')}`;
+    const absent = r.absent && nomDe(r.absent, '');
+    $('reunion').replaceChildren(
+      el('div', 'entete', el('b', '', nomDe(r.de, '')), el('span', 'fait', `${GENRES[r.genre]} ${cartes} ${r.genre === 'renvoyee' ? 'à' : 'pour'} ${nomDe(r.a, '')}`), el('time', '', heure(r.t))),
+      el('p', '', r.titre),
+      // « À vérifier. » tout seul n'apprend rien de plus que la première ligne
+      ...(r.texte.length > 20 ? [el('p', 'discret', r.texte)] : []),
+      ...(absent ? [el('p', 'discret', `${absent} n’a pas donné de nouvelles récentes : la carte l’attend.`)] : []));
+    $('reunion').style.setProperty('--teinte', postes[r.de]?.teinte ?? '#7b8aa3');
+  }
+
+  const muet = () => {
+    try {
+      return stockage?.getItem('bureau:muet') === '1';
+    } catch {
+      return false;
+    }
+  };
+  function dessinerSon() {
+    $('son').textContent = muet() ? 'Son coupé' : 'Son activé';
+    $('son').setAttribute('aria-pressed', String(!muet()));
+  }
+
+  /** Une note, une seule fois, quand quelqu'un a besoin du patron. La nuit et pendant un jeu, elle attend. */
+  async function peutEtreSonner() {
+    if (photo || !etat) return;
+    if (!sonnette.nouvelle(etat) || muet()) return sonnette.retenir(etat);
+    if (faitNuit(Date.now(), reglages)) return;
+    const vu = etat;
+    await regarderJeu();
+    if (jeu) return;
+    if (await sonner()) sonnette.retenir(vu);
+  }
+
   async function lire() {
     if (!source || lecture || Date.now() < repriseA) return dessiner();
     derniereTentative = Date.now();
@@ -229,13 +281,14 @@ export function bureauVivant({ reglages, postes, photo }) {
     }
     lecture = null;
     dessiner();
+    if (etat) surEtat(etat);
+    peutEtreSonner();
   }
 
   const enPause = () => jeu;
-  const dormir = () => document.hidden || jeu;
 
   async function regarderJeu() {
-    if (!LOGICIEL || document.hidden) return;
+    if (!LOGICIEL) return;
     try {
       const avant = jeu;
       jeu = (await (await fetch('./jeu')).json()).jeu === true;
@@ -246,15 +299,30 @@ export function bureauVivant({ reglages, postes, photo }) {
   }
 
   function battre() {
-    if (document.hidden) return;
     if (jeu) return etatGeneral();
-    if (Date.now() - derniereTentative >= reglages.minutesEntreLectures * 60_000) lire();
-    else dessiner();
+    // Fenêtre cachée : rien ne se dessine, mais on lit encore, deux fois moins souvent. Sans ça, le petit son ne servirait à rien.
+    const attente = reglages.minutesEntreLectures * (document.hidden ? 2 : 1) * 60_000;
+    if (Date.now() - derniereTentative >= attente) lire();
+    else if (!document.hidden) {
+      dessiner();
+      peutEtreSonner(); // la nuit ou le jeu sont finis
+    }
   }
 
   $('actualiser').addEventListener('click', () => {
     // Deux clics de suite ne mangent pas les lectures permises.
     if (Date.now() - derniereTentative > 20_000) lire();
+  });
+  dessinerSon();
+  $('son').addEventListener('click', () => {
+    const couper = !muet();
+    try {
+      stockage?.setItem('bureau:muet', couper ? '1' : '0');
+    } catch {
+      // Le choix ne sera pas retenu.
+    }
+    dessinerSon();
+    if (!couper) sonner(); // pour savoir à quoi il ressemble
   });
   // Petite fenêtre : la pièce d'abord, les panneaux s'ouvrent d'un clic.
   const petite = innerWidth < 1350;
@@ -271,7 +339,8 @@ export function bureauVivant({ reglages, postes, photo }) {
   dessiner(); // tout de suite, ce qui était connu, avec son heure
   let premiere = Promise.resolve();
   if (source) {
-    premiere = regarderJeu().then(() => (dormir() ? undefined : lire()));
+    if (etat && !photo) surEtat(etat);
+    premiere = regarderJeu().then(() => (jeu ? undefined : lire()));
     if (!photo) {
       setInterval(battre, 30_000);
       setInterval(regarderJeu, 15_000);
@@ -279,7 +348,15 @@ export function bureauVivant({ reglages, postes, photo }) {
     }
   }
   return {
-    etiquettes, enPause, ouvrir, premiere,
+    etiquettes, enPause, ouvrir, premiere, annoncer,
+    etat: () => etat,
+    /** Il quitte son bureau (seul son nom le suit), ou il y revient. */
+    deplacer(cle, chezLui) {
+      if (chezLui) ailleurs.delete(cle);
+      else ailleurs.add(cle);
+      etiquettes[cle].classList.toggle('ailleurs', !chezLui);
+      postes[cle].vivre?.(Boolean(etat?.personnes.find((p) => p.cle === cle)?.frais), chezLui);
+    },
     panne(message) {
       $('panne').hidden = false;
       $('panne').textContent = message;

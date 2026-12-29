@@ -127,7 +127,19 @@ export function lireCarte(fichier, texte, { fuseau, maintenant }) {
   };
 }
 
-const RIEN = /^(rien|aucune?|neant|non|pas de question)\b/;
+/**
+ * Ce qui est demandé au patron. On montre par défaut : une demande cachée coûte plus cher qu'une ligne en trop. « Rien »
+ * n'efface que si c'est toute la phrase ; ce qui la suit ne reste caché que si ça ne réclame rien.
+ */
+const RIEN = /^(?:rien|neant|non|aucune?(?: (?:question|demande|urgence))?|pas de (?:question|demande))(?: (?:pour (?:l'instant|le moment|moi)|en ce moment|aujourd'hui|de (?:plus|nouveau|bloquant|presse)|d'urgent))?\s*(?:[.!;,:]|$)\s*/;
+const RECLAME = /\?|\b(?:faut|faudrait|besoin|manque|peux|pourrais|ton|ta|tes|accord|oui)\b/;
+export function demandes(dit) {
+  const net = sansAccent(dit).replace(/’/g, "'");
+  const rien = RIEN.exec(net)?.[0].length ?? 0;
+  if (rien && !RECLAME.test(net.slice(rien))) return [];
+  // sans accent, le texte garde sa longueur : la coupe tombe au même endroit
+  return dit.normalize('NFC').trim().slice(rien).split(/(?:^|\s)\d+\.\s+(?=\S)/).map((q) => majuscule(court(q, Infinity))).filter(Boolean);
+}
 const DEMANDE = /^a demander a (.+)$/;
 
 /** Le rapport commun : une rubrique par poste, ses points, et ce que chacune demande au patron. */
@@ -146,8 +158,7 @@ export function lireRapport(texte, { fuseau, maintenant }) {
       const dit = l[2].replace(/\s+/g, ' ').trim();
       if (DEMANDE.test(sansAccent(etiquette))) {
         patron ??= etiquette.replace(/^\S+\s+demander\s+\S+\s+/i, '');
-        if (!RIEN.test(sansAccent(dit)))
-          questions.push(...dit.split(/(?:^|\s)\d+\.\s+/).map((q) => majuscule(court(q, 260))).filter(Boolean));
+        questions.push(...demandes(dit));
       } else points.push({ etiquette, texte: court(dit, 260) });
     }
     return {
@@ -195,6 +206,23 @@ function regrouper(nouvelles) {
 
 const cite = (titre, id) => new RegExp(`(^|[^0-9a-z])${id}(?![0-9a-z])`).test(titre);
 const parDate = (a, b) => b.t - a.t || Number(b.precis) - Number(a.precis);
+
+/**
+ * Une carte qui change de mains : rendue, elle va à celui qui l'a déjà jugée, sinon au premier qui juge (`juge` dans les
+ * réglages) ; renvoyée, elle revient à celui qui l'avait rendue, sinon à celui dont elle porte le nom.
+ */
+function passage(e, cartes, equipe, deSignature) {
+  if (!e.cle || (e.genre !== 'rendue' && e.genre !== 'renvoyee')) return null;
+  const carte = cartes.find((c) => c.id === e.cartes[0]);
+  const avant = carte.journal.filter((l) => l.precis && l.t < e.t).sort((a, b) => b.t - a.t);
+  const dernier = (genres, bon) =>
+    avant.filter((l) => genres.includes(l.genre)).map((l) => deSignature(l.qui)).find((cle) => cle && cle !== e.cle && bon(cle));
+  const juges = equipe.filter((p) => p.juge).map((p) => p.cle);
+  const a = e.genre === 'rendue'
+    ? dernier(['renvoyee', 'bonne'], (cle) => juges.includes(cle)) ?? juges.find((cle) => cle !== e.cle)
+    : dernier(['rendue'], () => true) ?? deSignature(carte.pour);
+  return a && a !== e.cle ? { t: e.t, genre: e.genre, de: e.cle, a, cartes: e.cartes, titre: carte.titre, texte: e.texte } : null;
+}
 
 /**
  * Tout ce que la fenêtre montre.
@@ -276,6 +304,7 @@ export function calculer({ cartes, rapport, commits = [], envois = [] }, reglage
         .slice(0, 4),
       points: points.map((x) => ({ etiquette: nommer(x.etiquette), texte: nommer(x.texte) })),
       rapportePar,
+      rapport: rubrique?.ecrit ? borne(rubrique.ecrit) : null,
       questions: rubrique?.questions.map(nommer) ?? [],
       missions,
     };
@@ -306,6 +335,7 @@ export function calculer({ cartes, rapport, commits = [], envois = [] }, reglage
   const combien = (s) => cartes.filter((c) => c.statut === s).length;
   return {
     patron, personnes, questions, enAttente, echanges: echanges.slice(0, 30),
+    passages: echanges.map((e) => passage(e, cartes, equipe, deSignature)).filter(Boolean).map((p) => ({ ...p, titre: nommer(p.titre) })),
     comptes: {
       total: cartes.length, validees: combien('validee'), aVerifier: combien('a-verifier'),
       aCorriger: combien('a-corriger'), enCours: combien('en-cours'), aFaire: combien('a-faire'),

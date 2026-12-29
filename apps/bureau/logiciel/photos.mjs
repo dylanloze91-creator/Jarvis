@@ -8,9 +8,10 @@ import { fileURLToPath } from 'node:url';
 import { servir } from './serveur.mjs';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
-const SORTIE = fileURLToPath(new URL('../../../docs/specs/bureau/', import.meta.url));
+const SORTIE = process.env.SORTIE ?? fileURLToPath(new URL('../../../docs/specs/bureau/', import.meta.url));
 const demandees = process.argv.slice(2);
-const VUES = demandees.length ? demandees : ['vivant', 'fiche'];
+const ENSEMBLE = { reunion: '&reunion=table', marche: '&reunion=marche', table: '&reunion=table', 'table-marche': '&reunion=marche', 'table-topo': '&reunion=table&topo', 'ensemble-topo': '&reunion=marche&topo&t=7' };
+const VUES = demandees.length ? demandees : ['vivant', 'fiche', 'reunion'];
 
 await mkdir(SORTIE, { recursive: true });
 const serveur = await servir();
@@ -22,7 +23,7 @@ for (const vue of VUES) {
   const page = await navigateur.newPage({ viewport: { width: 1920, height: 1080 } });
   page.on('pageerror', (e) => erreurs.push(e.message));
   page.on('console', (m) => m.type() === 'error' && erreurs.push(m.text()));
-  await page.goto(`http://127.0.0.1:${serveur.address().port}/?photo&vue=${vue}`);
+  await page.goto(`http://127.0.0.1:${serveur.address().port}/?photo&vue=${vue.replace(/^(reunion|marche)$|-(marche|topo)$/, '')}${ENSEMBLE[vue] ?? ''}`);
   await page.waitForFunction(() => window.prete === true, null, { timeout: 420_000 });
   if (vue === 'fiche') await page.evaluate(() => document.querySelector('.nom.attend, .nom').click());
   await page.screenshot({ path: `${SORTIE}${vue}.png`, timeout: 420_000 });

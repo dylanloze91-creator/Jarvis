@@ -73,6 +73,31 @@ export function membre(parent, a, b, ra, rb, matiere) {
   return m;
 }
 
+/** Le même membre, dont les deux bouts bougent : `poser(a, b)`. */
+export function membreMobile(parent, a, b, ra, rb, matiere) {
+  const m = membre(parent, a, b, ra, rb, matiere);
+  const [boutA, boutB] = parent.children.slice(-2);
+  const long = new THREE.Vector3(...b).distanceTo(new THREE.Vector3(...a));
+  return (a2, b2) => {
+    tendre(m, a2, b2, long, 1);
+    boutA.position.set(...a2);
+    boutB.position.set(...b2);
+  };
+}
+
+const DE = new THREE.Vector3();
+const AXE = new THREE.Vector3();
+const HAUT = new THREE.Vector3();
+/** Place un objet entre deux points. `sens` : 1 si son haut va vers b, -1 si c'est son bas. */
+export function tendre(objet, a, b, longueur, sens) {
+  DE.set(...a);
+  AXE.set(...b).sub(DE);
+  const l = AXE.length();
+  objet.position.copy(DE).addScaledVector(AXE, 0.5);
+  objet.quaternion.setFromUnitVectors(HAUT.set(0, sens, 0), AXE.divideScalar(l));
+  objet.scale.y = l / longueur;
+}
+
 export function groupe(parent, x = 0, y = 0, z = 0, ry = 0) {
   const g = new THREE.Group();
   g.position.set(x, y, z);

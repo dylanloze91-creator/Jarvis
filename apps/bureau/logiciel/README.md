@@ -19,19 +19,24 @@ Ce dossier a son propre `package-lock.json` : la racine et Jarvis ne changent pa
 - Tout est lu sur un dépôt GitHub **public**, sans compte ni jeton : l'en-tête et le journal des cartes, `RAPPORT.md`, les derniers envois. Aucun modèle, aucune phrase inventée. Rien n'est envoyé.
 - « Dernière nouvelle il y a… » : récente. « Pas de nouvelles depuis… » : au-delà de `minutesSansNouvelles`. Il tape au clavier et ses écrans brillent seulement dans le premier cas. **Jamais « il travaille »** : GitHub ne dit pas si un agent est ouvert.
 - Sa tâche : la carte `en-cours` à son nom qui a bougé en dernier ; pour qui n'a pas de carte à son nom, la dernière qu'il a dit prendre.
-- Une lecture toutes les 5 minutes, fenêtre visible seulement. GitHub permet 60 demandes par heure et par adresse Internet ; à la limite, l'heure du prochain essai est écrite et le dernier état reste, avec son heure.
+- Une lecture toutes les 5 minutes, toutes les 10 fenêtre cachée (rien ne se dessine alors, mais une demande peut sonner), aucune pendant un jeu. GitHub permet 60 demandes par heure et par adresse Internet ; à la limite, l'heure du prochain essai est écrite et le dernier état reste, avec son heure.
 - 30 images par seconde devant, 10 derrière une autre fenêtre, aucune cachée ou pendant un jeu (`fichierJeu`, écrit par Jarvis).
+
+- **Les réunions sont vraies.** Une carte est rendue ou renvoyée : celui qui l'écrit et celui qui la reçoit vont à la table (`passages` dans `lecture.js`). À l'heure du topo, tous ceux dont on a des nouvelles récentes. Qui n'en donne plus reste assis. Une réunion ne se rejoue jamais ; en ouvrant, seule la dernière carte passée depuis moins de 15 minutes se montre.
+- **Le petit son** : deux notes, une fois par demande, même si le rapport est réécrit. La nuit et pendant un jeu, il attend ; le bouton « Son activé » le coupe.
+- Une demande du rapport se montre en entier, et sans compter : une même ligne peut demander trois choses.
 
 ## Les réglages
 
-`reglages.json` : titre, dépôt, équipe (nom, poste, place, allure, signatures dans les journaux, branches). Pour les changer sans toucher au code : le même fichier, avec seulement ce qui change, dans `%APPDATA%\Le Bureau\reglages.json`. Places : `fond`, `droite`, `gauche`, `avant-droite`, `avant`. Allures : `senior`, `testeur`, `verificateur`, `robot`, `vide`. Sans place : dans la liste en haut à gauche.
+`reglages.json` : titre, dépôt, équipe (nom, poste, place, allure, signatures dans les journaux, branches). Pour les changer sans toucher au code : le même fichier, avec seulement ce qui change, dans `%APPDATA%\Le Bureau\reglages.json`. Exemple : `{"depot": {"branche": "autre"}, "equipe": [{"cle": "senior", "nom": "Ada"}]}`. Chacun est retrouvé par sa `cle`, une clé nouvelle s'ajoute ; avec `"equipeSeule": true`, seuls ceux qui sont écrits restent. `juge` : à qui va une carte rendue. `heuresDuTopo`, `nuit` (`de`, `a`) : les heures. Places : `fond`, `droite`, `gauche`, `avant-droite`, `avant`. Allures : `senior`, `testeur`, `verificateur`, `robot`, `vide`. Sans place : dans la liste en haut à gauche.
 
 ## Le code
 
-- `src/etat/lecture.js` (pur) et `src/etat/github.js` : la seule lecture de l'état. `src/interface.js` : ce qui s'écrit par-dessus. `src/main.js` et le reste : la pièce. `electron/principal.mjs` : la fenêtre.
+- `src/etat/lecture.js` (pur) et `src/etat/github.js` : la seule lecture de l'état. `src/etat/moments.js` (pur) : quand se réunir, quand sonner. `src/plan.js` (pur) : les places et les chemins ; `src/pose.js` (pur) : les articulations ; `src/reunion.js` : se lever, marcher, s'asseoir. `src/interface.js` : ce qui s'écrit par-dessus. `src/main.js` et le reste : la pièce. `electron/principal.mjs` : la fenêtre.
 - `npm test` : la lecture, sur un faux GitHub. `node tests/fenetre.essai.mjs [programme]` : le vrai logiciel, ouvert, mis en pause par un faux jeu, puis fermé. À lancer sur le programme **construit** : un fichier oublié dans le paquet ne se voit que là.
+- `node tests/vie.essai.mjs` : une réunion et le son dans un vrai navigateur, sur un faux GitHub (cinq minutes sans carte graphique).
 - `npm run photos`, puis `python3 alleger.py` : les images de `docs/specs/bureau`.
 
 Licences : `three`, `electron` et `electron-builder` sont en MIT (Chromium, dans Electron : BSD et autres licences libres, livrées à côté du programme). Dessins et icône faits par nous.
 
-Pas encore : se lever, les réunions, le petit son, parler à l'équipe (13b).
+Pas encore : parler à l'équipe (13b), le texte du topo sur le tableau (carte 11c).

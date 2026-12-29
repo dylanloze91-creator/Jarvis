@@ -1,8 +1,7 @@
 import { THREE, mat, lueur, boite, boule, cylindre, maille, membre, groupe, toile, hasard } from './outils.js';
 import { bois, tissu, pierre } from './textures.js';
+import { CHEMINEE, ETAGERES, L, P, PLANTES, SIEGES, TABLE } from './plan.js';
 
-export const L = 12; // largeur (x)
-export const P = 10.6; // profondeur (z)
 const H = 3.3;
 
 const bambou = () => mat('#ffffff', { map: bois([30, 46, 52], 7, 11), roughness: 0.55 });
@@ -161,11 +160,11 @@ function reunion(scene, x, z) {
   cylindre(scene, 0.12, 0.2, 0.72, metal(), x, 0.36, z);
   cylindre(scene, 0.5, 0.56, 0.04, metal(), x, 0.03, z);
   cylindre(scene, 0.2, 0.24, 0.03, lueur('#2a8cff', 1.4), x, 0.8, z);
-  for (let i = 0; i < 5; i++) {
-    const a = (i / 5) * Math.PI * 2 + 0.55;
-    chaise(scene, x + Math.sin(a) * 1.5, z + Math.cos(a) * 1.5, a + Math.PI);
+  SIEGES.forEach((s, i) => {
+    const a = s.ry - Math.PI;
+    chaise(scene, s.x, s.z, s.ry);
     if (i % 2) tasse(scene, x + Math.sin(a) * 0.82, 0.793, z + Math.cos(a) * 0.82, '#d9d4cb');
-  }
+  });
 }
 
 /** Le poêle en pierre et le coin détente, au fond à gauche. */
@@ -226,14 +225,10 @@ export function decor(scene) {
   for (const c of [-1, 1]) membre(scene, [c * (L / 2), H, -P / 2 - 0.1], sommet, 0.11, 0.11, b);
   membre(scene, [0, H, -P / 2 - 0.1], sommet, 0.08, 0.08, b);
   dehors(scene);
-  reunion(scene, -0.1, 0.1);
-  cheminee(scene, -5.2, -4.45);
-  etagere(scene, -5.8, 0.15, Math.PI / 2, 4);
-  etagere(scene, 3.9, -5.05, 0, 8);
-  plante(scene, 5.55, -4.75, 1.35, 1);
-  plante(scene, -5.5, 4.8, 1.45, 2);
-  plante(scene, -1.5, -4.8, 1.1, 3);
-  plante(scene, 5.5, 4.75, 0.9, 4);
+  reunion(scene, TABLE.x, TABLE.z);
+  cheminee(scene, CHEMINEE.x, CHEMINEE.z);
+  for (const e of ETAGERES) etagere(scene, e.x, e.z, e.ry, e.graine);
+  PLANTES.forEach((p, i) => plante(scene, p.x, p.z, p.taille, i + 1));
 }
 
 /** Lumière douce et ronde posée sur le sol (tache de lampe). */

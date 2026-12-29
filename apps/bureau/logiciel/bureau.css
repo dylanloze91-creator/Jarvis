@@ -40,11 +40,11 @@ b { font-weight: 650; }
 #haut p { margin: 3px 0 0; font-size: 13.5px; color: #bccbe4; }
 #source { display: inline; }
 #source.ennui { color: #ffd37a; }
-#actualiser {
+#actualiser, #son {
   margin-left: 8px; padding: 2px 10px; font-size: 13px; background: rgba(20, 38, 74, 0.9);
   border: 1px solid rgba(130, 190, 255, 0.35); border-radius: 7px;
 }
-#actualiser:hover { background: #24457f; }
+#actualiser:hover, #son:hover { background: #24457f; }
 #actualiser:disabled { opacity: 0.5; cursor: default; }
 #sans-place { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 #sans-place button {
@@ -53,6 +53,18 @@ b { font-weight: 650; }
 }
 #sans-place button:hover { background: rgba(17, 31, 62, 0.95); }
 #sans-place small { display: block; font-size: 12px; color: #a9bddb; }
+
+/* La réunion en cours */
+#reunion {
+  position: fixed; z-index: 3; left: 50%; top: 18px; transform: translateX(-50%); width: 500px; box-sizing: border-box;
+  padding: 10px 16px 11px; background: rgba(8, 15, 32, 0.92); border: 1px solid rgba(130, 190, 255, 0.3);
+  border-bottom: 3px solid var(--teinte, #3aa0ff); border-radius: 12px; box-shadow: 0 8px 30px rgba(0, 0, 0, 0.45);
+}
+#reunion p { margin: 3px 0 0; font-size: 13.5px; color: #dbe6f7; }
+#reunion .discret { color: #a9bddb; font-size: 12.5px; }
+.nom.ailleurs :is(.tache, .quand, .demande) { display: none; }
+.nom.ailleurs { padding: 1px 8px 2px; font-size: 13px; }
+.nom.ailleurs small { font-size: 12px; }
 
 /* Les panneaux */
 .panneau {
@@ -78,6 +90,7 @@ b { font-weight: 650; }
 .validee .fait, .bonne .fait { color: #8fdcb0; }
 .question .fait { color: #ffd37a; }
 #echanges { left: 22px; bottom: 20px; }
+#attente ul { max-height: 38vh; }
 #attente { right: 22px; bottom: 20px; border-color: rgba(240, 184, 74, 0.6); }
 #attente > button { color: #ffd37a; }
 #attente.calme { border-color: rgba(130, 190, 255, 0.25); }
@@ -112,10 +125,11 @@ b { font-weight: 650; }
 }
 
 /* Vues de près : la scène seule, avec les noms */
-body:not([data-vue='ensemble']):is([data-vue]) :is(#haut, .panneau, #fiche) { display: none; }
+body:not([data-vue='ensemble']):is([data-vue]) :is(#haut, .panneau, #fiche, #reunion) { display: none; }
 
 @media (max-width: 1500px), (max-height: 820px) {
   .panneau, #fiche { width: 330px; }
+  #reunion { width: 400px; }
   .panneau ul { max-height: 24vh; }
   .nom { max-width: 215px; padding: 4px 9px 5px; font-size: 13.5px; }
   .nom small, .nom .tache, .nom .quand { font-size: 12px; }

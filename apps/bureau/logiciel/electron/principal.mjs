@@ -6,6 +6,7 @@ import { app, BrowserWindow, Menu, net, protocol, screen, session, shell } from 
 import { readFile } from 'node:fs/promises';
 import { extname, join, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { completer } from '../src/etat/reglages.js';
 
 const RACINE = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json' };
@@ -24,7 +25,7 @@ async function reglages() {
     return livres;
   }
   try {
-    return { ...livres, ...JSON.parse(texte.replace(/^\uFEFF/, '')) };
+    return completer(livres, JSON.parse(texte.replace(/^\uFEFF/, '')));
   } catch {
     return { ...livres, repli: 'Ton fichier de réglages est illisible : je me sers de ceux d’origine.' };
   }
@@ -68,7 +69,7 @@ function ouvrir() {
   fenetre = new BrowserWindow({
     width: Math.min(1600, width), height: Math.min(900, height), minWidth: 1000, minHeight: 620, show: false,
     title: 'Le bureau', backgroundColor: '#070d1d', icon: join(RACINE, 'electron/icone.png'),
-    webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: false },
+    webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: false, autoplayPolicy: 'no-user-gesture-required' },
   });
   fenetre.once('ready-to-show', () => fenetre?.show());
   fenetre.on('closed', () => (fenetre = null));
