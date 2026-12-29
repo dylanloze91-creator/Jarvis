@@ -1140,6 +1140,40 @@ export class TaskRun extends TaskRunBase {
     return results;
   }
 
+  /**
+   * Un essai arrêté par son délai, vert au départ, dans un fichier que la tâche ne touche pas : le PC était
+   * peut-être chargé. Il est rejoué seul ; encore rouge, c'est un vrai échec (tâche 03l).
+   */
+  private async replayLate(results: TestRunSummary[], stepId: string, step: StepFn, signal: AbortSignal): Promise<void> {
+    const before = new Set((this.state.baseline ?? []).flatMap((run) => run.failures.map((f) => `${run.suite}: ${f}`)));
+    for (const result of results) {
+      const late = new Map<string, string[]>();
+      for (const failure of result.timeouts ?? []) {
+        const file = /^test (\S+\.test\.[cm]?[jt]sx?)(?= > )/.exec(failure)?.[1];
+        if (!file || before.has(`${result.suite}: ${failure}`)) continue;
+        if (this.state.diff.some(({ path }) => path === file || path.endsWith(`/${file}`))) continue;
+        late.set(file, [...(late.get(file) ?? []), failure]);
+      }
+      // Beaucoup de fichiers en retard : ce n'est plus un hasard.
+      if (!late.size || late.size > 3) continue;
+      for (const [file, failures] of late) {
+        step(stepId, 'running', `${file} a dépassé son délai : rejoué seul`);
+        const outcome = await this.call('dev_run_tests', { suite: result.suite, file }, signal);
+        if (signal.aborted) throw new Error('Annulé.');
+        const alone = outcome.status === 'ok' ? (outcome.data as TestRunSummary) : null;
+        if (!alone || alone.exitCode !== 0 || alone.failures.length) {
+          this.host.log(`${file} a dépassé son délai, et encore une fois rejoué seul : c’est un vrai échec.`);
+          continue;
+        }
+        result.failures = result.failures.filter((failure) => !failures.includes(failure));
+        result.timeouts = result.timeouts?.filter((failure) => !failures.includes(failure));
+        result.summary += `, ${file} rejoué seul après un délai dépassé : vert`;
+        this.host.log(`${file} a dépassé son délai, sans rapport avec la tâche : rejoué seul, il est vert.`);
+      }
+      if (!result.failures.length && !result.timedOut) result.exitCode = 0;
+    }
+  }
+
   private async testRun(
     label: string,
     stepId: string,
@@ -1148,6 +1182,7 @@ export class TaskRun extends TaskRunBase {
     pause: () => Promise<void>,
   ): Promise<CodeTaskRun> {
     const results = await this.testSeries(stepId, step, signal, pause);
+    await this.replayLate(results, stepId, step, signal);
     const comparison = compareRuns(this.state.baseline ?? [], results);
     const unmet = await this.unmetConstraints();
     const run: CodeTaskRun = {
@@ -1642,6 +1677,7 @@ export class TaskRun extends TaskRunBase {
       );
     }
     let previous = failureSignature(run.newFailures);
+    let wroteNothing = false;
     try {
       while (!run.ok && state.attempts < state.maxAttempts) {
         const n = (state.attempts += 1);
@@ -1676,6 +1712,7 @@ export class TaskRun extends TaskRunBase {
           }
         }
         this.hooks.onPhase?.('fix', 'running', `correction ${n} sur ${state.maxAttempts}`);
+        const beforeFix = await this.sandbox.diff(signal);
         symbolCtx = await this.resolveEditSymbolContext(reviewed, state.request, signal);
         reviewed = this.applySymbolPlan(reviewed, symbolCtx);
         this.reviewed = reviewed;
@@ -1705,7 +1742,7 @@ export class TaskRun extends TaskRunBase {
               {
                 tools,
                 system: fixSystemPrompt(reviewed, n, state.maxAttempts, this.profile, fixManual),
-                prompt: `${fixPrompt(run.newFailures, excerpts, fixManual)}${diagnosis ? `\n\nDiagnostic du débogueur :\n${diagnosis}` : ''}`,
+                prompt: `Demande d’origine, qui passe avant l’avis de la revue :\n${state.request.trim()}\n\n${wroteNothing ? 'À la correction d’avant, tu n’as modifié aucun fichier. Lis ce qu’il faut en peu d’appels, puis écris la correction avec un outil d’écriture.\n\n' : ''}${fixPrompt(run.newFailures, excerpts, fixManual)}${diagnosis ? `\n\nDiagnostic du débogueur :\n${diagnosis}` : ''}`,
                 maxRounds: 16,
                 requestConfirmation: (request) => this.decide(request, signal),
                 beforeRound: pause,
@@ -1725,6 +1762,24 @@ export class TaskRun extends TaskRunBase {
         const hinted = await this.applyRecalledExperience([...run.newFailures, ...excerpts]);
         if (hinted.length) await this.checkpoint('Indice d’expérience', signal);
         await this.applyRetrievedConstraints();
+        // Rien d'écrit : les tests et la revue rediraient la même chose (tâche 03l). Un gabarit garde son repli.
+        if (!this.hooks.fileByFile && (await this.sandbox.diff(signal)) === beforeFix) {
+          const nothing = 'aucun fichier n’a changé, les tests ne sont pas relancés';
+          this.hooks.onPhase?.('fix', 'failed', nothing);
+          step(`fix-${n}`, 'failed', nothing);
+          step(`retest-${n}`, 'skipped');
+          this.host.log(`Correction ${n} : ${nothing}.`);
+          if (this.green) break;
+          if (wroteNothing || n >= state.maxAttempts) {
+            state.repeatedFailure = { attempt: n, failures: run.newFailures.slice(0, 20), unused: state.maxAttempts - n };
+            throw new TaskStopped(
+              this.finish(step, 'failed', `Arrêt net : la correction ${n} n’a changé aucun fichier. Reste à corriger : ${run.newFailures.slice(0, 2).join(' ; ')}.`),
+            );
+          }
+          wroteNothing = true;
+          continue;
+        }
+        wroteNothing = false;
         this.hooks.onPhase?.('fix', 'done', `${fix.calls.length} action(s)`, {
           files: state.diff.map((f) => f.path),
           tokPerSec: speed(fix.usage),

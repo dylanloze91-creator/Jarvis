@@ -45,6 +45,7 @@ export * from './engine/router.js';
 export * from './engine/modelRunMemory.js';
 export * from './engine/roleModelRouting.js';
 export * from './engine/missionPrompts.js';
+export * from './engine/reviewConstraints.js';
 export * from './engine/mission.js';
 export * from './engine/profiles/node.js';
 export * from './engine/profiles/dotnet.js';

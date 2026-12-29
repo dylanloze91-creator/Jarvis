@@ -96,6 +96,8 @@ import {
   type MissionGate,
   type RealBenchResult,
   reviewPrompt,
+  constraintSources,
+  withoutInventedConstraints,
   reviewSystem,
   reviewerSchema,
   structureReviewerOutput,
@@ -2653,7 +2655,12 @@ export class MissionWorkflow {
           structured.skipReason = run.message;
           return { blocking: [], model, summary, structured };
         }
-        const structured = structureReviewerOutput(run.output, model, Date.now(), {
+        const { review: checked, invented } = withoutInventedConstraints(
+          run.output,
+          constraintSources(brief, [this.profile.promptContext, this.profile.editHints, reviewSystem(this.profile)].filter(Boolean).join('\n')),
+        );
+        if (invented.length) this.deps.log?.(`Revue : contrainte introuvable, elle ne bloque pas : « ${invented.join(' », « ')} ».`);
+        const structured = structureReviewerOutput(checked, model, Date.now(), {
           coderModel: coder,
         });
         return {
@@ -2671,7 +2678,7 @@ export class MissionWorkflow {
           'DEBUGGER',
           {
             system: diagnoseSystem(this.profile),
-            prompt: diagnosePrompt(failures, excerpts),
+            prompt: diagnosePrompt(failures, excerpts, brief),
             schema: debuggerSchema,
             tools,
             maxRounds: 6,

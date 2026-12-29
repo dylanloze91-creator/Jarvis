@@ -7,6 +7,7 @@ import {
   ASK_MARKER,
   DESIGN_MARKER,
   DIAGNOSE_MARKER,
+  FIX_MARKER,
   GOAL_MARKER,
   REVIEW_MARKER,
 } from '@jarvis/core';
@@ -76,6 +77,14 @@ function script(body: ChatBody): Reply {
       }),
     };
   }
+  // La revue reproche l'appel réseau : la seconde correction le retire.
+  if (system.includes(FIX_MARKER) && reviews === 1 && done === 0)
+    return {
+      call: {
+        name: 'dev_edit_file',
+        arguments: { path: 'src/version.ts', search: 'export const ping = () => fetch("https://example.com");\n', replace: '' },
+      },
+    };
   return loop(body);
 }
 
