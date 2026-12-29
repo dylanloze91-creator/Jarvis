@@ -38,7 +38,7 @@ export interface ReglagesHolo {
   interdites: string[];
 }
 
-/** La partie allumée dans la fenêtre : un élément, ou `base` pour la forme même de la pièce. Liée à la version affichée. */
+/** La partie allumée dans la fenêtre : un élément, un morceau d'un fichier importé (« morceau:1 »), ou `base` pour la forme même de la pièce. Liée à la version affichée. */
 export interface PartieMontree {
   id: string;
   cle: number;

@@ -275,6 +275,35 @@ describe('Holo desk — la pièce redessinée par l’atelier', () => {
     expect(r.etatModifie()).toBeNull();
   });
 
+  it('fichier importé : un morceau détaché s’enlève entier, « annule » le remet, l’original n’est pas touché', async () => {
+    const [grand, petit] = [maillageBoiteCreuse(40, 40, 20, 2, 2), maillageBoiteCreuse(10, 12, 14, 2, 2).map((x, i) => (i % 3 === 0 ? x + 60 : x))];
+    const s = service();
+    const r = await s.importer(ecrireStlBinaire(Float32Array.from([...grand, ...petit])), 'deux.stl');
+    if (!r.ok) throw new Error(r.raison);
+    expect(await s.enlever()).toEqual({ ok: false, raison: HOLO_QUELLE_PARTIE });
+    s.montrer({ id: 'morceau:1', cle: r.piece.cle, version: null });
+    expect(await s.enlever('trou')).toMatchObject({ ok: false, raison: expect.stringMatching(/10 × 12 × 14 mm/) });
+    // La pièce a changé de taille depuis : ce qui était montré ne compte plus.
+    const agrandie = await s.redessiner([140, 80, 40]);
+    if (!agrandie.ok) throw new Error(agrandie.raison);
+    expect(await s.enlever()).toEqual({ ok: false, raison: HOLO_QUELLE_PARTIE });
+    s.montrer({ id: 'morceau:1', cle: agrandie.piece.cle, version: null });
+    const sans = await s.enlever();
+    if (!sans.ok) throw new Error(sans.raison);
+    expect(sans.message).toMatch(/^Enlevé : morceau de 20 × 24 × 28 mm\./);
+    sans.piece.tailleMm.forEach((x, i) => expect(x).toBeCloseTo([80, 80, 40][i]!, 3));
+    expect(sans.notes[0]).toMatch(/v2\.stl$/);
+    // Il n'en reste qu'un : plus rien à enlever.
+    s.montrer({ id: 'morceau:0', cle: sans.piece.cle, version: null });
+    expect(await s.enlever()).toEqual({ ok: false, raison: HOLO_PARTIE_IMPORTEE });
+    const retour = await s.annuler();
+    if (!retour.ok) throw new Error(retour.raison);
+    expect(retour.piece.stl).toEqual(agrandie.piece.stl);
+    // Montré avant « annule » : ne vaut plus.
+    s.montrer({ id: 'morceau:0', cle: sans.piece.cle, version: null });
+    expect(await s.enlever()).toEqual({ ok: false, raison: HOLO_QUELLE_PARTIE });
+  });
+
   it('trop grand, trop petit, cotes illisibles : dit, rien d’écrit', async () => {
     const s = service();
     const grand = await s.redessiner([320, 50, 30]);

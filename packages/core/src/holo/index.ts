@@ -12,3 +12,4 @@ export * from './dessins.js';
 export * from './parois.js';
 export * from './teintes.js';
 export * from './elements.js';
+export * from './morceaux.js';

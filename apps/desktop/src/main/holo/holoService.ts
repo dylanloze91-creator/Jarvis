@@ -16,6 +16,7 @@ import { join } from 'node:path';
 import {
   AVERTISSEMENT_IMPORTE,
   direCotes,
+  direMorceau,
   ecrireStlBinaire,
   elementsDe,
   etirerPositions,
@@ -27,10 +28,12 @@ import {
   lireReglage,
   lireStl,
   maillageBoiteCreuse,
+  morceauxDe,
   plier,
   pourquoiPas,
   redessiner,
   sansElement,
+  sansMorceau,
   TROP_GRAND,
   type ArrondiHolo,
   type AtelierEtat,
@@ -85,6 +88,8 @@ interface Importee {
   /** Les états successifs (le dernier est affiché). */
   pile: Float32Array[];
   dossier: string | null;
+  /** Le dernier fichier gardé : un changement annulé puis refait n'écrase rien. */
+  numero: number;
 }
 
 export class HoloService {
@@ -221,7 +226,7 @@ export class HoloService {
   /** La fenêtre dit ce que le doigt montre. Rien ne change sur la pièce. */
   montrer(brut: unknown): void {
     const m = brut as Partial<PartieMontree> | null;
-    const bon = m && typeof m.id === 'string' && /^(?:base|(?:decoupe|ajout):\d{1,2})$/.test(m.id) && Number.isInteger(m.cle) && (m.version === null || Number.isInteger(m.version));
+    const bon = m && typeof m.id === 'string' && /^(?:base|(?:decoupe|ajout|morceau):\d{1,3})$/.test(m.id) && Number.isInteger(m.cle) && (m.version === null || Number.isInteger(m.version));
     this.montree = bon ? { id: m.id!, cle: m.cle!, version: m.version! } : null;
   }
 
@@ -232,7 +237,7 @@ export class HoloService {
   enlever(mot: string | null = null): Promise<ReponseHolo> {
     const montree = this.montree;
     return this.enFile(async () => {
-      if (this.importee) return { ok: false, raison: HOLO_PARTIE_IMPORTEE };
+      if (this.importee) return this.enleverMorceau(this.importee, montree, mot);
       const v = this.etat ? this.courante(this.etat) : null;
       if (!montree || montree.cle !== this.cle || montree.version !== (v?.numero ?? null)) return { ok: false, raison: HOLO_QUELLE_PARTIE };
       const id = this.etat ? (v!.gabarit ?? this.etat.gabarit) : 'boite';
@@ -254,7 +259,9 @@ export class HoloService {
       if (this.importee) {
         if (this.importee.pile.length < 2) return { ok: false, raison: 'Il n’y a pas de version d’avant.' };
         this.importee.pile.pop();
-        return { ok: true, piece: await this.piece(), message: 'Revenu à la taille d’avant.', notes: [] };
+        // Les morceaux ne sont plus numérotés pareil : ce qui était montré ne vaut plus.
+        this.cle += 1;
+        return { ok: true, piece: await this.piece(), message: 'Revenu à la pièce d’avant.', notes: [] };
       }
       if (!this.etat) return { ok: false, raison: 'Il n’y a pas de version d’avant.' };
       const choisie = this.etat.versionChoisie;
@@ -277,7 +284,7 @@ export class HoloService {
         return { ok: false, raison: `Fichier STL illisible : ${error instanceof Error ? error.message : String(error)}` };
       }
       if (m.triangles === 0) return { ok: false, raison: 'Ce fichier STL est vide.' };
-      this.importee = { nom: nom.replace(/\.stl$/i, '').slice(0, 60) || 'Pièce importée', pile: [m.positions], dossier: null };
+      this.importee = { nom: nom.replace(/\.stl$/i, '').slice(0, 60) || 'Pièce importée', pile: [m.positions], dossier: null, numero: 0 };
       this.quitter();
       this.cle += 1;
       this.etat = null;
@@ -383,6 +390,29 @@ export class HoloService {
     return { ok: true, piece: await this.piece(), message: `Version ${etat.versionChoisie} : ${direCotes(this.courante(etat).taille)}.`, notes };
   }
 
+  /** Un fichier importé : un morceau détaché s'enlève entier, les autres restent fermés. Rien n'est coupé. */
+  private async enleverMorceau(importee: Importee, montree: PartieMontree | null, mot: string | null): Promise<ReponseHolo> {
+    const positions = importee.pile[importee.pile.length - 1]!;
+    const morceaux = morceauxDe(positions);
+    if (!morceaux) return { ok: false, raison: HOLO_PARTIE_IMPORTEE };
+    if (!montree || montree.cle !== this.cle || !montree.id.startsWith('morceau:')) return { ok: false, raison: HOLO_QUELLE_PARTIE };
+    const numero = Number(montree.id.slice('morceau:'.length));
+    const reste = sansMorceau(positions, morceaux, numero);
+    if (!reste) return { ok: false, raison: HOLO_QUELLE_PARTIE };
+    const nom = direMorceau(morceaux, numero);
+    if (mot) return { ok: false, raison: `Sur un fichier venu d’ailleurs, je ne sais pas si c’est un ${mot}. Ce qui est allumé, c’est un ${nom} : dis « dégage ça » pour l’enlever.` };
+    this.montree = null;
+    this.cle += 1;
+    this.empiler(importee, reste);
+    const notes = await this.garderImportee(importee, reste);
+    return { ok: true, piece: await this.piece(), message: `Enlevé : ${nom}. Dis « annule » pour le remettre.`, notes };
+  }
+
+  private empiler(importee: Importee, positions: Float32Array): void {
+    importee.pile.push(positions);
+    if (importee.pile.length > 20) importee.pile.splice(1, 1);
+  }
+
   private async agrandirImportee(demande: Vec3, volume: Vec3): Promise<ReponseHolo> {
     const importee = this.importee!;
     const positions = importee.pile[importee.pile.length - 1]!;
@@ -392,10 +422,14 @@ export class HoloService {
     }
     const echelle: Vec3 = [demande[0] / Math.max(1e-6, taille[0]), demande[1] / Math.max(1e-6, taille[1]), demande[2] / Math.max(1e-6, taille[2])];
     const etire = etirerPositions(positions, echelle);
-    importee.pile.push(etire);
-    if (importee.pile.length > 20) importee.pile.splice(1, 1);
-    // Le fichier agrandi est gardé dans le dossier de l'atelier, à part des pièces dessinées.
-    const notes: string[] = [];
+    this.montree = null;
+    this.empiler(importee, etire);
+    const notes = await this.garderImportee(importee, etire);
+    return { ok: true, piece: await this.piece(), message: `Pièce agrandie : ${direCotes(demande)}. ${AVERTISSEMENT_IMPORTE}`, notes };
+  }
+
+  /** Le fichier changé est gardé dans le dossier de l'atelier, à part des pièces dessinées. Rend ce qu'il faut en dire. */
+  private async garderImportee(importee: Importee, positions: Float32Array): Promise<string[]> {
     try {
       const racine = this.deps.fabrication.racine;
       if (!importee.dossier) {
@@ -410,13 +444,13 @@ export class HoloService {
       }
       const chemin = join(racine, importee.dossier!);
       await mkdir(chemin, { recursive: true });
-      const fichier = join(chemin, `v${importee.pile.length - 1}.stl`);
-      await writeFile(fichier, ecrireStlBinaire(etire));
-      notes.push(`Fichier gardé : ${fichier}`);
+      importee.numero += 1;
+      const fichier = join(chemin, `v${importee.numero}.stl`);
+      await writeFile(fichier, ecrireStlBinaire(positions));
+      return [`Fichier gardé : ${fichier}`];
     } catch {
-      notes.push('Je n’ai pas pu garder le fichier agrandi sur le disque.');
+      return ['Je n’ai pas pu garder le fichier changé sur le disque.'];
     }
-    return { ok: true, piece: await this.piece(), message: `Pièce agrandie : ${direCotes(demande)}. ${AVERTISSEMENT_IMPORTE}`, notes };
   }
 }
 

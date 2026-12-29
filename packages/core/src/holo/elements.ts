@@ -166,11 +166,12 @@ function entree(rayon: Rayon, { min, max }: BoiteMm): number | null {
   return debut <= fin ? debut : null;
 }
 
-/** La première paroi rencontrée : trois points par triangle, comme dans `Maillage.positions`. */
-function premiereParoi(rayon: Rayon, p: Float32Array): number {
+/** La première paroi rencontrée (distance et triangle) : trois points par triangle, comme dans `Maillage.positions`. */
+export function premiereParoi(rayon: Rayon, p: Float32Array): { t: number; triangle: number } | null {
   const [ox, oy, oz] = rayon.origine;
   const [dx, dy, dz] = rayon.sens;
   let pres = Infinity;
+  let triangle = -1;
   for (let i = 0; i + 8 < p.length; i += 9) {
     const [ax, ay, az] = [p[i]!, p[i + 1]!, p[i + 2]!];
     const [ex, ey, ez] = [p[i + 3]! - ax, p[i + 4]! - ay, p[i + 5]! - az];
@@ -185,16 +186,16 @@ function premiereParoi(rayon: Rayon, p: Float32Array): number {
     const v = (dx * qx + dy * qy + dz * qz) / det;
     if (v < 0 || u + v > 1) continue;
     const t = (fx * qx + fy * qy + fz * qz) / det;
-    if (t > 0 && t < pres) pres = t;
+    if (t > 0 && t < pres) [pres, triangle] = [t, i / 9];
   }
-  return pres;
+  return triangle < 0 ? null : { t: pres, triangle };
 }
 
 const taille = ({ min, max }: BoiteMm): number => (max[0] - min[0]) * (max[1] - min[1]) * (max[2] - min[2]);
 
 /** Ce que le doigt montre : un élément, la forme de base de la pièce (`base`), ou rien (`null`, à côté). */
 export function viser(rayon: Rayon, positions: Float32Array, elements: readonly ElementPiece[], piece: BoiteMm): ElementPiece | 'base' | null {
-  const paroi = premiereParoi(rayon, positions);
+  const paroi = premiereParoi(rayon, positions)?.t ?? Infinity;
   // Un trou se montre au travers : ce qui compte est l'entrée dans sa forme, coupée au bord de la pièce.
   const marge = 0.5 / Math.max(1e-9, Math.hypot(...rayon.sens));
   // Le plus près de l'œil ; à la même place, le plus petit (le trou d'un plot avant le plot).
@@ -250,4 +251,4 @@ export const HOLO_QUELLE_PARTIE = 'Quelle partie ? Montre-la avec le majeur, les
 export const HOLO_PARTIE_DE_BASE = 'Ça, c’est la forme même de la pièce : elle ne peut pas s’en passer. Je n’ai rien changé.';
 export const HOLO_PARTIE_INCERTAINE = 'Je ne suis pas sûr de la partie que tu montres : je préfère ne rien enlever. Dis-moi son nom, par exemple « enlève le rebord ».';
 export const HOLO_PARTIE_MODELE = 'Sur ce modèle de pièce, je ne sais pas enlever une partie en la montrant. Je n’ai rien changé.';
-export const HOLO_PARTIE_IMPORTEE = 'Sur un fichier venu d’ailleurs, je ne sais pas encore enlever une partie. Je n’ai rien changé.';
+export const HOLO_PARTIE_IMPORTEE = 'Sur un fichier venu d’ailleurs, je ne sais enlever qu’un morceau détaché, et celui-ci est d’un seul tenant. Je n’ai rien changé.';

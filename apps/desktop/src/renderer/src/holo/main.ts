@@ -27,6 +27,10 @@ import {
   imageVersScene,
   rayonPiece3d,
   trianglesDe,
+  direMorceau,
+  morceauxDe,
+  premiereParoi,
+  type Morceaux,
   viser,
   ZoneMontree,
   HOLO_ZONES_IMPORTE,
@@ -110,10 +114,12 @@ function temoin(allume: boolean): void {
 function poserPiece(nouvelle: PieceHolo, garderPlace: boolean): void {
   piece = nouvelle;
   maillage = null;
+  morceaux = null;
   zoneMontree.oublier();
   allumerPartie(null);
   try {
     maillage = lireStl(nouvelle.stl);
+    if (nouvelle.genre === 'importee') morceaux = morceauxDe(maillage.positions);
     scene.afficher(maillage);
   } catch {
     scene.afficher(null);
@@ -158,15 +164,20 @@ function teintesDesZones(): (CouleurHolo | null)[] | null {
 // ── la partie montrée du doigt ─────────────────────────────────────────────────────────────────
 
 let maillage: Maillage | null = null;
+/** Les morceaux détachés d'un fichier importé ; `null` : d'un seul tenant, ou une pièce de l'atelier. */
+let morceaux: Morceaux | null = null;
 const zoneMontree = new ZoneMontree();
 /** La partie allumée : un élément, `base`, ou rien. */
 let allumee: string | null = null;
 
+const numeroMorceau = (id: string | null): number => (id?.startsWith('morceau:') ? Number(id.slice(8)) : -1);
+
 /** La partie allumée passe devant les couleurs. */
 function avecPartie(teintes: (CouleurHolo | null)[] | null): (CouleurHolo | null)[] | null {
   const element = piece?.elements.find((e) => e.id === allumee);
-  if (!element || !maillage) return teintes;
-  const siens = trianglesDe(element, maillage.positions);
+  const morceau = numeroMorceau(allumee);
+  if (!maillage || (!element && !(morceaux && morceau >= 0))) return teintes;
+  const siens = element ? trianglesDe(element, maillage.positions) : Array.from(morceaux!.de, (m) => m === morceau);
   return siens.map((oui, t) => (oui ? COULEUR_MONTREE : (teintes?.[t] ?? null)));
 }
 
@@ -176,19 +187,26 @@ function allumerPartie(id: string | null): void {
   poserTeintes();
   pont.montrer(id && piece ? { id, cle: piece.cle, version: piece.version } : null);
   const element = piece?.elements.find((e) => e.id === id);
-  $('montree').textContent = element ? `${element.nom} · dis « dégage ça » pour l’enlever` : id === 'base' ? 'La forme même de la pièce : elle ne s’enlève pas' : '';
+  const morceau = numeroMorceau(id);
+  const nom = element?.nom ?? (morceaux && morceau >= 0 ? direMorceau(morceaux, morceau) : null);
+  $('montree').textContent = nom ? `${nom} · dis « dégage ça » pour l’enlever` : id === 'base' ? 'La forme même de la pièce : elle ne s’enlève pas' : '';
 }
 
-/** Ce que le majeur montre à cette image. Un fichier importé n'a pas de parties connues. */
+/** Ce que le majeur montre à cette image. Un fichier importé n'a que ses morceaux détachés. */
 function suivreDoigt(t: number): void {
   const doigt = sortie?.montre;
-  if (!piece || !maillage || piece.genre === 'importee') return;
+  if (!piece || !maillage || (piece.genre === 'importee' && !morceaux)) return;
   let vu: string | null | undefined;
   if (doigt) {
     const centre = maillage.min.map((x, i) => (x + maillage!.max[i]!) / 2) as Vec3;
     const rayon = rayonPiece3d(imageVersScene(doigt, moteur.rapport()), sortie!.pose, centre, facteur);
-    const cible = viser(rayon, maillage.positions, piece.elements, maillage);
-    vu = cible === null || cible === 'base' ? cible : cible.id;
+    if (morceaux) {
+      const paroi = premiereParoi(rayon, maillage.positions);
+      vu = paroi ? `morceau:${morceaux.de[paroi.triangle]}` : null;
+    } else {
+      const cible = viser(rayon, maillage.positions, piece.elements, maillage);
+      vu = cible === null || cible === 'base' ? cible : cible.id;
+    }
   }
   allumerPartie(zoneMontree.etape(vu, t));
 }
