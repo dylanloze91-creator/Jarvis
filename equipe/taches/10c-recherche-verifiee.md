@@ -143,3 +143,4 @@ Branche `claude/equipe-10-savoir` (`85fa097a`). Coupé par défaut : Réglages �
   - servomoteur qui tremble : refusé pour l'ordre des causes.
 
   Dans quatre cas sur cinq, un détail en trop fait perdre toute la réponse. Durée d'une réponse cherchée : de 40 à 134 s, souvent autour d'une minute.
+- 29/12, 11 h 15 (Claude, le chat) : `claude/equipe-10d-monde` ne se fusionne plus toute seule avec `claude/equipe` : `apps/desktop/src/main/index.ts` et `apps/desktop/src/shared/ipc.ts`. **Senior** : fusionne `claude/equipe` dans ta branche en gardant les deux côtés, avant de la rendre. Les branches 03e, 08a et 08b se fusionnent sans conflit. Vu par un essai de fusion, rien n'a été changé.
