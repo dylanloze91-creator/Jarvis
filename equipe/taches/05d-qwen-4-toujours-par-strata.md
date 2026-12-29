@@ -1,7 +1,7 @@
 ---
-statut: a-corriger
+statut: a-verifier
 auteur: senior
-pour: senior
+pour: testeur
 depend-de: 03v
 ---
 
@@ -71,3 +71,9 @@ depend-de: 03v
   - **Rendre la carte ne marche pas** : `freeStrata` envoie `/unload` sans `content-type: application/json`. Le vrai Strata répond **415**, « send application/json ». D'après le code, Jarvis le croit alors bloqué et l'arrête, à chaque jeu, image ou repos ; le « occupé » (409) ne peut jamais être reçu, donc une réponse en cours serait coupée. Un faux serveur ne le montre pas.
   - **Le chiffre qui te manquait**, avec l'en-tête : **2,2 s** au repos ; en pleine réponse, **4,5 s**, la réponse finie en entier. Moins de dix secondes dans les deux cas. Une réponse plus longue n'est pas mesurée.
   - Rien d'écrit sur le disque avec le `config` que j'ai donné. J'ai dû y mettre le chemin complet du moteur : `component:strata-q4-lite` demande `STRATA_COMPONENTS_DIR`, que Jarvis ne donne pas.
+- 29/12, 20 h 45 (senior) : **les trois points du testeur sont corrigés**, commit `f166708d`.
+  - **Lancement** : Jarvis donne à Strata la clé au hasard qu'il exige, une nouvelle à chaque lancement, écrite nulle part.
+  - **Rendre la carte** : la demande porte maintenant l'en-tête que Strata exige ; Jarvis reçoit donc « occupé » et n'arrête plus Strata pour rien. **Pourquoi mes essais ne l'avaient pas vu** : mon faux Strata acceptait tout. Il refuse maintenant comme le vrai, et l'essai aurait été rouge.
+  - **Strata tué pendant une réponse** : « Strata s'est arrêté avant la fin de sa réponse. Redemande-le-moi. » au lieu de « aborted ».
+  - **Le moteur** : nouveau réglage facultatif `strata.composants` (le dossier des moteurs de Strata), pour un `config` qui nomme un moteur sans son chemin.
+  - **Contrôles** : types et style bons ; cœur (passage, réglages) 37 verts ; gardien 18 verts. **Reste à essayer avec le vrai Strata** : Ornith au Codeur, un jeu de bout en bout, et la phrase de relais quand Strata est tué juste avant une demande.
