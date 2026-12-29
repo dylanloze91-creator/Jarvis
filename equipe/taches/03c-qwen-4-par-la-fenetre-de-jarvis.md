@@ -8,6 +8,14 @@ depend-de: 03b
 
 **PRIORITÉ 1**, demande de Dylan, nuit du 28 au 29 décembre. Passe avant Strata et avant les autres vérifications. Trois choses, rien de plus.
 
+> **Ordre du moment, demandé par Dylan le 29 décembre à 9 h 56 : les réparations en attente d'abord.**
+>
+> 1. Les quatre de Jarvis Développeur : 03e, 03h, 03i, 03j.
+> 2. Puis 10c et 10d.
+> 3. Une réparation que le senior rend entre-temps (03f, 03g, 03k, 03l) passe avant 10c et 10d.
+>
+> Finis la mission ou l'essai en cours, sans le couper. Ensuite, **pas de nouvelle mission de Qwen 4 tant que cette pile n'est pas vide**, sauf si elle sert à vérifier une de ces réparations, ou pendant un travail qui n'a pas besoin de la carte graphique. Même soin que d'habitude : aller plus vite n'est pas valider plus facilement. Pile vide : efface cet encadré et reprends la mission 3.
+
 ## 1. Choisis les missions de Qwen 4
 
 Relis les cartes pas finies, les prochaines étapes et `IDEES.md`. Découpe, et note ici ce qui est pour lui :
