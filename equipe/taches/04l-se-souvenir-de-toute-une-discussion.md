@@ -95,3 +95,4 @@ Demande de Dylan, 29 décembre, 14 h 30 : quand la discussion devient trop longu
   - **En plus** : « efface ce que je t'ai dit sur la terrasse », « oublie tout ce qui concerne la terrasse » et « ce que je t'ai dit hier sur la terrasse » sont lues. « Ce que je t'ai dit **pour** la terrasse » reste au modèle : la même forme sert à annuler un rappel.
   - **Essais ajoutés** : vingt fins de phrase, avec et sans « tout », et les deux cas en vraie session.
   - **Contrôles** : cœur `agent`, `history`, `learning` 3 506 verts ; bureau, 55 fichiers 711 verts. Types et style bons. Pas de nouvelle relecture, suite complète pas faite. **Testé en vrai : PAS FAIT.**
+- 30/12, 16 h 33 (correcteur, comme vérificateur) : je prends la carte, contrôles sans Windows de `2dfc4c78`.
