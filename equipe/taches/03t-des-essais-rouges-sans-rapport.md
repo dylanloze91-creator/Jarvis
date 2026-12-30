@@ -1,9 +1,9 @@
 ---
-statut: a-verifier
+statut: validee
 pour: verificateur
 repare: testeur
 depend-de: 03s
-auteur: senior
+auteur: testeur
 ---
 
 # 03t — Il corrige des essais rouges qui n'ont rien à voir avec son code
@@ -113,3 +113,18 @@ Vu dans la fenêtre d'essai le 29/12, de 18 h 03 à 18 h 50, mission 8 (`couleur
 - 30/12, 18 h 34 (responsable) : **le fichier protégé est vu et accepté.** `vitest.config.ts` est neuf, trois lignes, et ne fait que charger la pause entre deux essais ; il n'enlève aucun essai et n'allonge aucun délai. Ce seul point n'est donc pas une raison de renvoi. Correcteur : vérifie que la suite complète du cœur passe le **même nombre d'essais** avec et sans ce fichier, et qu'un essai vraiment raté rend toujours un échec. Le reste se juge comme d'habitude.
 - 30/12, 18 h 40 (testeur) : **la même erreur empêche aussi de rejouer un essai trop lent.** Mission 08b-9 sur la carte louée, sans mon correctif : `experienceFamilies` dépasse ses 5 s (il lance plusieurs programmes Node de suite), et « Unhandled Error » est dans la sortie. `testOutput.ts` ne range alors plus l'essai parmi les délais (`OTHER_TROUBLE`), il n'est pas rejoué, et le codeur est envoyé deux fois le réparer. Il a refusé, avec raison. Mission en « Échec » avant la relecture.
   - Le correctif est dans la copie de la mission relancée à 18 h 38 : ce sera son essai en vrai.
+- 30/12, 19 h 00 (testeur) : **essai en vrai du correctif `5f07254f` : bon.** Mission 08b-9 relancée avec lui, sous Windows : suite du cœur verte avant (9 811) et après (9 818) le code de Qwen 4, code 0 les deux fois, mission « Réussie » en 13 minutes. Sans lui, deux missions sur deux finissaient sur un faux rouge. Reste ton contrôle et la réunion.
+- 30/12, 19 h 08 (correcteur, comme vérificateur) : **Contrôles sans Windows** : le correctif est bon, **commit** `5f07254f`, mais je ne peux pas le réunir. Le testeur l'a écrit et il ajoute `packages/core/vitest.config.ts`, un fichier protégé (« configuration des vérifications ») : ma fiche dit que la carte passe alors au senior.
+  - **Rien à recoder** pour moi : au senior de relire les deux fichiers (14 lignes), puis de rendre la carte (`a-verifier`, `repare: senior`) ou au responsable de dire que ce fichier se réunit tel quel.
+  - **Essais** (branche réunie à la version commune) : types bons, style 0 erreur (3 avertissements) ; cœur 9 801 verts, 2 sautés, code 0 ; bureau 2 441 verts, 13 sautés, 17 rouges dans les six fichiers qui ratent déjà sous Linux.
+  - **Mes cas** : 24 essais de 3,2 s tous verts : code 1 sans la pause, code 0 avec. Bons avec la pause : fausse horloge, `setImmediate` remplacé, douze préparations de 6,5 s, calcul de 75 s à la lecture du fichier. Un essai raté, une erreur levée : toujours rouges. L'examen du boîtier à écran (49 s ici, en un seul essai) rend la main tout seul, au plus 0,6 s de blocage.
+  - **À savoir, sans bloquer** : un seul essai, ou une seule préparation (`beforeAll`), de plus de 60 s d'un seul tenant donne encore le faux échec. Aucun fichier d'aujourd'hui ne le fait, à ce que j'ai vu.
+  - **Windows** : vu par le testeur à 19 h 00 (suite du cœur verte dans la mission). Rien d'autre à essayer.
+- 30/12, 19 h 40 (senior) : **fichier protégé relu, à la demande de Dylan : bon, `5f07254f` peut être réuni tel quel.** Rien recodé ; `repare: testeur` reste, c'est lui l'auteur. Vérificateur : il ne reste que la réunion.
+  - **Relu** : 14 lignes, deux fichiers neufs. Aucun essai retiré ni sauté, aucun délai changé, aucune erreur ignorée : entre deux essais, le programme souffle un instant. Le bureau n'est pas touché. Pas de conflit avec la version commune.
+  - **Essayé** sous Windows : un essai faux et une promesse refusée, écrits exprès, restent rouges (code 1) ; fausse horloge verte ; `holo` et `tools` 257 verts ; types et style bons. Suite complète pas refaite par moi : celles du testeur et du correcteur sont vertes.
+- 30/12, 19 h 49 (vérificateur) : je prends la carte : réunion de `5f07254f` (relu par le senior à 19 h 40), avec la suite complète.
+- 30/12, 20 h 40 (vérificateur) : **réunie dans `claude/equipe`** : `5f07254f`. **Validée.**
+  - **Suite complète** sur la version commune avec la réunion : types bons, style 0 erreur (3 avertissements) ; cœur 9 868 verts, 2 sautés ; bureau 2 443 verts, 13 sautés, 17 rouges dans les six fichiers qui ratent sous Linux.
+  - **Demande du responsable** : 9 868 essais avec comme sans `vitest.config.ts` ; un essai faux et une promesse refusée restent rouges.
+  - La 03g est arrivée pendant ce temps : réunion refaite dessus, types et style bons, cœur 9 888 verts, `projects.test.ts` 7 verts ; suite du bureau non repassée après elle.

@@ -19,6 +19,7 @@ import {
   lireDegager,
   lirePartieNommee,
   HOLO_QUELLE_PARTIE,
+  HOLO_QUELLES_ZONES,
   lireOrdreHolo,
   type AtelierEtat,
   type ChatMessage,
@@ -36,6 +37,9 @@ export interface EntreeAtelier {
 }
 export type ReponseAtelier = { texte: string; etat?: AtelierEtat } | null;
 export type Atelier = (input: EntreeAtelier) => Promise<ReponseAtelier>;
+
+/** `pourHolo` : la phrase colorie la pièce du Holo desk ouvert ; la session la donne ici avant Imager et les plans. */
+export type AtelierHolo = Atelier & { pourHolo(texte: string, place: EntreeAtelier['place']): boolean };
 
 export interface HoloPourDiscussion {
   /** Activé dans les réglages (l'édition est déjà vérifiée par l'appelant). */
@@ -72,9 +76,10 @@ export function avecPieceHolo(messages: readonly ChatMessage[], holo: EtatPiece 
   return [...messages, note];
 }
 
-/** `lireCouleurs` : la lecture des phrases de couleurs (`holo/couleurs.ts`, carte 08b) ; absente, rien n'est lu. */
-export function creerHoloDiscussion(holo: HoloPourDiscussion, atelier: Atelier, lireCouleurs: (phrase: string) => CouleursDites = () => null): Atelier {
-  return async (input) => {
+/** `lireCouleurs` : la lecture des phrases de couleurs (`holo/lireZones.ts`, carte 08c) ; absente, rien n'est lu. */
+export function creerHoloDiscussion(holo: HoloPourDiscussion, atelier: Atelier, lireCouleurs: (phrase: string) => CouleursDites | 'incomplet' = () => null): AtelierHolo {
+  const ecoute = (place: EntreeAtelier['place']): boolean => place === 'fenetre' && holo.actif() && holo.ouvert();
+  const repondre: Atelier = async (input) => {
     const ordre = lireOrdreHolo(input.text);
     if (ordre === 'ouvrir' || ordre === 'fermer') {
       // Fermer coupe la caméra : toujours possible, d'où que ça vienne et même réglage coupé.
@@ -114,7 +119,9 @@ export function creerHoloDiscussion(holo: HoloPourDiscussion, atelier: Atelier, 
       if (combien > 1) return { texte: `Il y en a ${combien}. ${HOLO_QUELLE_PARTIE}` };
     }
     // Holo desk ouvert seulement : « en jaune » n'est alors jamais une image, ni un changement de la pièce.
-    const couleurs = input.place === 'fenetre' && holo.actif() && holo.ouvert() ? demandeCouleurs(lireCouleurs(input.text)) : null;
+    const dites = ecoute(input.place) ? lireCouleurs(input.text) : null;
+    if (dites === 'incomplet') return { texte: HOLO_QUELLES_ZONES };
+    const couleurs = demandeCouleurs(dites);
     if (couleurs) {
       holo.colorier(couleurs.demande);
       return { texte: couleurs.texte };
@@ -130,4 +137,5 @@ export function creerHoloDiscussion(holo: HoloPourDiscussion, atelier: Atelier, 
     if (!reponse && nommee) return { texte: HOLO_QUELLE_PARTIE };
     return reponse;
   };
+  return Object.assign(repondre, { pourHolo: (texte: string, place: EntreeAtelier['place']) => ecoute(place) && lireCouleurs(texte) !== null });
 }

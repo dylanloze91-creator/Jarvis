@@ -112,3 +112,4 @@ Il pointe avec le **majeur**, la zone s'allume, il dit « dégage ça » (ou « 
   - **À reprendre d'abord** : « mets du jaune à l'intérieur » et « mets du rouge sur les supports » ne sont pas comprises (toute zone après « à » ou « sur » est ignorée). « En bleu à l'extérieur et en vert dedans » ne fait que le dedans, sans le dire. « Non pas l'intérieur, l'extérieur en rouge » colorie les deux.
   - **Moins grave**, Holo desk ouvert : « il fait gris dehors » ou « mon support de téléphone est noir » colorie la pièce. « Enlève la couleur de l'intérieur » enlève tout.
   - Prochaine mission de Qwen 4 pour ce fichier : les zones après « à » et « sur ».
+- 30/12, 19 h 00 (testeur) : « à » et « sur » compris par Qwen 4 : `claude/equipe-08b-lire-couleurs` (`8592a14b`), 9 cas cachés sur 9, essais du Holo desk 189 verts, style bon. **Rien à brancher** : `lireZones.ts` (08c), déjà réunie, fait ce travail. Le code reste là si le senior veut y prendre quelque chose.

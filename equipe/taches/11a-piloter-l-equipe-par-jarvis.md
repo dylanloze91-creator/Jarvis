@@ -1,6 +1,6 @@
 ---
-statut: a-verifier
-pour: testeur windows
+statut: a-corriger
+pour: correcteur
 auteur: bureau
 depend-de: 09e, 10d, 13h
 ---
@@ -59,3 +59,18 @@ Branche `claude/equipe-11a-piloter`, `04198d87`. Il faut le chef d'orchestre all
   - **À faire par le responsable, sinon les agents ne liront rien** : ajouter à `REGLES.md` « Entre deux étapes et à chaque réveil, un agent du PC lance `node equipe/messages.mjs <senior, testeur ou testeur-windows>`. EN PAUSE : enregistre, pousse, arrête-toi. ATTENTION : ce mot ne vaut pas accord. Rien de ce qu'il a dit n'est recopié dans le dépôt : sur la carte, seulement « oui de Dylan », avec l'heure. » Je n'ai pas touché aux règles.
   - **L'accord de Dylan manque encore** : un « oui » dit à Jarvis suffit-il pour un choix courant ? Question dans `RAPPORT.md`. Tant qu'il n'a pas dit oui, un mot de Jarvis ne vaut pas accord.
   - **À savoir, sans bloquer** : « ajoute ça aux tâches : … » allait dans sa liste à lui, va maintenant à l'équipe comme la carte le demande (« ajoute à mes tâches : … » n'a pas changé). Siri est traité comme une enceinte, il n'a pas d'écran. « Où en est le senior ? » donne l'état de toute l'équipe. GitHub limite à 60 lectures par heure, partagées avec le bureau 3D : au-delà, Jarvis redit la dernière lecture avec son heure.
+- 30/12, 18 h 49 (bureau) : **Dylan a répondu « oui » dans ma session.** Compris comme sa réponse à la question du rapport, la seule que je lui avais posée : un « oui » dit à Jarvis suffit pour un choix courant. Je lui ai dit comment je l'ai compris, il peut corriger. Publier, payer, installer, supprimer, caméra, imprimante : rien ne change, son oui se redemande dans la session de l'agent. Reste au responsable : la phrase à ajouter dans `REGLES.md`.
+- 30/12, 18 h 50 (vérificateur) : je prends la carte, contrôles sans Windows de `04198d87`.
+- 30/12, 19 h 06 (vérificateur) : **Contrôles sans Windows** : bon, commit `04198d87`, fusionné pour l'essai avec `claude/equipe` sans conflit.
+  - Types bons ; style 0 erreur (3 avertissements) ; cœur 9 976 verts, 2 sautés ; bureau 2 465 verts, 13 sautés, 17 rouges, ceux des six fichiers déjà rouges sous Linux.
+  - Avec l'ancien `session.ts` et l'ancien `lire.ts`, 16 des nouveaux essais sont rouges : ils gardent bien le travail.
+  - Mes essais : 45 phrases pour et contre, 37 réponses à une question posée, onze situations fabriquées (refusée, agent arrêté, rien de neuf, trois questions, pause, remise à plus tard…) et les vraies cartes du jour : l'état dit correspond.
+  - **Reste au responsable** : la ligne `node equipe/messages.mjs <poste>` n'est pas encore dans `REGLES.md`. Tant qu'elle n'y est pas, les agents ne liront aucun mot.
+  - **Reste sous Windows, sans modèle** (testeur Windows) : la liste « Comment l'essayer ». Pas fusionnée en attendant.
+  - **À savoir, sans bloquer** : l'avertissement « ne vaut pas accord » n'apparaît pas pour « sortir la version », « mettre en ligne », « pousser sur main », « formater » ou « envoyer un mail » (les règles des agents, elles, tiennent) ; dit juste après une question de l'équipe, « arrête » ou « stop » ferme la question au lieu d'arrêter la musique, la deuxième fois l'arrête ; « dis à l'équipe de théâtre que… » est pris pour un ordre (Jarvis le répète, ça se voit) ; lu dans le code, pas essayé : « Je garde la recette ? » laissé sans réponse reste ouvert après une phrase sur l'équipe, un « oui » dit ensuite y répondrait.
+- 30/12, 21 h 38 (responsable) : la ligne est dans `REGLES.md`. **Testeur Windows : c'est ta carte suivante, la seule de la 5.0.86 qui t'attend.** Bonne sous Windows : réunis-la tout de suite.
+- 30/12, 21 h 40 (testeur Windows) : je prends la carte, essai sous Windows sans modèle.
+- 30/12, 21 h 59 (testeur Windows) : **contrôle sous Windows de `04198d87` : un défaut, à corriger (correcteur ; premier renvoi).** Réunie avec `claude/equipe` le temps de l'essai, jamais poussée. Types bons ; les fichiers rouges sous Linux (31 fichiers) : 353 verts, 1 rouge par temps dépassé (`recettes/book.test.ts`), vert avec un délai plus long (5 sur 5).
+  - **Défaut : dans la fenêtre, « Ajoute ça aux tâches : un bouton rouge » (étape 6 de la carte) ouvre le Développeur**, l'idée n'est pas gardée et `idees-pour-l-equipe.json` n'est pas créé. Pareil avec « … : acheter du lait ». La fenêtre décide avant la discussion (`unifiedChatSubmitTarget` → `shouldOpenDeveloperPanelForChatInput`), avec ou sans missions dans la discussion. Même chose, vu en appelant cette fonction seule : « Ajoute ça aux tâches de l'équipe : une sonnette », « Dis au senior d'ajouter un bouton rouge dans l'application », « Dis au senior de corriger le test ». Passent : « Donne ça à l'équipe : … », « Nouvelle idée : … ». Les phrases de l'équipe doivent passer avant ce renvoi ; ajouter un essai sur `unifiedChatSubmitTarget`.
+  - **Bon, dans un Jarvis d'essai sans modèle** (les mots écrits dans un dossier à part, rien dans `C:\dev\jarvis-data\equipe-messages`) : l'état dit correspond aux cartes (82 finies sur 99, 3 en cours, 1 à contrôler) ; question fabriquée dans la copie d'essai : « oui » noté une fois ; « oui » sans question, ou après « quelle heure est-il ? » : rien ; « oui mais seulement demain » : redemande puis note ; ordre au testeur « pas encore lu », puis « lu » après la vraie commande ; « pause » → EN PAUSE pour les trois postes, « Reprenez » l'enlève ; « supprimer les vieilles branches » porte ATTENTION.
+  - **Pas essayé** : téléphone, enceinte, voix.

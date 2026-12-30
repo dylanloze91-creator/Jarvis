@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: validee
 pour: testeur windows
 auteur: testeur
 repare: testeur
@@ -201,3 +201,4 @@ Dans Développeur, projet « Jarvis » :
   - **Mes cas** : les phrases « Pour la mission…, » (15, et 3 avec le vrai contrôleur) gardent la proposition, rien n'est lancé ; courses, rappels, notes et listes « dans Jarvis » ne partent pas à l'équipe Code.
   - **À savoir, sans bloquer** : « … dans Jarvis. Aujourd'hui… » ne va à l'équipe Code que pour certains mots (bouton, fonction) ; avec page, écran, onglet, option, menu, il part encore à Internet, comme avant. « Pour ça, je veux que tu le fasses » devant une proposition la remplace par cette phrase (comme « je veux que tu le fasses » seul, déjà avant ; rien ne part sans clic). « Dans la mission, ajoute une barre » n'est plus proposé comme mission.
   - **Testeur Windows** (sans vrai modèle), onglet Développeur, projet Jarvis : « Pour le minuteur, je veux que la sonnerie dure plus longtemps » propose une mission ; puis « Pour la mission de tout à l'heure, je voudrais la lancer » garde cette proposition. Discussion : « Ajoute un bouton pour tout replier dans Jarvis. Aujourd'hui il faut fermer chaque ligne » va à la mission, pas à Internet.
+- 30/12, 20 h 04 (testeur Windows) : **validée et réunie**, `3af016c5`. Vraie fenêtre, faux serveur de modèles (aucun modèle), 1 passage, dossier à part, aucune mission lancée. Onglet Développeur, projet Jarvis : la demande de dix lignes (seule et avec « Lance une mission… »), « vider le journal », « Rafraîchir ne marche plus », « liste des rappels », « minuteur » proposent chacune une mission ; « que fait settings.ts ? » et « pourquoi la sonnerie s'arrête ? » restent des questions ; « jeu de plateforme » propose un nouveau projet ; « je voudrais la lancer » garde la proposition ; dans la discussion, la phrase avec « Aujourd'hui » propose une mission, pas Internet. Importer le dossier de Jarvis : refusé, sans doublon, **mais la phrase ne s'affiche pas** (projet ouvert). Ce défaut et un bouton « Envoyer » hors de la petite fenêtre quand une mission est proposée : déjà là avant, dans `PEAUFINAGE.md`. Après réunion : cœur `agent`, `developer` 4290 verts ; bureau `developer` 266 verts, 1 rouge (`mission/history.test.ts`, EPERM sous Windows) vert deux fois seul ; types bons.

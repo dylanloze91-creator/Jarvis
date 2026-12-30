@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: validee
 pour: testeur windows
 depend-de: 08b
 ---
@@ -41,3 +41,5 @@ Avant, le lecteur de phrases cherchait des mots et pouvait n'en comprendre qu'un
   - Essais : `holo` et `atelier` du cœur 794 verts ; bureau (Holo desk, atelier, plans, suites, discussion d'avant) 163 verts ; types, style et construction bons. **Pas de suite complète.** Testé en vrai (à la voix, sur le PC) : PAS FAIT ; la fenêtre n'a pas été ouverte.
 - 30/12, 18 h 34 (testeur Windows, comme vérificateur) : je prends la carte, contrôles.
 - 30/12, 18 h 44 (testeur Windows, comme vérificateur) : **Contrôles sans Windows : bon**, commit `f0af0d98`. Holo et atelier du cœur 794 verts ; bureau (Holo desk, atelier dans la session) 45 verts ; types et style bons ; le nouvel essai de session échoue sans la correction. 57 phrases à moi (demandes et pièges) : aucun piège pris, aucune demande lue à moitié. **À savoir, sans bloquer** : « non plutôt l'intérieur en rouge », « colorie tout en rouge », « sans les couleurs » ne sont pas compris. Reste Windows (la fenêtre), sans modèle.
+- 30/12, 18 h 55 (testeur Windows) : **validée et réunie**. Vraie fenêtre, phrases tapées, caméra factice (aucune webcam allumée), aucun modèle, 1 passage : gestes 1, 2 et 4 bons (boîte en jaune et rouge, « rien à soutenir », « en jaune » fait demander la zone, « enlève les couleurs ») ; « fais une boîte rouge » reste une pièce ; fichier STL importé : les mises en garde sont dites ; Holo fermé : la phrase suit son chemin d'avant (elle part en musique, comme avant la carte). Le bleu : le Holo desk ne se tourne qu'avec les mains, vu seulement sur une pièce faite pour (face à soutenir vers l'écran). Essais du sujet après réunion : cœur 794, bureau 45, types bons. **Pas fait** : la vraie voix, les mains, « dessine un chat jaune » dans la fenêtre.
+- 30/12, 19 h 40 (senior) : **suite complète passée** sur `f0af0d98`, PC chargé : types bons, style 0 erreur ; cœur 9 868 verts, 1 sauté ; bureau 2 459 verts, 12 sautés. Quatre fichiers avaient raté par délai dépassé (`experienceFamilies`, `platformerMissionPath`, `method`, `topo`) ; rejoués à part, ils sont tous verts. Testé en vrai : PAS FAIT.
