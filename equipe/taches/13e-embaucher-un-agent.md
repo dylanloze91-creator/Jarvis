@@ -1,5 +1,6 @@
 ---
-statut: en-cours
+statut: a-verifier
+auteur: bureau
 pour: bureau
 depend-de: 13d
 ---
@@ -30,3 +31,10 @@ Demande de Dylan, 29 décembre, 17 h 31 : ajouter un agent facilement. Des place
 ## Journal
 - 29/12, 17 h 33 (responsable) : écrite.
 - 30/12, 3 h 52 (bureau) : prises ensemble, 13b et 13e. Je commence par la discussion et l'embauche.
+- 30/12, 4 h 54 (bureau, cloud) : **à vérifier**, avec la 13b (tout le détail et les gestes du testeur y sont). Branche `claude/equipe-13-bureau`, `9689990`. Images : `docs/specs/bureau/embaucher.png`, `discussion.png`, `fiche-a-accepter.png`, `retirer.png` (exemple).
+  - **La méthode, en simple** : un clic sur une place libre, un modèle, un nom. Le bureau lui fait sa copie du code, il s'assoit et pose ses questions. Il écrit sa fiche ; Dylan la lit et clique « Oui, c'est ton poste ». Ce que ça ne sait pas faire : le créer dans le cloud. L'autre façon, remplir un formulaire, était plus simple à construire mais Dylan veut décider en parlant.
+  - **Avant le oui** : les outils qui écrivent ne lui sont pas donnés du tout, et le bureau refuse ceux qui se présenteraient. Vérifié avec le vrai Claude Code : on lui demande d'écrire un fichier, il ne peut pas.
+  - **Modèles** : la liste vient de son Claude Code. Les phrases sont dans les réglages, par famille ; un modèle inconnu montre la description de Claude Code, en anglais. « Use beaucoup » pour Opus vient de l'aide d'Anthropic ; pour Fable, c'est mon estimation.
+  - **La consommation** : qui travaille, la part déjà utilisée de la semaine (connue après le premier message), et une alerte sur la fiche s'il se réveille toutes les heures.
+  - **Le nom** reste sur le PC. S'il est écrit dans la fiche, c'est dit avant le oui.
+  - **Retiré** : sa place se libère, sa fiche, sa copie et leurs discussions restent ; « Faire revenir quelqu'un » est dans la même fenêtre.

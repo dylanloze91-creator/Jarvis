@@ -42,13 +42,13 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Bureau
 
-Écrit le 30/12, 0 h 48.
+Écrit le 30/12, 4 h 54.
 
-- **Rendu, à vérifier : qui travaille, et combien de temps** (13g). Un bouton « Leur temps » montre pour Jarvis, le senior et le testeur : ce qu'ils font là, leur journée, leurs sept jours, ce que ça a donné et ce qui les arrête. Jarvis est en premier. Images, avec des chiffres inventés : `docs/specs/bureau/temps-equipe.png` et `temps-fiche.png`.
-- **Pas mesurable** : ceux du cloud (vérificateur, correcteur, bureau) ; c'est écrit « inconnu ». Les réponses de Jarvis dans la discussion ne sont pas comptées non plus : la trace manque, elle est demandée au senior sur la carte.
-- **La sonnette** (13f) : bonne sans Windows ; il reste l'essai sous Windows, puis le jeton de Dylan.
-- **Pas encore essayé** : la 13g sur les vraies traces du PC. **Ensuite** : parler aux agents et en ajouter (13b et 13e), pas commencés.
-- **À demander à Dylan** : quand la sonnette sera validée, il faudra deux minutes pour la brancher : dans le bureau 3D, clique sur le vérificateur, puis « Brancher la sonnette », et suis les cinq étapes ; pareil pour le correcteur. Elle crée un jeton qui ne sait que réveiller cet agent, et chaque réveil compte dans l'abonnement. Le jeton se colle seulement dans le bureau, jamais dans une discussion.
+- **Rendu, à vérifier : parler à un agent et en ajouter un, dans le bureau 3D** (13b et 13e). Un clic sur une place libre, un modèle, un petit nom : il s'assoit, pose ses questions, écrit sa fiche, et ne peut rien écrire dans le code avant le oui. Essayé ici avec le vrai Claude Code : 38 secondes du bonjour à la première petite tâche. Images : `docs/specs/bureau/discussion.png`, `fiche-a-accepter.png` et `embaucher.png`.
+- **Pas encore essayé sous Windows** : c'est là qu'on saura si aucune fenêtre noire n'apparaît. Le senior et le testeur ne passent dans le bureau qu'après cet essai, un à la fois.
+- **Pas fait** : parler à voix haute (Jarvis doit d'abord prêter son écoute à un autre programme) et parler à Jarvis depuis le bureau (carte 11a).
+- **Ensuite** : n'importe quelle IA derrière un personnage (13c), quand ces deux cartes seront validées.
+- **À demander à Dylan** : la sonnette est validée, il reste deux minutes pour la brancher : dans le bureau 3D, clique sur le vérificateur, puis « Brancher la sonnette », et suis les cinq étapes ; pareil pour le correcteur. Elle crée un jeton qui ne sait que réveiller cet agent, et chaque réveil compte dans l'abonnement. Le jeton se colle seulement dans le bureau, jamais dans une discussion.
 
 ## Correcteur
 
