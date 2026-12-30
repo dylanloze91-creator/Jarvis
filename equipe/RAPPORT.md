@@ -16,10 +16,10 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Testeur
 
-Écrit le 30/12, 1 h 42.
+Écrit le 30/12, 2 h 03.
 
 - **Entrés dans la version commune cette nuit** : le topo sur le téléphone, le Holo desk (« dégage ça », couleurs), les bons réglages de Qwen 4, Qwen 4 par Strata, et le bureau 3D. Rien n'est publié, et Strata reste coupé tant que son réglage n'est pas allumé.
-- **Qwen 4 qui code : la réflexion allumée change tout.** Sans aide, deux essais par mission : « couleurs » 7 et 6 cas sur 9 (1 avant), « supports » 10 et 9 sur 10 (4 sur 9 avant), « tourner la pièce », toute neuve, 9 et 10 sur 10. « Lâcher la pièce », neuve aussi : 9 et 10 sur 10. Cinq missions réussies sur dix.
+- **Qwen 4 qui code : la réflexion allumée change tout.** Sans aide, deux essais par mission : « couleurs » 7 et 6 cas sur 9 (1 avant), « supports » 10 et 9 sur 10 (4 sur 9 avant), « tourner la pièce », toute neuve, 9 et 10 sur 10. « Lâcher la pièce », neuve aussi : 9 et 10 sur 10. « Changer une idée », ratée toute la journée d'hier : 11 sur 11 du premier coup, en 13 minutes. Six missions réussies sur dix.
 - **Le point faible maintenant** : Jarvis peut encore dire « Réussie » à tort, car son relecteur ne voit pas les fautes. Mesuré cette nuit sur quatre codes faux : il n'en trouve aucun, même mieux réglé. Qwen 4 en trouve parfois une, mais il refuse aussi un code juste. Une carte est ouverte.
 - **Strata : on le garde, avec sa plus grande taille (131 072 jetons).** Trente demandes de suite sans faute, une annulation propre, 0,6 s après quinze minutes de repos. Avec un très long texte sous les yeux, il suit encore les consignes et choisit le bon outil, mais il écrit environ deux fois moins vite.
 - **Avec un jeu** : la carte graphique est rendue en 1,4 s au repos, 3,2 s en pleine réponse, sans couper la réponse. Essayé avec un faux jeu, pas encore un vrai.

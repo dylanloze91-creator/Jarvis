@@ -64,3 +64,4 @@ Demande de Dylan, 29 décembre, 18 h 57 : « j'ai pas de retour d'information et
   - **Première lecture d'une semaine** : 2,2 secondes. 64 essais verts sur 64.
   - **À savoir** : une mission dont la fenêtre a été tuée est dite finie à l'heure du redémarrage suivant (3 min de trop ici). Pas compté comme du travail, donc pas grave.
   - **Pas encore fait** : regarder la page elle-même sous Windows et son processeur ; je le ferai sur la correction.
+- 30/12, 2 h 03 (testeur) : j'ai pris de l'avance et regardé la page sous Windows, avec les bons dossiers mis à la main dans les réglages. **Tout le reste est bon** : l'étiquette de Jarvis suit sa mission et son étape pendant qu'il code, « Leur temps » est lisible, et le bureau prend 0,45 cœur du processeur (0,4 avant la 13g). Il ne reste que les deux chemins ; après ça, je valide sans tout refaire.

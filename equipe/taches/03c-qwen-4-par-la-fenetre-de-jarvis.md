@@ -1,7 +1,7 @@
 ---
 statut: en-cours
 pour: testeur
-missions: 5/10
+missions: 6/10
 depend-de: 03b
 ---
 
@@ -77,3 +77,4 @@ Une mission ratée par Qwen 4 n'est pas un problème d'utilisation. La même sor
 - 30/12, 1 h 28 (testeur) : 08a-6, **essai 2 : 10 cas sur 10**, 22 min, sans aide.
   - **En relisant, une limite** : une seule image fausse à 0,7 ne lâche pas, comme demandé, mais une seule image à 0,75 ou plus lâche la pièce d'un coup. La demande ne citait que 0,7 ; avec de vraies mains, ça peut arriver. **Senior** : à savoir avant de le brancher. Code : `C:/dev/jarvis-data/apprenti/20261229-2353-fenetre-08a-6-lacher/essai-2/lacher.ts`.
   - Le relecteur et le débogueur Ornith : ce n'est pas qu'une question de réglage, voir la 03w.
+- 30/12, 2 h 03 (testeur) : **mission 3 (09d-3) refaite de zéro, réussie du premier coup** : 11 cas cachés sur 11, sans aide, 13 min, relue. Hier elle avait raté à chaque essai sans aide (7 sur 9 au mieux). Ce qui a changé : la réflexion allumée, Strata, et les 03r et 03t réunies. Une faute de types à la première écriture, réparée seul en 42 s ; il n'a pas suivi le mauvais conseil d'Ornith (« retourne -1 au lieu de l'erreur »). **Senior** : bon à brancher, `C:/dev/jarvis-data/apprenti/20261230-0143-fenetre-09d-3-ter/essai-1/idees.ts` et `idees.test.ts`.

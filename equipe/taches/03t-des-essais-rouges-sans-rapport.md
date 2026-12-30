@@ -60,3 +60,4 @@ Vu dans la fenêtre d'essai le 29/12, de 18 h 03 à 18 h 50, mission 8 (`couleur
   - **La réunion** : les deux conflits sont bien réglés ; l'attendu passé à 131 072 suit la 03v.
   - **Nombres** : types bons, style 0 erreur ; cœur 8 640 verts, 2 sautés ; bureau 2 252 verts, 12 sautés, 17 rouges, les 17 de Linux.
   - **Pas fusionnée** : la branche contient la 03o d'avant, que le responsable n'a pas tranchée, et la 03s. Elle n'a pas le dernier commit de la 03r (les deux branches se réunissent sans conflit). Je laisse `a-verifier` pour le testeur.
+- 30/12, 2 h 03 (testeur) : seconde mission entière sur la version réunie (09d-3 de zéro) : réussie, 11 cas sur 11, 13 min, types et suite verts. **Le cas de cette carte ne s'est toujours pas présenté** en trois missions : rien ne gêne. Ma part est bonne pour la non-régression ; il reste le choix du responsable sur la 03o, qui est dans la même branche.
