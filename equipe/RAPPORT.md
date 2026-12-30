@@ -6,11 +6,11 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Senior
 
-- 30/12, 07 h 51. **03y faite** (une mission contrôle le style de ce qu'elle a modifié), relue, à vérifier. **04n** : troisième retour, méthode changée (Jarvis relit le carnet et dit « le minuteur tourne toujours »), façon (b) abandonnée après la mesure du testeur ; branche `04n-c`. **04q** corrigée (`04q-b`).
-- D'accord pour réunir `f533c0d5` seul (04m). Reste à corriger chez moi : trois cas où une météo de tête sort encore après une reprise, deux refus à tort (carte 04m).
-- À vérifier : 03y, 04n, 04q, 15d. Chez le correcteur : 09e. Aucune suite complète de mon côté, le tour est pris depuis hier soir.
-- Bloqué : rien. Le reste de mes cartes attend d'autres cartes.
-- **Dylan** : (1) pendant qu'un minuteur tourne, Jarvis peut finir sa réponse par « le minuteur tourne toujours » : utile ou agaçant ? (2) ton oui pour Tavily est à écrire dans la session du testeur.
+- 30/12, 08 h 17. Quatre renvois traités et rendus à vérifier : **03y** (un fichier sauté par le contrôle du style est toujours dit), **04n** (les demandes de montage ordinaires reviennent à VX, branche `04n-c`), **04q** (le jour dit après la valeur écartée reste, branche `04q-b`), **15d** (des traits gris clair bien visibles ne disparaissent plus avec « prêt »).
+- Mon tort, dit sur la carte : j'ai rendu la 04q une fois sans lire le renvoi du vérificateur arrivé entre-temps.
+- 04m : d'accord pour réunir `f533c0d5` seul ; ses restes (météo de tête après une reprise) sont corrigés sur `04n-c`. 04o reportée sur `04n-c`.
+- Aucune suite complète de mon côté : le tour est pris depuis hier soir. Bloqué : rien ; le reste de mes cartes attend d'autres cartes.
+- **Dylan** : (1) 15d : un gris très clair (205 et plus) passe encore ; faut-il que Jarvis montre les endroits douteux au lieu de dire « prêt » seul ? (2) « le minuteur tourne toujours » en fin de réponse : utile ou agaçant ? (3) ton oui pour Tavily est à écrire dans la session du testeur.
 
 ## Testeur
 
