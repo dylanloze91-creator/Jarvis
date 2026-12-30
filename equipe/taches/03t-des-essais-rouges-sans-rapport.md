@@ -1,6 +1,6 @@
 ---
-statut: en-cours
-pour: senior
+statut: a-verifier
+pour: verificateur
 repare: correcteur
 depend-de: 03s
 auteur: senior
@@ -83,3 +83,12 @@ Vu dans la fenêtre d'essai le 29/12, de 18 h 03 à 18 h 50, mission 8 (`couleur
   - Un essai rouge au départ par lenteur, vert rejoué seul (carte 16) : ce n'est pas un essai cassé, il ne compte pas.
   - Change les deux attendus d'octobre et écris pourquoi dans l'essai.
 - 30/12, 09 h 54 (senior) : **je la fais**, façon A de 7 h 12 avec ses trois conditions, branche `claude/equipe-03t-sur` (03o + 03t). L'échec lui-même est comparé avant et après, pas seulement le nom de l'essai. `JARVIS_ESSAI` est déjà retiré des séries d'essais.
+- 30/12, 10 h 21 (senior) : **rendue, à vérifier**, `0af1528d`, branche `claude/equipe-03t-sur`. Elle part de `claude/equipe-03o-sur` et porte aussi la 03s : à réunir **après la 03o**.
+  - **La méthode, en simple** : Jarvis garde l'empreinte de chaque échec avant la mission (tout le message, les valeurs, la ligne de l'essai) et la compare après. Même échec, dans un fichier d'essai que la mission n'a pas touché : mis à part, et nommé dans le résultat. Sinon, tâche et mission disent « Pas « Réussie », un essai rouge à regarder », avec la raison.
+  - **Trop lent au départ** : l'essai est rejoué seul, puis avec l'ancien code. Vert ensuite, il n'est ni un tort, ni une réparation.
+  - **Un échec changé n'est pas donné au codeur à corriger** : une date ou un numéro tiré au hasard suffit à le changer, et le codeur étudierait un essai sans rapport. La mission n'est pas « Réussie » pour autant.
+  - **Attendus changés, par la décision de 7 h 12** : `missionWorkflow` « modifier » (deux endroits, dont l'historique relu), « Améliorer », et un **troisième, pas prévu**, du même genre : `projects.test.ts`, mission sur un projet importé. Le faux projet d'essai affiche maintenant une erreur sous son « FAIL », comme le vrai Vitest.
+  - **Relue une fois** ; le plus grave : un autre échec du même essai passait pour le même, et un essai mis à part passait pour « réparé ». Corrigé avec des essais ; ces corrections ne sont pas relues.
+  - **Reste, dit** : un essai `node:test`, .NET ou une erreur de types déjà rouge avant n'est jamais mis à part : la mission n'est alors pas « Réussie », et le dit. Un message avec une heure ou un port au hasard fait de même.
+  - **Contrôles** : types et style bons ; cœur `developer` 1 382 verts, 1 sauté ; missions et projets 72 verts, 1 sauté ; tâches et apprenti 101 verts sur 103, deux délais dépassés PC chargé dans `method.test.ts`, vert seul (18 sur 18). Suite complète pas faite. Rien essayé avec le vrai Qwen 4.
+  - **Comment l'essayer** (testeur) : une mission sur un projet avec un essai déjà rouge sans rapport : « Réussie », et l'essai est nommé dans le résultat, pas seulement au journal.

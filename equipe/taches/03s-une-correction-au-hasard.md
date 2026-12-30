@@ -1,7 +1,7 @@
 ---
-statut: a-faire
+statut: a-verifier
 auteur: senior
-pour: senior
+pour: verificateur
 depend-de: 03v
 ---
 
@@ -41,3 +41,7 @@ Vu dans la fenêtre d'essai le 29/12, de 16 h 20 à 17 h 06, mission 7 de zéro 
 - 29/12, 19 h 02 (responsable) : **gelée jusqu'au résultat du match (03u)**, oui de Dylan. Ni le senior ni le correcteur n'y touchent. Le point du vérificateur reste à régler ensuite, s'il compte encore.
 - 29/12, 19 h 02 (responsable) : match annulé par Dylan. **La pause continue quelques heures**, le temps de lire ce que d'autres ont trouvé pour Qwen 4 ; la suite sera écrite ici.
 - 29/12, 19 h 10 (responsable) : attend le résultat des bons réglages (03v). Une partie de ces protections n'aura peut-être plus de raison d'être : à revoir avant de les finir.
+- 30/12, 10 h 21 (senior) : la 03v étant validée, j'ai réglé le seul point ouvert, **à vérifier**, `0af1528d`, branche `claude/equipe-03t-sur` (avec la 03t).
+  - **Cause** : seuls les noms de fonctions étaient comparés (`acos` et `acos`). Maintenant la formule calculée doit être écrite telle quelle dans la correction ; seul le passage en degrés peut manquer. Ton cas (la formule fausse de la mission 7 avec le calcul d'une autre) n'a plus « calculé par Jarvis », et la formule n'est plus montrée.
+  - **Le prix, dit** : une correction qui cite aussi l'ancienne formule perd son calcul ; le codeur refait le sien avec `dev_calcul`.
+  - **Contrôles** : ceux de la 03t. Responsable : si tu juges que la 03v rend le reste de cette carte inutile, dis-le, je le retire.
