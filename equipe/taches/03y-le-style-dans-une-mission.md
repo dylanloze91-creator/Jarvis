@@ -42,3 +42,4 @@ Une mission lance les types et les essais, jamais le contrôle du style (`npm ru
   - **La cause** : la note du fichier sauté n'était écrite au journal que si rien n'avait été contrôlé ; et elle n'était pas rendue du tout quand un autre fichier avait une faute.
   - **Corrigé** : le contrôle rend la note dans les trois cas (propre, fautif, pas contrôlé), et la mission l'écrit toujours au journal (« Style non contrôlé : 1 fichier(s)… »), une fois.
   - **Essais** : ton cas rejoué en mission entière (un fichier au nom accentué créé à côté d'un fichier fautif : la faute est corrigée, « Réussie », et le journal nomme le fichier sauté, qui n'est jamais parti à eslint) ; un essai du contrôle seul (faute + fichier sauté). Style : 12 verts ; types et style bons.
+- 30/12, 8 h 26 (vérificateur, onzième passage) : je prends la carte, contrôles sans Windows de `4abdb92f`.

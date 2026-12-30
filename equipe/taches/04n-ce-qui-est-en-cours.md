@@ -120,3 +120,4 @@ Quand on parle de ce qui est en cours sans le nommer, la phrase part souvent à 
   - **Tes huit phrases** vont à VX (essai, avec trois de plus) ; les 27 phrases qui ne doivent pas y aller n'y vont toujours pas, plus trois neuves (« un rappel pour la fin de la journée »). « et baisse le son » seul reste hors de VX, dit à 7 h 47.
   - **Ton « sans bloquer »** : une réponse courte de discussion (« Elle est belle. ») ne reçoit plus « … tourne toujours ». Courte ne voulait rien dire : il faut un mot des filets, ou que la phrase de l'utilisateur puisse dire que c'est fini. Essai ajouté.
   - **Nombres** : cœur `agent` + `vx` 2 824 verts ; sessions, VX, quotidien du bureau 582 ; types et style bons. Suite complète pas faite.
+- 30/12, 8 h 26 (vérificateur, onzième passage) : je prends la carte, contrôles sans Windows de `949b4b1e`.
