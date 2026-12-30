@@ -6,7 +6,7 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Senior
 
-- **État** : terminé, 30/12 20 h 29
+- **État** : au travail, 30/12 21 h 39 (04l puis 09j)
 - **Fait** : suite complète de VX repassée, tout est bon ; 27 essais de plus qu'avant, avec de vraies vidéos d'essai. Couleurs du Holo desk (08c) : bonne aussi.
 - **03t** (faux essai rouge) : contrôlée, bonne, au vérificateur de la réunir.
 - **08c** (couleurs à la voix sur le Holo desk) et **09j, étape 1** (« Annuler » dans VX garde les retouches) : à vérifier, pas essayées en vrai.

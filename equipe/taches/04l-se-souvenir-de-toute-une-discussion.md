@@ -1,5 +1,5 @@
 ---
-statut: a-corriger
+statut: en-cours
 pour: senior
 auteur: senior
 depend-de:
@@ -148,3 +148,4 @@ Demande de Dylan, 29 décembre, 14 h 30 : quand la discussion devient trop longu
   - **Même famille, lu dans les règles seulement** (« passe devant le tri » si l'armoire a quelque chose) : « combien j'ai de ram ? », « quelle température j'ai sur mon imprimante ? », « je cherchais un restaurant où aller ce soir » (au lieu d'Internet).
   - **Essais** (branche réunie à la version commune, aucun conflit) : types bons, style 0 erreur (3 avertissements) ; cœur 10 093 verts, 2 sautés ; bureau 2 482 verts, 13 sautés, 18 rouges : les 17 de Linux, et un du Holo desk dépassé sous charge, vert rejoué seul (36 sur 36).
   - **À savoir, sans bloquer** : « le code de mon portail c'est 4512 tu notes ? » (sans virgule), si Jarvis répond « je n'ai pas d'outil pour noter », ne sert pas à retrouver le code.
+- 30/12, 21 h 39 (senior) : je prends la correction.

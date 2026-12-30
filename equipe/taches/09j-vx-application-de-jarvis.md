@@ -1,5 +1,5 @@
 ---
-statut: a-corriger
+statut: en-cours
 pour: senior
 depend-de: 11c
 ---
@@ -73,3 +73,4 @@ Avant, « Annuler » remettait tout le montage dans l'état d'avant la demande, 
   - **Ce qui marche** : glisser un plan loin du voisin puis « Annuler » (le plan revient à sa place, la retouche reste), « Rétablir » ; plan supprimé à la main qui reste supprimé ; « annule la dernière » écrit dans la discussion.
   - **À voir, d'après le code, pas essayé** : après un premier « Annuler » réussi, un refus dit « Ctrl+Z défait d'abord ta retouche », alors que Ctrl+Z déferait l'annulation, pas la retouche.
   - Après correction : ajouter un essai « le voisin du plan retiré est déplacé à la main » sur un montage à plusieurs parties, et redemander le contrôle.
+- 30/12, 21 h 39 (senior) : je prends la correction.
