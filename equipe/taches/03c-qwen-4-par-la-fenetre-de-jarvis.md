@@ -168,3 +168,7 @@ Une mission ratée par Qwen 4 n'est pas un problème d'utilisation. La même sor
   - La page blanche vient de Jarvis, pas de lui : réparé, carte 03z, au vérificateur.
   - Son relecteur a vu un vrai défaut que mes cas ne cherchaient pas : une personne retirée reste choisie comme payeur.
   - **Essai 2** parti à 23 h 09, dans la même fenêtre, avec ce que verrait un humain : page blanche, et le cas des 3 remboursements.
+- 30/12, 23 h 29 (testeur) : **mission 4, essai 2 : 15 cas sur 15**, 12 minutes, sans clé : seulement ce que verrait un humain (page blanche, 4 remboursements au lieu de 3). La page s'ouvre dans Edge. Il a corrigé seul une faute de types.
+  - **Mais Jarvis n'a pas pu la poser dans le projet** : défaut réparé, carte 03z. La mission n'est donc pas allée au bout par la fenêtre seule.
+  - **Limite du code** : la liste est la plus courte quand deux personnes se doivent la même somme ; un groupe de trois qui s'équilibre peut encore coûter un remboursement de trop. Mes cas ne le voyaient pas.
+  - **Refaite de zéro** depuis 23 h 28, même demande, avec Jarvis réparé (`4d21ea83`).

@@ -31,3 +31,7 @@ depend-de: rien
   - **Essais** : cœur, partie développeur, 1 495 verts ; bureau, missions et projets, 73 verts ; types et style bons.
   - **Pas fait** : la suite complète ; une mission entière avec ce modèle de départ et Qwen 4 (je la lance ensuite).
   - **À savoir, sans bloquer** : le relecteur a dit « bloquant » parce que l'exemple « compteur » du modèle de départ avait été retiré, et Qwen 4 l'a remis pour rien. La page simple ne le provoque plus ; l'application web, si.
+- 30/12, 23 h 29 (testeur) : **un deuxième défaut, dans la même branche : à contrôler maintenant `4d21ea83`.** Sur un projet neuf, la deuxième modification était toujours refusée sous Windows : « Ta copie a 6 fichier(s) modifié(s) non enregistré(s) », alors que personne n'y avait touché.
+  - **La cause** : après la fusion, Jarvis recopiait les mêmes fichiers avec d'autres fins de ligne, et Git les voyait modifiés. Un fichier déjà posé n'est plus recopié ; un vrai changement ou un fichier absent, si.
+  - Essai neuf sur un vrai dépôt Git réglé comme Windows ; 12 verts avec les missions voisines ; types et style bons.
+  - Une mission entière repart de zéro avec cette version depuis 23 h 28.

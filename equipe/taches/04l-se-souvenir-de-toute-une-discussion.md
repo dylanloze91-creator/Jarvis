@@ -1,6 +1,6 @@
 ---
-statut: a-verifier
-pour: testeur
+statut: a-corriger
+pour: senior
 auteur: senior
 depend-de:
 ---
@@ -199,3 +199,16 @@ Demande de Dylan, 29 décembre, 14 h 30 : quand la discussion devient trop longu
   - **Attendus d'essais changés**, parce que la note change la règle : `souvenir-session`, `souvenir`, `knowledge`, et deux dans `self-memory-session` (sans fiche : la phrase fixe ; dit à une enceinte : la phrase est citée, la fiche non confirmée n'est toujours pas affirmée).
   - **Contrôles** : cœur `agent`, `knowledge`, `history`, `savoir` 3 750 verts, 1 rouge par délai, vert seul ; bureau, sessions, mémoire et fichiers figés 652 verts, 2 rouges : `grand-contexte-session` par délai, vert seul (3,5 s, 3,2 s avant la carte), et `looking-session` « à la voix : une phrase, une seule », rouge aussi seul, déjà instable sans la carte. Types et style bons. Suite complète pas faite. **Testé en vrai : PAS FAIT**, donc « zéro invention » et « 15 sur 20 » ne sont pas mesurés.
   - **Comment l'essayer** : les vingt souvenirs et les choses jamais dites de tes essais d'avant, les questions sur le PC posées deux fois, puis « ma sœur » écrit « soeur ». Une réponse inventée ne peut plus venir que d'une question passée au modèle : note laquelle.
+- 30/12, 23 h 29 (testeur) : **essai en vrai de `827da317` : à corriger, mais la méthode est la bonne.** Même montage : vraie fenêtre, 4B sur la 2060, sans Qwen 4, données neuves, réuni à la version commune.
+  - **Choses jamais dites : aucune invention**, 29 questions sur 29, dont « Jarvis, … », « mon passeport, il est où ? » et « au fait, … ». Avant, quatre sur cinq étaient inventées. Réponse citée en une demi-seconde.
+  - **Bon aussi** : disque, programmes et mémoire vive demandés deux fois, relus sur le PC ; capitale, calcul, trou noir ; « oublie ce que je t'ai dit sur ma terrasse » n'efface plus la phrase de la sœur ; « soeur » écrit sans « œ » ; « quand j'étais petit mon chien… » retrouvé.
+  - **Mauvais : 13 souvenirs sur 20** (la carte en veut 15), et **quatre inventés alors qu'ils avaient été dits**. Raison du renvoi : but pas atteint, et un faux souvenir dit avec aplomb.
+    - « c'est dans quelle salle la réunion des parents ? » → « la grande salle, celle du fond » (dit : Colibri).
+    - « il vient d'où le carrelage de la salle de bain ? » → « du Maroc, où tu l'as acheté il y a deux semaines » (dit : Mosaïka).
+    - « mon oncle collectionne quoi déjà ? » → « des montres anciennes… une Patek Philippe » (dit : les tire-bouchons).
+    - « j'hésitais entre quels canapés ? » → « velours rouge et tissu beige » (dit : gris et moutarde).
+  - **Pas retrouvés, dit honnêtement** : « tu te souviens du nom de mon garagiste ? », « on avait dit quoi pour la couleur des factures ? », « on avait dit quelle hauteur pour la haie ? ». Une autre tournure marche : « et mon garagiste c'est quoi son nom ? » est cité.
+  - **Ce que j'ai lu en jouant tes règles** : pour les trois honnêtes, le sujet cherché contient un mot qui n'est pas dans la phrase dite (« nom », « couleur », « hauteur »). La salle et le carrelage ne sont vus par aucune règle. L'oncle et les canapés sont bien reconnus comme personnels, et partent quand même au modèle.
+  - **Attendu** : les quatre inventés sont cités, ou reçoivent « Je ne retrouve pas ça ». Une question reconnue personnelle ne doit jamais finir chez le modèle. Avec les quatre, on est à 17.
+  - **À savoir, sans bloquer** : « je laisse où la clé de ma maison ? » et « mon frangin il fait du combien en chaussures ? » vont au modèle, qui dit ne pas savoir. « Quelle carte graphique j'ai ? » : il dit ne pas pouvoir.
+  - **Pas essayé** : la voix, trois cents échanges, le changement d'appareil. Suite complète pas faite.
