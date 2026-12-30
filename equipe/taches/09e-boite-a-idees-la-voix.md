@@ -80,3 +80,4 @@ Suite de la 09d.
   - **Ce qui n'est pas couvert** : d'autres annonces (« une idée qui me vient : … », « j'ai eu comme une idée : … », « j'avais pensé à … ») ne sont pas gardées. La liste des choses qu'on demande est fermée : « idée de punition » serait gardée comme idée. Si un nouveau renvoi porte sur une tournure d'annonce, je conseille de changer de méthode plutôt que d'en ajouter.
   - **Essais** : types et style bons ; cœur 9117 verts, 2 sautés ; bureau 2329 verts, 12 sautés, 17 rouges, les mêmes que sur `adeca27b` sous Linux.
   - **Reste pour Windows** : « Comment l'essayer » avec le vrai modèle, à la voix (voir ce que Whisper écrit vraiment), le téléphone, le tri du soir, une enceinte et Siri.
+- 30/12, 8 h 12 (vérificateur, onzième passage) : je prends la carte, contrôles sans Windows de `9d6578e8`.
