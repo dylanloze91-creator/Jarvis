@@ -21,7 +21,8 @@ function choses(now: EnCours): string[] {
   const timers = now.minuteurs ?? [];
   if (timers.length === 1) out.push(`un minuteur tourne : ${timers[0]} (équipe quotidien)`);
   else if (timers.length > 1) out.push(`${timers.length} minuteurs tournent : ${timers.slice(0, 4).join(' ; ')} (équipe quotidien)`);
-  if (now.piece) out.push('une pièce 3D est à l’écran');
+  // « 90 cm » dit pour une pièce de 90 mm (mesure du testeur) : l'unité est donnée.
+  if (now.piece) out.push('une pièce 3D est à l’écran (ses cotes sont en millimètres, jamais en centimètres)');
   return out;
 }
 

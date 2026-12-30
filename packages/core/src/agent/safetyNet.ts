@@ -409,7 +409,9 @@ export async function* runWithSafetyNet(
     const stopped = options.signal?.aborted === true;
     if (guard) yield* guard.endHop();
     // La mauvaise équipe a prétendu agir, et une règle connaît la bonne : inutile de lui redemander.
-    const ruled = index === 0 && options.rule && options.rule.team !== team ? options.rule : null;
+    // Carte 04n — ou bien elle a parlé de ce qui est en cours chez une autre équipe (`handTo`) : la demande y va.
+    const handed: TeamRule | null = index === 0 && guard?.handTo && guard.handTo !== team ? { team: guard.handTo } : null;
+    const ruled = index === 0 && options.rule && options.rule.team !== team ? options.rule : handed;
     if (guard?.wantsRetry && ruled && !step && !failed && !stopped) step = { kind: 'changer', team: ruled.team, reason: '' };
     if (guard?.wantsRetry && !step && !failed && !stopped) {
       // Rien n'a été écrit ni fait : la même équipe recommence, avec la consigne d'appeler l'outil.

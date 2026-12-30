@@ -58,6 +58,20 @@ describe('ce qui est en cours, dans la discussion (carte 04n)', () => {
     expect((await service.running()).timers).toHaveLength(1);
   });
 
+  it('le tri choisit la Conversation, qui dit ne pas pouvoir : le Quotidien reprend la demande et arrête le minuteur', async () => {
+    const service = daily();
+    const jarvis = await talk(core, ChatSession, {
+      deps: { pensebete: service },
+      brain: ['conversation'],
+      scripts: { CONVERSATION: [{ say: 'Je ne peux pas annuler le minuteur.' }], QUOTIDIEN: [{ call: { name: 'rappels_annuler', arguments: { type: 'minuteur' } } }, { say: 'Minuteur arrêté.' }] },
+    });
+    await jarvis.say('mets un minuteur de 10 minutes');
+    const out = await jarvis.say('le riz est cuit, plus la peine');
+    expect(out.who).toEqual(['tri', 'CONVERSATION', 'QUOTIDIEN', 'QUOTIDIEN']);
+    expect(out.calls.map((call) => call.name)).toEqual(['rappels_annuler']);
+    expect(out.reply).not.toContain('ne peux pas');
+  });
+
   it('rien en cours : ni le tri ni l’équipe ne reçoivent de ligne en plus', async () => {
     const jarvis = await talk(core, ChatSession, { deps: { pensebete: daily() }, brain: ['conversation'] });
     const out = await jarvis.say('c’est bon, tu peux le retirer');

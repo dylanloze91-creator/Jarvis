@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { readClause, readRequest, runningNames } from './claimGuard.js';
+import { ClaimGuard, readClause, readRequest, runningNames, type RunningKind } from './claimGuard.js';
+import type { OrchestraTeam } from './orchestraTeams.js';
 import { enCoursNote, enCoursPourLeTri } from './enCours.js';
 import { routerSystemPrompt } from './orchestra.js';
 
@@ -41,5 +42,40 @@ describe('dire arrêté ce qui tourne, sans outil (carte 04n, trouvé par le tes
   });
   it('de la musique en cours : « J’ai coupé la musique. » sans outil est arrêté aussi', () => {
     expect(readClause('J’ai coupé la musique.', true, context(runningNames(['musique']), 'j’ai un appel'))).toEqual({ kind: 'claim', claim: 'action' });
+  });
+});
+
+describe('la mauvaise équipe parle de ce qui est en cours : la demande change d’équipe (carte 04n, mesure du testeur)', () => {
+  /** La réponse arrive mot par mot, comme d'un vrai modèle. */
+  const answer = (reply: string, team: OrchestraTeam, running: RunningKind[], request = 'le riz est cuit, plus la peine') => {
+    const guard = new ClaimGuard({ request, running, recent: { used: true, acted: true } });
+    guard.startHop({ team, canRetry: true });
+    let shown = '';
+    const events = [...reply.split(/(?<= )/u).map((delta) => ({ type: 'assistant_delta' as const, delta })), { type: 'assistant_message' as const, message: { id: 'a', role: 'assistant' as const, content: reply, createdAt: 0 } }];
+    for (const event of events) for (const out of guard.push(event)) if (out.type === 'assistant_delta') shown += out.delta;
+    return { shown, retry: guard.wantsRetry, to: guard.handTo };
+  };
+
+  it.each(['Je ne peux pas annuler le minuteur.', 'Désolé, je n’ai pas d’outil pour arrêter le minuteur.', 'Il m’est impossible de toucher au minuteur d’ici.', 'Minuteur arrêté.', 'D’accord, le minuteur est coupé.'])(
+    'la Conversation répond « %s » : rien ne sort, la demande va au Quotidien',
+    (reply) => {
+      expect(answer(reply, 'conversation', ['minuteur'])).toEqual({ shown: '', retry: true, to: 'quotidien' });
+    }
+  );
+  it('de la musique en cours, dite par l’équipe du PC : la demande va à la Musique', () => {
+    expect(answer('Je ne peux pas couper la musique.', 'pc', ['musique'], 'j’ai un appel')).toEqual({ shown: '', retry: true, to: 'musique' });
+  });
+  it('l’équipe qui tient le minuteur garde la main : son aveu sort tel quel', () => {
+    const out = answer('Je ne peux pas annuler le minuteur.', 'quotidien', ['minuteur']);
+    expect(out.to).toBeNull();
+  });
+  it.each(['Bon appétit !', 'Un minuteur sert à compter un temps.', 'Je ne peux pas te dire s’il va pleuvoir.', 'Tu veux que j’arrête le minuteur ?'])('« %s » : la Conversation garde la main', (reply) => {
+    expect(answer(reply, 'conversation', ['minuteur'])).toEqual({ shown: reply, retry: false, to: null });
+  });
+  it('rien en cours : « je ne peux pas annuler le minuteur » sort tel quel, comme avant', () => {
+    expect(answer('Je ne peux pas annuler le minuteur.', 'conversation', [])).toEqual({ shown: 'Je ne peux pas annuler le minuteur.', retry: false, to: null });
+  });
+  it('la pièce à l’écran porte son unité', () => {
+    expect(enCoursNote({ piece: true })).toContain('millimètres');
   });
 });

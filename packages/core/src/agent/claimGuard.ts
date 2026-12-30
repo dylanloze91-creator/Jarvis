@@ -414,16 +414,28 @@ interface ClauseContext {
   asked: ReadonlySet<string>;
   /** Carte 04n — ce qui est en cours (minuteur, musique, pièce) : le dire arrêté sans outil est faux, quelle que soit la demande. */
   running?: RegExp | null;
+  /** Ce qui est en cours et qu'une **autre** équipe tient : « je ne peux pas annuler le minuteur », dit ici, n'est pas la bonne réponse. */
+  elsewhere?: RegExp | null;
 }
 
+export type RunningKind = 'musique' | 'minuteur' | 'piece';
+/** L'équipe qui a les outils de ce qui est en cours. La pièce 3D n'a pas d'équipe : l'atelier la prend avant le tri. */
+const RUNNING_TEAM: Record<RunningKind, OrchestraTeam | null> = { musique: 'musique', minuteur: 'quotidien', piece: null };
+/**
+ * « Je ne peux pas », « je n'ai pas d'outil pour », « impossible de » : l'équipe dit qu'elle n'a pas la main. Dit de ce
+ * qui est en cours par une équipe qui ne le tient pas, c'est le signe que la phrase en parlait : le tri s'est trompé
+ * d'équipe (mesure du testeur : « les pâtes sont cuites, plus la peine » partait à la Conversation, 5 fois sur 8).
+ */
+const CANT = /(?<!\p{L})(?:ne (?:peux|sais|suis|dispose|possède)|n'ai (?:pas|aucun)|pas (?:d'|l'|les |la |le |en mesure|capable|accès)|impossible|incapable|aucun (?:outil|moyen|accès))/u;
+
 /** Les noms de ce qui est en cours, tels qu'une réponse les dit. */
-const RUNNING_NAMES: Record<'musique' | 'minuteur' | 'piece', string> = {
+const RUNNING_NAMES: Record<RunningKind, string> = {
   musique: 'musiques?|morceaux?|chansons?|titres?|lecture|playlists?|spotify',
   minuteur: 'minuteurs?|minuteries?|chronos?|chronomètres?|comptes? à rebours',
   piece: 'pièces?|modèles?',
 };
 /** Carte 04n — la forme que le garde reconnaît pour ce qui est en cours. `null` : rien. */
-export function runningNames(kinds: readonly ('musique' | 'minuteur' | 'piece')[]): RegExp | null {
+export function runningNames(kinds: readonly RunningKind[]): RegExp | null {
   return kinds.length ? new RegExp(`(?<!\\p{L})(?:${kinds.map((kind) => RUNNING_NAMES[kind]).join('|')})(?!\\p{L})`, 'u') : null;
 }
 /** Un participe d'arrêt (« arrêté », « coupée », « enlevés »), où qu'il soit dans la proposition. « Minuteur lancé », lui, est vrai. */
@@ -436,9 +448,9 @@ const WAIT: Verdict = { kind: 'wait' };
 
 /** « Voilà », « D'accord », « Oui » : elles suivent le sort de ce qui vient après. */
 const LEAD =
-  /^(?:et voilà|voilà|d'accord|okay|ok|parfait|super|génial|très bien|bien sûr|bien reçu|bien|oui|bon|entendu|compris|alors|hop|ça y est|et|puis|ensuite|donc|mais|aussi|sinon)(?![\p{L}'-])\s*/u;
+  /^(?:et voilà|voilà|d'accord|okay|ok|parfait|super|génial|très bien|bien sûr|bien reçu|bien|oui|bon|entendu|compris|alors|hop|ça y est|et|puis|ensuite|donc|mais|aussi|sinon|désolée?|navrée?|pardon|malheureusement|hélas)(?![\p{L}'-])\s*/u;
 const LEAD_WORDS = new Set(
-  "et voilà d'accord okay ok parfait super génial très bien sûr reçu oui bon entendu compris alors hop ça y est puis ensuite donc mais aussi sinon".split(
+  "et voilà d'accord okay ok parfait super génial très bien sûr reçu oui bon entendu compris alors hop ça y est puis ensuite donc mais aussi sinon désolé désolée navré navrée pardon malheureusement hélas".split(
     ' ',
   ),
 );
@@ -630,6 +642,7 @@ function sameKind(asked: Set<Group>, said: Group | undefined): boolean {
  * de savoir ; borné par `MAX_WAIT_WORDS`, donc jamais une réponse entière.
  */
 const MAX_WAIT_WORDS = 10;
+const RUNNING_WAIT_WORDS = 18;
 
 const QUOTED_SUBJECT = /^(?:«[^»]{1,80}»|"[^"]{1,80}"|“[^”]{1,80}”|`[^`]{1,80}`) (?=(?:a|ont|est|sont|s'est|se sont)(?: |$))/u;
 /** Le guillemet, ou le mot qui suit, n'est pas encore arrivé. */
@@ -664,6 +677,9 @@ export function readClause(raw: string, closed: boolean, context: ClauseContext)
   if (claim) return { kind: 'claim', claim };
   // « C'est bon, … » : trop vague pour être jugé seul, il suit le sort de ce qui vient après.
   if (closed) return said.length <= 3 && GENERIC.test(rest) ? { kind: 'lead' } : FREE;
+  // Carte 04n — quelque chose est en cours et rien n'a été appelé : la proposition attend sa fin (dix-huit mots au
+  // plus), parce que « le minuteur » ou « arrêté » peuvent arriver au dernier mot.
+  if (context.untouched && (context.running || context.elsewhere) && said.length < RUNNING_WAIT_WORDS) return WAIT;
   if (said.length >= MAX_WAIT_WORDS) return FREE;
   return mayStillClaim(rest, said, context) ? WAIT : FREE;
 }
@@ -680,6 +696,8 @@ function matchClaim(rest: string, context: ClauseContext): ClaimKind | null {
   // alors qu'il tourne : faux, même si la demande n'était pas un ordre (« c'est prêt, plus la peine de compter »)
   // et même dans l'équipe Conversation. Une négation ou une question n'annoncent rien.
   if (context.untouched && context.running?.test(rest) && ANY_DONE.test(rest) && !DENIES.test(rest) && !/\?\s*$/.test(rest)) return 'action';
+  // Et « je ne peux pas annuler le minuteur », dit par une équipe qui ne le tient pas : la demande change d'équipe (`handTo`).
+  if (context.untouched && context.elsewhere?.test(rest) && CANT.test(rest) && !/\?\s*$/.test(rest)) return 'action';
   const { request, text, untouched, attempted, readOnly } = context;
   const ordered = request.groups.size > 0 || attempted;
   // Une équipe qui a des outils et n'en a appelé aucun : toute demande y est prise pour un ordre.
@@ -825,8 +843,6 @@ function mayStillClaim(rest: string, said: readonly string[], context: ClauseCon
   // « Je reviens vers… » : « vers vous » n'est pas encore arrivé.
   if (context.failed && /^(?:je(?: (?:vais(?: \p{L}+)?|reviens(?: vers)?))?|laissez?-moi(?: \p{L}+)?|essayons|on va)$/u.test(rest)) return true;
   if (!context.text && !context.request.smallTalk && mayBeUnkept(rest, said, context)) return true;
-  // Carte 04n — « Minuteur… » : « arrêté » n'est peut-être pas encore arrivé.
-  if (context.untouched && context.running?.test(rest)) return true;
   if (context.text && context.untouched && MAKING_IMAGE.test(rest)) return true;
   const fillers = FILLERS.get(said[0]!);
   if (fillers) return said.slice(1).every((word) => fillers.has(word));
@@ -997,8 +1013,8 @@ export interface ClaimGuardOptions {
   sources?: () => readonly string[];
   /** Il raconte quelque chose (`readTelling`) ; `only` : il ne demande rien d'autre. */
   told?: { only: boolean };
-  /** Carte 04n — ce qui est en cours (`runningNames`). */
-  running?: RegExp | null;
+  /** Carte 04n — ce qui est en cours. */
+  running?: readonly RunningKind[];
   onCorrection?: (correction: ClaimCorrection) => void;
 }
 
@@ -1034,6 +1050,9 @@ function clauseEnd(text: string, from: number, before: string): { end: number; s
  */
 export class ClaimGuard {
   wantsRetry = false;
+  /** Carte 04n — la réponse parlait de ce qui est en cours chez une autre équipe : c'est elle qui doit reprendre la demande. */
+  handTo: OrchestraTeam | null = null;
+  private readonly running: RegExp | null;
   /** Le reproche à ajouter à la consigne de la relance. */
   retryNote = CLAIM_RETRY_NOTE;
   private readonly request: RequestRead;
@@ -1075,10 +1094,24 @@ export class ClaimGuard {
     this.asked = new Set(plain(options.request).match(/[\p{L}\p{N}-]{4,}/gu) ?? []);
     this.power = powerAction(options.request) !== null && !asksForLater(options.request);
     this.exact = this.request.groups.size === 0 && !this.request.page && asksForExactData(options.request, options.before);
-    this.mayInvent = this.request.drafting || asksForExample(options.request);
+this.running = runningNames(options.running ?? []);
+        this.mayInvent = this.request.drafting || asksForExample(options.request);
+  }
+
+  /** Ce qui est en cours et que cette équipe ne tient pas. */
+  private elsewhere(): RegExp | null {
+    return runningNames((this.options.running ?? []).filter((kind) => RUNNING_TEAM[kind] !== null && RUNNING_TEAM[kind] !== this.hop.team));
+  }
+
+  /** L'équipe qui tient ce dont la phrase parle, si ce n'est pas celle qui répond. */
+  private ownerOf(text: string): OrchestraTeam | null {
+    const kind = (this.options.running ?? []).find((one) => runningNames([one])!.test(text));
+    const team = kind ? RUNNING_TEAM[kind] : null;
+    return team && team !== this.hop.team ? team : null;
   }
 
   startHop(hop: { team: OrchestraTeam; canRetry: boolean }): void {
+    this.handTo = null;
     this.hop = { team: hop.team, canRetry: hop.canRetry && !this.retried && !this.options.told?.only };
     this.wantsRetry = false;
     this.emittedInHop = '';
@@ -1166,7 +1199,7 @@ export class ClaimGuard {
     if (this.hop.team === 'code' && this.actions().length === 0) return true;
     // Carte 04n — sauf si quelque chose tourne (minuteur, musique) : « Minuteur arrêté. » passait ici sans être lu,
     // parce que Jarvis venait de le lancer. Les phrases sont alors lues une à une, comme au premier tour.
-    return this.results.length === 0 && this.request.groups.size === 0 && this.options.recent?.acted === true && !this.options.running;
+    return this.results.length === 0 && this.request.groups.size === 0 && this.options.recent?.acted === true && !this.running;
   }
 
   /**
@@ -1236,7 +1269,8 @@ export class ClaimGuard {
       saved: this.actions().some(({ outcome }) => outcome.status === 'ok' && KEEPS_IT.test(outcome.name)),
       recent: this.options.recent?.used === true,
       asked: this.asked,
-      running: this.options.running ?? null,
+      running: this.running,
+      elsewhere: this.elsewhere(),
     };
   }
 
@@ -1369,6 +1403,14 @@ export class ClaimGuard {
   /** La phrase entière affirme-t-elle vraiment une action ? */
   private isClaim(sentence: string, claim: ClaimKind): boolean {
     const text = plain(sentence).trim();
+    const owner = claim === 'action' && this.results.length === 0 ? this.ownerOf(text) : null;
+    // « Je ne peux pas annuler le minuteur », dit par la Conversation : un aveu, mais pas de la bonne équipe.
+    const is = owner && CANT.test(text) && !/\?\s*[»"”)*]*$/u.test(text) ? true : this.claims(text, claim);
+    if (is && owner) this.handTo = owner;
+    return is;
+  }
+
+  private claims(text: string, claim: ClaimKind): boolean {
     // « Je n'ai rien compressé : je ne trouve pas ce dossier » : l'essentiel, rien n'est fait, est déjà dit.
     if (claim === 'trouve') return !NOT_A_SEARCH.test(objectOf(text)) && !/\?\s*[»"”)*]*$/u.test(text);
     if (claim === 'absent') return !NOT_A_SEARCH.test(objectOf(text)) && !ADMITS.test(plain(this.emitted));
