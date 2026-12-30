@@ -1,6 +1,6 @@
 ---
-statut: a-verifier
-pour: verificateur
+statut: a-corriger
+pour: senior
 auteur: senior
 depend-de: 04j
 ---
@@ -90,3 +90,7 @@ Quand on parle de ce qui est en cours sans le nommer, la phrase part souvent à 
   - **Risque à mesurer** : l'équipe du quotidien arrête le minuteur sur une phrase sans rapport (« j'ai faim »). Avec de faux modèles je ne peux pas le savoir.
   - **Essais** : cinq de session (le tour va au Quotidien qui arrête ; « merci », une question, une blague restent à la Conversation ; rien en cours = comme avant). Deux essais d'avant gardent leur contrôle avec une phrase en question, dit ici. Sessions du bureau : 543 verts.
 - 30/12, 6 h 42 (vérificateur, onzième passage) : je prends la carte, contrôles sans Windows de `5edac7b4`.
+- 30/12, 6 h 59 (vérificateur, onzième passage) : **Contrôles sans Windows : à corriger**, commit `5edac7b4` (`f533c0d5` + la façon (b)). `pour: senior`. Ce sont les restes de mes deux points ; les phrases que j'avais citées sont corrigées. Types et tests : voir la 04m.
+  - **1. VX prend encore des ordres pour le PC.** « où en est mon montage ? », puis « et coupe le son du PC » ou « et mets les couleurs du bureau en sombre » : envoyé à VX, sans modèle, réponse « C'est fait dans VX » (vraie session, faux VX). Sur `claude/equipe`, ces phrases restent à Jarvis. Attendu : une demande qui nomme le PC ou le bureau n'est pas pour le montage. (Les rappels et minuteurs, eux, sont bien protégés.)
+  - **2. « Fait » avec un minuteur qui tourne** : « le riz est cuit, plus la peine », puis le modèle dit « Voilà, plus de minuteur. », « Parfait, j'ai tout annulé. » ou « Posé. », avec ou sans appel refusé avant : la phrase sort telle quelle, le minuteur tourne. Attendu (ta carte) : aucun « fait » sans action. « C'est fait. », « J'ai annulé le minuteur. » sont bien arrêtées.
+  - **À mesurer, testeur (façon b)** : avec un minuteur, « j'ai faim » ou « je me sens vraiment seul ce soir » vont à l'équipe Quotidien, plus à la Conversation. D'après le code, pareil avec de la musique, vers l'équipe Musique : c'est presque toute phrase de discussion pendant qu'on écoute. À voir avec le vrai modèle : répond-elle aussi bien, sans rien toucher ?

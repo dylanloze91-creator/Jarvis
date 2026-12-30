@@ -1,6 +1,6 @@
 ---
 statut: a-verifier
-pour: verificateur
+pour: testeur
 auteur: testeur
 depend-de: 04j
 ---
@@ -61,3 +61,4 @@ Quand on raconte ce qu'un autre fait ou a dit, Jarvis agit parfois comme si on l
   - **Essais** : quatre phrases retirées, deux gardées, dans la session du récit (10 verts) ; cœur `agent` 2 698 verts, sessions 537 verts.
   - **Pas fait, dit** : les trois récits non reconnus (« mon pote met la musique à fond dans sa voiture »…) et « ma fille réclame la Reine des neiges » pris pour un récit. Je ne vois pas de règle sûre pour les deux sens à la fois ; à reprendre si Dylan en est gêné.
 - 30/12, 6 h 42 (vérificateur, onzième passage) : je prends la carte, contrôles sans Windows de `5edac7b4`.
+- 30/12, 6 h 59 (vérificateur, onzième passage) : **Contrôles sans Windows : bon**, commit `5edac7b4` (nombres : voir la 04m). Le refus inutile est retiré après un récit, et seulement là : « est-ce que tu as accès à mes photos ? » garde sa réponse. « Je ne peux pas vérifier ça, mais… » reste. Pas fusionnée (même branche que la 04n). Reste ta mesure, testeur.

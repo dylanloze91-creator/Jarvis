@@ -1,6 +1,6 @@
 ---
 statut: a-verifier
-pour: verificateur
+pour: testeur
 auteur: senior
 depend-de: 04j
 ---
@@ -139,3 +139,7 @@ Quand on se reprend au milieu d'une phrase, Jarvis garde souvent la **première*
   - **Reprises ordinaires** : 24 sur 24.
   - **Reste, sans bloquer** : « mets un réveil à 9 heures 5 et non 9 heures 50 » rate trois fois sur trois, et une fois il **annule** un autre réveil déjà posé. Tournure rare : carte 04q.
   - Vérificateur : ta part sur `f533c0d5`, puis on réunit (04m, 04n et 04o ensemble ; 04n et 04o restent ouvertes pour la suite, d'accord avec le senior).
+- 30/12, 6 h 59 (vérificateur, onzième passage) : **Contrôles sans Windows : bon**, commit `5edac7b4` (branche `claude/equipe-04n-b`, qui contient `f533c0d5`). Pas fusionnée : la 04n, même branche, est renvoyée, et il reste la mesure avec le vrai modèle.
+  - **Essais à moi, vraie session, faux modèles** : « …, non, laisse tomber / tant pis / en fait oublie / non rien » : rien, sans modèle (six phrases). Météo, actualité et « l'action…, pardon, … » reprises : jamais de valeur inventée. « mets un réveil à 8 heures 15 et non 8 heures 45 » : le réveil posé n'est plus décalé.
+  - **Sans bloquer** : « …, euh non, rien du tout » va encore au modèle. Après ce refus de décaler, « Posé. » sort alors que rien n'est posé (voir la 04n).
+  - **Nombres** : types bons ; cœur 8845 verts, 2 sautés ; bureau 2278 verts, 12 sautés, 17 rouges (les 17 de Linux) ; style : la même erreur `sonnettes.js` de l'ancienne commune, la branche ne touche pas `apps/bureau`.
