@@ -27,6 +27,7 @@ await appli.context().route(/^https:\/\/(api\.github|raw\.githubusercontent)\.co
   const url = r.request().url();
   const repondre = (x) => r.fulfill({ headers: { 'access-control-allow-origin': '*' }, body: typeof x === 'string' ? x : JSON.stringify(x) });
   if (url.includes('/activity')) return repondre([{ ref: 'refs/heads/commune', after: 'a'.repeat(40), timestamp: new Date().toISOString(), activity_type: 'push' }]);
+  if (url.includes('/git/ref/')) return repondre({ object: { sha: 'a'.repeat(40) } });
   if (url.includes('/commits')) return repondre([]);
   if (url.includes('/git/trees')) return repondre({ tree: ['RAPPORT.md', 'taches/10-essai.md'].map((path) => ({ path, sha: `${path}1`, type: 'blob', size: 10 })) });
   return repondre(url.endsWith('RAPPORT.md') ? '# R\n' : '---\nstatut: en-cours\npour: senior\n---\n\n# 10 — Une tâche d’essai\n');

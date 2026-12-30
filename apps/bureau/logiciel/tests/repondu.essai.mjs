@@ -1,6 +1,6 @@
 /**
- * Dans le vrai logiciel : « J'ai répondu » sur une demande et sur une carte, rouvrir, la proposition après un message, la fiche
- * d'un agent du cloud, et une réponse que Jarvis ne reçoit pas.   node tests/repondu.essai.mjs [programme]
+ * Dans le vrai logiciel (13c, 13h) : « J'ai répondu » sur une demande et sur une carte, rouvrir ; écrire à un agent retire son
+ * attente tout de suite ; « Le vérificateur a terminé », une fois, et son clic ; une réponse que Jarvis ne reçoit pas.   node tests/repondu.essai.mjs [programme]
  * Fausses IA, faux GitHub. Il faut Playwright. Sous Linux sans écran : xvfb-run -a. IMAGES=<dossier> : garde des images.
  */
 import assert from 'node:assert/strict';
@@ -18,7 +18,7 @@ const jarvis = await fauxJarvis();
 const m = await preparer();
 const chemin = join(m.donnees, 'reglages.json');
 await writeFile(chemin, JSON.stringify({
-  ...JSON.parse(await readFile(chemin, 'utf8')), ias: { jarvis: { adresse: jarvis.adresse } },
+  ...JSON.parse(await readFile(chemin, 'utf8')), nuit: null, ias: { jarvis: { adresse: jarvis.adresse } },
   equipe: [{ cle: 'senior', traces: { conversations: join(m.racine, 'rien') }, pilote: { dossier: m.depot, modele: 'opus', verrou: null, consigne: 'Tu es le poste senior.' } }],
 }));
 const options = ['--no-sandbox', `--user-data-dir=${m.donnees}`, ...(process.env.ESSAI_LOGICIEL ?? '').split(' ').filter(Boolean)];
@@ -44,12 +44,13 @@ const rapport = (voix) => `# Rapport
 
 ## Vérificateur
 
-Écrit le ${quand}.
+- **État** : ${verif}, ${quand.replace(',', '')}
 
 - **Fait** : quatre cartes contrôlées.
 - **À demander à Camille** : rien.
 `;
 let voix = VOIX;
+let verif = 'au travail';
 let tour = 1;
 
 async function ouvrir() {
@@ -61,6 +62,7 @@ async function ouvrir() {
     const url = r.request().url();
     const repondre = (x) => r.fulfill({ headers: { 'access-control-allow-origin': '*' }, body: typeof x === 'string' ? x : JSON.stringify(x) });
     if (url.includes('/activity')) return repondre([{ ref: 'refs/heads/commune', after: String(tour).repeat(40), timestamp: new Date().toISOString(), activity_type: 'push' }]);
+    if (url.includes('/git/ref/')) return repondre({ object: { sha: String(tour).repeat(40) } });
     if (url.includes('/commits')) return repondre([]);
     if (url.includes('/git/trees')) return repondre({ tree: ['RAPPORT.md', 'taches/10-essai.md', 'taches/12-webcam.md'].map((path) => ({ path, sha: `${path}${tour}`, type: 'blob', size: 10 })) });
     if (url.endsWith('RAPPORT.md')) return repondre(rapport(voix));
@@ -84,8 +86,14 @@ const presser = (texte, ou = 'body') => page.evaluate(([t, o]) => [...document.q
 const lire = (motif, ou = '#discussion', ms = 60_000) => page.waitForFunction(([x, o]) => new RegExp(x).test(document.querySelector(o).textContent), [motif, ou], { timeout: ms, polling: 200 });
 const texte = (ou) => page.evaluate((o) => document.querySelector(o).textContent, ou);
 const visible = (ou) => page.evaluate((o) => document.querySelector(o).checkVisibility(), ou);
-const personne = (nom) => page.evaluate((x) => [...document.querySelectorAll('.nom')].find((e) => e.textContent.includes(x)).click(), nom);
-const etiquette = (nom) => page.evaluate((x) => [...document.querySelectorAll('.nom')].find((e) => e.textContent.includes(x)).querySelector('.demande').textContent, nom);
+const personne = (nom) => page.evaluate((x) => [...document.querySelectorAll('.nom')].find((e) => e.textContent.toLowerCase().includes(x.toLowerCase())).click(), nom);
+const etiquette = (nom) => page.evaluate((x) => [...document.querySelectorAll('.nom')].find((e) => e.textContent.includes(x)).querySelector('.ligne').textContent, nom);
+const resume = () => texte('#resume');
+const relire = async () => {
+  tour++;
+  await page.waitForTimeout(21_000); // deux lectures de suite ne partent pas
+  await presser('Relire');
+};
 const repondu = (dans) => page.evaluate((x) => [...[...document.querySelectorAll('#liste-attente li')].find((e) => e.textContent.includes(x)).querySelectorAll('button')].find((b) => b.textContent === 'J’ai répondu').click(), dans);
 const echap = () => page.keyboard.press('Escape');
 const ecrire = (t) => page.evaluate((x) => {
@@ -101,17 +109,19 @@ process.on('uncaughtException', async (e) => {
 });
 
 // Trois demandes : deux du rapport, une carte.
-await lire('minuteur.*quart d’heure.*Carte 12.*webcam', '#liste-attente');
-assert.match(await etiquette('testeur'), /attend Camille/);
+await lire('minuteur.*quart d’heure.*carte 12.*webcam', '#liste-attente');
+assert.equal(await etiquette('Testeur'), 'Attend ta réponse');
+assert.match(await resume(), /^Le senior et le testeur t’attendent1 au travail/);
 await image('jai-repondu');
 await repondu('quart d’heure');
 assert.doesNotMatch(await texte('#liste-attente'), /quart d’heure/, 'tout de suite');
-assert.equal(await etiquette('testeur'), '');
-await repondu('Carte 12');
-assert.doesNotMatch(await texte('#liste-attente'), /Carte 12/);
+assert.equal(await etiquette('Testeur'), 'Attend ta réponse', 'sa carte aussi attend');
+await repondu('carte 12');
+assert.doesNotMatch(await texte('#liste-attente'), /carte 12/);
+assert.notEqual(await etiquette('Testeur'), 'Attend ta réponse');
 await presser('La remettre', '#deja-repondu');
-await lire('Carte 12', '#liste-attente');
-await repondu('Carte 12');
+await lire('carte 12', '#liste-attente');
+await repondu('carte 12');
 
 // Fermé, rouvert : toujours réglée, même si le rapport la répète ; changée, elle revient.
 await fermer();
@@ -119,41 +129,58 @@ tour++;
 ({ appli, page } = await ouvrir());
 await lire('minuteur', '#liste-attente');
 await lire('Déjà répondu : 2', '#deja-repondu');
-assert.doesNotMatch(await texte('#liste-attente'), /quart d’heure|Carte 12/);
+assert.doesNotMatch(await texte('#liste-attente'), /quart d’heure|carte 12/);
+await presser('Plus', '#haut');
 await page.evaluate(() => document.querySelector('#deja-repondu summary').click());
-await image('deja-repondu');
+await image('plus');
+await presser('Moins', '#haut');
 voix = 'Dix minutes de ta voix, au casque cette fois.';
-tour++;
-await page.waitForTimeout(21_000); // deux lectures de suite ne partent pas
-await presser('Relire');
+await relire();
 await lire('au casque cette fois', '#liste-attente');
 await lire('Déjà répondu : 1', '#deja-repondu');
 
-// Un agent du cloud : dit en haut qu'on ne lui parle pas d'ici.
+// Un agent du cloud : un seul bouton, vers l'endroit où lui parler.
 await personne('vérificateur');
-await lire('^×Claudevérificateur ?On ne lui parle pas d’ici\\..*claude\\.ai', '#fiche');
+await lire('^×Vérificateur.*Au travail.*Lui écrire sur claude\\.ai', '#fiche');
 await image('fiche-cloud');
 await echap();
 
-// Un agent piloté d'ici : après un message, le bureau propose, et n'efface pas tout seul.
+// Un agent piloté d'ici : sa demande est sous les yeux ; un message, et il n'attend plus, sans relire GitHub.
 await personne('senior');
 await presser('Le faire travailler dans le bureau', '#fiche');
 await lire('Bien reçu');
-assert.equal(await visible('#discussion .rappel'), false, 'rien avant de lui avoir écrit');
-await ecrire('Qu’il demande avant de l’arrêter.');
-await lire('Tu viens de répondre à ça \\?.*minuteur', '#discussion .rappel');
-await image('proposer-repondu');
-await presser('parlais d’autre chose', '#discussion .rappel');
-assert.equal(await visible('#discussion .rappel'), false);
+await lire('Il attend ta réponse.*minuteur', '#discussion .rappel');
+await image('repondre');
 await echap();
-await lire('minuteur', '#liste-attente');
+await lire('minuteur.*Répondre', '#liste-attente');
 await personne('senior');
-await ecrire('Oui, qu’il demande.');
-await page.waitForFunction(() => document.querySelector('#discussion .rappel').checkVisibility(), null, { timeout: 60_000 });
-await presser('J’ai répondu', '#discussion .rappel');
-assert.equal(await visible('#discussion .rappel'), false);
+await ecrire('Qu’il demande avant de l’arrêter.');
+await page.waitForFunction(() => !document.querySelector('#discussion .rappel').checkVisibility(), null, { timeout: 5000 });
 await echap();
 assert.doesNotMatch(await texte('#liste-attente'), /minuteur/);
+assert.notEqual(await etiquette('Senior'), 'Attend ta réponse');
+await relire(); // le rapport la répète encore
+await page.waitForTimeout(3000);
+assert.doesNotMatch(await texte('#liste-attente'), /minuteur/);
+
+// Il a terminé : une notification une minute après, une seule ; un clic le montre.
+await appli.evaluate(({ Notification }) => {
+  globalThis.montrees = [];
+  Notification.isSupported = () => true;
+  Notification.prototype.show = function () { globalThis.montrees.push(this); };
+});
+const montrees = () => appli.evaluate(() => globalThis.montrees.map((n) => n.title));
+verif = 'terminé';
+await relire();
+await page.waitForFunction(() => [...document.querySelectorAll('.nom[data-etat="fini"]')].some((e) => /Vérificateur.*Terminé à/.test(e.textContent)), null, { timeout: 60_000 });
+assert.deepEqual(await montrees(), []);
+await page.waitForFunction(() => window.prevenus?.length, null, { timeout: 200_000 });
+await page.waitForTimeout(35_000);
+assert.deepEqual(await montrees(), ['Le vérificateur a terminé']);
+await image('termine');
+await appli.evaluate(() => globalThis.montrees[0].emit('click'));
+await lire('^×Vérificateur.*Terminé à', '#fiche');
+await echap();
 
 // Jarvis ne reconnaît plus le bureau au moment du oui.
 await personne('Jarvis');
@@ -175,5 +202,5 @@ await lire('Tu as accepté.*le dossier est créé');
 
 await fermer();
 assert.deepEqual(erreurs, []);
-console.log('Bon : demandes réglées d’un clic, retenues, revenues si elles changent, proposées après un message ; cloud dit ; accord perdu dit.');
+console.log('Bon : demandes réglées d’un clic, retenues, revenues si elles changent, parties après un message ; « a terminé » une seule fois, clic compris ; accord perdu dit.');
 process.exit(0);
