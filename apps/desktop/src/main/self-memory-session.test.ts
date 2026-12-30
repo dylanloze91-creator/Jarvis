@@ -463,7 +463,7 @@ describe('ce qui est oublié ne revient jamais', () => {
     const left = await cupboard(made);
     expect(left).not.toContain('pénible');
     expect(left).toContain('chantier');
-    expect(JSON.stringify(made.learning.list())).toContain('parents');
+    expect((await made.facts()).join(' ')).toContain('parents');
   }, 20_000);
 
   it('une fiche et d’autres échanges sur le même sujet : tout part', async () => {
