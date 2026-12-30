@@ -46,3 +46,4 @@ Idée de Dylan, 29 décembre, 18 h 51. Le vérificateur et le correcteur se rév
   6. Débranchée : le fichier est vide.
   - **Contrôles** : 49 essais verts sur 49. La suite de Jarvis n'est pas concernée.
   - **Pas essayé** : un vrai réveil (il faut le jeton de Dylan). Pour le délai, j'ai laissé un bureau d'essai ouvert avec le faux jeton : j'écrirai l'heure à laquelle il sonne à la prochaine carte rendue.
+- 30/12, 1 h 51 (testeur) : **le délai, mesuré en vrai.** Le correcteur envoie la 13g rendue à 1 h 47 min 32 ; le bureau d'essai, laissé ouvert, sonne chez le vérificateur à 1 h 50 min 47. Soit **3 min 15**, sans que personne ne touche à rien (six au plus demandées). Refusé, puisque le jeton est faux : c'est noté, et il n'a pas réessayé.
