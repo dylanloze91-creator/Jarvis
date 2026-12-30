@@ -7,8 +7,10 @@
  * - Le disque est tenu par `CarnetIdees` (écrit par Qwen 4) : un fichier abîmé est mis de côté et sa copie reprise.
  * - Les idées restent sur le PC : ni réglages, ni journal (aucun texte d'idée dans `log`), ni dépôt.
  */
-import { mkdir } from 'node:fs/promises';
+import { mkdir, stat } from 'node:fs/promises';
+import { join } from 'node:path';
 import { lireIdeeDictee, type Idee } from '@jarvis/core';
+import { jsonParser, readStateFile, writeStateFile } from '../safeFile.js';
 import { CarnetIdees } from './carnetIdees.js';
 
 export interface IdeesDeps {
@@ -16,7 +18,32 @@ export interface IdeesDeps {
   dir(): string;
   now?(): number;
   log?(line: string): void;
+  /**
+   * Le dossier où l'équipe lit les idées que l'utilisateur lui donne. Jamais créé par Jarvis : absent ou
+   * introuvable, « donner à l'équipe » le dit et ne change rien.
+   */
+  teamDir?(): string | null;
 }
+
+/** Le choix de l'utilisateur sur une idée neuve. */
+export type ChoixIdee = 'garder' | 'ecarter' | 'donner';
+
+/** Ce que l'équipe lit : l'idée telle qu'elle a été dite. Reste sur le PC, jamais dans le dépôt. */
+export interface IdeePourEquipe {
+  id: string;
+  texte: string;
+  date: string;
+  projet: string | null;
+  donneeLe: string;
+}
+
+export const FICHIER_EQUIPE = 'idees-pour-l-equipe.json';
+
+const lireEquipe = jsonParser((data: unknown): IdeePourEquipe[] => {
+  if (!Array.isArray(data) || data.some((one) => typeof one !== 'object' || one === null || typeof (one as IdeePourEquipe).id !== 'string' || typeof (one as IdeePourEquipe).texte !== 'string'))
+    throw new Error('une liste d’idées est attendue');
+  return data as IdeePourEquipe[];
+});
 
 /** « J'ai une idée » tout court : pas d'attente de la phrase suivante, un « stop » dit ensuite serait avalé. */
 export const IDEE_A_DIRE = 'Dis « idée », puis ton idée : je la garde telle quelle.';
@@ -47,6 +74,40 @@ export class IdeesService {
     // Relue sur le disque : « c'est gardé » est vrai ou n'est pas dit.
     const relue = (await this.carnet().relire()).find((one) => one.id === ajoutee.id);
     return relue && relue.texte === ajoutee.texte ? relue : null;
+  }
+
+  /** Les idées que l'utilisateur n'a pas encore triées, la plus récente d'abord. */
+  async neuves(): Promise<readonly Idee[]> {
+    return this.carnet().relire({ etat: 'neuve' });
+  }
+
+  /**
+   * Point 3 et 4 de la carte 09e — garder, écarter, ou donner à l'équipe. Rien n'est supprimé : une idée écartée
+   * reste dans le carnet. « Donner » écrit d'abord le fichier de l'équipe, le relit, et seulement alors note l'idée
+   * « passée » : jamais « donnée » sans que ce soit vrai. Une idée est un souhait, pas une autorisation.
+   */
+  async decider(id: string, choix: ChoixIdee): Promise<{ ok: boolean; text: string }> {
+    const idee = (await this.carnet().relire({ etat: 'neuve' })).find((one) => one.id === id);
+    if (!idee) return { ok: false, text: 'Cette idée n’est plus à trier.' };
+    try {
+      if (choix === 'donner') {
+        const dir = this.deps.teamDir?.() ?? null;
+        if (!dir || !(await stat(dir).then((found) => found.isDirectory(), () => false))) return { ok: false, text: 'Le dossier de l’équipe n’existe pas sur ce PC : l’idée reste à trier.' };
+        const fichier = join(dir, FICHIER_EQUIPE);
+        const lu = await readStateFile(fichier, lireEquipe);
+        if (lu.status === 'damaged') return { ok: false, text: 'Le fichier de l’équipe est illisible : l’idée reste à trier.' };
+        const avant = lu.status === 'absent' ? [] : lu.value;
+        const donnee: IdeePourEquipe = { id: idee.id, texte: idee.texte, date: idee.date, projet: idee.projet, donneeLe: new Date(this.deps.now?.() ?? Date.now()).toISOString() };
+        await writeStateFile(fichier, `${JSON.stringify([...avant.filter((one) => one.id !== idee.id), donnee], null, 2)}\n`, { parse: lireEquipe });
+        const relu = await readStateFile(fichier, lireEquipe);
+        if (relu.status !== 'ok' || !relu.value.some((one) => one.id === idee.id && one.texte === idee.texte)) return { ok: false, text: 'Je n’ai pas réussi à donner l’idée à l’équipe : elle reste à trier.' };
+      }
+      await this.carnet().changer(id, { etat: choix === 'garder' ? 'gardee' : choix === 'ecarter' ? 'ecartee' : 'passee' });
+      return { ok: true, text: choix === 'garder' ? 'Gardée.' : choix === 'ecarter' ? 'Écartée. Elle reste dans le carnet.' : 'Donnée à l’équipe.' };
+    } catch (error) {
+      this.deps.log?.(`[idées] choix non enregistré : ${error instanceof Error ? error.message : String(error)}`);
+      return { ok: false, text: 'Je n’ai pas réussi à enregistrer ton choix : l’idée reste à trier.' };
+    }
   }
 
   /** La phrase est-elle une idée à garder ? `null` : non, elle suit son chemin. */

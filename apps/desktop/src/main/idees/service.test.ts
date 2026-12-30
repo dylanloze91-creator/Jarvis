@@ -9,11 +9,11 @@ beforeEach(async () => void (dir = await mkdtemp(join(tmpdir(), 'jarvis-idees-')
 afterEach(() => rm(dir, { recursive: true, force: true }));
 
 // Phrases inventées.
-function build(dossier = join(dir, 'idees')) {
+function build(dossier = join(dir, 'idees'), equipe: string | null = null) {
   const file = join(dossier, 'idees.json');
   const log: string[] = [];
   const clock = { now: new Date(2026, 11, 30, 9, 0).getTime() };
-  const service = new IdeesService({ dir: () => dossier, now: () => clock.now, log: (line) => log.push(line) });
+  const service = new IdeesService({ dir: () => dossier, teamDir: () => equipe, now: () => clock.now, log: (line) => log.push(line) });
   return { service, log, clock, file };
 }
 
@@ -70,5 +70,48 @@ describe('la boîte à idées, sur le disque', () => {
     const { service, log } = build(join(dir, 'pris'));
     expect(await service.answer('idée : un secret bien à moi')).toBe(IDEE_PAS_GARDEE);
     expect(log.join('\n')).not.toContain('secret');
+  });
+
+  // Points 3 et 4 de la carte : garder, écarter, donner à l'équipe. Idées inventées.
+  it('garder et écarter : l’idée quitte les neuves, rien n’est supprimé', async () => {
+    const { service, file } = build();
+    await service.answer('idée : ranger les vis par taille');
+    await service.answer('idée : un minuteur pour le thé');
+    const neuves = await service.neuves();
+    const vis = neuves.find((one) => one.texte.includes('vis'));
+    const the = neuves.find((one) => one.texte.includes('thé'));
+    expect(await service.decider(vis!.id, 'garder')).toEqual({ ok: true, text: 'Gardée.' });
+    expect((await service.decider(the!.id, 'ecarter')).ok).toBe(true);
+    expect(await service.neuves()).toEqual([]);
+    const ecrit = JSON.parse(await readFile(file, 'utf8')) as Array<{ texte: string; etat: string }>;
+    expect(ecrit.map((one) => [one.texte, one.etat])).toEqual([['ranger les vis par taille', 'gardee'], ['un minuteur pour le thé', 'ecartee']]);
+    // Un second choix sur la même idée ne fait rien.
+    expect((await service.decider(vis!.id, 'ecarter')).ok).toBe(false);
+  });
+
+  it('donner à l’équipe : écrite dans le fichier de l’équipe, relue, puis notée « passée » ; les autres n’y vont pas', async () => {
+    const equipe = join(dir, 'equipe');
+    await mkdir(equipe);
+    const { service, file } = build(join(dir, 'idees'), equipe);
+    await service.answer('idée pour VX : un bouton pour tout annuler');
+    await service.answer('idée : une autre, pas donnée');
+    const donnee = (await service.neuves()).find((one) => one.texte.includes('bouton'))!;
+    expect(await service.decider(donnee.id, 'donner')).toEqual({ ok: true, text: 'Donnée à l’équipe.' });
+    const lu = JSON.parse(await readFile(join(equipe, 'idees-pour-l-equipe.json'), 'utf8')) as Array<{ texte: string; projet: string | null }>;
+    expect(lu.map((one) => [one.texte, one.projet])).toEqual([['un bouton pour tout annuler', 'VX']]);
+    const ecrit = JSON.parse(await readFile(file, 'utf8')) as Array<{ texte: string; etat: string }>;
+    expect(ecrit.find((one) => one.texte.includes('bouton'))!.etat).toBe('passee');
+    expect((await service.neuves()).map((one) => one.texte)).toEqual(['une autre, pas donnée']);
+  });
+
+  it('pas de dossier de l’équipe : c’est dit, l’idée reste à trier, aucun dossier n’est créé', async () => {
+    const { service } = build(join(dir, 'idees'), join(dir, 'absent'));
+    await service.answer('idée : repeindre le garage');
+    const [idee] = await service.neuves();
+    const out = await service.decider(idee!.id, 'donner');
+    expect(out.ok).toBe(false);
+    expect(out.text).toContain('dossier de l’équipe');
+    expect((await service.neuves()).length).toBe(1);
+    expect(await readdir(dir)).toEqual(['idees']);
   });
 });
