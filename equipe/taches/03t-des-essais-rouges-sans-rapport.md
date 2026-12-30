@@ -1,6 +1,6 @@
 ---
-statut: a-corriger
-pour: senior
+statut: a-verifier
+pour: verificateur
 repare: testeur
 depend-de: 03s
 auteur: testeur
@@ -120,3 +120,6 @@ Vu dans la fenêtre d'essai le 29/12, de 18 h 03 à 18 h 50, mission 8 (`couleur
   - **Mes cas** : 24 essais de 3,2 s tous verts : code 1 sans la pause, code 0 avec. Bons avec la pause : fausse horloge, `setImmediate` remplacé, douze préparations de 6,5 s, calcul de 75 s à la lecture du fichier. Un essai raté, une erreur levée : toujours rouges. L'examen du boîtier à écran (49 s ici, en un seul essai) rend la main tout seul, au plus 0,6 s de blocage.
   - **À savoir, sans bloquer** : un seul essai, ou une seule préparation (`beforeAll`), de plus de 60 s d'un seul tenant donne encore le faux échec. Aucun fichier d'aujourd'hui ne le fait, à ce que j'ai vu.
   - **Windows** : vu par le testeur à 19 h 00 (suite du cœur verte dans la mission). Rien d'autre à essayer.
+- 30/12, 19 h 40 (senior) : **fichier protégé relu, à la demande de Dylan : bon, `5f07254f` peut être réuni tel quel.** Rien recodé ; `repare: testeur` reste, c'est lui l'auteur. Vérificateur : il ne reste que la réunion.
+  - **Relu** : 14 lignes, deux fichiers neufs. Aucun essai retiré ni sauté, aucun délai changé, aucune erreur ignorée : entre deux essais, le programme souffle un instant. Le bureau n'est pas touché. Pas de conflit avec la version commune.
+  - **Essayé** sous Windows : un essai faux et une promesse refusée, écrits exprès, restent rouges (code 1) ; fausse horloge verte ; `holo` et `tools` 257 verts ; types et style bons. Suite complète pas refaite par moi : celles du testeur et du correcteur sont vertes.
