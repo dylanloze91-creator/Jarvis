@@ -98,6 +98,7 @@ import {
   fixProofFailure,
   FIX_UNPROVEN_VERDICT,
   UNSURE_VERDICT,
+  reviewContradictsVerdict,
   isSourceFile,
   isTestFile,
   judgeFixProof,
@@ -1898,8 +1899,9 @@ export class TaskRun extends TaskRunBase {
     this.state.report = { markdown: buildTaskReport(this.state, verdict, reason), verdict };
     const { proof } = this.state;
     const unproven = verdict === 'success' && proof && !proof.proven ? proof : null;
-    // Preuve non mesurée : ni une réussite, ni un échec du modèle.
-    if (!unproven || unproven.proven === false) {
+    const contradicts = verdict === 'success' ? this.state.review?.contradicts : undefined;
+    // Preuve non mesurée, ou code à relire : ni une réussite, ni un échec du modèle.
+    if (!contradicts && (!unproven || unproven.proven === false)) {
       this.deps
         .recordModelRun?.({
           model: this.state.model,
@@ -1912,6 +1914,7 @@ export class TaskRun extends TaskRunBase {
     this.host.emit();
     const aside = verdict === 'success' ? (this.state.runs.at(-1)?.aside ?? []) : [];
     const said = aside.length ? ` À savoir : ${aside.join(' ; ')}.` : '';
+    if (contradicts) return `${reviewContradictsVerdict(contradicts)}.${said} Vois le rapport. Ta copie de travail n’a pas été touchée.`;
     if (unproven) return `${FIX_UNPROVEN_VERDICT} (${unproven.note}).${said} Vois le rapport. Ta copie de travail n’a pas été touchée.`;
     const unsure = this.state.runs.at(-1)?.unsure;
     if (verdict === 'success' && unsure) return `${UNSURE_VERDICT} : ${unsure.join(' ; ')}.${said} Vois le rapport. Ta copie de travail n’a pas été touchée.`;

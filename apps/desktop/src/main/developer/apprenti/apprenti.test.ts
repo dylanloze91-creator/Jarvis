@@ -353,6 +353,7 @@ describe('verdict', () => {
     expect(juger(tache(['autre']), null, contexte)).toMatchObject({ resultat: 'rate', echecs: ['test : autre'] });
     expect(juger(tache([], { review: { skipped: true, skipReason: 'délai' } }), null, contexte).resultat).toBe('a-verifier');
     expect(juger(tache([]), null, { ...contexte, testsTouches: ['a.test.ts'] }).resultat).toBe('a-verifier');
+    expect(juger(tache([], { review: { contradicts: 'le total est faux' } }), null, contexte)).toMatchObject({ resultat: 'a-verifier', raison: expect.stringContaining('contredit la demande : « le total est faux »') });
     expect(juger(tache(['sortie 1']), null, { ...contexte, depart: ['test : sortie 1'] }).resultat).toBe('a-verifier');
     expect(juger(tache([]), null, { ...contexte, coupe: 'durée' }).resultat).toBe('arrete');
     expect(juger(null, 'refusée', contexte)).toMatchObject({ resultat: 'rate', raison: 'refusée' });

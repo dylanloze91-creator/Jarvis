@@ -19,7 +19,7 @@ describe('une revue n’invente pas de contrainte (tâche 03l)', () => {
     expect(constraintCheckPrompt(["pas d'historique"], sources)).toContain('la liste que je donne');
     const { review, invented } = withoutInventedConstraints(revue(HISTORIQUE), ["pas d'historique"], { passages: [{ contrainte: "pas d'historique", passage: null }] });
     expect(invented).toEqual(["pas d'historique"]);
-    expect(review.issues[0]).toMatchObject({ severity: 'avertissement', message: expect.stringContaining('Ne bloque pas') });
+    expect(review.issues[0]).toMatchObject({ severity: 'avertissement', contredit_la_demande: 'non', message: expect.stringContaining('Ne bloque pas') });
   });
 
   it('dite avec d’autres mots, elle bloque toujours : le relecteur montre le passage', () => {
