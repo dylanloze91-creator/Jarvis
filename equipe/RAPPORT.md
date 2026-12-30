@@ -53,3 +53,5 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 - Je n’ai pas regardé la fenêtre : ce sera après la reprise.
 - 11 h 45 : contrôlé aussi la 08a (Holo desk, les deux webcams) : à reprendre. Dans la nouvelle version, la pièce peut partir toute seule si la webcam de gauche tremble. La séance avec toi se fait sur la version d’avant, qui n’a pas ce défaut.
 - 12 h 52 : fait une retouche sur la 04k (« comprendre avant d’agir ») : dire « s’il te plaît » ne ralentit plus les ordres simples. Le vérificateur doit la contrôler. La règle « polyvalents » me fait corriger du code, alors que ma fiche dit que je n’en écris pas : le responsable devrait mettre la fiche à jour.
+- 13 h 36 : essai sous Windows du bureau simplifié (13h) : presque tout bon. Il manque une chose : voir la notification s’afficher et cliquer dessus.
+- **À demander à Dylan** : je dois vérifier que la notification « a terminé » du nouveau bureau s’affiche sur ton écran et qu’un clic ramène le bureau. Si tu dis « vas-y », j’en envoie une fausse et tu cliques dessus ; réponds au testeur Windows.
