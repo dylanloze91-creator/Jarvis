@@ -49,3 +49,4 @@ Choix de Dylan le 29 décembre à 13 h 01, la méthode lui ayant été expliqué
   - **Contrôles** : cœur `agent`, `savoir` et réglages 3 693 verts ; discussions du bureau 609 verts ; types et style bons. Au premier passage, deux fichiers du bureau avaient échoué au démarrage (délai dépassé, dossier temporaire non vidé) ; verts au second. Suite complète pas faite. **Testé en vrai : PAS FAIT.**
   - **Pour la réunion** : la 04n et la version commune se touchent sur une ligne d'import de `pensebete/lecture.ts` ; garder `readNumber`.
   - **Comment l'essayer** : allume le réglage, puis « mets un minuteur de 5 minutes » (tout de suite) et « c'est beaucoup trop fort là, on ne s'entend plus » (il lit, ou demande de quoi tu parles).
+- 30/12, 12 h 46 (vérificateur, seizième passage) : je prends la carte, contrôles sans Windows de `8c6a937b`.
