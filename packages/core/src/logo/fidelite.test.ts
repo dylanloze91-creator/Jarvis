@@ -112,6 +112,22 @@ describe('un petit détail mangé par le flou : refusé, jamais « prêt » sans
       if (!resultat.pret) expect(resultat.aDemander).toMatch(/client/i);
     }, 120_000);
   }
+  // Vérificateur, 30/12 : des traits gris clair sur du blanc, bien visibles, disparaissaient avec « prêt ».
+  it.each([[175, 180], [175, 150], [190, 180]])('douze petits traits gris %i sur fond blanc, image de %i px : refusé', (gris, px) => {
+    const logo: LogoInvente = {
+      nom: 'disque et barre',
+      largeur: 1000,
+      hauteur: 600,
+      formes: [forme(BLANC, rect(0, 0, 1000, 600)), forme(BLEU, rond(300, 250, 150)), forme(ROUGE, rect(520, 200, 380, 90)), forme([gris, gris, gris, 255], ...Array.from({ length: 12 }, (_, i) => rect(100 + i * 60, 480, 12, 40)))],
+    };
+    const resultat = redessinerLogo(envoye(logo, { ...LEGER, px }), { largeurMm: 200 });
+    expect(resultat.pret, 'refusé').toBe(false);
+    if (!resultat.pret) expect(resultat.aDemander).toMatch(/client/i);
+  }, 120_000);
+  it('le même logo sans les traits reste « prêt »', () => {
+    const logo: LogoInvente = { nom: 'disque et barre', largeur: 1000, hauteur: 600, formes: [forme(BLANC, rect(0, 0, 1000, 600)), forme(BLEU, rond(300, 250, 150)), forme(ROUGE, rect(520, 200, 380, 90))] };
+    expect(redessinerLogo(envoye(logo, LEGER), { largeurMm: 200 }).pret).toBe(true);
+  }, 120_000);
   it('le mot seul, à 100 px et abîmé : le creux des lettres est bouché, refusé aussi', () => {
     expect(redessinerLogo(envoye(ZOKI, { px: 100, flou: 1.1, grain: 5, blocs: 24 }), { largeurMm: 80 }).pret).toBe(false);
   }, 60_000);

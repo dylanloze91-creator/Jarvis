@@ -93,6 +93,20 @@ export function chercherDetails(doux: Float32Array, aplat: Uint8Array, pur: Uint
 const PALE_MIN = 8;
 /** …qui s'écarte franchement de son aplat : pas du grain ni de la compression (40 à 100 sur les bons logos). */
 const PIC_MIN = 120;
+/**
+ * Vérificateur, 30/12 : douze petits traits gris clair sur du blanc, image de 180 px. Bien visibles, mais moins
+ * écartés du fond qu'un détail foncé (84 à 96), donc sous `PIC_MIN` : ils disparaissaient et la réponse était
+ * « prêt ». Une tache pâle plus grande compte à un écart plus faible, et une rangée de taches pâles compte aussi.
+ * Mesuré sur les sept bons logos, huit tailles (90 à 600 px), quatre forces de dégâts dont une plus forte que tout
+ * ce qui est accepté ailleurs (flou 1,4) : leurs taches de plus de 60 d'écart font 16 pixels au plus, celles de 20
+ * pixels et plus restent sous 57 d'écart, et jamais plus de trois taches de 12 pixels à 55 d'écart. Les traits gris
+ * donnent douze taches de 28 à 32 pixels.
+ */
+const GRANDE_PALE = 20;
+const PIC_GRANDE = 75;
+const RANGEE = 6;
+const RANGEE_TAILLE = 12;
+const RANGEE_PIC = 55;
 /** Une tache d'une couleur, sans un seul pixel franc : au moins tant de pixels. */
 const SANS_COEUR_MIN = 4;
 
@@ -103,5 +117,9 @@ const SANS_COEUR_MIN = 4;
  * abîmés (90 à 180 px), où le creux d'une lettre est en effet bouché : refusés aussi, et c'est juste.
  */
 export function detailMange(details: Details): boolean {
-  return details.pales.some((one) => one.taille >= PALE_MIN && one.pic >= PIC_MIN) || details.sansCoeur.some((taille) => taille >= SANS_COEUR_MIN);
+  return (
+    details.pales.some((one) => (one.taille >= PALE_MIN && one.pic >= PIC_MIN) || (one.taille >= GRANDE_PALE && one.pic >= PIC_GRANDE)) ||
+    details.pales.filter((one) => one.taille >= RANGEE_TAILLE && one.pic >= RANGEE_PIC).length >= RANGEE ||
+    details.sansCoeur.some((taille) => taille >= SANS_COEUR_MIN)
+  );
 }
