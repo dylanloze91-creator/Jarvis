@@ -384,6 +384,15 @@ async function allumer(): Promise<void> {
       videoCote.srcObject = fluxCote;
       await videoCote.play().catch(() => undefined);
       suiviCote ??= await SuiviMains.creer();
+      const flux = fluxCote;
+      // Débranchée : c'est dit, et la taille de la main prend le relais.
+      flux.getVideoTracks()[0]?.addEventListener('ended', () => {
+        if (fluxCote !== flux) return;
+        fluxCote = null;
+        mainsCote = [];
+        dire('La webcam de gauche ne répond plus : je continue avec celle d’en face seule (profondeur moins précise).', { erreur: true, duree: 9000 });
+        void remplirListes();
+      });
     } catch {
       arreter(fluxCote);
       fluxCote = null;

@@ -13,8 +13,8 @@ import { fois, IDENTITE3, norme, type Mat3 } from './vecteurs.js';
 export const CHAMP_HOLO = 40;
 /** Distance qui fait tenir exactement le plan z = 0 (hauteur 2) dans l'écran. */
 export const DISTANCE_CAMERA = 1 / Math.tan((CHAMP_HOLO * Math.PI) / 360);
-/** La pièce ne s'approche ni ne s'éloigne au-delà (entre 0,8 et 1,8 fois sa taille normale). */
-export const Z_MIN = -0.6;
+/** La pièce ne s'approche ni ne s'éloigne au-delà (sinon elle traverse la caméra ou disparaît). */
+export const Z_MIN = -3;
 export const Z_MAX = 1.2;
 /** Part de la hauteur de l'écran que prend la pièce au départ (son plus grand côté). */
 export const PART_ECRAN_DEPART = 0.42;

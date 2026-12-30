@@ -18,7 +18,7 @@ import type { Vec3 } from '../atelier/stl.js';
 import { FiltreVecteur } from './filtre.js';
 import { ecartPince, mainOuverteFace, MAJEUR_BOUT, majeurMontre, mainValide, pointPince, reperePaume, type MainVue } from './mains.js';
 import { depuisEcran, imageVersScene, POSE_DEPART, rayonEcran, surEcran, Z_MAX, Z_MIN, type PoseHolo } from './scene.js';
-import { tournerTenue } from './tourner.js';
+import { commencerTour, tournerTenue, type PriseTournante } from './tourner.js';
 import { colonne, redresser, type Mat3 } from './vecteurs.js';
 
 /** Une main vue à cette image, avec sa profondeur déjà calculée (`profondeur.ts`). */
@@ -133,7 +133,8 @@ interface PriseUne {
   piste: number;
   ecran0: [number, number];
   z0: number;
-  repere0: Mat3 | null;
+  /** `null` : la paume n'est pas encore lisible. */
+  tour: PriseTournante | null;
   pose0: PoseHolo;
 }
 
@@ -393,7 +394,7 @@ export class MoteurHolo {
     this.mode = 'tenue';
     this.axe = null;
     this.deux = null;
-    this.une = { piste: p.id, ecran0: imageVersScene(p.pince, this.reglage.rapport), z0: p.z, repere0: p.repere, pose0: this.pose };
+    this.une = { piste: p.id, ecran0: imageVersScene(p.pince, this.reglage.rapport), z0: p.z, tour: p.repere ? commencerTour(p.repere, this.pose.rotation) : null, pose0: this.pose };
   }
 
   private suivreUne(p: Piste): void {
@@ -402,10 +403,9 @@ export class MoteurHolo {
     const depart = surEcran(prise.pose0.position);
     const z = Math.min(Z_MAX, Math.max(Z_MIN, prise.pose0.position[2] + (p.z - prise.z0)));
     const position = depuisEcran([depart[0] + ecran[0] - prise.ecran0[0], depart[1] + ecran[1] - prise.ecran0[1]], z);
-    // Une fois et demie ce que tourne la paume, d'une image à l'autre : lâcher puis reprendre continue d'où elle en était.
+    // Une fois et demie ce que la paume a tourné depuis qu'elle l'a attrapée : lâcher puis reprendre continue d'où elle en était.
     let rotation = this.pose.rotation;
-    if (p.repere && prise.repere0) ({ repere: prise.repere0, rotation } = tournerTenue({ repere: prise.repere0, rotation }, p.repere));
-    else if (p.repere && !prise.repere0) prise.repere0 = p.repere;
+    if (p.repere) ({ prise: prise.tour, rotation } = tournerTenue(prise.tour ?? commencerTour(p.repere, rotation), p.repere));
     this.pose = { position, rotation, echelle: prise.pose0.echelle };
   }
 
