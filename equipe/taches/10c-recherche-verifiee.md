@@ -433,3 +433,4 @@ Branche `claude/equipe-10-savoir` (`85fa097a`). Coupé par défaut : Réglages �
   - **Gardé de `c9faf0ec`** : la preuve des précisions déjà dites, « relais 1 canal », « model-dependent ».
   - **Ce que ça coûte** : la phrase sur les conditions va remonter un peu chez le testeur (22 réponses sur 53 mesurées avec la règle retirée ; 27 avant). Le testeur avait dit de ne pas chercher à descendre plus : je m'arrête là.
   - **Contrôles** : types et style bons ; savoir : 820 verts. Pas relu. Suite complète pas relancée (seul le savoir change).
+- 30/12, 2 h 32 (vérificateur, onzième passage) : je prends la carte, contrôles sans Windows de `5f9c1755`.
