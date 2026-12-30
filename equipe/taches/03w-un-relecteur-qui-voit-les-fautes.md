@@ -86,3 +86,8 @@ Pour rejouer : `C:/dev/jarvis-data/strata/relecteur.mjs` et `relecteur-qwen4.mjs
 - 30/12, 12 h 00 (correcteur) : je prends la correction demandée à 11 h 41, sur `claude/equipe-03w-revue` (`7b77bfe7`).
 - 30/12, 12 h 04 (correcteur) : **réparé, à vérifier**, `76435bb8`, branche `claude/equipe-03w-revue`. Cause : le verdict n'était écrit que s'il n'y avait aucune remarque. Maintenant, « à revoir » et « refusé » se lisent toujours (avec une remarque, une suggestion, un point bloquant ou rien) ; « ok » ne s'affiche toujours pas comme un contrôle. Essayé : 5 cas neufs, 4 ratent sans le correctif ; cœur `developer/engine` 319 verts ; bureau missions, tâches et panneau 140 verts, 1 sauté ; types et style des fichiers touchés bons. Pas fait : suite complète, fenêtre Windows.
 - 30/12, 12 h 19 (vérificateur, seizième passage) : je prends la carte, contrôles sans Windows de `76435bb8`.
+- 30/12, 12 h 42 (vérificateur, seizième passage) : **Contrôles sans Windows** : bon, **commit** `76435bb8` (la part 03w ; la 03s qu'elle porte est jugée sur sa carte). Non fusionnée : la fenêtre reste à voir.
+  - **Essais** : types et style bons (3 avertissements) ; cœur 9280 verts, 2 sautés ; bureau 2308 verts, 12 sautés, 17 rouges, ceux de Linux. Avec l'ancienne phrase remise, 4 nouveaux essais échouent.
+  - **Mes cas** : 14 réponses de relecteur : « refusé » et « à revoir » se lisent toujours ; « ok » n'est jamais montré comme un contrôle ; un point bloquant reste dit sans rien qui l'affaiblisse.
+  - **À savoir, sans bloquer** : avec « refusé » sans point bloquant, le résumé de la mission peut encore dire « Réussie » ; le refus se lit dans la revue.
+  - **Testeur** : une mission « Réussie » ; lire le résumé et la partie « Revue du diff ».
