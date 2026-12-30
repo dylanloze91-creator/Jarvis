@@ -53,7 +53,7 @@ async function tour(m) {
   else if (/ta fiche et a cliqué/.test(mot)) {
     (await outil('Read', { file_path: 'equipe/REGLES.md' }))('…');
     await parler('Je suis prêt. Quelle est ma première petite tâche ?');
-  } else if (/ta fiche/i.test(mot))
+  } else if (/[Éé]cris ta fiche/.test(mot))
     await parler('Voilà ce que je propose :\n\n```fiche\nposte: relecteur des textes\nréveil: aucun\n# Ton poste : relecteur des textes\n\n- Tu relis les textes que le patron te donne et tu signales les fautes.\n- Tu ne touches jamais au code.\n- Le vérificateur contrôle ce que tu rends.\n```\n\nÇa te va ?');
   else if (/envoie ton travail/i.test(mot)) {
     const rendre = await outil('Bash', { command: 'git push origin HEAD:essai', description: 'Push' });

@@ -1,11 +1,13 @@
 /** La discussion avec un agent : ce qu'il écrit, ce qu'il fait, ce qu'il demande, et de quoi lui répondre. */
 import { autourDeFiche } from './etat/conversation.js';
+import { phraseManques } from './etat/ias.js';
 import { mettreEnForme } from './texte.js';
 
 const ETATS = { envoye: 'Envoyé', lu: 'Lu', perdu: 'Pas arrivé' };
 const REPONSES = { oui: 'Tu as accepté.', non: 'Tu as refusé.', ecrit: 'Tu as répondu par écrit : rien n’a été accepté.', annulee: 'Elle n’attend plus de réponse.' };
+const PART = 'Ta réponse part… Rien n’est encore accepté.';
 
-export function discussion({ el, heure, agents, stockage, postes, fermer, voirFiche }) {
+export function discussion({ el, heure, agents, ias, changerIA, stockage, postes, fermer, voirFiche, demandesDe, repondu }) {
   const cadre = document.getElementById('discussion');
   let cle = null;
   const dessines = new Map(); // id → { v, noeud }
@@ -39,6 +41,7 @@ export function discussion({ el, heure, agents, stockage, postes, fermer, voirFi
   const titre = el('h2');
   titre.id = 'titre-discussion';
   const etat = el('p', 'etat');
+  const sonIA = el('small', 'son-ia');
   const liste = el('div', 'fil');
   liste.setAttribute('role', 'log');
   liste.tabIndex = 0;
@@ -51,8 +54,20 @@ export function discussion({ el, heure, agents, stockage, postes, fermer, voirFi
   const stop = bouton('Interrompre', () => agents.demander({ geste: 'interrompre', cle }));
   const croix = bouton('×', () => fermer(), 'fermer');
   croix.setAttribute('aria-label', 'Fermer la discussion');
-  const pied = el('form', '', souci, champ, el('div', 'gestes', envoyer, stop, el('small', 'aide', 'Maj + Entrée : aller à la ligne')));
-  cadre.append(el('header', '', croix, titre, etat, el('div', 'onglets', el('b', '', 'Discussion'), bouton('Sa fiche', () => voirFiche(cle)))), liste, pied);
+  const rappel = el('div', 'rappel');
+  const pied = el('form', '', rappel, souci, champ, el('div', 'gestes', envoyer, stop, el('small', 'aide', 'Maj + Entrée : aller à la ligne')));
+  cadre.append(el('header', '', croix, titre, etat, el('div', 'onglets', el('b', '', 'Discussion'), bouton('Sa fiche', () => voirFiche(cle)), sonIA)), liste, pied);
+
+  /** Ce que son rapport demande, sous les yeux pendant qu'on répond. Le message envoyé, il n'attend plus. */
+  let montre = null;
+  function dessinerRappel() {
+    const l = demandesDe(cle);
+    const v = l.length ? JSON.stringify([cle, l]) : '';
+    if (v === montre) return;
+    montre = v;
+    rappel.hidden = !l.length;
+    rappel.replaceChildren(...(l.length ? [el('b', '', 'Il attend ta réponse'), ...l.map((x) => el('p', '', x))] : []));
+  }
 
   const grandir = () => {
     champ.style.height = 'auto';
@@ -81,6 +96,7 @@ export function discussion({ el, heure, agents, stockage, postes, fermer, voirFi
       if (cle === a) souci.textContent = `${r.refus} Ton texte est gardé.`;
       return;
     }
+    repondu(a);
     if (cle === a && champ.value.trim() === texte) {
       champ.value = '';
       garde.ecrire('');
@@ -106,7 +122,7 @@ export function discussion({ el, heure, agents, stockage, postes, fermer, voirFi
     if (r.refus) {
       souci.textContent = r.refus;
       for (const b of noeud.querySelectorAll('button')) b.disabled = false;
-    }
+    } else repondu(cle);
   };
 
   const FORMES = {
@@ -137,12 +153,15 @@ export function discussion({ el, heure, agents, stockage, postes, fermer, voirFi
     note: (e) => [el('p', e.alerte ? 'alerte' : '', e.texte)],
     accord(e) {
       const suite = [el('p', 'quoi', el('b', '', e.reponse ? 'Il demandait ton accord.' : 'Il te demande ton accord.'), ` ${e.reponse ? 'L’action' : 'Si tu acceptes'} : il ${e.phrase}.`), e.raison ? el('p', 'discret', e.raison) : null, el('p', 'discret', 'L’action exacte, en entier :'), el('pre', '', e.exact)];
-      if (e.reponse) return [...suite, el('p', 'reponse', REPONSES[e.reponse])];
+      if (e.reponse) return [...suite, el('p', e.reponse === 'incertaine' ? 'alerte' : 'reponse', REPONSES[e.reponse] ?? e.texte)];
+      if (e.part) return [...suite, el('p', 'reponse', PART)];
+      if (e.echec) suite.push(el('p', 'alerte', e.echec));
       const g = el('div', 'gestes', bouton('Refuser', () => repondre({ geste: 'repondre', element: e.id, oui: false }, g)), bouton('Accepter cette fois', () => repondre({ geste: 'repondre', element: e.id, oui: true }, g), 'principal'));
       return [...suite, g, el('p', 'discret', 'Pas clair ? Écris-lui en bas « ça veut dire quoi ? » : rien n’est accepté en attendant.')];
     },
     question(e) {
-      if (e.reponse) return [...e.questions.map((q) => el('p', 'quoi', q.question)), el('p', 'reponse', e.reponse === 'choix' ? `Ta réponse : ${e.texte}` : REPONSES[e.reponse])];
+      if (e.reponse) return [...e.questions.map((q) => el('p', 'quoi', q.question)), el('p', 'reponse', e.reponse === 'choix' ? `Ta réponse : ${e.texte}` : REPONSES[e.reponse] ?? e.texte)];
+      if (e.part) return [...e.questions.map((q) => el('p', 'quoi', q.question)), el('p', 'reponse', PART)];
       const choix = {};
       const seule = e.questions.length === 1 && !e.questions[0].plusieurs;
       const valider = bouton('Répondre', () => repondre({ geste: 'repondre', element: e.id, choix }, bloc), 'principal');
@@ -164,7 +183,7 @@ export function discussion({ el, heure, agents, stockage, postes, fermer, voirFi
         });
         return el('div', '', el('p', 'quoi', q.question), el('div', 'choix', ...boutons));
       }), seule ? null : el('div', 'gestes', valider));
-      return [bloc, el('p', 'discret', 'Ou réponds avec tes mots, en bas.')];
+      return [e.echec ? el('p', 'alerte', e.echec) : null, bloc, el('p', 'discret', 'Ou réponds avec tes mots, en bas.')];
     },
   };
 
@@ -182,8 +201,12 @@ export function discussion({ el, heure, agents, stockage, postes, fermer, voirFi
     else if (e.fiche.manque) n.append(el('p', 'alerte', `${e.fiche.manque} Demande-lui de la récrire.`));
     else {
       if (e.fiche.texte.toLowerCase().includes(g.nom.toLowerCase())) n.append(el('p', 'alerte', `Le nom « ${g.nom} » y est écrit : tout le monde pourra le lire. Demande-lui de l’enlever si tu ne veux pas.`));
-      n.append(el('p', 'discret', 'Elle ira sur GitHub, que tout le monde peut lire. Après ton oui, il pourra écrire du code dans sa copie, à lui.'));
-      const gestes = el('div', 'gestes', bouton('Oui, c’est ton poste', () => repondre({ geste: 'accepter', element: e.id }, gestes), 'principal'), bouton('À changer', () => champ.focus()));
+      const ia = ias.de(g.ia);
+      const manque = ia && phraseManques(ia.nom, ia.sorte, e.fiche.besoins);
+      n.append(manque ? el('p', 'alerte', `${manque} Donne-lui d’abord une autre IA : il garde son nom et votre discussion.`)
+        : el('p', 'discret', ia?.sorte === 'claude' ? 'Elle ira sur GitHub, que tout le monde peut lire. Après ton oui, il pourra écrire du code dans sa copie, à lui.' : 'Elle reste sur ce PC. Avec cette IA, il discute : il n’écrit rien dans le projet.'));
+      const accepter = (texte, classe) => bouton(texte, () => repondre({ geste: 'accepter', element: e.id, quandMeme: Boolean(manque) }, gestes), classe);
+      const gestes = el('div', 'gestes', ...(manque ? [bouton('Changer d’IA', () => changerIA(cle), 'principal'), accepter('Oui quand même')] : [accepter('Oui, c’est ton poste', 'principal')]), bouton('À changer', () => champ.focus()));
       n.append(gestes);
     }
     return n;
@@ -198,7 +221,7 @@ export function discussion({ el, heure, agents, stockage, postes, fermer, voirFi
     for (const id of dessines.keys()) if (!f.ordre.includes(id)) dessines.delete(id);
     const noeuds = f.ordre.map((id) => f.elements.get(id)).filter(Boolean).map((e) => {
       const la = dessines.get(e.id);
-      const v = `${e.v}${e.fiche ? `${g?.etape}${f.ordre.length}` : ''}`; // une fiche change d'aspect quand une autre la remplace
+      const v = `${e.v}${e.fiche ? `${g?.etape}${g?.ia}${f.ordre.length}` : ''}`; // une fiche change d'aspect quand une autre la remplace
       if (la?.v === v) return la.noeud;
       const n = la?.noeud ?? el('div', `element ${e.genre}`);
       n.classList.toggle('ouverte', (e.genre === 'accord' || e.genre === 'question') && !e.reponse);
@@ -217,6 +240,8 @@ export function discussion({ el, heure, agents, stockage, postes, fermer, voirFi
     const g = agents.de(cle);
     if (!g) return;
     titre.replaceChildren(g.nom, el('small', '', g.poste || 'nouveau'));
+    const ia = ias.de(g.ia);
+    sonIA.textContent = [ia?.nom === g.nom ? null : ia?.nom, g.nomModele].filter(Boolean).join(' · ');
     const e = agents.etat(cle);
     etat.className = `etat ${e.genre}`;
     etat.replaceChildren(el('i', 'point'), `${e.texte.charAt(0).toUpperCase()}${e.texte.slice(1)}`);
@@ -241,6 +266,7 @@ export function discussion({ el, heure, agents, stockage, postes, fermer, voirFi
       }
       if (!nouvelle) return void (cle = null);
       dessinerTete();
+      dessinerRappel();
       dessinerFil();
       grandir();
     },

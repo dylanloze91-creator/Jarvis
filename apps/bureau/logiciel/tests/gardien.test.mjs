@@ -5,42 +5,7 @@ import { join } from 'node:path';
 import test from 'node:test';
 import { Lien, joindre } from '../electron/lien.mjs';
 import { avecEmbauches } from '../electron/reglages.mjs';
-import { preparer } from './faux-depot.mjs';
-
-const attendre = async (f, quoi, ms = 15_000) => {
-  for (const fin = Date.now() + ms; Date.now() < fin; ) {
-    const x = await f();
-    if (x) return x;
-    await new Promise((r) => setTimeout(r, 60));
-  }
-  assert.fail(`trop long : ${quoi}`);
-};
-
-async function monde(options) {
-  const m = await preparer(options);
-  Object.assign(process.env, { FAUX_CLAUDE: m.racine, BUREAU_BATTEMENT: '400' });
-  const lien = new Lien(m.donnees);
-  const g = (q) => lien.demander(q);
-  const voir = (cle) => g({ geste: 'attendre', v: -1, ouverte: cle });
-  const fil = async (cle) => (await voir(cle)).fil.change;
-  const repos = (cle) => attendre(async () => ['repos', 'panne'].includes((await voir(cle)).gens[cle]?.maintenant.genre) && voir(cle), 'au repos');
-  const embaucher = async (nom = 'Nora') => {
-    const { cle, refus } = await g({ geste: 'embaucher', nom, modele: 'sonnet' });
-    assert.equal(refus, undefined);
-    await attendre(async () => (await fil(cle)).some((e) => e.genre === 'lui' && !e.encours), 'son bonjour');
-    await repos(cle);
-    return cle;
-  };
-  return { ...m, lien, g, voir, fil, repos, embaucher, pid: async () => (await joindre(m.donnees, { geste: 'bonjour' })).pid };
-}
-const vit = (pid) => {
-  try {
-    process.kill(pid, 0);
-    return true;
-  } catch {
-    return false;
-  }
-};
+import { attendre, monde, vit } from './monde.mjs';
 
 test('embaucher, discuter, dire oui à sa fiche, le retirer, le faire revenir', { timeout: 120_000 }, async () => {
   const m = await monde();
@@ -93,7 +58,7 @@ test('embaucher, discuter, dire oui à sa fiche, le retirer, le faire revenir', 
   const pid = await m.pid();
   await m.lien.partir();
   await attendre(() => !vit(pid), 'le gardien s’arrête');
-  await rm(m.racine, { recursive: true, force: true });
+  await m.ranger();
 });
 
 test('un accord se demande avec l’action exacte, et rien ne passe sans un clic', { timeout: 120_000 }, async () => {
@@ -150,7 +115,7 @@ test('un accord se demande avec l’action exacte, et rien ne passe sans un clic
   await autre.demander({ geste: 'quitter', cle, quoi: 'pause', comment: 'maintenant' });
   await autre.partir();
   await attendre(() => !vit(pid), 'fini');
-  await rm(m.racine, { recursive: true, force: true });
+  await m.ranger();
 });
 
 test('un programme mort, une conversation perdue, une clé payante, une interruption : dit, et rien n’est perdu', { timeout: 120_000 }, async () => {
@@ -188,7 +153,7 @@ test('un programme mort, une conversation perdue, une clé payante, une interrup
   assert.deepEqual(await joindre(m.donnees, { geste: 'bonjour' }), { refus: 'non' });
   assert.doesNotMatch(await readFile(join(m.donnees, 'agents', 'gardien.txt'), 'utf8'), /Bonjour|Zoé|meurs/, 'le journal ne dit pas ce qui s’écrit');
   process.kill(Number(/prêt \((\d+)\)/.exec(await readFile(join(m.donnees, 'agents', 'gardien.txt'), 'utf8'))[1]));
-  await rm(m.racine, { recursive: true, force: true });
+  await m.ranger();
 });
 
 test('un agent de l’équipe reprend ici sa place, pas pendant que sa fenêtre travaille', { timeout: 120_000 }, async () => {
@@ -217,5 +182,5 @@ test('un agent de l’équipe reprend ici sa place, pas pendant que sa fenêtre 
   await m.g({ geste: 'quitter', cle: 'senior', quoi: 'pause' });
   assert.match((await m.g({ geste: 'dire', cle: 'senior', texte: 'ho' })).refus, /pause/);
   await m.lien.partir();
-  await rm(m.racine, { recursive: true, force: true });
+  await m.ranger();
 });

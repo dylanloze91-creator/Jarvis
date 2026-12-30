@@ -76,10 +76,10 @@ const mots = (phrase) => new Set(
     .filter((x) => (x.index > 0 && /^[A-Z]$/.test(x[0]) && !/['’]/.test(x.input[x.index + 1] ?? '')) || !LIENS.has(x[0].toLowerCase()))
     .map((x) => sansAccent(x[0])),
 );
-const phrases = (texte) => texte.split(/(?<=[.?!;])\s+/).map((p) => [...mots(p)]).filter((m) => m.length);
+export const phrases = (texte) => texte.split(/(?<=[.?!;])\s+/).map((p) => [...mots(p)]).filter((m) => m.length);
 
 /** La même phrase, raccourcie ou dans un autre ordre. Un seul mot, nombre ou nom nouveau en fait une autre demande. */
-const deja = (phrase, entendue) =>
+export const deja = (phrase, entendue) =>
   phrase.every((m) => entendue.includes(m)) && entendue.every((m) => !REFUS.test(m) || phrase.includes(m));
 
 /**

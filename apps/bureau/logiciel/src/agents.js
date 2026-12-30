@@ -62,6 +62,7 @@ export function agentsDuPC({ heure, surChange, surFil }) {
     const depuis = m.depuis ? ` depuis ${heure(m.depuis)}` : '';
     if (g.demande) return { genre: 'attend', texte: `attend ta réponse${depuis}` };
     if (m.genre === 'demarre') return { genre: 'travaille', texte: 'ouvre sa conversation…' };
+    if (m.genre === 'attend') return { genre: 'travaille', texte: 'reçoit ta réponse' };
     if (m.genre === 'travaille') return { genre: 'travaille', texte: m.quoi ?? 'travaille' };
     if (m.genre === 'quota') return { genre: 'arret', texte: `limite de l’abonnement atteinte${g.quota ? `, retour à ${heure(g.quota)}` : ''}` };
     if (m.genre === 'panne') return { genre: 'arret', texte: `en panne${depuis}` };

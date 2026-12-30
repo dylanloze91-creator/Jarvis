@@ -61,7 +61,13 @@ const GESTES = {
     });
     return equipe.vue(q);
   },
-  modeles: () => equipe.listeModeles(),
+  modeles: (q) => equipe.listeModeles(q.ia),
+  /** Les clés des IA : gardées en mémoire, jamais écrites ni rendues. */
+  confier(q) {
+    equipe.confier(Object.fromEntries(Object.entries(q.secrets ?? {}).filter(([, x]) => typeof x === 'string')));
+    return {};
+  },
+  debrancher: (q) => equipe.debrancher(q.ia),
   embaucher: (q) => equipe.embaucher(q),
   demarrer: (q) => equipe.demarrer(q.cle, q),
   partir() {
@@ -81,21 +87,24 @@ const DE_LUI = {
     if (!texte) return { refus: 'Le message est vide.' };
     if (texte.length > TEXTE) return { refus: 'Ce message est trop long.' };
     if (a.p.etape === 'parti') return { refus: 'Il n’est plus là.' };
+    const max = (await equipe.ia(a.p.ia ?? 'claude'))?.messageMax;
+    if (max && texte.length > max) return { refus: `Ce message est trop long pour ${a.p.nom} : ${max} lettres au plus.` };
     if (a.p.pause && a.p.sorte === 'poste') return { refus: 'Il est en pause. Remets-le au travail d’abord.' };
     a.p.pause = false;
     await equipe.preparer();
     a.dire(texte); // la fenêtre suit son état : envoyé, lu, pas arrivé
     return {};
   },
-  repondre(a, q) {
+  async repondre(a, q) {
     const choix = q.choix && typeof q.choix === 'object' ? Object.fromEntries(Object.entries(q.choix).map(([c, v]) => [String(c), String(v).slice(0, 2000)])) : null;
-    return { refus: a.repondre(q.element, q.oui === true, choix ?? {}) };
+    return { refus: await a.repondre(q.element, q.oui === true, choix ?? {}) };
   },
   interrompre: (a) => (a.interrompre(), {}),
   quitter: (a, q) => equipe.quitter(a, q.quoi === 'retirer' ? 'retirer' : 'pause', ['pousser', 'maintenant'].includes(q.comment) ? q.comment : undefined),
   revenir: (a) => equipe.revenir(a),
   neuve: async (a) => (await equipe.preparer(), equipe.neuve(a)),
-  accepter: (a, q) => equipe.accepter(a, q.element),
+  accepter: (a, q) => equipe.accepter(a, { element: q.element, quandMeme: q.quandMeme === true }),
+  changer: (a, q) => equipe.changer(a, { ia: String(q.ia ?? ''), modele: q.modele, quandMeme: q.quandMeme === true }),
   lu(a) {
     if (a.c.nonLu) {
       a.c.nonLu = false;

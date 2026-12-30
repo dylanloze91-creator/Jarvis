@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { SourceGitHub, verifierReglages } from '../src/etat/github.js';
+import { attente } from '../src/etat/rythme.js';
 import { calculer } from '../src/etat/lecture.js';
 
 const livres = JSON.parse(readFileSync(new URL('../reglages.json', import.meta.url)));
@@ -26,7 +27,13 @@ function faux() {
         { ref: 'refs/heads/claude/equipe-10-x', after: B, timestamp: '2026-12-29T11:30:00Z', activity_type: 'push' },
         { ref: 'refs/heads/claude/equipe-10-x', after: A, timestamp: '2026-12-29T10:30:00Z', activity_type: 'push' },
       ]);
-      if (url.includes('/commits')) return json([{ commit: { message: 'Un envoi\n\nsuite', committer: { date: '2026-12-29T11:00:00Z' } } }]);
+      if (url.includes('/compare/')) {
+        const [, avant] = /compare\/([0-9a-f]{40})\.\.\.claude\/equipe\?/.exec(url);
+        if (avant === f.sha) return json({ status: 'identical', total_commits: 0, commits: [], files: [] });
+        return json(f.compare ?? { status: 'diverged' });
+      }
+      if (url.includes('/git/ref/')) return json({ object: { sha: f.sha } });
+      if (url.includes('/commits')) return json([{ sha: f.sha, commit: { message: 'Un envoi\n\nsuite', committer: { date: '2026-12-29T11:00:00Z' } } }]);
       if (url.includes('/git/trees')) return json({ tree: Object.entries(f.fichiers).map(([path, [sha]]) => ({ path, sha, type: 'blob', size: 10 })) });
       const chemin = url.split(`/${f.sha}/equipe/`)[1];
       return new Response(f.fichiers[chemin][1]);
@@ -49,11 +56,46 @@ test('ne relit que ce qui a changé, et une seule demande quand rien ne bouge', 
   assert.ok(g.demandes.every((u) => !u.includes('secret') && !u.includes('photo')));
   await s.lire();
   assert.equal(g.demandes.length, 6);
+  assert.ok(g.demandes.at(-1).includes('/compare/'));
+  // La branche a avancé : une demande aussi, et le fichier changé.
   g.sha = B;
   g.fichiers['taches/10-x.md'] = ['c2', '---\nstatut: validee\npour: senior\n---\n# 10 — X'];
+  g.compare = { status: 'ahead', total_commits: 1, commits: [{ sha: B, parents: [{ sha: A }], commit: { message: '10 : validée', committer: { date: '2026-12-29T11:50:00Z' } } }], files: [{ filename: 'equipe/taches/10-x.md', sha: 'c2', status: 'modified' }, { filename: 'apps/x.js', sha: 'z', status: 'added' }] };
   g.demandes.length = 0;
-  assert.equal((await s.lire()).cartes[0].statut, 'validee');
-  assert.equal(g.demandes.filter((u) => u.includes('raw.')).length, 1);
+  const e = await s.lire();
+  assert.equal(e.cartes[0].statut, 'validee');
+  assert.equal(e.commits[0].titre, '10 : validée');
+  assert.equal(g.demandes.filter((u) => u.includes('api.')).length, 1);
+  // la carte neuve, et son ancienne version
+  assert.ok(g.demandes.filter((u) => u.includes('raw.')).every((u) => u.includes('10-x.md')));
+});
+
+test('une carte supprimée s’en va ; une branche réécrite se relit en entier', async () => {
+  const g = faux();
+  let h = H;
+  const s = new SourceGitHub(reglages, { aller: g.aller, horloge: () => h });
+  await s.lire();
+  g.sha = B;
+  const rapport = g.fichiers['taches/10-x.md'];
+  delete g.fichiers['taches/10-x.md'];
+  g.compare = { status: 'ahead', total_commits: 1, commits: [{ sha: B, parents: [{ sha: A }], commit: { message: 'x', committer: { date: '2026-12-29T11:50:00Z' } } }], files: [{ filename: 'equipe/taches/10-x.md', sha: 'c1', status: 'removed' }] };
+  assert.equal((await s.lire()).cartes.length, 0);
+  g.sha = 'c'.repeat(40);
+  g.fichiers['taches/10-x.md'] = rapport;
+  g.compare = null;
+  h += 6 * 60_000; // les autres branches aussi
+  assert.equal((await s.lire()).cartes.length, 1);
+});
+
+test('la lecture ralentit avant d’épuiser GitHub', () => {
+  const min = 60_000;
+  const t = (x) => attente({ minutes: 5, maintenant: H, regardee: true, ...x }) / min;
+  assert.equal(t({}), 1.5);
+  assert.equal(t({ regardee: false }), 5);
+  assert.equal(t({ reste: 55, remise: H + 60 * min }), 60 / (45 / 1.3), 'une heure entière sans la dépasser');
+  assert.equal(t({ reste: 40, remise: H + 20 * min }), 1.5);
+  assert.equal(t({ reste: 5, remise: H + 20 * min }), 20, 'le reste est pour les autres programmes');
+  assert.equal(t({ reste: 0, remise: H - 1 }), 1.5);
 });
 
 test('rouvert sans Internet : le dernier état connu, avec son heure', async () => {

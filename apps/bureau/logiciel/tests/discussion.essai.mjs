@@ -27,6 +27,7 @@ async function ouvrir() {
     const url = r.request().url();
     const repondre = (x) => r.fulfill({ headers: { 'access-control-allow-origin': '*' }, body: typeof x === 'string' ? x : JSON.stringify(x) });
     if (url.includes('/activity')) return repondre([{ ref: 'refs/heads/commune', after: 'a'.repeat(40), timestamp: new Date().toISOString(), activity_type: 'push' }]);
+    if (url.includes('/git/ref/')) return repondre({ object: { sha: 'a'.repeat(40) } });
     if (url.includes('/commits')) return repondre([]);
     if (url.includes('/git/trees')) return repondre({ tree: ['RAPPORT.md', 'taches/10-essai.md'].map((path) => ({ path, sha: `${path}1`, type: 'blob', size: 10 })) });
     return repondre(url.endsWith('RAPPORT.md') ? '# R\n' : '---\nstatut: en-cours\npour: senior\n---\n\n# 10 — Une tâche d’essai\n');
@@ -62,7 +63,7 @@ process.on('uncaughtException', async (e) => {
 });
 
 const places = await page.locator('.nom').count();
-await presser('Place libre');
+await presser('+');
 await lire('Sonnet 9.*Use moyennement.*Zephyr 1.*Consommation inconnue', '#embauche');
 await page.fill('#embauche input[type=text]', 'Nora');
 await image('embaucher');
@@ -86,7 +87,7 @@ await image('accord');
 // Le bureau se ferme pendant qu'il attend ; rouvert, la demande est toujours là.
 await fermer(appli);
 ({ appli, page } = await ouvrir());
-await page.waitForFunction(() => [...document.querySelectorAll('.nom')].some((e) => /Nora.*attend/.test(e.textContent)), null, { timeout: 60_000 });
+await page.waitForFunction(() => [...document.querySelectorAll('.nom')].some((e) => /Nora.*Attend/.test(e.textContent)), null, { timeout: 60_000 });
 assert.match(await page.textContent('#attente'), /Nora.*Attend ta réponse/);
 await page.evaluate(() => [...document.querySelectorAll('.nom')].find((e) => e.textContent.includes('Nora')).click());
 await lire('Accepter cette fois');

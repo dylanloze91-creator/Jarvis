@@ -37,6 +37,7 @@ await page.route(/api\.github\.com|raw\.githubusercontent\.com/, (r) => {
   const url = r.request().url();
   const repondre = (x) => r.fulfill({ headers: { 'access-control-allow-origin': '*' }, body: typeof x === 'string' ? x : JSON.stringify(x) });
   if (url.includes('/activity')) return repondre([{ ref: `refs/heads/${livres.depot.branche}`, after: sha, timestamp: new Date().toISOString(), activity_type: 'push' }]);
+  if (url.includes('/git/ref/')) return repondre({ object: { sha: sha } });
   if (url.includes('/commits')) return repondre([]);
   if (url.includes('/git/trees')) return repondre({ tree: [['RAPPORT.md'], ['taches/10-essai.md']].map(([path]) => ({ path, sha: `${path}${sha}`, type: 'blob', size: 10 })) });
   return repondre(url.endsWith('RAPPORT.md') ? rapport() : carte());
@@ -57,8 +58,8 @@ await page.waitForTimeout(21_000);
 await page.evaluate(() => document.getElementById('actualiser').click());
 await etape('la réunion est annoncée', () => !document.getElementById('reunion').hidden);
 const annonce = await page.textContent('#reunion');
-assert.match(annonce, /testeur.*renvoie la 10 à .*senior/);
-assert.match(annonce, /Une tâche d’essai.*se ferme toute seule/);
+assert.match(annonce, /Testeur.*renvoie la 10 à Senior/);
+assert.match(await page.textContent('#liste-echanges'), /Testeur.*renvoie la 10.*se ferme toute seule/, 'la raison est dans leurs échanges');
 assert.equal(await page.locator('.nom.ailleurs').count(), 2);
 await etape('la note a sonné', () => window.notes === 4, 20_000);
 const places = () => page.evaluate(() => [...document.querySelectorAll('.nom')].map((e) => e.style.left + e.style.top).join());
