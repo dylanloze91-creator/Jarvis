@@ -34,9 +34,16 @@ const COULEURS: Array<[RegExp, CouleurHolo]> = [
   [/\bgris\b/, 'gris'],
 ];
 
-/** Une zone dite comme lieu d'autre chose (« à l'intérieur de la maison ») ne compte pas. */
-const PREPOSITIONS = new Set(['a', 'de', 'des', 'du', 'au', 'aux', 'vers', 'sous', 'sur', 'dans', 'chez']);
+/**
+ * Prépositions qui introduisent le lieu d'autre chose : la zone qui les suit ne compte pas.
+ * « à » et « sur » sont retirés : ils introduisent au contraire une zone cible
+ * (« mets du jaune à l'intérieur », « mets du rouge sur les supports »).
+ */
+const PREPOSITIONS = new Set(['de', 'des', 'du', 'au', 'aux', 'vers', 'sous', 'dans', 'chez']);
 const ARTICLES = new Set(['l', 'le', 'la', 'les', 'un', 'une']);
+
+/** Sujet hors pièce (lumière, lampe, maison, chambre, voiture) : la phrase ne colore pas la pièce. */
+const SUJET_NON_PIECE = /\b(?:lumieres?|lampes?|maisons?|chambres?|voitures?)\b/;
 
 /** Minuscules, NFD sans accents, apostrophes et ponctuation → espaces, espaces réduits. */
 function normaliser(phrase: string): string {
@@ -68,7 +75,10 @@ function motsAvant(texte: string, debut: number): [string, string] {
   return [dernier, avantDernier];
 }
 
-/** Une zone précédée d'une préposition (directe ou via un article) décrit un lieu, pas une cible de coloriage. */
+/**
+ * Une zone précédée d'une préposition bloquante (directe ou via un article) décrit un lieu,
+ * pas une cible de coloriage. « à » et « sur » ne bloquent plus.
+ */
 function zoneDeLieu(texte: string, debut: number): boolean {
   const [dernier, avantDernier] = motsAvant(texte, debut);
   return PREPOSITIONS.has(dernier) || (ARTICLES.has(dernier) && PREPOSITIONS.has(avantDernier));
@@ -104,6 +114,8 @@ function releverMarquages(texte: string): Marquage[] {
 export function lireCouleurs(phrase: string): ZoneCouleeHolo[] | 'enlever' | null {
   const texte = normaliser(phrase);
   if (demandeRetrait(texte)) return 'enlever';
+  // La pièce est le seul sujet : une lampe, une maison… rend null, zone et couleur comprises.
+  if (SUJET_NON_PIECE.test(texte)) return null;
 
   const entrees: ZoneCouleeHolo[] = [];
   // Couleur dite avant sa zone : « en orange là où il faudra un support ».

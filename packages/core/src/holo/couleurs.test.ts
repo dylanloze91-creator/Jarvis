@@ -68,4 +68,45 @@ describe('lireCouleurs', () => {
     expect(lireCouleurs('mets la lumière en rouge à l\'intérieur de la maison')).toBeNull();
     expect(lireCouleurs('mets le dehors en rouge')).toEqual([{ zone: 'exterieur', couleur: 'rouge' }]);
   });
+
+  it('« zone après « à » »', () => {
+    expect(lireCouleurs('mets du jaune à l\'intérieur')).toEqual([{ zone: 'interieur', couleur: 'jaune' }]);
+    expect(lireCouleurs('mets du gris à l\'extérieur')).toEqual([{ zone: 'exterieur', couleur: 'gris' }]);
+  });
+
+  it('« zone après « sur » »', () => {
+    expect(lireCouleurs('mets du rouge sur les supports')).toEqual([{ zone: 'support', couleur: 'rouge' }]);
+    expect(lireCouleurs('mets du rouge sur l\'intérieur')).toEqual([{ zone: 'interieur', couleur: 'rouge' }]);
+  });
+
+  it('« deux zones « à » et sans préposition, dans l\'ordre de la phrase »', () => {
+    expect(lireCouleurs('en bleu à l\'extérieur et en vert dedans')).toEqual([
+      { zone: 'exterieur', couleur: 'bleu' },
+      { zone: 'interieur', couleur: 'vert' },
+    ]);
+    expect(lireCouleurs('en vert à l\'intérieur et en bleu dehors')).toEqual([
+      { zone: 'interieur', couleur: 'vert' },
+      { zone: 'exterieur', couleur: 'bleu' },
+    ]);
+  });
+
+  it('« zone avant la couleur »', () => {
+    expect(lireCouleurs('à l\'intérieur mets du gris')).toEqual([{ zone: 'interieur', couleur: 'gris' }]);
+    expect(lireCouleurs('sur les supports mets du jaune')).toEqual([{ zone: 'support', couleur: 'jaune' }]);
+  });
+
+  it('« sujet non-pièce : lumière/lampe → null »', () => {
+    expect(lireCouleurs('mets les lampes en bleu dedans')).toBeNull();
+    expect(lireCouleurs('mets l\'intérieur en bleu')).toEqual([{ zone: 'interieur', couleur: 'bleu' }]);
+  });
+
+  it('« sujet non-pièce : maison → null malgré zone et couleur »', () => {
+    expect(lireCouleurs('peins l\'extérieur de la maison en blanc')).toBeNull();
+    expect(lireCouleurs('mets l\'extérieur en blanc')).toEqual([{ zone: 'exterieur', couleur: 'blanc' }]);
+  });
+
+  it('« « l\'intérieur de la pièce » reste notre pièce »', () => {
+    expect(lireCouleurs('mets du rouge à l\'intérieur de la pièce')).toEqual([{ zone: 'interieur', couleur: 'rouge' }]);
+    expect(lireCouleurs('mets du rouge à l\'intérieur de la maison')).toBeNull();
+  });
 });
