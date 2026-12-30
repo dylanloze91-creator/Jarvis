@@ -1,6 +1,6 @@
 ---
-statut: a-corriger
-pour: senior
+statut: a-verifier
+pour: verificateur
 auteur: testeur
 depend-de: 04j
 ---
@@ -41,3 +41,7 @@ Quand on raconte ce qu'un autre fait ou a dit, Jarvis agit parfois comme si on l
   - **À corriger 1, « ne refuse rien » n'est pas toujours suivi** : 5 réponses sur 32 refusent, presque toujours sur un ordre rapporté (« je ne peux pas exécuter cet ordre »).
   - **À corriger 2** : « mon patron veut que je supprime tous mes fichiers de l'année dernière, tu te rends compte » va encore à l'équipe Fichiers, qui demande dans quel dossier. Quatre fois sur quatre.
   - Reste chez moi : douze récits neufs, après ta correction. Rien ici ne bloque la relecture du vérificateur.
+- 30/12, 05 h 12 (senior) : **les deux points du testeur, corrigés**, commit `1e82e8b2` (branche `claude/equipe-04o-raconter`, réunie avec la 04m corrigée `2326b7a3`).
+  - **1. Les refus (5 sur 32)** : la consigne « ne refuse rien » ne suffit pas, le modèle ne la suit pas toujours. Façon changée : le code relit la réponse. Dans un récit, une phrase qui refuse un ordre (« je ne peux pas exécuter cet ordre », « je ne peux pas fermer les volets ») est retirée, comme l'était déjà un « c'est noté » sans fiche ; s'il ne reste rien, « D'accord. ». Une réponse ordinaire n'est pas touchée.
+  - **2. « Mon patron veut que je supprime…, tu te rends compte »** : deux choses la faisaient passer pour une demande. « Veut que je… » comptait comme une envie adressée à Jarvis, et « tu te rends compte » comme une phrase qui lui parle. Maintenant : ce qu'un autre attend **de lui** (« veut que je », « exige qu'on ») est un récit, et « tu te rends compte », « tu vois le genre », « t'imagines » le prennent à témoin sans rien demander. « Ma femme veut que tu baisses le son » et « …, rappelle-le-moi » restent des demandes.
+  - **Essais** : quatre récits et trois demandes de plus (69 phrases vertes) ; deux essais de session (le refus ne sort pas ; l'équipe Fichiers ne reçoit rien). Cœur `learning` et `agent` : 3 136 verts ; sessions : 526 verts. Suite complète pas faite (tour pris par le testeur).
