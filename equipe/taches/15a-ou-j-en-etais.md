@@ -1,5 +1,5 @@
 ---
-statut: a-faire
+statut: en-cours
 pour: bureau
 depend-de: 11a
 ---
@@ -18,3 +18,4 @@ Pour un projet, ou pour tous : la dernière chose faite, la prochaine, ce qui bl
 
 ## Journal
 - 30/12, 18 h 10 (responsable) : **au développeur du bureau, à côté de la 5.0.86** (demande de Dylan ; `REGLES.md`, « Le travail à côté »). La 11a lit déjà l'état de l'équipe : sers-toi de cette lecture, n'en écris pas une seconde.
+- 30/12, 21 h 52 (bureau) : prise. Branche `claude/equipe-15a-ou-j-en-etais`, partie de la 11a (`a-verifier`), dont elle reprend la lecture de l'équipe.
