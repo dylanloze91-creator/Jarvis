@@ -10,6 +10,7 @@
 
 import { adoucir, contraste, distance, entre, palette, premultiplie } from './couleurs.js';
 import { adoucirTrace, aire, aplatir, cheminSvg, contoursPositifs, retrouverAngles, simplifier, type Trace } from './contours.js';
+import { chercherDetails, detailMange } from './details.js';
 import { elementPerdu } from './fidelite.js';
 import { traitsTropFins } from './finesse.js';
 import { peindre, type Forme } from './rendu.js';
@@ -123,6 +124,14 @@ export function redessinerLogo(recue: Image, demande: Demande): Resultat {
     let k = 0;
     for (let c = 1; c < couleurs.length; c += 1) if (couverture[c]![p]! > couverture[k]![p]!) k = c;
     aplat[p] = k;
+  }
+  // Un point, un filet, de petites lettres que le flou a mangés : le dessin ne peut que les perdre ou les inventer,
+  // et le contrôle du dessin ne les voit pas (ils n'ont pas d'intérieur). On les cherche sur l'image reçue.
+  if (detailMange(chercherDetails(doux, aplat, pur, couleurs, width, height))) {
+    return refus(
+      'Un petit détail du logo est trop flou pour être redessiné sans l’inventer : un point, un trait fin ou de petites lettres.',
+      AUTRE_FICHIER,
+    );
   }
   if (flou(aplat, pur, width, height)) {
     return refus('Le logo est trop flou : des détails sont mélangés, je devrais les inventer.', AUTRE_FICHIER);

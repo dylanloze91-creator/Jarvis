@@ -85,8 +85,9 @@ describe('redessiner un logo flou', () => {
   }, 60_000);
 
   it('prévient quand l’image reçue est si petite que les bords ondulent', () => {
-    const petit = redessinerLogo(envoye(BONS_LOGOS[1]!, { ...DEGATS, px: 100 }), { largeurMm: 80 });
-    const normal = redessinerLogo(envoye(BONS_LOGOS[1]!), { largeurMm: 80 });
+    // La pastille : à 100 px, le mot « zoki » a le creux de ses lettres bouché, il est refusé (`fidelite.test.ts`).
+    const petit = redessinerLogo(envoye(BONS_LOGOS[0]!, { ...DEGATS, px: 100 }), { largeurMm: 80 });
+    const normal = redessinerLogo(envoye(BONS_LOGOS[0]!), { largeurMm: 80 });
     if (!petit.pret || !normal.pret) throw new Error('refusé');
     expect(petit.remarques.join(' ')).toMatch(/irréguliers/);
     expect(normal.remarques.join(' ')).not.toMatch(/irréguliers/);

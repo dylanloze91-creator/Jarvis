@@ -86,3 +86,33 @@ describe('rien ne disparaît ni ne change de couleur sans le dire', () => {
     it(nom, () => laOuRefuse(base, ajout, degats), 60_000);
   }
 });
+
+// Deuxième renvoi du vérificateur : des détails bien visibles sur l'image reçue, trop petits pour avoir un intérieur.
+describe('un petit détail mangé par le flou : refusé, jamais « prêt » sans lui', () => {
+  const LEGER: Degats = { px: 180, flou: 0.8, grain: 3, blocs: 12 };
+  // Un « E » : une barre et trois branches, dans une boîte l × h.
+  const lettreE = (x: number, y: number, l: number, h: number): Point[][] => {
+    const t = l / 4;
+    return [rect(x, y, t, h), rect(x, y, l, t), rect(x, y + h / 2 - t / 2, l * 0.8, t), rect(x, y + h - t, l, t)];
+  };
+  const douzeE = (l: number) => forme(NOIR, ...Array.from({ length: 12 }, (_, i) => lettreE(100 + i * 60, 340, l, 40)).flat());
+  const cas: [string, Forme, Degats][] = [
+    ['douze petites lettres, image de 300 px', douzeE(33), { ...LEGER, px: 300 }],
+    ['douze petites lettres, image de 400 px', douzeE(33), { ...LEGER, px: 400 }],
+    ['douze lettres plus étroites, image de 300 px', douzeE(27), { ...LEGER, px: 300 }],
+    ['quatorze tirets, image de 180 px', forme(NOIR, ...Array.from({ length: 14 }, (_, i) => rect(100 + i * 50, 350, 30, 8))), LEGER],
+    ['un point rouge de 1,4 px de rayon', forme(ROUGE, rond(960, 40, 8)), LEGER],
+    ['un point rouge de 2,2 px de rayon', forme(ROUGE, rond(960, 40, 12)), LEGER],
+    ['un point rouge de 3,2 px, image de 400 px', forme(ROUGE, rond(960, 40, 8)), { ...LEGER, px: 400 }],
+  ];
+  for (const [nom, ajout, degats] of cas) {
+    it(nom, () => {
+      const resultat = redessinerLogo(envoye({ ...ZOKI, formes: [...ZOKI.formes, ajout] }, degats), { largeurMm: 200 });
+      expect(resultat.pret, 'refusé').toBe(false);
+      if (!resultat.pret) expect(resultat.aDemander).toMatch(/client/i);
+    }, 120_000);
+  }
+  it('le mot seul, à 100 px et abîmé : le creux des lettres est bouché, refusé aussi', () => {
+    expect(redessinerLogo(envoye(ZOKI, { px: 100, flou: 1.1, grain: 5, blocs: 24 }), { largeurMm: 80 }).pret).toBe(false);
+  }, 60_000);
+});
