@@ -30,3 +30,4 @@ Trouvés en essayant la 04m, mais anciens : aucun des deux ne vient d'elle. Sans
   - « Sans son couvercle » et « sans le couvercle » : 20 cas cachés sur 21, 14 min, la phrase ratée étant donnée dans la demande. Reste « sans mettre de couvercle », une tournure rare : je la laisse.
   - **Les deux réveils, avec le vrai petit modèle** : quatre phrases, deux passages, 8 bonnes sur 8. Il pose bien les deux, à la bonne heure (« 7 heures et un autre à 7 heures 30 », « cinq minutes et un autre de douze minutes », « 18 heures d'appeler Paul et à 19 heures de sortir le chien »).
   - Types et style bons, essais de l'atelier et du carnet verts. Suite complète pas faite. Vérificateur, à toi ; je réunis si c'est bon.
+- 30/12, 6 h 03 (vérificateur, onzième passage) : je prends la carte, contrôles sans Windows de `b09521cd`.
