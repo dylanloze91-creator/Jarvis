@@ -37,6 +37,20 @@ describe('Holo desk — la pièce tourne avec la main', () => {
     }
   });
 
+  it('la main a déjà beaucoup tourné, une ou deux images sont mal lues : la pièce ne bouge pas', () => {
+    for (const deja of [60, 120, 150, 170])
+      for (const faux of [produit3(rotationZ(-40), rotationX(40)), rotationX(180), rotationY(90)]) {
+        const avant = pas(0, deja, 40).map(rotationZ);
+        const rotations = suivre([...avant, faux, faux, rotationZ(deja), rotationZ(deja)]);
+        for (const m of rotations.slice(40)) expect(angleEntre(rotations[39]!, m), String(deja)).toBeLessThan(1);
+      }
+  });
+
+  it('la lecture reste ailleurs : ce n’était pas une erreur, la pièce y va', () => {
+    const fin = suivre(Array.from({ length: 6 }, () => rotationZ(80))).at(-1)!;
+    expect(angleEntre(fin, rotationZ(120))).toBeLessThan(JEU_ROTATION * 1.5 + 0.01);
+  });
+
   it('la main revient par un autre chemin : la pièce est comme avant', () => {
     const chemin = [...pas(0, 40).map(rotationX), ...pas(0, 40).map((a) => produit3(rotationY(a), rotationX(40))), ...pas(40, 0).map((a) => produit3(rotationY(40), rotationX(a))), ...pas(40, 0).map(rotationY)];
     expect(angleEntre(IDENTITE3, suivre(chemin).at(-1)!)).toBeLessThan(JEU_ROTATION * 1.5 + 0.01);

@@ -175,6 +175,29 @@ describe('Holo desk — les deux webcams ensemble (tâche 08a)', () => {
     expect(b.saut).toBeLessThan(0.08);
   });
 
+  it.each([330, 670, 1000])('la webcam de gauche ne voit la main qu’une image de temps en temps (%i ms) : elle corrige quand même', (trou) => {
+    const b = banc(REGLAGE, CADENCES[1]);
+    b.jouer(500, () => ({ face: [poing({})], cote: [cote(0.65)] }));
+    b.jouer(800, () => ({ face: [poing({ pince: true })], cote: [cote(0.65)] }));
+    b.jouer(1500, (part) => ({ face: [poing({ pince: true, taille: 0.18 * (1 + 0.43 * part) })], cote: [] }));
+    for (let i = 0; i < 12; i += 1) {
+      b.jouer(67, () => ({ face: [poing({ pince: true, taille: 0.18 * 1.43 })], cote: [cote(0.45)] }));
+      b.jouer(trou, () => ({ face: [poing({ pince: true, taille: 0.18 * 1.43 })], cote: [] }));
+    }
+    expect(b.moteur.poseCourante().position[2]).toBeCloseTo(0.8, 1);
+  });
+
+  it.each([1000, 4000])('la webcam de gauche ne voit que l’autre main, posée, pendant %i ms : la pièce avance avec celle qui la tient', (duree) => {
+    for (const autre of [0.25, 0.6]) {
+      const b = banc(REGLAGE, CADENCES[1]);
+      b.jouer(500, () => ({ face: [poing({})], cote: [cote(0.6)] }));
+      b.jouer(800, () => ({ face: [poing({ pince: true })], cote: [cote(0.6)] }));
+      b.jouer(duree, () => ({ face: [poing({ pince: true })], cote: [cote(autre)] }));
+      b.jouer(2000, (part) => ({ face: [poing({ pince: true, taille: 0.18 + 0.14 * part })], cote: [cote(autre)] }));
+      expect(b.moteur.poseCourante().position[2], String(autre)).toBeGreaterThan(0.3);
+    }
+  });
+
   it.each(CADENCES)('la webcam de gauche voit l’autre main, hors du champ d’en face : la pièce tenue ne bouge pas ($nom)', (cadence) => {
     const b = banc(REGLAGE, cadence);
     b.jouer(500, () => ({ face: [poing({})], cote: [cote(0.6)] }));
