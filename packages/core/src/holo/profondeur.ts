@@ -32,7 +32,7 @@ export type PositionReglage = (typeof POSITIONS_REGLAGE)[number];
 
 export const CONSIGNES_REGLAGE: Record<PositionReglage, string> = {
   pres: 'Main au milieu, bras tendu vers l’écran.',
-  loin: 'Ramène ta main près de toi, posée comme d’habitude, coude plié. La pièce aura sa taille normale ici.',
+  loin: 'Ramène ta main près de toi, posée comme d’habitude, coude plié.',
   gauche: 'Main à gauche, à mi-chemin entre toi et l’écran.',
   droite: 'Main à droite, à mi-chemin entre toi et l’écran.',
 };
@@ -119,48 +119,102 @@ export function placeMain(main: MainVue): number {
 
 /** Deux images de la même main sont rapprochées en dessous de cette distance (largeur d'image). */
 const MEME_MAIN = 0.3;
+/** Une main qu'on ne voit plus garde sa profondeur ce temps-là. */
+const OUBLI_MS = 1000;
+/** La webcam de gauche corrige la profondeur en ce temps-là : assez vite pour suivre, sans saut à l'écran. */
+const CORRIGER_MS = 150;
+/** Vue rarement, elle corrige davantage à chaque fois ; revue après une longue absence, jamais d'un coup. */
+const CORRIGER_MAX_MS = 130;
+/** Une mesure à moins de cet écart d'une main connue est la sienne, pas celle d'une main qui vient d'arriver. */
+const ECART_INCONNU = 0.4;
+
+interface MainConnue {
+  x: number;
+  y: number;
+  t: number;
+  /** Profondeur donnée au moteur. */
+  z: number;
+  /** Profondeur d'après la taille, à la dernière image. */
+  taille: number;
+  /** Profondeur dans l'échelle du réglage. `null` : la webcam de gauche ne l'a pas encore vue. */
+  mesuree: number | null;
+  /** Quand la webcam de gauche l'a mesurée pour la dernière fois. */
+  mesureeA: number;
+}
 
 /**
  * Donne sa profondeur à chaque main vue par la webcam d'en face.
  *
- * Avec un réglage et la webcam de gauche : les mains des deux images sont rapprochées (la main la
- * plus à gauche de l'écran est la plus proche de la webcam de gauche, donc la plus grande dans son
- * image). Une main que la webcam de gauche ne voit pas garde sa dernière profondeur connue.
- * Jamais vue par elle : la main est supposée près de l'utilisateur, là où la pièce a sa taille normale.
- * Sans réglage : la taille de la main (moins précis).
+ * Avec un réglage, les deux webcams travaillent ensemble : celle de gauche mesure, et la taille de la main en face
+ * prend le relais à chaque image où celle de gauche ne la voit pas. Passer de l'une à l'autre ne fait jamais sauter
+ * la profondeur : la 5.0.85 changeait d'échelle d'un coup, et la pièce rétrécissait à chaque prise.
+ * Sans réglage : la taille de la main seule (moins précis).
  */
 export class SuiviProfondeur {
-  /** Dernière place et dernière profondeur connues, deux mains au plus. */
-  private connues: { x: number; y: number; z: number }[] = [];
+  /** Les mains connues, deux au plus. */
+  private connues: MainConnue[] = [];
+  private reglage: ReglageProfondeur | null = null;
+  private dernier = 0;
 
   constructor(private readonly rapport = 16 / 9) {}
 
-  mains(face: readonly MainVue[], cote: readonly MainVue[] | null, reglage: ReglageProfondeur | null): { mains: MainHolo[]; precise: boolean } {
-    const vues = face.filter(mainValide).slice(0, 2);
-    if (!reglage || !cote) {
-      return { mains: vues.map((m) => ({ ...m, z: profondeurParTaille(m, this.rapport) })), precise: false };
+  /** `t` : l'heure de l'image, en millisecondes. Sans elle, trente images par seconde. */
+  mains(face: readonly MainVue[], cote: readonly MainVue[] | null, reglage: ReglageProfondeur | null, t = this.dernier + 33): { mains: MainHolo[]; precise: boolean } {
+    this.dernier = t;
+    if (reglage !== this.reglage) {
+      // Une autre échelle : la profondeur donnée continue d'où elle en était.
+      this.reglage = reglage;
+      for (const m of this.connues) m.mesuree = null;
     }
-    // Rang à l'écran (0 = la plus à gauche) ↔ rang par taille dans la webcam de gauche.
-    const ordreFace = vues.map((m, i) => ({ i, x: placeMain(m) })).sort((u, v) => u.x - v.x);
-    const ordreCote = cote
+    const vues = face.filter(mainValide).slice(0, 2);
+    const restantes = this.connues.filter((m) => t - m.t <= OUBLI_MS);
+    const suivies = vues.map((main) => {
+      const { x, y } = main.points[MAJEUR_BASE]!;
+      const loin = (m: MainConnue) => Math.hypot(m.x - x, m.y - y);
+      // La même main qu'avant est la plus proche de sa dernière place, où qu'elle soit à l'écran.
+      const avant = restantes.filter((m) => loin(m) < MEME_MAIN).sort((u, v) => loin(u) - loin(v))[0];
+      if (avant) restantes.splice(restantes.indexOf(avant), 1);
+      const taille = profondeurParTaille(main, this.rapport);
+      const avance = avant ? taille - avant.taille : 0;
+      const mesuree = avant && avant.mesuree !== null ? avant.mesuree + avance : null;
+      return { x, y, t, taille, z: avant ? avant.z + avance : taille, mesuree, mesureeA: avant?.mesureeA ?? t, neuve: !avant };
+    });
+    if (reglage && cote) {
+      const mesures = this.apparier(suivies, cote, reglage);
+      suivies.forEach((m, i) => {
+        const mesure = mesures[i];
+        if (mesure === undefined) return;
+        if (m.mesuree === null) {
+          m.mesuree = mesure;
+          m.mesureeA = t;
+          if (m.neuve) m.z = mesure;
+          return;
+        }
+        const correction = (mesure - m.mesuree) * (1 - Math.exp(-Math.min(CORRIGER_MAX_MS, t - m.mesureeA) / CORRIGER_MS));
+        m.mesureeA = t;
+        m.mesuree += correction;
+        m.z += correction;
+      });
+    }
+    this.connues = [...suivies, ...restantes].slice(0, 2);
+    return { mains: vues.map((main, i) => ({ ...main, z: suivies[i]!.z })), precise: Boolean(reglage && cote) };
+  }
+
+  /**
+   * Quelle main de la webcam de gauche est laquelle ? Celle qui prolonge le mieux la profondeur déjà connue. Tant
+   * que rien n'est connu : la plus à gauche de l'écran est la plus près de cette webcam, donc la plus grande.
+   */
+  private apparier(suivies: readonly { x: number; mesuree: number | null }[], cote: readonly MainVue[], reglage: ReglageProfondeur): (number | undefined)[] {
+    const autres = cote
       .filter(mainValide)
       .slice(0, 2)
-      .sort((u, v) => tailleImage(v, this.rapport) - tailleImage(u, this.rapport));
-    const mains: MainHolo[] = vues.map((m) => ({ ...m, z: 0, repos: Z_LOIN }));
-    const anciennes = [...this.connues];
-    const suivies: { x: number; y: number; z: number }[] = [];
-    ordreFace.forEach((entree, rang) => {
-      // La même main qu'avant est la plus proche de sa dernière place, où qu'elle soit à l'écran.
-      const { x, y } = vues[entree.i]!.points[MAJEUR_BASE]!;
-      const loin = (m: { x: number; y: number }) => Math.hypot(m.x - x, m.y - y);
-      const avant = anciennes.filter((m) => loin(m) < MEME_MAIN).sort((u, v) => loin(u) - loin(v))[0];
-      if (avant) anciennes.splice(anciennes.indexOf(avant), 1);
-      const vue = vues.length === 1 ? ordreCote[0] : ordreCote[rang];
-      const z = vue ? profondeurDeuxWebcams(reglage, entree.x, placeMain(vue)) : (avant?.z ?? Z_LOIN);
-      suivies.push({ x, y, z });
-      mains[entree.i]!.z = z;
-    });
-    this.connues = [...suivies, ...anciennes].slice(0, 2);
-    return { mains, precise: true };
+      .sort((u, v) => tailleImage(v, this.rapport) - tailleImage(u, this.rapport))
+      .map(placeMain);
+    const rangs = suivies.map((m) => suivies.filter((n) => n.x < m.x).length);
+    const z = (i: number, j: number | undefined) => (j === undefined || autres[j] === undefined ? undefined : profondeurDeuxWebcams(reglage, suivies[i]!.x, autres[j]));
+    const choix = suivies.length === 2 ? [rangs, rangs.map((r) => 1 - r)] : suivies.length === 1 ? [[0], [1]] : [];
+    const possibles = choix.map((c) => c.map((j, i) => z(i, j))).filter((c) => c.some((v) => v !== undefined));
+    const ecart = (c: (number | undefined)[]) => c.reduce<number>((s, v, i) => s + (v === undefined ? 0 : suivies[i]!.mesuree === null ? ECART_INCONNU : Math.abs(v - suivies[i]!.mesuree!)), 0);
+    return possibles.sort((u, v) => ecart(u) - ecart(v))[0] ?? [];
   }
 }

@@ -104,13 +104,13 @@ describe('Holo desk — les gestes', () => {
     expect(r.sortie.mode).toBe('libre');
   });
 
-  it('tourner la main de 90° : la pièce tourne de 90°', () => {
+  it('tourner la main de 90° : la pièce tourne une fois et demie plus (choix de Dylan, 30 décembre)', () => {
     const m = moteur();
     const h = { t: 0 };
     jouer(m, h, 300, () => [{ ...CENTRE, pince: true }]);
     const r = jouer(m, h, 3000, (part) => [{ ...CENTRE, pince: true, rotation: rotationZ(90 * Math.min(1, part * 2)) }]);
-    expect(angleEntre(IDENTITE3, r.sortie.pose.rotation)).toBeCloseTo(90, 0);
-    expect(angleEntre(rotationZ(90), r.sortie.pose.rotation)).toBeLessThan(1.5);
+    expect(angleEntre(IDENTITE3, r.sortie.pose.rotation)).toBeGreaterThan(131);
+    expect(angleEntre(rotationZ(135), r.sortie.pose.rotation)).toBeLessThan(4);
   });
 
   it('ouvrir la main : lâchée, la pièce reste où elle est', () => {
@@ -456,8 +456,8 @@ describe('Holo desk — la profondeur', () => {
     const h = { t: 0 };
     jouer(m, h, 300, () => [{ ...CENTRE, pince: true, z: 0 }]);
     const r = jouer(m, h, 2000, (part) => [{ ...CENTRE, pince: true, z: 0.5 * Math.min(1, part * 2) }]);
-    // Deux fois plus doux depuis la 08a (demande de Dylan).
-    expect(r.sortie.pose.position[2]).toBeCloseTo(0.25, 1);
+    // Autant que la main, comme dans la 5.0.85 : c'est elle que Dylan a gardée après comparaison (30 décembre).
+    expect(r.sortie.pose.position[2]).toBeCloseTo(0.5, 1);
     // Elle reste sous les doigts à l'écran.
     expect(surEcran(r.sortie.pose.position)[0]).toBeCloseTo(0, 2);
   });

@@ -65,6 +65,27 @@ export function tournerAvecLaMain(etat: EtatTourner, main: Mat3, options: Option
   return { repere: [...main] as Mat3, rotation };
 }
 
+/** Ce que tourne la pièce quand la main tourne de 1 : le choix de Dylan (ni 1, ni 2). */
+export const GAIN_ROTATION = 1.5;
+/** Le jeu entre la main et la pièce, en degrés : une main qui tremble reste dedans, et la pièce ne bouge pas. */
+export const JEU_ROTATION = 1.5;
+
+/**
+ * La pièce tenue suit la main avec un peu de jeu, comme au bout d'un fil court : en dessous de `JEU_ROTATION`, rien ;
+ * au-delà, le repère avance vers la main et s'arrête à cette distance. Pas de marche à l'écran, et un tremblement
+ * n'est jamais agrandi. Un saut de lecture suit la règle de `tournerAvecLaMain`.
+ */
+export function tournerTenue(etat: EtatTourner, main: Mat3): EtatTourner {
+  const angle = angleEntre(etat.repere, main);
+  if (angle <= JEU_ROTATION) return etat;
+  if (angle > SAUT_DEGRES) return tournerAvecLaMain(etat, main);
+  const relative = produit3(main, transposee(etat.repere));
+  const axe = unitaire([relative[7]! - relative[5]!, relative[2]! - relative[6]!, relative[3]! - relative[1]!]);
+  if (!axe) return etat;
+  const repere = redresser(produit3(rotateur(axe, angle - JEU_ROTATION), etat.repere));
+  return tournerAvecLaMain(etat, repere, { gain: GAIN_ROTATION, seuil: 0 });
+}
+
 /** Rotation de `degres` autour de l'axe unitaire `axe` (formule de Rodrigues). */
 function rotateur(axe: Vec3, degres: number): Mat3 {
   const a = (degres * Math.PI) / 180;
