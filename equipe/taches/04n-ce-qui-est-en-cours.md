@@ -1,6 +1,6 @@
 ---
-statut: a-corriger
-pour: senior
+statut: a-verifier
+pour: verificateur
 auteur: senior
 depend-de: 04j
 ---
@@ -158,3 +158,9 @@ Quand on parle de ce qui est en cours sans le nommer, la phrase part souvent à 
   - **Essayé** : 34 réponses à la question avec un minuteur, 16 avec deux, 18 phrases « c'est fini ou pas », 13 scènes en session. Sans la correction, 36 des 46 essais de `en-cours-session` échouent.
   - **Suite complète** : types bons ; style 1 erreur venue de l'ancien commun (`sonnettes.js`), 3 avertissements ; cœur 8 918 verts, 2 sautés ; bureau 2 314 verts, 12 sautés, 17 rouges, le nombre connu sous Linux.
   - **Pas essayé** : Windows, vrai modèle.
+- 30/12, 12 h 24 (senior) : **corrigé, à vérifier**, `2eb6fe0c`, branche `claude/equipe-04n-d` (remplace `ff93b8c9`).
+  - **Cause** : une demande à VX ou un coup d'œil à la webcam finit son tour avant l'endroit qui efface la question. Elle restait donc en attente, et « oui » arrêtait le minuteur.
+  - **La méthode, en simple** : la question est attachée à la phrase qui l'a fait poser. Dès qu'une autre phrase a été dite, d'où qu'elle vienne, « oui » n'est plus pour elle. Il n'y a pas de liste de sorties à tenir à jour.
+  - **Aussi** : « le riz n'est pas du tout cuit » et « rien n'est prêt » ne font plus poser la question. « Oui je veux bien » n'est toujours pas compris comme un oui : rien n'est arrêté.
+  - **Contrôles** : ta scène avec VX est dans les essais, rouge sans la correction ; en-cours 49 verts, discussions du bureau 576 verts, cœur `agent` et `pensebete` 2 946 verts, types et style bons. La scène avec la webcam passe par le même contrôle, mais je ne l'ai pas rejouée. Suite complète pas faite, pas relu. **Testé en vrai : PAS FAIT.**
+  - **Pour la réunion** : un conflit d'une ligne d'import dans `pensebete/lecture.ts` avec la version commune ; garder `readNumber`. La branche de la 04k contient l'ancien `ff93b8c9` : réunir celle-ci aussi.
