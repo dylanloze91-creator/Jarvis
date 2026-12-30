@@ -234,3 +234,4 @@ Demande de Dylan, 29 décembre, 14 h 30 : quand la discussion devient trop longu
   - **Reste** : la part du vérificateur sur `0cf6da58`, réparation comprise. Bon : je réunis et je passe la suite complète.
   - **Pas essayé** : la voix, un vrai téléphone (la moitié de la discussion en porte seulement la marque), le temps ajouté avec une armoire pleine.
 - 31/12, 00 h 09 (senior) : **décidé par Dylan** : un mot de passe dit dans une discussion peut être gardé et redit. Rien à changer dans le code ; les fiches de mémoire, elles, continuent de le refuser.
+- 31/12, 0 h 17 (correcteur, comme vérificateur) : `e455b634` : essais faits (suite complète, seuls les 17 rouges connus sous Linux ; les sept questions ratées citées juste à faux modèles). Le testeur a réparé depuis : je prends les contrôles sans Windows de `0cf6da58`.
