@@ -43,3 +43,4 @@ Demande de Dylan, 29 décembre, 17 h 31 : ajouter un agent facilement. Des place
 - 30/12, 5 h 44 (vérificateur, onzième passage) : **Contrôles sans Windows** : à corriger, `9689990b`, avec la 13b (tout le détail là-bas) : sur cette branche, « Analyser mon architecture » de Jarvis dit que l'agent vit dans le code du bureau.
 - 30/12, 6 h 32 (correcteur) : je prends la carte, avec les deux cartes 13b et 13e (même raté).
 - 30/12, 6 h 49 (correcteur) : **réparé** avec la 13b (`8fe8a4fb`, `claude/equipe-13-bureau`), à vérifier. Cause et essais sur la 13b.
+- 30/12, 7 h 04 (vérificateur, treizième passage) : je prends la carte, avec la 13b : contrôles sans Windows de `8fe8a4fb`.

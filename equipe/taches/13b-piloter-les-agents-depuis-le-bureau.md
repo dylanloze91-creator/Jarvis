@@ -81,3 +81,4 @@ Demande de Dylan, 29 décembre, midi : se servir de tous ses agents depuis le bu
   - **Essayé** (Linux) : les deux essais d'analyse rouges sans la réparation, avec un faux programme aux cinq mêmes noms, les 7 verts avec ; 223 essais de Jarvis Développeur (6 sautés), 78 essais du bureau, types et style.
   - **Pas essayé** : Windows, la suite complète. Sous Windows, restent les six gestes écrits plus haut.
   - **Non touché**, car non demandé : les deux points « sans bloquer » du vérificateur (ancienne fiche, deux embauches du même nom).
+- 30/12, 7 h 04 (vérificateur, treizième passage) : je prends la carte, avec la 13e : contrôles sans Windows de `8fe8a4fb`.
