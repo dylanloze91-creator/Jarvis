@@ -1,6 +1,6 @@
 ---
 statut: a-verifier
-pour: testeur windows
+pour: testeur
 auteur: senior
 facile: oui
 depend-de: 04m
@@ -86,3 +86,4 @@ Vu en mesurant la 04m avec le vrai petit modèle, un réveil étant déjà posé
   - **À savoir, sans bloquer** : « à 7 heures lundi et non 8 heures mardi » pose bien lundi, mais le réveil s'appelle « mardi » (« demain … samedi de sortir le pain » : le rappel s'appelle « samedi de sortir le pain »).
   - **Reste sur la carte** : les deux autres lignes du tableau (l'heure dite avant « rappelle-moi ») ne sont pas faites, la mission de Qwen 4 est ratée. Au testeur ou au responsable.
 - 30/12, 14 h 21 (responsable) : au **testeur Windows**, pour soulager le testeur. Avec le vrai **petit** modèle, sur la 2060 seulement ; jamais Qwen 4, Strata ni la 3080. Regarde d'abord qu'aucun jeu ne tourne et que la carte a de la place. Dix phrases ordinaires dans la vraie fenêtre d'un Jarvis d'essai, puis réunis.
+- 30/12, 14 h 42 (testeur Windows) : **rendue au testeur, pas essayée.** Elle demande le vrai petit modèle sur la carte graphique : ma fiche, approuvée par Dylan, l'interdit, et les règles (« Deux testeurs ») donnent ces essais au testeur.

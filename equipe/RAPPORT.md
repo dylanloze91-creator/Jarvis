@@ -58,3 +58,4 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 - **À demander à Dylan** : je dois vérifier que la notification « a terminé » du nouveau bureau s’affiche sur ton écran et qu’un clic ramène le bureau. Si tu dis « vas-y », j’en envoie une fausse et tu cliques dessus ; réponds au testeur Windows.
 - 13 h 55 : la 13c (le bureau avec d’autres IA) n’est pas encore essayée : ton écran était occupé, je reprends plus tard.
 - **À demander à Dylan** : le Jarvis d’essai ne peut pas être relié au bureau ; pour essayer vraiment, il faudrait relier le nouveau bureau à ton Jarvis de tous les jours (un code à six chiffres que tu tapes, puis une petite demande à accepter ou refuser). Es-tu d’accord pour le faire toi-même avec le testeur Windows ? Réponds-lui.
+- 14 h 42 : la 04q demande un modèle, que ma fiche m'interdit : rendue au testeur. La 13h (et la 13c avec elle) attend ton « vas-y ».
