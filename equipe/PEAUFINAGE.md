@@ -18,3 +18,4 @@ Demande de Dylan, 30 décembre : les bases d'abord, stables ensemble ; les déta
 - **08c, couleurs du Holo desk** : « l’intérieur » seul en réponse à la question, « enlève la couleur de l’intérieur » et une couleur par défaut pour « montre-moi où il faudra des supports » ; aujourd’hui Jarvis redemande.
 - **08c, couleurs du Holo desk** : un fichier illisible est dit « trop de détails » quand on demande l’intérieur ; une seconde demande pendant un calcul le recommence.
 - 09e, à la voix (testeur Windows, 30/12) : les deux idées dites sont gardées ; texte 8 à 9 s après la fin de la phrase (31 s la première fois), sur le PC avec la voix sur le processeur.
+- 08c (contrôle, 30/12) : « non plutôt l'intérieur en rouge », « colorie tout en rouge » et « sans les couleurs » ne sont pas compris par les couleurs du Holo desk.

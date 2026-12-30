@@ -1,6 +1,6 @@
 ---
 statut: a-verifier
-pour: verificateur
+pour: testeur windows
 depend-de: 08b
 ---
 
@@ -40,3 +40,4 @@ Avant, le lecteur de phrases cherchait des mots et pouvait n'en comprendre qu'un
   - Trouvé en plus : juste après une image, « maintenant l'intérieur en jaune » partait chez Imager. Essai dans la vraie session.
   - Essais : `holo` et `atelier` du cœur 794 verts ; bureau (Holo desk, atelier, plans, suites, discussion d'avant) 163 verts ; types, style et construction bons. **Pas de suite complète.** Testé en vrai (à la voix, sur le PC) : PAS FAIT ; la fenêtre n'a pas été ouverte.
 - 30/12, 18 h 34 (testeur Windows, comme vérificateur) : je prends la carte, contrôles.
+- 30/12, 18 h 44 (testeur Windows, comme vérificateur) : **Contrôles sans Windows : bon**, commit `f0af0d98`. Holo et atelier du cœur 794 verts ; bureau (Holo desk, atelier dans la session) 45 verts ; types et style bons ; le nouvel essai de session échoue sans la correction. 57 phrases à moi (demandes et pièges) : aucun piège pris, aucune demande lue à moitié. **À savoir, sans bloquer** : « non plutôt l'intérieur en rouge », « colorie tout en rouge », « sans les couleurs » ne sont pas compris. Reste Windows (la fenêtre), sans modèle.
