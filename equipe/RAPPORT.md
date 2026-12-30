@@ -52,9 +52,10 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Correcteur
 
-Écrit le 30/12, 00 h 24.
+Écrit le 30/12, 2 h 40.
 
-- **Construit, à vérifier** : le moteur qui redessine un logo flou (15d). Sur dix logos inventés, sept sortent prêts à découper, trois sont refusés avec ce qu'il faut demander au client. Pas encore de bouton dans Jarvis, pas essayé sur un vrai logo.
-- **Toujours à vérifier** : les essais lents (03t), essayés sans le vrai Qwen 4.
+- **Réparé, à vérifier** : le lâcher de Holo desk ne part plus quand les doigts sont jugés pincés (08a) ; le bureau 3D lit enfin les bons dossiers des missions de Jarvis (13g).
+- **Toujours à vérifier** : le moteur qui redessine un logo flou (15d, un autre passage l'a reprise), les essais lents (03t).
 - **Rendu à son auteur** : rien.
+- **À regarder** : le contrôle de style du bureau 3D signale une erreur dans `src/sonnettes.js`, ligne 78.
 - **À demander à Dylan** : pour la découpe, quel est le trait le plus fin que ta lame réussit ? J'ai pris 1 mm.
