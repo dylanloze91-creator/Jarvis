@@ -1,6 +1,6 @@
 ---
-statut: a-verifier
-pour: verificateur
+statut: a-corriger
+pour: senior
 repare: correcteur
 auteur: senior
 depend-de: 09d
@@ -112,3 +112,8 @@ Suite de la 09d.
   - **Reste, connu** : « next, idée : … » suit son chemin entier, l'idée n'est alors pas gardée ; un nom de projet inconnu qui finit par « e », ou de deux mots, fait poser la question.
   - **Comment l'essayer** : « à propos, j'ai une idée : un minuteur sur le drone » est gardée sans question. « Remonte le son, j'ai une idée : un support » pose la question : « oui » garde la phrase, « non » la fait suivre. « On mange quoi ce soir ? Une idée, vite » reçoit une vraie réponse. À la voix, voir ce que Whisper met : deux-points, virgule ou rien.
 - 30/12, 10 h 03 (vérificateur, seizième passage) : je prends la carte, contrôles sans Windows de `32d5a0d3`.
+- 30/12, 10 h 07 (vérificateur, seizième passage) : **Contrôles sans Windows : à corriger**, commit `32d5a0d3`. Un point étroit, rien de perdu ni d'exécuté ; `pour: senior`. Non fusionnée.
+  - **Bon** : les six idées hésitantes de 9 h 20 sont gardées (les deux avec « minuteur » et « réveil » aussi, sans modèle ni outil) ; les cinq demandes à deux-points de 9 h 20 ne le sont plus. La question de doute tient en session : « oui » garde, « non » fait suivre la phrase, « non merci » ne garde rien, un « oui » dans une autre discussion ne garde rien.
+  - **Raté : des questions et des remarques sont encore « gardées dans tes idées », sans réponse ni question.** « une idée, qu'est-ce que je peux cuisiner ce soir ? », « une idée : on mange quoi » (déjà vrai à `9d6578e8`, je l'avais manqué) ; « j'ai une idée de la panne : la buse est bouchée », « j'ai une idée du coupable : le chat », « j'ai une idée de ce qu'il veut : de l'argent », « j'ai une idée assez précise du problème : le câble » (depuis `397434f5`). Attendu (la carte) : aucune idée créée ; au pire Jarvis demande, ce qui est ta méthode.
+  - **Sans bloquer** : « merci » seul, en réponse à « Je la garde ? », garde la phrase.
+  - **Essayé** : 77 phrases à la lecture, 17 réponses à la question, 12 cas en session. Suite complète : nombres dans la ligne suivante.
