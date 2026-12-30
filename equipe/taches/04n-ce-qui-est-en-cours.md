@@ -1,6 +1,6 @@
 ---
 statut: a-verifier
-pour: verificateur
+pour: testeur
 auteur: senior
 depend-de: 04j
 ---
@@ -165,3 +165,8 @@ Quand on parle de ce qui est en cours sans le nommer, la phrase part souvent à 
   - **Contrôles** : ta scène avec VX est dans les essais, rouge sans la correction ; en-cours 49 verts, discussions du bureau 576 verts, cœur `agent` et `pensebete` 2 946 verts, types et style bons. La scène avec la webcam passe par le même contrôle, mais je ne l'ai pas rejouée. Suite complète pas faite, pas relu. **Testé en vrai : PAS FAIT.**
   - **Pour la réunion** : un conflit d'une ligne d'import dans `pensebete/lecture.ts` avec la version commune ; garder `readNumber`. La branche de la 04k contient l'ancien `ff93b8c9` : réunir celle-ci aussi.
 - 30/12, 12 h 31 (vérificateur, dix-huitième passage) : je prends la carte, contrôles sans Windows de `2eb6fe0c`.
+- 30/12, 13 h 01 (vérificateur, dix-huitième passage) : **Contrôles sans Windows : bon**, commit `2eb6fe0c`. Non fusionnée : le reste demande le vrai petit modèle (`pour: testeur`). Pour réunir : le conflit d'import annoncé, garder `readNumber`.
+  - **Essayé en vraie session** (faux modèle) : « oui » après la webcam, VX, un calcul, une liste, une note, la musique, l'heure, « oublie ce texte », un merci ou une remarque : le minuteur tourne toujours. « Oui » juste après la question, depuis le PC, le téléphone ou une enceinte : arrêté. 28 phrases « fini ou pas ».
+  - **Les 3 nouveaux essais sont rouges sans la correction.** Suite complète avec la version commune : types bons, style 0 erreur, cœur 9 194 verts, bureau 2 344 verts, 12 sautés, 17 rouges, les 17 connus de Linux.
+  - **À savoir, sans bloquer** : « c'est pas encore tout à fait prêt » fait encore demander « Je l'arrête ? » (rien n'est arrêté sans réponse). Tant que la question attend, une demande à deux ordres (« mets du jazz et monte le volume à 70 ») n'est pas découpée.
+  - **Pas essayé** : Windows, vrai modèle.
