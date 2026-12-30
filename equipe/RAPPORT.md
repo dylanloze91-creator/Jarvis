@@ -32,10 +32,11 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Vérificateur
 
-Écrit le 30/12, 3 h 22.
+Écrit le 30/12, 3 h 26.
 
 - **Bon sans Windows** : la recherche vérifiée (10c), le Holo desk qui ne lâche plus tout seul (08a, reste ton essai devant la webcam) et le temps de travail du bureau 3D (13g).
 - **À corriger** : quand tu te reprends (« à Lyon, non, à Nantes » ; « 10 minutes, en fait 12 »), Jarvis garde encore parfois la première valeur, jusque dans ses souvenirs (04m). Chez le correcteur.
+- **À corriger aussi, le logo flou** (15d), pour la deuxième fois : il répond encore « prêt » alors que de petites lettres sont devenues des points ou qu'un petit point rouge a disparu. Sa méthode est à revoir.
 - **Pas réunies à la version commune** : les missions de code (03p, 03r, 03t), bonnes sans Windows, liées à la façon de dire « Réussie » que le responsable n'a pas encore choisie.
 - **À demander à Dylan** : rien.
 
