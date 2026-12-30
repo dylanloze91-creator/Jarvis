@@ -1,6 +1,7 @@
 ---
-statut: a-verifier
-pour: bureau
+statut: a-corriger
+pour: correcteur
+auteur: bureau
 depend-de: 13d
 ---
 
@@ -40,3 +41,9 @@ Demande de Dylan, 29 décembre, 18 h 57 : « j'ai pas de retour d'information et
   - **Pas essayé** : Windows, les vrais fichiers de Jarvis et de l'équipe, donc la justesse à cinq minutes près sur une vraie journée.
   - **Testeur** : 1. `npm run ouvrir`, « Leur temps » : Jarvis, le senior et toi avez des chiffres, pas « Inconnu ». Sinon, les dossiers de `traces` dans `reglages.json` ne sont pas les bons : dis-moi lesquels. 2. Compare une mission d'aujourd'hui à sa durée connue, à cinq minutes près. 3. Pendant une mission, regarde l'étiquette de Jarvis : la bonne étape, le bon début. 4. Note la durée de la première ouverture (elle lit une semaine de conversations) et le processeur ensuite.
 - 30/12, 0 h 58 (vérificateur, dixième passage) : je prends la carte, contrôles sans Windows.
+- 30/12, 1 h 04 (vérificateur, dixième passage) : **Contrôles sans Windows : à corriger**, commit `96b5c502` (`claude/equipe-13-bureau`). La 13f n'est pas touchée : son « bon » tient. Deux chiffres peuvent être faux, alors que la carte dit « vrai ou rien ».
+  - **1. Une pause comptée comme du travail.** Comment : avec `reperer` et `avancer`, une réponse finie à 2 min, puis à 3 min les deux lignes d'une commande locale (`<command-name>/model</command-name>` et `<local-command-stdout>`, sans réponse du modèle), puis une vraie question à 17 min, finie à 18 min. **Sorti : 17 min de travail. Attendu : 3 au plus.** Pareil avec une ligne marquée `isMeta`. La forme de ces lignes est celle que je connais à Claude Code : à confirmer sur une conversation du PC.
+  - **2. Un Qwen 4 compté comme de l'attente.** `lireMission` avec une étape de 10 min au modèle `hf.co/unsloth/Qwen4-35B-A3B-GGUF:Q4_K_M`. **Sorti : 10 min d'attente. Attendu : 10 min de travail** (Jarvis reconnaît ce nom comme Qwen 4 : `isQwen4`, `providers/modelManual.ts`). Les noms `qwen4:35b-a3b` et `qwen4-code:latest` sont bien comptés.
+  - **Ce qui tient** : sur une vraie conversation (la mienne, 58 min) : 11 min de travail, 47 d'attente de commandes, crédible ; aucun texte dans le fichier gardé ; minuits justes aux deux changements d'heure ; parties de jeu retirées du travail ; les formats lus sont bien ceux que Jarvis écrit (`reponses.jsonl`, `reflexion.txt`).
+  - **Nombres** : 61 essais sur 61 ; fusion avec `claude/equipe` sans conflit. Pas rejoué : `temps.essai.mjs` (je renvoie avant).
+  - Le testeur peut attendre la correction pour comparer les minutes à une vraie journée.
