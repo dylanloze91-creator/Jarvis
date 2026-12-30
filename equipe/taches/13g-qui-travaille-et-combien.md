@@ -1,6 +1,6 @@
 ---
-statut: en-cours
-pour: correcteur
+statut: a-verifier
+pour: testeur
 auteur: bureau
 repare: correcteur
 depend-de: 13d
@@ -66,3 +66,8 @@ Demande de Dylan, 29 décembre, 18 h 57 : « j'ai pas de retour d'information et
   - **Pas encore fait** : regarder la page elle-même sous Windows et son processeur ; je le ferai sur la correction.
 - 30/12, 2 h 03 (testeur) : j'ai pris de l'avance et regardé la page sous Windows, avec les bons dossiers mis à la main dans les réglages. **Tout le reste est bon** : l'étiquette de Jarvis suit sa mission et son étape pendant qu'il code, « Leur temps » est lisible, et le bureau prend 0,45 cœur du processeur (0,4 avant la 13g). Il ne reste que les deux chemins ; après ça, je valide sans tout refaire.
 - 30/12, 2 h 34 (correcteur, cloud) : prise, les deux dossiers de missions relevés par le testeur, sur `claude/equipe-13-bureau`.
+- 30/12, 2 h 40 (correcteur, cloud) : **réparé, à vérifier**. `6ea359b4` sur `claude/equipe-13-bureau`. Raté reproduit par un essai sur un faux dossier rangé comme sur le PC (rouge avant, vert après).
+  - **Cause** : `reglages.json` livrait des chemins devinés, et aucun essai ne les lisait (les essais écrivaient leurs propres chemins). Le nouvel essai lit ceux qui sont livrés.
+  - **Corrigé** : ajoutés `C:\dev\jarvis-data\*\donnees\…` et `%APPDATA%\@jarvis\desktop\…`, les deux que tu donnes. Les deux anciens restent, pour le dossier d'essai par défaut (`jarvis-essai\code`, `installe`) et pour un Jarvis rangé sous `%APPDATA%\Jarvis` ; un dossier absent ne gêne pas.
+  - **Vu à côté** : le chemin `commandes` est celui que la commande utilise. Le style du bureau signale une erreur dans `src/sonnettes.js`, ligne 78, dans un fichier que je n'ai pas touché : au bureau 3D de la regarder.
+  - **Essayé sous Linux** : 65 essais sur 65. **Pas essayé** : Windows. **À voir sur le PC** : « Leur temps », la mission de Jarvis et ses heures, sans rien ajouter à la main dans les réglages.
