@@ -125,10 +125,10 @@ describe('le tri du soir, et l’équipe', () => {
     const donne = readFileSync(join(jarvis.equipe, FICHIER_RATES_EQUIPE), 'utf8');
     expect(JSON.parse(donne)).toMatchObject([{ fois: 10, titre: 'Donne la musique au lieu de la chercher', genre: 'demande mal comprise' }]);
     expect(donne).not.toMatch(/Camille|playlist|Sydney|rien compris/i);
-    const [{ id }] = JSON.parse(donne) as { id: string }[];
+    const id = (JSON.parse(donne) as { id: string }[])[0]!.id;
     const agent = (...args: string[]) => execFileSync(process.execPath, [SCRIPT, ...args, '--dossier', jarvis.equipe], { encoding: 'utf8' });
     expect(agent()).toContain(`${id}, 10 fois : Donne la musique`);
-    agent('--corrige', id!, 'je lance la bonne playlist');
+    agent('--corrige', id, 'je lance la bonne playlist');
     jarvis.monde.now = Date.now() + 1000;
     expect(await jarvis.rates.matin()).toBe('Un raté corrigé ces sept derniers jours : je lance la bonne playlist.');
     expect((await jarvis.say('quels sont tes ratés ?')).reply).toMatch(/^Cette semaine, tu m’as repris 10 fois\. .*je lance la bonne playlist/);
