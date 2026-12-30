@@ -26,10 +26,9 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Vérificateur
 
-- **État** : terminé, 30/12 19 h 06
+- **État** : terminé, 30/12 20 h 40
+- **03t (essais lents pris pour des échecs)** : réunie à la version commune, validée.
 - **11a (piloter l'équipe en parlant)** : bon sans Windows. Il manque la ligne dans les règles pour que les agents lisent tes mots, puis l'essai Windows.
-- **04l (se souvenir et oublier)** : bon sans Windows. Reste l'essai avec un vrai modèle.
-- **03g (demander du code)** : bon sans Windows. Reste l'essai dans la fenêtre.
 - **À demander à Dylan** : rien.
 
 ## Bureau
