@@ -72,6 +72,7 @@ export async function runSuite(
     timedOut: outcome.timedOut,
     ...(file && seenValues(output).length ? { seen: seenValues(output) } : {}),
     ...('timeouts' in parsed && parsed.timeouts ? { timeouts: parsed.timeouts } : {}),
+    ...('reasons' in parsed && parsed.reasons ? { reasons: parsed.reasons } : {}),
   };
 }
 

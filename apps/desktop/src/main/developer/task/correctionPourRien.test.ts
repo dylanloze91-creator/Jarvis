@@ -78,7 +78,7 @@ function script(body: ChatBody): Reply {
  * `lent` : l'essai sans rapport dépasse son délai dans la série complète ; `toujours` : rejoué seul aussi, à cause du code
  * de la mission ; `sans elle` : partout dès la référence passée, même avec l'ancien code (un PC chargé).
  */
-function depot(nom: string, lent: 'non' | 'une fois' | 'toujours' | 'sans elle' | 'un des deux' | 'déjà avant' | 'déjà faux avant'): string {
+function depot(nom: string, lent: 'non' | 'une fois' | 'toujours' | 'sans elle' | 'un des deux' | 'déjà avant' | 'déjà faux avant' | 'faux autrement' | 'lent avant'): string {
   const path = join(base, nom);
   createFixtureRepo(path);
   const pkg = JSON.parse(readFileSync(join(path, 'package.json'), 'utf8')) as object;
@@ -95,15 +95,19 @@ const charge = ${JSON.stringify(lent === 'sans elle' || lent === 'un des deux' |
 const casse = ${JSON.stringify(lent === 'déjà faux avant')};
 const deja = ${JSON.stringify(lent === 'déjà avant')};
 const bloque = ${JSON.stringify(lent === 'un des deux')} && change;
+const autrement = ${JSON.stringify(lent === 'faux autrement')};
+const avant = ${JSON.stringify(lent === 'lent avant')} && !existsSync(passe);
 writeFileSync(passe, '');
 const lent = charge || change && (${JSON.stringify(lent)} === 'toujours' || (${JSON.stringify(lent)} === 'une fois' && !seul));
 const faux = !seul && total([1, 1]) !== 2;
 if (lent) console.log(' FAIL  src/lent.test.mjs > sans rapport\\nError: Test timed out in 5000ms.');
 if (deja) console.log(' FAIL  src/lent.test.mjs > déjà lent\\nError: Test timed out in 5000ms.');
 if (casse) console.log(' FAIL  src/lent.test.mjs > déjà faux\\nAssertionError: faux depuis toujours');
+if (autrement) console.log(' FAIL  src/lent.test.mjs > déjà faux\\nAssertionError: obtenu ' + total([5, 5]));
+if (avant) console.log(' FAIL  src/lent.test.mjs > lent au départ\\nError: Test timed out in 5000ms.');
 if (bloque) console.log(' FAIL  src/lent.test.mjs > bloqué par la mission\\nError: Test timed out in 5000ms.');
 if (faux) console.log(' FAIL  src/total.test.mjs > somme\\nAssertionError: faux');
-const rates = Number(lent) + Number(faux) + Number(bloque) + Number(deja) + Number(casse);
+const rates = Number(lent) + Number(faux) + Number(bloque) + Number(deja) + Number(casse) + Number(autrement) + Number(avant);
 console.log('      Tests  ' + (rates ? rates + ' failed | ' : '') + (4 - rates) + ' passed (4)');
 process.exit(rates ? 1 : 0);
 `,
@@ -125,7 +129,7 @@ afterAll(async () => {
   rmSync(base, { recursive: true, force: true });
 });
 
-async function mission(nom: string, cas: { ecrit?: string; corrige?: string; remarque?: string; lent?: 'une fois' | 'toujours' | 'sans elle' | 'un des deux' | 'déjà avant' | 'déjà faux avant'; vides?: number; refus?: boolean }) {
+async function mission(nom: string, cas: { ecrit?: string; corrige?: string; remarque?: string; lent?: 'une fois' | 'toujours' | 'sans elle' | 'un des deux' | 'déjà avant' | 'déjà faux avant' | 'faux autrement' | 'lent avant'; vides?: number; refus?: boolean }) {
   ecrit = cas.ecrit ?? JUSTE;
   corrige = cas.corrige ?? null;
   remarque = cas.remarque ?? null;
@@ -199,9 +203,26 @@ describe('une mission ne corrige pas ce qui n’est pas en panne (tâche 03l)', 
     expect(task.runs[0]!.results.at(-1)!.failures).toEqual([]);
     expect(task.runs[0]!.results.at(-1)!.exitCode).toBe(1);
     expect(task.runs[0]!.aside?.join(' ')).toContain('déjà faux : déjà rouge avant la mission');
-    expect(m.evidence?.status).not.toBe('failed');
+    expect(m.verdict).toBe('success');
+    // Vu dans le résultat, pas seulement dans le journal.
+    expect(m.summary).toContain('déjà faux : déjà rouge avant la mission');
+    expect(task.report?.markdown).toContain('déjà faux : déjà rouge avant la mission');
     expect((m.summary ?? '').split('À savoir')[0]).not.toContain('sans rapport');
     expect((m.summary ?? '').split('À savoir')[0]).not.toContain('déjà faux');
+  }, 180_000);
+
+  it('déjà rouge au départ, mais plus du même échec : la mission y est pour quelque chose, jamais « Réussie » (tâche 03t)', async () => {
+    const { mission: m, task } = await mission('autrement', { lent: 'faux autrement' });
+    expect(task.runs[0]!.newFailures).toEqual(['test: test src/lent.test.mjs > déjà faux']);
+    expect(task.runs[0]!.results.at(-1)!.setAside).toBeUndefined();
+    expect(m.verdict).toBe('failed');
+  }, 180_000);
+
+  it('trop lent au départ, vert ensuite : ni un tort, ni une réparation (tâche 03t, carte 16)', async () => {
+    const { mission: m, task } = await mission('avant', { lent: 'lent avant' });
+    expect(task.baseline!.at(-1)!.failures).toEqual(['test src/lent.test.mjs > lent au départ']);
+    expect(task.runs[0]!.fixed).toEqual([]);
+    expect(m.verdict).toBe('success');
   }, 180_000);
 
   it('son essai est rouge, avec un essai déjà rouge dans le fichier lent : il ne voit que le sien (tâche 03t)', async () => {

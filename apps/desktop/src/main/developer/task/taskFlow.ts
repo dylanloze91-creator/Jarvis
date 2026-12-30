@@ -83,6 +83,7 @@ import {
   breakSource,
   keepsAValue,
   emptyTest,
+  sameFailure,
   checksForTests,
   onlyTheseTests,
   type Breakage,
@@ -1567,18 +1568,24 @@ export class TaskRun extends TaskRunBase {
    * Tâche 03t — un essai déjà rouge à la mesure de départ, dans un fichier que la mission n'a pas touché : elle n'y
    * est pour rien. Il est mis à part comme un essai trop lent (`setAside`), et nommé au rapport. Sans ça, le rapport
    * disait « Réussie : aucun nouvel échec » pendant que la mission était enregistrée en échec pour cet essai.
+   * Il faut le **même échec** avant et après (`sameFailure`) ; au moindre doute, il reste rouge (choix du 30 décembre).
    * Le code de sortie reste le vrai. Un essai de la mission, ou dans un fichier qu'elle a changé, reste rouge.
    */
   private alreadyRed(results: TestRunSummary[]): string[] {
     const aside: string[] = [];
     for (const result of results) {
       if (result.timedOut) continue;
-      const before = new Set((this.state.baseline ?? []).filter((run) => run.suite === result.suite).flatMap((run) => run.failures));
+      const start = (this.state.baseline ?? []).find((run) => run.suite === result.suite);
+      const before = new Set(start?.failures);
       const same = result.failures.filter((failure) => {
-        if (!before.has(failure)) return false;
+        if (!before.has(failure) || sameFailure(start, result, failure) !== true) return false;
         const file = /^test (\S+\.test\.[cm]?[jt]sx?)(?= > )/.exec(failure)?.[1];
         return file !== undefined && !this.state.diff.some(({ path }) => path === file || path.endsWith(`/${file}`));
       });
+      // Déjà rouge, sans preuve que ce soit le même échec : la mission n'est pas « Réussie », et on dit pourquoi.
+      const unsure = result.failures.filter((failure) => before.has(failure) && !same.includes(failure));
+      if (unsure.length && unsure.length + same.length === result.failures.length)
+        aside.push(...unsure.slice(0, 5).map((failure) => `${failure.replace(/^test /, '')} : déjà rouge avant la mission, mais rien ne prouve qu’elle n’y est pour rien`));
       // Avec un échec de la mission dans la même suite, rien n'est mis à part : la suite est rouge de toute façon.
       if (!same.length || same.length !== result.failures.length) continue;
       result.setAside = [...(result.setAside ?? []), ...same];

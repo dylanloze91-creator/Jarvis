@@ -177,8 +177,11 @@ describe('« Améliorer » et « Compétence » (0.5.5)', () => {
     );
     expect(linked.mission?.fromProposal).toEqual({ missionId: mission.id, index: 0 });
     expect(linked.codeTask?.report?.verdict).toBe('success');
-    expect(linked.mission?.evidence?.status).not.toBe('success_verified');
-    expect(linked.mission?.status, linked.mission?.summary ?? '').toBe('failed');
+    // Choix du responsable, 30/12, 7 h 12 (carte 03t) : l'inverse était attendu depuis octobre. L'essai était rouge avant la
+    // mission, du même échec, dans un fichier qu'elle n'a pas touché : elle est réussie, et l'essai est nommé.
+    expect(linked.mission?.evidence?.status).toBe('success_verified');
+    expect(linked.mission?.status, linked.mission?.summary ?? '').toBe('finished');
+    expect(linked.mission?.summary).toContain('déjà rouge avant la mission');
     const reopened = await h.instance.openMission(mission.id, 'jarvis');
     expect(reopened.mission?.proposals?.[0]?.missionId).toBe(linked.mission!.id);
     expect((await h.instance.startProposal(mission.id, 0, 'jarvis')).notice).toMatch(

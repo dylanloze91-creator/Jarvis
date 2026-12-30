@@ -129,9 +129,13 @@ describe('missions sur Jarvis (0.5.2)', () => {
     const done = await h.instance.answerMission(['1.0.0']);
     const mission = done.mission!;
     expect(done.codeTask?.report?.verdict).toBe('success');
-    expect(mission.evidence?.status).not.toBe('success_verified');
-    expect(mission.verdict).not.toBe('success');
-    expect(mission.status, mission.summary ?? '').toBe('failed');
+    // Choix du responsable, 30/12, 7 h 12 (carte 03t) : cet attendu était l'inverse depuis octobre (0d89a981). Il visait un
+    // succès déclaré sans preuve. Ici l'essai était rouge avant la mission, du même échec, dans un fichier qu'elle n'a pas
+    // touché : l'ancien code prouve qu'elle n'y est pour rien. La mission est réussie, et l'essai est nommé.
+    expect(mission.evidence?.status).toBe('success_verified');
+    expect(mission.verdict).toBe('success');
+    expect(mission.status, mission.summary ?? '').toBe('finished');
+    expect(mission.summary).toContain('déjà rouge avant la mission');
     expect(mission.evidence?.declaredSuccess).toBe(true);
     expect(mission.answers).toEqual([
       { question: 'Quelle valeur pour VERSION ?', answer: '1.0.0' },

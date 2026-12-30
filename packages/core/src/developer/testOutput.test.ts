@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { compareRuns, parseTestOutput, testExcerpt, withoutFailures, type TestRunSummary } from './testOutput.js';
+import { compareRuns, parseTestOutput, sameFailure, testExcerpt, withoutFailures, type TestRunSummary } from './testOutput.js';
 import { parseUnifiedDiff, trimDiffFiles } from './unifiedDiff.js';
 
 const run = (suite: string, failures: string[], timedOut = false): TestRunSummary => ({
@@ -230,5 +230,33 @@ describe('un essai trop lent ne cache pas les vrais échecs (tâche 03t)', () =>
       expect(extrait).toContain('    1,\n    1,\n+   1,');
       expect(extrait.split('\n').filter((line) => line.includes('même message'))).toHaveLength(2);
     }
+  });
+});
+
+describe('le même échec avant et après la mission (tâche 03t)', () => {
+  const nom = 'test src/a.test.ts > prix';
+  const serie = (erreur: string): TestRunSummary => {
+    const sortie = ` FAIL  src/a.test.ts > prix\n${erreur}\n ❯ src/a.test.ts:4:9\n⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯\n\n Test Files  1 failed (1)\n      Tests  1 failed | 2 passed (3)\n   Duration  1.24s\n`;
+    return { suite: 'test', command: '', exitCode: 1, excerpt: '', durationMs: 0, timedOut: false, ...parseTestOutput(sortie, { exitCode: 1 }) };
+  };
+  const valeurs = (recu: number, ms = 12): string => `AssertionError: expected ${recu} to be 5 (${ms}ms)\n\n- Expected\n+ Received\n\n- 5\n+ ${recu}\n`;
+
+  it('la durée et le dossier provisoire ne comptent pas', () => {
+    expect(sameFailure(serie(valeurs(4, 12)), serie(valeurs(4, 340)), nom)).toBe(true);
+    expect(sameFailure(serie('Error: ENOENT C:\\tmp\\a1\\x.json'), serie('Error: ENOENT C:\\tmp\\b2\\x.json'), nom)).toBe(true);
+  });
+  it('une autre valeur ou une autre erreur : l’échec a changé, il compte comme nouveau', () => {
+    expect(sameFailure(serie(valeurs(4)), serie(valeurs(9)), nom)).toBe(false);
+    expect(compareRuns([serie(valeurs(4))], [serie('TypeError: prix is not a function')])).toMatchObject({ ok: false, newFailures: [`test: ${nom}`], preexisting: [] });
+  });
+  it('sans message d’erreur, on ne sait pas : le bilan de la série n’est pas pris pour une raison', () => {
+    expect(serie('').reasons).toBeUndefined();
+    expect(sameFailure(serie(''), serie(''), nom)).toBeNull();
+    expect(compareRuns([serie('')], [serie('')])).toMatchObject({ ok: true, preexisting: [`test: ${nom}`] });
+  });
+  it('trop lent au départ et vert ensuite : pas « corrigé »', () => {
+    const lent = serie('Error: Test timed out in 5000ms.');
+    expect(lent.timeouts).toEqual([nom]);
+    expect(compareRuns([lent], [{ ...lent, exitCode: 0, failures: [], timeouts: undefined, reasons: undefined }]).fixed).toEqual([]);
   });
 });

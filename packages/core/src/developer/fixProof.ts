@@ -48,7 +48,9 @@ export function testsNotRun(tests: readonly string[], suites: readonly string[])
 /** Un essai rouge au départ est vert maintenant : la panne était déjà montrée, inutile de relancer. */
 export function provenByBaseline(baseline: readonly TestRunSummary[], current: readonly TestRunSummary[]): boolean {
   const now = new Set(testFailures(current));
-  return testFailures(baseline).some((failure) => named(failure) && !now.has(failure));
+  // Trop lent au départ (PC chargé) : le voir vert ne prouve rien.
+  const late = new Set(baseline.flatMap((run) => (run.timeouts ?? []).map((failure) => `${run.suite}: ${failure}`)));
+  return testFailures(baseline).some((failure) => named(failure) && !now.has(failure) && !late.has(failure));
 }
 
 /** Un échec vient-il d'un essai ajouté ou changé ? Vitest dit le fichier ; node:test et .NET, seulement un nom. */
