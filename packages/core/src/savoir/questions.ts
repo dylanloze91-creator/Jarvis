@@ -207,6 +207,8 @@ const EXPRESSIONS: readonly [string, string][] = (
     ['pas a pas', 'pas à pas'],
     ['angle de pas', 'angle de pas'],
     ['memoire flash', 'mémoire flash'],
+    ['memoire vive', 'mémoire vive'],
+    ['quel pas', 'pas'],
     ['diametre interieur', 'diamètre intérieur'],
     ['diametre exterieur', 'diamètre extérieur'],
     ['pont en h', 'pont en H'],
@@ -338,7 +340,7 @@ export const EN_ANGLAIS: Record<string, string> = {
   'niveau logique': 'logic level', 'charge utile': 'payload', 'condensateur de decouplage': 'decoupling capacitor', 'tour complet': 'continuous rotation',
   'presse a chaud': 'heat press', 'imprimante 3d': '3D printer', 'traceur de decoupe': 'cutting plotter', encodeur: 'encoder', driver: 'driver',
   roulement: 'bearing', roulements: 'bearing', tarauder: 'tap drill size', taraudage: 'tap drill size', filetage: 'thread', perce: 'drill', percer: 'drill', percage: 'drill',
-  'angle de pas': 'step angle', 'diametre interieur': 'inner diameter', 'diametre exterieur': 'outer diameter', 'memoire flash': 'flash memory', ramollit: 'glass transition temperature',
+  'angle de pas': 'step angle', 'diametre interieur': 'inner diameter', 'diametre exterieur': 'outer diameter', 'memoire flash': 'flash memory', 'memoire vive': 'SRAM', memoire: 'memory', densite: 'density', ramollit: 'glass transition temperature',
   diode: 'diode', servo: 'servo', filament: 'filament', lame: 'blade', laser: 'laser', gravure: 'engraving', disjoncteur: 'circuit breaker',
 };
 
