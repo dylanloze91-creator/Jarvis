@@ -43,6 +43,8 @@ export interface Blocage {
   dit: string;
   /** Toute l'équipe est arrêtée, ou son agent l'est : c'est ça qui se dit. Il dure quand même : il ne sera pas redit après. */
   couvert?: true;
+  /** Une mission tourne peut-être : pas sûr, donc ni dit ni relancé. S'il était déjà dit, il ne le sera pas de nouveau. */
+  incertain?: true;
 }
 
 export interface VueAtelier {
@@ -70,6 +72,8 @@ const nom = (card: TeamCard): string => {
 };
 /** « à 9 h », « hier à 9 h » : jamais « depuis 1 h 02 », qui se lit comme une durée. */
 const heureDite = (at: number, now: number): string => quand(at, now).replace(/^(?=\d)/, 'à ');
+/** « après 9 h », « depuis hier à 9 h ». */
+const apres = (at: number, now: number): string => quand(at, now).replace(/^(?=\d)/, 'après ').replace(/^(?=hier|le )/, 'depuis ');
 const cite = (texte: string, id: string): boolean => new RegExp(`(?<![0-9a-z])${id}(?![0-9a-z])`, 'i').test(texte);
 
 export function trouverBlocages(state: TeamState, vue: VueAtelier): Blocage[] {
@@ -110,7 +114,7 @@ export function trouverBlocages(state: TeamState, vue: VueAtelier): Blocage[] {
   };
 
   const blocages: Blocage[] = [];
-  const ajouter = (sorte: SorteBlocage, cle: string, dit: string, poste: string | null = null, cartes: string[] = [], couvert = false): void => void blocages.push({ cle: `${sorte}-${cle}`, sorte, poste, cartes, dit, ...(couvert ? { couvert } : {}) });
+  const ajouter = (sorte: SorteBlocage, cle: string, dit: string, poste: string | null = null, cartes: string[] = [], couvert = false, incertain = false): void => void blocages.push({ cle: `${sorte}-${cle}`, sorte, poste, cartes, dit, ...(couvert ? { couvert } : {}), ...(incertain ? { incertain } : {}) });
 
   /* Les agents : arrêtés alors qu'une tâche les attend. */
   const postes = [...new Set([...vivantes.map((card) => plainOf(card.for)), ...(state.report.states ?? []).map((one) => plainOf(one.name))])].filter((poste) => poste && !PAS_UN_AGENT.test(poste));
@@ -118,7 +122,7 @@ export function trouverBlocages(state: TeamState, vue: VueAtelier): Blocage[] {
   const auTravail = (poste: string): boolean => (state.report.states ?? []).some((one) => plainOf(one.name) === poste && one.working);
   const patience = (poste: string): number => (auTravail(poste) ? SILENCE_AU_TRAVAIL_MS : SILENCE_MS);
   /** Une mission de l'apprenti tourne peut-être : celui qui la suit attend, il n'est pas arrêté. */
-  const suitUneMission = (poste: string): boolean => vue.carteLibre === false && vivantes.some((card) => card.missions && card.status === 'en-cours' && plainOf(card.for) === poste);
+  const suitUneMission = (poste: string): boolean => vue.carteLibre === false && vivantes.some((card) => card.missions && card.missions.done < card.missions.planned && card.status === 'en-cours' && plainOf(card.for) === poste);
   const muets: { poste: string; carte: TeamCard; signe: number; autres: number }[] = [];
   if (envois) {
     for (const poste of postes) {
@@ -130,7 +134,7 @@ export function trouverBlocages(state: TeamState, vue: VueAtelier): Blocage[] {
         })
         // Une carte à réparer ou déjà prise passe devant une neuve, comme dans les règles de l'équipe.
         .sort((a, b) => RANG[a.card.status]! - RANG[b.card.status]! || a.depuis - b.depuis);
-      if (!attendent.length || suitUneMission(poste)) continue;
+      if (!attendent.length) continue;
       const vu = signe(poste);
       // Jamais une ligne de lui : on ne sait pas s'il existe encore.
       if (!vu) continue;
@@ -139,16 +143,16 @@ export function trouverBlocages(state: TeamState, vue: VueAtelier): Blocage[] {
     }
     // Toute l'équipe : plus un envoi ni une ligne de personne, et du travail attend.
     const dernier = Math.max(0, ...envois.map((one) => Math.min(one.at, now)), ...postes.map(signe));
-    if (muets.length && dernier && !postes.some(suitUneMission) && now - dernier > Math.max(...postes.map(patience))) {
+    if (muets.length && dernier && now - dernier > Math.max(...postes.map(patience))) {
       const derniers = postes.map(signe).filter((one) => dernier - one < 45 * MIN);
       const ensemble = derniers.length >= 3 ? ' Ils se sont tus presque en même temps : c’est peut-être la limite de l’abonnement.' : '';
       const [premier] = muets;
-      ajouter('equipe', 'arretee', `Toute l’équipe est arrêtée : plus un signe de personne après ${quand(dernier, now)}, alors que du travail l’attend : ${nom(premier!.carte)}${reste(muets.reduce((somme, one) => somme + one.autres + 1, 0) - 1)}.${ensemble}`, null, muets.map((one) => one.carte.id));
+      ajouter('equipe', 'arretee', `Toute l’équipe est arrêtée : plus un signe de personne ${apres(dernier, now)}, alors que du travail l’attend : ${nom(premier!.carte)}${reste(muets.reduce((somme, one) => somme + one.autres + 1, 0) - 1)}.${ensemble}`, null, muets.map((one) => one.carte.id), false, postes.some(suitUneMission));
     }
   }
   const equipeArretee = blocages.length > 0;
   for (const one of muets) {
-    ajouter('agent', one.poste, `${sujetDe(one.poste)} n’a plus donné signe de vie après ${quand(one.signe, now)}, et ${nom(one.carte)}${reste(one.autres)} ${one.autres ? 'l’attendent' : 'l’attend'}.`, one.poste, [one.carte.id], equipeArretee);
+    ajouter('agent', one.poste, `${sujetDe(one.poste)} n’a plus donné signe de vie ${apres(one.signe, now)}, et ${nom(one.carte)}${reste(one.autres)} ${one.autres ? 'l’attendent' : 'l’attend'}.`, one.poste, [one.carte.id], equipeArretee, suitUneMission(one.poste));
   }
 
   /* Deux cartes qui s'attendent l'une l'autre : personne ne pourra jamais les prendre. */
@@ -179,7 +183,7 @@ export function trouverBlocages(state: TeamState, vue: VueAtelier): Blocage[] {
       const couvert = equipeArretee || muets.some((one) => one.poste === plainOf(card.for));
       const touchee = Math.max(ecrite(card), envoyee(card));
       if (!touchee) continue;
-      if (card.status === 'en-cours' && now - touchee > EN_COURS_MAX_MS) ajouter('carte', card.id, `${nom(card)} est marquée en cours, mais plus rien n’a bougé dessus après ${quand(touchee, now)}.`, plainOf(card.for), [card.id], couvert);
+      if (card.status === 'en-cours' && now - touchee > EN_COURS_MAX_MS) ajouter('carte', card.id, `${nom(card)} est marquée en cours, mais plus rien n’a bougé dessus ${apres(touchee, now)}.`, plainOf(card.for), [card.id], couvert);
       if (card.status === 'a-verifier' && now - touchee > A_VERIFIER_MAX_MS) ajouter('carte', card.id, `${nom(card)} est finie et attend un contrôle (dernière nouvelle ${heureDite(touchee, now)}).`, plainOf(card.for), [card.id], couvert);
     }
   }
@@ -188,7 +192,7 @@ export function trouverBlocages(state: TeamState, vue: VueAtelier): Blocage[] {
   const apprentissage = vivantes.find((card) => card.missions && card.missions.done < card.missions.planned && card.status !== 'attend-dylan');
   if (apprentissage && vue.carteLibre === true && envois && !dejaDites.has(apprentissage.id)) {
     const touchee = Math.max(ecrite(apprentissage), envoyee(apprentissage));
-    if (touchee && now - touchee > SILENCE_MS) ajouter('apprenti', apprentissage.id, `L’apprenti n’a pas eu de mission après ${quand(touchee, now)}, alors que la carte graphique est libre (${apprentissage.missions!.done} sur ${apprentissage.missions!.planned} faites).`, 'apprenti', [apprentissage.id], equipeArretee);
+    if (touchee && now - touchee > SILENCE_MS) ajouter('apprenti', apprentissage.id, `L’apprenti n’a pas eu de mission ${apres(touchee, now)}, alors que la carte graphique est libre (${apprentissage.missions!.done} sur ${apprentissage.missions!.planned} faites).`, 'apprenti', [apprentissage.id], equipeArretee);
   }
   return blocages;
 }
@@ -214,14 +218,15 @@ function boucles(cartes: readonly TeamCard[], parId: ReadonlyMap<string, TeamCar
 
 /** Ce qui n'a pas encore été dit, dans l'ordre d'importance, `max` au plus : le reste passe au tour d'après. */
 export function aDire(blocages: readonly Blocage[], dits: ReadonlySet<string>, max = 3): Blocage[] {
-  return blocages.filter((one) => !one.couvert && !dits.has(one.cle)).slice(0, max);
+  return blocages.filter((one) => !one.couvert && !one.incertain && !dits.has(one.cle)).slice(0, max);
 }
 
 /** Les deux seuls agents que le lanceur de la carte 01 sait relancer. */
 export const RELANCABLES = ['senior', 'testeur'] as const;
 export type Relancable = (typeof RELANCABLES)[number];
 /** Ceux qu'on pourrait relancer : arrêtés, avec une tâche. Le lanceur ne touche jamais à un agent en route. */
-export function aRelancer(blocages: readonly Blocage[], state: TeamState): Relancable[] {
+export function aRelancer(tous: readonly Blocage[], state: TeamState): Relancable[] {
+  const blocages = tous.filter((one) => !one.incertain);
   const arretee = blocages.some((one) => one.sorte === 'equipe');
   return RELANCABLES.filter((poste) => blocages.some((one) => one.sorte === 'agent' && one.poste === poste) || (arretee && blocages.some((one) => one.cartes.some((id) => plainOf(state.cards.find((card) => card.id === id)?.for ?? '') === poste))));
 }

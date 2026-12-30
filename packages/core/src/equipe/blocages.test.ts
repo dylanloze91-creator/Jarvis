@@ -68,7 +68,13 @@ describe('dans le doute, rien', () => {
     const { state, vue } = lire(situation('apprenti'));
     const plusTard = { ...vue, now: vue.now + 3 * 3_600_000 };
     expect(trouverBlocages(state, { ...plusTard, carteLibre: null }).map((one) => one.sorte)).toContain('equipe');
-    expect(trouverBlocages(state, { ...plusTard, carteLibre: false })).toEqual([]);
+    const pris = trouverBlocages(state, { ...plusTard, carteLibre: false });
+    // Gardés sans être dits ni relancés : après la partie, ce qui était déjà dit ne l'est pas de nouveau.
+    expect([aDire(pris, new Set()), aRelancer(pris, state)]).toEqual([[], []]);
+    expect(pris.map((one) => one.cle)).toContain('equipe-arretee');
+    // Missions finies : la carte graphique n'excuse plus rien.
+    state.cards[0]!.missions = { done: 8, planned: 8 };
+    expect(aDire(trouverBlocages(state, { ...plusTard, carteLibre: false }), new Set())).toHaveLength(1);
   });
   it('équipe arrêtée : le reste dure sans se dire, et ne sera pas redit au réveil', () => {
     const { state, vue } = lire(situation('quota vide'));
@@ -81,6 +87,16 @@ describe('dans le doute, rien', () => {
     const [une] = trouverBlocages(state, vue);
     expect(trouverBlocages(state, { ...vue, repondues: new Set([une!.cle.replace('question-', '')]) })).toEqual([]);
     expect(trouverBlocages(state, { ...vue, now: vue.now - 4 * 3_600_000 })).toEqual([]);
+  });
+  it('l’avis de l’autre contrôleur n’est pas une nouvelle remise, même s’il écrit « corrigé »', () => {
+    const { state, vue } = lire(situation('piège : rendue'));
+    state.cards[1] = readTeamCard('22-le-panier.md', '---\nstatut: a-verifier\npour: testeur\n---\n# 22 — Le panier\n- 30/12, 12 h 00 (senior) : rendue.\n- 30/12, 13 h 00 (testeur) : part Windows bonne.\n- 30/12, 13 h 30 (vérificateur) : part sans Windows bonne. Le raté est bien corrigé.')!;
+    expect(trouverBlocages(state, vue)).toEqual([]);
+  });
+  it('un silence d’hier se dit « depuis hier »', () => {
+    const { state, vue } = lire(situation('agent arrêté'));
+    const [un] = trouverBlocages(state, { ...vue, now: vue.now + 16 * 3_600_000, envois: [...vue.envois!, { branche: 'claude/equipe', at: vue.now + 16 * 3_600_000 }] });
+    expect(un!.dit).toContain('signe de vie depuis hier à 11 h 12');
   });
   it('trois cartes en rond : une seule ronde ; une carte finie ou remise à plus tard la casse', () => {
     const carte = (id: string, needs: string, plus = '') => readTeamCard(`${id}-x.md`, `---\nstatut: a-faire\npour: senior\ndepend-de: ${needs}\n${plus}---\n# ${id} — Carte ${id}`)!;

@@ -57,7 +57,7 @@ export function blocages(etat, { etats = {}, equipe, maintenant, heure, carteLib
   if (!envois.length) return [];
   const parId = new Map(cartes.map((c) => [c.id, c]));
   const vivantes = cartes.filter((c) => !c.quand && c.statut !== 'validee');
-  const a = heure;
+  const apres = (t) => heure(t).replace(/^(?=\d)/, 'après ').replace(/^(?=hier|le )/, 'depuis ');
   const a2 = (t) => heure(t).replace(/^(?=\d)/, 'à ');
   const deQui = (qui) => equipe.find((p) => p.signatures?.some((s) => sansAccent(s) === sansAccent(qui)))?.cle ?? null;
   const borne = (t) => Math.min(t, maintenant);
@@ -97,8 +97,8 @@ export function blocages(etat, { etats = {}, equipe, maintenant, heure, carteLib
   }
   const dernier = Math.max(0, ...envois.map((e) => borne(e.t)), ...(etat.dernierEnvoi ? [borne(etat.dernierEnvoi)] : []), ...personnes.filter((p) => p.derniere?.precis).map((p) => p.derniere.t));
   const arretee = muets.length > 0 && maintenant - dernier > Math.max(...personnes.filter((p) => !p.vide).map(patience)) && !personnes.some((p) => p.mesure === 'travaille');
-  if (arretee) dire('equipe', muets[0].p.cle, muets.map((x) => x.carte.id), `Toute l’équipe est arrêtée : plus un signe de personne après ${a(dernier)}.`);
-  for (const { p, vu, carte, autres } of muets) dire('agent', p.cle, [carte.id], `Pas un signe de lui après ${a(vu)}, et ${nom(carte)}${reste(autres)} l’attend${autres ? 'ent' : ''}.`);
+  if (arretee) dire('equipe', muets[0].p.cle, muets.map((x) => x.carte.id), `Toute l’équipe est arrêtée : plus un signe de personne ${apres(dernier)}.`);
+  for (const { p, vu, carte, autres } of muets) dire('agent', p.cle, [carte.id], `Pas un signe de lui ${apres(vu)}, et ${nom(carte)}${reste(autres)} l’attend${autres ? 'ent' : ''}.`);
 
   for (const ronde of boucles(vivantes, parId)) {
     const [un, deux] = ronde.map((id) => parId.get(id));
@@ -112,13 +112,13 @@ export function blocages(etat, { etats = {}, equipe, maintenant, heure, carteLib
     const cle = deQui(c.pour);
     const t = touchee(c);
     if (arretee || dites.has(c.id) || !t || muets.some((x) => x.p.cle === cle)) continue;
-    if (c.statut === 'en-cours' && maintenant - t > EN_COURS_MAX) dire('carte', cle, [c.id], `${nom(c)} est marquée en cours, mais plus rien n’a bougé dessus après ${a(t)}.`);
+    if (c.statut === 'en-cours' && maintenant - t > EN_COURS_MAX) dire('carte', cle, [c.id], `${nom(c)} est marquée en cours, mais plus rien n’a bougé dessus ${apres(t)}.`);
     if (c.statut === 'a-verifier' && maintenant - t > A_VERIFIER_MAX) dire('carte', cle, [c.id], `${nom(c)} est finie et attend un contrôle (dernière nouvelle ${a2(t)}).`);
   }
   const apprenti = personnes.find((p) => p.modele);
   const mission = vivantes.find((c) => c.missions && c.missions.faites < c.missions.prevues && !c.statut.startsWith('attend'));
   if (apprenti && mission && carteLibre === true && !arretee && apprenti.mesure !== 'travaille' && !dites.has(mission.id) && touchee(mission) && maintenant - touchee(mission) > SILENCE)
-    dire('apprenti', apprenti.cle, [mission.id], `Il n’a pas eu de mission après ${a(touchee(mission))}, alors que la carte graphique est libre.`);
+    dire('apprenti', apprenti.cle, [mission.id], `Il n’a pas eu de mission ${apres(touchee(mission))}, alors que la carte graphique est libre.`);
   return tous;
 }
 
