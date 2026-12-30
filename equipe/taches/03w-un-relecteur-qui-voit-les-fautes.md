@@ -102,3 +102,9 @@ Pour rejouer : `C:/dev/jarvis-data/strata/relecteur.mjs` et `relecteur-qwen4.mjs
   - **Pas essayé** : un vrai modèle. **Testeur** : avec Qwen 4 en relecteur, vérifier qu'il remplit le champ (mission 7), et qu'il ne répond pas « oui » sur du code juste ; puis la fenêtre.
 
 - 30/12, 15 h 39 (vérificateur) : je prends la carte, contrôles sans Windows de `d1c14f91`.
+- 30/12, 16 h 08 (vérificateur) : **Contrôles sans Windows** : bon, **commit** `d1c14f91`. Non réunie : reste le vrai modèle et la fenêtre.
+  - **Essais** (branche seule) : types et style bons (3 avertissements) ; cœur 9292 verts, 2 sautés ; bureau 2309 verts, 12 sautés, 17 rouges, ceux de Linux. Avec l'ancien code remis, 7 essais neufs échouent.
+  - **Mes cas** : « oui », « Oui. » et true donnent « À relire » ; absent, « non » ou illisible : comme avant ; rien n'est appris d'un code à relire.
+  - **À savoir, sans bloquer** : une règle que personne n'a écrite, rangée en simple avertissement avec « oui », donne quand même « À relire » (seuls les bloquants sont écartés). C'est le côté prudent.
+  - **Pour réunir** : un conflit avec la version commune dans `missionWorkflow.ts` (ligne `method:` contre `styleCheck:`) ; garder les deux.
+  - **Testeur** : mission 7 avec Qwen 4 en relecteur (le champ est-il rempli, et pas « oui » sur du code juste ?) ; puis la fenêtre : résumé, rapport, « Appliquer ».

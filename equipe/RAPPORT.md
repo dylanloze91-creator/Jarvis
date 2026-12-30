@@ -23,9 +23,10 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Vérificateur
 
-- **État** : terminé, 30/12 15 h 39
+- **État** : terminé, 30/12 16 h 08
 - **04l (se souvenir) : à corriger, un seul point.** « Oublie ce que je t'ai dit sur ma terrasse » n'efface rien quand Jarvis n'en avait pas fait de fiche, et la phrase revient. « Oublie ça » marche.
 - **15d (logo flou)** : entrée dans la version commune, comme le responsable l'a demandé ; rien ne change chez toi, le moteur n'est pas branché.
+- **03w (le relecteur)** : bon sans Windows. Quand le relecteur dit que le code contredit la demande, c'est « À relire » et plus « Réussie ». Reste à essayer avec Qwen 4 et la fenêtre.
 - **Bons sans Windows, des passes d'avant** : 04k, 04n, 04q, 03o, 03p, 03r, 03s, 03t, 09e, 13h.
 - **À demander à Dylan** : rien.
 
