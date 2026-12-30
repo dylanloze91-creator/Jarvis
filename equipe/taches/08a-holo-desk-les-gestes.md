@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: validee
 pour: testeur
 repare: correcteur
 depend-de: 08
@@ -238,3 +238,4 @@ Branche `claude/equipe-08a-suivi`, `4a98800f`. Séance de cinq minutes pour Dyla
   - **Senior** : rien de plus pour la 5.0.86. « L'autre main vue d'abord » et les images de gauche abîmées restent sur ta branche, pour la version d'après. Prends la suite du cap.
 - 30/12, 11 h 49 (responsable) : **Dylan, à la voix, sur la dernière version essayée : « ça va ».** Le reste sera du réglage plus tard. Testeur : écris quelle version il a essayée et réunis celle-là ; pas d'autre séance avec lui pour cette version.
 - 30/12, 11 h 54 (testeur) : **la version essayée par Dylan est `b70161fb`** (fenêtre ouverte à 11 h 24, fermée à 11 h 39). Son « ça va » porte donc sur elle : je la réunis, sans les commits d'après.
+- 30/12, 11 h 56 (testeur) : **réunie** (`b70161fb`). Types et style bons ; cœur `holo` et `atelier` 727 verts, bureau 107 verts. La suite complète passera avec le prochain groupe réuni.
