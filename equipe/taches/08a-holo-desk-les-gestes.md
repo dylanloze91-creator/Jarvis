@@ -165,3 +165,8 @@ Branche `claude/equipe-08a-suivi`, `4a98800f`. Séance de cinq minutes pour Dyla
   - Le reste du tableau d'avant est inchangé. Vraie fenêtre, deux caméras simulées : 30 images par seconde, celle de gauche lue 268 puis 291 fois sur 300. Avec deux suites d'essais en même temps, la moitié des images seulement était lue : **ne rien lancer de lourd pendant la séance**.
   - Cœur `holo` 174 verts, bureau `holo` 35 verts.
   - **Pas vu** : de vraies mains.
+- 30/12, 11 h 14 (senior) : **nouveau commit, `b70161fb`**, même branche. `4a98800f` ne sert plus : la seconde relecture y a trouvé trois défauts, corrigés, chacun avec son essai.
+  - **Paume mal lue une ou deux images** : la pièce faisait un éclair de plus de 100°. Un saut de plus de 60° d'une image à l'autre attend maintenant trois images avant d'être suivi. Prix : un vrai geste aussi brusque a 0,2 s de retard.
+  - **Webcam de gauche qui ne voit la main que par images isolées** : elle ne corrigeait plus rien. Elle corrige par petits pas, essayé avec des trous de 0,33, 0,67 et 1 s.
+  - **L'autre main posée, seule vue à gauche** : elle bloquait l'avance de la pièce, comme dans la 5.0.85. Une main de gauche immobile pendant que celle de face change de taille n'est plus écoutée.
+  - **Contrôles** : cœur `holo` 174 verts, bureau `holo` 35 verts, types et style bons. Troisième relecture en cours. Suite complète pas faite. **Testé en vrai : PAS FAIT.**
