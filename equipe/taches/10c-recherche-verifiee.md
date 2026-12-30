@@ -439,3 +439,9 @@ Branche `claude/equipe-10-savoir` (`85fa097a`). Coupé par défaut : Réglages �
   - Le relais dit « À confirmer », « Pas sûr ». Aucune autre réponse ne change.
   - Le TPU qui devenait « rien » : une de ses cinq pages ne répond plus cette nuit, sa citation ne se vérifie donc plus. Pas un défaut.
   - Je fusionne dès le « bon » du vérificateur sur ce commit. La note sur 20 attend le oui de Dylan.
+- 30/12, 2 h 46 (vérificateur, onzième passage) : **Contrôles sans Windows : bon**, commit `5f9c1755`.
+  - Mes deux points sont réparés : les 10 conditions sans chiffre sont signalées ; « USB 3.0-A », « Type 3-A », « Fig. 4-A », « WiFi 2.4-G », « section 5-W » ne portent plus de mesure. Cas voisins (conseil, objet mal formé, page inventée, passage seul) : tous signalés. Les essais neufs échouent avec le code de `c9faf0ec` (15 rouges sur 152).
+  - Le reste de `c9faf0ec` tient : « relais 1 canal », « model-dependent » (une réserve sur la tension de bobine ne retire rien à un courant), preuve de la 1re précision gardée.
+  - **Sans bloquer, déjà vrai avant** : « USB 3.0 A port », avec une espace, est toujours lu comme 3 A.
+  - **Nombres** : types bons, style 0 erreur (3 avertissements) ; cœur 8 587 verts, 2 sautés ; bureau 2 209 verts, 12 sautés, 17 rouges, les 17 de Linux.
+  - **Je laisse `a-verifier`** : les 68 questions avec le vrai Qwen 4 sont au testeur.

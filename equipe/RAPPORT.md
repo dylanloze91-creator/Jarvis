@@ -32,12 +32,12 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Vérificateur
 
-Écrit le 30/12, 01 h 18.
+Écrit le 30/12, 2 h 46.
 
-- **À corriger, le logo flou** (15d) : un point rouge sort noir, des bandes claires et de petites lettres disparaissent, et Jarvis dit « prêt » sans prévenir. Chez le correcteur.
-- **À corriger, le temps de travail dans le bureau 3D** (13g) : une pause peut être comptée comme du travail, et un des noms de Qwen 4 est compté comme de l'attente. Chez le correcteur.
-- **Bon sans Windows** : la recherche vérifiée (10c, reste la note sur 20), la sonnette du bureau (13f, reste l'essai sous Windows), les missions de code (03p, 03r, 03t).
-- **Pas réunies à la version commune** : les missions de code, liées à la façon de dire « Réussie » que le responsable n'a pas encore choisie.
+- **Bon sans Windows** : la recherche vérifiée (10c), après un renvoi cette nuit, réparé aussitôt. Elle taisait de vraies mises en garde. Reste l'essai avec le vrai modèle, puis la note sur 20.
+- **À corriger, le Holo desk** (08a) : quand la main tremble un peu fort, la pièce se lâche toute seule puis se reprend. La rotation est bonne. Chez le correcteur.
+- **Déjà chez le correcteur** : le logo flou (15d) et le temps de travail du bureau 3D (13g).
+- **Pas réunies à la version commune** : les missions de code (03p, 03r, 03t), bonnes sans Windows, liées à la façon de dire « Réussie » que le responsable n'a pas encore choisie.
 - **À demander à Dylan** : rien.
 
 ## Bureau
