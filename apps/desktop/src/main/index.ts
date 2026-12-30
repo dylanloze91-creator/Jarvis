@@ -128,6 +128,7 @@ import { readPrinterNtfyAddress, sendNtfy } from './initiative/ntfy.js';
 import { homeOnly, phoneReminder } from './initiative/rappels.js';
 import { BourseService } from './bourse/service.js';
 import { dossierEquipe, IdeesService } from './idees/service.js';
+import { TriDuSoir } from './idees/triDuSoir.js';
 import { InitiativeService, NEWS_AFTER_TALK_MS } from './initiative/service.js';
 import { readTeam } from './topo/lire.js';
 import { TopoFolder } from './topo/relecture.js';
@@ -403,6 +404,7 @@ const gameWatch = new GameWatch({
     chatActivity.hold(true);
     recaps.cancel();
     selfMemory.cancel();
+    triDuSoir.cancel();
     topo.cancel();
     void images.releaseForGame().catch(() => undefined);
     void freeForGame();
@@ -419,6 +421,7 @@ const gameWatch = new GameWatch({
     chatActivity.hold(false);
     recaps.resume();
     selfMemory.resume();
+    triDuSoir.resume();
   },
   log: (line) => console.log(line),
 });
@@ -863,6 +866,13 @@ const ideesService = new IdeesService({
   // Le dossier de l'équipe, hors du dépôt : seulement s'il est déjà là, Jarvis ne le crée jamais.
   teamDir: dossierEquipe,
 });
+// Carte 09e — le tri du soir : le modèle qui parle, déjà chargé, quand rien d'autre ne tourne. Il propose seulement.
+const triDuSoir: TriDuSoir = new TriDuSoir({
+  idees: ideesService,
+  model: talkingModel,
+  busy: () => gpuInUse() || images.working || recaps.working || selfMemory.working || topo.working,
+  log: (line) => console.log(`[jarvis] ${line}`),
+});
 const ideesPort = { answer: (said: string) => ideesService.answer(said) };
 const boursePort = { answer: (text: string, device?: string, signal?: AbortSignal) => bourse.answer(text, device, signal) };
 
@@ -1133,17 +1143,19 @@ chatActivity.onActivity = () => {
   modelIdle.noteUse();
   if (chatActivity.busy) topo.cancel();
   if (gameWaitsForTurn && !chatActivity.busy) void freeForGame();
-  for (const work of [recaps, selfMemory]) {
+  for (const work of [recaps, selfMemory, triDuSoir]) {
     if (chatActivity.busy) work.cancel();
     else work.resume();
   }
+  // Un tour vient de finir : le soir, les idées neuves attendent leur tri.
+  if (!chatActivity.busy) triDuSoir.turnEnded();
 };
 
 async function warmSpeakerSide(): Promise<void> {
   // Un réveil d'enceinte (ou le démarrage) charge le modèle : c'est un usage, le repos repart de là.
   modelIdle.noteUse();
   // Une phrase arrive : elle ne doit pas attendre la fin d'un résumé.
-  for (const work of [recaps, selfMemory]) {
+  for (const work of [recaps, selfMemory, triDuSoir]) {
     work.cancel();
     work.resume(20_000);
   }

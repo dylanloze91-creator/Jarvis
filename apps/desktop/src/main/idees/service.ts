@@ -113,6 +113,12 @@ export class IdeesService {
     return lu.status === 'ok' ? lu.value : {};
   }
 
+  /** Reste-t-il une idée neuve que le tri n'a pas encore lue ? Lecture du disque seulement. */
+  async resteATrier(): Promise<boolean> {
+    const [neuves, tri] = [await this.neuves(), await this.propositions()];
+    return neuves.some((idee) => !tri[idee.id]);
+  }
+
   /** Les idées neuves, avec ce que le tri du soir a proposé. Un doublon montre le texte de l'idée qu'il redit. */
   async aTrier(): Promise<readonly IdeeATrier[]> {
     const [neuves, toutes, tri] = [await this.neuves(), await this.toutes(), await this.propositions()];
