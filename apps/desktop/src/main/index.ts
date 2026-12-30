@@ -873,7 +873,7 @@ const triDuSoir: TriDuSoir = new TriDuSoir({
   busy: () => gpuInUse() || images.working || recaps.working || selfMemory.working || topo.working,
   log: (line) => console.log(`[jarvis] ${line}`),
 });
-const ideesPort = { answer: (said: string) => ideesService.answer(said) };
+const ideesPort = { answer: (said: string, confirmee?: boolean) => ideesService.answer(said, confirmee) };
 const boursePort = { answer: (text: string, device?: string, signal?: AbortSignal) => bourse.answer(text, device, signal) };
 
 const session = new ChatSession({

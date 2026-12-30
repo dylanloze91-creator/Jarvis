@@ -3,6 +3,7 @@ import type { WebContents } from 'electron';
 import {
   Agent,
   lireIdeeDictee,
+  reponseAuDoute,
   derniereValeur,
   enCoursNote,
   musicJustPaused,
@@ -520,7 +521,7 @@ interface SessionDeps {
   /** Carte 09g — « suis Airbus », « fais-moi le point bourse » : par règles, chiffres de la source. Absent : comme avant. */
   bourse?: Pick<BourseService, 'answer'>;
   /** Carte 09e — « Jarvis, idée… » : gardée mot pour mot, par règles, avec le chef d'orchestre. Absent : comme avant. */
-  idees?: { answer(said: string): Promise<string | null> };
+  idees?: { answer(said: string, confirmee?: boolean): Promise<string | null> };
   /** Carte 10 — Internet pour la recherche vérifiée ; le modèle est la tête. Absent : comme avant. */
   savoir?: Pick<DepsEnquete, 'chercher' | 'lire' | 'lirePlan'> & { /** Pourquoi le moteur choisi n'a pas répondu à la dernière recherche. */ refusMoteur?(): string | null };
   /** Autour d'elle : la fiche « Mon monde », le carnet de réponses, et la phrase d'après. Absent : la recherche seule. */
@@ -797,7 +798,7 @@ export class ChatSession {
     if (input.source === 'voice' && input.followUp) {
       const checkSettings = this.deps.getSettings();
       // Carte 09e — « idée… » s'adresse à Jarvis : aucun modèle ne la lit pour en juger.
-      const idea = Boolean(this.deps.idees) && activeOrchestra(checkSettings) !== null && lireIdeeDictee(input.text) !== null;
+      const idea = Boolean(this.deps.idees) && activeOrchestra(checkSettings) !== null && (lireIdeeDictee(input.text) !== null || (this.ideaAsked !== null && reponseAuDoute(input.text) !== null));
       if (!idea && addresseeCheckEnabled(checkSettings.voice)) {
         // Discussion commune : la phrase se juge avec la discussion en cours, sans en ouvrir une neuve.
         const heard =
@@ -819,6 +820,14 @@ export class ChatSession {
       if (this.heldForGame) input = { ...input, text: this.heldForGame };
     }
     this.heldForGame = null;
+    // Carte 09e — « C'est une idée à garder ? » : la question ne vaut que pour la phrase d'après, dans la même discussion.
+    const asked = this.ideaAsked;
+    this.ideaAsked = null;
+    const here = asked && (!input.conversationId || input.conversationId === asked.conversation) && !input.attachments?.length;
+    const kept = here ? reponseAuDoute(input.text) : null;
+    this.ideaReply = asked && kept ? { said: asked.said, kept } : null;
+    // « Non » : la phrase d'avant était une demande. Elle suit son chemin, comme si elle venait d'être dite.
+    if (asked && kept === 'non') input = { ...input, text: asked.said };
     this.askedNow = input.text;
     this.cancel();
     const controller = new AbortController();
@@ -1018,7 +1027,7 @@ export class ChatSession {
     const aboutIdea =
       stopsPower || pasted || how.answered || how.instead || attachments.length || waited || replayed || !activeOrchestra(settings)
         ? null
-        : ((await this.deps.idees?.answer(said).catch(() => null)) ?? null);
+        : await this.ideaTurn(said, conversation.id);
     const aboutNews =
       stopsPower || aboutIdea || noRules || how.answered || how.instead || attachments.length || waited
         ? null
@@ -1978,7 +1987,7 @@ export class ChatSession {
     if (!orchestra || input.attachments?.length || input.video) return null;
     const text = input.text;
     // Carte 09e — une idée dictée se garde entière : jamais coupée en étapes, jamais lue par le cerveau.
-    if (this.deps.idees && !isLongText(text) && lireIdeeDictee(text)) return null;
+    if (this.deps.idees && !isLongText(text) && (this.ideaReply ? this.ideaReply.kept !== 'non' : lireIdeeDictee(text))) return null;
     // Carte 04m — une phrase où l'on se reprend ne se coupe pas en étapes : la première moitié serait faite.
     if (!isLongText(text) && (lireReprise(text) || tellsOfOthers(text))) return null;
     if (isLongText(text)) return (await this.longTextForHead(settings, orchestra, input)) ? { kind: 'tete' } : null;
@@ -3370,6 +3379,24 @@ export class ChatSession {
 
   /** La demande laissée de côté pour un jeu : « réponds quand même » la reprend. */
   private heldForGame: string | null = null;
+  /** Carte 09e — la phrase dont Jarvis vient de demander si c'est une idée. */
+  private ideaAsked: { said: string; conversation: string } | null = null;
+  /** Ce tour répond à cette question. */
+  private ideaReply: { said: string; kept: 'oui' | 'non' | 'rien' } | null = null;
+
+  /** Une idée dictée, gardée par règles ; dans le doute, la question est posée et la phrase attend la réponse. */
+  private async ideaTurn(said: string, conversation: string): Promise<string | null> {
+    const { idees } = this.deps;
+    if (!idees) return null;
+    const reply = this.ideaReply;
+    this.ideaReply = null;
+    if (reply?.kept === 'non') return null;
+    if (reply?.kept === 'rien') return 'D’accord, je ne garde rien.';
+    if (reply) return idees.answer(reply.said, true).catch(() => null);
+    const answered = await idees.answer(said).catch(() => null);
+    if (answered && lireIdeeDictee(said)?.doute) this.ideaAsked = { said, conversation };
+    return answered;
+  }
   private askedNow: string | null = null;
 
   /** Cette équipe (`null` : le tri) chargerait un modèle sur la carte du jeu. */

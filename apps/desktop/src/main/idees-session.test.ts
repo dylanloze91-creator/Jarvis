@@ -25,7 +25,7 @@ let n = 0;
 async function start(options: TalkOptions = {}) {
   const dossier = (n += 1);
   const idees = new IdeesService({ dir: () => join(root, `idees-${dossier}`) });
-  const jarvis = await talk(core, ChatSession, { ...options, deps: { idees: { answer: (said) => idees.answer(said) }, ...options.deps } });
+  const jarvis = await talk(core, ChatSession, { ...options, deps: { idees: { answer: (said, confirmee) => idees.answer(said, confirmee) }, ...options.deps } });
   return { ...jarvis, idees };
 }
 
@@ -89,6 +89,37 @@ describe('« Jarvis, idée… » dans la discussion', () => {
     expect(out.who).toEqual([]);
     expect(out.calls).toEqual([]);
     expect((await jarvis.idees.toutes()).map((one) => one.texte)).toEqual(['ajouter un minuteur de dix minutes sur le drone']);
+  });
+
+  describe('dans le doute, Jarvis demande', () => {
+    const DITE = 'idée de nom pour le bateau : Mistral';
+    it('« oui » : la phrase entière est gardée, sans modèle', async () => {
+      const jarvis = await start({ settings: { voice: { addresseeCheck: true } } });
+      const question = await jarvis.say(DITE, { source: 'voice' });
+      expect(question.reply).toContain('C’est une idée à garder ?');
+      expect(await jarvis.idees.toutes()).toEqual([]);
+      const oui = await jarvis.say('oui garde-la', { source: 'voice', followUp: true });
+      expect(oui.reply).toBe('C’est gardé dans tes idées.');
+      expect([...question.who, ...oui.who]).toEqual([]);
+      expect((await jarvis.idees.toutes()).map((one) => one.texte)).toEqual([DITE]);
+    });
+    it('« non » : la phrase d’avant est traitée comme une demande', async () => {
+      const jarvis = await start({ brain: ['conversation'], scripts: { CONVERSATION: [{ say: 'Alizé, ou Tramontane.' }] } });
+      await jarvis.say(DITE);
+      const non = await jarvis.say('non');
+      expect(non.reply).toContain('Tramontane');
+      expect(JSON.stringify(non.requests)).toContain('Mistral');
+      expect(await jarvis.idees.toutes()).toEqual([]);
+    });
+    it('« laisse tomber » : rien ; une autre demande suit son chemin, et la question est oubliée', async () => {
+      const jarvis = await start({ brain: ['conversation'], scripts: { CONVERSATION: [{ say: 'Toc toc.' }, { say: 'Oui ?' }] } });
+      await jarvis.say(DITE);
+      expect((await jarvis.say('laisse tomber')).reply).toBe('D’accord, je ne garde rien.');
+      await jarvis.say(DITE);
+      expect((await jarvis.say('raconte-moi une blague')).reply).toContain('Toc');
+      expect((await jarvis.say('oui')).reply).not.toContain('gardé');
+      expect(await jarvis.idees.toutes()).toEqual([]);
+    });
   });
 
   it('une phrase piège suit son chemin d’avant, et ne garde rien', async () => {

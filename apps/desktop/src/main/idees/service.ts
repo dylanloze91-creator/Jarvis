@@ -74,6 +74,8 @@ export interface IdeeATrier extends Idee {
 
 /** « J'ai une idée » tout court : pas d'attente de la phrase suivante, un « stop » dit ensuite serait avalé. */
 export const IDEE_A_DIRE = 'Dis « idée », puis ton idée : je la garde telle quelle.';
+/** Dans le doute, une question plutôt qu'une idée perdue ou une demande avalée. */
+export const IDEE_EN_DOUTE = 'C’est une idée à garder ? Dis « oui » et je la garde, « non » et je réponds à ta phrase.';
 export const IDEE_PAS_GARDEE = 'Je n’ai pas réussi à garder ton idée : le fichier des idées ne s’est pas écrit. Redis-la-moi dans un instant.';
 
 export class IdeesService {
@@ -198,10 +200,11 @@ export class IdeesService {
     }
   }
 
-  /** La phrase est-elle une idée à garder ? `null` : non, elle suit son chemin. */
-  async answer(said: string): Promise<string | null> {
+  /** La phrase est-elle une idée à garder ? `null` : non, elle suit son chemin. `confirmee` : l'utilisateur a dit « oui ». */
+  async answer(said: string, confirmee = false): Promise<string | null> {
     const dictee = lireIdeeDictee(said);
     if (!dictee) return null;
+    if (dictee.doute && !confirmee) return IDEE_EN_DOUTE;
     if (!dictee.texte) return dictee.projet ? `Dis « idée pour ${dictee.projet} », deux-points, puis ton idée : je la garde telle quelle.` : IDEE_A_DIRE;
     try {
       const gardee = await this.garder(dictee.texte, dictee.projet);

@@ -12,12 +12,11 @@ import { toPhrase, trimRequest } from '../pensebete/phrase.js';
  *    cadeau pour Paul », « j'ai une idée mais je l'ai oubliée » ne sont pas des idées à garder ;
  * 3. « note une idée : … », « nouvelle idée : … », « ajoute à mes idées : … » : avec une ponctuation.
  *
- * Deuxième renvoi du même genre (30/12) : allonger la liste des petits mots ne finit jamais (« écoute », « ça y est »,
- * « en plus »…). Deux règles de forme la remplacent :
- * - **avant l'annonce**, quatre mots au plus, n'importe lesquels, sauf ce qui changerait le sens (`introLibre`) : un
- *   ordre (« éteins tout, j'ai une idée : … » perdrait l'ordre), une négation, quelqu'un d'autre, un objet ;
- * - **un deux-points** après l'annonce, même qualifiée (« idée de nom pour le rover : Taupe »), sépare toujours : qui
- *   dicte la suite donne l'idée, il n'en demande pas une.
+ * Troisième renvoi du même genre (30/12) : ni une liste de petits mots, ni la forme de la phrase ne tranchent toujours.
+ * L'annonce est donc claire, absente, ou **douteuse** (`doute`), et dans le doute Jarvis demande au lieu de deviner :
+ * - ce qui précède « j'ai une idée » ou une virgule ne compte pas, sauf un ordre (il serait perdu avec l'idée) ;
+ * - un **deux-points** après l'annonce, même qualifiée (« idée de rangement : des bacs »), sépare toujours ; mais
+ *   « idée de cadeau : … » peut en demander une : doute, ou demande si la suite décrit la situation ou pose une question.
  *
  * Le texte gardé est repris mot pour mot dans ce qui a été dit, hésitations comprises. Capter ne fait rien d'autre :
  * « idée : éteindre les lumières quand je pars » n'éteint rien. Il n'y a **pas** de « phrase suivante » : après « j'ai
@@ -29,6 +28,8 @@ export interface IdeeDictee {
   texte: string;
   /** « idée pour VX : … » : le projet, tel qu'il a été dit. */
   projet: string | null;
+  /** Peut-être une idée : `texte` est la phrase entière, et rien n'est gardé sans un « oui ». */
+  doute?: true;
 }
 
 /** Les petits mots d'une phrase dictée : hésitations et mots de liaison. Ils passent partout avant et dans l'annonce. */
@@ -38,7 +39,7 @@ const HESITE = `(?:${PETIT} )*`;
 /** « J'ai une idée » : au présent ou à l'instant, à la première personne. */
 const J_AI =
   `(?:(?:j ai ${HESITE}(?:eu )?(?:comme )?|je viens ${HESITE}d avoir |il me vient |il m est venu )${HESITE}` +
-  `(?:(?:encore|aussi) )?${HESITE}une ${HESITE}(?:(?:encore|aussi|autre|nouvelle|petite|grosse|bonne|super|excellente|geniale) ${HESITE})*idee)`;
+  `(?:(?:encore|aussi|peut etre|justement|deja|toujours) )?${HESITE}une ${HESITE}(?:(?:encore|aussi|autre|nouvelle|petite|grosse|bonne|super|excellente|geniale) ${HESITE})*idee)`;
 /** « Note une idée », « nouvelle idée », « ajoute à mes idées » : une ponctuation doit suivre. */
 const NOTE =
   '(?:(?:note|notes|noter|garde|garder|retiens|retenir|ajoute|ajouter|enregistre|enregistrer) (?:moi )?(?:une|cette|l|mon) idee(?: suivante)?|(?:note|notes|noter|ajoute|ajouter|mets|mettre|enregistre|enregistrer) (?:ca |ceci )?(?:a|dans) (?:mes idees|la boite a idees)|(?:une )?(?:nouvelle|autre|petite) idee|une idee|mon idee|boite a idees)';
@@ -62,7 +63,7 @@ const QUESTION_AUX_AUTRES =
 /** « Zéphyr, idée : … », « pour VX, idée : … » : le projet dit avant l'annonce. */
 const PROJET_AVANT = /^\s*(?:pour\s+)?([^\s:,;.!?…]+(?:\s+[^\s:,;.!?…]+)?)\s*[,:]\s*idée\s*[:,]\s*/i;
 /** Devant « idée », ces mots ne sont pas un projet. */
-const PAS_UN_NOM = /^(?:oui|non|ok|okay|merci|pardon|bref|enfin|franchement|sinon|attends|ecoute|regarde|allez|super|genre|jarvis|(?:avant|autre|maintenant|dis|figure|en plus|ca y)(?: .*)?)$/;
+const PAS_UN_NOM = /^(?:oui|non|ok|okay|merci|pardon|bref|enfin|franchement|sinon|attends|ecoute|regarde|allez|super|genre|jarvis|hop|hep|allo|coucou|mince|vu .*|(?:avant|autre|maintenant|dis|figure|en plus|ca y)(?: .*)?)$/;
 /** Ce qui dit l'idée sans ponctuation, après « j'ai une idée ». */
 const PROPOSE = '(?:c est|ce serait|ca serait|il faudrait|il faut|faudrait|faut|y aurait|j aimerais|je voudrais|on pourrait|on devrait|on peut|je pourrais|tu pourrais|et si|pourquoi pas)';
 const SUITE = new RegExp(`^(?:${PROPOSE}|je vais|faire|mettre|ajouter|creer|fabriquer|construire|acheter)\\b`);
@@ -72,13 +73,22 @@ const PUIS_PROPOSE = new RegExp(`[.…] ${HESITE}${PROPOSE}\\b`);
 const PAS_UN_PROJET = /^(?:toi|moi|nous|vous|lui|elle|eux|ca|ce soir|demain|apres|plus tard|tout a l heure|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|noel|que|qu|quand)\b/;
 /** Un verbe à l'infinitif et son objet : « couper les silences ». Sans l'objet, « clavier » ou « atelier » y passeraient. */
 const FAIT_QUELQUE_CHOSE = '(?:[a-z]{2,}(?:er|ir)|faire|mettre|prendre|rendre|construire|ecrire|peindre|coudre) (?:un|une|des|le|la|les|l|plus|moins)';
-/** Avant l'annonce : ces mots changent le sens de la phrase. */
-const CHANGE_LE_SENS =
-  /(?:^| )(?:j|ai|as|a|ont|avais|je|tu|t|il|elle|on|nous|vous|ils|elles|me|te|se|m|s|ne|n|pas|aucune?|jamais|sans|que|qu|qui|dont|si|quand|lorsque|quelle?|le|la|les|l|un|une|des|du|de|d|mon|ma|mes|ton|ta|tes|son|sa|ses|cette?|ces|comme|bonne|mauvaise|super|excellente|belle|meilleure|geniale|chouette|rappelle|rappel|reveille|reveil|minuteur|alarme|chrono|volume|note|ajoute|enleve|retire|envoie|appelle|imprime|dessine|genere|fais|va|donne|donnes|montre|cherche|trouve|propose|dis|lis|mets|met|joue|lance|stop|stoppe|chut|silence|pause|arrete|coupe|eteins|allume|suivant|precedent|annule|reprends|continue|monte|baisse|ouvre|ferme|efface|supprime|\d+)(?= |$)/;
+/** Avant l'annonce, un ordre : gardé avec l'idée, il serait perdu. La phrase entière suit son chemin. */
+const ORDRE =
+  /(?:^| )(?:rappelle|rappel|reveille|reveil|minuteur|alarme|chrono|volume|note|ajoute|enleve|retire|envoie|appelle|imprime|dessine|genere|fais|va|donnes?|montre|cherche|trouve|propose|dis|lis|mets|met|remets|joue|lance|relance|stop|stoppe|chut|silence|pause|arrete|coupe|eteins|allume|rallume|suivant|precedent|annule|reprends|continue|monte|baisse|ouvre|ferme|efface|supprime|redemarre|demarre|verrouille|regle|change|active|desactive|ecris|traduis|calcule)(?= |$)/;
+const NEGATION = /(?:^| )(?:ne|n|pas|aucune?|jamais|sans)(?= |$)/;
+/** Quelqu'un d'autre a l'idée : « elle a une idée », « tu as une idée ». */
+const AUTRUI = /(?:^| )(?:tu|t|il|elle|ils|elles|vous|as|a|ont|avez)(?= |$)/;
+/** Des mots qui ouvrent une phrase, devant « idée » sans virgule. */
+const OUVRE = /^(?:(?:ecoute|ecoutez|oui|ouais|ok|okay|allez|mais|bref|regarde|en plus|enfin|la|maintenant|petite|autre|nouvelle|encore) ?)+$/;
+/** Collé devant « idée » : un compliment, un article (« sacrée idée », « comme idée », « l'idée »). */
+const COLLE_A_IDEE = /(?:^| )(?:[a-z]*e|un|des|d|du|les|l|mon|ma|mes|ton|ta|tes|son|sa|ses|ces|super|merci)$/;
+/** Avant « idée », jamais un nom de projet : « au passage », « franchement ». */
+const PAS_UN_LIEU = /^(?:au|en|a|par|sur|dans|pendant|apres|avant|depuis|tant|tu|je|j|on) |ment$/;
 /** Un deux-points après l'annonce, neuf mots plus loin au plus, dans la même phrase ; « 18:30 » n'en est pas un. */
 const DEUX_POINTS = /^([^:.…!?;\n]{1,80}?)\s*:\s+(?=\S)/;
 /** Même suivies d'un deux-points : une expression, une mesure, une liste, une idée déjà gardée. */
-const PAS_QUALIFIEE = /^(?:recue|fixe|(?:du|de|d|des) (?:l |la |le |un |mon |ton )?(?:prix|budget|cout|temps|heure|poids|nombre|montant|taille|genie))\b|(?:^| )(?:liste|courses|poubelle)(?: |$)/;
+const PAS_QUALIFIEE = /^(?:recue|fixe|(?:du|de|d|des) (?:l |la |le |un |mon |ton )?(?:prix|budget|cout|temps|heure|poids|nombre|montant|taille))\b|(?:^| )(?:liste|courses|poubelle)(?: |$)/;
 
 /** La ponctuation qui sépare l'annonce de l'idée. */
 const SEPARE = /^\s*(?::|[,;.!…–—]+(?=\s|$)|-(?=\s))/;
@@ -146,18 +156,51 @@ function projetDit(reste: string): ProjetDit | null {
   return null;
 }
 
-/** « … de nom pour le rover : Taupe » : la suite entière est l'idée, qualificatif compris. */
-function apresDeuxPoints(reste: string): string | null {
+/** Une question posée à Jarvis : « tu proposes quoi ? », « une canne, t'en penses quoi ? ». */
+function questionPosee(texte: string): boolean {
+  const bouts = texte.split(/[,.;:!…]+\s+/).map((bout) => motsDe(bout).replace(/[^a-z0-9]+/g, ' ').trim());
+  const fin = bouts.at(-1) ?? '';
+  if (/^(?:et )?(?:tu|t|vous) .*\b(?:quoi|comment|laquelle|lequel|combien)$/.test(fin)) return true;
+  return /\?\s*$/.test(texte) && (/^(?:et )?(?:tu|t|vous|ca te|qu en|qu est ce que tu)\b/.test(fin) || QUESTION_AUX_AUTRES.test(bouts[0] ?? ''));
+}
+
+/** Après « idée de recette : », ce qui décrit la situation : il en demande une. */
+const SITUATION = /^(?:j ai|je suis|je n|on a|on est|nous|il|elle|ils|elles|avec|sans|pour|budget|moins|entre)\b/;
+
+/** « … de rangement : des bacs » : la suite entière est l'idée, qualificatif compris. */
+function apresDeuxPoints(reste: string): { texte: string; doute: boolean } | null {
   const coupe = DEUX_POINTS.exec(reste);
   if (!coupe) return null;
   const qualif = sansAccents(coupe[1]!).replace(/[^a-z0-9]+/g, ' ').trim();
-  return !qualif || qualif.split(' ').length > 9 || PAS_QUALIFIEE.test(qualif) ? null : reste.trim();
+  const suite = reste.slice(coupe[0].length);
+  if (!qualif || qualif.split(' ').length > 9 || PAS_QUALIFIEE.test(qualif) || questionPosee(suite)) return null;
+  const demande = new RegExp(`^(?:(?:de|d|du|des) )?(?:(?:un|une) )?${DEMANDE}`).test(qualif);
+  return demande && SITUATION.test(motsDe(suite)) ? null : { texte: reste.trim(), doute: demande };
 }
 
-/** Ce qui est dit avant l'annonce ne change rien : ni ordre, ni négation, ni quelqu'un d'autre. */
-function introLibre(intro: string): boolean {
-  const mots = intro.trim();
-  return !mots || (mots.split(' ').length <= 4 && !CHANGE_LE_SENS.test(mots) && readRequest(mots).groups.size === 0);
+/**
+ * Ce qui est dit avant l'annonce : sans effet, peut-être gênant, ou contraire. `virgule` : une ponctuation le sépare de
+ * l'annonce ; `jAi` : l'annonce est « j'ai une idée ».
+ */
+function avantAnnonce(mots: string, virgule: boolean, jAi: boolean): 'libre' | 'doute' | 'non' {
+  if (!mots) return 'libre';
+  if (ORDRE.test(mots)) return 'non';
+  // « Pour changer de sujet, » n'est pas un ordre.
+  if (!(virgule && /^pour /.test(mots)) && readRequest(mots).groups.size) return 'non';
+  // Un seul mot en « -e » qu'on ne connaît pas : peut-être un ordre (« démarre, idée : … »).
+  if (virgule) return NEGATION.test(mots) || (/^[a-z]+e$/.test(mots) && !OUVRE.test(mots)) ? 'doute' : 'libre';
+  if (/(?:^| )(?:quand|lorsque|si|dont|comme)$/.test(mots)) return 'non';
+  if (NEGATION.test(mots) || AUTRUI.test(mots)) return jAi ? 'doute' : 'non';
+  if (jAi) return /(?:^| )(?:que|qu)$/.test(mots) && !/^(?:je|j) /.test(mots) ? 'doute' : 'libre';
+  return OUVRE.test(`${mots} `) || OUVRE.test(mots) ? 'libre' : COLLE_A_IDEE.test(mots) ? 'non' : 'doute';
+}
+
+/** « Je garde ça dans tes idées ? » : la réponse, si la phrase n'est que ça. `rien` : ni gardée, ni traitée. */
+export function reponseAuDoute(said: string): 'oui' | 'non' | 'rien' | null {
+  const mots = motsDe(said).replace(/[.…]+/g, ' ').replace(/^(?:euh |ah |ben |bah |jarvis )+/, '').replace(/ +/g, ' ').trim();
+  if (/^(?:(?:oui|ouais|ok|okay|d accord|vas y|exact|exactement|bien sur|s il te plait|c est ca|garde(?: la| le| ca)?|c est une idee) ?)+$/.test(mots)) return 'oui';
+  if (/^(?:non merci|(?:non )?(?:laisse tomber|laisse|oublie|annule|rien|stop))$/.test(mots)) return 'rien';
+  return /^(?:non|nan)(?: (?:non|c est pas une idee|ce n est pas une idee|reponds|reponds moi|c est une demande|c est une question))*$/.test(mots) ? 'non' : null;
 }
 
 /** L'idée dictée dans cette phrase ; `null` : ce n'est pas une idée à garder. */
@@ -171,10 +214,17 @@ export function lireIdeeDictee(said: string): IdeeDictee | null {
   const apres = (n: number): string => phrase.original.slice(phrase.map[debut + n - 1]! + 1);
   /** Le texte à garder ; `null` : une question posée aux autres. */
   const garder = (texte: string, projet: string | null): IdeeDictee | null =>
-    /\?\s*$/.test(texte) && QUESTION_AUX_AUTRES.test(motsDe(texte)) ? null : { texte, projet };
+    (/\?\s*$/.test(texte) && QUESTION_AUX_AUTRES.test(motsDe(texte))) || (!/[,.;:!…]\s/.test(texte) && questionPosee(texte)) ? null : { texte, projet };
 
-  /** « … pour le rover : tu proposes quoi ? » : la question est après le deux-points. */
-  const questionApres = (texte: string): boolean => /\?\s*$/.test(texte) && QUESTION_AUX_AUTRES.test(motsDe(texte.slice(texte.indexOf(':') + 1)));
+  /** La phrase entière, à confirmer. */
+  const doute = (): IdeeDictee => ({ texte: phrase.original.slice(phrase.map[coupe.offset] ?? 0).trim(), projet: null, doute: true });
+  const qualifiee = (reste: string): IdeeDictee | null => {
+    const lue = apresDeuxPoints(reste);
+    return lue && (lue.doute ? doute() : garder(lue.texte, null));
+  };
+  /** Un « là » ou un « à » n'est ni un article ni « elle a » : il faut les accents pour le savoir. */
+  const simple = (mots: string): string =>
+    sansAccents(mots.replace(/(?<![\p{L}])(?:là|à)(?![\p{L}])/giu, ' ')).replace(/[^a-z0-9]+/g, ' ').trim();
 
   // 0. « VX, idée : … »
   const depuis = phrase.original.slice(phrase.map[debut] ?? 0);
@@ -182,17 +232,27 @@ export function lireIdeeDictee(said: string): IdeeDictee | null {
   if (avant) {
     const reste = depuis.slice(avant[0].length).trim();
     const nom = sansAccents(avant[1]!).replace(/[^a-z0-9]+/g, ' ').trim();
-    // « Rappelle-moi demain, idée : … » : un ordre n'est pas un nom de projet.
-    if (reste && introLibre(nom.replace(/^(?:le|la|les|l|mon|ma|mes) /, '')) && !PAS_UN_PROJET.test(nom) && !/^(?:idee|une|aucune|pas|bonne|j|c)(?: |$)/.test(nom))
-      return garder(reste, PAS_UN_NOM.test(nom) ? null : avant[1]!);
+    if (reste && !PAS_UN_PROJET.test(nom) && !/^(?:idee|une|aucune|pas|bonne|j|c)(?: |$)/.test(nom)) {
+      const dit = PAS_UN_NOM.test(nom) ? 'libre' : avantAnnonce(simple(avant[1]!.replace(/^(?:le|la|les|mon|ma|mes)\s+|^l['’]/i, 'x ')), true, false);
+      if (dit === 'non' || questionPosee(reste)) return null;
+      if (dit === 'doute' && !/^\s*pour\s/i.test(avant[0])) return doute();
+      return garder(reste, PAS_UN_NOM.test(nom) || PAS_UN_LIEU.test(nom) ? null : avant[1]!);
+    }
   }
-  // Des mots inconnus avant l'annonce : « écoute idée », « ça y est j'ai une idée ».
-  const libre = new RegExp(`^((?:[^ ]+ ){1,8}?)${HESITE}(?=(?:${J_AI}|${NOTE}|idee)(?: |$))`).exec(plain);
-  const inconnus = libre !== null && !new RegExp(`^(?:${J_AI}|${NOTE}|idee)(?: |$)`).test(plain) && introLibre(libre[1]!.replace(new RegExp(`(?:^|(?<= ))${PETIT} `, 'g'), ''));
+  // Des mots inconnus avant l'annonce : « à propos, j'ai une idée », « tant qu'on y est, idée ».
+  const libre = new RegExp(`^((?:[^ ]+ ){1,10}?)${HESITE}(?=(${J_AI})|(?:${NOTE}|idee)(?: |$))`).exec(plain);
+  const inconnus = libre !== null && !new RegExp(`^(?:${J_AI}|${NOTE}|idee)(?: |$)`).test(plain);
   if (inconnus) {
+    const dits = phrase.original.slice(phrase.map[debut]!, phrase.map[debut + libre[0].length]!);
+    const mots = `${simple(dits)} `.replace(new RegExp(`(?:^|(?<= ))${PETIT} `, 'g'), '').trim();
+    const dit = avantAnnonce(mots, /[,;.!?…:]\s*(?:(?:euh|bon|ben|alors|donc|du coup|et|voilà)[\s,…]+)*$/i.test(dits), libre[2] !== undefined);
+    if (dit === 'non') return null;
     hesite += libre[0].length;
     plain = coupe.text.slice(hesite);
     debut = coupe.offset + hesite;
+    // Pas encore dite, ou une question : rien à garder. Sinon, dans le doute, demander.
+    if (questionPosee(apres(plain.indexOf('idee') + 4))) return null;
+    if (dit === 'doute') return SEPARE.test(apres(plain.indexOf('idee') + 4)) && !rienDit(apres(plain.indexOf('idee') + 4)) ? doute() : null;
   }
   const annonce = (source: string): number | null => new RegExp(`^${source}(?= |$)`).exec(plain)?.[0].length ?? null;
 
@@ -206,8 +266,7 @@ export function lireIdeeDictee(said: string): IdeeDictee | null {
     // Derrière des mots inconnus, « idée » seul ne suffit pas : il faut une ponctuation.
     if (inconnus && !SEPARE.test(reste) && !DEUX_POINTS.test(reste)) return null;
     if (rienDit(reste)) return inconnus ? null : { texte: '', projet: null };
-    const qualifiee = SEPARE.test(reste) || projetDit(reste)?.separe ? null : apresDeuxPoints(reste);
-    if (qualifiee) return questionApres(qualifiee) ? null : garder(qualifiee, null);
+    if (!SEPARE.test(reste) && !projetDit(reste)?.separe && DEUX_POINTS.test(reste)) return qualifiee(reste);
     if (!SEPARE.test(reste)) {
       // « Idée pour le cadeau de Léa ? » : une question, il en demande une.
       if (/^pour /.test(suite) && suite.split(' ').length <= 10 && /\?\s*$/.test(reste)) return null;
@@ -227,8 +286,7 @@ export function lireIdeeDictee(said: string): IdeeDictee | null {
     if (SEPARE.test(reste)) return garder(apresSeparateur(reste), null);
     const pour = projetDit(reste);
     if (pour) return pour.suite ? garder(pour.suite, pour.projet) : { texte: '', projet: pour.projet };
-    const qualifiee = apresDeuxPoints(reste);
-    if (qualifiee) return questionApres(qualifiee) ? null : garder(qualifiee, null);
+    if (DEUX_POINTS.test(reste)) return qualifiee(reste);
     const mots = motsDe(reste);
     if (new RegExp(`^${HESITE}`).test(mots) && SUITE.test(mots.replace(new RegExp(`^${HESITE}`), ''))) return garder(reste.trim(), null);
     return /^pour /.test(mots) && !PAS_UN_PROJET.test(mots.slice(5)) && PUIS_PROPOSE.test(mots) ? garder(reste.trim(), null) : null;
@@ -244,8 +302,7 @@ export function lireIdeeDictee(said: string): IdeeDictee | null {
     }
     const pour = projetDit(reste);
     if (pour?.separe && pour.suite) return garder(pour.suite, pour.projet);
-    const qualifiee = apresDeuxPoints(reste);
-    return qualifiee && !questionApres(qualifiee) ? garder(qualifiee, null) : null;
+    return qualifiee(reste);
   }
   return null;
 }

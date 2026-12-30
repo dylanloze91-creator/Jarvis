@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { lireIdeeDictee } from './capter.js';
+import { lireIdeeDictee, reponseAuDoute } from './capter.js';
 
 // Carte 09e. Toutes les phrases sont inventées.
 const IDEES: Array<[string, string, string | null]> = [
@@ -94,10 +94,21 @@ const IDEES: Array<[string, string, string | null]> = [
   ['j’ai une idée pour le garage 2B faudrait une horloge', 'faudrait une horloge', 'garage 2B'],
   ['j’ai une idée pour Zéphyr Nord faire une affiche', 'faire une affiche', 'Zéphyr Nord'],
   ['j’ai une idée pour Zéphyr couper les silences', 'couper les silences', 'Zéphyr'],
-  ['idée de nom pour le bateau : Mistral', 'de nom pour le bateau : Mistral', null],
-  ['idée de cadeau à coudre : une trousse brodée', 'de cadeau à coudre : une trousse brodée', null],
-  ['idée déco pour le garage : une guirlande', 'déco pour le garage : une guirlande', null],
   ['j’ai une idée de logo pour Zéphyr Nord : une voile', 'de logo pour Zéphyr Nord : une voile', null],
+  // Troisième renvoi (30/12) : ce qui précède « j'ai une idée » ou une virgule ne compte pas.
+  ['à ce sujet, j’ai une idée : un hamac', 'un hamac', null],
+  ['sincèrement là j’ai une idée : un hamac', 'un hamac', null],
+  ['ouh là là j’ai une idée : un hamac', 'un hamac', null],
+  ['pendant que je te tiens, idée : un hamac', 'un hamac', null],
+  ['puisqu’on en parle j’ai une idée : un hamac', 'un hamac', null],
+  ['tu sais quoi, j’ai une idée : un hamac', 'un hamac', null],
+  ['je crois que j’ai une idée : un hamac', 'un hamac', null],
+  ['j’ai une idée de génie : un hamac', 'de génie : un hamac', null],
+  ['au fait, à propos du jardin, j’ai une idée : mets un minuteur sur l’arrosage', 'mets un minuteur sur l’arrosage', null],
+  ['pour changer de sujet, j’ai une idée, un hamac', 'un hamac', null],
+  ['j’ai peut-être une idée : un hamac', 'un hamac', null],
+  ['hop, idée : un hamac', 'un hamac', null],
+  ['en passant, idée : un hamac', 'un hamac', null],
   // Pas encore dite : Jarvis demandera de la dire.
   ['j’ai, euh, une idée', '', null],
   // Un nom en « -er » n'est pas un verbe : rien n'est gardé, Jarvis demande la suite.
@@ -183,7 +194,6 @@ const PIEGES = [
   'éteins tout, j’ai une idée : une patère',
   'mets du jazz, j’ai une idée : une patère',
   'stop, j’ai une idée : une patère',
-  'Paul dit que j’ai une idée : une patère',
   'quand j’ai une idée : je la note',
   'elle a une idée : une patère',
   'pas mal comme idée : bravo',
@@ -191,6 +201,16 @@ const PIEGES = [
   'j’ai une idée du budget : 300 euros',
   'note une idée de repas dans ma liste : lasagnes',
   'réveil à 7 heures, idée fixe',
+  // Troisième renvoi : une demande avec un deux-points attend une réponse.
+  'idée cadeau pour Jeanne : elle aime le vélo, tu proposes quoi ?',
+  'idée de dessert pour demain : j’ai des poires',
+  'j’ai une idée de cadeau pour Jeanne : un casque, t’en dis quoi ?',
+  'question idée : tu t’y prends comment ?',
+  'drôle d’idée : partir sous la pluie',
+  'mon idée, t’en dis quoi ?',
+  'fichue idée : partir sous la pluie',
+  'redémarre, idée : un hamac',
+  'verrouille le PC, j’ai une idée : un hamac',
   // Un compliment, ou un ordre qui serait avalé avec l'idée.
   'bonne idée : fais-le',
   'super idée, merci',
@@ -202,7 +222,29 @@ const PIEGES = [
   'ajoute du lait, idée : un banc',
 ];
 
+/** Peut-être une idée : la phrase entière est rendue, et Jarvis demande avant de garder quoi que ce soit. */
+const DOUTES = [
+  'idée de nom pour le bateau : Mistral',
+  'idée de cadeau à coudre : une trousse brodée',
+  'idée déco pour le garage : une guirlande',
+  'Paul dit que j’ai une idée : une patère',
+  'tu vois j’ai une idée : un hamac',
+  'barbote, idée : un hamac',
+  'demain matin idée : un hamac',
+];
+
 describe('capter une idée dictée', () => {
+  it.each(DOUTES)('« %s » : dans le doute, la phrase entière est à confirmer', (dit) => {
+    expect(lireIdeeDictee(dit)).toEqual({ texte: dit, projet: null, doute: true });
+  });
+
+  it('la réponse au doute est lue seulement si la phrase n’est que ça', () => {
+    for (const dit of ['oui', 'Oui, garde-la.', 'ouais vas-y', 'ok']) expect(reponseAuDoute(dit), dit).toBe('oui');
+    for (const dit of ['non', 'Non, réponds-moi', 'non c’est une question']) expect(reponseAuDoute(dit), dit).toBe('non');
+    for (const dit of ['non merci', 'laisse tomber', 'annule']) expect(reponseAuDoute(dit), dit).toBe('rien');
+    for (const dit of ['oui éteins la lumière', 'non, mets du jazz', 'raconte une blague', '']) expect(reponseAuDoute(dit), dit).toBeNull();
+  });
+
   it.each(IDEES)('« %s » est gardée mot pour mot', (dit, texte, projet) => {
     expect(lireIdeeDictee(dit)).toEqual({ texte, projet });
   });
