@@ -15,6 +15,7 @@
  * Aucun geste n'imprime.
  */
 import { tournerAvecLaMain } from './tourner.js';
+import { ECart_TRES_OUVERT, suivrePince, type EtatPince } from './lacher.js';
 import type { Vec3 } from '../atelier/stl.js';
 import { FiltreVecteur } from './filtre.js';
 import { ecartPince, mainOuverteFace, MAJEUR_BOUT, majeurMontre, mainValide, pointPince, reperePaume, type MainVue } from './mains.js';
@@ -122,6 +123,8 @@ interface Piste {
   pincee: boolean;
   /** Depuis quand l'écart des doigts contredit `pincee`. */
   contraireDepuis: number | null;
+  /** Le suivi de l'ouverture des doigts (`lacher.ts`), tant que la main pince. */
+  lacher: EtatPince | null;
   /** La pince a commencé sur la pièce. */
   surPiece: boolean;
   dernierePince: number;
@@ -338,6 +341,7 @@ export class MoteurHolo {
           repere: null,
           pincee: false,
           contraireDepuis: null,
+          lacher: null,
           surPiece: false,
           dernierePince: -Infinity,
           ouverteDepuis: null,
@@ -389,6 +393,19 @@ export class MoteurHolo {
           p.contraireDepuis = null;
           // C'est au moment où la pince commence qu'on regarde si elle est sur la pièce.
           p.surPiece = veut && this.surLaPiece(p.pince);
+          p.lacher = veut ? { pincee: true, sousSeuilDepuis: null, plancher: e, netDepuis: null, precedent: { ecart: e, t } } : null;
+        }
+      }
+      // Le lâcher part aussi dès que les doigts s'ouvrent nettement, vite ou lentement, sans attendre le grand écart
+      // (carte 08a ; calcul de `lacher.ts`, écrit par Qwen 4, mission 6). Une image seule ne lâche jamais : l'écart est
+      // borné juste sous « très ouvert », la règle qui lâchait sur une seule image (limite relevée par le testeur).
+      if (p.pincee && p.lacher) {
+        p.lacher = suivrePince(p.lacher, { ecart: Math.min(e, ECart_TRES_OUVERT - 0.01), t });
+        if (!p.lacher.pincee) {
+          p.pincee = false;
+          p.contraireDepuis = null;
+          p.surPiece = false;
+          p.lacher = null;
         }
       }
       if (p.pincee) p.dernierePince = t;

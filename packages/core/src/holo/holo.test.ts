@@ -236,6 +236,39 @@ describe('Holo desk — les gestes', () => {
     expect(Math.max(...fin) - Math.min(...fin)).toBeLessThan(0.004);
   });
 
+  // Carte 08a : « elle reste pincée alors qu'il a ouvert les doigts ». Calcul de `lacher.ts` (Qwen 4, mission 6).
+  describe('le lâcher part dès que les doigts s’écartent nettement', () => {
+    /** Tient la pièce, puis joue les écarts donnés, une image chacun ; rend le numéro de l'image où elle est lâchée. */
+    const lacheA = (ecarts: readonly number[]): number | null => {
+      const m = moteur();
+      const h = { t: 0 };
+      jouer(m, h, 400, () => [{ ...CENTRE, pince: true }]);
+      for (const [n, pince] of ecarts.entries()) if (jouer(m, h, PAS, () => [{ ...CENTRE, pince }]).evenements.some((e) => e.type === 'lache')) return n + 1;
+      return null;
+    };
+    it('ouverture lente : lâchée vers 0,36 d’écart (avant : au-delà de 0,45, puis 120 ms d’attente)', () => {
+      const lente = Array.from({ length: 40 }, (_, n) => 0.12 + 0.02 * (n + 1));
+      const image = lacheA(lente)!;
+      expect(lente[image - 1]).toBeLessThan(0.4);
+      expect(lente[image - 1]).toBeGreaterThan(0.3);
+    });
+    it('main ouverte d’un coup : lâchée à la deuxième image, pas à la première (avant : la quatrième ou la cinquième)', () => {
+      expect(lacheA([1, 1, 1, 1, 1, 1])).toBe(2);
+    });
+    it('une seule image fausse, même très ouverte, ne lâche pas ; une main qui tremble non plus', () => {
+      expect(lacheA([0.12, 0.9, 0.12, 0.12, 1.2, 0.14, 0.12, 0.12])).toBeNull();
+      expect(lacheA(Array.from({ length: 60 }, (_, n) => (n % 2 ? 0.14 : 0.24)))).toBeNull();
+      expect(lacheA(Array.from({ length: 60 }, (_, n) => 0.18 + 0.06 * Math.sin(n / 3)))).toBeNull();
+    });
+    it('une main qui tourne en tenant la pièce ne la lâche pas', () => {
+      const m = moteur();
+      const h = { t: 0 };
+      jouer(m, h, 400, () => [{ ...CENTRE, pince: true }]);
+      const tourne = jouer(m, h, 1500, (part) => [{ ...CENTRE, pince: true, rotation: rotationZ(60 * part) }]);
+      expect(tourne.evenements.filter((e) => e.type === 'lache')).toEqual([]);
+    });
+  });
+
   it('main ouverte face à l’écran une seconde : revenir ; pas juste après avoir lâché', () => {
     const m = moteur();
     const h = { t: 0 };
