@@ -174,6 +174,12 @@ describe('un doute : les endroits à vérifier sont montrés', () => {
     expect(resultat.aVerifier.some((e) => e.x > 480 * k && e.y > 240 * k && e.y < 280 * k && e.largeur > 100 * k), JSON.stringify(resultat.aVerifier)).toBe(true);
   }, 60_000);
 
+  // Vérificateur, 30/12 : un contour fin tout autour d'un rond était pris pour le bord flou du rond, et dit « prêt ».
+  it.each([['noir', 20, 4, 180], ['noir', 20, 3, 300], ['gris 90', 90, 5, 240], ['gris 110', 110, 5, 300], ['gris 110', 110, 5, 180], ['gris 205', 205, 7, 300], ['gris 160', 160, 8, 180], ['gris 160', 160, 7, 300]])('un contour %s (%i) de %i autour d’un rond, image de %i px : jamais « prêt »', (_nom, gris, epais, px) => {
+    const logo = { nom: 'rond cerclé', largeur: 1000, hauteur: 600, formes: [forme(BLANC, rect(0, 0, 1000, 600)), forme([gris, gris, gris, 255], rond(280, 300, 170 + epais)), forme([25, 70, 160, 255], rond(280, 300, 170)), forme([200, 35, 45, 255], rect(560, 240, 340, 110))] };
+    expect(redessinerLogo(envoye(logo, { ...LEGER, px }), PETIT).pret).toBe(false);
+  }, 60_000);
+
   it('un seul petit trait pâle : un seul endroit, encadré sur une copie agrandie ; l’image reçue ne change pas', () => {
     const recue = envoye(avec(rangee([215, 215, 215, 255], 14, 42, 1)), LEGER);
     const copie = Uint8Array.from(recue.data);

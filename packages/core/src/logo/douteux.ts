@@ -21,7 +21,6 @@ const PENTE_MAX = 8;
 /**
  * Près d'un bord, l'écart permis grandit avec la pente, et la tache doit être plus grande : un filet pâle collé à une
  * forme (relecture, 30/12). Mesuré : 16 pixels au plus sur les bons logos, une centaine pour la plupart des filets perdus.
- * Un liseré pâle qui fait tout le tour d'une forme ressemble à un bord flou : il n'est toujours pas vu.
  */
 const PENTE_PERMISE = 0.5;
 const TAILLE_BORD = 20;
@@ -32,6 +31,15 @@ const ECART = 14;
  * 7 pixels au plus, sauf une fois 10 ; un petit trait pâle de 1,8 px de large en donne une dizaine, plus foncé davantage.
  */
 const TAILLE = 9;
+/**
+ * Un contour fin tout autour d'une forme ressemble à un bord flou (vérificateur, 30/12) : pixel par pixel, rien ne les
+ * distingue. Le long du bord, si : un bord flou mélange ses deux couleurs, un contour en apporte une troisième.
+ * Mesuré : 10 à 26 pour un contour foncé ou gris moyen de 0,7 pixel et plus ; à ce seuil, cinq doutes de trop sur 63 bons
+ * logos, surtout très abîmés. Un contour de la couleur du mélange (bleu pâle autour d'un bleu, sur du blanc) ou gris très
+ * clair, de moins de 2 pixels, reste invisible.
+ */
+const ECART_LISERE = 11;
+const TAILLE_LISERE = 80;
 /** Au-delà, on montre les plus grands : la remarque dit qu'il y en a d'autres. */
 export const ENDROITS_MAX = 8;
 
@@ -40,7 +48,8 @@ export function endroitsDouteux(recue: Float32Array, dessin: Image): Endroit[] {
   const { width, height } = dessin;
   const net = new Float32Array(dessin.data.length);
   for (let i = 0; i < net.length; i += 4) {
-    const a = dessin.data[i + 3]!;
+    // À la jointure de deux formes, le dessin laisse passer un peu de fond (trois quarts d'opacité au pire) : ce n'est pas un écart.
+    const a = recue[i + 3]! >= 254 && dessin.data[i + 3]! >= 170 ? 255 : dessin.data[i + 3]!;
     for (let c = 0; c < 3; c += 1) net[i + c] = (dessin.data[i + c]! * a) / 255;
     net[i + 3] = a;
   }
@@ -59,6 +68,7 @@ export function endroitsDouteux(recue: Float32Array, dessin: Image): Endroit[] {
   const reste = flouter(Float32Array.from(recue, (v, i) => v - proche[i]!), width, height, 1);
   const marque = new Uint8Array(width * height);
   const pres = new Uint8Array(width * height);
+  const lisere = couleurEtrangere(recue, proche, width, height);
   for (let p = 0; p < marque.length; p += 1) {
     const i = p * 4;
     const ecart = Math.hypot(reste[i]!, reste[i + 1]!, reste[i + 2]!, reste[i + 3]!);
@@ -67,7 +77,7 @@ export function endroitsDouteux(recue: Float32Array, dessin: Image): Endroit[] {
     if (bord <= PENTE_MAX) marque[p] = 1;
     if (ecart > ECART + PENTE_PERMISE * Math.max(0, bord - PENTE_MAX)) pres[p] = 1;
   }
-  return regrouper([...taches(marque, width, height, TAILLE), ...taches(pres, width, height, TAILLE_BORD)], Math.max(6, Math.round(Math.max(width, height) * 0.05))).sort((a, b) => b.largeur * b.hauteur - a.largeur * a.hauteur);
+  return regrouper([...taches(marque, width, height, TAILLE), ...taches(pres, width, height, TAILLE_BORD), ...taches(lisere, width, height, TAILLE_LISERE)], Math.max(6, Math.round(Math.max(width, height) * 0.05))).sort((a, b) => b.largeur * b.hauteur - a.largeur * a.hauteur);
 }
 
 /** L'image reçue agrandie, un cadre autour de chaque endroit. L'image reçue n'est pas modifiée. */
@@ -93,6 +103,51 @@ export function montrerEndroits(recue: Image, endroits: readonly Endroit[]): Ima
     }
   }
   return { width, height, data };
+}
+
+/** Les pixels du bord où l'écart moyen, le long du bord, sort du mélange des deux couleurs voisines. */
+function couleurEtrangere(recue: Float32Array, dessin: Float32Array, width: number, height: number): Uint8Array {
+  const marque = new Uint8Array(width * height);
+  const bande = new Uint8Array(width * height);
+  const ecarts = new Float32Array(dessin.length);
+  const poids = new Float32Array(dessin.length);
+  for (let p = 0; p < bande.length; p += 1) {
+    if (pente(dessin, p, width, height) <= PENTE_MAX) continue;
+    bande[p] = 1;
+    poids[p * 4] = 1;
+    for (let c = 0; c < 4; c += 1) ecarts[p * 4 + c] = recue[p * 4 + c]! - dessin[p * 4 + c]!;
+  }
+  const somme = flouter(ecarts, width, height, 3);
+  const total = flouter(poids, width, height, 3);
+  for (let p = 0; p < bande.length; p += 1) {
+    if (!bande[p]) continue;
+    const moyen = [0, 1, 2, 3].map((c) => somme[p * 4 + c]! / total[p * 4]!);
+    if (Math.hypot(...moyen) <= ECART_LISERE) continue;
+    const melange = traversee(dessin, p, width, height);
+    const norme = melange.reduce((a, v) => a + v * v, 0);
+    if (norme < 1) continue;
+    const part = moyen.reduce((a, v, c) => a + v * melange[c]!, 0) / norme;
+    if (Math.hypot(...moyen.map((v, c) => v - part * melange[c]!)) > ECART_LISERE) marque[p] = 1;
+  }
+  return marque;
+}
+
+/** D'une couleur à l'autre, de part et d'autre du bord : la plus grande différence parmi neuf pixels espacés de trois. */
+function traversee(pix: Float32Array, p: number, width: number, height: number): number[] {
+  const x = p % width;
+  const y = (p - x) / width;
+  const autour: number[] = [];
+  for (let yy = y - 3; yy <= y + 3; yy += 3)
+    for (let xx = x - 3; xx <= x + 3; xx += 3) if (yy >= 0 && yy < height && xx >= 0 && xx < width) autour.push((yy * width + xx) * 4);
+  let plus = 0;
+  let out = [0, 0, 0, 0];
+  for (const a of autour)
+    for (const b of autour) {
+      const d = [0, 1, 2, 3].map((c) => pix[a + c]! - pix[b + c]!);
+      const n = d.reduce((t, v) => t + v * v, 0);
+      if (n > plus) [plus, out] = [n, d];
+    }
+  return out;
 }
 
 function pente(pix: Float32Array, p: number, width: number, height: number): number {
