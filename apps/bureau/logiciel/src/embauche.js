@@ -83,7 +83,7 @@ export function embauche({ reglages, el, heure, agents, ias, ouvrir, surChange }
       const moi = ia;
       surIA(ia);
       if (!ias.prete(ia)) {
-        place.replaceChildren(el('div', 'a-brancher', el('p', '', el('b', '', `${ia.nom} n’est pas encore branché. `), ia.prix ?? ''), bouton(`Voir comment brancher ${ia.nom}`, () => brancherPuis(ia))));
+        place.replaceChildren(el('div', 'a-brancher', el('p', '', el('b', '', `${ia.nom} n’est pas encore branché. `), ia.prix ?? ''), el('div', 'gestes', bouton(`Voir comment brancher ${ia.nom}`, () => brancherPuis(ia)))));
         return;
       }
       const attente = el('p', 'discret', `Je demande à ${ia.nom} les modèles de ton compte…`);
@@ -93,7 +93,7 @@ export function embauche({ reglages, el, heure, agents, ias, ouvrir, surChange }
       if (r.refus) {
         attente.className = 'alerte';
         attente.textContent = r.refus;
-        if (ia.sorte !== 'claude') place.append(bouton('Le rebrancher', () => brancherPuis(ia)));
+        if (ia.sorte !== 'claude') place.append(el('div', 'gestes', bouton('Le rebrancher', () => brancherPuis(ia))));
         return;
       }
       const recents = r.modeles.filter((m) => !m.ancien);
@@ -125,7 +125,7 @@ export function embauche({ reglages, el, heure, agents, ias, ouvrir, surChange }
       surIA(ia) {
         valider.disabled = !ias.prete(ia);
         role.textContent = ia.sorte === 'claude' ? 'Son rôle, vous le décidez ensuite en parlant. Avant ton oui sur sa fiche, il lit et discute, rien d’autre.' : 'Son rôle, vous le décidez ensuite en parlant. Avec cette IA, il ne pourra que discuter. Tu pourras lui en donner une autre plus tard : il gardera son nom et son poste.';
-        cout.textContent = ia.sorte === 'claude' ? consommation() : ia.prix ?? '';
+        cout.textContent = ia.sorte === 'claude' ? consommation() : ias.prete(ia) ? ia.prix ?? '' : ''; // pas branchée : le prix est déjà écrit au-dessus
       },
       brancherPuis: (ia) => {
         const retourIci = () => montrer({ nom: nom.value, ia: ia.cle });
@@ -195,7 +195,7 @@ export function embauche({ reglages, el, heure, agents, ias, ouvrir, surChange }
       fermer();
       ouvrir(cle);
     });
-    boite(`L’IA de ${g.nom}`, el('p', 'discret', g.poste ? `Son poste : ${g.poste}.` : 'Son poste n’est pas encore décidé.'), f);
+    boite(`L’IA ${/^[aeiouyhàâéèêëîïôûœ]/i.test(g.nom) ? 'd’' : 'de '}${g.nom}`, el('p', 'discret', g.poste ? `Son poste : ${g.poste}.` : 'Son poste n’est pas encore décidé.'), f);
     c.lister();
   }
 

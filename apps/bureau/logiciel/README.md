@@ -1,6 +1,6 @@
 # Le Bureau : l'équipe en 3D
 
-Un petit logiciel à part (cartes 13, 13a, 13d) : une fenêtre qui montre qui fait quoi, d'après les cartes et le rapport de l'équipe sur GitHub, et d'où l'on parle aux agents de ce PC (13b, 13e). Deux choses partent d'ici : la sonnette d'un agent du cloud (13f), si elle est branchée, et ce qu'on écrit à un agent. Fermé, plus rien ne tourne, sauf les agents lancés d'ici qui travaillent encore ou qui ont un réveil ; il ne démarre pas avec Windows.
+Un petit logiciel à part (cartes 13, 13a, 13d) : une fenêtre qui montre qui fait quoi, d'après les cartes et le rapport de l'équipe sur GitHub, et d'où l'on parle aux agents de ce PC (13b, 13e). Deux choses partent d'ici : la sonnette d'un agent du cloud (13f), si elle est branchée, et ce qu'on écrit à un agent, vers l'IA qui est derrière lui (13c). Fermé, plus rien ne tourne, sauf les agents lancés d'ici qui travaillent encore ou qui ont un réveil ; il ne démarre pas avec Windows.
 
 ## L'ouvrir
 
@@ -41,7 +41,7 @@ Ce dossier a son propre `package-lock.json` : la racine et Jarvis ne changent pa
 
 ## Leur parler, en ajouter (13b, 13e)
 
-- **Derrière** : `electron/gardien.mjs`, notre propre programme lancé en simple Node, sans fenêtre ni console, détaché. Il tient un Claude Code par agent (`electron/agents.mjs`) et leur liste (`electron/equipe.mjs`). La fenêtre lui parle par un tuyau local (`electron/lien.mjs`), avec un mot de passe tiré à chaque démarrage. Il s'arrête avec le bureau si personne ne travaille, n'attend une réponse ou n'a de réveil.
+- **Derrière** : `electron/gardien.mjs`, notre propre programme lancé en simple Node, sans fenêtre ni console, détaché. Il tient les agents (`electron/agents.mjs`) et leur liste (`electron/equipe.mjs`). La fenêtre lui parle par un tuyau local (`electron/lien.mjs`), avec un mot de passe tiré à chaque démarrage. Il s'arrête avec le bureau si personne ne travaille, n'attend une réponse ou n'a de réveil.
 - **Claude Code** : `claude -p` en `stream-json` dans les deux sens ([notice](https://code.claude.com/docs/en/headless)), celui installé sur le PC, sans `--bare`. Le compte est celui de Claude Code : aucun jeton n'est lu ici. Les clés payantes sont retirées de son environnement, et s'il en trouve une quand même (`apiKeySource`), rien ne lui est envoyé. `--permission-prompt-tool stdio` fait venir ses demandes d'accord jusqu'ici : c'est ce qu'emploie l'Agent SDK, mais la notice ne le décrit pas ; relevé sur la version 2.1.358.
 - **La discussion** (`src/etat/conversation.js`, pur) : ce qu'il écrit, ce qu'il fait en une ligne, le détail exact replié. « Envoyé », puis « Lu » quand Claude Code le rend ; sinon « Pas arrivé », texte gardé.
 - **Un accord** montre l'action exacte, jamais coupée. Accepter ne vaut que pour cette fois ; rien n'est accepté d'office. Écrire pendant une demande n'est ni oui ni non : l'agent répond, puis redemande.
@@ -51,7 +51,17 @@ Ce dossier a son propre `package-lock.json` : la racine et Jarvis ne changent pa
 - **Les réveils** sont faits par le bureau (les outils de réveil de Claude Code lui sont retirés). Au repos dix minutes, son programme se ferme et reprend la même conversation au message suivant.
 - **Arrêter, retirer** : le travail pas encore envoyé se dit d'abord. Rien n'est jamais effacé, ni copie, ni fiche, ni discussion.
 - Tout est dans `%APPDATA%\Le Bureau\agents` : `equipe.json`, une discussion par agent, `gardien.txt` (ce qui se passe, jamais ce qui se dit).
-- Ceux du cloud ne se pilotent pas d'ici : chaque réveil ouvre une conversation neuve, et `claude -p --cloud` y dépose un message puis se ferme, sans rendre la réponse. Jarvis se parlera d'ici quand il aura une porte pour ça (carte 11a) : le bureau ne s'adresse jamais à son modèle.
+- Ceux du cloud ne se pilotent pas d'ici : chaque réveil ouvre une conversation neuve, et `claude -p --cloud` y dépose un message puis se ferme, sans rendre la réponse.
+
+## N'importe quelle IA derrière un personnage (13c)
+
+- **La prise commune** : `electron/ias/index.mjs` dit ce qu'une IA doit savoir faire (lancer, parler, suivre, arrêter). Un fichier par sorte : `claude.mjs`, `jarvis.mjs`, `cle.mjs` (jointe par Internet avec une clé). Le personnage, sa discussion et le dessin n'en savent rien : ils ne connaissent que les mots de `suivre` (`src/etat/conversation.js`).
+- **Ce que chacune sait faire** est dans `src/etat/ias.js`, pas dans les réglages : c'est notre code qui donne ces moyens. Une fiche dit ce que le poste demande (`besoin: discuter`, `lire` ou `coder` ; absent, tout). Il manque quelque chose : c'est dit avant, et le gardien refuse aussi. Un poste de l'équipe (`pilote`) ne reçoit jamais une IA qui ne sait pas le tenir ; quelqu'un d'embauché, avec un second oui.
+- **Changer d'IA** : même nom, même poste, mêmes tâches, même discussion. L'autre IA commence une conversation neuve avec les derniers échanges ; ils partent donc chez elle, et c'est écrit. Changer seulement de modèle garde la conversation.
+- **Jarvis** : par la porte qu'il ouvre à un téléphone (`127.0.0.1:53130`, jamais ailleurs), avec un code à six chiffres. C'est lui qui répond, avec ses règles, ses outils et ses demandes d'accord ; le bureau ne s'adresse jamais à son modèle. Ses missions se lancent dans sa fenêtre. Un message : 4 000 lettres au plus. Le téléphone et le bureau partagent la même session de Jarvis : écrire des deux en même temps arrête la première réponse.
+- **Une IA à clé** (Mistral livré) : elle discute, sans aucun outil. Elle ne garde rien : la discussion repart à chaque message, 60 000 lettres au plus. En ajouter une qui parle pareil (`/models`, `/chat/completions`) : un bloc de plus dans `ias` (`sorte: "cle"`, `nom`, `adresse` en https, `page`, `prix`, `donnees`, `modeles`).
+- **Les clés** : tapées dans la fenêtre, essayées sans rien dépenser (la liste des modèles), chiffrées dans `%APPDATA%\Le Bureau\cles.json` (`safeStorage`), confiées au gardien en mémoire. Jamais rendues à la fenêtre, jamais dans un journal. Débranchée, la clé est effacée, sans copie d'avant.
+- **Ce que chaque éditeur permet** (lu le 30 décembre 2026) : Claude Code, chacun avec son propre abonnement, connecté par lui-même, et seulement pour son usage ([règles](https://code.claude.com/docs/en/legal-and-compliance)) ; si l'appli est donnée un jour, elle ne devra plus écarter les clés API de Claude Code. Mistral, une clé à soi ; l'accès par clé n'est pas dans l'offre gratuite ([offres](https://docs.mistral.ai/admin/billing-usage/subscriptions)), et le crédit est payé d'avance ([facturation](https://docs.mistral.ai/admin/billing-usage/billing)).
 
 ## Leur temps (13g)
 
@@ -70,8 +80,9 @@ Ce dossier a son propre `package-lock.json` : la racine et Jarvis ne changent pa
 - `node tests/sonnette.essai.mjs [programme]` : la sonnette dans le vrai logiciel, avec un faux GitHub et un faux Anthropic ; le jeton est cherché partout après.
 - `node tests/temps.essai.mjs [programme]` : « Leur temps » dans le vrai logiciel, sur des traces inventées ; les minutes affichées sont comparées aux traces.
 - `node tests/discussion.essai.mjs [programme]` : ajouter quelqu'un, lui parler, dire oui à sa fiche, répondre à une demande, fermer et rouvrir, retirer ; avec un vrai dépôt git et un faux Claude Code (`tests/faux-claude.mjs`).
+- `node tests/ias.essai.mjs [programme]` : brancher une IA à clé, embaucher avec elle, être prévenu, changer d'IA, brancher Jarvis et lui parler ; avec de fausses IA (`tests/faux-ias.mjs`).
 - `npm run photos`, puis `python3 alleger.py` : les images de `docs/specs/bureau`.
 
 Licences : `three`, `electron` et `electron-builder` sont en MIT (Chromium, dans Electron : BSD et autres licences libres, livrées à côté du programme). Dessins et icône faits par nous.
 
-Pas encore : parler à voix haute, parler à Jarvis (carte 11a), le texte du topo sur le tableau (carte 11c).
+Pas encore : parler à voix haute, donner un ordre à l'équipe par Jarvis (carte 11a), le texte du topo sur le tableau (carte 11c).

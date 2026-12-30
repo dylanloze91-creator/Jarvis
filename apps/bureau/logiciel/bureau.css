@@ -361,7 +361,8 @@ pre.rendu { color: #a9bddb; }
 #embauche .prix { margin-top: 10px; padding: 9px 13px 10px; color: #ffe3b0; background: rgba(240, 184, 74, 0.1); border: 1px solid rgba(240, 184, 74, 0.45); border-radius: 10px; }
 #embauche .prix.gratuit { color: #c5f3da; background: rgba(95, 214, 143, 0.09); border-color: rgba(95, 214, 143, 0.4); }
 #embauche .a-brancher { margin: 12px 0; padding: 11px 14px 13px; background: rgba(130, 190, 255, 0.06); border: 1px dashed rgba(130, 190, 255, 0.4); border-radius: 10px; }
-#embauche .a-brancher p { margin: 0 0 9px; }
+#embauche .a-brancher p { margin: 0; }
+#embauche .a-brancher .gestes { margin-top: 9px; }
 #embauche .cle input { width: 100%; }
 #embauche .code input { width: 150px; font-size: 21px; letter-spacing: 0.16em; font-variant-numeric: tabular-nums; }
 #embauche fieldset.ias { margin-top: 16px; }

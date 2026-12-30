@@ -9,15 +9,16 @@ const lire = async (r) => {
 };
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 const ecouter = (s, port = 0) => new Promise((r) => s.unref().listen(port, '127.0.0.1', () => r(s.address().port)));
-const FICHE = (besoin) => `Voilà ma fiche :\n\n\`\`\`fiche\nposte: conseiller\nréveil: aucun\nbesoin: ${besoin}\n# Ton poste : conseiller\n\n- Tu donnes ton avis sur les idées que le patron te raconte, avec la raison.\n- Tu ne touches jamais au code.\n- Le patron juge ce que tu proposes.\n\`\`\`\n\nÇa te va ?`;
+const FICHE = (besoin) => `Voilà ma fiche :\n\n\`\`\`fiche\nposte: conseiller\nréveil: aucun\nbesoin: ${besoin}\n# Ton poste : conseiller\n\n- Tu donnes ton avis sur les idées que le patron te raconte, avec la raison.\n- ${besoin === 'coder' ? 'Tu lis le code, et tu corriges les petites fautes toi-même.' : 'Tu ne touches jamais au code.'}\n- Le patron juge ce que tu proposes.\n\`\`\`\n\nÇa te va ?`;
 
-export async function fausseCle() {
+/** `noms` : ses deux modèles connus, le petit puis le grand. */
+export async function fausseCle(noms = ['vent-petit', 'vent-grand']) {
   const recus = [];
   const etat = { code: 200, recus, cle: CLE };
   const s = createServer(async (q, r) => {
     if (q.headers.authorization !== `Bearer ${CLE}`) return r.writeHead(401).end('{"detail":"non"}');
     if (q.url === '/v1/models') return r.end(JSON.stringify({ data: [
-      { id: 'vent-petit', capabilities: { completion_chat: true } }, { id: 'vent-grand', capabilities: { completion_chat: true } }, { id: 'vent-2509', capabilities: { completion_chat: true } },
+      { id: noms[0], capabilities: { completion_chat: true } }, { id: noms[1], capabilities: { completion_chat: true } }, { id: 'vent-2509', capabilities: { completion_chat: true } },
       { id: 'vent-vecteurs', capabilities: { completion_chat: false } }, { id: 'vent-vieux', capabilities: { completion_chat: true }, deprecation: '2027-01-01' },
     ] }));
     const x = await lire(q);

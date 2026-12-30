@@ -115,7 +115,8 @@ export function bureauVivant({ reglages, postes, photo, surEtat = () => {}, surA
   /** Ce que sa discussion dit de lui. Jarvis travaille aussi ailleurs : au calme ici, ce sont ses traces qui parlent. */
   const vifDe = (cle) => {
     const e = agents.etat(cle);
-    return ias.de(agents.de(cle)?.ia)?.sorte === 'jarvis' && !['travaille', 'attend'].includes(e.genre) ? null : e;
+    if (ias.de(agents.de(cle)?.ia)?.sorte !== 'jarvis' || ['travaille', 'attend'].includes(e.genre)) return e;
+    return temps.phrase(cle) ? null : { ...e, texte: e.genre === 'arret' ? e.texte : 'branché ici, tu peux lui écrire' };
   };
   function ajouterQuelquun() {
     ouvrir(null);
