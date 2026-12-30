@@ -126,29 +126,36 @@ function asked(tool: string, turn: Asked): boolean {
 /**
  * Carte 04m, mesuré par le testeur avec le vrai petit modèle : après « mets un minuteur de 9 minutes, non, laisse
  * tomber », il a appelé `rappels_annuler` avec `tous: true`. Avec de vrais réveils posés, ils partaient tous.
- * « Tous » ne vaut que si la phrase le dit : en toutes lettres, ou par un pluriel (« annule mes réveils »).
+ * « Tous » ne vaut que si la phrase le dit : en toutes lettres, par un pluriel (« annule mes 2 réveils »), ou par
+ * « annule-les », « plus aucun rappel ». « Tout de suite » n'est pas « tout ».
  */
-const ALL_OF_THEM = /(?<![a-z])(?:tous|toutes|tout|chaque|chacun|l['  ]?ensemble|(?:mes|les|tes|ces|nos) (?:[a-z]+ )?(?:rappels|minuteurs|minuteries|reveils|alarmes|chronos))(?![a-z])/u;
+const REMINDERS = '(?:rappels|minuteurs|minuteries|reveils|alarmes|chronos|timers)';
+const ALL_OF_THEM = new RegExp(
+  `(?<![a-z])(?:tous|toutes|tout(?! de suite| a l'heure| a fait| juste| simplement| le temps| le monde)|chaque|chacun|l'ensemble|ensemble des|les deux|les trois|aucun|aucune|[a-z]+-les|(?:mes|les|tes|ces|nos|de|des) (?:[a-z0-9]+ )?${REMINDERS})(?![a-z])`,
+  'u',
+);
 /**
  * Même carte : « …à 17 heures d'aller chercher Tom, non, 17 heures 30 » était posé « demain », deux fois sur deux,
- * alors que personne n'avait dit de jour. Sans jour, l'outil sait déjà choisir : aujourd'hui si l'heure est à venir.
+ * alors que personne n'avait dit de jour et que l'heure était encore à venir. Sans jour, l'outil sait déjà choisir.
  */
 const A_DAY = /(?<![a-z])(?:(?:apres[- ])?demain|lendemain|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|janvier|fevrier|mars|avril|mai|juin|juillet|aout|septembre|octobre|novembre|decembre|jours?|semaines?|week[- ]?end|mois|le \d{1,2}(?! ?(?:h|heures?))|le (?:1er|premier)|\d{1,2}\/\d{1,2})(?![a-z])/u;
 
-/** Les heures d'horloge d'un texte, en minutes depuis minuit : « à 16 heures », « 16 h 30 », « 16:30 », « midi ». */
+/** Les heures d'horloge dites en chiffres, en minutes depuis minuit : « à 16 heures », « 16 h 30 », « 16:30 ». */
 function clockTimes(text: string): number[] {
   const out: number[] = [];
   for (const [, hour, minute] of text.matchAll(/(?<![\d:])(\d{1,2}) ?(?:h|heures?|:)(?![a-z]) ?(\d{2})?(?!\d)/gu)) {
     if (Number(hour) < 24) out.push(Number(hour) * 60 + Number(minute ?? 0));
   }
-  if (/(?<![a-z])midi(?![a-z])/u.test(text)) out.push(12 * 60);
-  if (/(?<![a-z])minuit(?![a-z])/u.test(text)) out.push(0);
   return out;
 }
-/** Une durée dite (« dans 20 minutes », « d'ici une heure ») : le moment ne se lit pas sur une heure d'horloge. */
-const A_DURATION = /(?<![a-z])(?:dans|d'ici|pendant|encore|de) (?:\d+|un|une|deux|trois|quatre|cinq|dix|quinze|vingt|trente|quelques) ?(?:min|minutes?|h|heures?|secondes?|quarts? d'heure|demi)/u;
+/** Ce qui rend l'heure dite incertaine : une demie, un quart, « du matin », « avant », une durée, une fourchette. */
+const NOT_A_PLAIN_TIME = /(?<![a-z])(?:demie?|quart|moins|matin|nuit|reveil|soir|apres-midi|avant|apres|plus tard|plus tot|entre|pendant|dans|d'ici|minutes?|min|secondes?|minuteur|minuterie|chrono|route|trajet|dure|duree)(?![a-z])/u;
 
-function unaskedReminder(tool: string, args: Readonly<Record<string, unknown>>, turn: Asked): Declined | null {
+/**
+ * Les trois contrôles ne refusent que le cas mesuré, et laissent passer tout ce qui est moins net : une heure en
+ * lettres, une demie, « du matin », « une heure avant », un minuteur.
+ */
+function unaskedReminder(tool: string, args: Readonly<Record<string, unknown>>, turn: Asked, now: Date): Declined | null {
   const said = `${own(turn.request)} ${AGREES.test(own(turn.request)) ? own(turn.lastReply) : ''}`;
   if (tool === 'rappels_annuler' && args.tous === true && !ALL_OF_THEM.test(said)) {
     return {
@@ -156,24 +163,25 @@ function unaskedReminder(tool: string, args: Readonly<Record<string, unknown>>, 
       technical: UNASKED_DETAIL,
     };
   }
-  if (tool === 'rappels_creer' && typeof args.quand === 'string' && /(?<![a-z])demain(?![a-z])/u.test(foldRequest(args.quand)) && !A_DAY.test(said)) {
+  if (tool !== 'rappels_creer' || typeof args.quand !== 'string' || args.type === 'minuteur') return null;
+  // Une seule heure dite, en chiffres, sans rien d'incertain autour ; un jour dit, ici ou à la phrase d'avant, suffit à tout laisser passer.
+  const told = clockTimes(said);
+  if (told.length === 0 || NOT_A_PLAIN_TIME.test(said) || A_DAY.test(said) || A_DAY.test(own(turn.before?.at(-1) ?? ''))) return null;
+  const quand = foldRequest(args.quand);
+  const minutesNow = now.getHours() * 60 + now.getMinutes();
+  // « Demain » alors que toutes les heures dites sont encore à venir aujourd'hui.
+  if (/(?<![a-z])demain(?![a-z])/u.test(quand) && told.every((one) => one > minutesNow)) {
     return {
       content: 'Échec : je n’ai rien posé, personne n’a dit « demain ».\nRedonne le moment avec les mots de l’utilisateur, sans ajouter de jour : l’outil choisit lui-même aujourd’hui ou demain.',
       technical: UNASKED_DETAIL,
     };
   }
-  // « Ma tante arrive à 16 heures, rappelle-moi de ranger » donnait « dans 4 heures », « dans une heure » (testeur) :
-  // quand la phrase dit une heure d'horloge et aucune durée, le moment posé doit porter une des heures dites.
-  if (tool === 'rappels_creer' && typeof args.quand === 'string') {
-    const told = clockTimes(said);
-    const given = clockTimes(foldRequest(args.quand));
-    const same = (a: number, b: number): boolean => a === b || Math.abs(a - b) === 12 * 60;
-    if (told.length > 0 && !A_DURATION.test(said) && !given.some((one) => told.some((other) => same(one, other)))) {
-      return {
-        content: 'Échec : je n’ai rien posé, ce moment n’est pas celui de la phrase.\nRedonne l’heure avec les mots de l’utilisateur (« à 16 h 30 »), sans la calculer ni la changer en durée.',
-        technical: UNASKED_DETAIL,
-      };
-    }
+  // « Ma tante arrive à 16 heures, rappelle-moi de ranger » donnait « dans 4 heures », « dans une heure » (testeur).
+  if (/^(?:dans|d'ici) /u.test(quand)) {
+    return {
+      content: 'Échec : je n’ai rien posé, la phrase dit une heure, pas une durée.\nRedonne l’heure avec les mots de l’utilisateur (« à 16 h 30 »), sans la changer en durée.',
+      technical: UNASKED_DETAIL,
+    };
   }
   return null;
 }
@@ -181,7 +189,7 @@ function unaskedReminder(tool: string, args: Readonly<Record<string, unknown>>, 
 /** Un geste que la phrase ne demande pas : la phrase d'échec, ou `null` s'il peut se faire. */
 export function unaskedCall(tool: string, args: Readonly<Record<string, unknown>>, turn: Asked, now: Date = new Date()): Declined | null {
   if (!turn.request.trim()) return null;
-  const reminder = unaskedReminder(tool, args, turn);
+  const reminder = unaskedReminder(tool, args, turn, now);
   if (reminder) return reminder;
   if (!asked(tool, turn)) {
     return { content: `Échec : ${NOT_DONE[tool]}, la demande n’en parle pas.\nFais seulement ce qui est demandé.`, technical: UNASKED_DETAIL };

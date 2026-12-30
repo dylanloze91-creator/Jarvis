@@ -161,8 +161,13 @@ describe('un nombre que personne n’a dit', () => {
   });
 });
 
-describe('rappels : « tous » et « demain » seulement si la phrase les dit (carte 04m, mesuré par le testeur)', () => {
-  it.each(['pose un minuteur de 7 minutes, non, laisse tomber', 'mets un réveil à 6 heures 30 et non 8 heures', 'arrête le minuteur', 'annule le rappel du garage', 'c’est bon pour le réveil'])(
+describe('rappels : « tous », « demain » et une durée seulement si la phrase les dit (carte 04m, mesuré par le testeur)', () => {
+  /** Il est 14 h : 16 h 30 est encore à venir, 7 h est passé. */
+  const NOW = new Date(2026, 11, 30, 14, 0);
+  const pose = (said: string, quand: string, more: { before?: string[]; type?: string } = {}) =>
+    unaskedCall('rappels_creer', { type: more.type ?? 'rappel', quand, texte: 'x' }, turn(said, more.before ? { before: more.before } : {}), NOW);
+
+  it.each(['pose un minuteur de 7 minutes, non, laisse tomber', 'mets un réveil à 6 heures 30 et non 8 heures', 'arrête le minuteur', 'annule le rappel du garage', 'c’est bon pour le réveil', 'annule le minuteur tout de suite'])(
     '« %s » : tout annuler est refusé, et ce n’est pas un essai de la demande',
     (said) => {
       const why = unaskedCall('rappels_annuler', { tous: true }, turn(said));
@@ -172,7 +177,11 @@ describe('rappels : « tous » et « demain » seulement si la phrase les dit (c
       expect(unaskedCall('rappels_annuler', {}, turn(said))).toBeNull();
     }
   );
-  it.each(['annule tous mes rappels', 'supprime toutes les alarmes', 'annule mes réveils', 'arrête les deux minuteurs', 'enlève tout', 'annule l’ensemble des rappels', 'annule chaque rappel'])('« %s » : tout annuler est demandé', (said) => {
+  it.each([
+    'annule tous mes rappels', 'supprime toutes les alarmes', 'annule mes réveils', 'arrête les deux minuteurs', 'enlève tout', 'annule l’ensemble des rappels', 'annule chaque rappel',
+    // Relecture : un chiffre devant le nom, un pronom, « plus de », « aucun ».
+    'annule mes 2 minuteurs', 'annule les 3 rappels de demain', 'annule-les', 'annule les deux', 'je ne veux plus de rappels', 'plus aucun réveil', 'vire les timers',
+  ])('« %s » : tout annuler est demandé', (said) => {
     expect(unaskedCall('rappels_annuler', { tous: true }, turn(said))).toBeNull();
   });
   it('« oui » après « Je les annule tous ? » : demandé', () => {
@@ -183,11 +192,16 @@ describe('rappels : « tous » et « demain » seulement si la phrase les dit (c
   it.each([
     ['rappelle-moi à 16 heures de passer prendre Zoé, non, 16 heures 30', 'à 16 h 30'],
     ['rappelle-moi à 19 heures de dire non à Karim', 'à 19 h'],
-    ['mets un réveil à 7 h', 'à 7 h'],
-  ])('« %s » : « demain » ajouté par le modèle est refusé', (said, hour) => {
-    expect(unaskedCall('rappels_creer', { type: 'rappel', quand: `demain ${hour}`, texte: 'x' }, turn(said))?.content).toContain('personne n’a dit « demain »');
-    expect(unaskedCall('rappels_creer', { type: 'rappel', quand: hour, texte: 'x' }, turn(said))).toBeNull();
+    ['mon oncle arrive à 15 heures, rappelle-moi de ranger', 'à 15 h'],
+  ])('« %s » : l’heure est à venir, « demain » ajouté par le modèle est refusé', (said, hour) => {
+    expect(pose(said, `demain ${hour}`)?.content).toContain('personne n’a dit « demain »');
+    expect(pose(said, hour)).toBeNull();
   });
+  it.each(['dans 4 heures', 'dans une heure', 'd’ici 2 heures'])('« mon oncle arrive à 15 heures, rappelle-moi de ranger » : « %s » change l’heure dite en durée, refusé', (quand) => {
+    expect(pose('mon oncle arrive à 15 heures, rappelle-moi de ranger', quand)?.content).toContain('pas une durée');
+  });
+
+  // Tout ce qui est moins net passe : le contrôle ne refuse que le cas mesuré (relecture du 30/12).
   it.each([
     ['rappelle-moi demain à 9 heures d’appeler Léa', 'demain à 9 h'],
     ['mets un réveil mardi à 7 h', 'demain à 7 h'],
@@ -196,22 +210,42 @@ describe('rappels : « tous » et « demain » seulement si la phrase les dit (c
     ['rappelle-moi après-demain à midi', 'après-demain à 12 h'],
     ['un réveil pour le lendemain 8 h', 'demain à 8 h'],
     ['rappelle-moi ce week-end de tondre', 'demain à 10 h'],
-  ])('« %s » : un jour est dit, le modèle peut dire « %s »', (said, quand) => {
-    expect(unaskedCall('rappels_creer', { type: 'rappel', quand, texte: 'x' }, turn(said))).toBeNull();
-  });
-  it.each(['dans 4 heures', 'dans une heure', 'à 18 h', 'ce soir'])('« mon oncle arrive à 15 heures, rappelle-moi de ranger » : « %s » n’est pas le moment dit', (quand) => {
-    expect(unaskedCall('rappels_creer', { type: 'rappel', quand, texte: 'ranger' }, turn('mon oncle arrive à 15 heures, rappelle-moi de ranger'))?.content).toContain('pas celui de la phrase');
-  });
-  it.each([
-    ['mon oncle arrive à 15 heures, rappelle-moi de ranger', 'à 15 h'],
-    ['mon oncle arrive à 15 heures, rappelle-moi de ranger', '15:00'],
-    ['rappelle-moi à 3 heures de l’après-midi de sortir', 'à 15 h'],
-    ['rappelle-moi à midi de manger', 'à 12 h'],
-    ['mets un réveil à 6 heures 30 et non 8 heures', 'à 6 h 30'],
+    // L'heure dite est déjà passée aujourd'hui : « demain » est juste.
+    ['réveille-moi à 7 heures', 'demain à 7 h'],
+    ['rappelle-moi à 2 heures du matin de fermer', 'demain à 2 h'],
+    ['réveille-moi cette nuit à 1 heure', 'demain à 1 h'],
+    ['rappelle-moi au réveil de boire', 'demain matin'],
+    ['rappelle-moi dans 24 heures de relancer', 'demain'],
+    // Demies, quarts, heures en lettres.
+    ['réveille-moi à 17 heures et demie', 'à 17 h 30'],
+    ['rappelle-moi à midi et quart de manger', 'à 12 h 15'],
+    ['rappelle-moi à 18 heures moins le quart', 'à 17 h 45'],
+    ['rappelle-moi à minuit de fermer', '24h'],
+    // L'heure dite n'est pas celle du rappel.
+    ['j’ai rendez-vous à 15 heures, rappelle-moi une heure avant', 'à 14 h'],
+    ['le film commence à 20h30, préviens-moi 10 minutes avant', 'à 20 h 20'],
+    ['mon train part à 16 heures, rappelle-moi demain matin de prendre le billet', 'demain matin'],
+    ['rappelle-moi ce soir d’appeler maman, elle rentre à 18 heures', 'ce soir'],
+    ['rappelle-moi entre 15h et 16h de sortir', 'à 15 h 30'],
+    ['mon oncle arrive à 15 heures, rappelle-moi de ranger', 'à 18 h'],
+    // Une durée dite.
     ['rappelle-moi dans 20 minutes de couper le four, il est 18 h', 'dans 20 minutes'],
     ['rappelle-moi tout à l’heure de sortir', 'dans une heure'],
+    ['rappelle-moi ce soir de dormir 8 heures', 'ce soir'],
+    ['rappelle-moi demain qu’il y a 5 heures de route', 'demain'],
+  ])('« %s » → « %s » : posé', (said, quand) => {
+    expect(pose(said, quand)).toBeNull();
+  });
+  it.each([
+    ['mets un minuteur 1 heure', 'dans une heure'],
+    ['mets un minuteur 1h30', 'dans 90 minutes'],
+    ['minuteur 2 heures', 'dans 2 heures'],
     ['mets un minuteur de 3 heures', 'dans 3 heures'],
-  ])('« %s » → « %s » : le moment vient de la phrase', (said, quand) => {
-    expect(unaskedCall('rappels_creer', { type: 'rappel', quand, texte: 'x' }, turn(said))).toBeNull();
+  ])('« %s » → « %s » : un minuteur est une durée, posé', (said, quand) => {
+    expect(pose(said, quand, { type: 'minuteur' })).toBeNull();
+    expect(pose(said, quand)).toBeNull();
+  });
+  it('« à 16 heures », après « rappelle-moi demain d’appeler le garage » : le jour vient de la phrase d’avant', () => {
+    expect(pose('à 16 heures', 'demain à 16 h', { before: ['rappelle-moi demain d’appeler le garage'] })).toBeNull();
   });
 });
