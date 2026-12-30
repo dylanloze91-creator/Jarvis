@@ -55,8 +55,6 @@ const REPRISES = [
   // Vérificateur, correcteur et testeur, 30/12 : des marques que la liste d'avant ne connaissait pas, ou aucune marque.
   'mets du jazz, en fait du rock',
   // Relecture du 30/12 : la valeur d'après est celle qu'il écarte, ou n'est pas pour le premier emplacement.
-  'mets un minuteur de 10 minutes et non 12',
-  'ajoute 2 baguettes à la liste et non 3',
   'mets un minuteur de 10 minutes, non pas 12',
   'mets le volume à 30 et la luminosité à, euh, 50',
   'rappelle-moi dans 10 minutes de mettre le four à, euh, 180',
@@ -173,5 +171,21 @@ describe('une phrase qui finit par une annulation nette (mesuré par le testeur)
   });
   it.each(['mets du jazz, non, laisse le volume comme ça', 'ajoute du thé, non, du café', 'rappelle-moi de ne rien oublier', 'non rien de grave, ajoute du pain', 'annule le rappel du garage'])('« %s » : pas une annulation', (said) => {
     expect(repriseAnnulee(said)).toBe(false);
+  });
+});
+
+describe('« A et non B » : c’est A qui est voulu (carte 04q, décision du testeur)', () => {
+  it.each([
+    ['mets un réveil à 7 heures 5 et non 7 heures 50', 'mets un réveil à 7 heures 5'],
+    ['mets un réveil à 8 heures 15 et non 8 heures 45', 'mets un réveil à 8 heures 15'],
+    ['mets un minuteur de 10 minutes et non 12', 'mets un minuteur de 10 minutes'],
+    ['ajoute 2 baguettes à la liste et non 3', 'ajoute 2 baguettes à la liste'],
+    ['mets le volume à 30 et non pas 40, merci', 'mets le volume à 30'],
+    ['rappelle-moi à 18 h 30 et non à 19 h', 'rappelle-moi à 18 h 30'],
+  ])('« %s » → « %s »', (said, text) => {
+    expect(lireReprise(said)).toEqual({ kind: 'corrigee', text });
+  });
+  it.each(['mets un réveil à 7 heures et non, attends, à 8 heures pour le train', 'ajoute du lait et non du thé', 'c’est à 7 heures et non 8 heures ?'])('« %s » : pas récrite, au modèle', (said) => {
+    expect(lireReprise(said)).toEqual({ kind: 'reprise' });
   });
 });

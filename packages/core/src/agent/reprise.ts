@@ -105,6 +105,15 @@ export function lireReprise(said: string): Reprise | null {
   const seul = NOMBRE_SEUL.exec(memeDevant ? suite.slice(devant.length + 1) : suite);
   // Une question (« à 8 heures ou plutôt à 9 heures ? ») ne se récrit pas.
   // « 10 minutes et non 12 », « non pas 12 » : la valeur d'après est celle qu'il écarte. Au modèle.
+  // Carte 04q (testeur) : « à 9 heures 5 et non 9 heures 50 » — avec « et non », c'est la première valeur qui est
+  // voulue, à l'inverse d'une reprise. Ce qui suit « et non » n'est que la valeur écartée (un nombre, son unité) :
+  // la phrase est rendue sans elle, et les règles agissent comme si elle n'avait pas été dite.
+  if (/ (?:et|mais)$/.test(brut) && /^(?:non|nan)$/.test(m.mot) && nombres.length > 0 && !/\?\s*$/.test(said)) {
+    const ecartee = apresMarque.replace(/^(?:non |nan )?(?:pas )?(?:(?:a|de|pour|dans|vers) )?/, '').replace(/ (?:s il te plait|stp|merci|jarvis)$/, '');
+    if (/^\d+(?:[.,]\d+)?(?: ?(?:h|heures?|minutes?|min|secondes?|[a-z%°]{1,12}))?(?: \d{1,2})?$/.test(ecartee)) {
+      return { kind: 'corrigee', text: phrase.original.slice(0, (phrase.map[fin - 1] ?? 0) + 1).replace(/[\s,;:]+$/, '').trim() };
+    }
+  }
   if (/ (?:et|mais)$/.test(brut) || /^(?:non )?pas /.test(apresMarque)) return { kind: 'reprise' };
   // « le volume à 30 et la luminosité à, euh, 50 » : le nombre d'après n'est pas pour le premier emplacement.
   if (/ (?:a|au|de|du|le|la|les|un|une|sur|pour|dans|vers|en|et|par)$/.test(avant)) return { kind: 'reprise' };

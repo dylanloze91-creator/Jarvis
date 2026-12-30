@@ -228,3 +228,14 @@ describe('la phrase finit par une annulation nette : rien n’est fait, aucun mo
     expect((await service.snapshot()).lists.flatMap((one) => one.open)).toEqual([]);
   });
 });
+
+describe('« A et non B » (carte 04q) : le réveil est posé à A, sans modèle, et celui d’avant reste', () => {
+  it('« mets un réveil à 7 heures 5 et non 7 heures 50 », un réveil déjà posé', async () => {
+    const service = daily();
+    const jarvis = await talk(core, ChatSession, { deps: { pensebete: service } });
+    await jarvis.say('mets un réveil à 6 heures 10');
+    const out = await jarvis.say('mets un réveil à 7 heures 5 et non 7 heures 50');
+    expect(out.who).toEqual([]);
+    expect((await service.snapshot()).reminders.map((one) => one.label.replace(/ \(.*$/, '')).sort()).toEqual(['réveil demain à 6 h 10', 'réveil demain à 7 h 05']);
+  });
+});
