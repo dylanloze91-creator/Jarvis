@@ -15,7 +15,7 @@ export interface StyleCheck {
   checked: boolean;
   /** Une ligne par faute : fichier, ligne, règle, message. */
   failures: string[];
-  /** Pourquoi il n'a pas été fait, pour le journal. */
+  /** Pourquoi il n'a pas été fait, ou quels fichiers ont été sautés : toujours écrit au journal. */
   note?: string;
 }
 
@@ -89,5 +89,5 @@ export async function checkStyle(
   // Code 1 = des fautes ; autre chose, ou aucune faute lisible = eslint lui-même a échoué (réglage, extension).
   if (outcome.code !== 1 || failures.length === 0) return { checked: false, failures: [], note: 'eslint a échoué sans donner de faute lisible' };
   const more = failures.length - MAX_FAILURES;
-  return { checked: true, failures: more > 0 ? [...failures.slice(0, MAX_FAILURES), `style : et ${more} autre(s) faute(s)`] : failures };
+  return { checked: true, failures: more > 0 ? [...failures.slice(0, MAX_FAILURES), `style : et ${more} autre(s) faute(s)`] : failures, ...(left ? { note: left } : {}) };
 }

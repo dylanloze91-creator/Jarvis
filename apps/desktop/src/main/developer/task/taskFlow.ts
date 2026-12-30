@@ -1368,11 +1368,10 @@ export class TaskRun extends TaskRunBase {
       if (signal.aborted) throw error;
       style = { checked: false, failures: [], note: error instanceof Error ? error.message : String(error) };
     }
-    if (!style.checked) {
-      if (style.note && style.note !== this.styleNote) this.host.log(`Style non contrôlé : ${style.note}.`);
-      this.styleNote = style.note ?? '';
-      return run;
-    }
+    // Un fichier sauté est toujours dit, que le reste soit propre, fautif ou pas contrôlé (vérificateur, 30/12).
+    if (style.note && style.note !== this.styleNote) this.host.log(`Style non contrôlé : ${style.note}.`);
+    this.styleNote = style.note ?? '';
+    if (!style.checked) return run;
     if (style.failures.length === 0) return run;
     this.host.log(`Style : ${style.failures.length} faute(s) dans les fichiers modifiés.`);
     run.ok = false;

@@ -40,6 +40,7 @@ process.exit(fautes ? 1 : 0);
 
 let consignes: string[] = [];
 let corrige = true;
+let accent = false;
 
 function script(body: ChatBody): Reply {
   const system = body.messages.find((m) => m.role === 'system')?.content ?? '';
@@ -55,12 +56,19 @@ function script(body: ChatBody): Reply {
       content: JSON.stringify({
         resume: 'Multiplier par deux.',
         criteres: ['double(0) vaut 0'],
-        fichiers: ['src/double.mjs', 'src/double.test.mjs'].map((chemin) => ({ chemin, action: 'modifier', pourquoi: 'double' })),
+        fichiers: [...['src/double.mjs', 'src/double.test.mjs'].map((chemin) => ({ chemin, action: 'modifier', pourquoi: 'double' })), ...(accent ? [{ chemin: 'src/zz-écran.mjs', action: 'creer', pourquoi: 'écran' }] : [])],
         tests: ['test'],
       }),
     };
   }
-  if (system.includes(EDIT_MARKER)) return [edit('src/double.mjs', ANCIEN.trim(), NOUVEAU.trim()), edit('src/double.test.mjs', '];', `${FAUTE}];`)][done] ?? { content: 'Fait.' };
+  if (system.includes(EDIT_MARKER))
+    return (
+      [
+        edit('src/double.mjs', ANCIEN.trim(), NOUVEAU.trim()),
+        edit('src/double.test.mjs', '];', `${FAUTE}];`),
+        ...(accent ? [{ call: { name: 'dev_create_file', arguments: { path: 'src/zz-écran.mjs', content: 'export const ecran = 1;\n' } } }] : []),
+      ][done] ?? { content: 'Fait.' }
+    );
   if (system.includes(FIX_MARKER)) {
     if (done === 0) consignes.push(body.messages.find((m) => m.role === 'user')?.content ?? '');
     return (corrige ? [edit('src/double.test.mjs', FAUTE.trim(), PROPRE.trim())] : [])[done] ?? { content: 'Fait.' };
@@ -109,8 +117,9 @@ afterAll(async () => {
   rmSync(base, { recursive: true, force: true });
 });
 
-async function mission(nom: string, options: { style: boolean; corrige: boolean }) {
+async function mission(nom: string, options: { style: boolean; corrige: boolean; accent?: boolean }) {
   corrige = options.corrige;
+  accent = options.accent === true;
   consignes = [];
   const h = createHarness({ base, repo: join(base, 'Jarvis'), fake, developer: { codeModel: CODE }, answer: (request) => request.toolName !== 'dev_review_diff',
     // `npm ci` viderait `node_modules`, donc le faux eslint du dépôt d'essai : il n'y a rien à installer ici.
@@ -140,6 +149,16 @@ describe('une mission contrôle le style des fichiers qu’elle a modifiés (car
     expect(consignes.length).toBeGreaterThan(0);
     expect(m.verdict).not.toBe('success');
     expect(`${m.summary ?? ''}\n${task.report?.markdown ?? ''}`).toContain('style :');
+    await h.instance.discardTask();
+  }, 180_000);
+
+  it('un fichier que le contrôle ne sait pas passer (nom accentué) est dit au journal, même quand un autre fichier a une faute', async () => {
+    const { h, mission: m } = await mission('stylequatre', { style: true, corrige: true, accent: true });
+    expect(m.verdict).toBe('success');
+    const journal = JSON.stringify(h.states.at(-1));
+    expect(journal).toContain('Style non contrôlé : 1 fichier(s)');
+    expect(journal).toContain('zz-écran.mjs');
+    expect(h.ran.filter((one) => one.display.startsWith('eslint ')).every((one) => !one.display.includes('zz-'))).toBe(true);
     await h.instance.discardTask();
   }, 180_000);
 

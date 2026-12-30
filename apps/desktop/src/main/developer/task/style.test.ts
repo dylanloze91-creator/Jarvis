@@ -87,6 +87,10 @@ describe('le style des fichiers modifiés par une mission (carte 03y)', () => {
     expect(calls[0]!.args.slice(1)).toEqual(['src/a.ts']);
     expect(calls[0]!.args.slice(1).some((arg) => arg.startsWith('-'))).toBe(false);
     expect(out.note).toContain('5 fichier(s) non contrôlé(s)');
+    // Avec une faute dans un autre fichier, le fichier sauté est dit quand même.
+    const fautif = await checkStyle(runner({ code: 1, stdout: `\n${join(dir, 'src', 'a.ts')}\n  1:1  error  Unexpected var  no-var\n` }).run, 'node', dir, ['avec espace.ts', 'src/a.ts'], {});
+    expect(fautif.failures).toHaveLength(1);
+    expect(fautif.note).toContain('avec espace.ts');
     const seul = await checkStyle(runner({ code: 0 }).run, 'node', dir, ['--fix.js'], {});
     expect(seul.checked).toBe(false);
   });
