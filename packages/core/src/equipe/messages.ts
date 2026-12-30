@@ -10,7 +10,7 @@ import { NOM_DU_POSTE, POSTES_DU_PC, type Poste } from './phrases.js';
 
 export const motSchema = z.object({
   version: z.literal(1),
-  id: z.string().regex(/^\d{8}-\d{6}-[0-9a-f]{6}$/),
+  id: z.string().regex(/^\d{8}-\d{9}-[0-9a-f]{6}$/),
   sorte: z.enum(['reponse', 'pause', 'reprise', 'mot']),
   /** À qui : des postes de ce PC. */
   pour: z.array(z.enum(POSTES_DU_PC)).min(1),

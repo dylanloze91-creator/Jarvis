@@ -128,9 +128,11 @@ import { readPrinterNtfyAddress, sendNtfy } from './initiative/ntfy.js';
 import { homeOnly, phoneReminder } from './initiative/rappels.js';
 import { BourseService } from './bourse/service.js';
 import { dossierEquipe, IdeesService } from './idees/service.js';
+import { BoiteEquipe } from './equipe/boite.js';
+import { EquipeService } from './equipe/service.js';
 import { TriDuSoir } from './idees/triDuSoir.js';
 import { InitiativeService, NEWS_AFTER_TALK_MS } from './initiative/service.js';
-import { readTeam } from './topo/lire.js';
+import { readTeam, type TeamMemory } from './topo/lire.js';
 import { TopoFolder } from './topo/relecture.js';
 import { TopoService } from './topo/service.js';
 import { windowAnnounceChannel } from './pensebete/channels.js';
@@ -874,6 +876,16 @@ const triDuSoir: TriDuSoir = new TriDuSoir({
   log: (line) => console.log(`[jarvis] ${line}`),
 });
 const ideesPort = { answer: (said: string, confirmee?: boolean) => ideesService.answer(said, confirmee) };
+/** Carte 11a — piloter l'équipe en parlant : lue sur le dépôt public, sans jeton ; ce qui est dit reste dans un dossier du PC. */
+const teamMemory: TeamMemory = {};
+const equipe = new EquipeService({
+  dossier: dossierEquipe,
+  boite: new BoiteEquipe(dossierEquipe),
+  read: () => readTeam(fetch, teamMemory),
+  idee: (texte) => ideesService.pourLEquipe(texte),
+  log: (line) => console.warn(line),
+});
+void equipe.prepare().catch(() => undefined);
 const boursePort = { answer: (text: string, device?: string, signal?: AbortSignal) => bourse.answer(text, device, signal) };
 
 const session = new ChatSession({
@@ -920,6 +932,7 @@ const session = new ChatSession({
   initiative: initiativePort,
   bourse: boursePort,
   idees: ideesPort,
+  equipe,
   savoir: internetDuSavoir,
   savoirNotes,
 });
@@ -974,6 +987,7 @@ function newPhoneSession(): ChatSession {
     initiative: initiativePort,
     bourse: boursePort,
     idees: ideesPort,
+    equipe,
     savoir: internetDuSavoir,
     savoirNotes,
   });
@@ -1249,6 +1263,7 @@ const speakers = new SpeakerService({
       initiative: initiativePort,
       bourse: boursePort,
       idees: ideesPort,
+      equipe,
       savoir: internetDuSavoir,
       savoirNotes,
     });
@@ -1399,7 +1414,7 @@ const bourse: BourseService = new BourseService({
 const topo: TopoService = new TopoService({
   file: () => join(app.getPath('userData'), 'initiative', 'topo.json'),
   settings: () => settings,
-  read: () => readTeam(),
+  read: () => readTeam(fetch, teamMemory),
   model: async () => {
     if (!activeOrchestra(settings) || !teteOn(settings.orchestra)) return null;
     const { model, place } = teteAssignment(settings.orchestra);

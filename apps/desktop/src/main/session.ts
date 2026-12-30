@@ -194,6 +194,7 @@ import {
   callsTheHead,
   headRequest,
   directOrder,
+  type PhraseEquipe,
   extendPlan,
   hiddenStep,
   isReadOnlyTool,
@@ -337,6 +338,7 @@ import { describeDirectResult, type ImagesService } from './images/ImagesService
 import type { ChatEvent, RuntimeStatus, SendChatInput } from '../shared/ipc.js';
 import type { CurrentDiscussion } from './discussion/current.js';
 import type { BourseService } from './bourse/service.js';
+import type { EquipeService } from './equipe/service.js';
 import type { InitiativeService } from './initiative/service.js';
 import { deviceKey, DiscussionMemory } from './discussion/memory.js';
 import { Looking } from './looking.js';
@@ -528,6 +530,11 @@ interface SessionDeps {
   bourse?: Pick<BourseService, 'answer'>;
   /** Carte 09e — « Jarvis, idée… » : gardée mot pour mot, par règles, avec le chef d'orchestre. Absent : comme avant. */
   idees?: { answer(said: string, confirmee?: boolean): Promise<string | null> };
+  /**
+   * Carte 11a — « où en est l'équipe ? », « qu'est-ce qui m'attend ? », une réponse, un ordre à l'équipe : par règles,
+   * avant tout modèle. Absent, ou pas d'équipe sur ce PC : rien ne change.
+   */
+  equipe?: Pick<EquipeService, 'regarde' | 'oublie' | 'repond'>;
   /** Carte 10 — Internet pour la recherche vérifiée ; le modèle est la tête. Absent : comme avant. */
   savoir?: Pick<DepsEnquete, 'chercher' | 'lire' | 'lirePlan'> & { /** Pourquoi le moteur choisi n'a pas répondu à la dernière recherche. */ refusMoteur?(): string | null };
   /** Autour d'elle : la fiche « Mon monde », le carnet de réponses, et la phrase d'après. Absent : la recherche seule. */
@@ -807,7 +814,9 @@ export class ChatSession {
       // Carte 09e — « idée… » s'adresse à Jarvis : aucun modèle ne la lit pour en juger. Dans le doute, elle est jugée comme une autre.
       const dictee = lireIdeeDictee(input.text);
       const idea = Boolean(this.deps.idees) && activeOrchestra(checkSettings) !== null && ((dictee !== null && !dictee.doute) || (this.ideaPending() !== null && reponseAuDoute(input.text) !== null));
-      if (!idea && addresseeCheckEnabled(checkSettings.voice)) {
+      // Carte 11a — « oui », juste après une question de l'équipe : la réponse est pour Jarvis.
+      const forTeam = this.readTeam(input)?.sorte === 'reponse';
+      if (!idea && !forTeam && addresseeCheckEnabled(checkSettings.voice)) {
         // Discussion commune : la phrase se juge avec la discussion en cours, sans en ouvrir une neuve.
         const heard =
           input.conversationId === null && this.deps.discussion?.on()
@@ -837,6 +846,9 @@ export class ChatSession {
     // « Non » : la phrase d'avant était une demande. Elle suit son chemin, comme si elle venait d'être dite.
     if (asked && kept === 'non') input = { ...input, text: asked.said };
     this.askedNow = input.text;
+    // Carte 11a — lue une fois, ici : la question de l'équipe ne vaut que pour la phrase d'après.
+    this.teamPhrase = this.ideaReply ? null : this.readTeam(input);
+    if (!this.teamPhrase) this.deps.equipe?.oublie(deviceKey(chatDevice(input.place)));
     this.cancel();
     const controller = new AbortController();
     this.controller = controller;
@@ -857,6 +869,11 @@ export class ChatSession {
       ...(known?.kind === 'dit' ? { conversation: known.conversation, answered: known.reply } : {}),
       ...(known?.kind === 'rendu' ? { conversation: known.conversation, instead: known.text } : {}),
     });
+    // Le tour est sorti avant (VX, une webcam) : la question de l'équipe ne vaut plus.
+    if (this.teamPhrase) {
+      this.teamPhrase = null;
+      this.deps.equipe?.oublie(deviceKey(chatDevice(input.place)));
+    }
   }
 
   /**
@@ -1035,9 +1052,19 @@ export class ChatSession {
     // Lot 6 — « je sors », « quoi de neuf ? », « arrête de m'annoncer les impressions » : par règles. La
     // réponse à une question de Jarvis (« Qu'est-ce que je note ? ») n'en est jamais une.
     const waited = !askedElsewhere && (asked !== undefined || this.memory.dailyQuestions.has(conversation.id));
+    // Carte 11a — une phrase pour l'équipe : son état, ce qui attend l'utilisateur, sa réponse, un ordre, une idée pour elle.
+    const team = step ? this.readTeam({ ...input, text: said, conversationId: conversation.id }) : this.teamPhrase;
+    this.teamPhrase = null;
+    const aboutTeam =
+      !team || stopsPower || pasted || (noRules && team.sorte !== 'reponse') || how.answered || how.instead || attachments.length || waited || replayed || !activeOrchestra(settings)
+        ? null
+        : await this.teamTurn(team, said, conversation.id, device, emit);
+    // Prise ailleurs (la réponse à une nouvelle, un « annule » pour l'arrêt du PC) : la question ne vaut plus.
+    if (team && !aboutTeam) this.deps.equipe?.oublie(deviceKey(device));
     // Carte 09e — « Jarvis, idée… » : gardée mot pour mot, par règles. Rien d'autre n'est fait de la phrase.
+    // Ce qui est dit de l'équipe passe par la même porte : plus aucune règle ni aucun modèle ne lit la phrase.
     const aboutIdea =
-      stopsPower || pasted || how.answered || how.instead || attachments.length || waited || replayed || !activeOrchestra(settings)
+      aboutTeam ? aboutTeam : stopsPower || pasted || how.answered || how.instead || attachments.length || waited || replayed || !activeOrchestra(settings)
         ? null
         : await this.ideaTurn(said, conversation.id);
     const aboutNews =
@@ -1081,7 +1108,7 @@ export class ChatSession {
       (repaired && repriseAnnulee(input.text) ? { reply: REPRISE_ANNULEE, team: 'conversation' as const } : null) ??
       (unsureRepair ? { reply: REPRISE_A_REDIRE, team: 'conversation' as const } : null) ??
       how.answered ??
-      (aboutIdea ? { reply: aboutIdea, team: 'quotidien' as const, label: 'Boîte à idées' } : null) ??
+      (aboutIdea ? { reply: aboutIdea, team: 'quotidien' as const, label: aboutTeam ? 'L’équipe' : 'Boîte à idées' } : null) ??
       (aboutNews ? { reply: aboutNews } : null) ??
       (aboutStocks ? { reply: aboutStocks, team: 'web' as const } : null) ??
       (found && 'reply' in found ? { reply: found.reply, team: 'web' as const, label: 'Carnet' } : null) ??
@@ -2014,13 +2041,15 @@ export class ChatSession {
     if (!orchestra || input.attachments?.length || input.video) return null;
     const text = input.text;
     // Carte 09e — une idée dictée se garde entière : jamais coupée en étapes, jamais lue par le cerveau.
+    // Carte 11a — une phrase pour l'équipe se lit entière : « dis au testeur de finir et de lâcher la carte ».
+    if (this.teamPhrase) return null;
     if (this.deps.idees && !isLongText(text) && (this.ideaReply ? this.ideaReply.kept !== 'non' : lireIdeeDictee(text))) return null;
     // Carte 04m — une phrase où l'on se reprend ne se coupe pas en étapes : la première moitié serait faite.
     if (!isLongText(text) && (lireReprise(text) || tellsOfOthers(text))) return null;
     if (isLongText(text)) return (await this.longTextForHead(settings, orchestra, input)) ? { kind: 'tete' } : null;
     const initiative = this.deps.initiative?.on() === true;
     const vx = this.vxOrder(input);
-    const ours = (piece: string): boolean => directOrder(piece) !== null || looksLikePenseBeteIntent(piece) || (initiative && readInitiative(piece, true) !== null);
+    const ours = (piece: string): boolean => directOrder(piece) !== null || this.readTeam({ ...input, text: piece }) !== null || looksLikePenseBeteIntent(piece) || (initiative && readInitiative(piece, true) !== null);
     // « Dis à VX de raccourcir l'intro et de baisser la musique » : une seule demande, pour VX.
     // « … puis baisse le son » : pendant un montage, c'est le son de la vidéo.
     const oursOrVx = (piece: string): boolean => (ours(piece) && directOrder(piece)?.tool !== 'pc_volume') || readVx(piece) !== null;
@@ -2115,7 +2144,7 @@ export class ChatSession {
     const last = conversation.messages.findLast((message) => message.role === 'assistant' && !message.news && message.content.trim());
     const asksHere =
       device?.kind === 'telephone' &&
-      (this.memory.questions.has(conversation.id) || this.memory.dailyQuestions.has(conversation.id) || this.memory.pausedPlan(conversation.id) !== null || /\?\s*$/.test(last?.content ?? ''));
+      (this.teamPhrase?.sorte === 'reponse' || this.memory.questions.has(conversation.id) || this.memory.dailyQuestions.has(conversation.id) || this.memory.pausedPlan(conversation.id) !== null || /\?\s*$/.test(last?.content ?? ''));
     const said = port.reply(input.text, device, asksHere);
     if (!said) return null;
     // Une question plus ancienne n'attend plus : ce « oui » n'est pas pour elle.
@@ -3429,6 +3458,49 @@ export class ChatSession {
     const answered = await idees.answer(said).catch(() => null);
     if (answered && lireIdeeDictee(said)?.doute) this.ideaAsked = { said, conversation, until: Date.now() + 120_000 };
     return answered;
+  }
+
+  /** Carte 11a — ce que la phrase de ce tour dit à l'équipe ; lue par `send`, utilisée une fois par `turn`. */
+  private teamPhrase: PhraseEquipe | null = null;
+
+  /** Cette phrase est-elle pour l'équipe ? Rien n'est changé. Jamais sans chef d'orchestre, ni avec une photo ou une vidéo. */
+  private readTeam(input: SendChatInput): PhraseEquipe | null {
+    const { equipe } = this.deps;
+    if (!equipe || input.attachments?.length || input.video || !activeOrchestra(this.deps.getSettings())) return null;
+    const device = chatDevice(input.place);
+    return equipe.regarde(
+      input.text,
+      { appareil: deviceKey(device), conversation: input.conversationId, ecoute: withoutScreen(input.place) },
+      (rest) => directOrder(rest) !== null || looksLikePenseBeteIntent(rest) || readVx(rest) !== null || musicLibraryRequest(rest) !== null,
+    );
+  }
+
+  private async teamTurn(phrase: PhraseEquipe, said: string, conversation: string, device: ChatDevice | undefined, emit: (event: ChatEvent) => void): Promise<string | null> {
+    const { equipe } = this.deps;
+    if (!equipe) return null;
+    const speaker = device?.kind === 'enceinte' || device?.kind === 'siri';
+    if (phrase.sorte === 'reponse') {
+      // « Ok » pendant qu'un minuteur sonne : pour le minuteur. Rien n'est accordé.
+      const daily = await this.deps.pensebete?.context().catch(() => null);
+      if (daily?.ringing) {
+        const read = readPenseBete(said, { now: new Date(), lists: daily.lists, notes: daily.notes, ringing: true });
+        if (read.kind === 'act' && read.action.type === 'reminder-ack') {
+          equipe.oublie(deviceKey(device));
+          return null;
+        }
+      }
+    }
+    // La première lecture des cartes prend quelques secondes.
+    if (phrase.sorte === 'etat' || phrase.sorte === 'attente') emit({ type: 'waiting', message: 'Je lis les cartes de l’équipe…', elapsedMs: 0 });
+    const reply = await equipe.repond(phrase, { appareil: deviceKey(device), conversation, ecoute: speaker });
+    // La question de l'équipe est maintenant la dernière posée : un « oui » n'est plus pour une question d'avant.
+    if (reply.question) {
+      this.memory.settle(conversation, 'questions');
+      this.memory.settle(conversation, 'dailyQuestions');
+    }
+    // « Qu'est-ce qui m'attend ? » et rien pour l'équipe : les nouvelles de Jarvis, comme avant.
+    const news = reply.rien ? await this.deps.initiative?.answer(said, device).catch(() => null) : null;
+    return [reply.dit, news].filter(Boolean).join(' ');
   }
   private askedNow: string | null = null;
 

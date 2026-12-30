@@ -60,7 +60,7 @@ const OUVRE = '(?:(?:alors|et|bon|bonjour|bonsoir|salut|coucou|sinon|au fait) )*
 /** Se disent telles quelles : personne ne parle ainsi d'une autre équipe. */
 const ETAT = seul(
   `${OUVRE}(?:${[
-    `ou (?:est ce qu ?(?:elle |ils )?)?(?:en )?(?:est|sont|en est|en sont) ${EQUIPE}`,
+    `ou (?:est ce qu ?)?(?:elle |ils )?en (?:est|sont) ${EQUIPE}`,
     `${EQUIPE} (?:(?:elle|ils) )?en (?:est|sont) ou`,
     `(?:ca |elle )?en est ou ${EQUIPE}`,
     `(?:que|qu est ce que) (?:fait|font|fabrique|fabriquent|devient|deviennent) ${EQUIPE}`,
@@ -76,7 +76,7 @@ const ETAT = seul(
 );
 /** Seulement en question : « l'équipe avance » peut se dire de n'importe laquelle. */
 const ETAT_EN_QUESTION = seul(
-  `${OUVRE}(?:est ce que |est ce qu )?(?:ca (?:avance|bosse|travaille|donne quoi) (?:dans |pour |avec |du cote de |chez )?${EQUIPE}|${EQUIPE} (?:ca |elle |ils )?(?:avancent?|bossent?|travaillent?|tournent?|donne quoi|a (?:bien )?(?:avance|bosse|travaille|fini|termine)|ont (?:bien )?(?:avance|bosse|travaille|fini|termine)|est (?:au travail|arretee|en pause)|sont (?:au travail|arretes|en pause))(?: (?:bien|toujours|encore))?)${MOMENT}`,
+  `${OUVRE}(?:est ce que |est ce qu )?(?:ca (?:avance|bosse|travaille|donne quoi) (?:dans |pour |avec |du cote de |chez )?${EQUIPE}|${EQUIPE} (?:ca |elle |ils )?(?:avance(?:nt)?|bosse(?:nt)?|travaille(?:nt)?|tourne(?:nt)?|donne quoi|a (?:bien )?(?:avance|bosse|travaille|fini|termine)|ont (?:bien )?(?:avance|bosse|travaille|fini|termine)|est (?:au travail|arretee|en pause)|sont (?:au travail|arretes|en pause))(?: (?:bien|toujours|encore))?)${MOMENT}`,
 );
 
 /** Sans « aujourd'hui » ni « demain » : ça, c'est l'agenda. */

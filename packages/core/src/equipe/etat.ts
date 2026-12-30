@@ -117,7 +117,7 @@ export interface Attente {
 
 /** La liste « jamais sans un oui écrit de Dylan » des règles de l'équipe, plus large que trop étroite. */
 const A_REDIRE =
-  /(?<!\p{L})(?:publi\p{L}*|pa(?:ie|ye|yer|iement|yant)\p{L}*|achet\p{L}*|achat\p{L}*|d[ée]pens\p{L}*|lou(?:er|e|ée?)(?!\p{L})|cl[ée]s?(?: d)?\s*(?:api|tavily|openai|mistral|payante)|abonnement|cr[ée]dits?|dollars?|euros?|€|\$|install\p{L}*|t[ée]l[ée]charg\p{L}*|supprim\p{L}*|suppression|effac\p{L}*|d[ée]truire|cam[ée]ras?|webcams?|facecam|imprim\p{L}*|flash\p{L}*|robot|rover|lumi[èe]res?|serrure|antivirus|pare-feu|r[ée]glages? (?:de )?windows|(?:ta|la|sa) live|jarvis de tous les jours|dans (?:ma|sa) session|coffre)(?!\p{L})/iu;
+  /(?<!\p{L})(?:publi\p{L}*|pa(?:ie|ye|yer|iement|yant)\p{L}*|achet\p{L}*|achat\p{L}*|d[ée]pens\p{L}*|lou(?:er|e|ée?)(?!\p{L})|cl[ée]s?(?: d)?\s*(?:api|tavily|openai|mistral|payante)|abonnement|cr[ée]dits?|dollars?|euros?|€|\$|install\p{L}*|t[ée]l[ée]charg\p{L}*|supprim\p{L}*|suppression|effac\p{L}*|d[ée]truire|cam[ée]ras?|webcams?|facecam|impr(?:im|ess)\p{L}*|flash\p{L}*|robot|rover|lumi[èe]res?|serrure|antivirus|pare-feu|r[ée]glages? (?:de )?windows|(?:ta|la|sa) live|jarvis de tous les jours|dans (?:ma|sa) session|coffre)(?!\p{L})/iu;
 export const demandeUnAccord = (text: string): boolean => A_REDIRE.test(text);
 
 const empreinte = (text: string): string => {
