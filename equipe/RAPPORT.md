@@ -13,7 +13,8 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Testeur
 
-- **État** : au travail, 30/12, 16 h 37. Dylan joue : rien de lourd sur le PC.
+- **État** : au travail, 30/12, 17 h 55. La mission des couleurs tourne sur ton PC depuis 17 h 46.
+- **Réparé, à contrôler** : une demande de code qui contenait « aujourd'hui » partait chercher sur Internet au lieu de proposer une mission.
 - **Machine louée** : 15 h 47 : aucune machine à moi allumée ; 5 essai(s) fini(s) (4 bon(s), 1 raté(s)), 8 arrêt(s) avant la fin ; 1,65 $ sur 5 (compteur de RunPod, un peu en retard). Machines sur le compte : 0.
 - **Entré dans la version commune** : la boîte à idées à la voix, le minuteur qui demande « je l'arrête ? », et six réparations de Jarvis Développeur.
 - **Holo desk** : la version que tu as essayée (« ça va ») entre aussi. Avec la Facecam en face, « Régler la profondeur » est à refaire.

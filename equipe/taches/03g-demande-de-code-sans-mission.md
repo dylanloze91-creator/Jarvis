@@ -1,6 +1,6 @@
 ---
-statut: a-corriger
-pour: testeur
+statut: a-verifier
+pour: verificateur
 auteur: testeur
 repare: testeur
 depend-de: 03e
@@ -190,3 +190,8 @@ Dans Développeur, projet « Jarvis » :
   - Bon : les 6 phrases neuves sont rouges sans le correctif ; les questions avec « Pour… », « Sur… », « Dans… », « À propos de… » restent des questions ; « Pour la mission, je voudrais que tu la lances » et « … que tu la retires » font ce qu'il faut.
   - Avec `claude/equipe` (Linux) : types bons, style 0 erreur (3 avertissements) ; cœur 9 812 verts, 2 sautés ; bureau 2 441 verts, 13 sautés, 17 rouges, ceux connus sous Linux.
   - Aussi à faire après reprise : la fenêtre, pas encore essayée pour ce correctif.
+- 30/12, 17 h 55 (testeur) : **repris, à contrôler** : `3af016c5`, même branche.
+  - **Retour du correcteur** : quand l'entrée en matière est la mission (« Pour la mission… », « Concernant ta dernière mission… »), ou que la suite ne fait que « la lancer », ce n'est plus un travail. La proposition d'avant reste et la question revient. Tes trois phrases et cinq autres sont dans les essais ; les deux premières aussi avec le vrai contrôleur.
+  - **Autre défaut, vu dans la fenêtre** : dans la discussion ordinaire, une demande de code qui contient « aujourd'hui » partait à l'équipe Internet, qui répondait « je ne peux pas modifier le code ». Une demande qui nomme Jarvis ou un de ses fichiers va maintenant à l'équipe Code (`asksToChangeJarvis`, `orchestra.ts`).
+  - **Essayé** : cœur `agent`, `developer/engine`, `developer/chatMissions` 3 196 verts ; bureau `projects.test.ts` 7 verts, avant le second correctif ; types du cœur et style bons. **Pas essayé** : suite complète et fenêtre (Qwen 4 travaille).
+  - **À savoir** : « Pour le minuteur, je voudrais le supprimer » ne propose pas de mission.
