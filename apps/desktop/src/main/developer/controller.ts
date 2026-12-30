@@ -114,6 +114,7 @@ import { runProcess, type Runner } from './runner.js';
 import { createDeveloperToolManager } from './tools/index.js';
 import { createReadTools } from './tools/readTools.js';
 import { samePath } from './task/sandbox.js';
+import { checkStyle } from './task/style.js';
 import { ollamaModelsDir } from './models/hardwareProbe.js';
 import { createOllamaApi, type OllamaApi } from './models/ollamaApi.js';
 import { headContext } from '../headContext.js';
@@ -473,6 +474,11 @@ export class DeveloperController {
             .then(() => this.openProjectChat(projectId))
             .then(() => undefined)
             .catch(() => undefined);
+        },
+        // Carte 03y : le style des fichiers modifiés, par le Node de la machine, dans la copie isolée.
+        checkStyle: async (root, files, context, signal) => {
+          const node = await this.environmentNode();
+          return node ? checkStyle(this.run, node.nodePath, root, files, context, signal) : { checked: false, failures: [], note: 'Node.js est introuvable' };
         },
         verifyWebGameRuntime:
           deps.verifyWebGameRuntime ??

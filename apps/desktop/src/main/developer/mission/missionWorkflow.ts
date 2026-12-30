@@ -157,6 +157,8 @@ import { headContext } from '../../headContext.js';
 import type { OllamaApi } from '../models/ollamaApi.js';
 import type { Runner } from '../runner.js';
 import type { ResolvedProject } from '../project/projectsWorkflow.js';
+import type { CommandSafetyContext } from '@jarvis/core';
+import type { StyleCheck } from '../task/style.js';
 import type { TaskHooks, TaskPhase } from '../task/taskRun.js';
 import type { TaskProject } from '../task/workflow.js';
 import type { DeveloperManualStore } from '../knowledge/manualStore.js';
@@ -278,6 +280,8 @@ export interface MissionDeps {
     outcome: { ok: boolean; uncertain?: boolean; context: string; cause?: string; now: number },
   ) => Promise<void>;
   verifyWebGameRuntime?: (projectRoot: string) => Promise<{ ok: boolean; detail: string }>;
+  /** Carte 03y — le style des fichiers modifiés par la mission (`task/style.ts`). */
+  checkStyle?: (root: string, files: readonly string[], context: CommandSafetyContext, signal: AbortSignal) => Promise<StyleCheck>;
   /** Personne devant l'écran (apprenti) : pas de mode direct, chaque geste hors du plan redemande. */
   unattended?: boolean;
 }
@@ -2642,6 +2646,8 @@ export class MissionWorkflow {
       autoApprovePlan: kind === 'new-project' || kind === 'modify' || kind === 'fix',
       docsOnly: this.current?.kind === 'document',
       proveFix: kind === 'fix',
+      // Un document n'a pas de style de code.
+      styleCheck: this.current?.kind === 'document' ? undefined : this.deps.checkStyle,
       runtimeLaunchCheck:
         template === 'web-game' && this.deps.verifyWebGameRuntime
           ? (root, signal) =>

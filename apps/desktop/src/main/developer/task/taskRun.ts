@@ -30,6 +30,7 @@ import type { Runner } from '../runner.js';
 import type { ChatActivity } from './chatActivity.js';
 import { previewWrite } from './preview.js';
 import type { Sandbox } from './sandbox.js';
+import type { StyleCheck } from './style.js';
 import type { NodeTools } from './suites.js';
 
 export type StepFn = (id: string, status: DevStepStatus, detail?: string) => void;
@@ -108,6 +109,8 @@ export interface TaskHooks {
     detail?: string,
     extra?: { files?: string[]; tokPerSec?: number | null; rounds?: number },
   ) => void;
+  /** Carte 03y — le style des fichiers modifiés, une fois les essais verts : une faute compte comme un essai rouge. */
+  styleCheck?: (sandboxRoot: string, files: readonly string[], context: CommandSafetyContext, signal: AbortSignal) => Promise<StyleCheck>;
   /** Jeu web : build + aperçu local ; les erreurs comptent comme un test rouge. */
   runtimeLaunchCheck?: (
     sandboxRoot: string,
