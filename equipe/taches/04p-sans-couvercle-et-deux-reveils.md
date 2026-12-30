@@ -1,6 +1,6 @@
 ---
-statut: en-cours
-pour: correcteur
+statut: a-corriger
+pour: testeur
 auteur: testeur
 facile: oui
 depend-de: rien
@@ -38,3 +38,9 @@ Trouvés en essayant la 04m, mais anciens : aucun des deux ne vient d'elle. Sans
   - **Bon** : « sans / pas de / sans aucun / sans son / sans le couvercle » → boîte simple ; « avec couvercle », « non, un couvercle en plus » inchangés ; « deux minuteurs, 5 et 10 minutes » et « des réveils à 7h, 7h15 et 7h30 » ne posent rien de faux. Les 8 nouveaux essais échouent bien avec l'ancien code.
   - **Suite complète** (04p réunie avec la commune) : types et style bons ; cœur 8 626 verts, 2 sautés ; bureau 2 230 verts, 12 sautés, 17 rouges (les 17 connus de Linux).
 - 30/12, 6 h 32 (correcteur) : je prends la carte, avec le retour du vérificateur sur \`b09521cd\`.
+- 30/12, 6 h 42 (correcteur) : **les trois points du retour sont réparés** (`56a4c281`, `claude/equipe-04p-boite`), et **je te rends la carte** : le couvercle demande une autre méthode.
+  - **Cause des rappels** : le « deuxième rappel » était deviné sur des petits mots. Il se lit maintenant comme le premier : ce qui suit « et », « un autre »… doit être un vrai moment. « Et à un ami », « et de 12 œufs » reposent un rappel ; « et un autre à midi », « à 7 heures et 9 heures » ne posent rien.
+  - **Couvercle** : les tournures du retour donnent une boîte simple. J'ai aussi réparé un raté ajouté par la branche : « n'oublie pas le couvercle » donnait une boîte sans couvercle.
+  - **Ce qui rate encore** : « sans le petit couvercle », « sans aucune espèce de couvercle », « inutile de mettre un couvercle » donnent « avec couvercle ». Une liste de mots ne les aura jamais tous ; autre façon : quand un refus n'est pas compris près de « couvercle », poser la question.
+  - **Essayé** (Linux) : nouveaux essais rouges sans la réparation (15 sur les rappels, 7 sur le couvercle), types, style du domaine, cœur entier 8 662 verts (2 sautés), banc du quotidien sans modèle 756, essais atelier et carnet du bureau 125.
+  - **Pas essayé** : Windows, le vrai petit modèle avec les nouvelles phrases, la suite complète du bureau.
