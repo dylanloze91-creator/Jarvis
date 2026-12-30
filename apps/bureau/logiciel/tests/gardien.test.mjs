@@ -5,51 +5,7 @@ import { join } from 'node:path';
 import test from 'node:test';
 import { Lien, joindre } from '../electron/lien.mjs';
 import { avecEmbauches } from '../electron/reglages.mjs';
-import { preparer } from './faux-depot.mjs';
-
-const attendre = async (f, quoi, ms = 15_000) => {
-  for (const fin = Date.now() + ms; Date.now() < fin; ) {
-    const x = await f();
-    if (x) return x;
-    await new Promise((r) => setTimeout(r, 60));
-  }
-  assert.fail(`trop long : ${quoi}`);
-};
-
-async function monde(options) {
-  const m = await preparer(options);
-  Object.assign(process.env, { FAUX_CLAUDE: m.racine, BUREAU_BATTEMENT: '400' });
-  const lien = new Lien(m.donnees);
-  const g = (q) => lien.demander(q);
-  const voir = (cle) => g({ geste: 'attendre', v: -1, ouverte: cle });
-  const fil = async (cle) => (await voir(cle)).fil.change;
-  const repos = (cle) => attendre(async () => ['repos', 'panne'].includes((await voir(cle)).gens[cle]?.maintenant.genre) && voir(cle), 'au repos');
-  const embaucher = async (nom = 'Nora') => {
-    const { cle, refus } = await g({ geste: 'embaucher', nom, modele: 'sonnet' });
-    assert.equal(refus, undefined);
-    await attendre(async () => (await fil(cle)).some((e) => e.genre === 'lui' && !e.encours), 'son bonjour');
-    await repos(cle);
-    return cle;
-  };
-  const pid = async () => (await joindre(m.donnees, { geste: 'bonjour' })).pid;
-  let dernier = null;
-  const suivi = async () => (dernier = await pid());
-  /** Windows ne laisse pas effacer le dossier d'un programme qui finit : on attend sa fin. */
-  const ranger = async () => {
-    await pid().then((p) => (dernier = p), () => {});
-    if (dernier) await attendre(() => !vit(dernier), 'le gardien s’arrête');
-    await rm(m.racine, { recursive: true, force: true, maxRetries: 20, retryDelay: 200 });
-  };
-  return { ...m, lien, g, ranger, voir, fil, repos, embaucher, pid: suivi };
-}
-const vit = (pid) => {
-  try {
-    process.kill(pid, 0);
-    return true;
-  } catch {
-    return false;
-  }
-};
+import { attendre, monde, vit } from './monde.mjs';
 
 test('embaucher, discuter, dire oui à sa fiche, le retirer, le faire revenir', { timeout: 120_000 }, async () => {
   const m = await monde();

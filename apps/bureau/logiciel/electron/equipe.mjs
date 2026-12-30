@@ -232,12 +232,14 @@ besoin: discuter
       // Un poste de l'équipe suit des fiches et pousse du code : sans ces moyens, il ne ferait que semblant.
       if (manque && (p.sorte === 'poste' || !quandMeme)) return { manque, refus: p.sorte === 'poste' ? `${manque} Je ne change rien.` : manque };
       const autre = nomIA !== (p.ia ?? 'claude');
+      let aEnvoyer = false;
       if (SAIT[ia.sorte].includes('lire') && !p.dossier) {
         const copie = await this.#copie(p.cle, r);
         if (copie.refus) return copie;
         p.dossier = copie.dossier;
         const f = p.etape === 'poste' && p.fiche ? await this.#ecrireFiche(p, r) : {};
         if (f.refus) return f;
+        aEnvoyer = Boolean(p.fichier);
       }
       await a.fermer('sommeil');
       Object.assign(p, { ia: nomIA, modele: m.valeur, nomModele: m.nom, auto: m.auto, choisi: true });
@@ -252,7 +254,7 @@ besoin: discuter
       this.noter(`${p.cle} : IA changée (${nomIA})`);
       this.signaler(a);
       await this.garder();
-      if (autre && !p.pause) a.prevenir(p.etape === 'entretien' ? 'Une autre IA prend ta suite sous le même nom. Dis bonjour en une phrase, puis reprenez où vous en étiez : ton poste n’est pas encore décidé.' : `Tu as maintenant une autre IA, sous le même nom et au même poste. Dis en une phrase où en était votre discussion${p.fichier ? `, après avoir relu ta fiche (${p.fichier})` : ''}.`);
+      if (autre && !p.pause) a.prevenir(p.etape === 'entretien' ? 'Une autre IA prend ta suite sous le même nom. Dis bonjour en une phrase, puis reprenez où vous en étiez : ton poste n’est pas encore décidé.' : `Tu as maintenant une autre IA, sous le même nom et au même poste. Dis en une phrase où en était votre discussion${p.fichier ? `, après avoir relu ta fiche (${p.fichier})` : ''}.${aEnvoyer ? ` Elle vient d’être écrite dans ta copie : suis ${r.depot.dossier}/REGLES.md, et envoie-la seule sur ${r.depot.branche}.` : ''}`);
       return {};
     } finally {
       a.enChangement = false;
