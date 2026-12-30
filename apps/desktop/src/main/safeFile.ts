@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { access, copyFile, mkdir, open, readFile, rename, rm } from 'node:fs/promises';
-import { basename, dirname } from 'node:path';
+import { basename, dirname, resolve } from 'node:path';
 
 /**
  * Écriture sûre des fichiers d'état de Jarvis (`settings.json`, `speakers.json`, `phone.json`…).
@@ -88,6 +88,93 @@ export type WriteStateOptions = { mode?: number } & (
 );
 
 /**
+ * Sous Windows, un antivirus ou une sauvegarde peut tenir le fichier un instant : le renommage
+ * renvoie alors EPERM, EACCES ou EBUSY. Ces erreurs transitoires sont réessayées avec de courtes
+ * attentes croissantes (attente cumulée ≤ 2000 ms, essais plafonnés). Toute autre panne
+ * (ENOSPC…) sort tout de suite, sans réessai ni attente.
+ */
+const REESSAI_ATTES_MS = [50, 100, 200, 400, 800];
+
+function estErreurTransitoire(error: unknown): boolean {
+  const code = (error as NodeJS.ErrnoException | null)?.code;
+  return code === 'EPERM' || code === 'EACCES' || code === 'EBUSY';
+}
+
+function attendre(ms: number): Promise<void> {
+  return new Promise((resoudre) => setTimeout(resoudre, ms));
+}
+
+/**
+ * Une tentative d'écriture atomique : temporaire dans le même dossier, `fsync`, `.bak` si demandé,
+ * renommage. Le temporaire est nettoyé dans tous les cas (`finally`) : en échec, aucun `.tmp` ne
+ * subsiste et le fichier d'origine reste intact.
+ */
+async function ecrireAtomique(
+  target: string,
+  data: string | Uint8Array,
+  options: WriteStateOptions,
+): Promise<void> {
+  const temp = `${target}.${process.pid}.${randomBytes(4).toString('hex')}.tmp`;
+  try {
+    const handle = await open(temp, 'w', options.mode ?? 0o600);
+    try {
+      await handle.writeFile(data, typeof data === 'string' ? { encoding: 'utf8' } : undefined);
+      await handle.sync();
+    } finally {
+      await handle.close().catch(() => undefined);
+    }
+
+    if (options.parse) {
+      // La version actuelle ne devient le `.bak` que si elle se lit vraiment (même lecteur qu'à la
+      // lecture) : un fichier de zéros ou à moitié écrit ne doit jamais écraser la dernière bonne copie.
+      try {
+        const current = await readFile(target);
+        if (tryParse(current, options.parse).ok) {
+          const bak = await open(`${target}${BACKUP_SUFFIX}`, 'w', options.mode ?? 0o600);
+          try {
+            await bak.writeFile(current);
+            await bak.sync();
+          } finally {
+            await bak.close();
+          }
+        }
+      } catch {
+        /* pas encore de fichier, ou copie impossible : rien à garder */
+      }
+    }
+
+    await rename(temp, target);
+  } finally {
+    // Après un renommage réussi le temporaire n'existe plus ; sinon il est nettoyé ici.
+    await rm(temp, { force: true }).catch(() => undefined);
+  }
+  await syncDirectory(dirname(target));
+}
+
+/** Écriture atomique avec réessai borné sur les erreurs transitoires (EPERM, EACCES, EBUSY). */
+async function ecrireAvecEssais(
+  target: string,
+  data: string | Uint8Array,
+  options: WriteStateOptions,
+): Promise<void> {
+  await mkdir(dirname(target), { recursive: true });
+  for (let essai = 0; ; essai++) {
+    try {
+      await ecrireAtomique(target, data, options);
+      return;
+    } catch (error) {
+      const attente = REESSAI_ATTES_MS[essai];
+      // Erreur non transitoire, ou budget d'attentes épuisé : l'erreur d'origine sort telle quelle.
+      if (!estErreurTransitoire(error) || attente === undefined) throw error;
+      await attendre(attente);
+    }
+  }
+}
+
+/** Écritures en cours, sérialisées par chemin résolu : une écriture plus récente attend la précédente. */
+const ecrituresEnCours = new Map<string, Promise<void>>();
+
+/**
  * Écrit `data` dans `target` sans jamais laisser un fichier vide ou à moitié écrit,
  * et garde la version précédente lisible en `<target>.bak`.
  */
@@ -96,46 +183,17 @@ export async function writeStateFile(
   data: string | Uint8Array,
   options: WriteStateOptions,
 ): Promise<void> {
-  const dir = dirname(target);
-  await mkdir(dir, { recursive: true });
-  const temp = `${target}.${process.pid}.${randomBytes(4).toString('hex')}.tmp`;
-  const handle = await open(temp, 'w', options.mode ?? 0o600);
+  const cle = resolve(target);
+  const precedente = ecrituresEnCours.get(cle);
+  const ecriture = (precedente ?? Promise.resolve())
+    .catch(() => undefined) // une écriture précédente en échec ne bloque pas la plus récente
+    .then(() => ecrireAvecEssais(target, data, options));
+  ecrituresEnCours.set(cle, ecriture);
   try {
-    await handle.writeFile(data, typeof data === 'string' ? { encoding: 'utf8' } : undefined);
-    await handle.sync();
-  } catch (error) {
-    await handle.close().catch(() => undefined);
-    await rm(temp, { force: true }).catch(() => undefined);
-    throw error;
+    await ecriture;
+  } finally {
+    if (ecrituresEnCours.get(cle) === ecriture) ecrituresEnCours.delete(cle);
   }
-  await handle.close();
-
-  if (options.parse) {
-    // La version actuelle ne devient le `.bak` que si elle se lit vraiment (même lecteur qu'à la
-    // lecture) : un fichier de zéros ou à moitié écrit ne doit jamais écraser la dernière bonne copie.
-    try {
-      const current = await readFile(target);
-      if (tryParse(current, options.parse).ok) {
-        const bak = await open(`${target}${BACKUP_SUFFIX}`, 'w', options.mode ?? 0o600);
-        try {
-          await bak.writeFile(current);
-          await bak.sync();
-        } finally {
-          await bak.close();
-        }
-      }
-    } catch {
-      /* pas encore de fichier, ou copie impossible : rien à garder */
-    }
-  }
-
-  try {
-    await rename(temp, target);
-  } catch (error) {
-    await rm(temp, { force: true }).catch(() => undefined);
-    throw error;
-  }
-  await syncDirectory(dir);
 }
 
 export interface ReadStateOptions {
