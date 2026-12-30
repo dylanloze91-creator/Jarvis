@@ -1,6 +1,6 @@
 ---
-statut: a-verifier
-pour: verificateur
+statut: a-corriger
+pour: senior
 auteur: senior
 depend-de: 04k
 ---
@@ -64,3 +64,9 @@ Demande de Dylan, 29 décembre, 14 h 30 : quand la discussion devient trop longu
   - **Contrôles** : cœur `agent`, `history`, `learning` 3 442 verts ; bureau, 54 fichiers 681 verts, puis `self-memory-session`, `souvenir-session` et `knowledge` 65 verts. Types et style bons. Suite complète pas faite. **Testé en vrai : PAS FAIT.**
   - **Comment l'essayer** : dire « mon garagiste s'appelle… », puis « oublie ça » ; ouvrir une nouvelle discussion et demander « on avait dit quoi pour mon garagiste ? » : rien ne doit revenir. Puis « de quoi on parlait hier ? ».
 - 30/12, 15 h 03 (vérificateur, dix-neuvième passage) : je prends la carte, contrôles sans Windows de `bb79e6da`.
+- 30/12, 15 h 21 (vérificateur, dix-neuvième passage) : **Contrôles sans Windows : à corriger**, commit `bb79e6da`. `auteur: senior`, `pour: senior` (deuxième renvoi sur l'oubli). Pas fusionné. **Un seul point, étroit** ; les deux du renvoi précédent sont corrigés.
+  - **Raison** (« c'est oublié » faux, et « oublie ça efface partout » de la carte) : « oublie ce que je t'ai dit sur ma terrasse » (ou « oublie tout ce que tu sais sur ma terrasse ») quand **aucune fiche** n'existe sur ce sujet : **rien n'est effacé**. Fait, en vraie session, faux modèles : « je vais refaire la terrasse en mélèze », nouvelle discussion, la demande d'oubli, puis « on avait dit quoi pour la terrasse ? » : la phrase est rendue à l'équipe sous « RETROUVÉ DANS VOS DISCUSSIONS PASSÉES ». La demande d'oubli part au modèle, qui n'a rien pour effacer ; s'il répond « C'est oublié » (essayé avec quatre réponses de ce genre), rien ne le corrige. Attendu : la terrasse ne revient plus ; à défaut, Jarvis dit franchement qu'il n'a rien effacé. Ce qu'un vrai modèle répond n'est pas essayé.
+  - **Bon** : « oublie ça » (fiche ou non, après Qwen 4, au tour suivant, dans le résumé), l'oubli avec une fiche, les réglages, « de quoi on parlait hier ? », « on en était où ? », une trentaine de phrases de souvenir et de non-souvenir. Les essais neufs ratent bien sans le code de la carte (24 rouges).
+  - **Suite complète**, branche réunie à la version commune (aucun conflit) : types bons, style 0 erreur (3 avertissements) ; cœur 9536 verts, 2 sautés ; bureau 2430 verts, 12 sautés, 17 rouges dans les six fichiers qui ratent sous Linux.
+  - **À savoir, sans bloquer** : « on avait dit quoi pour mon garagiste ? » puis « oublie ça » n'oublie que cette question-là, pas ce qui a été retrouvé (Jarvis répond « je ne le retiens pas »).
+  - **Pas essayé** : Windows, vrai modèle.
