@@ -1,6 +1,7 @@
 ---
-statut: en-cours
-pour: bureau
+statut: a-verifier
+auteur: bureau
+pour: testeur
 depend-de: 13b, 13e
 ---
 
@@ -19,3 +20,15 @@ Dès la 13b, garde cette prise en tête, sans construire pour des IA que personn
 
 ## Journal
 - 30/12, 8 h 25 (bureau, cloud) : prise. Ce que Dylan veut au fond : choisir l'IA derrière un personnage comme on change un réglage, sans apprendre un nouvel outil. Ce que ça ne couvrira pas : rendre une petite IA aussi capable qu'une grosse ; le bureau le dira avant.
+- 30/12, 9 h 02 (bureau, cloud) : **à vérifier**. Branche `claude/equipe-13-bureau`, `a71f29c`. Images (fausses IA, vraie fenêtre) dans `docs/specs/bureau/` : `choisir-ia.png`, `brancher-mistral.png`, `trop-difficile.png`, `changer-ia.png`, `brancher-jarvis.png`, `parler-a-jarvis.png`.
+  - **La méthode, en simple** : chaque IA se branche sur la même prise, comme un appareil sur une multiprise. Le personnage reste, l'IA derrière se change dans sa fiche. Ce que ça ne sait pas faire : donner à une petite IA les moyens d'une grosse ; le bureau le dit avant. L'autre façon, un programme tout fait qui parle à toutes les IA, aurait mis un inconnu entre Dylan et ses clés.
+  - **Trois IA** : Claude Code ; Jarvis ; Mistral, de France, pour discuter seulement.
+  - **Jarvis sans attendre la 11a** : il ouvre déjà une porte à un téléphone, sur ce PC, avec un code à six chiffres. Le bureau s'en sert. C'est Jarvis qui répond, avec ses outils et ses demandes d'accord ; rien n'a changé dans Jarvis, et son modèle n'est jamais appelé directement. Donner un ordre à l'équipe par lui reste la 11a.
+  - **Un poste trop difficile** est annoncé avant : la fiche dit ce qu'elle demande (discuter, lire, coder). Un embauché peut passer outre avec un second oui ; le senior et le testeur, jamais.
+  - **Les clés** : tapées dans la fenêtre, essayées sans rien dépenser, chiffrées par Windows, effacées quand on débranche. Cherchées en clair dans tous les fichiers écrits : absentes.
+  - **La notice, relue** : l'accès de Mistral pour un logiciel **n'est pas gratuit** ([offres](https://docs.mistral.ai/admin/billing-usage/subscriptions)), le crédit s'achète d'avance ([facturation](https://docs.mistral.ai/admin/billing-usage/billing)) ; c'est écrit avant de brancher. Claude Code : chacun son abonnement, connecté par lui-même ([règles](https://code.claude.com/docs/en/legal-and-compliance)). Si l'appli est donnée un jour, elle ne devra plus écarter les clés API de Claude Code.
+  - **Réparé aussi**, vu pendant la 13b : un senior déjà ouvert dans sa fenêtre s'affiche « en pause », plus « en panne » ; une fiche remplacée ne peut plus être acceptée ; deux clics ne font plus deux agents ; à « ça veut dire quoi ? », l'agent a pour consigne d'expliquer avant de redemander (pas mesuré avec Haiku) ; les essais attendent la fin du petit programme avant d'effacer leur dossier.
+  - **Essayé sous Linux** : 85 essais automatiques verts, style bon ; dans le programme construit, les cinq essais de fenêtre (IA, discussion, ouverture, sonnette, temps). Avec le **vrai** Claude Code : embauche, réponse, conversation neuve qui se souvient. Avec la **vraie** porte de Jarvis, mais une discussion inventée derrière : code, réponse, accord, arrêt, appareil retiré.
+  - **Pas essayé** : Windows ; le vrai Jarvis avec Qwen 4 ; le vrai Mistral (il faut une clé payante, donc Dylan).
+  - **À savoir** : le bureau et le téléphone partagent la même session de Jarvis. Écrire des deux en même temps arrête la première réponse.
+  - **Testeur, geste par geste** : 1. Clic sur Jarvis, « Brancher Jarvis » ; dans un Jarvis d'essai, Réglages, Téléphone, « Relier un téléphone », et le code (la porte est `ias.jarvis.adresse` dans les réglages du bureau, si l'essai a un autre numéro). 2. « Quelle heure est-il ? », puis une demande qui réclame un accord : refuser, refaire, accepter. 3. Fermer, rouvrir : toujours branché, sans nouveau code ; `cles.json` ne se lit pas. 4. « Débrancher ». 5. Embaucher quelqu'un avec Haiku, sa fiche, « Changer d'IA », Sonnet : même nom, il se souvient. 6. `npm test`, et guetter toute fenêtre noire. Mistral attend la clé de Dylan : ne pas en acheter.

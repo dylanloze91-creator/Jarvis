@@ -44,12 +44,14 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Bureau
 
-Écrit le 30/12, 4 h 54.
+Écrit le 30/12, 9 h 02.
 
-- **Rendu, à vérifier : parler à un agent et en ajouter un, dans le bureau 3D** (13b et 13e). Un clic sur une place libre, un modèle, un petit nom : il s'assoit, pose ses questions, écrit sa fiche, et ne peut rien écrire dans le code avant le oui. Essayé ici avec le vrai Claude Code : 38 secondes du bonjour à la première petite tâche. Images : `docs/specs/bureau/discussion.png`, `fiche-a-accepter.png` et `embaucher.png`.
-- **Pas encore essayé sous Windows** : c'est là qu'on saura si aucune fenêtre noire n'apparaît. Le senior et le testeur ne passent dans le bureau qu'après cet essai, un à la fois.
-- **Pas fait** : parler à voix haute (Jarvis doit d'abord prêter son écoute à un autre programme) et parler à Jarvis depuis le bureau (carte 11a).
-- **Ensuite** : n'importe quelle IA derrière un personnage (13c), quand ces deux cartes seront validées.
+- **Rendu, à vérifier : n'importe quelle IA derrière un personnage** (13c). Dans la fiche de quelqu'un, « Changer d'IA » : il garde son nom, son poste et la discussion. Avant de choisir, on voit ce que chaque IA sait faire ; si le poste est trop difficile pour elle, le bureau le dit avant. Images : `docs/specs/bureau/choisir-ia.png`, `trop-difficile.png` et `changer-ia.png`.
+- **Parler à Jarvis depuis le bureau** : on le branche une fois avec un code à six chiffres, comme un téléphone. Il répond avec ses outils et ses demandes d'accord. Image : `parler-a-jarvis.png`.
+- **Une troisième IA, Mistral** : pour discuter seulement, et payante (crédit acheté d'avance). Rien n'est acheté ni branché.
+- **Pas encore essayé** : sous Windows, avec le vrai Jarvis, avec le vrai Mistral.
+- **Pas fait** : parler à voix haute ; donner des ordres à l'équipe par Jarvis (11a).
+- **Ensuite** : plus aucune carte pour le bureau.
 - **À demander à Dylan** : la sonnette est validée, il reste deux minutes pour la brancher : dans le bureau 3D, clique sur le vérificateur, puis « Brancher la sonnette », et suis les cinq étapes ; pareil pour le correcteur. Elle crée un jeton qui ne sait que réveiller cet agent, et chaque réveil compte dans l'abonnement. Le jeton se colle seulement dans le bureau, jamais dans une discussion.
 
 ## Correcteur
