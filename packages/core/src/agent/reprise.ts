@@ -125,6 +125,7 @@ export function lireReprise(said: string): Reprise | null {
 
 /** Dit quand la phrase finit par une annulation nette : rien n'a été fait. */
 export const REPRISE_ANNULEE = 'D’accord, je ne fais rien.';
+const COMMENCE_PAR_UN_ORDRE = /^(?:(?:tu peux|peux tu|s il te plait|jarvis|et|alors|bon|ok) )*(?:mets?|ajoute|pose|lance|envoie|cree|programme|fais|ouvre|joue|rappelle|note|ecris|cherche|monte|baisse|allume|eteins|regle|demarre|imprime|supprime|enleve|retire)(?![a-z])/;
 const ANNULEE = /(?:^| )(?:non|nan|enfin|en fait|finalement|bref)(?: non)? (?:rien|laisse(?: tomber| ca)?|oublie(?: ca)?|tant pis|annule)(?: (?:rien|laisse(?: tomber)?|oublie|tant pis|merci))* ?$/;
 /**
  * Mesuré par le testeur : « ajoute du miel à la liste, non rien, laisse » ajoutait le miel deux fois sur deux. Une
@@ -132,7 +133,11 @@ const ANNULEE = /(?:^| )(?:non|nan|enfin|en fait|finalement|bref)(?: non)? (?:ri
  * plus rien : c'est une règle, aucun modèle ne la lit. « Non, laisse le volume comme ça » continue : pas une annulation.
  */
 export function repriseAnnulee(said: string): boolean {
-  return ANNULEE.test(toPhrase(said).plain.trim());
+  const plain = toPhrase(said).plain.trim();
+  if (!ANNULEE.test(plain)) return false;
+  // Relecture, 30/12 : « le rappel du dentiste, finalement annule » — la phrase ne demandait rien de neuf, c'est ce
+  // rappel-là qu'on annule. « annule » et « oublie » ne valent « rien » qu'après un ordre.
+  return !/ (?:annule|oublie(?: ca)?)(?: merci)? ?$/.test(plain) || COMMENCE_PAR_UN_ORDRE.test(plain);
 }
 
 /**

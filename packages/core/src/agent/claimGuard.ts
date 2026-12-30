@@ -902,6 +902,8 @@ export const NOT_READ_REPLY =
   "En fait, je n'ai rien consulté, et je préfère ne pas inventer. Redemande-le-moi autrement et je regarderai.";
 /** Carte 04m — la lecture a été tentée et a raté : dit, sans rien inventer à la place. */
 export const NOT_READ_AFTER_FAILURE = "Je n'ai pas réussi à le consulter, et je préfère ne pas inventer. Redemande-le-moi dans un instant.";
+const NOT_A_READING = /memo|memory|souvenir|carnet|personal|liste|rappels?_|notes?_/iu;
+const GIVES_A_VALUE = /\d|°|(?<!\p{L})(?:degrés?|euros?|dollars?|pour cent|points?|zéro|un|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze|treize|quatorze|quinze|seize|vingt|trente|quarante|cinquante|soixante|cent|mille)(?!\p{L})|(?<!\p{L})(?:soleil|ensoleillé|pleut|pluie|pluvieux|nuageux|neige|orage|brouillard|couvert|en hausse|en baisse)(?!\p{L})/iu;
 export const MUST_READ_RETRY_NOTE =
   "Tu as répondu sans rien consulter : cette réponse n'a pas été montrée. La demande porte sur une information du moment (météo, cours, actualité). Appelle maintenant l'outil qui la lit, avec la valeur que l'utilisateur a dite en dernier (il s'est repris dans sa phrase). Ne réponds pas de mémoire.";
 /** « Mets du jazz et monte le volume » : le jazz est parti, pas le volume. */
@@ -949,8 +951,17 @@ const REFUSES_ORDER =
 /** Une phrase qui ne fait que refuser : courte, sans « mais », sans deux-points. « Je ne peux pas arrêter le temps, mais courage » dit autre chose, elle reste. */
 function onlyRefuses(sentence: string): boolean {
   const text = plain(sentence).trim();
-  return REFUSES_ORDER.test(text) && !/(?<!\p{L})mais(?!\p{L})|[:;]/u.test(text) && text.split(' ').length <= 12;
+  if (/(?<!\p{L})mais(?!\p{L})|[:;?]/u.test(text)) return false;
+  const words = text.split(' ').length;
+  return (REFUSES_ORDER.test(text) && words <= 12) || (NO_ACCESS.test(text) && words <= 16);
 }
+/**
+ * Mesuré par le testeur (9 réponses sur 24) : après un récit, « je n'ai pas accès à vos photos », « je n'ai pas
+ * l'autorisation d'envoyer de mails », « je n'ai pas d'informations sur les commandes de votre voisin ». Personne
+ * n'a rien demandé : la phrase répond à un ordre qui n'existe pas.
+ */
+const NO_ACCESS =
+  /^(?:désolée?,? |malheureusement,? )?(?:je n'ai (?:pas|aucun|aucune) (?:accès|l'autorisation|la permission|la possibilité|le droit|les droits|d'informations?|d'accès|d'outils?|de moyen|connaissance)|je ne (?:peux|suis|saurais) pas (?:accéder|consulter|voir|lire|vérifier|contrôler|en mesure|autorisée?|capable))(?!\p{L})/u;
 
 const REASON_LIMIT = 260;
 /** Au-delà, ce qui suit « c'est fait » est un vrai contenu (un texte, une réponse longue) : on n'y touche pas. */
@@ -1229,7 +1240,8 @@ export class ClaimGuard {
 
   /** Carte 04m — une lecture du moment est demandée, et rien n'a encore été lu dans ce tour. */
   private unread(): boolean {
-    return this.options.mustRead === true && !this.results.some(({ outcome }) => outcome.status === 'ok');
+    // Relecture, 30/12 : une recherche dans la mémoire réussie n'a rien lu du moment.
+    return this.options.mustRead === true && !this.results.some(({ outcome }) => outcome.status === 'ok' && !NOT_A_READING.test(outcome.name));
   }
 
   /**
@@ -1238,13 +1250,17 @@ export class ClaimGuard {
    */
   private finishUnread(event: Extract<AgentEvent, { type: 'assistant_message' }>): AgentEvent[] {
     const calls = event.message.toolCalls?.length ?? 0;
-    const held = this.heldUnread;
+    // Un message arrivé d'un bloc, sans morceaux : il est jugé pareil.
+    const whole = !this.heldUnread && !this.emittedInHop.trim();
+    const held = this.heldUnread || (whole ? event.message.content : '');
     this.heldUnread = '';
     this.round += 1;
     if (calls > 0) return [{ ...event, message: { ...event.message, content: '' } }];
     const text = plain(held).trim();
     const failed = this.results.length > 0;
-    const honest = /\?\s*[»"”)*]*$/u.test(text) || (failed && (ADMITS.test(text) || /(?<!\p{L})je (?:ne|n')/u.test(text)));
+    // Relecture, 30/12 : une question ou un aveu qui portent quand même une valeur (« il fait 14 degrés. Tu veux
+    // demain ? », « je n'ai pas pu, mais il fait environ 8 degrés ») ne sont pas honnêtes : la valeur vient de tête.
+    const honest = !GIVES_A_VALUE.test(text) && (/\?\s*[»"”)*]*$/u.test(text) || (failed && (ADMITS.test(text) || /(?<!\p{L})je (?:ne|n')/u.test(text))));
     if (honest && text) {
       this.emitted += held;
       return [...this.asDelta(held), event];

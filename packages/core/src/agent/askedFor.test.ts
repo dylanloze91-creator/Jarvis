@@ -202,7 +202,7 @@ describe('rappels : « tous », « demain » et une durée seulement si la phras
   });
   it('« mets un réveil à 9 heures 15 et non 9 heures 45 » : décaler celui qui existe est refusé ; « décale mon réveil » passe (testeur)', () => {
     expect(unaskedCall('rappels_decaler', { quoi: 'réveil', quand: 'à 9 h 15' }, turn('mets un réveil à 9 heures 15 et non 9 heures 45'))?.content).toContain('poser un nouveau');
-    for (const said of ['décale mon réveil à 9 heures 15, non, 9 heures 45', 'mets un réveil à 9 heures au lieu de celui de 7 heures', 'repousse le réveil de 10 minutes', 'le réveil, plutôt 9 heures']) {
+    for (const said of ['mets un réveil à 9 heures et celui de 7 heures mets-le à 8 heures', 'ajoute un rappel pour le garage et mon réveil passe-le à 8 heures', 'pose un minuteur de 10 minutes et rajoute 5 minutes à celui des pâtes', 'décale mon réveil à 9 heures 15, non, 9 heures 45', 'mets un réveil à 9 heures au lieu de celui de 7 heures', 'repousse le réveil de 10 minutes', 'le réveil, plutôt 9 heures']) {
       expect(unaskedCall('rappels_decaler', { quoi: 'réveil', quand: 'à 9 h 15' }, turn(said)), said).toBeNull();
     }
   });
