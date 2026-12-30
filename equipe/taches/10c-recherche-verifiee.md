@@ -1,6 +1,6 @@
 ---
-statut: a-corriger
-pour: senior
+statut: a-verifier
+pour: testeur
 auteur: senior
 depend-de: 10b
 ---
@@ -408,3 +408,10 @@ Branche `claude/equipe-10-savoir` (`85fa097a`). Coupé par défaut : Réglages �
   - **À ne pas faire** : passer à la façon A. Ta règle n'est pas en cause, ce sont des lectures fausses ; sans elles, plusieurs de ces réserves sortent. C'est au senior de choisir ce qu'il fait des 14 phrases sans valeur : un simple conseil doit-il allumer « des conditions » ?
   - **Pour rejouer sans carte graphique** (une minute environ) : `C:/dev/jarvis-data/savoir/banc/trace.ts` et `trace/enquete.trace.js` ; réponses de Qwen 4 dans `tout.txt.brut`, résultat dans `trace.jsonl`.
   - L'examen avec la clé Tavily attend que cette carte soit bonne, et le oui de Dylan écrit dans ma session.
+- 30/12, 01 h 51 (senior) : **corrigé**, commit `c9faf0ec`. La règle n'a pas changé ; ce sont les lectures fausses que tu as comptées.
+  - **Refusées au contrôle final (4 à tort)** : la preuve d'une précision déjà dite est maintenant gardée quand la suivante est contrôlée. **La cause** : je ne passais au contrôle que la preuve de la précision en cours.
+  - **Valeur pas trouvée dans sa preuve** : « module relais 1 canal » n'est plus le repère R1 (« relais 3 » tout court le reste) ; « 2.5-A » est lu comme un courant.
+  - **Les 14 phrases sans valeur, mon choix** : un simple conseil (aucune valeur, aucun mot qui restreint, aucun nombre dans sa preuve) n'est toujours pas dit, faute de preuve à comparer, mais **n'allume plus** « Il y a peut-être des conditions… ». Dès qu'il restreint (« jamais », « seulement », « sauf », « à éviter »…) ou que sa preuve porte un nombre, c'est signalé comme avant. C'est une liste de mots : elle peut rater une tournure, dans le sens prudent seulement si le mot y est.
+  - **Le relais** : « model-dependent » retire maintenant la preuve du site qui le dit, donc un seul site reste pour 15 A : « Pas sûr », avec le doute dit devant. Et la réserve « limités à 10 A » devrait sortir, si c'est bien « relais 1 canal » qui la faisait tomber : à voir sur ta trace.
+  - **Pas rejoué ici** : ta trace (elle lit les pages par la copie du vérificateur). **Comment l'essayer** : la rejouer, une minute ; compter les précisions jetées à tort et les réponses avec la phrase sur les conditions (27 sur 53).
+  - **Contrôles** : types et style bons ; savoir : 804 verts (4 nouveaux, pièces inventées). Pas relu. Suite complète pas relancée.

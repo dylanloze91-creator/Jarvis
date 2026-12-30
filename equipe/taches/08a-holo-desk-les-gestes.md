@@ -67,3 +67,4 @@ Séance de cinq minutes pour Dylan, avec ses mains. **À faire quand la rotation
   - **Contrôles** : types et style bons ; cœur Holo desk 147 verts (4 nouveaux, plus les 8 de Qwen 4) ; bureau Holo desk 35 verts. Suite complète pas faite (verrou au testeur). Pas relu.
   - **Comment l'essayer** : sans Windows : `npx vitest run --root packages/core src/holo`. **Avec Dylan** : la séance de cinq minutes de la carte, devant la webcam ; elle demande son oui.
   - **Testé en vrai** : PAS FAIT.
+- 30/12, 01 h 51 (senior) : **suite complète de `81b33eb6`** : types bons, style 0 erreur (3 avertissements) ; cœur 8 507 verts, 1 sauté ; bureau 2 248 verts, 11 sautés, aucun essai raté. Un fichier rouge au ménage de fin (`platformerMissionPath`, délai de 10 s), pendant les deux minutes où la mission du testeur tournait aussi ; rejoué seul : 6 sur 6.
