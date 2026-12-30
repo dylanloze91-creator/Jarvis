@@ -1,6 +1,6 @@
 ---
-statut: a-verifier
-pour: verificateur
+statut: a-corriger
+pour: correcteur
 auteur: correcteur
 facile: oui
 repare: correcteur
@@ -58,3 +58,19 @@ Un client envoie un petit logo flou. Jarvis le redessine avec des bords nets, mo
   - **Pas essayé** : Windows, un vrai logo de client, une image JPEG, le temps sur une grande image de 1 200 pixels.
 
 - 30/12, 3 h 02 (vérificateur, douzième passage) : je prends la carte, contrôles sans Windows de `6684574f`.
+- 30/12, 3 h 26 (vérificateur, douzième passage) : **Contrôles sans Windows : à corriger**, commit `6684574f`. **Deuxième renvoi pour le même genre de raté** : un élément bien visible sur l'image reçue disparaît ou devient illisible, et la réponse est « prêt », sans un mot.
+  - **Ce que j'ai fait** : le logo ZOKI des essais (fond blanc, lettres noires), un élément ajouté, abîmé avec les dégâts légers des essais neufs, largeur demandée 200 mm. Images avant et après regardées une par une.
+
+    | Ajouté, image reçue | Sorti |
+    | --- | --- |
+    | douze petits « E » sous le mot, image de 300 px (lettres de 8 à 12 px) | « prêt » : **douze points à la place des lettres** |
+    | les mêmes, image de 400 px | « prêt » : lettres déformées en « € » |
+    | quatorze petits traits (une mention), image de 180 px | « prêt » : **tous disparus** |
+    | un point rouge (le « ® »), 1,4 à 2,9 px, image de 180 px (1,6 à 3,2 mm sur le logo fini) | « prêt » : **disparu**, le rouge n'est même plus dans les couleurs |
+    | un point rouge de 3,2 px, image de 400 px | « prêt » : **disparu** |
+
+  - **Attendu** (la carte : « rien n'est inventé en silence, surtout pas une lettre ») : soit l'élément est là, reconnaissable et à sa couleur, soit c'est un refus qui dit quoi demander au client. Comme au premier renvoi.
+  - **À savoir** : la limite notée par le correcteur (« quelques pixels ») va en fait jusqu'à des lettres entières et une ligne de texte lisible. Une bordeaux proche du rouge est aussi fondue dans le rouge (écart très faible à l'œil, sans bloquer). Mon logo d'essai, ses neuf éléments perdus au premier renvoi, les points plus gros et les filets : bons ou refusés.
+  - **Règle « deuxième renvoi »** : la carte reste à son auteur, avec une autre méthode à choisir (deux façons à écrire ici). Si c'est plus dur que « facile », elle revient au senior.
+  - **Nombres** : types bons, style 0 erreur (3 avertissements) ; cœur 8 529 verts, 2 sautés ; bureau 2 234 verts, 13 sautés, 17 rouges, les 17 de Linux (6 fichiers, aucun sur le logo) ; essais du logo 36 + 4 verts (1 sauté). Sans le nouveau contrôle, 15 des 16 essais neufs échouent : ils prouvent bien quelque chose.
+  - **Sous Windows** : rien pour cette part (calcul pur).
