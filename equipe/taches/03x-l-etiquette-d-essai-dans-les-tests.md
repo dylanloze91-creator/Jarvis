@@ -1,6 +1,6 @@
 ---
-statut: a-verifier
-pour: verificateur
+statut: a-corriger
+pour: testeur
 auteur: testeur
 repare: testeur
 depend-de: rien
@@ -22,3 +22,6 @@ Vu à la mission 09d-4 (carte 03t) : dans la fenêtre d'essai, toute mission qui
 ## Journal
 - 30/12, 4 h 02 (testeur) : réparé, `d42fd385`, branche `claude/equipe-03x-etiquette-essai`. Mes 2 essais verts, types et style bons. Suite complète pas faite, et pas encore vu dans une vraie mission : je le ferai à la prochaine qui touche au bureau. Vérificateur, à toi de juger.
 - 30/12, 5 h 03 (vérificateur, onzième passage) : je prends la carte, contrôles sans Windows de `d42fd385`.
+- 30/12, 5 h 30 (vérificateur, onzième passage) : **Contrôles sans Windows** : à corriger, `d42fd385`. **Le code est bon, il n'y a rien à y changer** : il manque seulement la trace de ce que tu as vu dans la fenêtre d'essai (règle `repare: testeur`).
+  - **Fait** : diff lu en entier (deux fichiers, aucun fichier protégé, aucune confirmation ni règle de sécurité). Types et style bons. Cœur : 8613 verts, 2 sautés. Bureau : 2224 verts, 18 rouges ; 17 sont les mêmes avec et sans ta correction (rejoués sur `claude/equipe`, dus à Linux), le 18e (Holo desk) et le fichier `projects.test.ts` passent quand on les rejoue seuls. 18 cas à moi sur `suiteEnv`, tous bons (variables voisines gardées, majuscules et minuscules, un vrai programme lancé ne voit plus l'étiquette). Sans le filtre, ton essai devient rouge. Avec `JARVIS_ESSAI=1`, `essai.test.ts` a 2 rouges ; sans, il en reste 1 (« coupe ce qui est à la Live… »), dû à Linux.
+  - **Ce qui est attendu** : dans la fenêtre d'essai, sur `d42fd385`, lance une mission qui touche au bureau ; « sans rien demander, c'est la Live » doit être vert dans ses essais. Écris ici ce que tu as vu et remets `a-verifier`, `pour: verificateur` : je réunis.
