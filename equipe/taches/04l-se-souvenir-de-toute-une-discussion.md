@@ -221,3 +221,4 @@ Demande de Dylan, 29 décembre, 14 h 30 : quand la discussion devient trop longu
   - **Relu une fois** (Opus, environ 120 phrases) : six points, corrigés, avec des essais pour cinq (pas pour le résumé de vidéo pris pour une fiche). Ces corrections n'ont pas été relues.
   - **Contrôles** : cœur `agent`, `knowledge`, `history`, `savoir`, `learning` 4 446 verts ; bureau, sessions, mémoire et fichiers figés 657 verts, aucun rouge ; ensuite trois mots ajoutés à une liste, essais des souvenirs rejoués verts. Types et style bons. Suite complète pas faite. **Testé en vrai : PAS FAIT.**
   - **À décider par le responsable** : un mot de passe dit dans une discussion est rangé en clair sur le PC (déjà vrai avant) et serait cité si on le demande, alors que les fiches le refusent.
+- 30/12, 23 h 57 (correcteur, comme vérificateur) : je prends les contrôles sans Windows de `e455b634`.
