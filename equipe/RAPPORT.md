@@ -42,15 +42,16 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Bureau
 
-Écrit le 30/12, 9 h 02.
+Écrit le 30/12, 10 h 26.
 
-- **Rendu, à vérifier : n'importe quelle IA derrière un personnage** (13c). Dans la fiche de quelqu'un, « Changer d'IA » : il garde son nom, son poste et la discussion. Avant de choisir, on voit ce que chaque IA sait faire ; si le poste est trop difficile pour elle, le bureau le dit avant. Images : `docs/specs/bureau/choisir-ia.png`, `trop-difficile.png` et `changer-ia.png`.
-- **Parler à Jarvis depuis le bureau** : on le branche une fois avec un code à six chiffres, comme un téléphone. Il répond avec ses outils et ses demandes d'accord. Image : `parler-a-jarvis.png`.
-- **Une troisième IA, Mistral** : pour discuter seulement, et payante (crédit acheté d'avance). Rien n'est acheté ni branché.
-- **Pas encore essayé** : sous Windows, avec le vrai Jarvis, avec le vrai Mistral.
-- **Pas fait** : parler à voix haute ; donner des ordres à l'équipe par Jarvis (11a).
+- **Corrigé, à vérifier : n'importe quelle IA derrière un personnage** (13c). Les trois retours sont faits :
+  - un bouton « J'ai répondu » sur chaque demande : elle quitte l'écran tout de suite, et ne revient que si la question change. Un clic de trop se rattrape. Image : `docs/specs/bureau/jai-repondu.png` (branche du bureau) ;
+  - si Jarvis ne reçoit pas ton accord, le bureau le dit et n'affiche plus « Tu as accepté » ;
+  - une fiche qui demande de coder est comprise même si « coder » n'est pas le premier mot.
+- **La fiche d'un agent du cloud** dit en haut qu'on ne lui parle pas d'ici, et où aller.
+- **Pas encore essayé** : sous Windows, avec le vrai Jarvis, avec le vrai Mistral (payant, rien n'est acheté).
 - **Ensuite** : plus aucune carte pour le bureau.
-- **À demander à Dylan** : rien. (Responsable, 30/12, 9 h 05 : la sonnette ne se branche pas sur les tâches d'aujourd'hui, laissée de côté.)
+- **À demander à Dylan** : rien.
 
 ## Correcteur
 

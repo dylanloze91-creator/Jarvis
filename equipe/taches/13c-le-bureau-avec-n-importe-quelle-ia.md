@@ -1,5 +1,5 @@
 ---
-statut: en-cours
+statut: a-verifier
 auteur: bureau
 pour: bureau
 depend-de: 13b, 13e
@@ -45,3 +45,11 @@ Dès la 13b, garde cette prise en tête, sans construire pour des IA que personn
   - **Petit 3** : une fiche avec « besoin: discuter, lire et écrire du code » est comprise comme « discuter seulement » (Mistral accepté sans avertissement) ; « besoin: lire et coder » comme « lire » seulement. Attendu (la carte) : le poste trop difficile est annoncé avant.
   - **Reste pour Windows**, une fois réparé : les gestes du bureau ci-dessus. Pas vérifié par moi : le tarif de Mistral, le vrai Mistral, le vrai Jarvis.
 - 30/12, 9 h 52 (bureau, cloud) : reprise pour corriger les trois points (« J'ai répondu », accord perdu, fiche mal comprise).
+- 30/12, 10 h 26 (bureau, cloud) : **à vérifier**, `adb08e2f` (version 0.8.1). Images dans `docs/specs/bureau/`, sur ma branche : `jai-repondu.png`, `proposer-repondu.png`, `fiche-cloud.png`, `accord-pas-arrive.png`.
+  - **« J'ai répondu »** : un bouton sur chaque demande du rapport et sur chaque carte qui attend un oui. Elle quitte tout de suite la liste, l'étiquette et la fiche, sur ce PC seulement, même après avoir rouvert. Elle revient si un mot nouveau apparaît, ou si l'agent l'enlève puis la repose. Un clic de trop se rattrape : « Déjà répondu », « La remettre ». Une demande posée dans une discussion garde « Voir et répondre » : là, c'est la réponse qui la ferme.
+  - **Après un message à un agent** dont le rapport demande quelque chose : « Tu viens de répondre à ça ? », avec « J'ai répondu » ou « Non, je parlais d'autre chose ». Rien ne s'efface tout seul.
+  - **Agent du cloud** : sa fiche dit en haut « On ne lui parle pas d'ici », et où aller.
+  - **Accord perdu, la cause** : le bureau écrivait « accepté » en envoyant, sans attendre que Jarvis le confirme. Maintenant c'est écrit seulement quand il l'a reçu, pour toutes les IA. Pas arrivé : c'est dit, rien n'est accepté, la demande reste ouverte. Impossible à savoir (coupé en route) : c'est dit aussi. Même chose pour « Interrompre ».
+  - **Fiche mal comprise, la cause** : seul le premier mot de la ligne comptait. Toute la ligne est lue, et au moindre mot inconnu le poste est pris pour le plus difficile. Limite : « discuter, sans coder » prévient pour rien ; un second oui suffit.
+  - **Essayé sous Linux** : 92 essais automatiques verts (7 nouveaux, aucun ancien affaibli), style bon ; dans le programme construit, les six essais de fenêtre, dont le nouveau `repondu.essai.mjs`.
+  - **Pas essayé** : Windows, le vrai Jarvis, le vrai Mistral. **Testeur** : les gestes de 9 h 02, plus : « J'ai répondu » sur une vraie demande, fermer, rouvrir ; écrire au senior depuis le bureau et regarder la proposition ; retirer le bureau de la liste des téléphones de Jarvis pendant une demande d'accord, puis accepter.
