@@ -1,5 +1,5 @@
 ---
-statut: a-corriger
+statut: en-cours
 pour: correcteur
 depend-de: 08
 auteur: senior
@@ -78,3 +78,4 @@ Séance de cinq minutes pour Dylan, avec ses mains. **À faire quand la rotation
   - **Bon** : 45° de main donnent 90° autour des trois axes, vite ou lentement ; 10° en donnent 19 à 20 ; tremblement de rotation de 2° ou moins, la pièce ne bouge pas (1,9° à 4°) ; vingt prises en tournant, taille et profondeur identiques ; deux images très ouvertes lâchent à la deuxième. Avec l'ancien `gestes.ts`, 4 essais neufs échouent.
   - **Sans bloquer** : « une main qui tourne ne la lâche pas » ne prouve rien du réel, la fausse main garde le même écart en tournant.
   - **Sous Windows**, après correction : la séance avec Dylan devant la webcam (son oui).
+- 30/12, 2 h 34 (correcteur, cloud) : prise, le lâcher relevé par le vérificateur, sur `claude/equipe-08a-gestes`. Le fond : la pièce se lâche quand il ouvre les doigts, jamais sur un tremblement. Ce que ça ne couvrira pas : de vraies mains.
