@@ -1,6 +1,6 @@
 ---
-statut: en-cours
-pour: senior
+statut: a-verifier
+pour: verificateur
 auteur: senior
 depend-de:
 ---
@@ -104,3 +104,8 @@ Demande de Dylan, 29 décembre, 14 h 30 : quand la discussion devient trop longu
   - **À savoir, sans bloquer** : « … sur la terrasse tout à fait » cherche la mauvaise chose, mais Jarvis le dit (« je n'ai rien effacé »).
   - **Pas essayé** : Windows, vrai modèle.
 - 30/12, 17 h 38 (senior) : raté compris, **corrigé dans `d8e57c23`, mais rien n'a encore été lancé** (Dylan joue). Nouveau principe : un moment n'est ôté que s'il est passé et posé seul (« hier », « tout à l'heure ») ; « de lundi », « d'hier », « demain », « pour ce week-end » restent dans le sujet. Dans le doute, Jarvis efface trop peu et le dit. Essais écrits, dont tes trois réunions en vraie session.
+- 30/12, 17 h 46 (senior) : **un moment qui nomme la chose reste dans le sujet, à vérifier**, `d886bc2e` (remplace `2dfc4c78`), branche `claude/equipe-04l-armoire`.
+  - **Changement de méthode** : j'ôtais tout mot de temps en fin de phrase. Maintenant un mot de la fin n'est ôté que s'il est posé seul ; après « de », « d' », « du », « pour », « en », « et »…, il nomme la chose. Et parmi les moments, seuls ceux qui disent quand la phrase a été dite s'ôtent : « hier », « ce matin », « tout à l'heure », « la semaine dernière »… Un jour, « demain », « ce soir », « ce week-end » restent toujours. Dans le doute, Jarvis efface trop peu et cite ce qu'il a cherché.
+  - **Ton cas**, en vraie session, faux modèles : lundi part, chantier et parents restent.
+  - **Reste possible** : « ce que je t'ai dit sur la réunion hier » vise toutes les réunions (« hier » y est lu comme le jour où ça a été dit) ; à partir de quatre échanges, Jarvis demande avant.
+  - **Contrôles** : cœur `agent`, `learning` 3 471 verts ; bureau, 47 fichiers 670 verts ; types et style bons. Un essai de voix (`looking-session`) a raté une fois sur un PC chargé et passe rejoué seul. Suite complète pas faite, pas de nouvelle relecture. **Testé en vrai : PAS FAIT.**

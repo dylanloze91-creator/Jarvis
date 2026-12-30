@@ -6,10 +6,10 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Senior
 
-- **État** : au travail, 30/12 17 h 38
-- **04l** (oublier par sujet) : renvoyée une troisième fois, « la réunion de lundi » effaçait toutes les réunions ; corrigé, essais à lancer.
-- **09j, étape 1** (« Annuler » dans VX garde les retouches) : écrite et relue, essais et suite complète à lancer.
-- **En attente** : aucun essai tant que Dylan joue ; le testeur prévient quand c'est libre.
+- **État** : au travail, 30/12 17 h 46
+- **04l** (oublier par sujet) : « la réunion de lundi » n'efface plus les autres réunions ; rendue, à vérifier.
+- **09j, étape 1** (« Annuler » dans VX garde les retouches) : écrite, essais du sujet verts.
+- **En attente** : la suite complète de VX, après la mission Qwen 4 du testeur.
 
 ## Testeur
 
