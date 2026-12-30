@@ -3,6 +3,9 @@ import type { WebContents } from 'electron';
 import {
   Agent,
   derniereValeur,
+  enCoursNote,
+  enCoursPourLeTri,
+  type EnCours,
   lireReprise,
   REPRISE_A_REDIRE,
   buildAuditEntry,
@@ -542,6 +545,8 @@ export interface PenseBeteSessionPort {
   hush?(): Promise<void>;
   /** L'heure du PC (essais). */
   now?(): number;
+  /** Carte 04n — les minuteurs qui tournent. */
+  running?(): Promise<{ timers: string[] }>;
 }
 
 /** Ce que la session attend du carnet de recettes (`recettes/book.ts`). */
@@ -1181,6 +1186,15 @@ export class ChatSession {
       turnSaid = true;
       return { say: `${turn}.` };
     };
+    // Carte 04n — ce qui est en cours, pour le tri et pour l'équipe : « coupe », « enlève-le » ne nomment rien.
+    const running: EnCours =
+      !orchestra || noRules
+        ? {}
+        : {
+            ...(musicJustPlayed(conversation.messages) ? { musique: true } : {}),
+            minuteurs: (await this.deps.pensebete?.running?.().catch(() => null))?.timers ?? [],
+            ...(this.deps.atelier && dernierAtelier(conversation.messages)?.etape === 'piece' ? { piece: true } : {}),
+          };
     const route = !atelierText && !clarifyText && !healthIntent && orchestra
       ? await this.routeTurn(
           settings,
@@ -1199,12 +1213,16 @@ export class ChatSession {
           source === 'voice' || device?.kind === 'enceinte' || device?.kind === 'siri',
           calcKey,
           repaired || narrated,
+          running,
         )
       : null;
     if (route && step) route.note = [route.note, step.note].filter(Boolean).join('\n\n');
     const listens = tellsOnly && route?.team === 'conversation' && route.reply === undefined && !route.order;
     if (route && listens) route.note = narrated ? TOLD_OF_OTHERS_NOTE : TELLING_NOTE;
     if (route && follow?.note) route.note = [route.note, follow.note].filter(Boolean).join('\n\n');
+    // Carte 04n — l'équipe sait ce qui est en cours. Pas pour un récit ni une réponse fixe.
+    const runningNote = route && !listens && route.reply === undefined && !route.order ? enCoursNote(running) : undefined;
+    if (route && runningNote) route.note = [route.note, runningNote].filter(Boolean).join('\n\n');
     if (route?.request) {
       input = { ...input, text: route.request };
       userMessage.asked = route.request;
@@ -2994,6 +3012,8 @@ export class ChatSession {
     savoirKey = '',
     /** Carte 04m — la phrase contient peut-être une reprise (« non, plutôt… ») : aucun ordre sans modèle. */
     repaired = false,
+    /** Carte 04n — ce qui est en cours : dit au tri. */
+    running: EnCours = {},
   ): Promise<TurnRoute | null> {
     // Un long texte confié à la tête (`longTextForHead`) : le calcul, l'heure, la bourse et les ordres n'y cherchent rien.
     const pasted = forced === TETE_TEAM && isLongText(text);
@@ -3160,7 +3180,7 @@ export class ChatSession {
           const reply = error instanceof Error ? error.message : String(error);
           return { team: 'conversation', label: TEAM_SPECS.conversation.label, model: 'sans modèle', how: 'express', reply };
         }
-        const choice = await this.askBrain(settings, orchestra, teams, text, messages.slice(0, -1), signal, notice, maybeFollows).finally(giveBack);
+        const choice = await this.askBrain(settings, orchestra, teams, text, messages.slice(0, -1), signal, notice, maybeFollows, enCoursPourLeTri(running)).finally(giveBack);
         // 22 décembre 2026 : une phrase sans queue ni tête n'est plus envoyée à une équipe.
         if (choice === 'incompris') {
           return { team: 'incompris', label: 'Pas compris', model: orchestra.brain, how: 'cerveau', reply: NOT_UNDERSTOOD_REPLY };
@@ -3462,6 +3482,7 @@ export class ChatSession {
     signal: AbortSignal,
     notice?: string,
     maybeFollows = false,
+    running: readonly string[] = [],
   ): Promise<OrchestraTeam | 'incompris' | 'aucune' | 'suite' | null> {
     const { provider } = this.deps.registry.createOrFallback(
       this.onServer(settings, null, orchestraProviderConfig(settings, orchestra.brain, 'carte', true, this.ramBytes())),
@@ -3474,7 +3495,7 @@ export class ChatSession {
     let reply = '';
     try {
       for await (const event of provider.streamChat({
-        system: routerSystemPrompt(teams, { incompris: true, ...(maybeFollows ? { suite: true } : {}) }),
+        system: routerSystemPrompt(teams, { incompris: true, ...(maybeFollows ? { suite: true } : {}), ...(running.length ? { enCours: running } : {}) }),
         messages: [createMessage('user', routerUserPrompt(text, history, notice))],
         temperature: 0,
         maxTokens: 12,
