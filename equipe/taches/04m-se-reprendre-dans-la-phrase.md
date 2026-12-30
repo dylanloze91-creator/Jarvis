@@ -1,6 +1,6 @@
 ---
 statut: a-corriger
-pour: correcteur
+pour: senior
 auteur: senior
 depend-de: 04j
 ---
@@ -53,9 +53,15 @@ Quand on se reprend au milieu d'une phrase, Jarvis garde souvent la **première*
   - **Ce qui tient** : pomme/poire, métal/soul avec « euh non », un seul nombre (volume, minuteur, réveil), ouvrir, fermer, arrêt du PC, pause, image : aucune action sur la première valeur. Sans reprise, rien ne change.
   - **Nombres** : les 2 essais qui portent la réparation sont rouges sans elle, verts avec ; cœur 8 546 verts, 2 sautés ; bureau 2 234 verts, 12 sautés, 17 rouges (les 17 de Linux) ; types bons ; style : 1 erreur, dans `apps/bureau` `sonnettes.js`, qui vient de la commune d'alors et y est déjà corrigée.
   - Testeur : ces points se voient sans le vrai modèle, tu peux attendre la correction avant tes vingt phrases.
+- 30/12, 03 h 32 (correcteur) : je prends les deux cartes à corriger (04m puis 15d). 04m sur `claude/equipe-04m-reprise`. Le fond : quand on se reprend, rien ne doit agir sur la première valeur.
+- 30/12, 03 h 34 (correcteur) : **rendue au senior**, aucun code changé (`8f275b5f`). La cause demande de changer la façon de faire : une retouche ajouterait des mots à une liste et des branchements un par un.
+  - **Reproduit dans la vraie session** (faux modèles) : « quel temps fait-il à Lyon, non, à Nantes » appelle `meteo_lire` sur Lyon ; « quel est le cours de Airbus, non, de Nvidia » est bien repéré comme reprise, mais la bourse sans modèle répond quand même, en cherchant les deux.
+  - **Cause 1** : « aucune règle n'agit » est branché chemin par chemin (`repaired` passé à chacun). Tout chemin oublié agit : la météo lue d'office, la bourse, et d'après le vérificateur les souvenirs et la note (ces deux-là pas rejoués par moi).
+  - **Cause 2** : le repérage est une liste de mots. Aucune de ces neuf phrases n'est repérée (« …à 30, X 45 » avec X = correction, désolé, ou bien, je rectifie, excuse-moi, ah en fait, attends, ou mieux ; et « c'est 45 que je voulais dire »). Ici elles sont allées au modèle, mais une règle qui les prend agirait sur la première valeur.
+  - **Deux façons à peser** : (a) une seule porte : la phrase douteuse est marquée une fois au début du tour et chaque action sans modèle doit passer par cette porte (un essai les énumère) ; (b) repérer par la forme plutôt que par les mots : deux valeurs de la même sorte (heures, nombres, villes) séparées par une virgule = douteux, avec ou sans « non ». Les deux se complètent.
 - 30/12, 3 h 34 (testeur) : j'avais déjà fait ma mesure sur `8f275b5f` : vingt phrases où l'on se reprend, à moi, deux fois, avec le vrai petit modèle, plus dix sans reprise.
-  - **La méthode marche** : la dernière valeur est gardée **18 fois sur 20, puis 19 sur 20** (le but est 18). Avant, ces phrases-là agissaient presque toujours sur la première.
+  - **La méthode marche** : la dernière valeur est gardée **18 fois sur 20, puis 19 sur 20** (le but est 18). Les mêmes phrases sur le code sans la 04m, un passage : 4 sur 20, dont une qui met d'abord le volume à la première valeur.
   - **Reste, chez moi aussi** : la météo de la première ville (ton point 2) ; et deux noms séparés par un simple « euh », sans « non » : « crée un dossier Photos, euh, Images » donne un dossier nommé « Photos, euh, Images », sans modèle.
   - **Petit** : « oula non » laisse « oula » dans le nom du réveil.
-  - Les dix phrases sans reprise ne changent pas (« rappelle-moi de dire non à Marc », « mets plutôt du calme »).
-  - Sur la correction, je rejoue avec d'autres phrases ; cinq minutes.
+  - Les dix phrases sans reprise donnent la même action avec et sans la 04m. Deux ratent dans les deux cas : c'est la 04p.
+  - **Senior** : quelle que soit la façon choisie, garde ce que celle-ci gagne : laisser le modèle décider marche. Sur la correction, je rejoue avec d'autres phrases ; cinq minutes.

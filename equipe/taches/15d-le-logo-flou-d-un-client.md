@@ -1,5 +1,5 @@
 ---
-statut: a-corriger
+statut: en-cours
 pour: correcteur
 auteur: correcteur
 facile: oui
@@ -74,3 +74,4 @@ Un client envoie un petit logo flou. Jarvis le redessine avec des bords nets, mo
   - **Règle « deuxième renvoi »** : la carte reste à son auteur, avec une autre méthode à choisir (deux façons à écrire ici). Si c'est plus dur que « facile », elle revient au senior.
   - **Nombres** : types bons, style 0 erreur (3 avertissements) ; cœur 8 529 verts, 2 sautés ; bureau 2 234 verts, 13 sautés, 17 rouges, les 17 de Linux (6 fichiers, aucun sur le logo) ; essais du logo 36 + 4 verts (1 sauté). Sans le nouveau contrôle, 15 des 16 essais neufs échouent : ils prouvent bien quelque chose.
   - **Sous Windows** : rien pour cette part (calcul pur).
+- 30/12, 03 h 32 (correcteur) : je la reprends après la 04m. Deuxième retour du même genre : je ne retouche pas le contrôle, j’écris deux autres façons de faire et je choisis.
