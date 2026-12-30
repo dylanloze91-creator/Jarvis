@@ -26,7 +26,7 @@ let n = 0;
 async function start(options: TalkOptions = {}) {
   const dir = join(root, `monde-${(n += 1)}`);
   const idees = new IdeesService({ dir: () => dir });
-  const nuit = new NuitService({ dir: () => dir, idees, internet: () => ({ chercher: async () => [], lire: async () => null }), modele: async () => ({ provider: {} as never }), libre: async () => false });
+  const nuit = new NuitService({ dir: () => dir, idees, internet: () => ({ chercher: async () => [], lire: async () => null }), modele: async () => ({ provider: {} as never }), libre: async () => false, pris: () => false });
   return talk(core, ChatSession, { brain: Array(6).fill('conversation') as string[], scripts: { CONVERSATION: Array(6).fill({ say: 'Oui ?' }) }, ...options, deps: { idees, nuit, ...options.deps } });
 }
 

@@ -47,7 +47,9 @@ const MODELE_MS = 15 * MINUTE;
 const RATES_MAX = 3;
 const PLANS_MAX = 5;
 /** Le mot d'une nuit ne se dit plus le lendemain. */
-const MOT_FRAIS_MS = 20 * 60 * MINUTE;
+const MOT_FRAIS_MS = 14 * 60 * MINUTE;
+const SERVI_MS = 10 * MINUTE;
+const VEILLE_MS = 3_000;
 
 const rubrique = z.enum(RUBRIQUES);
 const faitSchema = z.object({
@@ -57,6 +59,7 @@ const faitSchema = z.object({
   confiance: z.enum(['Sûr', 'Probable', 'Pas sûr']).nullable(),
   sources: z.array(z.object({ url: z.string().max(2_000), titre: z.string().max(400) })).max(8),
   le: z.number(),
+  panne: z.literal(true).optional(),
 });
 const memoireSchema = z.object({ quoi: z.array(z.string()), comment: z.array(z.string()), bloque: z.array(z.string()) });
 const pageSchema = z.object({ idee: z.string(), faits: z.array(faitSchema), memoire: memoireSchema, incomplete: z.boolean().optional() });
@@ -77,7 +80,7 @@ const etatSchema = z.object({
     .nullable(),
   page: pageSchema.extend({ le: z.number() }).nullable(),
   /** Ce que le matin a à dire, et si c'est dit. */
-  mot: z.object({ texte: z.string(), dit: z.boolean(), le: z.number() }).nullable(),
+  mot: z.object({ texte: z.string(), dit: z.boolean(), le: z.number(), /** Donné au premier mot de la journée. */ servi: z.number().optional() }).nullable(),
   /** La dernière nuit dont le matin a été fait. */
   matin: z.string(),
 });
@@ -94,8 +97,11 @@ export interface NuitDeps {
   modele(): Promise<{ provider: LLMProvider } | null>;
   /** Rien d'autre ne se sert du PC : ni discussion, ni mission, ni jeu, ni image, ni une autre fenêtre sur la carte graphique. */
   libre(): Promise<boolean>;
+  /** Un jeu, une discussion, une mission, une image vient de commencer : relu toutes les trois secondes pendant le travail. */
+  pris(): boolean;
   now?(): number;
   tickMs?: number;
+  veilleMs?: number;
   log?(line: string): void;
 }
 
@@ -148,14 +154,19 @@ export class NuitService {
       case 'quoi':
         return etat.choisie ? `Cette nuit, je creuse « ${etat.choisie.texte} ».` : 'Rien pour l’instant. Dis « creuse cette idée cette nuit ».';
       case 'annuler':
-        if (!etat.choisie) return 'Aucune idée n’attend cette nuit.';
+        if (!etat.choisie) return demande.nuit ? 'Aucune idée n’attend cette nuit.' : null;
         this.cancel();
         await this.change((avant) => ({ ...avant, choisie: null }));
         return 'D’accord, je ne la creuse pas. Elle reste dans tes idées.';
       case 'montrer': {
         if (!etat.page) return etat.choisie ? 'La page n’est pas encore faite : je m’y mets cette nuit, quand le PC est au calme.' : 'Je n’ai creusé aucune idée. Dis « creuse cette idée cette nuit ».';
+        const { page, choisie } = etat;
         await this.dejaDit();
-        return how.oral ? direPageNuit(etat.page).replace('Le détail est à l’écran.', 'Demande-la-moi sur le PC ou le téléphone pour la lire.') : `${direPageNuit(etat.page).replace(' Le détail est à l’écran.', '')}\n\n${ecrirePageNuit(etat.page)}`;
+        // Une page d'une autre nuit se dit telle quelle : ce n'est pas « cette nuit ».
+        const vieille = choisie !== null || this.now() - page.le > MOT_FRAIS_MS;
+        const date = new Date(page.le);
+        const devant = `${choisie ? `« ${court(choisie.texte)} » n’est pas encore creusée. ` : ''}${vieille ? `Voici la page du ${date.getDate()}/${date.getMonth() + 1}. ` : ''}`;
+        return how.oral ? `${devant}${direPageNuit(page).replace('Le détail est à l’écran.', 'Demande-la-moi sur le PC ou le téléphone pour la lire.')}` : `${devant}${direPageNuit(page).replace(' Le détail est à l’écran.', '')}\n\n${ecrirePageNuit(page)}`;
       }
       case 'creuser': {
         const choix = choisirIdee(await this.deps.idees.toutes(), demande, this.now());
@@ -189,12 +200,20 @@ export class NuitService {
 
   private async pas(): Promise<void> {
     if (!laNuit(this.now())) return this.auMatin();
-    if (!(await this.etat()).choisie || !(await this.deps.libre())) return;
+    const { choisie } = await this.etat();
+    if (!choisie) return;
+    // Posé avant de demander la place : ce qui commence pendant cette question l'arrête aussi.
     const stop = new AbortController();
     this.enCours = stop;
+    const veille = setInterval(() => (this.deps.pris() || !laNuit(this.now())) && stop.abort(), this.deps.veilleMs ?? VEILLE_MS);
+    veille.unref?.();
     try {
-      await this.creuser(stop.signal);
+      // Écartée ou effacée depuis : elle ne l'intéresse plus.
+      const idee = (await this.deps.idees.toutes()).find((one) => one.id === choisie.id);
+      if (!idee || idee.etat === 'ecartee') return await this.change((etat) => (etat.choisie?.id === choisie.id ? { ...etat, choisie: null } : etat));
+      if ((await this.deps.libre()) && !stop.signal.aborted) await this.creuser(stop.signal);
     } finally {
+      clearInterval(veille);
       this.enCours = null;
     }
   }
@@ -236,18 +255,29 @@ export class NuitService {
       const suivante = ici.plan.questions[ici.faits.length];
       if (!suivante) break;
       if (!(await this.deps.libre())) return;
-      const enquete = await enqueter(suivante.question, { ...internet, modele: demander, maintenant: () => new Date(this.now()) }, { signal }).catch(() => null);
+      // Trois pannes de suite : assez pour cette nuit, l'idée attend la prochaine.
+      if (ici.rates >= RATES_MAX && ici.faits.every((one) => one.panne)) return;
+      let adresses = 0;
+      const chercher: DepsEnquete['chercher'] = async (requete, abort) => {
+        const trouvees = await internet.chercher(requete, abort);
+        adresses += trouvees.length;
+        return trouvees;
+      };
+      const enquete = await enqueter(suivante.question, { ...internet, chercher, modele: demander, maintenant: () => new Date(this.now()) }, { signal }).catch(() => null);
       if (signal.aborted) return;
       // Une panne d'Internet ou du modèle n'est pas « rien trouvé » : à refaire au prochain passage.
-      if (!enquete || enquete.issue === 'pas-lu' || enquete.issue === 'pas-de-page') {
-        if (ici.rates + 1 < RATES_MAX) return this.rate(id);
-      }
-      const fait: FaitNuit = enquete ? faitDe(suivante, enquete, this.now()) : { ...suivante, texte: null, confiance: null, sources: [], le: this.now() };
+      const panne = !enquete || enquete.issue === 'pas-lu' || (enquete.issue === 'pas-de-page' && !adresses);
+      if (panne && (ici.rates + 1 < RATES_MAX || ici.faits.every((one) => one.panne))) return this.rate(id);
+      const fait: FaitNuit = panne || !enquete ? { ...suivante, texte: null, confiance: null, sources: [], le: this.now(), panne: true } : faitDe(suivante, enquete, this.now());
       await this.pourElle(id, (one) => ({ ...one, faits: [...one.faits, fait], rates: 0 }));
     }
-    if (!(await this.deps.libre())) return;
-    const memoire = lireMemoire(await demander(MEMOIRE_NUIT_PROMPT, demandeMemoire(ici.texte, ici.faits)).catch(() => ''));
+    if (!(await this.deps.libre()) || signal.aborted) return;
+    const ecrite = await demander(MEMOIRE_NUIT_PROMPT, demandeMemoire(ici.texte, ici.faits)).catch(() => null);
     if (signal.aborted) return;
+    if (ecrite === null && ici.rates < RATES_MAX) return this.rate(id);
+    // Le modèle ne répond plus et rien n'est trouvé : l'idée attend la nuit prochaine.
+    if (ecrite === null && !ici.faits.some((one) => one.texte)) return;
+    const memoire = lireMemoire(ecrite ?? '');
     await this.finir(id, { idee: ici.texte, faits: ici.faits, memoire });
   }
 
@@ -287,7 +317,7 @@ export class NuitService {
     await this.change((lu) => ({
       ...lu,
       matin: cle,
-      choisie: abandon ? null : { ...choisie, nuits, rates: 0 },
+      choisie: abandon ? null : { ...choisie, nuits, rates: 0, faits: [] },
       mot: { texte: `Cette nuit : je n’ai pas pu creuser ton idée, ${raison}. ${abandon ? 'J’arrête d’essayer ; elle reste dans tes idées.' : 'Je réessaie la nuit prochaine.'}`, dit: false, le: this.now() },
     }));
   }
@@ -298,15 +328,22 @@ export class NuitService {
 
   /** La ligne du topo : jamais l'idée ni son titre, elle passe par le téléphone. */
   async pourLeTopo(): Promise<LigneTopo> {
-    await this.tick();
+    // Sans attendre le travail de la nuit : le topo ne se retient pour personne.
+    if (!laNuit(this.now())) {
+      this.cancel();
+      await this.auMatin();
+    }
     const { mot } = await this.etat();
-    return { texte: mot && !mot.dit ? mot.texte : '', dit: () => this.dejaDit() };
+    return { texte: mot && !mot.dit && this.now() - mot.le < MOT_FRAIS_MS ? mot.texte : '', dit: () => this.dejaDit() };
   }
 
-  /** Sans topo : la même phrase, dans le premier mot de la journée, qui n'est dit qu'une fois par jour. */
+  /** Sans topo : la même phrase, dans le premier mot de la journée. Dix minutes après l'avoir donnée, elle ne revient plus. */
   async motDuMatin(): Promise<string> {
     const { mot } = await this.etat();
-    return mot && !mot.dit && this.now() - mot.le < MOT_FRAIS_MS ? mot.texte : '';
+    const now = this.now();
+    if (!mot || mot.dit || now - mot.le > MOT_FRAIS_MS || (mot.servi !== undefined && now - mot.servi > SERVI_MS)) return '';
+    if (mot.servi === undefined) await this.change((etat) => (etat.mot ? { ...etat, mot: { ...etat.mot, servi: now } } : etat));
+    return mot.texte;
   }
 
   private dejaDit(): Promise<void> {

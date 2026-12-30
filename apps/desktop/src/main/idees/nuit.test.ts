@@ -24,7 +24,7 @@ const vrai = (reponse: string, extrait: string, mot: string) => ({ reponse, extr
 const SCENARIOS: Scenario[] = [
   {
     idee: 'Un porte-clés avec une puce NFC pour Camille',
-    plan: { titre: 'Porte-clés NFC', questions: [{ rubrique: 'quoi', question: 'Comment marche une puce NFC NTAG213 ?' }, { rubrique: 'cout', question: 'Combien coûte un lot de puces NFC NTAG213 ?' }, { rubrique: 'bloque', question: 'Quelle couleur préfère Camille ?' }] },
+    plan: { titre: 'Porte-clés NFC', noms: 'Porte-clés NFC'.startsWith('Porte') ? ['Camille'] : [], questions: [{ rubrique: 'quoi', question: 'Comment marche une puce NFC NTAG213 ?' }, { rubrique: 'cout', question: 'Combien coûte un lot de puces NFC NTAG213 ?' }, { rubrique: 'bloque', question: 'Quelle couleur préfère Camille ?' }] },
     reponses: {
       'Comment marche': vrai('Un téléphone la lit en s’approchant, sans pile.', 'Une puce NFC est une étiquette sans pile qu’un téléphone lit en s’approchant.', 'adafruit'),
       'Combien coûte': vrai('Le lot coûte 7,90 €.', 'Prix du lot de puces NFC NTAG213 : 7,90 € TTC, livraison en sus.', 'boutique'),
@@ -33,7 +33,7 @@ const SCENARIOS: Scenario[] = [
   },
   {
     idee: 'Un petit bras qui arrose les plantes',
-    plan: { titre: 'Bras arroseur', questions: [{ rubrique: 'comment', question: 'Quel est le couple du servomoteur ZX20 ?' }, { rubrique: 'cout', question: 'Combien coûte un servomoteur ZX20 ?' }] },
+    plan: { titre: 'Bras arroseur', noms: 'Bras arroseur'.startsWith('Porte') ? ['Camille'] : [], questions: [{ rubrique: 'comment', question: 'Quel est le couple du servomoteur ZX20 ?' }, { rubrique: 'cout', question: 'Combien coûte un servomoteur ZX20 ?' }] },
     reponses: {
       // Une valeur inventée : refusée deux fois, elle ne sort pas.
       'Quel est le couple': vrai('Le couple est de 9 kg·cm.', 'Le servomoteur ZX20 a un couple de 2 kg·cm sous 5 V.', 'pololu'),
@@ -43,7 +43,7 @@ const SCENARIOS: Scenario[] = [
   },
   {
     idee: 'Un jeu de cartes à dessiner soi-même',
-    plan: { titre: 'Jeu de cartes', questions: [{ rubrique: 'cout', question: 'Combien coûte l’impression d’un jeu de cartes ?' }] },
+    plan: { titre: 'Jeu de cartes', noms: 'Jeu de cartes'.startsWith('Porte') ? ['Camille'] : [], questions: [{ rubrique: 'cout', question: 'Combien coûte l’impression d’un jeu de cartes ?' }] },
     reponses: {},
     memoire: { quoi: ['Un jeu dont chacun dessine les cartes.'], comment: ['Écris les règles sur une feuille.', 'Essaie-les avec des cartes en papier.'], bloque: [] },
   },
@@ -52,7 +52,7 @@ const SCENARIOS: Scenario[] = [
 let mondes = 0;
 function monde(options: { idees?: string[]; pages?: Record<string, string>; now?: number } = {}) {
   const dir = join(root, `m-${(mondes += 1)}`);
-  const world = { now: options.now ?? at(22), libre: true, internet: true, tete: true as boolean, panne: false, avantReponse: (() => undefined) as () => void };
+  const world = { now: options.now ?? at(22), libre: true, pris: false, internet: true, tete: true as boolean, panne: false, avantReponse: (() => undefined) as () => void | Promise<void>, pendantLibre: (() => undefined) as () => void };
   const pages = options.pages ?? PAGES;
   const demandes: string[] = [];
   const requetes: string[] = [];
@@ -61,12 +61,12 @@ function monde(options: { idees?: string[]; pages?: Record<string, string>; now?
     async *streamChat(request: ChatRequest) {
       const texte = String(request.messages[0]!.content);
       demandes.push(texte);
-      world.avantReponse();
+      await world.avantReponse();
       if (request.signal?.aborted) throw new Error('coupé');
       const scenario = SCENARIOS.find((one) => texte.includes(one.idee)) ?? SCENARIOS.find((one) => Object.keys(one.reponses).some((debut) => texte.includes(`Question : ${debut}`)) && one.plan && JSON.stringify(one.plan).includes(/Question : ([^\n]*)/.exec(texte)?.[1] ?? '~'));
       const dire = (value: object) => ({ type: 'text' as const, delta: JSON.stringify(value) });
       if (/prépares les questions/.test(request.system ?? '')) yield dire(scenario!.plan);
-      else if (/aucun nombre, aucune mesure/.test(request.system ?? '')) yield dire(scenario!.memoire);
+      else if (/aucun nombre, même en lettres/.test(request.system ?? '')) yield dire(scenario!.memoire);
       else if (/Tu contrôles une réponse/.test(request.system ?? '')) yield dire({ bonne: true });
       else {
         const reponse = Object.entries(scenario?.reponses ?? {}).find(([debut]) => texte.includes(`Question : ${debut}`))?.[1] as ReturnType<typeof vrai> | undefined;
@@ -84,7 +84,9 @@ function monde(options: { idees?: string[]; pages?: Record<string, string>; now?
       idees: { toutes: async () => idees },
       internet: () => (world.internet ? { chercher: async (requete) => { requetes.push(requete); if (world.panne) throw new Error('coupé'); return Object.keys(pages); }, lire: async (url) => pages[url] ?? null, lirePlan: async () => null } : null),
       modele: async () => (world.tete ? { provider } : null),
-      libre: async () => world.libre,
+      libre: async () => (world.pendantLibre(), world.libre),
+      pris: () => world.pris,
+      veilleMs: 1,
       now: () => world.now,
       log: (line) => void logs.push(line),
     });
@@ -94,7 +96,7 @@ function monde(options: { idees?: string[]; pages?: Record<string, string>; now?
     await nuit.tick();
   };
   const dit = async (phrase: string, oral = false) => service.answer(phrase, { oral });
-  return { dir, world, service, make, jusqua, dit, demandes, requetes, logs };
+  return { dir, world, idees, service, make, jusqua, dit, demandes, requetes, logs };
 }
 
 describe('trois idées inventées, trois pages', () => {
@@ -106,7 +108,7 @@ describe('trois idées inventées, trois pages', () => {
     expect(page).toContain('Le lot coûte 7,90 €.');
     expect(page).toContain('([boutique-puces.exemple](https://boutique-puces.exemple/ntag213), lu le 30/12/2026)');
     expect(page).toContain('Un téléphone la lit en s’approchant');
-    expect(page).toContain('**De mémoire, pas vérifié');
+    expect(page).toContain('**Comment faire (de mémoire, pas vérifié)**');
     expect(page).toContain('- Étape 1 : Dessine une coque avec un creux pour la puce.');
     expect(page).not.toMatch(/1 euro|couleur préfère/);
     expect(h.requetes.join(' ')).not.toMatch(/Camille/i);
@@ -189,6 +191,38 @@ describe('la carte graphique se partage', () => {
   });
 });
 
+describe('elle rend la place tout de suite', () => {
+  it('une discussion commence pendant qu’il demande la place : le modèle n’est jamais appelé', async () => {
+    const h = monde({ now: at(23, 5) });
+    await h.dit('creuse cette idée cette nuit');
+    h.world.pendantLibre = () => h.service.cancel();
+    await h.service.tick();
+    expect(h.demandes).toEqual([]);
+  });
+  it('une mission commence pendant une réponse : vue sans qu’on le lui dise', async () => {
+    const h = monde({ now: at(23, 5) });
+    await h.dit('creuse cette idée cette nuit');
+    h.world.avantReponse = async () => {
+      h.world.pris = true;
+      await new Promise((resolve) => setTimeout(resolve, 30));
+    };
+    await h.service.tick();
+    expect(h.demandes).toHaveLength(1);
+  });
+  it('un topo de nuit n’attend pas la recherche', async () => {
+    const h = monde({ now: at(23, 5) });
+    await h.dit('creuse cette idée cette nuit');
+    let finir: () => void = () => undefined;
+    h.world.avantReponse = () => new Promise<void>((resolve) => (finir = resolve));
+    const passage = h.service.tick();
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    expect((await h.service.pourLeTopo()).texte).toBe('');
+    h.service.cancel();
+    finir();
+    await passage;
+  });
+});
+
 describe('le matin', () => {
   it('une ligne, une fois, sans l’idée : elle passe par le téléphone', async () => {
     const h = monde();
@@ -216,15 +250,44 @@ describe('le matin', () => {
     expect(mots[2]).toContain('J’arrête d’essayer ; elle reste dans tes idées.');
     expect(await h.dit('tu creuses quoi cette nuit ?')).toContain('Rien pour l’instant');
   });
-  it('Internet en panne : ce n’est pas « rien trouvé » tout de suite, trois essais par question', async () => {
-    const h = monde({ now: at(23, 5) });
+  it('Internet en panne : l’idée n’est pas perdue, le matin dit pourquoi, la nuit d’après la finit', async () => {
+    const h = monde();
     await h.dit('creuse cette idée cette nuit');
     h.world.panne = true;
-    await h.service.tick();
-    expect(await h.dit('montre-moi l’idée de cette nuit')).toContain('pas encore faite');
+    await h.jusqua(at(7, 0, 31));
+    expect((await h.service.pourLeTopo()).texte).toBe('Cette nuit : je n’ai pas pu creuser ton idée, la recherche n’a pas répondu. Je réessaie la nuit prochaine.');
+    // Trois essais, pas toute la nuit.
+    expect(h.requetes.length).toBeLessThan(30);
     h.world.panne = false;
-    await h.jusqua(at(1, 0, 31));
+    await h.jusqua(at(7, 0, 32));
     expect(await h.dit('montre-moi l’idée de cette nuit')).toContain('7,90 €');
+  });
+  it('un mot trop vieux ne se dit plus ; sans topo, il ne se répète pas dans la journée', async () => {
+    const h = monde();
+    await h.dit('creuse cette idée cette nuit');
+    await h.jusqua(at(7, 0, 31));
+    expect(await h.service.motDuMatin()).toContain('j’ai creusé ton idée');
+    h.world.now += 5 * MINUTE;
+    expect(await h.service.motDuMatin()).toContain('j’ai creusé ton idée');
+    h.world.now += 60 * MINUTE;
+    expect(await h.service.motDuMatin()).toBe('');
+    h.world.now = at(16, 0, 32);
+    expect((await h.service.pourLeTopo()).texte).toBe('');
+  });
+  it('une ancienne page se dit ancienne ; celle qui attend passe devant', async () => {
+    const h = monde({ idees: [SCENARIOS[0]!.idee, SCENARIOS[1]!.idee] });
+    await h.dit('creuse l’idée du porte-clés cette nuit');
+    await h.jusqua(at(7, 0, 31));
+    h.world.now = at(20, 0, 34);
+    await h.dit('creuse l’idée du bras cette nuit');
+    expect(await h.dit('montre-moi l’idée de cette nuit')).toMatch(/^« Un petit bras qui arrose les plantes » n’est pas encore creusée\. Voici la page du 30\/12\. J’ai creusé/);
+  });
+  it('écartée dans la soirée : elle n’est pas creusée', async () => {
+    const h = monde();
+    await h.dit('creuse cette idée cette nuit');
+    h.idees[0]!.etat = 'ecartee';
+    await h.jusqua(at(7, 0, 31));
+    expect([h.demandes, (await h.service.pourLeTopo()).texte]).toEqual([[], '']);
   });
 });
 
@@ -237,6 +300,12 @@ describe('ce qu’il demande', () => {
     expect(await h.dit('annule l’idée de cette nuit')).toContain('je ne la creuse pas');
     await h.jusqua(at(7, 0, 31));
     expect(h.demandes).toEqual([]);
+  });
+  it('« ne la creuse pas » ne vaut que si une idée attend', async () => {
+    const h = monde();
+    expect(await h.dit('finalement ne la creuse pas')).toBeNull();
+    await h.dit('creuse cette idée cette nuit');
+    expect(await h.dit('finalement ne la creuse pas')).toContain('je ne la creuse pas');
   });
   it('sans recherche vérifiée ou sans Qwen 4 : dit tout de suite, rien n’est promis', async () => {
     const h = monde();

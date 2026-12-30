@@ -1471,8 +1471,9 @@ const topo: TopoService = new TopoService({
   file: () => join(app.getPath('userData'), 'initiative', 'topo.json'),
   settings: () => settings,
   read: () => readTeam(fetch, teamMemory),
-  model: laTete,
-  busy: () => gameWatch.holds() || gpuInUse() || images.working || recaps.working || selfMemory.working || triDuSoir.working || triDesRates.working || nuit.working,
+  // Le topo a une heure : le travail de la nuit lui rend Qwen 4.
+  model: () => (nuit.cancel(), laTete()),
+  busy: () => gameWatch.holds() || gpuInUse() || images.working || recaps.working || selfMemory.working || triDuSoir.working || triDesRates.working,
   folder: new TopoFolder(),
   send: (title, text) => initiative.teamBrief(title, text),
   plus: [(state) => chefAtelier.pourLeTopo(state), () => nuit.pourLeTopo()],
@@ -1481,16 +1482,18 @@ const topo: TopoService = new TopoService({
 
 /** Vingt minutes sans un tour, avant de prendre la carte graphique la nuit. */
 const CALME_NUIT_MS = 20 * 60_000;
+const nuitPrise = (): boolean =>
+  gameWatch.holds() || gpuInUse() || chatActivity.wantsPriority(CALME_NUIT_MS) || images.working || recaps.working || selfMemory.working || topo.working || triDuSoir.working || triDesRates.working;
 /** Carte 15c — une idée creusée la nuit. Un jeu, une discussion, une mission (la nôtre ou celle du testeur) passent avant. */
 const nuit: NuitService = new NuitService({
   dir: () => join(app.getPath('userData'), 'idees'),
   idees: ideesService,
   internet: () => (settings.savoir?.enabled === true ? internetDuSavoir : null),
   modele: laTete,
+  pris: nuitPrise,
   libre: async () => {
-    const pris = gameWatch.holds() || gpuInUse() || chatActivity.wantsPriority(CALME_NUIT_MS) || images.working || recaps.working || selfMemory.working || topo.working || triDuSoir.working || triDesRates.working;
     // Une autre fenêtre se sert peut-être de la carte graphique ; on ne sait pas : on laisse la place.
-    return !pris && (await cartesAuRepos()) === true;
+    return !nuitPrise() && (await cartesAuRepos()) === true;
   },
   log: (line) => console.info(line),
 });

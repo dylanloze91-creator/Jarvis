@@ -16,12 +16,15 @@ describe('« creuse cette idée cette nuit »', () => {
     ['creuse mon idée de bandeau lumineux ce soir s’il te plaît', 'bandeau lumineux', true],
     ['creuse ça cette nuit', null, true],
     ['Étudie l’idée sur les lampes', 'lampes', false],
+    ['vas-y, creuse cette idée cette nuit', null, true], ['oui creuse cette idée ce soir', null, true], ['tu me creuses ça pour demain matin ?', null, true], ['creuse-la cette nuit', null, true],
+    ['creuse cette nuit l’idée du porte-clés', 'porte cles', true], ['je veux que tu creuses cette idée cette nuit', null, true], ['prépare cette idée pour demain matin', null, true],
   ])('« %s »', (dit, sujet, nuit) => expect(lireDemandeNuit(dit)).toEqual({ sorte: 'creuser', sujet, nuit }));
   it.each([
-    ['annule l’idée de cette nuit', 'annuler'], ['ne creuse rien cette nuit', 'annuler'], ['tu creuses quoi cette nuit ?', 'quoi'],
+    ['annule l’idée de cette nuit', 'annuler'], ['ne creuse rien cette nuit', 'annuler'], ['finalement ne la creuse pas', 'annuler'], ['arrête de creuser cette idée', 'annuler'], ['ne creuse pas ça cette nuit', 'annuler'], ['tu creuses quoi cette nuit ?', 'quoi'],
     ['montre-moi l’idée de cette nuit', 'montrer'], ['qu’est-ce que tu as trouvé cette nuit ?', 'montrer'], ['t’as creusé mon idée ?', 'montrer'],
   ])('« %s » : %s', (dit, sorte) => expect(lireDemandeNuit(dit)?.sorte).toBe(sorte));
-  it.each(['creuse un trou pour l’arbre', 'prépare un rappel ce soir', 'mets de la musique cette nuit', 'travaille sur le code cette nuit', 'montre-moi la page', 'annule le rappel de ce soir', 'tu as une idée pour ce soir ?', 'explique cette idée', 'montre-moi la photo de cette nuit', 'idée : creuser une piscine'])('pas pour elle : « %s »', (dit) => expect(lireDemandeNuit(dit)).toBeNull());
+  it.each(['creuse un trou pour l’arbre', 'prépare un rappel ce soir', 'mets de la musique cette nuit', 'travaille sur le code cette nuit', 'montre-moi la page', 'annule le rappel de ce soir', 'tu as une idée pour ce soir ?', 'explique cette idée', 'montre-moi la photo de cette nuit', 'idée : creuser une piscine',
+    'prépare ça pour demain', 'prépare ça ce soir', 'travaille sur ça ce soir', 'prépare mon idée de repas pour ce soir', 'prépare cette idée pour demain : appeler le plombier', 'creuse ça', 'travaille sur cette idée', 'arrête', 'laisse tomber'])('pas pour elle : « %s »', (dit) => expect(lireDemandeNuit(dit)).toBeNull());
 });
 
 const idee = (id: string, texte: string, ilYA: number, etat: Idee['etat'] = 'gardee'): Idee => ({ id, texte, date: new Date(NOW - ilYA).toISOString(), projet: null, etat });
@@ -33,6 +36,9 @@ describe('l’idée désignée', () => {
     expect(choisir('porte cles')).toEqual({ idee: idees[0] });
     expect(choisir('lampes solaires')).toEqual({ idee: idees[1] });
     expect(choisir('robot jongleur')).toBeNull();
+    // Un mot sur deux ne suffit pas ; « VX » compte.
+    expect(choisir('lampes de voiture')).toBeNull();
+    expect(choisirIdee([{ ...idees[0]!, projet: 'VX' }, idees[1]!], { sorte: 'creuser', sujet: 'vx', nuit: true }, NOW)).toMatchObject({ idee: { id: 'a' } });
   });
   it('deux qui se ressemblent : il choisit', () => expect(choisir('lampes')).toEqual({ plusieurs: [idees[2], idees[1]] }));
   it('« creuse cette idée », sans « cette nuit », bien après : il parle de la discussion', () => expect(choisir(null, false)).toBeNull());
@@ -45,8 +51,27 @@ describe('les questions', () => {
     expect(nomsPropres('Une pièce pour ma Bambu et mon Raspberry')).toEqual([]);
     expect([peutSortir('Combien coûte une bobine de TPU ?', IDEE), peutSortir('Quel cadeau pour Camille ?', IDEE), peutSortir('Que vend Martin ?', IDEE), peutSortir('Qui a le 06 12 34 56 78 ?', IDEE)]).toEqual([true, false, false, false]);
   });
+  it.each([
+    ['un site pour le garage martin à villeneuve', 'Que fait le garage Martin ?', []],
+    ['camille voudrait un nichoir', 'Quel nichoir pour Camille ?', ['camille']],
+    ['un logo pour la société DURAND', 'Que vend la société Durand ?', []],
+    ['un cadeau pour Marie-lou', 'Quel cadeau pour Marie Lou ?', []],
+    ['un abri au 12 rue des lilas à saint-jean', 'Peut-on bâtir un abri rue des Lilas ?', []],
+    ['un tableau pour monsieur de la fontaine', 'Quel tableau aime Fontaine ?', []],
+    ['un support pour la voiture AB-123-CD', 'Quel support pour la voiture AB-123-CD ?', []],
+  ])('« %s » : la question qui le dit ne part pas', (dite, question, noms) => expect(peutSortir(question, dite, noms)).toBe(false));
+  it('les noms vus par le modèle comptent ; sans cette liste, le plan est refusé', () => {
+    const questions = [{ rubrique: 'comment', question: 'Quel bois pour un nichoir ?' }, { rubrique: 'bloque', question: 'Où habite sofiane ?' }];
+    expect(lirePlanNuit(JSON.stringify({ titre: 'Nichoir', noms: ['sofiane'], questions }), 'sofiane veut un nichoir')?.questions).toHaveLength(1);
+    expect(lirePlanNuit(JSON.stringify({ titre: 'Nichoir', questions }), 'sofiane veut un nichoir')).toBeNull();
+  });
+  it('ni image, ni lien, ni balise, ni valeur que l’idée ne dit pas', () => {
+    const lues = (question: string, dite = 'Une lampe en 12 V') => lirePlanNuit(JSON.stringify({ titre: 'x', noms: [], questions: [{ rubrique: 'comment', question }] }), dite);
+    for (const mauvaise of ['![x](//evil.exemple) Comment souder une LED ?', '<img src=//e.exemple/a> Comment souder ?', 'Que dit www.exemple.fr des lampes ?', 'Pourquoi une lampe coûte 45 € ?', 'Pourquoi une lampe marche en 24 V ?']) expect(lues(mauvaise), mauvaise).toBeNull();
+    expect(lues('Quelle section de fil pour une lampe en 12 V ?')).not.toBeNull();
+  });
   it('triées par rubrique, sans doublon ni question d’ailleurs', () => {
-    const plan = lirePlanNuit(JSON.stringify({ titre: '**Porte-clés** NFC', questions: [
+    const plan = lirePlanNuit(JSON.stringify({ titre: 'Porte-clés `NFC`', noms: ['Camille', 'martin'], questions: [
       { rubrique: 'cout', question: 'Combien coûte une bobine de filament TPU' }, { rubrique: 'cout', question: 'Combien coûte une bobine de filament TPU ?' },
       { rubrique: 'quoi', question: 'Qu’est-ce qu’une puce NFC ?' }, { rubrique: 'autre', question: 'Quelle est la couleur du ciel ?' },
       { rubrique: 'comment', question: 'What is the best way to print it with the printer?' }, { rubrique: 'bloque', question: 'Que dit Camille du porte-clés ?' },
@@ -60,10 +85,11 @@ describe('de mémoire : aucune valeur, aucun lien, rien de « fait »', () => {
   it('la phrase qui en porte une tombe, les autres restent', () => {
     const lu = lireMemoire(JSON.stringify({
       quoi: ['Un porte-clés qui ouvre une page quand on approche un téléphone.', 'Il coûte 3 euros.'],
-      comment: ['Dessine le porte-clés avec un creux pour la puce.', 'Imprime pendant deux heures.', 'Chauffe à 230 degrés.', 'Va sur www.exemple.fr pour commander.', 'J’ai déjà commandé les puces.', 'C’est gratuit et rapide à faire.', 'Colle la puce, puis referme les deux moitiés.'],
+      comment: ['Dessine le porte-clés avec un creux pour la puce.', 'Imprime pendant deux heures.', 'Chauffe à 230 degrés.', 'Va sur www.exemple.fr pour commander.', 'J’ai déjà commandé les puces.', 'C’est gratuit et rapide à faire.', 'Colle la puce, puis referme la coque.',
+        ...['Il faut seize volts.', 'Compte treize heures en tout.', 'Cela prend une heure.', 'La pièce pèse un kilo.', 'Il faut une douzaine de vis.', 'Le budget est de quelques centaines.', 'Compte vingt balles.', 'On la trouve à moitié prix.', 'La garantie est d’un an.', 'Je viens de commander les pièces.']],
       bloque: 'Une puce posée sur du métal se lit mal.',
     }));
-    expect(lu).toEqual({ quoi: ['Un porte-clés qui ouvre une page quand on approche un téléphone.'], comment: ['Dessine le porte-clés avec un creux pour la puce.', 'Colle la puce, puis referme les deux moitiés.'], bloque: ['Une puce posée sur du métal se lit mal.'] });
+    expect(lu).toEqual({ quoi: ['Un porte-clés qui ouvre une page quand on approche un téléphone.'], comment: ['Dessine le porte-clés avec un creux pour la puce.', 'Colle la puce, puis referme la coque.'], bloque: ['Une puce posée sur du métal se lit mal.'] });
     expect(lireMemoire('rien')).toEqual({ quoi: [], comment: [], bloque: [] });
   });
 });
@@ -79,7 +105,7 @@ describe('la page', () => {
   it('chaque valeur a son lien et sa date ; le reste est dit de mémoire ; ce qui manque est dit', () => {
     expect(ecrirePageNuit({ idee: 'Un porte-clés', faits: [fait, perdu], memoire }).split('\n').filter(Boolean)).toEqual([
       '**L’idée de cette nuit**', '- « Un porte-clés »',
-      '**Comment faire**', '**De mémoire, pas vérifié**', '- Étape 1 : Dessine-le.', '- Étape 2 : Imprime-le.',
+      '**Comment faire (de mémoire, pas vérifié)**', '- Étape 1 : Dessine-le.', '- Étape 2 : Imprime-le.',
       '**Ce que ça coûte**', '- Combien coûte une bobine de TPU ? Une bobine coûte 24,90 €. **Pas sûr** : une seule source, peu connue. ([boutique.exemple](https://boutique.exemple/tpu), lu le 31/12/2026)',
       '**Cherché, sans réponse sûre**', '- Quelle règle pour vendre un porte-clés ?',
       '**À savoir**', '- J’ai seulement cherché et écrit : rien n’est acheté, installé ni changé.',
