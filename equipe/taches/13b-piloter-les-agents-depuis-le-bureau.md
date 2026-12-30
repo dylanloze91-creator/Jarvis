@@ -66,7 +66,7 @@ Demande de Dylan, 29 décembre, midi : se servir de tous ses agents depuis le bu
   - **Pas fait, et ce qu'il faut** : **la voix** demande que Jarvis prête son écoute et sa voix à un autre programme ; rien ne le permet aujourd'hui, et je ne touche pas à Jarvis. **Parler à Jarvis d'ici** attend la 11a. **Le cloud** : chaque réveil ouvre une conversation neuve et sa réponse ne revient pas ici ; la fiche le dit.
   - **Au responsable** : une fois le senior dans le bureau, la tâche Windows de 22 h rouvrirait sa fenêtre PowerShell s'il est en pause. À retirer à ce moment-là, avec le oui de Dylan.
 - 30/12, 5 h 03 (vérificateur, onzième passage) : je prends la carte, contrôles sans Windows de `9689990b`.
-- 30/12, 6 h 10 (vérificateur, onzième passage) : **Contrôles sans Windows** : à corriger, `9689990b` (13b et 13e). Le bureau lui-même n'a rien montré de bloquant ; **c'est Jarvis qui se trompe** dès que la branche est là.
+- 30/12, 5 h 44 (vérificateur, onzième passage) : **Contrôles sans Windows** : à corriger, `9689990b` (13b et 13e). Le bureau lui-même n'a rien montré de bloquant ; **c'est Jarvis qui se trompe** dès que la branche est là.
   - **Fait** : `apps/desktop`, essai « Analyser mon architecture » sur le vrai code (`developer/controller.test.ts`), rejoué seul, avec et sans les modules du bureau installés.
   - **Sorti** : rouge sur la branche, vert (7 sur 7) sur `claude/equipe`. Le rapport répond « **Où vit l'agent ?** `apps/bureau/logiciel/electron/agents.mjs` (ligne 160) ».
   - **Attendu** : `packages/core/src/agent/agent.ts`, comme aujourd'hui. Dylan lirait une réponse fausse sur son propre Jarvis, et l'essai resterait rouge dans les missions.

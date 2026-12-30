@@ -39,4 +39,4 @@ Demande de Dylan, 29 décembre, 17 h 31 : ajouter un agent facilement. Des place
   - **Le nom** reste sur le PC. S'il est écrit dans la fiche, c'est dit avant le oui.
   - **Retiré** : sa place se libère, sa fiche, sa copie et leurs discussions restent ; « Faire revenir quelqu'un » est dans la même fenêtre.
 - 30/12, 5 h 03 (vérificateur, onzième passage) : je prends la carte, contrôles sans Windows de `9689990b`.
-- 30/12, 6 h 10 (vérificateur, onzième passage) : **Contrôles sans Windows** : à corriger, `9689990b`, avec la 13b (tout le détail là-bas) : sur cette branche, « Analyser mon architecture » de Jarvis dit que l'agent vit dans le code du bureau.
+- 30/12, 5 h 44 (vérificateur, onzième passage) : **Contrôles sans Windows** : à corriger, `9689990b`, avec la 13b (tout le détail là-bas) : sur cette branche, « Analyser mon architecture » de Jarvis dit que l'agent vit dans le code du bureau.
