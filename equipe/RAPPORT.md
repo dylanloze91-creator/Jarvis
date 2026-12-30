@@ -52,10 +52,10 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Correcteur
 
-Écrit le 30/12, 2 h 40.
+Écrit le 30/12, 2 h 55.
 
-- **Réparé, à vérifier** : le lâcher de Holo desk ne part plus quand les doigts sont jugés pincés (08a) ; le bureau 3D lit enfin les bons dossiers des missions de Jarvis (13g).
-- **Toujours à vérifier** : le moteur qui redessine un logo flou (15d, un autre passage l'a reprise), les essais lents (03t).
+- **Réparé, à vérifier** : le lâcher de Holo desk ne part plus quand les doigts sont jugés pincés (08a) ; le bureau 3D lit enfin les bons dossiers des missions de Jarvis (13g) ; le moteur de logo refuse au lieu de sortir « prêt » avec un élément perdu ou repeint (15d).
+- **Toujours à vérifier** : les essais lents (03t).
 - **Rendu à son auteur** : rien.
 - **À regarder** : le contrôle de style du bureau 3D signale une erreur dans `src/sonnettes.js`, ligne 78.
 - **À demander à Dylan** : pour la découpe, quel est le trait le plus fin que ta lame réussit ? J'ai pris 1 mm.
