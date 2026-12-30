@@ -342,6 +342,7 @@ import type { BourseService } from './bourse/service.js';
 import type { EquipeService } from './equipe/service.js';
 import type { RatesService } from './rates/service.js';
 import type { ProjetsService } from './projets/service.js';
+import type { NuitService } from './idees/nuit.js';
 import type { InitiativeService } from './initiative/service.js';
 import { deviceKey, DiscussionMemory } from './discussion/memory.js';
 import { Looking } from './looking.js';
@@ -542,6 +543,8 @@ interface SessionDeps {
   rates?: Pick<RatesService, 'entend' | 'answer'>;
   /** Carte 15a — « où j'en étais ? », sur un projet ou sur tous : par règles, avec le chef d'orchestre. Absent : comme avant. */
   projets?: Pick<ProjetsService, 'regarde' | 'repond'>;
+  /** Carte 15c — « creuse cette idée cette nuit » : par règles, avec le chef d'orchestre. Absent : comme avant. */
+  nuit?: Pick<NuitService, 'answer'>;
   /** Carte 10 — Internet pour la recherche vérifiée ; le modèle est la tête. Absent : comme avant. */
   savoir?: Pick<DepsEnquete, 'chercher' | 'lire' | 'lirePlan'> & { /** Pourquoi le moteur choisi n'a pas répondu à la dernière recherche. */ refusMoteur?(): string | null };
   /** Autour d'elle : la fiche « Mon monde », le carnet de réponses, et la phrase d'après. Absent : la recherche seule. */
@@ -1088,9 +1091,11 @@ export class ChatSession {
       aboutTeam || stopsPower || noRules || how.answered || how.instead || attachments.length || waited || replayed || !activeOrchestra(settings) ? null : ((await this.deps.rates?.answer(said).catch(() => null)) ?? null);
     // Carte 15a — « où j'en étais sur le rover ? » : même porte. Se comprend aussi quand Jarvis attend une réponse.
     const point = aboutTeam || stopsPower || noRules || how.answered || how.instead || attachments.length || input.video || replayed || !activeOrchestra(settings) ? null : (this.deps.projets?.regarde(said) ?? null);
+    const aboutNight =
+      aboutTeam || stopsPower || noRules || how.answered || how.instead || attachments.length || waited || replayed || !activeOrchestra(settings) ? null : ((await this.deps.nuit?.answer(said, { oral: withoutScreen(input.place) }).catch(() => null)) ?? null);
     const aboutProjects = point ? await this.pointTurn(point, device, emit) : null;
     const aboutIdea =
-      aboutTeam ? aboutTeam : aboutProjects ? aboutProjects : aboutMisses ? aboutMisses : stopsPower || pasted || how.answered || how.instead || attachments.length || waited || replayed || !activeOrchestra(settings)
+      aboutTeam ? aboutTeam : aboutProjects ? aboutProjects : aboutMisses ? aboutMisses : aboutNight ? aboutNight : stopsPower || pasted || how.answered || how.instead || attachments.length || waited || replayed || !activeOrchestra(settings)
         ? null
         : await this.ideaTurn(said, conversation.id);
     const aboutNews =
@@ -1135,7 +1140,7 @@ export class ChatSession {
       (repaired && repriseAnnulee(input.text) ? { reply: REPRISE_ANNULEE, team: 'conversation' as const } : null) ??
       (unsureRepair ? { reply: REPRISE_A_REDIRE, team: 'conversation' as const } : null) ??
       how.answered ??
-      (aboutIdea ? { reply: aboutIdea, team: 'quotidien' as const, label: aboutTeam ? 'L’équipe' : aboutProjects ? 'Mes projets' : aboutMisses ? 'Mes ratés' : 'Boîte à idées' } : null) ??
+      (aboutIdea ? { reply: aboutIdea, team: 'quotidien' as const, label: aboutTeam ? 'L’équipe' : aboutProjects ? 'Mes projets' : aboutMisses ? 'Mes ratés' : aboutNight ? 'Idée de la nuit' : 'Boîte à idées' } : null) ??
       (aboutNews ? { reply: aboutNews } : null) ??
       (aboutStocks ? { reply: aboutStocks, team: 'web' as const } : null) ??
       (found && 'reply' in found ? { reply: found.reply, team: 'web' as const, label: 'Carnet' } : null) ??

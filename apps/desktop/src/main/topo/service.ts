@@ -30,7 +30,6 @@ import {
   type TopoSlot,
 } from '@jarvis/core';
 import { jsonParser, readStateFile, writeStateFile } from '../safeFile.js';
-import type { LigneAtelier } from '../equipe/atelier.js';
 import type { TopoFolder } from './relecture.js';
 
 const TICK_MS = 30_000;
@@ -72,11 +71,19 @@ export interface TopoDeps {
   folder: Pick<TopoFolder, 'deposit' | 'answer'>;
   /** Par `InitiativeService`. `false` : pas parti. */
   send(title: string, text: string): Promise<boolean>;
-  /** Le chef d'atelier (carte 11d) : ce qui bloque l'équipe, à dire une fois. */
-  atelier?(state: TeamState): Promise<LigneAtelier>;
+  /** Ce qui s'ajoute au topo, à dire une fois : ce qui bloque l'équipe (11d), l'idée de la nuit (15c). */
+  plus?: readonly ((state: TeamState) => Promise<LigneTopo>)[];
   now?(): number;
   tickMs?: number;
   log?(line: string): void;
+}
+
+/** Une ligne de plus, écrite sans modèle. */
+export interface LigneTopo {
+  /** « Bloqué : … ». Vide : rien à dire. */
+  texte: string;
+  /** Le message est parti : ne plus la redire. */
+  dit(): Promise<void>;
 }
 
 interface Run {
@@ -99,8 +106,8 @@ interface Run {
   model: string;
   sends: number;
   sendAt: number;
-  /** Regardé une fois, avec l'état lu. */
-  atelier: LigneAtelier | null;
+  /** Demandées une fois, avec l'état lu. */
+  plus: LigneTopo[];
 }
 
 export class TopoService {
@@ -167,7 +174,7 @@ export class TopoService {
     if (!this.run) {
       const slot = topoSlotAt(now, wanted.topoHours ?? TOPO_HOURS);
       if (!slot || (await this.load()).slot >= slot.key) return;
-      this.run = { slot, state: null, title: '', text: null, direct: false, firstTry: false, repaired: false, partial: false, waiting: null, corrections: 0, wrong: [], reply: '', model: '', sends: 0, sendAt: 0, atelier: null };
+      this.run = { slot, state: null, title: '', text: null, direct: false, firstTry: false, repaired: false, partial: false, waiting: null, corrections: 0, wrong: [], reply: '', model: '', sends: 0, sendAt: 0, plus: [] };
     }
     const run = this.run;
     if (!run.state) await this.readLateAnswers();
@@ -203,12 +210,14 @@ export class TopoService {
         return;
       }
       run.title = topoTitle(run.slot, run.state);
-      run.atelier = (await this.deps.atelier?.(run.state)) ?? null;
+      const team = run.state;
+      // Une ligne de plus qui rate ne retient jamais le topo.
+      run.plus = (await Promise.all((this.deps.plus ?? []).map((one) => one(team).catch(() => null)))).filter((one): one is LigneTopo => Boolean(one?.texte));
     }
     const team = run.state;
     const before = await this.load();
     if (before.seen && before.seen === seenOf(team)) {
-      run.text = nothingNew(team, before.sentAt, this.now(), run.atelier?.texte);
+      run.text = nothingNew(team, before.sentAt, this.now(), lignesDe(run));
       return;
     }
     if (this.deps.busy()) return;
@@ -222,7 +231,7 @@ export class TopoService {
     if (reply.repair) await this.save({ streak: 0 });
     run.repaired = reply.repair;
     run.reply = reply.text;
-    const text = fitsNotification(assembleTopo(readTopoDraft(reply.text), team, before.statuses, this.now(), run.atelier?.texte));
+    const text = fitsNotification(assembleTopo(readTopoDraft(reply.text), team, before.statuses, this.now(), lignesDe(run)));
     if (!(await this.mustBeRead(model.name))) {
       run.text = text;
       run.direct = true;
@@ -281,7 +290,7 @@ export class TopoService {
   private short(run: Run, reason: ShortReason): void {
     run.waiting = null;
     run.partial = true;
-    run.text = fitsNotification(shortTopo(run.state!, reason, this.now(), run.atelier?.texte));
+    run.text = fitsNotification(shortTopo(run.state!, reason, this.now(), lignesDe(run)));
   }
 
   private async leave(run: Run): Promise<void> {
@@ -299,7 +308,7 @@ export class TopoService {
     // Parti : plus rien ne doit le renvoyer, même si la suite rate.
     this.run = null;
     this.deps.log?.('[topo] envoyé.');
-    await run.atelier?.dit().catch(() => undefined);
+    for (const one of run.plus) await one.dit().catch(() => undefined);
     const before = await this.load();
     const digest = run.direct ? await this.deps.folder.deposit({ horaire: run.slot.key, titre: run.title, texte: run.text!, commit: run.state!.commit, correction: 0, envoye: true, ...noteDe(run) }, this.now()).catch(() => null) : null;
     await this.save({
@@ -339,8 +348,9 @@ export class TopoService {
   }
 }
 
-/** Sa ligne ne vient pas du rapport : le testeur la compare aux cartes. */
-const noteDe = (run: Run): { note?: string } => (run.atelier?.texte ? { note: 'La ligne « Bloqué » est calculée par le code (carte 11d) à partir des cartes et des envois, pas du rapport : compare-la aux cartes.' } : {});
+const lignesDe = (run: Run): string[] => run.plus.map((one) => one.texte);
+/** Ces lignes ne viennent pas du rapport : le testeur doit le savoir. */
+const noteDe = (run: Run): { note?: string } => (run.plus.length ? { note: 'Les lignes « Bloqué » (carte 11d) et « Cette nuit » (carte 15c) sont écrites par le code, pas tirées du rapport : la première se compare aux cartes, la seconde n’est pas à contrôler.' } : {});
 
 function seenOf(team: TeamState): string {
   return createHash('sha256').update(JSON.stringify([team.report, team.cards.map((card) => [card.id, card.status])])).digest('hex');

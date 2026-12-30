@@ -1,5 +1,5 @@
 import type { AtelierEtat, Settings } from '@jarvis/core';
-import { activeOrchestra, isLongText, lireIdeeDictee, lirePhraseEquipe, lirePoint, pourAtelier, shouldOpenDeveloperPanelForChatInput } from '@jarvis/core';
+import { activeOrchestra, isLongText, lireDemandeNuit, lireIdeeDictee, lirePhraseEquipe, lirePoint, pourAtelier, shouldOpenDeveloperPanelForChatInput } from '@jarvis/core';
 
 /** Ce que la discussion affiche, réduit à ce que l'atelier relit (qui parle, pièce à l'écran). */
 export type MessagesAtelier = readonly { role: string; atelier?: AtelierEtat }[];
@@ -33,6 +33,8 @@ export function unifiedChatSubmitTarget(
   if (pourEquipe(text, settings)) return 'chat';
   // Carte 15a — « fais le point sur le jeu Pong » : une question sur un projet, pas du code à écrire.
   if (lirePoint(text)) return 'chat';
+  // Carte 15c — « creuse l'idée d'une application de recettes cette nuit ».
+  if (activeOrchestra(settings) && lireDemandeNuit(text)) return 'chat';
   if (shouldOpenDeveloperPanelForChatInput(text, settings)) return 'developer';
   return 'chat';
 }

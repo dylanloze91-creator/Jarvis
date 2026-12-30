@@ -12,6 +12,7 @@ import { dirname, join } from 'node:path';
 import { z } from 'zod';
 import { aDire, aRelancer, TOPO_HOURS, trouverBlocages, type Blocage, type EnvoiEquipe, type Relancable, type Settings, type TeamState, type VueAtelier } from '@jarvis/core';
 import { psQuote } from '../tools/platform/exec.js';
+import type { LigneTopo } from '../topo/service.js';
 import { jsonParser, readStateFile, writeStateFile } from '../safeFile.js';
 
 const MINUTE = 60_000;
@@ -49,13 +50,6 @@ export interface AtelierDeps {
   now?(): number;
   tickMs?: number;
   log?(line: string): void;
-}
-
-export interface LigneAtelier {
-  /** Vide : rien de neuf à dire. */
-  texte: string;
-  /** Le message est parti : ne plus le redire. */
-  dit(): Promise<void>;
 }
 
 export class ChefAtelier {
@@ -99,10 +93,10 @@ export class ChefAtelier {
   }
 
   /** La phrase du topo. Ne lève jamais : un topo part même si le chef d'atelier n'a rien pu lire. */
-  async pourLeTopo(state: TeamState): Promise<LigneAtelier> {
+  async pourLeTopo(state: TeamState): Promise<LigneTopo> {
     try {
       const { neufs } = await this.regarder(state);
-      return { texte: neufs.map((one) => one.dit).join(' '), dit: () => this.noter(neufs) };
+      return { texte: neufs.length ? `Bloqué : ${neufs.map((one) => one.dit).join(' ')}` : '', dit: () => this.noter(neufs) };
     } catch (error) {
       this.deps.log?.(`[atelier] pas regardé : ${error instanceof Error ? error.message : 'erreur'}`);
       return { texte: '', dit: async () => undefined };

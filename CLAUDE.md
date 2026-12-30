@@ -515,6 +515,15 @@ une enceinte non modifiée garde exactement le même comportement ; `orchestra.c
 - le détail (`TITRE_DETAIL`) se lit à l'écran, jamais à voix haute (`stripScreenDetail`) ; une enceinte ou Siri ne le reçoit pas ;
 - une carte qui porte `quand:`, quelle que soit sa valeur, n'est jamais la prochaine tâche.
 
+### « Creuse cette idée cette nuit » (carte 15c, branche `claude/equipe-15c-la-nuit`, 31 décembre 2026)
+
+- par règles (`packages/core/src/idees/creuser.ts`, `main/idees/nuit.ts`), avec le chef d'orchestre ; il faut Qwen 4 et « Réponses vérifiées », sinon c'est dit tout de suite et rien n'est promis ;
+- une idée par nuit, de 23 h à 6 h 30, seulement au calme et si la carte graphique ne sert à personne (`libre` : « on ne sait pas » = non) ; un jeu, une discussion ou une mission l'arrête net, et ce qui est trouvé est gardé après chaque question ;
+- chaque prix et chaque valeur vient de `enqueter`, avec son lien et sa date ; le reste est dit « de mémoire » et ne porte **aucun nombre** (`lireMemoire`) ; affaiblir ce filtre est interdit ;
+- il n'a aucun outil : rien n'est acheté, installé ni modifié ; une idée n'est jamais un accord ;
+- seules les questions partent sur Internet, sans nom propre (`peutSortir`) ; ni l'idée ni son titre ne passent par le topo, le téléphone ou un journal technique ;
+- une ligne de plus dans le topo passe par `TopoDeps.plus` : elle est écrite par le code, et une ligne qui rate ne retient jamais le topo.
+
 ### Un jeu passe avant tout (carte 09f, branche `claude/equipe-09f-jeu`, 28 décembre 2026)
 
 - `settings.jeu` absent = allumé, sans défaut Zod ; Ollama seulement ; décoché = aucune écoute ;

@@ -5,6 +5,7 @@
  * elle vient et de quand. Une note qui dit « bloqué » ne dit pas que ça l'est encore : si quelque chose a été écrit ou
  * coché depuis, Jarvis le dit au passé et montre la suite. L'état de l'équipe est celui de la carte 11a.
  */
+import { TITRE_PAGE_NUIT } from '../idees/creuser.js';
 import { attentesDe, derniereNouvelle, direEtat, quand, suivreCartes } from '../equipe/etat.js';
 import { QUICK_NOTE_NAME, entryText, noteLineAt, noteLines } from '../pensebete/notes.js';
 import { plainOf } from '../pensebete/phrase.js';
@@ -369,8 +370,9 @@ export const ecrirePoint = ({ court, detail }: ReponsePoint): string => (detail 
 
 /** Ce qui se dit à voix haute : sans le détail. */
 export function stripScreenDetail(text: string): string {
-  const debut = text.indexOf(`\n\n${TITRE_DETAIL}`);
-  if (debut < 0) return text;
+  const debuts = [TITRE_DETAIL, TITRE_PAGE_NUIT].map((titre) => text.indexOf(`\n\n${titre}`)).filter((at) => at >= 0);
+  if (!debuts.length) return text;
+  const debut = Math.min(...debuts);
   // Dans une demande en plusieurs étapes, la réponse suivante vient après : elle se dit.
   const lignes = text.slice(debut).split('\n');
   const suite = lignes.findIndex((ligne) => !/^(?:\s*|- .*|\*\*.*\*\*)$/.test(ligne));

@@ -55,7 +55,7 @@ describe('dans le topo', () => {
     const h = monde();
     h.world.envois!.push({ branche: 'claude/autre', at: at(11, 20) });
     const ligne = await h.chef.pourLeTopo(h.state());
-    expect(ligne.texte).toBe('Le senior n’a plus donné signe de vie après 8 h, et « Tâche 21 » l’attend.');
+    expect(ligne.texte).toBe('Bloqué : Le senior n’a plus donné signe de vie après 8 h, et « Tâche 21 » l’attend.');
     // Pas parti : il le redira.
     expect((await h.chef.pourLeTopo(h.state())).texte).toBe(ligne.texte);
     await ligne.dit();
