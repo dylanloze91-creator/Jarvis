@@ -35,3 +35,4 @@ depend-de: rien
   - **La cause** : après la fusion, Jarvis recopiait les mêmes fichiers avec d'autres fins de ligne, et Git les voyait modifiés. Un fichier déjà posé n'est plus recopié ; un vrai changement ou un fichier absent, si.
   - Essai neuf sur un vrai dépôt Git réglé comme Windows ; 12 verts avec les missions voisines ; types et style bons.
   - Une mission entière repart de zéro avec cette version depuis 23 h 28.
+- 30/12, 23 h 33 (correcteur, comme vérificateur) : je prends les contrôles sans Windows de `4d21ea83`.
