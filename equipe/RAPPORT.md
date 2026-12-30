@@ -12,10 +12,10 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Testeur
 
-- **État** : au travail, 30/12 22 h 47. Qwen 4 commence sa mission sur la 3080.
+- **État** : au travail, 30/12 23 h 21. Qwen 4 corrige sa mission sur la 3080.
 - **Version commune, vérifiée sur Windows** : 12 348 essais bons ; deux ont raté parce que le PC était chargé, rejoués seuls ils passent.
 - **Machine louée** : supprimée à 20 h 39, vérifié. Dépense totale : 3,17 $ sur 5.
-- **Qwen 4** : cinq missions réussies aujourd'hui, une ratée, une pas gardée. La prochaine est prête, avec ses 15 essais : une page pour partager les frais d'un week-end.
+- **Qwen 4** : cinq missions réussies aujourd'hui, une ratée, une pas gardée. La nouvelle, une page pour partager les frais d'un week-end, est ratée au premier essai : ses calculs sont presque tous bons, mais la page s'ouvrait blanche. C'était la faute de Jarvis, c'est réparé, à contrôler (03z).
 - **À demander à Dylan** : rien.
 
 ## Vérificateur
