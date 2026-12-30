@@ -200,6 +200,46 @@ describe('rappels, minuteurs, réveils : ce qui est pris', () => {
   });
 });
 
+describe('plusieurs rappels demandés : rien poser, laisser le modèle', () => {
+  // Même appel, deux départs : la phrase à deux rappels ne pose rien, la phrase à un seul pose le rappel.
+  it('deux réveils demandés : la règle rapide ne pose rien', () => {
+    expect(read('mets un réveil à 7 heures et un autre à 7 heures 30')).toEqual({ kind: 'none' });
+    expect(read('mets un réveil à 7 heures 30')).toMatchObject({ kind: 'act', action: { type: 'reminder-create', kind: 'reveil', dueAt: at(24, 7, 30) } });
+  });
+
+  it('deux minuteurs demandés : la règle rapide ne pose rien', () => {
+    expect(read('un minuteur de 5 minutes et un autre de 10 minutes')).toEqual({ kind: 'none' });
+    expect(read('mets un minuteur de 5 minutes')).toMatchObject({ kind: 'act', action: { type: 'reminder-create', kind: 'minuteur', durationMs: 300_000 } });
+  });
+
+  it('« et à » répété avec une heure', () => {
+    expect(read('réveille-moi à 6 heures et à 6 heures 15')).toEqual({ kind: 'none' });
+    expect(read('réveille-moi à 6 heures 15')).toMatchObject({ kind: 'act', action: { type: 'reminder-create', kind: 'reveil', dueAt: at(24, 6, 15) } });
+  });
+
+  it('nombres en lettres : même détection', () => {
+    expect(read('un minuteur de cinq minutes et un autre de dix minutes')).toEqual({ kind: 'none' });
+    expect(read('minuterie de dix minutes')).toMatchObject({ kind: 'act', action: { type: 'reminder-create', kind: 'minuteur', durationMs: 600_000 } });
+  });
+
+  it('« et demie » et « 1 heure et » restent un seul rappel', () => {
+    expect(action('mets un réveil à 7 heures et demie')).toMatchObject({ type: 'reminder-create', kind: 'reveil', dueAt: at(24, 7, 30) });
+    expect(action('mets un minuteur de 1 heure et 10 minutes')).toMatchObject({ type: 'reminder-create', kind: 'minuteur', durationMs: 4_200_000 });
+  });
+
+  it('une heure qui fait partie du message reste un seul rappel', () => {
+    expect(action('rappelle-moi à 18 heures que le train part à 19 heures')).toMatchObject({
+      type: 'reminder-create', kind: 'rappel', dueAt: at(23, 18), text: 'le train part à 19 heures',
+    });
+    expect(action('rappelle-moi de rappeler Paul à 18h30')).toMatchObject({ type: 'reminder-create', kind: 'rappel', dueAt: at(23, 18, 30), text: 'rappeler Paul' });
+  });
+
+  it('note avec deux heures : lecture inchangée', () => {
+    expect(action('note que le plombier passe à 8 heures et à 10 heures')).toEqual({ type: 'note-write', text: 'le plombier passe à 8 heures et à 10 heures' });
+    expect(action('note que le filament ASA s’imprime à 250 degrés')).toEqual({ type: 'note-write', text: 'le filament ASA s’imprime à 250 degrés' });
+  });
+});
+
 describe('carnet de notes : ce qui est pris', () => {
   it('écrire', () => {
     expect(action('note que le filament ASA s’imprime à 250 degrés')).toEqual({ type: 'note-write', text: 'le filament ASA s’imprime à 250 degrés' });

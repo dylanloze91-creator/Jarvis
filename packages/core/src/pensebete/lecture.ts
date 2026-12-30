@@ -177,6 +177,24 @@ function createFrom(kind: ReminderKind, when: WhenFound, text: string): PenseBet
   };
 }
 
+/** Noms de nombres qui peuvent introduire une heure ou une durée, en forme simple. */
+const NUMBER_WORDS = 'zero|un|une|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze|treize|quatorze|quinze|seize|vingt|trente|quarante|cinquante|soixante|cent';
+
+/**
+ * La demande dit explicitement plusieurs rappels : « mets un réveil à 7 heures et un autre à 7 heures 30 »,
+ * « un minuteur de 5 minutes et un autre de 10 minutes », « réveille-moi à 6 heures et à 6 heures 15 ».
+ * Un mot de liaison (et, puis, ensuite, aussi), une amorce (un, une, autre, deuxième, à, de), puis une
+ * heure ou une durée en chiffres ou en lettres. « et demie » et « et 10 minutes » (une seule durée)
+ * ne matchent pas : pas d'amorce après le mot de liaison.
+ */
+const SEVERAL_REMINDERS =
+  `\\b(?:et|puis|ensuite|aussi) (?<lead>(?:un |une |autre |deuxieme |a |de )+)(?<val>\\d{1,2}|${NUMBER_WORDS})(?: ?(?:h|heures?|minutes?|mins?|min|secondes?|sec)\\b)?`;
+
+/** La règle rapide ne pose qu'un rappel : si la phrase en demande plusieurs, rien poser et rendre « none », le modèle prend la suite. */
+function asksSeveralReminders(reading: Reading): boolean {
+  return match(SEVERAL_REMINDERS, reading.text) !== null;
+}
+
 const CANCEL_VERB = '(?:annule[rsz]?|supprime[rsz]?|arrete[rsz]?|stoppe[rsz]?|stop|enleve[rsz]?|retire[rsz]?|coupe[rsz]?|efface[rsz]?|desactive[rsz]?|etein[st]?|eteindre|vire[rsz]?|oublie[rsz]?)';
 const REMINDER_NOUN = `(?:${TIMER}|${ALARM}|rappels?)`;
 /** « Rappelle-moi ma liste », « rappelle-moi mes notes sur le rover » : nos propres affaires, lues plus bas. */
@@ -260,7 +278,7 @@ function readReminder(reading: Reading, ringing: boolean): PenseBeteDecision | n
   if (timer && !/^(?:c est quoi|qu est ce|comment|pourquoi)/.test(p)) {
     const span = timer.span('rest');
     const parts = span ? reminderParts(reading, span, 'duree') : { when: null, text: '' };
-    if (parts.when) return createFrom('minuteur', parts.when, parts.text);
+    if (parts.when) return asksSeveralReminders(reading) ? NONE : createFrom('minuteur', parts.when, parts.text);
     // « Le minuteur de la machine à laver est cassé » : sans verbe ni durée, ce n'est pas une demande.
     if (span && !timer.text('verb')) return null;
     return { kind: 'ask', question: 'Un minuteur de combien de temps ?', pending: { kind: 'timer-duration', label: parts.text, askedAt: reading.now.getTime() } };
@@ -274,7 +292,7 @@ function readReminder(reading: Reading, ringing: boolean): PenseBeteDecision | n
   if (alarm && !/^(?:c est quoi|qu est ce|comment|pourquoi)/.test(p)) {
     const span = alarm.span('rest');
     const parts = span ? reminderParts(reading, span, 'heure') : { when: null, text: '' };
-    if (parts.when) return createFrom('reveil', parts.when, parts.text);
+    if (parts.when) return asksSeveralReminders(reading) ? NONE : createFrom('reveil', parts.when, parts.text);
     // « Sonne » sans heure n'est pas un réveil.
     if (/^(?:fai[st] |faire )?sonne/.test(p)) return null;
     // « Le réveil est cassé » : sans verbe ni heure, ce n'est pas une demande.
@@ -287,7 +305,7 @@ function readReminder(reading: Reading, ringing: boolean): PenseBeteDecision | n
     // « Demain préviens-moi quand tu as fini » : une condition, pas un rappel.
     const condition = /^previen/.test(m.text('verb')) && /^ (?:quand|si|des que|lorsque|s il)\b/.test(m.text('rest'));
     const parts = condition ? null : momentFirst(reading, m.span('lead')!, m.span('rest'));
-    if (parts) return createFrom(/^reveil/.test(m.text('verb')) ? 'reveil' : 'rappel', parts.when, parts.text);
+    if (parts) return asksSeveralReminders(reading) ? NONE : createFrom(/^reveil/.test(m.text('verb')) ? 'reveil' : 'rappel', parts.when, parts.text);
   }
 
   // Rappel.
@@ -337,7 +355,7 @@ function readReminder(reading: Reading, ringing: boolean): PenseBeteDecision | n
         pending: { kind: 'reminder-what', dueAt: parts.when.at.getTime(), ...(parts.when.defaultedTime ? { defaultedTime: true } : {}), askedAt: reading.now.getTime() },
       };
     }
-    return createFrom('rappel', parts.when, parts.text);
+    return asksSeveralReminders(reading) ? NONE : createFrom('rappel', parts.when, parts.text);
   }
   return null;
 }
