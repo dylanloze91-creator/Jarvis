@@ -64,7 +64,17 @@ const OVERLAP = 250;
 const MAX_FILES = 200;
 const MAX_WALK_DEPTH = 8;
 const MAX_CHUNKS = 4_000;
-const MAX_CONVERSATION_CHARS = 40_000;
+/** Un passage de discussion : des échanges entiers, jusqu'à cette taille. Un échange plus long est coupé. */
+const EXCHANGE_CHARS = 1_200;
+
+/** Un échange d'une discussion, avec sa date et l'appareil : ce que l'armoire garde (carte 04l). */
+export interface ExchangeToKeep {
+  /** « user: … » puis « assistant: … ». */
+  text: string;
+  at: number;
+  /** « le téléphone », « l'enceinte »… Absent : le PC. */
+  from?: string;
+}
 const TEXT_EXTENSIONS = new Set([
   '.txt',
   '.md',
@@ -177,7 +187,8 @@ export class KnowledgeStore {
     const scored = pool.map((chunk) => {
       const lexical = lexicalScore(terms, `${chunk.title} ${chunk.text}`);
       const semantic = embedding && chunk.embedding ? cosine(embedding, chunk.embedding) : 0;
-      const score = embedding ? semantic * 0.78 + lexical * 0.22 : lexical;
+      // Sans vecteur (vieux passage, modèle arrêté ce jour-là), seuls ses mots parlent pour lui.
+      const score = embedding ? (chunk.embedding ? semantic * 0.78 + lexical * 0.22 : lexical * 0.9) : lexical;
       return { chunk, score };
     });
 
@@ -252,22 +263,36 @@ export class KnowledgeStore {
     return { files: files.length, chunks: produced.length };
   }
 
-  async indexConversation(source: string, text: string, settings: Settings): Promise<number> {
-    // Une discussion commune dure des heures : sa fin compte, pas ses quarante mille premiers caractères.
-    const clipped = text.trim().slice(-MAX_CONVERSATION_CHARS);
-    if (!clipped) return 0;
-    const chunks = splitText(clipped);
+  /**
+   * Carte 04l — la discussion entière est rangée, du premier au dernier échange (avant : ses quarante mille derniers
+   * caractères). Les passages partent du début : ils ne bougent plus une fois pleins, et un passage déjà rangé garde
+   * son vecteur. Un tour de plus n'en calcule donc qu'un ou deux ; avant, tous glissaient et étaient recalculés.
+   */
+  async indexConversation(source: string, text: string, settings: Settings, exchanges: readonly ExchangeToKeep[] = []): Promise<number> {
+    const parts = exchanges.length ? groupExchanges(exchanges) : splitText(text).map((part): { text: string; at?: number; title?: string } => ({ text: part }));
+    if (!parts.length) return 0;
+    const known = new Map((await this.load()).chunks.filter((item) => item.source === source).map((item) => [item.id, item]));
     const built: KnowledgeChunk[] = [];
-    for (const [i, part] of chunks.entries()) {
+    /** Modèle absent (jeu en cours, Ollama arrêté) : une seule tentative, pas une par passage. */
+    let reachable = true;
+    for (const [i, part] of parts.entries()) {
       const chunk: KnowledgeChunk = {
-        id: hash(`${source}:${i}:${part}`),
+        id: hash(`${source}:${i}:${part.text}`),
         source,
-        title: 'Conversation Jarvis',
-        text: part,
+        title: part.title ?? 'Conversation Jarvis',
+        text: part.text,
         kind: 'conversation',
-        updatedAt: Date.now(),
+        updatedAt: part.at ?? Date.now(),
       };
-      chunk.embedding = (await this.embed(part, settings).catch(() => null)) ?? undefined;
+      const before = known.get(chunk.id);
+      if (before) {
+        // Le même objet de date : un passage rangé ne rajeunit pas à chaque tour.
+        chunk.embedding = before.embedding;
+        if (part.at === undefined) chunk.updatedAt = before.updatedAt;
+      } else if (reachable) {
+        chunk.embedding = (await this.embed(part.text, settings).catch(() => null)) ?? undefined;
+        reachable = chunk.embedding !== undefined;
+      }
       built.push(chunk);
     }
     await this.mutate((index) => {
@@ -282,7 +307,10 @@ export class KnowledgeStore {
 
   /** Après une partie : les passages gardés sans vecteur le reçoivent, les plus récents d'abord. S'arrête au premier échec. */
   async fillEmbeddings(settings: Settings, max = 200): Promise<number> {
-    const missing = (await this.load()).chunks.filter((item) => !item.embedding && !item.learning).sort((a, b) => b.updatedAt - a.updatedAt).slice(0, max);
+    const chunks = (await this.load()).chunks;
+    // Au-delà du plafond, les vieux passages de discussion vivent sans vecteur : ne pas les recalculer pour les perdre encore.
+    const room = MAX_CHUNKS - chunks.filter((item) => item.embedding).length;
+    const missing = chunks.filter((item) => !item.embedding && !item.learning).sort((a, b) => b.updatedAt - a.updatedAt).slice(0, Math.max(0, Math.min(max, room)));
     const found = new Map<string, number[]>();
     for (const chunk of missing) {
       const vector = await this.embed(chunk.text, settings).catch(() => null);
@@ -970,6 +998,28 @@ async function readJsonArray(path: string): Promise<unknown[]> {
   }
 }
 
+/** Des échanges entiers mis bout à bout. Le titre dit quand, et depuis quel appareil si ce n'est pas le PC. */
+function groupExchanges(exchanges: readonly ExchangeToKeep[]): Array<{ text: string; at: number; title: string }> {
+  const groups: Array<{ text: string; at: number; title: string }> = [];
+  let day = '';
+  for (const { text, at, from } of exchanges) {
+    const clean = text.replace(/\r/g, '').trim();
+    if (!clean) continue;
+    const title = `Discussion du ${new Date(at).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}${from ? `, depuis ${from}` : ''}`;
+    const last = groups.at(-1);
+    if (last && title === day && last.text.length + clean.length < EXCHANGE_CHARS) last.text += `\n${clean}`;
+    else if (clean.length <= CHUNK_CHARS) groups.push({ text: clean, at, title });
+    else for (const piece of splitText(clean)) groups.push({ text: piece, at, title });
+    day = title;
+  }
+  return groups;
+}
+
+/**
+ * Carte 04l — rien ne tombe de l'armoire. Le poids du fichier vient des vecteurs : au-delà du plafond, les plus vieux
+ * passages de discussion perdent le leur et gardent leurs mots, encore trouvables. Seuls des morceaux de fichiers,
+ * toujours présents sur le disque, peuvent partir.
+ */
 function capIndex(index: KnowledgeIndex): void {
   if (index.chunks.length <= MAX_CHUNKS) return;
   const memories = index.chunks.filter((item) => item.kind === 'memory');
@@ -977,5 +1027,7 @@ function capIndex(index: KnowledgeIndex): void {
     .filter((item) => item.kind !== 'memory')
     .sort((a, b) => b.updatedAt - a.updatedAt);
   const budget = Math.max(0, MAX_CHUNKS - memories.length);
-  index.chunks = [...memories, ...rest.slice(0, budget)];
+  const older = rest.slice(budget).filter((item) => item.kind === 'conversation');
+  for (const item of older) delete item.embedding;
+  index.chunks = [...memories, ...rest.slice(0, budget), ...older];
 }

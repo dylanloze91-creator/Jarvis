@@ -83,14 +83,75 @@ describe('KnowledgeStore', () => {
     expect((await third.listLearning()).map((item) => item.id)).toContain('regle');
   });
 
-  it('une très longue discussion : sa fin est gardée, pas son début', async () => {
+  // Attendu changé par la carte 04l (demande de l'utilisateur) : l'armoire garde tout. Avant : la fin seulement.
+  it('une très longue discussion : son début et sa fin sont gardés', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'jarvis-memoire-longue-'));
     const store = new KnowledgeStore({ getUserDataPath: () => dir, fetchImpl: async () => new Response('nope', { status: 404 }) });
     const middle = Array.from({ length: 3_000 }, (_, index) => `user: phrase numéro ${index}`).join('\n');
     await store.indexConversation('conversation:longue', `user: le tout premier sujet, les hirondelles\n${middle}\nuser: le dernier sujet, la brouette`, defaultSettings);
     const raw = await readFile(join(dir, 'knowledge-index.json'), 'utf8');
     expect(raw).toContain('la brouette');
-    expect(raw).not.toContain('les hirondelles');
+    expect(raw).toContain('les hirondelles');
+  });
+
+  describe('l’armoire garde toute la discussion (carte 04l)', () => {
+    const NOW = new Date(2026, 11, 10, 9, 0).getTime();
+    const long = (count: number) => Array.from({ length: count }, (_, i) => ({ at: NOW + i * 600_000, text: `user: question ${i} sur le jardin et les outils\nassistant: réponse ${i}, ${'on en parle un peu '.repeat(12)}`, ...(i % 40 > 30 ? { from: 'le téléphone' } : {}) }));
+    const open = async (vector: boolean) => {
+      const dir = await mkdtemp(join(tmpdir(), 'jarvis-armoire-'));
+      const asked: string[] = [];
+      const store = new KnowledgeStore({
+        getUserDataPath: () => dir,
+        fetchImpl: async (_url, init) => {
+          asked.push(String(init?.body));
+          return vector ? new Response(JSON.stringify({ embeddings: [Array.from({ length: 16 }, () => 0.5)] }), { status: 200 }) : new Response('nope', { status: 404 });
+        },
+      });
+      return { store, asked, read: async () => JSON.parse(await readFile(join(dir, 'knowledge-index.json'), 'utf8')) as { chunks: Array<{ title: string; text: string; updatedAt: number; embedding?: number[]; kind: string }> } };
+    };
+
+    it('trois cents échanges : le tout premier se retrouve, avec sa date et son appareil', async () => {
+      const { store } = await open(false);
+      const talk = long(300);
+      talk[0]!.text = 'user: la clé de la remise est sous le pot bleu\nassistant: d’accord';
+      talk[35]!.text = 'user: Léonie préfère les tulipes\nassistant: noté';
+      await store.indexConversation('conversation:c', '', defaultSettings, talk);
+      const [first] = await store.search('où est la clé de la remise', defaultSettings, 3);
+      expect(first?.text).toContain('sous le pot bleu');
+      expect(first?.title).toBe('Discussion du jeudi 10 décembre 2026');
+      const [phone] = await store.search('Léonie tulipes', defaultSettings, 1);
+      expect(phone?.title).toContain('depuis le téléphone');
+    });
+
+    it('un tour de plus ne recalcule qu’un ou deux vecteurs, et les vieux passages ne rajeunissent pas', async () => {
+      const { store, asked, read } = await open(true);
+      await store.indexConversation('conversation:c', '', defaultSettings, long(300));
+      const before = asked.length;
+      expect(before).toBeGreaterThan(50);
+      await store.indexConversation('conversation:c', '', defaultSettings, long(301));
+      expect(asked.length - before).toBeLessThanOrEqual(2);
+      const { chunks } = await read();
+      expect(chunks.every((one) => one.embedding)).toBe(true);
+      expect(Math.min(...chunks.map((one) => one.updatedAt))).toBe(NOW);
+    });
+
+    it('modèle arrêté : une seule tentative, la discussion est rangée quand même', async () => {
+      const { store, asked, read } = await open(false);
+      await store.indexConversation('conversation:c', '', defaultSettings, long(200));
+      expect(asked.length).toBeLessThanOrEqual(2);
+      expect((await read()).chunks.length).toBeGreaterThan(30);
+    });
+
+    it('plafond dépassé : les plus vieux passages perdent leur vecteur, jamais leurs mots', async () => {
+      const { store, read } = await open(true);
+      const huge = Array.from({ length: 4_100 }, (_, i) => ({ at: NOW + i * 60_000, text: `user: sujet${i} ${'x'.repeat(1_190)}` }));
+      await store.indexConversation('conversation:c', '', defaultSettings, huge);
+      const { chunks } = await read();
+      expect(chunks).toHaveLength(4_100);
+      expect(chunks.filter((one) => one.embedding)).toHaveLength(4_000);
+      expect(chunks.find((one) => one.text.includes('sujet0 '))?.embedding).toBeUndefined();
+      expect((await store.search('sujet0', defaultSettings, 8)).some((one) => one.text.includes('sujet0 '))).toBe(true);
+    }, 60_000);
   });
 
   it('marque périmée une page web trop ancienne au rechargement', async () => {
