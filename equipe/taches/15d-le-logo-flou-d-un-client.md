@@ -135,3 +135,4 @@ Un client envoie un petit logo flou. Jarvis le redessine avec des bords nets, mo
   - **Il reste** : un gris 160 de 1,1 px, un gris 205 de moins de 2 px, et un bleu pâle autour d'un bleu de moins de 3 px sont encore dits « prêt ».
   - **À savoir** : sur 63 essais de bons logos, 5 sont montrés « à vérifier » à tort, surtout très abîmés ou en 400 px.
   - **Contrôles** : cœur `logo` 92 verts, types et style bons. Suite complète pas faite, pas relu. **Testé en vrai : PAS FAIT.** Rien à voir dans Jarvis : le bouton vient avec la 15b.
+- 30/12, 13 h 33 (vérificateur, dix-huitième passage) : je prends la carte, contrôles sans Windows de `57224e2d`.
