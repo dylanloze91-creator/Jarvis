@@ -114,9 +114,22 @@ export function lireReprise(said: string): Reprise | null {
   // 12 », « et… non, 10 heures » sont des reprises : la valeur d'après est la bonne. Et jamais dans un texte dicté
   // (« écris que le rendez-vous est à 14 heures et non 15 heures ») : rien n'y est à retirer.
   if (ET_NON_COLLES.test(said) && !DICTE.test(said.trim()) && / et$/.test(brut) && /^(?:non|nan)$/.test(m.mot) && nombres.length > 0 && !/\?\s*$/.test(said)) {
-    const ecartee = apresMarque.replace(/^(?:non |nan )?(?:pas )?(?:(?:a|de|pour|dans|vers) )?/, '').replace(/ (?:s il te plait|stp|merci|jarvis)$/, '');
-    if (/^\d+(?:[.,]\d+)?(?: ?(?:h|heures?|minutes?|min|secondes?|[a-z%°]{1,12}))?(?: \d{1,2})?$/.test(ecartee)) {
-      return { kind: 'corrigee', text: phrase.original.slice(0, (phrase.map[fin - 1] ?? 0) + 1).replace(/[\s,;:]+$/, '').trim() };
+    // Vérificateur, 30/12 : « …à 15 heures et non 16 demain » perdait « demain ». La valeur écartée n'est qu'un
+    // nombre et son unité de temps (ou le mot qui suivait déjà le premier nombre : « 2 baguettes et non 3 baguettes ») ;
+    // ce qui vient après (« demain », « samedi », « pour le train ») appartient à la demande et reste.
+    const apres = apresMarque.replace(/^(?:non |nan )?(?:pas )?(?:(?:a|de|pour|dans|vers) )?/, '');
+    const meme = /\d ?([a-z]{3,})(?![a-z])/.exec(avant)?.[1];
+    const valeur = new RegExp(`^\\d+(?:[.,]\\d+)?(?: ?(?:h|heures?|minutes?|min|secondes?|%|pour cent${meme ? `|${meme}` : ''})(?![a-z]))?(?: \\d{1,2}(?! ?[a-z]))?`).exec(apres);
+    if (valeur) {
+      const reste = apres.slice(valeur[0].length).trim();
+      const gardee = phrase.original.slice(0, (phrase.map[fin - 1] ?? 0) + 1).replace(/[\s,;:]+$/, '').trim();
+      // La fin de la phrase dite, telle quelle (la forme pliée n'a ni accents ni traits d'union) : `reste` en est la fin.
+      const debut = phrase.plain.trimEnd().endsWith(reste) ? phrase.map[phrase.plain.trimEnd().length - reste.length] : undefined;
+      const fin2 = reste && debut !== undefined ? phrase.original.slice(debut).replace(/[.!\s]+$/, '').trim() : '';
+      // La fin n'a pas pu être retrouvée telle quelle : au modèle, plutôt que de la perdre.
+      if (reste && !fin2) return { kind: 'reprise' };
+      const suite2 = fin2.replace(/^(?:s['’ ]il te pla[iî]t|stp|merci|jarvis)(?: |$)/i, '').trim();
+      return { kind: 'corrigee', text: suite2 && !/^(?:s['’ ]il|te|pla[iî]t|stp|merci|jarvis)(?: |$)/i.test(suite2) ? `${gardee} ${suite2}` : gardee };
     }
   }
   if (/ (?:et|mais)$/.test(brut) || /^(?:non )?pas /.test(apresMarque)) return { kind: 'reprise' };

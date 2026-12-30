@@ -238,4 +238,15 @@ describe('« A et non B » (carte 04q) : le réveil est posé à A, sans modèle
     expect(out.who).toEqual([]);
     expect((await service.snapshot()).reminders.map((one) => one.label.replace(/ \(.*$/, '')).sort()).toEqual(['réveil demain à 6 h 10', 'réveil demain à 7 h 05']);
   });
+  // Vérificateur, 30/12 : le jour dit après la valeur écartée n'est plus perdu.
+  it('« mets un réveil à 15 heures et non 16 après-demain » : posé après-demain, pas le premier 15 heures venu', async () => {
+    const service = daily();
+    const jarvis = await talk(core, ChatSession, { deps: { pensebete: service } });
+    const out = await jarvis.say('mets un réveil à 15 heures et non 16 après-demain');
+    expect(out.who).toEqual([]);
+    const labels = (await service.snapshot()).reminders.map((one) => one.label);
+    expect(labels).toHaveLength(1);
+    expect(labels[0]).toMatch(/15 h/);
+    expect(labels[0]).not.toMatch(/aujourd|demain à 15 h/);
+  });
 });

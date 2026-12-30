@@ -177,6 +177,12 @@ describe('une phrase qui finit par une annulation nette (mesuré par le testeur)
 describe('« A et non B » : c’est A qui est voulu (carte 04q, décision du testeur)', () => {
   it.each([
     ['mets un réveil à 7 heures 5 et non 7 heures 50', 'mets un réveil à 7 heures 5'],
+    // Vérificateur, 30/12 : le jour dit après la valeur écartée reste.
+    ['mets un réveil à 15 heures et non 16 demain', 'mets un réveil à 15 heures demain'],
+    ['mets un réveil à 7 heures et non 8 lundi', 'mets un réveil à 7 heures lundi'],
+    ['rappelle-moi d’arroser les tomates à 18 h et non 19 samedi', 'rappelle-moi d’arroser les tomates à 18 h samedi'],
+    ['mets un réveil à 6 heures et non 7 heures après-demain matin', 'mets un réveil à 6 heures après-demain matin'],
+    ['ajoute 2 baguettes à la liste et non 3 baguettes', 'ajoute 2 baguettes à la liste'],
     ['mets un réveil à 8 heures 15 et non 8 heures 45', 'mets un réveil à 8 heures 15'],
     ['mets un minuteur de 10 minutes et non 12', 'mets un minuteur de 10 minutes'],
     ['ajoute 2 baguettes à la liste et non 3', 'ajoute 2 baguettes à la liste'],
