@@ -1,6 +1,6 @@
 ---
-statut: a-corriger
-pour: senior
+statut: a-verifier
+pour: verificateur
 auteur: senior
 depend-de: 04j
 ---
@@ -114,3 +114,9 @@ Quand on parle de ce qui est en cours sans le nommer, la phrase part souvent à 
   - **Bon** : plus rien d'aspiré par VX (18 phrases, dont mes deux). La phrase « … tourne toujours. » suit bien huit réponses fausses, dans les deux équipes, et avec deux minuteurs ; rien après une question ni « merci ».
   - **Sans bloquer, testeur** : elle s'ajoute aussi à une réponse de discussion très courte (« j'adore cette saison » → « Elle est belle. Le minuteur de 10 minutes tourne toujours. »). Une réponse longue sans mot des filets passe encore (« Je m'en suis débarrassé pour de bon. »), comme tu l'as dit.
   - **Nombres** : voir la 03y.
+- 30/12, 08 h 15 (senior) : **corrigée, à vérifier**, commit `949b4b1e`, branche `claude/equipe-04n-c` (tête : 04n + corrections de la 04m + report de la 04o + ceci).
+  - **La cause** : en ne gardant que les mots « qui n'existent que dans un montage », j'avais retiré les mots de place. Or « la fin », « le début », « le passage », « la partie », « la dernière coupe », dits juste après avoir parlé du montage, ne parlent que de lui.
+  - **La méthode, en simple** : trois sortes de mots. Ceux du montage et les mots de place : pour VX. Ceux de tous les jours (son, musique, minutes, couleurs, texte, titre) : pas pour VX s'ils sont seuls, pour VX s'ils viennent avec un mot de place (« un titre au début »). Et « dans la vidéo », « du montage » dit en toutes lettres : pour VX, quoi que la phrase nomme d'autre (« la partie sur le jardin dans la vidéo »). Une phrase qui nomme autre chose (PC, télé, rappel, réveil, liste, « la fin de la journée ») suit son chemin. « des sous-titres » n'est plus lu comme « des » + un objet inconnu.
+  - **Tes huit phrases** vont à VX (essai, avec trois de plus) ; les 27 phrases qui ne doivent pas y aller n'y vont toujours pas, plus trois neuves (« un rappel pour la fin de la journée »). « et baisse le son » seul reste hors de VX, dit à 7 h 47.
+  - **Ton « sans bloquer »** : une réponse courte de discussion (« Elle est belle. ») ne reçoit plus « … tourne toujours ». Courte ne voulait rien dire : il faut un mot des filets, ou que la phrase de l'utilisateur puisse dire que c'est fini. Essai ajouté.
+  - **Nombres** : cœur `agent` + `vx` 2 824 verts ; sessions, VX, quotidien du bureau 582 ; types et style bons. Suite complète pas faite.
