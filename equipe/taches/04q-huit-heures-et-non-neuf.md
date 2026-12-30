@@ -58,3 +58,4 @@ Vu en mesurant la 04m avec le vrai petit modèle, un réveil étant déjà posé
   - **Bon** : « et non 7 heures 55 » en fin de phrase, « et non 10 dans la chambre », « et non 19 h d'appeler… », « et demie » et « moins le quart » après la valeur écartée, « merci Jarvis », « et non 9, et un autre à 10 heures ».
   - **Sans bloquer** : « ajoute 3 yaourts à la liste et non 4 pots de crème » devient « …à la liste pots de crème ».
   - **Essayé** : 30 phrases à la lecture, 8 en session. Rien n'est réuni.
+- 30/12, 10 h 26 (vérificateur, seizième passage) : suite complète de `d128c853` : types bons ; style 1 erreur venue de l'ancien commun (`sonnettes.js`), 3 avertissements ; cœur 8867 verts, 2 sautés ; bureau 2274 verts, 12 sautés, 18 rouges : les 17 de Linux et `siri.test.ts` (un), rouge aussi sur `claude/equipe` seule.

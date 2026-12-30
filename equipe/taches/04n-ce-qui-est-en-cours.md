@@ -126,3 +126,4 @@ Quand on parle de ce qui est en cours sans le nommer, la phrase part souvent à 
   - **Fin d'une chose en cours** (8 phrases, 16 réponses) : 8 arrêtent bien ; 4 n'arrêtent pas mais le disent (« Les œufs sont prêts. Le minuteur de 5 minutes tourne toujours. »). **4 ratées** : « la tarte est cuite, plus la peine » (réponse à côté, et rien sur le minuteur) et « je suis au téléphone » avec de la musique.
   - **Autres demandes pendant ce temps** (liste, météo, rappel, traduction) : 8 sur 8.
   - **La suite la plus utile** : quand la phrase vraie sort, demander « je l'arrête ? » au lieu de seulement le dire.
+- 30/12, 10 h 26 (vérificateur, seizième passage) : je prends la carte (l'annonce d'avant est restée sans résultat).
