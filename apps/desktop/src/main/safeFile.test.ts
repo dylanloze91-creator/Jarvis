@@ -1,3 +1,4 @@
+import type * as ModuleFs from 'node:fs/promises';
 import { mkdtemp, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -19,13 +20,13 @@ import { parseSettings } from '@jarvis/core';
 // Renommage simulable : sous Windows un antivirus ou une sauvegarde peut tenir le fichier
 // un instant (EPERM, EACCES, EBUSY). Le renommage réel reste le comportement par défaut.
 vi.mock('node:fs/promises', async (importOriginal) => {
-  const reel = await importOriginal<typeof import('node:fs/promises')>();
+  const reel = await importOriginal<typeof ModuleFs>();
   return { ...reel, rename: vi.fn(reel.rename) };
 });
 
 type RenommerFn = (from: string, to: string) => Promise<void>;
 const renameMock = vi.mocked(rename as unknown as RenommerFn);
-const fsReel = await vi.importActual<typeof import('node:fs/promises')>('node:fs/promises');
+const fsReel = await vi.importActual<typeof ModuleFs>('node:fs/promises');
 
 /** Erreur simulée, comme le renvoie `fs` sous Windows. */
 function errno(code: string): NodeJS.ErrnoException {
