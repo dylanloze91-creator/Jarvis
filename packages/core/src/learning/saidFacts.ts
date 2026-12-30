@@ -548,6 +548,13 @@ const TOLD_TO =
 /** Ce qu'il veut, ou ce qu'un proche veut maintenant, peut être une demande : dans le doute, le chemin d'avant. */
 const WISHED =
   /(?<![a-z])(?:veut|veulent|voudrai(?:t|ent)|aimerai(?:t|ent)|souhaite(?:nt)?|(?:a|ont|ai|avons) (?:besoin|envie)|il (?:faut|faudrait)|n'oublie|pense a|pensez a|s'il te plait|s'il vous plait|stp|svp|merci de)(?![a-z])/u;
+/**
+ * « Mon patron veut que je supprime mes fichiers » : ce qu'un autre attend **de lui**, pas de Jarvis. Mesuré par le
+ * testeur : la phrase partait à l'équipe Fichiers, qui demandait dans quel dossier.
+ */
+const WANTED_OF_ME = /(?<![a-z])(?:veut|veulent|voudrai(?:t|ent)|aimerai(?:t|ent)|souhaite(?:nt)?|exige(?:nt)?|demande(?:nt)?|attend(?:ent)?|insiste(?:nt)? pour) (?:que|qu')\s?(?:je|j'|on|nous)(?![a-z])/u;
+/** « …, tu te rends compte », « tu vois le genre » : il prend Jarvis à témoin, il ne lui demande rien. */
+const TAKES_AS_WITNESS = /^(?:non mais |et |mais )?(?:tu te rends compte|tu (?:vois|sais|imagines|comprends|realises)(?: (?:le genre|un peu|ca|le truc|le delire))?|t'imagines|tu parles|figure[- ]toi|je te jure|j'te jure)$/u;
 /** « rappelle-le-moi », « dis-lui » : un ordre, même sans virgule devant (à la voix). */
 const ORDER_INSIDE = /(?<![a-z-])[a-z]+-(?:(?:le|la|les)-)?(?:moi|toi|lui|leur|nous)(?![a-z])/u;
 /** Après ces mots, un verbe n'est pas un ordre : « il met », « une note », « de lancer ». */
@@ -592,8 +599,10 @@ export function tellsOfOthers(message: string): boolean {
       const plain = foldRequest(part).replace(/[.!…]+$/u, '').trim();
       if (!plain) continue;
       if (startsWithOrder(part) || MORE_ORDERS.test(plain) || ORDER_INSIDE.test(plain)) return false;
-      if (FOR_JARVIS.test(plain) || ASKING.test(plain) || WISHED.test(plain) || MADE_UP.test(plain) || WANTS.test(plain)) return false;
-      const told = TOLD_TO.test(plain) || REPORTED.test(plain);
+      if (TAKES_AS_WITNESS.test(plain)) continue;
+      const ofMe = WANTED_OF_ME.test(plain);
+      if (FOR_JARVIS.test(plain) || ASKING.test(plain) || (WISHED.test(plain) && !ofMe) || MADE_UP.test(plain) || WANTS.test(plain)) return false;
+      const told = ofMe || TOLD_TO.test(plain) || REPORTED.test(plain);
       const other = SOMEBODY_STARTS.exec(plain);
       if (other) {
         // Le premier verbe après le sujet est le sien (« ma mère annule… ») ; un autre, plus loin, serait un ordre.

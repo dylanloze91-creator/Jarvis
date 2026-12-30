@@ -123,6 +123,47 @@ describe('se reprendre au milieu d’une phrase, dans la discussion', () => {
     expect(out.reply).toBe(core.REPRISE_A_REDIRE);
   });
 
+  it('le modèle veut tout annuler après « non, laisse tomber » : refusé, les rappels déjà posés restent (testeur)', async () => {
+    const service = daily();
+    const jarvis = await talk(core, ChatSession, {
+      deps: { pensebete: service },
+      brain: ['quotidien'],
+      scripts: { QUOTIDIEN: [{ call: { name: 'rappels_annuler', arguments: { tous: true } } }, { say: 'D’accord, je ne pose rien.' }] },
+    });
+    await jarvis.say('mets un réveil à 7 heures');
+    await jarvis.say('rappelle-moi à 18 heures de sortir le linge');
+    expect((await service.snapshot()).reminders).toHaveLength(2);
+    const out = await jarvis.say('pose un minuteur de 7 minutes, non, laisse tomber');
+    // L'appel est arrêté avant l'outil : il n'a rien exécuté, et l'équipe a reparlé après le refus.
+    expect(out.calls).toEqual([]);
+    expect(out.who).toEqual(['QUOTIDIEN', 'QUOTIDIEN']);
+    expect((await service.snapshot()).reminders).toHaveLength(2);
+    expect(out.reply).not.toMatch(/annulé/u);
+  });
+
+  it('le modèle ajoute « demain » que personne n’a dit : refusé, puis posé aujourd’hui avec les mots dits (testeur)', async () => {
+    const service = daily();
+    const jarvis = await talk(core, ChatSession, {
+      deps: { pensebete: service },
+      brain: ['quotidien'],
+      scripts: {
+        QUOTIDIEN: [
+          { call: { name: 'rappels_creer', arguments: { type: 'rappel', quand: 'demain à 16 h 30', texte: 'passer prendre Zoé' } } },
+          { call: { name: 'rappels_creer', arguments: { type: 'rappel', quand: 'à 16 h 30', texte: 'passer prendre Zoé' } } },
+          { say: 'C’est posé pour 16 h 30.' },
+        ],
+      },
+    });
+    const out = await jarvis.say('rappelle-moi à 16 heures de passer prendre Zoé, non, 16 heures 30');
+    // Seul le second appel arrive à l'outil (les outils de cet essai sont simulés).
+    expect(out.calls).toEqual([{ name: 'rappels_creer', arguments: { type: 'rappel', quand: 'à 16 h 30', texte: 'passer prendre Zoé' } }]);
+    // Et le vrai carnet, sans jour, choisit aujourd'hui quand l'heure est à venir (il est 14 h).
+    await service.act({ type: 'reminder-create', kind: 'rappel', when: 'à 16 h 30', text: 'passer prendre Zoé' });
+    const poses = (await service.snapshot()).reminders;
+    expect(poses).toHaveLength(1);
+    expect(poses[0]!.dueAt - START).toBe(150 * 60_000);
+  });
+
   it('la réponse à une question de Jarvis : la valeur dite en dernier', async () => {
     const service = daily();
     const jarvis = await talk(core, ChatSession, { deps: { pensebete: service } });

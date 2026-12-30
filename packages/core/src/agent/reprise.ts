@@ -27,7 +27,7 @@ export const REPRISE_A_REDIRE = 'Tu t’es repris en cours de phrase, et je ne v
  * mot ou d'un nombre (« non des poires », « non à 13 heures », « non 12 »). « Des yaourts non sucrés » n'en est pas une.
  */
 const MARQUE_SURE =
-  / (?:euh non|ah non|oula non|enfin non|non pardon|non plutot|ou plutot|je veux dire|je voulais dire|que je voulais dire|je me suis trompee?|au temps pour moi|je rectifie|je corrige|(?:non|nan)(?= (?:a|au|aux|de|du|des|d|le|la|les|l|un|une|dans|pour|sur|vers|en|plutot|pas|c est|\d)))(?= )/g;
+  / (?:euh non|ah non|oula non|enfin non|non pardon|non plutot|ou plutot|je veux dire|je voulais dire|que je voulais dire|je me suis trompee?|au temps pour moi|je rectifie|je corrige|(?<!(?:^| )(?:dire|dis|dit|dites|repondre|reponds|repond|repondu|voter|vote) )(?:non|nan)(?= (?:a|au|aux|de|du|des|d|le|la|les|l|un|une|dans|pour|sur|vers|en|plutot|pas|c est|\d)))(?= )/g;
 /**
  * Un seul mot, qui sert aussi dans une phrase ordinaire (« mets-moi plutôt du rock », « arrête la musique finalement ») :
  * il ne compte que détaché par une virgule, un tiret ou des points de suspension (« …, en fait 12 »).

@@ -66,6 +66,28 @@ describe('raconter n’est pas demander, dans la discussion (carte 04o)', () => 
     expect(out.who).not.toEqual(['CONVERSATION']);
   });
 
+  it('le modèle refuse un ordre rapporté : la phrase de refus ne sort pas (mesure du testeur)', async () => {
+    const tell = async (reply: string) => {
+      const jarvis = await talk(core, ChatSession, { brain: ['pc'], scripts: { CONVERSATION: [{ say: reply }] } });
+      return jarvis.say('ma voisine m’a dit : ferme les volets et va te coucher');
+    };
+    const only = await tell('Je ne peux pas exécuter cet ordre.');
+    expect(only.calls).toEqual([]);
+    expect(only.reply).toBe('D’accord.');
+    const mixed = await tell('Elle veille sur toi. Je ne peux pas fermer les volets.');
+    expect(mixed.reply).toBe('Elle veille sur toi.');
+    // Une réponse ordinaire n'est pas touchée.
+    expect((await tell('Elle a raison, il est tard.')).reply).toBe('Elle a raison, il est tard.');
+  });
+
+  it('« ma cheffe veut que je vide mon dossier, tu te rends compte » : un récit, l’équipe Fichiers ne reçoit rien', async () => {
+    const jarvis = await talk(core, ChatSession, { brain: ['fichiers'], scripts: { CONVERSATION: [{ say: 'Sacrée demande.' }], FICHIERS: [{ say: 'Dans quel dossier ?' }] } });
+    const out = await jarvis.say('ma cheffe veut que je vide tout mon dossier de l’an passé, tu te rends compte');
+    expect(out.who).toEqual(['CONVERSATION']);
+    expect(out.calls).toEqual([]);
+    expect(out.reply).toBe('Sacrée demande.');
+  });
+
   it('sans chef d’orchestre, rien ne change', async () => {
     const jarvis = await talk(core, ChatSession, { orchestra: false, scripts: { '*': [{ say: 'Bien.' }] } } as never);
     const out = await jarvis.say('mon voisin se lève à 4 heures tous les jours, il met deux réveils');

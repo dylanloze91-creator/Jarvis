@@ -100,6 +100,9 @@ const INCHANGEES = [
   'mets un réveil à 6 heures et quart',
   // Relecture du 30/12 : des phrases ordinaires que le repérage d'avant prenait pour des reprises.
   'bon, laisse tomber',
+  // Testeur, 30/12 : « dire non à quelqu'un » n'est pas se reprendre.
+  'rappelle-moi à 18 heures de dire non à Paul',
+  'rappelle-moi de répondre non au devis',
   'ma mère, elle, annule toujours ses rappels',
   'le soir, oublie pas la lumière',
   'ah, non',

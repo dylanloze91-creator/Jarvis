@@ -896,6 +896,13 @@ const SAYS_KEPT = new RegExp(
   'u',
 );
 const AGREED = 'D’accord.';
+/**
+ * Carte 04o, mesure du testeur : à « mon collègue a dit : éteins l'ordinateur », le modèle répond encore, cinq fois
+ * sur trente-deux, « je ne peux pas exécuter cet ordre ». Personne ne lui a rien demandé : dans un récit, la phrase
+ * qui refuse un ordre est retirée, comme un « c'est noté » sans fiche.
+ */
+const REFUSES_ORDER =
+  /(?<!\p{L})(?:je (?:ne (?:peux|vais|dois|suis|ferai|veux|saurais) (?:pas|rien|malheureusement pas)(?: (?:en mesure|autorisé|capable) (?:de |d'))? ?(?:exécuter|effectuer|faire|réaliser|accomplir|obéir|suivre|donner suite|appliquer|lancer|supprimer|éteindre|arrêter|couper|ouvrir|fermer|envoyer|poser|mettre|annuler|agir)|n'(?:exécute|obéis|applique)(?:rai)? pas)|(?:cet ordre|cette (?:demande|instruction|commande|action|consigne)) (?:ne (?:peut|sera) pas|n'est pas))/u;
 
 const REASON_LIMIT = 260;
 /** Au-delà, ce qui suit « c'est fait » est un vrai contenu (un texte, une réponse longue) : on n'y touche pas. */
@@ -1285,7 +1292,8 @@ this.running = runningNames(options.running ?? []);
       if (at < 0 && !ended) break;
       const sentence = at < 0 ? this.telling : this.telling.slice(0, at);
       this.telling = this.telling.slice(sentence.length);
-      if (!SAYS_KEPT.test(plain(sentence)) || this.options.remembered?.()) out += this.dropped && !`${this.written}${out}`.trim() ? sentence.trimStart() : sentence;
+      const refuses = this.options.told?.only === true && REFUSES_ORDER.test(plain(sentence));
+      if (!refuses && (!SAYS_KEPT.test(plain(sentence)) || this.options.remembered?.())) out += this.dropped && !`${this.written}${out}`.trim() ? sentence.trimStart() : sentence;
       else this.dropped = true;
     }
     return out;
