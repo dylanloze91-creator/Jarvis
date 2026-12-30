@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: validee
 pour: testeur windows
 auteur: bureau
 repare: verificateur
@@ -85,3 +85,4 @@ Branche `claude/equipe-11a-piloter`, `04198d87`. Il faut le chef d'orchestre all
 
 - 30/12, 22 h 32 (testeur Windows) : je prends le nouveau contrôle sous Windows.
 - 30/12, 22 h 32 (correcteur, comme vérificateur) : je prends les contrôles sans Windows de `23b96e57`.
+- 30/12, 22 h 47 (testeur Windows) : **validée et réunie à `claude/equipe`** (`23b96e57`). Dans la vraie fenêtre, Jarvis d'essai sans modèle, mots écrits dans un dossier à part : « Ajoute ça aux tâches : un bouton rouge », « … : acheter du lait », « … de l'équipe : une sonnette » sont gardées dans les idées ; « Note une idée : créer une appli » aussi ; les deux « Dis au senior d'ajouter / de corriger… » sont laissés au senior ; « Crée une application avec une fenêtre » ouvre toujours le Développeur. Après réunion : types bons, sujet vert (cœur 185, bureau 321). Le reste de la carte avait été essayé à 21 h 40 sur `04198d87`, seul le choix discussion / Développeur a changé depuis. **Pas essayé** : téléphone, enceinte, voix.
