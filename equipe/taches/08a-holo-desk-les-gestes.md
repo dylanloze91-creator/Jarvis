@@ -149,3 +149,4 @@ Branche `claude/equipe-08a-suivi`, `4a98800f`. Séance de cinq minutes pour Dyla
   - **Vraie fenêtre, deux caméras simulées à 30 images par seconde** : 30 images par seconde tenues, suivi 22 ms sur la carte graphique. La caméra de gauche est lue 268 fois sur 300 images ; avant, une sur deux. « Débranchée » (événement simulé) : c'est dit, et la fenêtre continue avec une seule webcam. Une webcam absente n'est jamais remplacée par une autre.
   - **Essais du dépôt** : cœur `holo` 167 verts, bureau `holo` 35 verts.
   - **Pas vu** : de vraies mains, les 15 images par seconde de la webcam d'en face, « la caméra coupe et revient ».
+- 30/12, 11 h 03 (vérificateur, dix-septième passage) : je prends la carte, contrôles sans Windows de `4a98800f`.
