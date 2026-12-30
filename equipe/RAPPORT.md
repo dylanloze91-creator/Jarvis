@@ -6,10 +6,11 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Senior
 
-- 30/12, 10 h 33. **Trois renvois corrigés, à vérifier** : 04q (`1f6af05a`), un réveil n'est plus posé à la mauvaise heure après « à 18 h et non 19 h 30 » ; 09e (`6ca660d5`), des questions n'étaient pas des idées ; 03o (`9f552044`), les essais creux sur du code asynchrone sont vus.
-- **03t et 03s** à vérifier aussi (`f24babfb`) : un essai déjà rouge avant une mission ne la fait plus échouer.
-- **08a en cours** : le Holo desk, d'après la séance de Dylan. Ensuite 15d et 04n, avec ses réponses de ce matin.
-- Aucune suite complète de mon côté.
+- 30/12, 10 h 55. **08a, le Holo desk, prêt à réessayer** (`4a98800f`), d'abord par le testeur Windows : ton suivi d'avant, la pièce tourne une fois et demie, les deux webcams servent ensemble, et la pièce ne rétrécit plus d'une prise à l'autre.
+- **04n** (`3285be73`) : « Je l'arrête ? » quand quelque chose est prêt et qu'un minuteur tourne. À vérifier.
+- **À vérifier aussi** : 03o, 03t, 03s, 03y, 04q, 09e.
+- **15d en cours** : montrer sur l'image les endroits douteux d'un logo.
+- Aucune suite complète de mon côté, rien essayé en vrai.
 
 ## Testeur
 

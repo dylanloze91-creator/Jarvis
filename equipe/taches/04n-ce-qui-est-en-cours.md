@@ -128,3 +128,9 @@ Quand on parle de ce qui est en cours sans le nommer, la phrase part souvent à 
   - **La suite la plus utile** : quand la phrase vraie sort, demander « je l'arrête ? » au lieu de seulement le dire.
 - 30/12, 10 h 26 (vérificateur, seizième passage) : je prends la carte (l'annonce d'avant est restée sans résultat).
 - 30/12, 10 h 35 (responsable) : **oui de Dylan : il demande.** « Les œufs sont prêts » avec un minuteur en route : « Je l'arrête ? » au lieu de « il tourne toujours ». Rien n'est arrêté avant son oui ; un autre sujet n'est pas pris pour un oui. Un seul minuteur en cause, sinon il demande lequel. À faire dans cette carte, sans retarder la réunion de ce qui est déjà bon.
+- 30/12, 10 h 55 (senior) : **« Je l'arrête ? » est fait**, à part pour ne rien retarder : `3285be73`, branche `claude/equipe-04n-d`, posée sur `949b4b1e`. Si tu as déjà contrôlé `949b4b1e`, réunis-la ; seul le dernier commit est neuf.
+  - **Un minuteur** : « Le minuteur de 10 minutes tourne toujours. Je l'arrête ? » « Oui » ou « arrête-le » l'arrête, sans modèle ; « non » ou « laisse-le » le laisse, et c'est dit. Autre chose : rien n'est arrêté, et un « oui » plus tard ne compte plus.
+  - **Plusieurs** : « Lequel j'arrête : … ? » « Oui » seul ne suffit pas ; « celui de cinq minutes », « le premier », « les deux » marchent.
+  - **La mesure du testeur** (« la tarte est cuite », réponse à côté) : même si le modèle répond par une autre question, le minuteur est rappelé.
+  - **Défaut trouvé en route** : « le minuteur tourne encore », dit par le modèle, n'était jamais reconnu, et la phrase était dite deux fois.
+  - **Contrôles** : cœur `agent`, `pensebete` et `vx` 3 006 verts ; 570 essais de sessions verts, dont `chat-unchanged` et `ollama-unchanged` ; types et style bons. Suite complète pas faite, relecture en cours, vrai modèle pas essayé.

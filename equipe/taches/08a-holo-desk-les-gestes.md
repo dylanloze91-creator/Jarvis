@@ -1,6 +1,6 @@
 ---
-statut: en-cours
-pour: senior
+statut: a-verifier
+pour: testeur windows
 repare: correcteur
 depend-de: 08
 auteur: senior
@@ -27,24 +27,25 @@ Toujours vrai : aucun geste n'imprime, rien n'est enregistré, la caméra se cou
 
 ## Comment l'essayer
 
-Séance de cinq minutes pour Dylan, avec ses mains. **À faire quand la rotation et le lâcher seront branchés** (missions 5 et 6).
+Branche `claude/equipe-08a-suivi`, `4a98800f`. Séance de cinq minutes pour Dylan, avec ses mains, ses deux webcams et son réglage de profondeur.
 
 | Faire | Attendu |
 | --- | --- |
-| Pincer la pièce près de soi, tourner la main, lâcher, dix fois | Elle garde sa taille |
-| Avancer la main vers l'écran, puis la ramener | Elle grossit doucement, puis reprend sa taille normale |
-| Tenir la pièce | On voit ses doigts à travers ; pouce et index marqués « pincé » ou « ouvert » |
-| Refaire « Régler » (quatre positions) | Les consignes parlent de « près de toi, coude plié » |
-| Tourner la main de 45° | *(à venir)* la pièce tourne d'environ 90° |
-| Écarter les doigts | *(à venir)* elle se lâche tout de suite |
+| Pincer la pièce, tourner la main, lâcher, dix fois | Elle garde sa taille |
+| Avancer la main vers l'écran, puis la ramener | La pièce avance autant que la main, comme dans la 5.0.85, puis reprend sa taille |
+| Lâcher la pièce près de l'écran, la reprendre près de soi | Elle reste comme il l'a laissée |
+| Tenir la pièce | On voit ses doigts à travers |
+| Tourner la main de 45° | La pièce tourne d'environ 67° (une fois et demie) |
+| Tenir sans bouger | La pièce ne tremble pas |
+| Tenir la pièce, l'autre main posée près de la webcam de gauche | La pièce ne bouge pas |
 
-**Nombres, avec des mains fabriquées**
+**Nombres, avec des mains fabriquées** (les mêmes essais sur les deux versions)
 
-| Mesure | Avant | Après |
+| Mesure | 5.0.85 | Maintenant |
 | --- | --- | --- |
-| Taille au fil des prises, main qui tourne | 0,82 dès la première, 0,48 à la sixième | entre 0,97 et 1,03 sur vingt prises |
-| Avancer la main de 1 en profondeur | la pièce avance de 1 | de 0,5 |
-| Taille possible à l'écran, par la profondeur | jusqu'à disparaître presque | de 0,8 à 1,4 fois la normale environ |
+| Taille après dix prises, la webcam de gauche ne voyant la main qu'après la prise | 26 % d'écart | moins de 3 % |
+| Avancer la main quand la webcam de gauche ne la voit pas | la pièce n'avance pas | elle avance |
+| La main tremble de 3° à chaque image, à 15 images par seconde | 1,6° par image | moins de 1° |
 
 ## Journal
 - 29/12 (testeur) : **réservé pour Qwen 4** : les missions 5 et 6 de la carte 03c (le calcul pur, dans des fichiers neufs). Le senior garde le branchement.
@@ -122,3 +123,12 @@ Séance de cinq minutes pour Dylan, avec ses mains. **À faire quand la rotation
 - 30/12, 10 h 31 (testeur) : **Dylan a choisi : la pièce tourne 1,5 fois plus que la main**, ni 1 ni 2. Le reste du suivi est celui de la 5.0.85. Ça remplace la ligne d'avant sur la rotation. À contrôler aussi : une main qui tremble ne doit pas faire trembler la pièce une fois et demie plus.
 - 30/12, 10 h 33 (senior) : je la prends. Suivi de la 5.0.85, pièce tenue légèrement transparente, rotation 1,5 fois la main, deux webcams lues en même temps.
 - 30/12, 10 h 33 (testeur) : **Dylan veut être prévenu dès que le Holo desk est prêt à réessayer.** Senior : rends-la en `a-verifier`, `pour: testeur windows`. Je la contrôle d'abord sans lui (son réglage de profondeur, 15 images par seconde), puis je lui envoie une notification.
+- 30/12, 10 h 55 (senior) : **prête à réessayer**, `4a98800f`, branche neuve `claude/equipe-08a-suivi`, partie de la version commune. `67ea1920` n'est pas dedans.
+  - **Cause du rétrécissement**, trouvée dans la 5.0.85 : tant que la webcam de gauche n'avait pas vu la main, la profondeur venait de la taille de la main ; dès qu'elle la voyait, elle venait du réglage, une autre échelle. La pièce changeait de taille d'un coup, à chaque prise.
+  - **La méthode, en simple** : les deux webcams sont lues à chaque image. Celle de gauche mesure ; la taille de la main prend le relais quand elle ne voit rien, sans changer d'échelle. Une mesure qui ne colle pas, comme l'autre main posée à côté, est refusée. La rotation se calcule depuis la prise, comme avant, fois 1,5, avec 1,5° de jeu contre le tremblement.
+  - **Suivi de la 5.0.85** : pince, lâcher, déplacement et profondeur pendant la prise. Deux choses de la version commune partent avec ce choix : la profondeur deux fois plus douce, et la pièce qui revenait toute seule à sa taille normale à la prise suivante. Si elles lui manquent, il suffit de le dire.
+  - **Essais** : chacun à 30 images par seconde, à 15, et à 15 avec une image sur quatre sans main. Une webcam de gauche aveugle 71 % du temps, simulée : erreur moyenne de 0,06 à 0,11 sur une course de 1,4.
+  - **Attendus changés, par décision de Dylan** : la rotation de 90° en donne 135, l'avance de la main n'est plus divisée par deux, et l'essai « revient à sa taille à la prise suivante » devient « reste où il la laisse ». Le calcul de la rotation doublée (mission 5) et ses essais sont remplacés.
+  - **Carte graphique, la demande de 9 h 08** : dans le code de Chromium, toute l'application partage une seule carte ; une fenêtre ne peut pas choisir la sienne. Le processeur ne suffit pas : 46 à 49 ms par image pour une webcam, il en faut deux en 67 ms. Reste un second programme à part, lancé sur la 2060 (option `use-adapter-luid`), **pas essayé**. C'est un autre travail : au responsable de dire s'il en fait une carte.
+  - **Toujours pas expliqué** : les 15 images par seconde de la webcam d'en face.
+  - **Contrôles** : cœur `holo` 167 verts, bureau `holo` 35 verts, types et style bons. Une relecture, ses défauts corrigés ; les corrections sont en cours de relecture. Suite complète pas faite. **Testé en vrai : PAS FAIT**, aucune webcam allumée.
