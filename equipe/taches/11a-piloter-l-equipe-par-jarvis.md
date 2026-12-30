@@ -1,12 +1,12 @@
 ---
 statut: a-faire
-pour: senior
-depend-de: 09e, 10d
+pour: bureau
+depend-de: 09e, 10d, 13h
 ---
 
 # 11a — Piloter l'équipe en parlant à Jarvis
 
-Choisie par Dylan le 28 décembre au soir. Aujourd'hui il passe par Claude (le chat) pour savoir où en est l'équipe, ajouter une demande et débloquer ce qui l'attend. Il veut le faire en parlant à Jarvis. À commencer **après la 5.0.86**.
+Choisie par Dylan le 28 décembre au soir. Aujourd'hui il passe par Claude (le chat) pour savoir où en est l'équipe, ajouter une demande et débloquer ce qui l'attend. Il veut le faire en parlant à Jarvis.
 
 | Il dit | Jarvis |
 | --- | --- |
@@ -32,3 +32,4 @@ Choisie par Dylan le 28 décembre au soir. Aujourd'hui il passe par Claude (le c
 ## Journal
 - 29/12 (Claude, le chat) : la réponse à « où en est l'équipe ? » sera le topo de la 11c. Le compte des tâches et les questions en attente restent lus sans modèle.
 - 29/12, 23 h 55 (responsable) : n'attend plus la 08a. Ce n'était qu'un ordre de passage, et la 08a a besoin des mains de Dylan devant la webcam : elle aurait arrêté 11a, 11b, 11d et tout ce qui suit.
+- 30/12, 11 h 58 (responsable) : **confiée au développeur du bureau** (oui de Dylan), après la 13h. Elle vise la 5.0.86. La base d'abord : « où en est l'équipe ? » et « qu'est-ce qui m'attend ? », lus dans les cartes, sans modèle ; les réponses et les ordres ensuite. Branche à part, `claude/equipe-11a-piloter`, partie de `claude/equipe`. Reprends `packages/core/src/topo/equipe.ts`, qui lit déjà les cartes, et apprends-lui `quand:`.
