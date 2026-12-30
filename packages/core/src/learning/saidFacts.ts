@@ -554,7 +554,7 @@ const WISHED =
  */
 const WANTED_OF_ME = /(?<![a-z])(?:veut|veulent|voudrai(?:t|ent)|aimerai(?:t|ent)|souhaite(?:nt)?|exige(?:nt)?|demande(?:nt)?|attend(?:ent)?|insiste(?:nt)? pour) (?:que|qu')\s?(?:je|j')(?![a-z])/u;
 /** « …, tu te rends compte », « tu vois le genre » : il prend Jarvis à témoin, il ne lui demande rien. */
-const TAKES_AS_WITNESS = /^(?:non mais |et |mais )?(?:tu te rends compte|tu (?:vois|sais|imagines|comprends|realises)(?: (?:le genre|un peu|ca|le truc|le delire))?|t'imagines|tu parles|figure[- ]toi|je te jure|j'te jure)$/u;
+const TAKES_AS_WITNESS = /^(?:non mais |et |mais )?(?:tu te rends compte|tu (?:vois|sais|imagines|comprends|realises) (?:le genre|un peu|ca|le truc|le delire)|tu (?:imagines|realises)|t'imagines|tu parles|figure[- ]toi|je te jure|j'te jure)$/u;
 /** « rappelle-le-moi », « dis-lui » : un ordre, même sans virgule devant (à la voix). */
 const ORDER_INSIDE = /(?<![a-z-])[a-z]+-(?:(?:le|la|les)-)?(?:moi|toi|lui|leur|nous)(?![a-z])/u;
 /** Après ces mots, un verbe n'est pas un ordre : « il met », « une note », « de lancer ». */

@@ -425,7 +425,7 @@ export type RunningKind = 'musique' | 'minuteur';
 const RUNNING_TEAM: Record<RunningKind, OrchestraTeam> = { musique: 'musique', minuteur: 'quotidien' };
 /** Les noms de ce qui est en cours, tels qu'une réponse les dit. Peu de mots, et seulement ceux qui ne disent que ça. */
 const RUNNING_NAMES: Record<RunningKind, string> = {
-  musique: 'musique|lecture|chanson|playlist|spotify',
+  musique: 'musique|lecture|chanson|playlist',
   minuteur: 'minuteurs?|minuteries?|chronos?|chronomètres?|comptes? à rebours',
 };
 const STOPPED = `(?:${any(VERBS.filter((verb) => verb.group === 'arret'), 'pp')})e?s?${END}`;
@@ -454,9 +454,20 @@ export function runningForms(kinds: readonly RunningKind[]): RunningForms | null
   const known = formsCache.get(key);
   if (known) return known;
   const name = `(?:${kinds.map((kind) => RUNNING_NAMES[kind]).join('|')})(?!\\p{L})`;
-  const done = `(?:(?:j'ai|on a|nous avons) (?:(?:bien|déjà|donc|aussi) )*${STOPPED} ${ITS}${name}|${ITS}?${name} (?:(?:est|sont|a été|ont été|vient d'être) )(?:(?:bien|maintenant|désormais|déjà|donc) )*${STOPPED}|${name} ${STOPPED})`;
-  const cant = `(?:je ne (?:peux|sais|suis)|je n'ai (?:pas|aucun)|impossible|incapable|aucun (?:outil|moyen))(?!\\p{L})[^.!?]*?(?<!\\p{L})${ACT_ON}(?!\\p{L})[^.!?]*?(?<!\\p{L})(?:${ITS}|au |aux |du |des |à ton |à ta |à votre )${name}`;
-  const forms = { done: new RegExp(`^${done}`, 'u'), cant: new RegExp(`^(?:[^.!?]*?[,;] ?)?(?:il (?:m'est|est|me sera) |c'est )?${cant}`, 'u'), about: new RegExp(`(?<!\\p{L})(?:${done}|${cant})`, 'u') };
+  // « le minuteur de 10 minutes », « le minuteur des pâtes » : le nom que la note de session lui donne.
+  const named = `${name}(?: (?:de |des |du |pour |d')[^.!?,;:]{1,30}?)?`;
+  const adverbs = '(?:(?:bien|maintenant|désormais|déjà|donc|aussi) )*';
+  const done = `(?:(?:j'ai|on a|nous avons) ${adverbs}${STOPPED} ${ITS}${named}|${ITS}?${named} (?:est|sont|a été|a bien été|ont été|ont bien été|vient d'être) ${adverbs}${STOPPED}|${name} ${STOPPED}|j'ai mis fin (?:au |à la |aux )${named}|j'(?:arrête|annule|coupe|stoppe) ${ITS}${named})`;
+  const cant = `(?:il (?:m'est|est|me sera) |c'est )?(?:je ne (?:peux|sais|suis)|je n'ai (?:pas|aucun)|impossible|incapable|aucun (?:outil|moyen))(?!\\p{L})[^.!?,;:]*?(?<!\\p{L})${ACT_ON}(?!\\p{L})[^.!?,;:]*?(?<!\\p{L})(?:${ITS}|au |aux |du |des |à ton |à ta |à votre )${name}`;
+  // Seconde relecture : la forme doit être toute la proposition. « Le chrono est arrêté à 9 secondes 58 par Usain
+  // Bolt », « la musique est coupée au montage », « je n'ai pas accès à la chanson complète, mais… » continuent :
+  // elles parlent d'autre chose et sortent telles quelles.
+  const tail = "(?: (?:comme demandé|comme prévu|maintenant|désormais|d'ici|moi-même|pour toi|pour l'instant|directement|du tout|non plus))*[\\s.!…]*";
+  const forms = {
+    done: new RegExp(`^${done}${tail}$`, 'u'),
+    cant: new RegExp(`^(?:[^.!?,;:]{1,24}[,;] ?)?${cant}${tail}$`, 'u'),
+    about: new RegExp(`(?:^|[.,;:!…] ?)(?:(?:désolée?|navrée?|pardon|malheureusement|hélas) )?(?:${done}|${cant})${tail}(?:$|[.,;!…])`, 'u'),
+  };
   formsCache.set(key, forms);
   return forms;
 }
@@ -696,7 +707,7 @@ export function readClause(raw: string, closed: boolean, context: ClauseContext)
   const said = rest.split(' ');
   if (!closed && said.length <= 2 && said.every((word) => LEAD_WORDS.has(word))) return WAIT;
 
-  const claim = matchClaim(rest, context);
+  const claim = matchClaim(rest, context, closed);
   if (claim) return { kind: 'claim', claim };
   // « C'est bon, … » : trop vague pour être jugé seul, il suit le sort de ce qui vient après.
   if (closed) return said.length <= 3 && GENERIC.test(rest) ? { kind: 'lead' } : FREE;
@@ -714,13 +725,14 @@ const KEEPS_IT = /^(?:taches_|carnet_|remember_|memoire_retenir$)/;
 const SAVED_IT =
   /^(?:j'ai|je viens d\S*|c'est|tout est|(?:\S+ ){1,6}(?:est|sont|a été|ont été)) (?:(?:bien|maintenant|désormais|déjà) )*(?:ajout|noté|retenu|mémoris|enregistr|inscri|écri|créé)/u;
 
-function matchClaim(rest: string, context: ClauseContext): ClaimKind | null {
+function matchClaim(rest: string, context: ClauseContext, closed = true): ClaimKind | null {
   if (context.saved && SAVED_IT.test(rest)) return null;
   // Carte 04n — « Minuteur arrêté. », « Le minuteur est arrêté. », « J'ai coupé la musique. » sans aucun outil appelé,
   // alors qu'il tourne : faux, même si la demande n'était pas un ordre (« c'est prêt, plus la peine de compter »)
   // et même dans l'équipe Conversation. Et « je ne peux pas annuler le minuteur », dit par une équipe qui ne le
   // tient pas : la demande change d'équipe (`handTo`). Une question n'annonce rien.
-  if (context.untouched && !/\?\s*$/u.test(rest)) {
+  // La forme vaut pour la proposition entière : elle n'est lue qu'une fois finie.
+  if (closed && context.untouched && !/\?\s*$/u.test(rest)) {
     const told = rest.replace(APOLOGY, '');
     if (context.running?.done.test(told) || context.elsewhere?.cant.test(told)) return 'action';
   }
@@ -1093,7 +1105,7 @@ export class ClaimGuard {
   wantsRetry = false;
   /** Carte 04n — la réponse parlait de ce qui est en cours chez une autre équipe : c'est elle qui doit reprendre la demande. */
   handTo: OrchestraTeam | null = null;
-  private readonly running: RunningForms | null;
+  private readonly kinds: readonly RunningKind[];
   /** Le reproche à ajouter à la consigne de la relance. */
   retryNote = CLAIM_RETRY_NOTE;
   private readonly request: RequestRead;
@@ -1135,25 +1147,35 @@ export class ClaimGuard {
     this.asked = new Set(plain(options.request).match(/[\p{L}\p{N}-]{4,}/gu) ?? []);
     this.power = powerAction(options.request) !== null && !asksForLater(options.request);
     this.exact = this.request.groups.size === 0 && !this.request.page && asksForExactData(options.request, options.before);
-this.running = runningForms(options.running ?? []);
-        this.mayInvent = this.request.drafting || asksForExample(options.request);
+    this.mayInvent = this.request.drafting || asksForExample(options.request);
+    // Un texte à rédiger, un exemple demandé : « le minuteur est arrêté » peut y être une phrase d'exemple.
+    this.kinds = this.mayInvent ? [] : (options.running ?? []);
+  }
+
+  /**
+   * Ce dont cette équipe ne peut pas dire « arrêté » sans outil. La musique « en cours » se déduit de la discussion,
+   * pas d'un état : l'équipe Musique, qui sait ce qui joue, n'est pas reprise là-dessus (« La lecture est arrêtée. »
+   * après un outil raté est vrai). Le minuteur vient du carnet : il tourne vraiment.
+   */
+  private running(): RunningForms | null {
+    return runningForms(this.kinds.filter((kind) => kind === 'minuteur' || RUNNING_TEAM[kind] !== this.hop.team));
   }
 
   /** Ce qui est en cours et que cette équipe ne tient pas. */
   private elsewhere(): RunningForms | null {
-    return runningForms((this.options.running ?? []).filter((kind) => RUNNING_TEAM[kind] !== this.hop.team));
+    return runningForms(this.kinds.filter((kind) => RUNNING_TEAM[kind] !== this.hop.team));
   }
 
   /** L'équipe qui tient ce dont la phrase parle, si ce n'est pas celle qui répond et si elle est du tour. */
   private ownerOf(text: string): OrchestraTeam | null {
-    const kind = (this.options.running ?? []).find((one) => runningForms([one])!.about.test(text));
+    const kind = this.kinds.find((one) => runningForms([one])!.about.test(text));
     const team = kind ? RUNNING_TEAM[kind] : null;
     return team && team !== this.hop.team && (this.options.handable?.includes(team) ?? true) ? team : null;
   }
 
   /** Jarvis vient d'agir, la demande n'est pas un ordre : tout sortait sans être lu. Avec quelque chose en cours, seules ses phrases sont relues. */
   private lenient(): boolean {
-    return this.running !== null && this.results.length === 0 && this.request.groups.size === 0 && this.options.recent?.acted === true;
+    return this.kinds.length > 0 && this.results.length === 0 && this.request.groups.size === 0 && this.options.recent?.acted === true;
   }
 
   startHop(hop: { team: OrchestraTeam; canRetry: boolean }): void {
@@ -1245,7 +1267,7 @@ this.running = runningForms(options.running ?? []);
     if (this.hop.team === 'code' && this.actions().length === 0) return true;
     // Carte 04n — sauf si quelque chose tourne (minuteur, musique) : « Minuteur arrêté. » passait ici sans être lu,
     // parce que Jarvis venait de le lancer. Les phrases sont alors lues une à une, comme au premier tour.
-    return this.results.length === 0 && this.request.groups.size === 0 && this.options.recent?.acted === true && !this.running;
+    return this.results.length === 0 && this.request.groups.size === 0 && this.options.recent?.acted === true && this.kinds.length === 0;
   }
 
   /**
@@ -1315,7 +1337,7 @@ this.running = runningForms(options.running ?? []);
       saved: this.actions().some(({ outcome }) => outcome.status === 'ok' && KEEPS_IT.test(outcome.name)),
       recent: this.options.recent?.used === true,
       asked: this.asked,
-      running: this.running,
+      running: this.running(),
       elsewhere: this.elsewhere(),
       onlyRunning: this.lenient(),
     };

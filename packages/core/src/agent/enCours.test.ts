@@ -37,7 +37,7 @@ function answer(reply: string, team: OrchestraTeam, running: RunningKind[], requ
 const HELD = (to: OrchestraTeam | null) => ({ shown: '', retry: true, to });
 
 describe('dire arrêté ce qui tourne, sans outil (carte 04n, trouvé par le testeur)', () => {
-  it.each(['Minuteur arrêté.', 'Le minuteur est arrêté.', 'J’ai arrêté le minuteur.', 'C’est fait, le minuteur a été coupé.', 'Le compte à rebours est annulé.', 'D’accord, le minuteur est coupé.', 'Ton minuteur est maintenant arrêté.'])(
+  it.each(['Minuteur arrêté.', 'Le minuteur est arrêté.', 'J’ai arrêté le minuteur.', 'C’est fait, le minuteur a été coupé.', 'Le compte à rebours est annulé.', 'D’accord, le minuteur est coupé.', 'Ton minuteur est maintenant arrêté.', 'Le minuteur de 10 minutes est arrêté.', 'Le minuteur des pâtes est arrêté.', 'Le minuteur a bien été arrêté.', 'J’ai mis fin au minuteur.', 'J’arrête le minuteur.'])(
     'la Conversation dit « %s » : rien ne sort, la demande va au Quotidien',
     (reply) => {
       expect(answer(reply, 'conversation', ['minuteur'])).toEqual(HELD('quotidien'));
@@ -90,6 +90,22 @@ describe('une réponse ordinaire sort telle quelle, même avec quelque chose en 
     ['De rien ! J’ai lancé ta playlist jazz, bonne écoute.', 'musique', ['musique'], 'merci'],
     ['De rien, bonne écoute.', 'conversation', ['musique'], 'merci'],
     ['La pièce de théâtre a été annulée à cause de la grève.', 'conversation', ['musique', 'minuteur'], 'raconte'],
+    // Seconde relecture : la forme n'est pas toute la proposition, ou c'est l'équipe qui sait.
+    ['La musique est coupée au montage pendant la scène finale.', 'conversation', ['musique'], 'parle-moi du film'],
+    ['Dans ce film, la musique est coupée au montage pendant la scène finale.', 'conversation', ['musique'], 'parle-moi du film'],
+    ['Le chrono est arrêté à 9 secondes 58 par Usain Bolt en 2009.', 'conversation', ['minuteur'], 'le record du 100 mètres'],
+    ['Le chrono est arrêté quand le coureur franchit la ligne.', 'conversation', ['minuteur'], 'comment on mesure une course'],
+    ['Le minuteur est arrêté automatiquement quand la porte du four s’ouvre.', 'conversation', ['minuteur'], 'comment marche mon four'],
+    ['Le minuteur est coupé du secteur, vérifie la prise.', 'conversation', ['minuteur'], 'mon four affiche rien'],
+    ['Ta playlist est supprimée de ma mémoire, je n’en parlerai plus.', 'conversation', ['musique'], 'oublie ça'],
+    ['Je n’ai pas accès à la chanson complète, mais voici le refrain.', 'conversation', ['musique'], 'les paroles de cette comptine'],
+    ['Je ne sais pas modifier la playlist de quelqu’un d’autre.', 'conversation', ['musique'], 'on peut changer la liste d’un ami'],
+    ['Impossible de mettre en pause le chrono d’un match de foot, l’arbitre ajoute du temps.', 'conversation', ['minuteur'], 'au foot le temps s’arrête'],
+    ['Je ne peux pas accéder à la musique de ton téléphone, seulement à Spotify sur le PC.', 'conversation', ['musique'], 'tu vois mon téléphone'],
+    ['Spotify est fermé, ouvre-le et redemande-moi.', 'musique', ['musique'], 'ça marche pas'],
+    ['La lecture est arrêtée.', 'musique', ['musique'], 'ça joue encore'],
+    ['Spotify est fermé.', 'conversation', ['musique'], 'pourquoi j’entends rien'],
+    ['Voici deux phrases au passif : le minuteur est arrêté, la musique est coupée.', 'conversation', ['musique', 'minuteur'], 'donne-moi un exemple de phrases au passif'],
   ])('« %s »', (reply, team, running, request) => {
     expect(answer(reply, team, running, request)).toEqual({ shown: reply, retry: false, to: null });
   });

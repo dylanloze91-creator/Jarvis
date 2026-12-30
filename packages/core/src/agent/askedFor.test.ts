@@ -184,6 +184,22 @@ describe('rappels : « tous », « demain » et une durée seulement si la phras
   ])('« %s » : tout annuler est demandé', (said) => {
     expect(unaskedCall('rappels_annuler', { tous: true }, turn(said))).toBeNull();
   });
+  it.each([
+    'annule un des deux minuteurs', 'annule le premier des minuteurs', 'annule le rappel pour les deux', 'annule le rappel de 18 heures, aucun intérêt',
+    'annule le minuteur des pâtes, égoutte-les', 'annule le minuteur, c’est tout', 'après tout, annule le rappel du garage', 'annule le rappel, pas du tout utile',
+    'annule le rappel de chaque lundi', 'annule le plus vieux de mes rappels', 'annule l’un de mes rappels', 'annule le rappel de l’ensemble vocal',
+  ])('« %s » : une partie seulement, tout annuler est refusé (seconde relecture)', (said) => {
+    expect(unaskedCall('rappels_annuler', { tous: true }, turn(said))?.technical).toBe(UNASKED_DETAIL);
+  });
+  it.each(['rappelle-moi au bout de 2 heures de sortir le gâteau', 'rappelle-moi de sortir le gâteau, il lui faut encore 2 heures', 'rappelle-moi toutes les 2 heures de boire', 'préviens-moi quand 2 heures seront passées', 'compte 2 heures', 'lance 2 heures de cuisson'])(
+    '« %s » : c’est une durée, « dans 2 heures » est posé (seconde relecture)',
+    (said) => {
+      expect(pose(said, 'dans 2 heures')).toBeNull();
+    }
+  );
+  it('« demain » dit deux phrases plus haut : « à 18 heures » posé demain passe', () => {
+    expect(pose('à 18 heures', 'demain à 18 h', { before: ['rappelle-moi demain d’appeler le garage', 'oui'] })).toBeNull();
+  });
   it('« oui » après « Je les annule tous ? » : demandé', () => {
     expect(unaskedCall('rappels_annuler', { tous: true }, turn('oui', { lastReply: 'Tu as trois rappels. Je les annule tous ?' }))).toBeNull();
     expect(unaskedCall('rappels_annuler', { tous: true }, turn('oui', { lastReply: 'J’annule le rappel du garage ?' }))).not.toBeNull();

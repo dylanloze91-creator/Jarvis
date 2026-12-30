@@ -78,6 +78,8 @@ const DEMANDE = [
   'ma femme veut que tu baisses le son',
   // Relecture : sans prendre Jarvis à témoin, ce qu'un proche attend de lui peut être une demande.
   'ma femme veut que je mette un minuteur de dix minutes',
+  // Seconde relecture : « tu vois » en fin de phrase est un tic, pas une prise à témoin.
+  'ma femme veut que je mette un minuteur de dix minutes, tu vois',
   'mon fils veut que je lui mette de la musique',
   'ma fille veut qu’on écoute de la musique douce',
   'le médecin demande que je note ma tension tous les jours',

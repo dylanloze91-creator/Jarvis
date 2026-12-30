@@ -130,8 +130,29 @@ function asked(tool: string, turn: Asked): boolean {
  * « annule-les », « plus aucun rappel ». « Tout de suite » n'est pas « tout ».
  */
 const REMINDERS = '(?:rappels|minuteurs|minuteries|reveils|alarmes|chronos|timers)';
+const ONE_REMINDER = '(?:rappel|minuteur|minuterie|reveil|alarme|chrono|timer)';
+/**
+ * Seconde relecture : « un des deux minuteurs », « le plus vieux de mes rappels », « le rappel pour les deux »,
+ * « aucun intérêt », « égoutte-les », « c'est tout », « après tout », « le rappel de chaque lundi » ne demandent pas
+ * de tout annuler.
+ */
 const ALL_OF_THEM = new RegExp(
-  `(?<![a-z])(?:tous|toutes|tout(?! de suite| a l'heure| a fait| juste| simplement| le temps| le monde)|chaque|chacun|l'ensemble|ensemble des|les deux|les trois|aucun|aucune|[a-z]+-les|(?:mes|les|tes|ces|nos|de|des) (?:[a-z0-9]+ )?${REMINDERS})(?![a-z])`,
+  '(?<![a-z])(?:' +
+    [
+      'tous',
+      'toutes',
+      "(?<!c'est |apres |du |en |malgre |avant |surtout |pas du )tout(?! de suite| a l'heure| a fait| juste| simplement| le temps| le monde| cas| compte| court| de meme)",
+      `chaque ${ONE_REMINDER}`,
+      'chacun',
+      "l'ensemble(?= ?(?:$|[,.!?]|des? ))",
+      `ensemble des? (?:[a-z]+ )?${REMINDERS}`,
+      `(?<!pour |avec |entre )les (?:deux|trois)(?= ?(?:$|[,.!?]|${REMINDERS}))`,
+      `aucune? (?:autre )?${ONE_REMINDER}`,
+      '(?:annule|supprime|arrete|enleve|retire|efface|coupe|stoppe|vire)-les',
+      `(?<!de |d'entre |des |parmi )(?:mes|les|tes|ces|nos) (?:[0-9]+ |deux |trois |quatre )?${REMINDERS}`,
+      `plus de ${REMINDERS}`,
+    ].join('|') +
+    ')(?![a-z])',
   'u',
 );
 /**
@@ -149,7 +170,7 @@ function clockTimes(text: string): number[] {
   return out;
 }
 /** Ce qui rend l'heure dite incertaine : une demie, un quart, « du matin », « avant », une durée, une fourchette. */
-const NOT_A_PLAIN_TIME = /(?<![a-z])(?:demie?|quart|moins|matin|nuit|reveil|soir|apres-midi|avant|apres|plus tard|plus tot|entre|pendant|dans|d'ici|minutes?|min|secondes?|minuteur|minuterie|chrono|route|trajet|dure|duree)(?![a-z])/u;
+const NOT_A_PLAIN_TIME = /(?<![a-z])(?:demie?|quart|moins|matin|nuit|reveil|soir|apres-midi|avant|apres|plus tard|plus tot|entre|pendant|dans|d'ici|au bout|encore|toutes les|tous les|passee?s?|quand|compte|cuisson|minutes?|min|secondes?|minuteur|minuterie|chrono|route|trajet|dure|duree)(?![a-z])/u;
 
 /**
  * Les trois contrôles ne refusent que le cas mesuré, et laissent passer tout ce qui est moins net : une heure en
@@ -166,7 +187,7 @@ function unaskedReminder(tool: string, args: Readonly<Record<string, unknown>>, 
   if (tool !== 'rappels_creer' || typeof args.quand !== 'string' || args.type === 'minuteur') return null;
   // Une seule heure dite, en chiffres, sans rien d'incertain autour ; un jour dit, ici ou à la phrase d'avant, suffit à tout laisser passer.
   const told = clockTimes(said);
-  if (told.length === 0 || NOT_A_PLAIN_TIME.test(said) || A_DAY.test(said) || A_DAY.test(own(turn.before?.at(-1) ?? ''))) return null;
+  if (told.length === 0 || NOT_A_PLAIN_TIME.test(said) || A_DAY.test(said) || (turn.before ?? []).slice(-3).some((earlier) => A_DAY.test(own(earlier)))) return null;
   const quand = foldRequest(args.quand);
   const minutesNow = now.getHours() * 60 + now.getMinutes();
   // « Demain » alors que toutes les heures dites sont encore à venir aujourd'hui.
@@ -177,7 +198,8 @@ function unaskedReminder(tool: string, args: Readonly<Record<string, unknown>>, 
     };
   }
   // « Ma tante arrive à 16 heures, rappelle-moi de ranger » donnait « dans 4 heures », « dans une heure » (testeur).
-  if (/^(?:dans|d'ici) /u.test(quand)) {
+  // Seulement si l'heure est dite comme une heure d'horloge (« à 16 heures ») : « au bout de 2 heures » est une durée.
+  if (/^(?:dans|d'ici) /u.test(quand) && /(?<![a-z])(?:a|vers|pour) \d{1,2} ?(?:h|heures?|:)(?![a-z])/u.test(said)) {
     return {
       content: 'Échec : je n’ai rien posé, la phrase dit une heure, pas une durée.\nRedonne l’heure avec les mots de l’utilisateur (« à 16 h 30 »), sans la changer en durée.',
       technical: UNASKED_DETAIL,
