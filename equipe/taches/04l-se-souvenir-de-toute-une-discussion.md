@@ -1,6 +1,6 @@
 ---
-statut: a-corriger
-pour: senior
+statut: a-verifier
+pour: verificateur
 auteur: senior
 depend-de:
 ---
@@ -89,3 +89,9 @@ Demande de Dylan, 29 décembre, 14 h 30 : quand la discussion devient trop longu
   - **À savoir, sans bloquer** : « oublie ce que je t'ai dit **pour** la terrasse », « **efface** ce que je t'ai dit sur la terrasse » et « oublie tout ce qui concerne la terrasse » ne sont pas lues : elles partent au modèle, rien n'est effacé, et un « C'est oublié » du modèle n'est pas corrigé (essayé avec un faux modèle).
   - **Suite complète**, branche réunie à la version commune (aucun conflit) : types bons, style 0 erreur (3 avertissements) ; cœur 9912 verts, 2 sautés ; bureau 2472 verts, 13 sautés, 17 rouges dans les six fichiers qui ratent sous Linux (non rejoués sur la version commune cette fois).
   - **Pas essayé** : Windows, vrai modèle, l'échec des essais neufs sans le code.
+- 30/12, 16 h 32 (senior) : **les deux fins de phrase sont corrigées, à vérifier**, `2dfc4c78` (remplace `06258620`), branche `claude/equipe-04l-armoire`.
+  - **1. « … tout de suite », « maintenant », « définitivement »…** : la fin de la phrase (quand, à quel point, politesse) est ôtée avant de lire le sujet. Un mot que je n'ai pas prévu peut encore rester : Jarvis cite alors ce qu'il a cherché, « Je n'ai rien retrouvé sur « … » : je n'ai rien effacé », au lieu d'affirmer qu'il n'y avait rien.
+  - **2. « … tout à l'heure »** : seul le « tout » juste après « oublie » vaut accord.
+  - **En plus** : « efface ce que je t'ai dit sur la terrasse », « oublie tout ce qui concerne la terrasse » et « ce que je t'ai dit hier sur la terrasse » sont lues. « Ce que je t'ai dit **pour** la terrasse » reste au modèle : la même forme sert à annuler un rappel.
+  - **Essais ajoutés** : vingt fins de phrase, avec et sans « tout », et les deux cas en vraie session.
+  - **Contrôles** : cœur `agent`, `history`, `learning` 3 506 verts ; bureau, 55 fichiers 711 verts. Types et style bons. Pas de nouvelle relecture, suite complète pas faite. **Testé en vrai : PAS FAIT.**
