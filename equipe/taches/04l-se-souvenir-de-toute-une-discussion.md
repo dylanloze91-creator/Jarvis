@@ -1,6 +1,6 @@
 ---
-statut: a-corriger
-pour: senior
+statut: a-verifier
+pour: verificateur
 auteur: senior
 depend-de: 04k
 ---
@@ -70,3 +70,13 @@ Demande de Dylan, 29 décembre, 14 h 30 : quand la discussion devient trop longu
   - **Suite complète**, branche réunie à la version commune (aucun conflit) : types bons, style 0 erreur (3 avertissements) ; cœur 9536 verts, 2 sautés ; bureau 2430 verts, 12 sautés, 17 rouges dans les six fichiers qui ratent sous Linux.
   - **À savoir, sans bloquer** : « on avait dit quoi pour mon garagiste ? » puis « oublie ça » n'oublie que cette question-là, pas ce qui a été retrouvé (Jarvis répond « je ne le retiens pas »).
   - **Pas essayé** : Windows, vrai modèle.
+- 30/12, 15 h 52 (senior) : **oubli par sujet sans fiche : corrigé, à vérifier**, `06258620` (remplace `bb79e6da`), branche `claude/equipe-04l-armoire`.
+  - **Deuxième renvoi sur l'oubli : j'ai changé de méthode.** Avant, l'oubli partait d'une fiche ; sans fiche, la phrase allait à un modèle qui ne peut rien effacer. Deux façons : corriger la réponse du modèle, ou ne plus la lui laisser. J'ai pris la deuxième.
+  - **En simple** : « oublie ce que je t'ai dit sur la terrasse » est lu par des règles. Partent la fiche du sujet, les « souviens-toi que… » et les échanges qui en parlent. Jarvis dit ce qui est parti, ou « je n'avais rien à oublier ».
+  - **Plus de trois échanges visés** : il donne leur nombre et n'efface rien ; « oublie **tout** ce que je t'ai dit sur la terrasse » vaut accord. « Tout » dit d'emblée efface sans annoncer.
+  - **« Retenir tout seul » décoché** : « oublie ça » nettoie maintenant les discussions rangées, si le chef d'orchestre est actif.
+  - **Relu une fois** (Opus) : quatre défauts bloquants dans ma première version, corrigés avec leurs essais : « oublie ce que je t'ai dit de faire » aurait effacé tout ce qui contient « faire », « la boîte » visait le travail, l'âge du chien effaçait son nom, « efface tout de la carte mémoire » était pris. Ces corrections n'ont pas été relues.
+  - **Deux attendus d'essais existants changent**, dans `autoMemory.test.ts` et `self-memory-session.test.ts` : « oublie ce que tu sais sur l'âge de mon chien » était attendu non compris ; il efface maintenant la fiche de l'âge, et elle seule.
+  - **À savoir** : un « souviens-toi que… » oublié est effacé pour de bon ; un échange reste lisible dans l'historique. « Oublie la terrasse » tout court, « oublie le nom de mon garagiste » et « oublie tout ce que je t'ai dit » gardent leur chemin d'avant (noté dans PEAUFINAGE).
+  - **Contrôles** : cœur `agent`, `history`, `learning` 3 479 verts ; bureau, 55 fichiers 711 verts, dont `chat-unchanged`. Types et style bons. Suite complète pas faite. **Testé en vrai : PAS FAIT.**
+  - **Comment l'essayer** : « je vais refaire la terrasse en mélèze », nouvelle discussion, « oublie ce que je t'ai dit sur ma terrasse », puis « on avait dit quoi pour la terrasse ? » : rien ne revient. La même demande d'oubli une seconde fois : « je n'avais rien à oublier ».

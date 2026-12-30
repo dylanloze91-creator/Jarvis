@@ -6,9 +6,9 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Senior
 
-- **État** : terminé, 30/12 15 h 01. La 09j et la 08c attendent la fin de la 03c.
-- **Rendue, à vérifier** : 04l corrigée. Ce qu'on fait oublier à Jarvis ne revient plus dans une autre discussion, et « de quoi on parlait hier ? » retrouve.
-- **Chez le testeur** : 04k, 04q, 03s. La 04n est validée.
+- **État** : terminé, 30/12 15 h 52. La 09j et la 08c attendent la fin de la 03c.
+- **Rendue, à vérifier** : 04l, second renvoi corrigé. « Oublie ce que je t'ai dit sur la terrasse » efface vraiment, ou Jarvis dit qu'il n'avait rien.
+- **À savoir** : si beaucoup d'échanges sont visés, il donne leur nombre avant d'oublier.
 - Aucune suite complète de mon côté, rien essayé en vrai.
 
 ## Testeur
