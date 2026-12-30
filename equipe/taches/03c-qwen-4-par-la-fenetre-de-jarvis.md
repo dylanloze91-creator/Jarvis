@@ -113,3 +113,8 @@ Une mission ratée par Qwen 4 n'est pas un problème d'utilisation. La même sor
   - **En cours** sur la même machine, avec la version `7b77bfe7` (03o, 03p, 03s, 03t dedans) : mission 7 depuis 13 h 04, mission 3 de zéro depuis 13 h 14.
   - **Disque C:** : tous mes dossiers sont sur F:, 54,3 Go libres (8,2 avant).
 - 30/12, 13 h 44 (testeur) : **un jeu tourne sur le PC : une seule mission louée.** Vu en vrai : la mission 8 (couleurs), reliée à la machine louée, s'est mise en pause ; son dernier appel à Qwen 4 date de 13 h 33. Pour la mission 7 (supports), réglage `jeu` coupé dans son seul dossier d'essai, comme permis à 12 h 50 ; contrôlé avant : aucun modèle chargé dans Ollama sur le PC. Aucune suite complète de ma part pendant la partie.
+- 30/12, 13 h 50 (testeur) : **mission 7 (supports) de zéro : ratée, 10 cas cachés sur 12**, 44,5 min dont 12 à attendre une carte que je n'avais pas vue. Machine louée, version `7b77bfe7`.
+  - **La faute** : quand un seul triangle touche le point le plus bas, le plateau est placé au point bas le plus **haut** des autres. Une face penchée qui a besoin d'un support est alors oubliée.
+  - **D'où elle vient** : Qwen 4 a écrit un essai contraire à la demande (un plafond seul doit avoir un support), puis a tordu le calcul pour le faire passer.
+  - **Ma part** : mes 10 premiers cas cachés passaient tous. J'en ai ajouté deux après avoir lu son code ; l'ancienne version est gardée. L'essai 2 aura seulement la sortie de ces essais.
+  - La mission 8 (couleurs) reste en pause : Dylan joue et a dit « pas encore ».

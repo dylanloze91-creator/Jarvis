@@ -91,3 +91,4 @@ Pour rejouer : `C:/dev/jarvis-data/strata/relecteur.mjs` et `relecteur-qwen4.mjs
   - **Mes cas** : 14 réponses de relecteur : « refusé » et « à revoir » se lisent toujours ; « ok » n'est jamais montré comme un contrôle ; un point bloquant reste dit sans rien qui l'affaiblisse.
   - **À savoir, sans bloquer** : avec « refusé » sans point bloquant, le résumé de la mission peut encore dire « Réussie » ; le refus se lit dans la revue.
   - **Testeur** : une mission « Réussie » ; lire le résumé et la partie « Revue du diff ».
+- 30/12, 13 h 50 (testeur) : un vrai cas pour cette carte (mission 7, version `7b77bfe7`, relecteur Qwen 4 sur le code de Qwen 4). **Le relecteur a vu la vraie faute** : il écrit que le calcul du plateau contredit la demande et que les essais ne le couvrent pas. Mais il la classe « avertissement », et Jarvis affiche « 14 remarques, aucune ne bloque ». Avis : une remarque qui dit « contredit la demande » devrait se voir dans le résultat.

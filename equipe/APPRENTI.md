@@ -23,6 +23,8 @@ Tenu par le testeur manager. Des chiffres et des constats. Traces : `C:\dev\jarv
 | 12 | « Sans couvercle » donne une boîte simple (04p, par la fenêtre) | 2 | 13 sur 14, puis 13 sur 14 | — | 20 sur 21, la phrase ratée donnée | réussie **avec aide**, 12 à 14 min |
 | 13 | Deux réveils d'un coup (04p, par la fenêtre) | 2 | 15 sur 16, puis 16 sur 16 mais cassait les notes | — | 24 sur 24, deux précisions données | réussie **avec aide**, 18 à 23 min |
 | 14 | Écrire un fichier tenu un instant par un autre programme (16, par la fenêtre) | 3 | **12 sur 12** | — | — | **réussie sans aide**, au premier essai, 45 min |
+| 15 | Lire les pressions en hectopascals (10c, par la fenêtre, essai 2 sur la machine louée) | 1 | 26 sur 27, puis **27 sur 27** | — | — | **réussie sans aide** à l'essai 2 (sortie du test raté seulement), 12 min |
+| 7 bis | Holo desk : faces à soutenir, de zéro (machine louée) | 2 | 10 sur 12 | — | — | **pas réussie** : un essai à lui contraire à la demande, et le calcul tordu pour le faire passer |
 
 Missions 2, 3 et 4 : réussies du premier coup, sans clé. Depuis, plus aucune du premier coup (29 décembre).
 
