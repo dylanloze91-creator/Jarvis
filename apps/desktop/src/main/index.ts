@@ -131,6 +131,7 @@ import { BourseService } from './bourse/service.js';
 import { dossierEquipe, IdeesService } from './idees/service.js';
 import { BoiteEquipe } from './equipe/boite.js';
 import { EquipeService } from './equipe/service.js';
+import { ProjetsService } from './projets/service.js';
 import { TriDuSoir } from './idees/triDuSoir.js';
 import { InitiativeService, NEWS_AFTER_TALK_MS } from './initiative/service.js';
 import { readTeam, type TeamMemory } from './topo/lire.js';
@@ -888,6 +889,8 @@ const equipe = new EquipeService({
   log: (line) => console.warn(line),
 });
 void equipe.prepare().catch(() => undefined);
+/** Carte 15a — « où j'en étais ? » : listes, notes, mémoire et cartes de l'équipe, en lecture seule. */
+const projets = new ProjetsService({ pensebete, memoire: knowledge, equipe, log: (line) => console.warn(line) });
 const boursePort = { answer: (text: string, device?: string, signal?: AbortSignal) => bourse.answer(text, device, signal) };
 
 const session = new ChatSession({
@@ -935,6 +938,7 @@ const session = new ChatSession({
   bourse: boursePort,
   idees: ideesPort,
   equipe,
+  projets,
   savoir: internetDuSavoir,
   savoirNotes,
 });
@@ -990,6 +994,7 @@ function newPhoneSession(): ChatSession {
     bourse: boursePort,
     idees: ideesPort,
     equipe,
+    projets,
     savoir: internetDuSavoir,
     savoirNotes,
   });
@@ -1266,6 +1271,7 @@ const speakers = new SpeakerService({
       bourse: boursePort,
       idees: ideesPort,
       equipe,
+      projets,
       savoir: internetDuSavoir,
       savoirNotes,
     });

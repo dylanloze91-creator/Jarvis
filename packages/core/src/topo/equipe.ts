@@ -17,6 +17,8 @@ export interface TeamCard {
   missions: { done: number; planned: number } | null;
   /** En-tête facultatif « quand: » : remise à plus tard, ou annulée. Personne n'y travaille. */
   when?: 'plus-tard' | 'annulee';
+  /** En-tête « depend-de: » : les cartes à finir avant. */
+  needs?: string[];
   /** La dernière ligne datée de son journal, et qui l'a écrite. */
   news?: WrittenAt & { by: string };
   /** La dernière ligne qui la dit validée : une remarque écrite après ne change pas l'heure où elle a été finie. */
@@ -76,7 +78,9 @@ export function readTeamCard(file: string, text: string): TeamCard | null {
   if (!STATUSES.includes(status)) return null;
   const missions = /^(\d{1,3})\s*\/\s*(\d{1,3})$/.exec(field('missions'));
   const [done, planned] = [Number(missions?.[1]), Number(missions?.[2])];
-  const when = field('quand');
+  // « apres-5086 » : une version d'après. Toute carte qui porte « quand: » attend, sauf l'annulée.
+  const when = field('quand') && (field('quand') === 'annulee' ? 'annulee' : 'plus-tard');
+  const needs = field('depend-de').match(/\b\d{2}[a-z]?\b/g);
   const news = lastNews(clean);
   const finished = status === 'validee' ? lastNews(clean, SAYS_DONE) : null;
   const question = field('question') || [...clean.slice(clean.indexOf('\n---') + 4).matchAll(ASKS_DYLAN)].at(-1)?.[1]?.replace(/\*\*|`/g, '').trim();
@@ -87,7 +91,8 @@ export function readTeamCard(file: string, text: string): TeamCard | null {
     status: status as CardStatus,
     for: field('pour'),
     missions: missions && planned > 0 && done <= planned ? { done, planned } : null,
-    ...(when === 'plus-tard' || when === 'annulee' ? { when } : {}),
+    ...(when ? { when } : {}),
+    ...(needs ? { needs: [...needs] } : {}),
     ...(news ? { news } : {}),
     ...(finished ? { doneAt: { day: finished.day, month: finished.month, hour: finished.hour, minute: finished.minute } } : {}),
     ...(question ? { question } : {}),

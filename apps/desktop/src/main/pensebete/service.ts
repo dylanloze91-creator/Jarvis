@@ -67,6 +67,7 @@ import {
   type ReminderBook,
   type RunningTimer,
   type TaskBook,
+  type TaskList,
 } from '@jarvis/core';
 import { jsonParser, readStateFile, writeStateFile } from '../safeFile.js';
 
@@ -657,6 +658,18 @@ export class PenseBeteService {
     return {
       tasks: liveLists(tasks).flatMap((list) => list.items.filter((item) => stateOf(item) === 'open').map(({ id, text, createdAt }) => ({ id, text, createdAt }))),
       reminders: reminders.reminders.filter((one) => one.state === 'attente').map(({ kind, text, dueAt }) => ({ kind, text, dueAt })),
+    };
+  }
+
+  /** Carte 15a — « où j'en étais ? » : les listes entières, les rappels à venir et le texte des notes. */
+  async pourLePoint(): Promise<{ listes: TaskList[]; rappels: { text: string; dueAt: number }[]; notes: { name: string; content: string }[]; notesIllisibles: number }> {
+    const [tasks, { reminders }, files] = await Promise.all([this.loadTasks(), this.loadReminders(), this.listNotes()]);
+    const notes = await Promise.all(files.map(async (note) => ({ name: note.name, content: note.size > MAX_NOTE_BYTES * 2 ? null : await this.noteContent(note).catch(() => null) })));
+    return {
+      listes: liveLists(tasks),
+      rappels: reminders.filter((one) => one.kind === 'rappel' && one.state === 'attente').map(({ text, dueAt }) => ({ text, dueAt })),
+      notes: notes.flatMap(({ name, content }) => (content === null ? [] : [{ name, content }])),
+      notesIllisibles: notes.filter((one) => one.content === null).length,
     };
   }
 
