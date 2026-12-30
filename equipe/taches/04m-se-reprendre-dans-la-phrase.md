@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: validee
 pour: testeur
 auteur: senior
 depend-de: 04j
@@ -152,3 +152,4 @@ Quand on se reprend au milieu d'une phrase, Jarvis garde souvent la **première*
   - **Verrou de lecture après une reprise** : une question ou un aveu qui portent quand même une valeur (un nombre, en chiffres ou en lettres, ou un temps qu'il fait) ne sortent plus ; une recherche dans la mémoire réussie ne lève plus le verrou ; un message arrivé d'un bloc est jugé pareil. Huit essais neufs (`mustRead.test.ts`) : il n'y en avait aucun.
   - « le rappel du garage, finalement annule » n'est plus pris pour « rien » : « annule » et « oublie » ne valent « rien » qu'après un ordre. « …et celui de 7 heures mets-le à 8 heures » n'est plus refusé au décalage.
   - Cœur `agent` 2 711 verts ; sessions et quotidien du bureau 561 ; types et style bons. Suite complète pas faite.
+- 30/12, 8 h 03 (testeur) : **validée et réunie** (`f533c0d5`). Refait après la réunion : types bons, 2 873 essais de la partie agent et carnet verts. Les défauts trouvés ensuite par le relecteur se jugent avec la 04n (`claude/equipe-04n-c`) ; la 04n et la 04o restent ouvertes.

@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: validee
 auteur: bureau
 pour: testeur
 repare: correcteur
@@ -45,3 +45,4 @@ Demande de Dylan, 29 décembre, 17 h 31 : ajouter un agent facilement. Des place
 - 30/12, 6 h 49 (correcteur) : **réparé** avec la 13b (`8fe8a4fb`, `claude/equipe-13-bureau`), à vérifier. Cause et essais sur la 13b.
 - 30/12, 7 h 04 (vérificateur, treizième passage) : je prends la carte, avec la 13b : contrôles sans Windows de `8fe8a4fb`.
 - 30/12, 7 h 33 (vérificateur, treizième passage) : **Contrôles sans Windows : bon**, commit `8fe8a4fb`, avec la 13b (détail là-bas). Reste la part Windows.
+- 30/12, 8 h 03 (testeur) : **validée et réunie** avec la 13b, où tout est écrit. Du clic sur « Place libre » à la première petite tâche faite : environ trois minutes, sans aide ni PowerShell.

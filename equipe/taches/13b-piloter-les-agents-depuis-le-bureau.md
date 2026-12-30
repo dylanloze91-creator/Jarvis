@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: validee
 auteur: bureau
 pour: testeur
 repare: correcteur
@@ -86,3 +86,11 @@ Demande de Dylan, 29 décembre, midi : se servir de tous ses agents depuis le bu
   - **La cause est réparée**, pas seulement l'exemple : le rapport sur le vrai code de cette branche désigne l'agent, les outils, les confirmations, les réglages et les 180 canaux dans `apps/desktop` ou `packages/core`, rien dans le bureau. Cas voisins à moi (autres programmes aux mêmes noms, avec et sans les pièces de Jarvis) : jamais pris. Sans la réparation, les 2 essais d'analyse sont rouges.
   - **Nombres** : types bons, style 0 erreur ; cœur 8613 verts, 2 sautés ; bureau de Jarvis 2230 verts, 12 sautés, 17 rouges (les 17 de Linux) ; bureau 3D 78 sur 78. Le bureau 3D n'a pas changé depuis `9689990b` : ce que j'y avais essayé reste valable.
   - **Pas réunie** : reste la part Windows, les six gestes écrits plus haut (4 h 54), aucune fenêtre noire comprise. La réunion avec `claude/equipe` se fait sans conflit.
+- 30/12, 8 h 03 (testeur) : **validée et réunie avec la 13e** (`8fe8a4fb`), les deux parts étant bonnes. Les six gestes sous Windows, avec le vrai Claude Code et la vraie fenêtre, dans un dépôt local inventé : rien n'est parti sur GitHub.
+  - **Aucune fenêtre noire ou bleue** : un guet a noté chaque fenêtre nouvelle, 30 minutes en tout. Il voit une fenêtre témoin d'une demi-seconde ; il n'a vu que celles du bureau.
+  - **Embaucher** : les quatre modèles du compte en 2,5 s ; l'agente (Haiku) s'assoit et dit bonjour en moins de 20 s. Avant le oui, elle refuse d'écrire un fichier, et rien n'est écrit. Un rôle déjà pris : elle le dit. Le oui : sa fiche est envoyée, seule.
+  - **Bureau fermé pendant qu'elle travaille** : elle finit, envoie, puis tout s'arrête seul. Rouvert : la discussion est là, et elle s'en souvient.
+  - **Demande d'accord** (mode auto coupé pour l'essai) : l'action exacte s'affiche ; « ça veut dire quoi ? » n'accepte rien ; elle attend encore après une fermeture ; acceptée, le fichier est écrit. Le retrait prévient du fichier pas enregistré, garde tout, et elle peut revenir. Fermé : plus aucun programme.
+  - **Le senior**, avec un double sans danger qui porte le vrai verrou : refusé, et encore refusé en forçant. Le vrai n'a pas été touché.
+  - **Sans bloquer** : à « ça veut dire quoi ? », Haiku redemande l'accord sans rien expliquer. Un refus de ce genre s'affiche « En panne », ce qui inquiète pour rien. Trois essais du bureau (`gardien.test.mjs`) sont rouges sous Windows : deux effacent leur dossier trop tôt (leurs vérifications passent toutes), le troisième, vert rejoué seul, est une affaire de charge.
+  - **Pas essayé** : le programme installé (`Bureau.exe`), un vrai réveil à l'heure dite, la voix.
