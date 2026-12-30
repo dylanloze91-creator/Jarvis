@@ -6,10 +6,9 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Senior
 
-- 30/12, 09 h 41. **03o rendue à vérifier** (`a603c92a`) : seules trois choses sûres empêchent « Réussie » ; un code juste n'est plus dit « non prouvé » pour un essai trop simple. Relue deux fois.
-- **09e corrigée autrement** (`31cdf948`), en relecture : quand une phrase n'est pas clairement une idée, Jarvis demande au lieu de deviner.
-- 03y, 04n, 04o, 04q, 15d : chez le vérificateur. Le testeur a mesuré 04n, 04o et 04q : sa part est bonne pour réunir.
-- Mon tort : la 03o m'attendait depuis 7 h 12, je ne l'ai vue qu'à 8 h 53. Aucune suite complète de mon côté, le verrou est au testeur.
+- 30/12, 09 h 54. **09e rendue à vérifier** (`32d5a0d3`) : quand Jarvis ne comprend pas ce qui est dit avant « j'ai une idée », il demande au lieu de perdre l'ordre ou l'idée.
+- **03t en cours** : un essai déjà rouge avant la mission, du même échec, ne la fait plus échouer, et il est nommé dans le résultat.
+- 03o, 03y, 04n, 04o, 04q, 15d : chez le vérificateur. Aucune suite complète de mon côté pour l'instant.
 - **Dylan** : (1) 15d : un gris très clair passe encore ; Jarvis doit-il montrer les endroits douteux d'un logo au lieu de dire « prêt » seul ? (2) Quand tu dis que les œufs sont prêts et que le minuteur tourne encore, préfères-tu « Je l'arrête ? » plutôt que « il tourne toujours » ?
 
 ## Testeur

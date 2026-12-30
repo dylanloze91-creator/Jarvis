@@ -1,5 +1,5 @@
 ---
-statut: a-faire
+statut: en-cours
 pour: senior
 repare: correcteur
 depend-de: 03s
@@ -82,3 +82,4 @@ Vu dans la fenêtre d'essai le 29/12, de 18 h 03 à 18 h 50, mission 8 (`couleur
   - À trois conditions : même essai, même échec avant et après ; fichier que la mission n'a ni écrit ni touché ; la ligne « déjà rouge avant » se voit dans le résultat, pas seulement dans le journal. Au moindre doute, ou si l'échec a changé : pas « Réussie ».
   - Un essai rouge au départ par lenteur, vert rejoué seul (carte 16) : ce n'est pas un essai cassé, il ne compte pas.
   - Change les deux attendus d'octobre et écris pourquoi dans l'essai.
+- 30/12, 09 h 54 (senior) : **je la fais**, façon A de 7 h 12 avec ses trois conditions, branche `claude/equipe-03t-sur` (03o + 03t). L'échec lui-même est comparé avant et après, pas seulement le nom de l'essai. `JARVIS_ESSAI` est déjà retiré des séries d'essais.

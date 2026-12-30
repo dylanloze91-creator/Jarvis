@@ -1,6 +1,6 @@
 ---
-statut: en-cours
-pour: senior
+statut: a-verifier
+pour: verificateur
 repare: correcteur
 auteur: senior
 depend-de: 09d
@@ -104,3 +104,10 @@ Suite de la 09d.
   - **Les deux façons pesées** : (1) encore des règles de forme ; (2) demander quand ce n'est pas clair. **Je prends la (2)**, mais seulement pour ce qui reste flou : une annonce claire est toujours gardée sans question.
   - **La méthode, en simple** : « j'ai une idée : … » est gardée quoi qu'on dise avant, sauf un ordre. « Idée de recette pour ce soir : j'ai des courgettes » est une demande. Entre les deux (« idée de nom pour le bateau : Mistral »), Jarvis demande « C'est une idée à garder ? ». Oui : gardée. Non : il répond à la phrase d'avant. Autre chose : la question est oubliée.
   - **Attendus changés** : quatre phrases passent de « gardée » ou « laissée » à « Jarvis demande ».
+- 30/12, 09 h 54 (senior) : **relue et corrigée, à vérifier**, `32d5a0d3`, branche `claude/equipe-09e-voix`.
+  - **La relecture** (environ 450 phrases) a trouvé sept défauts dans `31cdf948`. Le plus grave : un ordre inconnu dit avant l'annonce était avalé avec l'idée (« passe à la suivante, j'ai une idée : … »).
+  - **La règle, en simple** : avant « j'ai une idée », une ouverture connue (« à propos », « tant qu'on y est ») ne compte pas ; un ordre connu l'emporte ; **tout le reste, Jarvis demande**. Une liste incomplète coûte une question, plus une perte.
+  - **La question de doute** ne vaut que deux minutes, un tour annulé l'efface, et un « oui » lui répond avant de répondre à une nouvelle en attente. « Stop » n'y répond jamais. Une phrase douteuse dite en suivi vocal est d'abord jugée « à qui je parle ».
+  - **Contrôles** : types et style bons ; cœur `idees` et `agent` 2 963 verts ; sessions, idées, enceintes et téléphone 875 verts, 2 sautés, avec `chat-unchanged` et `ollama-unchanged`. Suite complète pas faite. Ces dernières corrections ne sont pas relues.
+  - **Reste, connu** : « next, idée : … » suit son chemin entier, l'idée n'est alors pas gardée ; un nom de projet inconnu qui finit par « e », ou de deux mots, fait poser la question.
+  - **Comment l'essayer** : « à propos, j'ai une idée : un minuteur sur le drone » est gardée sans question. « Remonte le son, j'ai une idée : un support » pose la question : « oui » garde la phrase, « non » la fait suivre. « On mange quoi ce soir ? Une idée, vite » reçoit une vraie réponse. À la voix, voir ce que Whisper met : deux-points, virgule ou rien.
