@@ -26,6 +26,7 @@ import {
   type ImportResult,
   type KnowledgeStats,
   type RecallAsked,
+  daysAgo,
   type RecalledPassage,
   type LearningRecord,
   type Preview,
@@ -219,14 +220,16 @@ export class KnowledgeStore {
   async recallTalk(question: string, asked: RecallAsked, settings: Settings, limit = 4): Promise<RecalledPassage[]> {
     const { subjects, moment } = asked;
     const pool = (await this.load()).chunks.filter((item) => item.kind === 'conversation' && !item.learning && (!moment || (item.title.startsWith(DATED) && item.updatedAt >= moment.from && item.updatedAt < moment.to)));
-    const inOrder = (chunks: KnowledgeChunk[]): RecalledPassage[] => [...chunks].sort((a, b) => a.updatedAt - b.updatedAt).map(({ title, text }) => ({ title: title.startsWith(DATED) ? title : 'Discussion ancienne, jour inconnu', text }));
+    const inOrder = (chunks: KnowledgeChunk[]): RecalledPassage[] => [...chunks].sort((a, b) => a.updatedAt - b.updatedAt).map(({ title, text, updatedAt }) => (title.startsWith(DATED) ? { title, text, when: daysAgo(updatedAt, new Date()) } : { title: 'Discussion ancienne, jour inconnu', text }));
     if (!subjects.length) {
       if (asked.latest) return inOrder([...pool].filter((item) => item.title.startsWith(DATED)).sort((a, b) => b.updatedAt - a.updatedAt).slice(0, limit));
       // Une journée peut être longue : des passages répartis sur tout le moment, pas seulement sa fin.
       const sorted = [...pool].sort((a, b) => a.updatedAt - b.updatedAt);
       return inOrder(sorted.length <= limit ? sorted : Array.from({ length: limit }, (_, i) => sorted[Math.round((i * (sorted.length - 1)) / (limit - 1))]!));
     }
-    const words = pool.map((item) => new Set(tokenize(item.text).map((word) => word.slice(0, 5))));
+    // Une question déjà posée sur le même sujet a tous ses mots, et n'apprend rien.
+    const told = (text: string): string => (asked.kind === 'perso' ? text.replace(/^user: .*\?\s*$/gmu, '') : text);
+    const words = pool.map((item) => new Set(tokenize(told(item.text)).map((word) => word.slice(0, 5))));
     const weight = new Map(subjects.map((word) => [word, Math.log(1 + pool.length / (1 + words.filter((set) => set.has(word)).length))]));
     const total = [...weight.values()].reduce((sum, value) => sum + value, 0) || 1;
     const vector = await this.embed(question, settings).catch(() => null);
@@ -237,8 +240,13 @@ export class KnowledgeStore {
     });
     // Assez de mots du sujet, les plus rares surtout : un mot courant en commun, ou le sens seul, ramènerait n'importe quoi,
     // présenté comme un souvenir. Une question « … déjà ? » peut être de culture générale : il les faut tous.
-    const enough = asked.kind === 'deja' ? 0.999 : 0.45;
-    const found = scored.filter((one) => one.lexical >= enough).sort((a, b) => b.score - a.score || b.chunk.updatedAt - a.chunk.updatedAt);
+    const enough = asked.kind === 'deja' ? 0.999 : asked.kind === 'perso' ? 0.6 : 0.45;
+    // Une question personnelle : deux mots du sujet, ou son seul mot s'il est rare. « Je vais », « ma maison » sont partout.
+    const says = (i: number): boolean => {
+      const hit = subjects.filter((word) => words[i]!.has(word));
+      return asked.kind !== 'perso' || hit.length > 1 || (subjects.length === 1 && hit.length === 1 && words.filter((set) => set.has(hit[0]!)).length <= 5);
+    };
+    const found = scored.filter((one, i) => one.lexical >= enough && says(i)).sort((a, b) => b.score - a.score || b.chunk.updatedAt - a.chunk.updatedAt);
     const best = found[0]?.score ?? 0;
     return inOrder(found.filter((one) => one.score >= best * 0.5).slice(0, limit).map((one) => one.chunk));
   }

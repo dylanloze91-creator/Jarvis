@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { nothingRecalled, pastMoment, recallAsked, recallNote } from './souvenir.js';
+import { isRecallQuestion, daysAgo, nothingRecalled, pastMoment, personalAsked, recallAsked, recallNote } from './souvenir.js';
 
 /** Carte 04l. Phrases inventées. Mercredi 16 décembre 2026, 15 h. */
 const NOW = new Date(2026, 11, 16, 15, 0);
@@ -70,4 +70,32 @@ describe('sans sujet : ce qui a été dit à ce moment-là (renvoi du 30/12)', (
   it('« on en était où pour la terrasse ? » : le sujet', () => expect(recallAsked('on en était où pour la terrasse ?', NOW)?.subjects).toEqual(['terra']));
   it.each(['on en est où ?', 'il disait quoi hier à la télé ?', 'de quoi parlait le film d’hier ?', 'on disait que tu étais un pirate', 'il a fait quel temps hier ?', 'on cherchait un resto'])('pas : « %s »', (said) =>
     expect(recallAsked(said, NOW)).toBeNull());
+});
+
+describe('une question sur l’utilisateur, quelle que soit sa tournure (essai en vrai du 30/12)', () => {
+  it.each([
+    ['j’avais rangé où les clés de la cave ?', ['range', 'cles', 'cave']],
+    ['j’avais rangé où les clés de la cave', ['range', 'cles', 'cave']],
+    ['qu’est-ce que je voulais installer dans l’entrée ?', ['insta', 'entre']],
+    ['comment s’appelle le chat de ma voisine ?', ['chat', 'voisi']],
+    ['j’avais commandé quoi pour le garage ?', ['comma', 'garag']],
+    ['à qui j’ai prêté ma perceuse ?', ['prete', 'perce']],
+    ['je devais rappeler qui pour la fuite ?', ['fuite']],
+    ['j’ai acheté combien de sacs de ciment ?', ['achet', 'sacs', 'cimen']],
+    ['c’est quoi le prénom du fils de mon plombier ?', ['fils', 'plomb']],
+  ])('l’armoire passe d’abord : « %s »', (said, subjects) => expect(personalAsked(said, NOW)).toMatchObject({ first: true, asked: { kind: 'perso', subjects } }));
+  it.each(['c’est quoi le code de mon portail ?', 'où sont mes skis ?', 'comment je change la roue de ma voiture ?'])('regardée seulement si l’équipe n’a pas d’outil : « %s »', (said) => expect(personalAsked(said, NOW)?.first).toBe(false));
+  it.each([
+    'mets du jazz', 'c’est quoi la capitale du Pérou ?', 'comment on fait des crêpes ?', 'qu’est-ce que j’ai prévu samedi ?', 'j’ai rangé les clés de la cave dans le tiroir', 'j’ai rangé les clés là où je mets le vélo',
+    'je voulais te dire merci', 'mon chat s’appelle Gribouille', 'on avait dit quoi pour le vin ?',
+  ])('pas : « %s »', (said) => expect(personalAsked(said, NOW)).toBeNull());
+  it('« j’ai vu que… » ne passe pas devant Internet', () => expect(personalAsked('j’ai vu que le match est fini, quel score pour mon équipe ?', NOW)?.first).toBe(false));
+  it('la question ne se range pas ; un fait et une demande de conseil, si', () => {
+    for (const said of ['j’avais rangé où les clés de la cave ?', 'on avait dit quoi pour le vin ?']) expect(isRecallQuestion(said, NOW), said).toBe(true);
+    for (const said of ['j’avais rangé les clés là où il y a le vélo', 'j’avais demandé quand il venait, il a dit mardi', 'comment je change la roue de ma voiture ?']) expect(isRecallQuestion(said, NOW), said).toBe(false);
+  });
+  it('le jour est calculé par le calendrier, et donné tout prêt au modèle', () => {
+    expect([at(12, 16, 9), at(12, 15, 23), at(12, 14, 23), at(12, 6, 1)].map((one) => daysAgo(one, NOW))).toEqual(['aujourd’hui', 'hier', 'avant-hier', 'il y a 10 jours']);
+    expect(recallNote([{ title: 'Discussion du mardi 15 décembre 2026', text: 'user: le toit fuit', when: 'hier' }], 'perso')).toContain('[Discussion du mardi 15 décembre 2026 : c’était hier]');
+  });
 });

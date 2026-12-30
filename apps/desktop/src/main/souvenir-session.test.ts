@@ -27,7 +27,7 @@ afterAll(() => {
   rmSync(userData, { recursive: true, force: true });
 });
 
-for (const name of ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h']) mkdirSync(join(userData, name));
+for (const name of ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k']) mkdirSync(join(userData, name));
 const NO_MODEL = async () => new Response('nope', { status: 404 });
 
 describe('se souvenir de toutes les discussions (carte 04l)', () => {
@@ -116,6 +116,38 @@ describe('se souvenir de toutes les discussions (carte 04l)', () => {
       expect(text).not.toContain('reconduit');
       expect(text).not.toContain('résume ce texte');
     }, { timeout: 20_000 });
+  });
+
+  it('une question personnelle que rien n’avait prévue : retrouvée sans tri ; la question ne se range pas', async () => {
+    const knowledge = new KnowledgeStore({ getUserDataPath: () => join(userData, 'i'), fetchImpl: NO_MODEL });
+    await knowledge.indexConversation('conversation:a', '', core.parseSettings({}), [
+      { at: START - 3_600_000, text: 'user: j’ai rangé les clés de la cave dans la boîte à biscuits\nassistant: noté' },
+      { at: START - 3_500_000, text: 'user: le chat de ma voisine s’appelle Gribouille\nassistant: joli nom' },
+      { at: START - 3_400_000, text: 'user: je veux installer un portemanteau dans l’entrée\nassistant: bonne idée' },
+    ]);
+    const cases = [['j’avais rangé où les clés de la cave ?', 'boîte à biscuits'], ['comment s’appelle le chat de ma voisine ?', 'Gribouille'], ['qu’est-ce que je voulais installer dans l’entrée ?', 'portemanteau']] as const;
+    for (const [said, fact] of cases) {
+      const jarvis = await talk(core, ChatSession, { deps: { knowledge }, scripts: { MÉMOIRE: [{ say: 'Voilà.' }], CONVERSATION: [{ say: 'Voilà.' }] } });
+      const out = await jarvis.say(said);
+      expect(out.who, said).not.toContain('tri');
+      expect(JSON.stringify(out.requests), said).toContain(fact);
+      expect(JSON.stringify(out.requests), said).toContain('c’était aujourd’hui');
+    }
+    expect((await knowledge.listChunks()).map((one) => one.text).join()).not.toContain('j’avais rangé où');
+  });
+
+  it('rien dans l’armoire : le chemin d’avant, sans note ; « c’est quoi le code de mon portail ? » reçoit ce qui a été dit, après le tri', async () => {
+    const knowledge = new KnowledgeStore({ getUserDataPath: () => join(userData, 'j'), fetchImpl: NO_MODEL });
+    const vide = await talk(core, ChatSession, { deps: { knowledge }, brain: ['conversation'], scripts: { CONVERSATION: [{ say: 'Je ne sais pas.' }] } });
+    const out = await vide.say('j’avais prêté quoi à mon cousin ?');
+    expect(out.who).toEqual(['tri', 'CONVERSATION']);
+    expect(JSON.stringify(out.requests)).not.toContain('RETROUVÉ DANS');
+    await knowledge.indexConversation('conversation:b', '', core.parseSettings({}), [{ at: START - 2 * 86_400_000, text: 'user: le code de mon portail c’est tulipe bleue\nassistant: noté' }]);
+    const jarvis = await talk(core, ChatSession, { deps: { knowledge }, brain: ['conversation'], scripts: { CONVERSATION: [{ say: 'Tulipe bleue.' }] } });
+    const found = await jarvis.say('c’est quoi le code de mon portail ?');
+    expect(found.who).toEqual(['tri', 'CONVERSATION']);
+    expect(JSON.stringify(found.requests)).toContain('tulipe bleue');
+    expect(JSON.stringify(found.requests)).toContain('c’était avant-hier');
   });
 
   it('ce qui vient d’être dit est rangé avec sa date', async () => {

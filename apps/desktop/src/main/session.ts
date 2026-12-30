@@ -142,6 +142,8 @@ import {
   withoutMoment,
   type RecallAsked,
   type RecalledPassage,
+  isRecallQuestion,
+  personalAsked,
   recallAsked,
   recallNote,
   HEAD_CALLED_NOTE,
@@ -1962,7 +1964,7 @@ export class ChatSession {
         if (dropped.has(message.id)) given = message.id;
         // « Tu te souviens du garage ? Il s'appelle… » : la question part, le fait reste.
         const [question = '', ...facts] = message.content.split(/(?<=\?)\s+/u);
-        const asks = recallAsked(question, new Date(message.createdAt)) !== null;
+        const asks = isRecallQuestion(question, new Date(message.createdAt));
         const fact = facts.join(' ').trim();
         aside = given !== null || asks;
         const said = given !== null ? '' : !asks ? message.content : fact.split(/\s+/u).length >= 3 ? fact : '';
@@ -3185,16 +3187,20 @@ export class ChatSession {
     // Carte 04l — « tu te souviens du truc de… ? », « de quoi on a parlé hier ? » : dans toutes les discussions rangées.
     // « Hier » faisait partir la question sur Internet : ce qu'on s'est dit n'y est pas.
     const asksUs = !forced && !kept && !earlier && !withPhoto && !noRules && available.has('conversation') ? recallAsked(text, new Date(), messages.length > 1) : null;
-    const wanted = asksUs && (!team || team === 'memoire' || (team === 'web' && asksUs.kind === 'ours')) ? asksUs : null;
+    // « J'avais rangé où les clés ? » : l'armoire d'abord, et la phrase ne change de chemin que si elle a de quoi répondre.
+    const personal = !forced && !kept && !earlier && !withPhoto && !noRules && !textInView && !asksUs ? personalAsked(text, new Date()) : null;
+    const wanted = asksUs
+      ? !team || team === 'memoire' || (team === 'web' && asksUs.kind === 'ours') ? asksUs : null
+      : personal?.first && (!team || team === 'memoire' || team === 'web') ? personal.asked : null;
     const recall = async (asked: RecallAsked): Promise<RecalledPassage[] | null> => (await this.deps.knowledge.recallTalk?.(text, asked, settings).catch(() => null)) ?? null;
     let passages = wanted ? await recall(wanted) : null;
     const wider = wanted && passages?.length === 0 ? withoutMoment(wanted, text) : null;
     if (wider) passages = await recall(wider);
     if (wanted && !wanted.subjects.length && passages?.length === 0) return fixed(nothingRecalled(wanted));
-    const recalled = wanted && passages?.length ? recallNote(passages, wanted.kind) : null;
+    let recalled = wanted && passages?.length ? recallNote(passages, wanted.kind) : null;
     const nothing = wanted?.kind === 'ours' && passages?.length === 0 ? NOTHING_RECALLED_NOTE : undefined;
     // « Tu te souviens de mon anniversaire ? » : la Mémoire peut le savoir aussi, elle reçoit les deux.
-    const toMemory = recalled !== null && wanted?.kind === 'souviens' && available.has('memoire');
+    const toMemory = recalled !== null && (wanted?.kind === 'souviens' || wanted?.kind === 'perso') && available.has('memoire');
     if (nothing && team === 'web') team = null;
     // « On en était où ? » en pleine discussion : la réponse est au-dessus, jamais sur Internet.
     if (!team && !asksUs && !forced && !kept && !noRules && !withPhoto && messages.length > 1 && available.has('conversation') && recallAsked(text, new Date())?.latest) team = 'conversation';
@@ -3310,6 +3316,14 @@ export class ChatSession {
       return null;
     }
     if (!toolRule && team === TETE_TEAM && this.gameHolds(settings, team)) return this.heldRoute();
+    // « C'est quoi le code de mon portail ? » : l'équipe qui répond sans outil d'action reçoit aussi ce que l'armoire en sait.
+    if (personal && !wanted && !toolRule && (team === 'conversation' || team === 'memoire')) {
+      const found = await recall(personal.asked);
+      if (found?.length) {
+        recalled = recallNote(found, 'perso');
+        note = [note, recalled].filter(Boolean).join('\n\n');
+      }
+    }
     if (lost && !chats && !textInView && LOST_TEXT_TEAMS.has(team)) note = [note, LOST_TEXT_NOTE].filter(Boolean).join('\n\n');
     const { provider, model, place, heavy } = this.teamProvider(settings, orchestra, team);
     const slow = heavy ? { heavy } : {};

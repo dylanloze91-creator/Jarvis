@@ -6,7 +6,7 @@ import {
   memoryWork,
   randomId,
   readChosen,
-  recallAsked,
+  isRecallQuestion,
   readMemoryOrder,
   readRetainedQuestion,
   readTelling,
@@ -285,7 +285,7 @@ export class SelfMemory extends IdleWork<SelfMemoryDeps> {
 }
 
 /** « On avait dit quoi pour la terrasse ? » : oublié aussi, mais ce n'est pas un échange qui en disait quelque chose. */
-const asksToRecall = (said: ChatMessage): boolean => said.role === 'user' && recallAsked(said.content, new Date(said.createdAt)) !== null;
+const asksToRecall = (said: ChatMessage): boolean => said.role === 'user' && isRecallQuestion(said.content, new Date(said.createdAt));
 const stillTold = (turn: readonly ChatMessage[]): boolean => turn.some((message) => !message.forgotten) && !asksToRecall(turn[0]!);
 
 /** Un échange, écrit comme dans l'armoire. */
