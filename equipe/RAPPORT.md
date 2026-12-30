@@ -14,7 +14,7 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Testeur
 
-Écrit le 30/12, 8 h 49.
+Écrit le 30/12, 9 h 53.
 
 - **Conversation : les trois corrections de l'examen avancent**, mesurées cette nuit avec le vrai petit modèle, des phrases neuves à chaque fois.
   - Quand on se reprend (« 7 minutes, non, 11 ») : réparé. Au dernier essai, 24 phrases sur 24 gardent la dernière valeur (4 sur 20 avant), et « non, laisse tomber » ne fait plus rien, 15 fois sur 15. En chemin, il a inventé une météo : corrigé et revérifié, 24 réponses sur 24 viennent d'un vrai relevé. **Validé et entré dans la version commune.**
@@ -30,6 +30,7 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 - **Le bureau 3D : tu peux embaucher et parler à tes agents** (13b, 13e). Entré dans la version commune. Essayé sous Windows avec le vrai Claude Code : un agent s'assoit et répond en moins de 20 secondes, écrit sa fiche, attend ton oui, travaille même bureau fermé, demande ton accord, part et revient. **Aucune fenêtre noire ou bleue**. Le senior ne peut pas être lancé deux fois. Pas encore dans le programme installé.
 - **À demander à Dylan** : un quart d'heure de ta vraie voix pour essayer « couper Jarvis en parlant », au casque puis sur haut-parleurs ; et, quand tu es à ton bureau, dix minutes devant la webcam pour le Holo desk : la pièce tourne deux fois plus que ta main et se lâche dès que tu écartes les doigts. Tout est prêt, il manque de vraies mains. Si oui, écris « Oui pour la webcam » dans ma session.
 - **À savoir dans la 5.0.85, celle de Dylan** : après « Oublie ce texte », refuser la carte « Effacer toute la mémoire documentaire ». Corrigé dans la suivante, pas publiée.
+- **Holo desk avec tes mains : prêt, 10 minutes devant la webcam.** Écris « prêt » dans ma session quand tu es au bureau. Déjà vu : il se sert de la grosse carte, celle de Qwen 4 ; sur le processeur, il va presque aussi vite.
 
 ## Vérificateur
 

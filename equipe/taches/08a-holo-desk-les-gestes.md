@@ -98,3 +98,6 @@ Séance de cinq minutes pour Dylan, avec ses mains. **À faire quand la rotation
   - **Testeur Windows, pendant la séance** : `nvidia-smi` avant et pendant, quelle carte travaille et combien ; images par seconde du suivi ; puis la même chose avec le suivi sur le processeur. Si Qwen 4 travaille à ce moment-là, attends la fin de sa mission.
   - **Senior, ensuite** : si c'est la 3080, le plus simple d'abord. Le processeur suffit-il ? Sinon, la 2060 : cherche dans les notices d'Electron et de Chromium si une fenêtre peut choisir sa carte, ou s'il faut un programme à part. Le petit modèle occupe déjà une bonne part de la 2060 : mesure que les deux tiennent.
   - Ça ne retarde pas la réunion de la rotation et du lâcher, s'ils sont bons avec ses mains.
+- 30/12, 9 h 53 (testeur) : **la séance est prête, Dylan est prévenu** (il l'a demandé). Version commune et ta branche `67ea1920`, 151 essais du Holo desk verts. Contrôlé avec une caméra inventée, sa webcam n'a pas été touchée.
+  - **Quelle carte sert : la 3080, celle de Qwen 4.** Pour le suivi des mains et pour le dessin. Pendant que Qwen 4 travaillait (3080 à 98 %) : 20 images par seconde, suivi en 17 ms.
+  - **Suivi sur le processeur** : 18 à 19 images par seconde, suivi en 46 à 49 ms. Le dessin reste sur la 3080. À confirmer avec de vraies mains : la caméra inventée n'en montre aucune.
