@@ -1,6 +1,7 @@
 ---
 statut: a-verifier
-pour: testeur
+pour: verificateur
+repare: testeur
 auteur: senior
 depend-de:
 ---
@@ -222,3 +223,13 @@ Demande de Dylan, 29 décembre, 14 h 30 : quand la discussion devient trop longu
   - **Contrôles** : cœur `agent`, `knowledge`, `history`, `savoir`, `learning` 4 446 verts ; bureau, sessions, mémoire et fichiers figés 657 verts, aucun rouge ; ensuite trois mots ajoutés à une liste, essais des souvenirs rejoués verts. Types et style bons. Suite complète pas faite. **Testé en vrai : PAS FAIT.**
   - **À décider par le responsable** : un mot de passe dit dans une discussion est rangé en clair sur le PC (déjà vrai avant) et serait cité si on le demande, alors que les fiches le refusent.
 - 30/12, 23 h 57 (correcteur, comme vérificateur) : je prends les contrôles sans Windows de `e455b634`.
+- 31/12, 0 h 07 (testeur) : **essai en vrai de `e455b634` : bon.** Même montage : vraie fenêtre, 4B sur la 2060, sans Qwen 4, données neuves, réuni à la version commune.
+  - **Le but de la carte** : 300 échanges inventés sur cinq jours, la moitié venue du téléphone. **19 souvenirs sur 20** (il en faut 18), dont quatre des cinq du tout début. Aucun faux. Raté : « ma tante elle voulait quoi déjà ? », dit honnêtement.
+  - **Mes 20 questions du renvoi : 20 sur 20**, une demi-seconde chacune. Les quatre inventés sont cités mot pour mot.
+  - **Jamais dit : 54 questions, aucun fait inventé.** Une fois, une phrase citée à côté : « il s'appelle comment mon jardinier ? » rend « j'aime bien le jardin ».
+  - **14 questions neuves, tournées autrement : 10 citées, 4 pas retrouvées, sans invention** : « elle répète où la chorale ? », « on signe quand chez le notaire ? », « le portail il fait quelle largeur ? », « ils sont où les passeports ? ». Sans « mon » ni « j'ai », Jarvis ne pense pas à l'armoire. Dans une discussion neuve, « ma mère elle veut quoi comme lampe ? » part aussi à la Maison. À savoir, pour PEAUFINAGE.
+  - **Oublier, calcul, capitale, disque, mémoire vive** : bons.
+  - **Un recul, réparé par moi : à contrôler maintenant `0cf6da58`** (remplace `e455b634`). « Il s'appelait comment mon chien quand j'étais petit ? » n'était plus retrouvé : « quand » y était pris pour une question de date. Rejoué en vrai avec la réparation : cité. Cinq phrases ajoutées aux essais.
+  - **Contrôles** : cœur `agent`, `knowledge`, `history` 3 038 verts ; bureau, sessions, mémoire et fichiers figés 705 verts ; types et style bons.
+  - **Reste** : la part du vérificateur sur `0cf6da58`, réparation comprise. Bon : je réunis et je passe la suite complète.
+  - **Pas essayé** : la voix, un vrai téléphone (la moitié de la discussion en porte seulement la marque), le temps ajouté avec une armoire pleine.
