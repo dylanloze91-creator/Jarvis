@@ -140,9 +140,12 @@ import {
   NOT_RECALLED_REPLY,
   asksAboutMe,
   asksWhatJarvisSaid,
+  citeFacts,
   citeRecalled,
+  mayBeTold,
   memoryFactAsked,
   saysSomething,
+  sharedFactAsked,
   nothingRecalled,
   withoutMoment,
   type RecallAsked,
@@ -715,6 +718,7 @@ function toldHere(messages: readonly ChatMessage[]): ChatMessage[] {
   return told;
 }
 
+const PICKS = /^(?:(?:bon|ok|d'accord|finalement|alors|allez|oui),? )*(?:je|on) (?:vais |va )?(?:prends?|prendre|gardes?|garder|choisi[st]|pars? sur|partir sur) .{2,40}$/;
 /** Une demande de cette discussion parle du sujet, et Jarvis y a vraiment répondu (pas par la phrase fixe). */
 function answeredAbove(messages: readonly ChatMessage[], subjects: readonly string[]): boolean {
   let about = false;
@@ -724,7 +728,7 @@ function answeredAbove(messages: readonly ChatMessage[], subjects: readonly stri
       about = !saysSomething(message.content) && subjects.every((word) => plain.includes(word));
       return false;
     }
-    return about && message.role === 'assistant' && message.content.trim() !== '' && message.content !== NOT_RECALLED_REPLY;
+    return about && message.role === 'assistant' && message.content.trim() !== '' && message.content !== NOT_RECALLED_REPLY && !/^(?:Tu m’as dit|J’ai noté) /.test(message.content);
   });
 }
 
@@ -3196,35 +3200,46 @@ export class ChatSession {
       if (reply === GAME_HOLD_REPLY) return this.heldRoute();
       return reply === null ? null : { team: 'web', label: 'Recherche vérifiée', model: this.teamProvider(settings, orchestra, TETE_TEAM).model, how: 'express', reply };
     }
-    // « Camille passe quel jour déjà ? » : dit plus haut dans cette discussion, pas à chercher en mémoire.
-    const earlier = !forced && !kept && (!team || team === 'memoire') && available.has('conversation') ? earlierTalkNote(text, messages.slice(0, -1)) : null;
     // Carte 04l — « tu te souviens du truc de… ? », « de quoi on a parlé hier ? » : dans toutes les discussions rangées.
     // « Hier » faisait partir la question sur Internet : ce qu'on s'est dit n'y est pas.
-    const asksUs = !forced && !kept && !earlier && !withPhoto && !noRules && available.has('conversation') ? recallAsked(text, new Date(), messages.length > 1) : null;
+    const asksUs = !forced && !kept && !withPhoto && !noRules && available.has('conversation') ? recallAsked(text, new Date(), messages.length > 1) : null;
     // « J'avais rangé où les clés ? » : l'armoire d'abord, et la phrase ne change de chemin que si elle a de quoi répondre.
-    const personal = !forced && !kept && !earlier && !withPhoto && !noRules && !textInView && !asksUs ? personalAsked(text, new Date()) : null;
+    const personal = !forced && !kept && !withPhoto && !noRules && !textInView && !asksUs ? personalAsked(text, new Date()) : null;
     const wanted = asksUs
       ? !team || team === 'memoire' || (team === 'web' && asksUs.kind === 'ours') ? asksUs : null
       : personal?.first && (!team || team === 'memoire' || team === 'web') ? personal.asked : null;
     // Un souvenir est cité par le code, jamais raconté par un modèle ; ce qui vient d'être dit ici compte aussi.
-    const here = (): RecalledQuote[] => toldHere(messages.slice(0, -1)).map((one) => ({ text: one.content, at: one.createdAt }));
+    const here = (): RecalledQuote[] => {
+      const told = toldHere(messages.slice(0, -1));
+      // « Bon, je prends la première » : le choix ne dit pas de quoi il parle ; il est cité avec la phrase d'avant.
+      return told.map((one, i) => ({ text: told[i + 1] && PICKS.test(foldRequest(told[i + 1]!.content)) ? `${one.content} » puis « ${told[i + 1]!.content}` : one.content, at: one.createdAt }));
+    };
     const recall = async (asked: RecallAsked): Promise<RecalledQuote[] | null> => (await this.deps.knowledge.recallTalk?.(text, asked, settings, here()).catch(() => null)) ?? null;
-    const memoryKnows = async (asked: RecallAsked): Promise<boolean> => (await this.deps.knowledge.memoryKnows?.(asked).catch(() => true)) ?? true;
     // « Propose-moi un prénom pour mon hamster » : la réponse de Jarvis est au-dessus, le modèle l'a sous les yeux.
     const answeredHere = (asked: RecallAsked): boolean => asked.subjects.length > 0 && answeredAbove(messages.slice(0, -1), asked.subjects);
-    if (wanted && !(wanted.latest && asksWhatJarvisSaid(text))) {
+    /** Rien dans les discussions, pour une chose personnelle : une fiche citée, sinon la phrase fixe. `null` : une ligne importée en parle. */
+    const notRecalled = async (asked: RecallAsked): Promise<TurnRoute | null> => {
+      const known = (await this.deps.knowledge.memoryFacts?.(asked).catch(() => null)) ?? { facts: [], imported: false };
+      return known.facts.length ? fixed(citeFacts(known.facts)) : known.imported ? null : fixed(NOT_RECALLED_REPLY);
+    };
+    // L'agenda vient d'être lu, la réponse est au-dessus : une vieille phrase ne passe pas devant.
+    const justHere = wanted?.kind === 'deja' && answeredHere(wanted);
+    const quotes = wanted && !justHere && !(wanted.latest && asksWhatJarvisSaid(text)) ? await recall(wanted) : null;
+    if (wanted && quotes) {
       const wider = withoutMoment(wanted, text);
-      const quotes = (await recall(wanted)) ?? [];
       const found = quotes.length || !wider ? quotes : ((await recall(wider)) ?? []);
       if (found.length) return fixed(citeRecalled(found, wanted.subjects, new Date()));
       if (!wanted.subjects.length) return fixed(nothingRecalled(wanted));
       // « Tu te souviens de Waterloo ? », « c'était quoi déjà… ? » : pas forcément une chose dite ici.
       const ours = wanted.kind === 'perso' || (wanted.kind !== 'ours' ? asksAboutMe(text) : !(messages.length > 1 && asksWhatJarvisSaid(text)));
       if (ours && !answeredHere(wanted)) {
-        if (!(await memoryKnows(wanted))) return fixed(NOT_RECALLED_REPLY);
+        const reply = await notRecalled(wanted);
+        if (reply) return reply;
         if (available.has('memoire')) team = 'memoire';
       }
     }
+    // « Camille passe quel jour déjà ? » : dit plus haut dans cette discussion, pas à chercher en mémoire.
+    const earlier = !forced && !kept && (!team || team === 'memoire') && available.has('conversation') ? earlierTalkNote(text, messages.slice(0, -1)) : null;
     // « On en était où ? » en pleine discussion : la réponse est au-dessus, jamais sur Internet.
     if (!team && !asksUs && !forced && !kept && !noRules && !withPhoto && messages.length > 1 && available.has('conversation') && recallAsked(text, new Date())?.latest) team = 'conversation';
     // « Et le plus profond du monde ? », « je pars sur celle-là » : la discussion continue (tâches 04a et 04d).
@@ -3340,13 +3355,17 @@ export class ChatSession {
     }
     if (!toolRule && team === TETE_TEAM && this.gameHolds(settings, team)) return this.heldRoute();
     // « C'est quoi le code de mon portail ? » : aucun outil n'a été choisi, seul l'utilisateur a pu le dire.
-    if (!wanted && !forced && !kept && !earlier && !talk && !withPhoto && !noRules && !textInView && !toolRule && !request && (team === 'conversation' || team === 'memoire')) {
-      const asked = asksOwnFact(text, new Date()) ? personal?.asked : team === 'memoire' ? memoryFactAsked(text) : null;
+    if (!wanted && !forced && !kept && !earlier && !withPhoto && !noRules && !textInView && !toolRule && !request && (team === 'conversation' || team === 'memoire')) {
+      // Une suite (« elle habite où ? ») peut aussi demander un souvenir : cité s'il est retrouvé, sinon la discussion continue.
+      const own = !talk && asksOwnFact(text, new Date());
+      const asked = personal && (own || mayBeTold(text)) ? personal.asked : team === 'memoire' ? memoryFactAsked(text) : sharedFactAsked(text);
       if (asked) {
-        const found = (await recall(asked)) ?? [];
-        if (found.length) return fixed(citeRecalled(found, asked.subjects, new Date()));
-        if (!answeredHere(asked) && !(await memoryKnows(asked))) return fixed(NOT_RECALLED_REPLY);
-      } else if (personal) note = [note, NOTHING_ABOUT_USER_NOTE].filter(Boolean).join('\n\n');
+        const found = await recall(asked);
+        if (found?.length) return fixed(citeRecalled(found, asked.subjects, new Date()));
+        const reply = found && (own || (!talk && !personal && asked.kind !== 'deja')) && !answeredHere(asked) ? await notRecalled(asked) : null;
+        if (reply) return reply;
+      }
+      if (personal) note = [note, NOTHING_ABOUT_USER_NOTE].filter(Boolean).join('\n\n');
     }
     if (lost && !chats && !textInView && LOST_TEXT_TEAMS.has(team)) note = [note, LOST_TEXT_NOTE].filter(Boolean).join('\n\n');
     const { provider, model, place, heavy } = this.teamProvider(settings, orchestra, team);

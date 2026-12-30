@@ -28,6 +28,7 @@ import {
   type RecallAsked,
   toldByUser,
   addsNothing,
+  canAnswer,
   saysSomething,
   type RecalledQuote,
   type LearningRecord,
@@ -230,7 +231,7 @@ export class KnowledgeStore {
         .flatMap((item) => toldByUser(item.text).map((text) => ({ text, at: item.title.startsWith(DATED) ? item.updatedAt : null, embedding: item.embedding }))),
     ].filter(({ text, at }) => {
       const key = tokenize(text).join(' ');
-      if (seen.has(key) || addsNothing(text, question) || (moment && (at === null || at < moment.from || at >= moment.to))) return false;
+      if (seen.has(key) || addsNothing(text, question) || !canAnswer(text, asked) || (moment && (at === null || at < moment.from || at >= moment.to))) return false;
       seen.add(key);
       return true;
     });
@@ -257,14 +258,22 @@ export class KnowledgeStore {
     return recent(found.filter((item) => item.score >= best * 0.75).slice(0, limit).map((item) => item.one));
   }
 
-  /** La mémoire (« souviens-toi que… », ce qui a été appris) en parle : à elle de répondre, pas à une phrase fixe. */
-  async memoryKnows(asked: RecallAsked): Promise<boolean> {
+  /**
+   * Ce que la mémoire en a noté (« souviens-toi que… », les fiches), à citer. `imported` : seule une ligne du fichier donné par
+   * l'utilisateur en parle ; elle garde son chemin et ses protections (carte 09i).
+   */
+  async memoryFacts(asked: RecallAsked, limit = 3): Promise<{ facts: string[]; imported: boolean }> {
     const subjects = [...new Set(asked.subjects.map(shortWord))];
-    return (await this.load()).chunks.some((item) => {
-      if ((item.kind !== 'memory' && !item.learning) || !servable(item)) return false;
-      const words = new Set(tokenize(item.text).map(shortWord));
-      return subjects.filter((word) => words.has(word)).length >= Math.max(1, subjects.length * 0.6);
-    });
+    const found = (await this.load()).chunks
+      .filter((item) => item.kind === 'memory' && servable(item) && item.title !== 'Vidéo en mémoire' && canAnswer(item.text, asked) && (!item.learning || item.learning.retained))
+      .map((item) => {
+        const words = new Set(tokenize(item.text).map(shortWord));
+        return { item, score: subjects.filter((word) => words.has(word)).length };
+      })
+      .filter(({ score }) => score >= Math.max(1, subjects.length * 0.6))
+      .sort((a, b) => b.score - a.score || b.item.updatedAt - a.item.updatedAt);
+    const own = found.filter(({ item }) => !item.learning?.retained?.author);
+    return { facts: own.filter(({ score }) => score === own[0]!.score).slice(0, limit).map(({ item }) => item.text), imported: found.length > own.length };
   }
 
   /** Au démarrage : les passages de discussions supprimées avant que l'armoire sache les oublier. */

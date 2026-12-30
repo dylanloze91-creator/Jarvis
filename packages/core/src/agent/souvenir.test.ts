@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { asksOwnFact, isRecallQuestion, daysAgo, nothingRecalled, pastMoment, personalAsked, recallAsked, citeRecalled, memoryFactAsked, asksAboutMe, addsNothing, saysSomething, toldByUser } from './souvenir.js';
+import { asksOwnFact, isRecallQuestion, daysAgo, nothingRecalled, pastMoment, personalAsked, recallAsked, citeRecalled, memoryFactAsked, sharedFactAsked, canAnswer, asksAboutMe, addsNothing, saysSomething, toldByUser } from './souvenir.js';
 
 /** Carte 04l. Phrases inventées. Mercredi 16 décembre 2026, 15 h. */
 const NOW = new Date(2026, 11, 16, 15, 0);
@@ -125,7 +125,7 @@ expect(toldByUser(passage)).toEqual(['mes skis sont au grenier', 'le code de mon
   it('dans le doute, le chemin d’avant (méthode du 30/12)', () => {
     for (const said of ['j’ai reçu combien de mails ?', 'j’avais rangé où les photos ?', 'j’ai imprimé quoi hier ?', 'j’avais mis où la facture du plombier ?']) expect(personalAsked(said, NOW)?.first ?? false, said).toBe(false);
     for (const said of ['quel vin pour mon anniversaire ?', 'qu’est-ce que tu sais sur moi ?', 'tu as retenu quoi ?', 'c’est quoi la meilleure recette ?', 'combien de photos on a ?']) expect(memoryFactAsked(said), said).toBeNull();
-    expect(memoryFactAsked('la réunion c’est dans quelle salle ?')?.subjects).toEqual(['reuni', 'salle']);
+    expect(memoryFactAsked('la réunion c’est dans quelle salle ?')).toMatchObject({ subjects: ['reuni'], hints: ['salle'] });
     expect(['tu te souviens de mon code ?', 'tu te souviens de Waterloo ?', 'rappelle-moi ce qu’on a dit'].map(asksAboutMe)).toEqual([true, false, false]);
   });
   it('« Dis-moi, où j’avais mis… » passe d’abord ; une question dictée sans « ? » ne se cite pas elle-même', () => {
@@ -149,4 +149,25 @@ expect(toldByUser(passage)).toEqual(['mes skis sont au grenier', 'le code de mon
   ])('un fait reste citable (relecture) : « %s »', (said) => expect(saysSomething(said)).toBe(true));
   it.each(['explique-moi les trous noirs', 'donne-moi la capitale de l’Australie', 'je cherche un hôtel près de la gare de Lyon', 'dis-moi quand je vois le dentiste', 'Jarvis, mon passeport, il est où ?', 'où sont mes skis ?', 'rappelle-moi de rappeler ma mère demain'])(
     'une demande n’est pas un souvenir (relecture) : « %s »', (said) => expect(saysSomething(said)).toBe(false));
+  it.each([
+    ['tu te souviens du nom de mon garagiste ?', ['garag'], ['nom']], ['on avait dit quoi pour la couleur des factures ?', ['factu'], ['coule']], ['on avait dit quelle hauteur pour la haie ?', ['haie'], ['haute']], ['tu te souviens de la couleur ?', ['coule'], undefined],
+  ])('« nom », « couleur », « hauteur » départagent sans être exigés (essai en vrai, 23 h 29) : « %s »', (said, subjects, hints) => expect(recallAsked(said, NOW)).toMatchObject({ subjects, ...(hints ? { hints } : {}) }));
+  it('les questions que le modèle inventait (essai en vrai, 23 h 29)', () => {
+    expect(personalAsked('j’hésitais entre quels canapés ?', NOW)).toMatchObject({ first: true, asked: { subjects: ['canap'], hints: ['hesit'] } });
+    for (const said of ['je range ou je jette ce vieux fromage ?', 'je range où les couteaux dans le lave-vaisselle ?', 'j’avais raison ou pas ?', 'j’ai pris combien de calories avec deux croissants ?', 'comment s’appelle la peur des araignées, moi j’en ai peur ?']) expect([personalAsked(said, NOW)?.first ?? false, asksOwnFact(said, NOW)], said).toEqual([false, false]);
+    expect(asksOwnFact('mon frangin il fait du combien en chaussures ?', NOW)).toBe(true);
+    expect(sharedFactAsked('c’est dans quelle salle la réunion des parents ?')).toMatchObject({ kind: 'deja', subjects: ['reuni', 'paren'] });
+    expect(sharedFactAsked('il vient d’où le carrelage de la salle de bain ?')).toMatchObject({ kind: 'deja', subjects: ['carre', 'salle', 'bain'] });
+    for (const said of ['où est la gare de Lyon ?', 'Victor Hugo est né où ?', 'c’est quoi la sauce béchamel ?', 'c’est quand Noël ?', 'c’est quoi un trou noir ?', 'il vient d’où le vent ?']) expect(sharedFactAsked(said), said).toBeNull();
+  });
+  it('une phrase n’est citée que si elle a la forme d’une réponse (relecture)', () => {
+    const fits = (said: string, question: string) => canAnswer(said, personalAsked(question, NOW)!.asked);
+    expect(fits('mon frère est allergique aux noix', 'c’est quoi l’adresse de mon frère ?')).toBe(false);
+    expect(fits('mon frère habite 12 rue des Lilas', 'c’est quoi l’adresse de mon frère ?')).toBe(true);
+    expect(fits('mon dentiste est vraiment sympa', 'quel est le numéro de mon dentiste ?')).toBe(false);
+    expect(fits('mon chien adore la plage', 'quel est le poids de mon chien ?')).toBe(false);
+    expect(fits('ma fille est malade depuis hier', 'c’est quoi l’âge de ma fille ?')).toBe(false);
+    expect(fits('ma fille a huit ans', 'c’est quoi l’âge de ma fille ?')).toBe(true);
+    expect(fits('mon fils a judo le mardi', 'mon fils il a judo quel jour ?')).toBe(true);
+  });
 });

@@ -27,7 +27,7 @@ afterAll(() => {
   rmSync(userData, { recursive: true, force: true });
 });
 
-for (const name of ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l', 'm', 'n', 'o', 'p']) mkdirSync(join(userData, name));
+for (const name of ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l', 'm', 'n', 'o', 'p', 'q', 'r', 's']) mkdirSync(join(userData, name));
 const NO_MODEL = async () => new Response('nope', { status: 404 });
 
 describe('se souvenir de toutes les discussions (carte 04l)', () => {
@@ -80,11 +80,12 @@ describe('se souvenir de toutes les discussions (carte 04l)', () => {
     }
   });
 
-  it('ce que la mémoire sait lui revient ; « tu te souviens de Waterloo ? » garde son chemin', async () => {
+  it('ce que la mémoire a noté est cité ; « tu te souviens de Waterloo ? » garde son chemin', async () => {
     const knowledge = new KnowledgeStore({ getUserDataPath: () => join(userData, 'e'), fetchImpl: NO_MODEL });
     await knowledge.remember('Mon anniversaire est le 3 mai.', core.parseSettings({}));
-    const jarvis = await talk(core, ChatSession, { deps: { knowledge }, brain: ['conversation'], scripts: { MÉMOIRE: [{ say: 'Le 3 mai.' }], CONVERSATION: [{ say: 'Une bataille.' }] } });
-    expect((await jarvis.say('tu te souviens de mon anniversaire ?')).who.join()).toMatch(/m[ée]moire/i);
+    const jarvis = await talk(core, ChatSession, { deps: { knowledge } });
+    const out = await jarvis.say('tu te souviens de mon anniversaire ?');
+    expect([out.who, out.reply]).toEqual([[], 'J’ai noté : « Mon anniversaire est le 3 mai. ».']);
     const autre = await talk(core, ChatSession, { deps: { knowledge }, brain: ['conversation'], scripts: { MÉMOIRE: [{ say: 'Une bataille.' }], CONVERSATION: [{ say: 'Une bataille.' }] } });
     expect((await autre.say('tu te souviens de Waterloo ?')).reply).toBe('Une bataille.');
   });
@@ -142,7 +143,7 @@ describe('se souvenir de toutes les discussions (carte 04l)', () => {
     const found = await ask('c’est quoi le code de mon portail ?', 'conversation');
     expect([found.who, found.reply]).toEqual([['tri'], 'Tu m’as dit avant-hier : « le code de mon portail c’est tulipe bleue ».']);
     expect((await ask('le mariage de Karim c’est dans quelle salle ?', 'memoire')).reply).toContain('salle Ravel');
-    // Donnée à la Conversation : peut-être de la culture générale, le modèle garde la main.
+    // Donnée à la Conversation, un nom propre : peut-être de la culture générale, le modèle garde la main.
     expect((await ask('le mariage de Karim c’est dans quelle salle ?', 'conversation')).who).toEqual(['tri', 'CONVERSATION']);
     expect((await ask('le dentiste de Lou c’est à quel étage ?', 'memoire')).reply).toBe('Je ne retrouve pas ça dans nos discussions.');
   });
@@ -219,6 +220,54 @@ describe('se souvenir de toutes les discussions (carte 04l)', () => {
     await jarvis.say('dans le contrat ma caution est de neuf cents euros');
     await jarvis.say('oublie ce texte');
     expect((await jarvis.say('c’est quoi ma caution ?')).reply).not.toContain('neuf cents');
+  });
+
+  it('dit hier, redemandé dans une longue discussion, mal rangé par le tri : jamais raconté (essai en vrai, 23 h 29)', async () => {
+    const knowledge = new KnowledgeStore({ getUserDataPath: () => join(userData, 'q'), fetchImpl: NO_MODEL });
+    const facts = ['le spectacle des petits c’est à la salle Colibri', 'le carrelage de la salle de bain vient de chez Mosaïka', 'mon oncle il collectionne les tire-bouchons', 'j’hésite entre le canapé gris et le canapé moutarde', 'mon garagiste s’appelle Trabuchon', 'les factures on les fait en bleu nuit', 'la haie on la coupe à un mètre vingt', 'je laisse la clé de ma maison sous le pot'];
+    for (const [i, text] of facts.entries()) await knowledge.indexConversation(`conversation:${i}`, '', core.parseSettings({}), [{ at: START - 86_400_000, text: `user: ${text}\nassistant: Très bien.` }]);
+    const cases = [
+      ['c’est dans quelle salle le spectacle des petits ?', 'Colibri'], ['il vient d’où le carrelage de la salle de bain ?', 'Mosaïka'], ['mon oncle collectionne quoi déjà ?', 'tire-bouchons'], ['j’hésitais entre quels canapés ?', 'moutarde'],
+      ['tu te souviens du nom de mon garagiste ?', 'Trabuchon'], ['on avait dit quoi pour la couleur des factures ?', 'bleu nuit'], ['on avait dit quelle hauteur pour la haie ?', 'un mètre vingt'], ['je laisse où la clé de ma maison ?', 'sous le pot'],
+    ] as const;
+    // Une seule discussion, posée deux fois : une question déjà abordée plus haut ne doit pas repartir au modèle.
+    const jarvis = await talk(core, ChatSession, { deps: { knowledge }, brain: Array.from({ length: 30 }, () => 'conversation'), scripts: { CONVERSATION: Array.from({ length: 30 }, () => ({ say: 'Des montres anciennes.' })) } });
+    await jarvis.say('mon oncle, il aime quoi comme musique ?');
+    const missed: string[] = [];
+    for (let turn = 0; turn < 2; turn += 1) for (const [said, fact] of cases) {
+      const out = await jarvis.say(said);
+      if (!out.reply.includes(fact) || out.who.includes('CONVERSATION')) missed.push(`${said} → ${out.who.join()} ${out.reply}`);
+    }
+    expect(missed).toEqual([]);
+  });
+
+  it('en pleine discussion, avec d’autres mots, et la fiche quand aucune phrase ne répond (relecture)', async () => {
+    const knowledge = new KnowledgeStore({ getUserDataPath: () => join(userData, 'r'), fetchImpl: NO_MODEL });
+    const settings = core.parseSettings({});
+    const facts = ['notre anniversaire de mariage c’est le 12 juin', 'notre nounou habite à Bron', 'j’ai rangé mon passeport dans le coffre', 'mon frère habite à Lille', 'mon frère est allergique aux noix', 'mon fils a judo le mardi', 'ma belle-mère arrive jeudi', 'ma voiture fait un bruit bizarre au freinage'];
+    for (const [i, text] of facts.entries()) await knowledge.indexConversation(`conversation:${i}`, '', settings, [{ at: START - 86_400_000, text: `user: ${text}` }]);
+    await knowledge.remember('La marque de ma voiture est Skoda.', settings);
+    const cases = [
+      ['c’est quand notre anniversaire de mariage ?', '12 juin'], ['elle habite où notre nounou ?', 'Bron'], ['je l’ai foutu où mon passeport ?', 'coffre'], ['mon frère il vit où ?', 'Lille'], ['mon fils il a judo quel jour ?', 'mardi'],
+      ['elle débarque quand ma belle-mère ?', 'jeudi'], ['c’est quoi la marque de ma voiture ?', 'Skoda'],
+    ] as const;
+    const missed: string[] = [];
+    for (const [said, fact] of cases) {
+      const jarvis = await talk(core, ChatSession, { deps: { knowledge }, brain: ['conversation', 'conversation', 'conversation'], scripts: { CONVERSATION: Array.from({ length: 4 }, () => ({ say: 'Il était une fois.' })) } });
+      await jarvis.say('raconte-moi une histoire de pirates');
+      const out = await jarvis.say(said);
+      if (!out.reply.includes(fact) || /noix|freinage/.test(out.reply)) missed.push(`${said} → ${out.who.join()} ${out.reply}`);
+    }
+    expect(missed).toEqual([]);
+  });
+
+  it('un choix fait à l’instant passe devant l’hésitation d’avant (relecture)', async () => {
+    const knowledge = new KnowledgeStore({ getUserDataPath: () => join(userData, 's'), fetchImpl: NO_MODEL });
+    const jarvis = await talk(core, ChatSession, { deps: { knowledge }, brain: Array.from({ length: 4 }, () => 'conversation'), scripts: { CONVERSATION: Array.from({ length: 4 }, () => ({ say: 'D’accord.' })) } });
+    await jarvis.say('j’hésite entre une perceuse Makita et une perceuse Bosch');
+    await jarvis.say('bon je prends la première');
+    const out = await jarvis.say('j’avais choisi quelle perceuse déjà ?');
+    expect([out.who, out.reply]).toEqual([[], 'Tu m’as dit aujourd’hui : « j’hésite entre une perceuse Makita et une perceuse Bosch » puis « bon je prends la première ».']);
   });
 
   it('ce qui vient d’être dit est rangé avec sa date', async () => {

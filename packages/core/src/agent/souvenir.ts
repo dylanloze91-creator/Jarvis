@@ -50,7 +50,11 @@ export interface RecallAsked {
   kind: 'ours' | 'souviens' | 'deja' | 'perso';
   /** Départage les passages, sans être exigé : le verbe de la question, « s'appelle ». */
   hints?: string[];
+  /** La forme d'une réponse : « où ? » attend un lieu. Sans elle, « mon frère est allergique aux noix » répondait à « il habite où ? ». */
+  shape?: AnswerShape;
 }
+
+export type AnswerShape = 'lieu' | 'moment' | 'nombre' | 'nom' | 'couleur';
 
 export interface PastMoment {
   from: number;
@@ -120,8 +124,40 @@ const MOMENT_WORDS = new Set(
 );
 
 const wordsOf = (text: string): string[] => [
-  ...new Set(foldRequest(text).split(/[^a-z0-9]+/u).filter((word) => word.length >= 2).map((word) => word.slice(0, 5)).filter((word) => !NOT_SUBJECTS.has(word))),
+  ...new Set(foldRequest(text).replace(/(?<![a-z])entre (?=quel|quoi|qui)/g, '').split(/[^a-z0-9]+/u).filter((word) => word.length >= 2).map((word) => word.slice(0, 5)).filter((word) => !NOT_SUBJECTS.has(word))),
 ];
+
+/**
+ * « Le nom de mon garagiste », « quelle hauteur pour la haie » : la réponse est « il s'appelle… », « à 1 m 80 », sans ce mot
+ * (essai en vrai du 30/12). Il départage, sauf s'il est seul.
+ */
+const TRAITS = new Set('nom prenom couleur hauteur largeur longueur taille pointure prix montant date heure adresse numero marque age poids type modele endroit lieu etage'.split(' ').map((word) => word.slice(0, 5)));
+const SHAPE_OF: Array<[AnswerShape, RegExp]> = [
+  ['couleur', /(?<![a-z])couleurs?(?![a-z])/],
+  ['nom', /(?<![a-z])(?:pre)?nom(?![a-z])|marque(?![a-z])/],
+  ['nombre', /(?<![a-z])(?:hauteur|largeur|longueur|taille|pointure|prix|montant|numero|age|poids)(?![a-z])/],
+  ['lieu', /(?<![a-z])(?:adresse|endroit|lieu)(?![a-z])/],
+  ['moment', /(?<![a-z])date(?![a-z])/],
+];
+const traitOf = (plain: string): AnswerShape | null => SHAPE_OF.find(([, asked]) => asked.test(plain))?.[0] ?? null;
+const shapeOf = (plain: string): AnswerShape | null =>
+  traitOf(plain) ?? (/(?<![a-z])combien(?![a-z])/.test(plain) ? 'nombre' : /(?<![a-z])(?:quand|quel jour|quelle date|quelle heure)(?![a-z])/.test(plain) ? 'moment' : /(?<![a-z])(?<!d')ou(?![a-z])/.test(plain) ? 'lieu' : null);
+const NUMBER = '\\d|(?<![a-z])(?:deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze|treize|quatorze|quinze|seize|vingt|trente|quarante|cinquante|soixante|cent|mille|un metre|une? euro)';
+const SHAPES: Record<AnswerShape, (said: string, plain: string) => boolean> = {
+  lieu: (said, plain) => /(?:^|[\s'’])(?:à|au|chez|dans|sous|sur|en|derrière|devant|près|vers|contre|entre)\s/iu.test(said.normalize('NFC')) || /(?<![a-z])(?:rue|avenue|habit[a-z]+|adresse|la[- ]bas|ici)(?![a-z])/.test(plain),
+  moment: (_said, plain) => new RegExp(`${NUMBER}|(?<![a-z])(?:${DAYS.join('|')}|${MONTHS.join('|')}|demain|matin|midi|soir|semaine|week[- ]end|mois|annee|noel|paques|ete|hiver|printemps|automne|vacances|bientot)`).test(plain),
+  nombre: (_said, plain) => new RegExp(NUMBER).test(plain),
+  nom: (said, plain) => /appel|nomm/.test(plain) || /[\p{Ll}\p{P}]\s+\p{Lu}/u.test(said.trim()),
+  couleur: (_said, plain) => /(?<![a-z])(?:bleu|rouge|vert|jaune|noir|blanc|gris|rose|violet|orange|marron|brun|beige|moutarde|turquoise|dore|argent|creme|clair|fonce|sauge|lavande|couleur|bordeaux|kaki)/.test(plain),
+};
+/** Cette phrase a-t-elle la forme d'une réponse à la question ? */
+export const canAnswer = (said: string, asked: RecallAsked): boolean => !asked.shape || SHAPES[asked.shape](said, foldRequest(said));
+
+function split(words: readonly string[], aside: (word: string) => boolean = () => false): { subjects: string[]; hints?: string[] } {
+  const hints = words.filter((word) => TRAITS.has(word) || aside(word));
+  const subjects = words.filter((word) => !hints.includes(word));
+  return subjects.length && hints.length ? { subjects, hints } : { subjects: [...words] };
+}
 
 /**
  * La phrase demande-t-elle de se souvenir d'une discussion ? `null` : elle suit son chemin. `talking` : la discussion est déjà
@@ -136,13 +172,14 @@ export function recallAsked(text: string, now: Date, talking = false): RecallAsk
   const subjects = wordsOf(text).filter((word) => !moment || !(MOMENT_WORDS.has(word) || /^\d+$/.test(word)));
   if (!subjects.length && !moment) return kind === 'ours' && !talking ? { subjects, moment, kind, latest: true } : null;
   if (!subjects.length && kind !== 'ours') return null;
-  return { subjects, moment, kind };
+  const trait = kind === 'deja' ? null : traitOf(plain);
+  return { ...split(subjects), ...(trait ? { shape: trait } : {}), moment, kind };
 }
 
 const ABOUT_ME = /(?<![a-z])(?:j'|je |moi(?![a-z])|m[aeo]n? |mes |not?re |nos |nous )/;
 const ASKS = new RegExp(`^(?:(?:et|bon|dis|jarvis|au fait|alors|euh|deja),? )*(?:qu'est[- ]ce|est[- ]ce|${WHICH}(?![a-z]))`);
 const TELLS_WHEN = /(?<![a-z])(?:j'(?:ai|avais)|on (?:a|avait)|tu (?:as|avais)|t'(?:as|avais)) [a-z' ]{2,20} (?:quand|comment|ou) (?:il|elle|ils|elles|on|je|j'|c'|ca|les?|la|l')(?![a-z])/;
-const MY_PAST = "(?:j'avais|je (?:voulais|devais|pensais|comptais|preferais)(?! (?:savoir|connaitre|voir|(?:te |t')?(?:demander|dire|parler)))|j'ai (?!vu|lu|entendu|besoin|envie|une? |quel|rien|faim|soif|peur|mal )(?= ?(?:(?:deja|bien) )?(?:[a-z]{2,}[eiu]|mis|pris|promis|appris|dit|ecrit|fait|offert|ouvert|peint|eu)e?s?(?![a-z])))(?: ?(?:deja|bien) )?";
+const MY_PAST = "(?:j'(?:avais|hesitais|habitais|aimais)|je (?:voulais|devais|pensais|comptais|preferais)(?! (?:savoir|connaitre|voir|(?:te |t')?(?:demander|dire|parler)))|j'ai (?!vu|lu|entendu|besoin|envie|une? |quel|rien|faim|soif|peur|mal )(?= ?(?:(?:deja|bien) )?(?:[a-z]{2,}[eiu]|mis|pris|promis|appris|dit|ecrit|fait|offert|ouvert|peint|eu)e?s?(?![a-z])))(?: ?(?:deja|bien) )?";
 const PLEASE = "(?:(?:et|bon|dis|jarvis|au fait|alors|euh|deja|sinon),? )*(?:(?:tu (?:sais|peux me dire|te (?:souviens|rappelles))|dis[- ]moi),? )?";
 /**
  * Ce que l'utilisateur a fait ou voulait, et la question porte dessus : Internet ne peut pas le savoir. Pas « je pensais acheter
@@ -155,13 +192,15 @@ const PAST_ASKED = new RegExp(
 /** Ce qu'un outil relit maintenant : une vieille réponse n'en dit rien (contrôle du 30/12, « combien de place j'ai sur mon disque ? »). */
 const READ_NOW = /(?<![a-z])(?:pc|ordi(?:nateur)?|disques?|ram|memoire vive|processeur|carte graphique|programmes?|applis?|applications?|logiciels?|fenetres?|onglets?|fichiers?|dossiers?|telechargements?|imprimante|plateau|spotify|chansons?|musiques?|playlists?|mails?|agenda|rendez-vous|rappels?|minuteurs?|reveils?|listes?|courses|notes?|photos?|images?|videos?|documents?|factures?|devis|contrats?|pdf|recu(?:e?s?)|telecharge(?:e?s?)|imprime(?:e?s?)|ecoute(?:e?s?)|cree(?:e?s?)|genere(?:e?s?)|enregistre(?:e?s?)|jeux?|joue|installe(?:e?s?)|modelise(?:e?s?)|pieces|taches?|acheter|publie(?:e?s?)|youtube|amazon|recherches?|redemarre|montages?|vx|windows|version|adresse ip|combien de temps)(?![a-z])/;
 /** « Notre président », « le maire de ma ville », « la maladie de ma mère » : tout le monde peut le savoir, pas seulement l'utilisateur. */
-const PUBLIC = /(?<![a-z])(?:president|roi|reine|maire|ministre|pays|ville|region|galaxie|planete|guerres?|film|serie|livre|acteur|actrice|chanteu[a-z]+|chanson|maladie|signe|astro|station|droit|loi|impots?|retraite|la plus|le plus|en (?:japonais|anglais|espagnol|allemand|italien|chinois|arabe)|ecrit|cuis(?:son)?)(?![a-z])/;
+const PUBLIC = /(?<![a-z])(?:president|roi|reine|maire|ministre|pays|ville|region|galaxie|planete|guerres?|film|serie|livre|acteur|actrice|chanteu[a-z]+|chanson|maladie|signe|astro|station|droit|loi|impots?|retraite|la plus|le plus|en (?:japonais|anglais|espagnol|allemand|italien|chinois|arabe)|ecrit|cuis(?:son)?|calories?|farine|peur|raison|dose|tousse|symptomes?|piece|il est quelle heure|quelle heure est[- ]il)(?![a-z])/;
 /** « Comment s'appelle le chat de ma voisine ? » */
 const NAME_OF = new RegExp(`^${PLEASE}(?:comment (?:elle |il )?(?:s'appel|se nomm)|(?:c'est quoi le|quel est le|quel etait le) (?:pre)?nom d)`);
 /** Le verbe de la question : « rangé », « prêté ». Le fait a pu être dit avec un autre : il départage, il n'exige rien. */
-const PAST_VERB = new RegExp(`(?:${MY_PAST}|ai[- ]je ) ?([a-z]+)`);
+const PAST_VERB = new RegExp(`(?:j'(hesitais|habitais|aimais)|je (laisse|range|cache|gare)(?![a-z])|(?:${MY_PAST}|ai[- ]je ) ?([a-z]+))`);
+/** « Il vit où ? », « je l'ai foutu où ? », « elle peut pas manger quoi ? » : l'utilisateur l'a peut-être dit avec un autre verbe. */
+const ITS_VERB = /(?<![a-z])(?:je |j'|ils? |elles? |on )(?:(?:ne |n'|l'|les |la |le |lui |se |s'|nous |m'|me |a |ai |ont |est |sont |peu[tx] |peuvent |va |pas |plus |bien )*)([a-z]{3,})/;
 /** Vouloir ou s'appeler n'est pas ce dont la question parle. */
-const HELPERS = new Set(['voula', 'devai', 'pensa', 'compt', 'prefe', 'appel', 'nomme', 'nom', 'preno', 'ai', 'peux', 'peut', 'veux', 'dois', 'faut', 'quest', 'sais', 'dire', 'vais', 'va', 'y']);
+const HELPERS = new Set(['voula', 'devai', 'pensa', 'compt', 'prefe', 'appel', 'nomme', 'nom', 'preno', 'ai', 'peux', 'peut', 'veux', 'dois', 'faut', 'quest', 'sais', 'dire', 'vais', 'va', 'y', 'vient', 'vienn', 'venai', 'trouv', 'habit', 'trava']);
 
 export interface PersonalAsked {
   asked: RecallAsked;
@@ -177,16 +216,18 @@ export interface PersonalAsked {
 export function personalAsked(text: string, now: Date): PersonalAsked | null {
   const plain = foldRequest(text).replace(/[ .!?…]+$/u, '');
   if (!plain || plain.length > 200 || ON_AIR.test(plain) || PLANNED.test(plain) || !ABOUT_ME.test(plain) || recallAsked(text, now)) return null;
-  const first = !READ_NOW.test(plain) && !PUBLIC.test(plain) && (PAST_ASKED.test(plain) || NAME_OF.test(plain));
+  const first = !READ_NOW.test(plain) && !PUBLIC.test(plain) && (PAST_ASKED.test(plain) || NAME_OF.test(plain)) && !/ ou (?:pas|non)(?![a-z])/.test(plain);
   if (!first && !/\?\s*$/u.test(text) && !ASKS.test(plain)) return null;
-  const verb = first ? PAST_VERB.exec(plain)?.[1]?.slice(0, 5) : undefined;
+  const verb = (first ? PAST_VERB.exec(plain)?.slice(1).find(Boolean) : ITS_VERB.exec(plain)?.[1])?.slice(0, 5);
   const dated = pastMoment(text, now) !== null;
   const all = wordsOf(text).filter((word) => !dated || !MOMENT_WORDS.has(word));
   const nouns = all.filter((word) => !HELPERS.has(word) && word !== verb);
   const subjects = nouns.length ? nouns : all.filter((word) => word === verb);
   if (!subjects.length) return null;
-  const hints = NAME_OF.test(plain) ? ['appel', 'nomme', 'preno'] : verb && !subjects.includes(verb) ? [verb] : [];
-  return { asked: { subjects, moment: null, kind: 'perso', ...(hints.length ? { hints } : {}) }, first };
+  const parts = split(subjects);
+  const hints = [...(parts.hints ?? []), ...(NAME_OF.test(plain) ? ['appel', 'nomme', 'preno'] : verb && !subjects.includes(verb) ? [verb] : [])];
+  const shape = shapeOf(plain);
+  return { asked: { subjects: parts.subjects, ...(shape ? { shape } : {}), moment: null, kind: 'perso', ...(hints.length ? { hints } : {}) }, first };
 }
 
 /** Une question de souvenir ne se range pas : elle se retrouverait elle-même. Dans le doute, la phrase est rangée. */
@@ -198,7 +239,7 @@ export function isRecallQuestion(text: string, now: Date): boolean {
 const ADVICE = /(?<![a-z])(?:comment (?:je|on|faire)|pourquoi|je (?:peux|pourrais|dois|devrais|fais|vais|prends?|mets|choisis)|puis[- ]je|me conseilles?|mieux|meilleure?s?|idees?|recette|difference|faut|devrait)(?![a-z])/;
 /** Un fait précis : « où est… », « c'est quand… », « il vient d'où… », « ma sœur voulait quoi… ». Pas « quel vin pour mon anniversaire ? ». */
 const FACT_ASKED =
-  /(?<![a-z])(?:(?:c'est|c'etait) (?:(?:dans|a|de|chez|pour) )?(?:quoi|quand|qui|ou|d'ou|quel(?:le)?s?|combien)|(?:quel(?:le)?s?|ou|qui|quand) (?:est|sont|etait|etaient|se trouve|habite|travaille|a lieu)|(?:est|sont|etait|vient|viennent|habite|travaille|s'appelle|s'appelait|(?:est|sont) nee?s?) (?:deja )?(?:ou|d'ou|quand|comment|quel(?:le)?s?|qui)|comment (?:il |elle )?s'appel[a-z]+|(?:veut|voulait|voudrait|aime|aimait|prefere|preferait|collectionne|collectionnait|a|avait|fait|mesure|pese) (?:quoi|quel(?:le)?s?|combien))(?![a-z])/;
+  /(?<![a-z])(?:(?:c'est|c'etait) (?:(?:dans|a|de|chez|pour) )?(?:quoi|quand|qui|ou|d'ou|quel(?:le)?s?|combien)|(?:quel(?:le)?s?|ou|qui|quand) (?:est|sont|etait|etaient|se trouve|habite|travaille|a lieu)|(?:est|sont|etait|vient|viennent|habite|travaille|s'appelle|s'appelait|(?:est|sont) nee?s?) (?:deja )?(?:ou|d'ou|quand|comment|quel(?:le)?s?|qui)|comment (?:il |elle )?s'appel[a-z]+|(?:veut|voulait|voudrait|aime|aimait|prefere|preferait|collectionne|collectionnait|a|avait|fait|mesure|pese|mange|chausse) (?:du )?(?:quoi|quel(?:le)?s?|combien))(?![a-z])/;
 /** « Qu'est-ce que tu sais sur moi ? », « tu as retenu quoi ? » : la Mémoire énumère, il n'y a pas de sujet à chercher. */
 const ABOUT_MEMORY = /(?<![a-z])(?:sais|retenue?s?|retiens|souvenirs?|memoire|memorise|oublie|appris|fiches?)(?![a-z])/;
 
@@ -216,17 +257,36 @@ export function asksAboutMe(text: string): boolean {
   return ABOUT_ME.test(plain) && !ADVICE.test(plain) && !PUBLIC.test(plain) && !READ_NOW.test(plain);
 }
 
+/** Une question précise sur l'utilisateur, avec d'autres mots (« mon fils il a judo quel jour ? ») : citée si c'est retrouvé, jamais de phrase fixe. */
+export function mayBeTold(text: string): boolean {
+  const plain = foldRequest(text);
+  return !ADVICE.test(plain) && !PUBLIC.test(plain) && !READ_NOW.test(plain) && !/(?<![a-z])(?:comment|si|s'il|s'ils)(?![a-z])/.test(plain) && new RegExp(`(?<![a-z])${WHICH}(?![a-z])|qu'est[- ]ce`).test(plain);
+}
+
 /** La demande que le tri a donnée à la Mémoire : « c'est dans quelle salle la réunion ? ». `null` : pas un fait précis. */
 export function memoryFactAsked(text: string): RecallAsked | null {
   const plain = foldRequest(text);
   if (!/\?\s*$/u.test(text) || ADVICE.test(plain) || READ_NOW.test(plain) || PUBLIC.test(plain) || ABOUT_MEMORY.test(plain) || !FACT_ASKED.test(plain) || PLANNED.test(plain)) return null;
   const subjects = wordsOf(text).filter((word) => !HELPERS.has(word));
-  return subjects.length ? { subjects, moment: null, kind: 'perso' } : null;
+  // « Dans quelle salle la réunion ? » : « elle est au Colibri » suffit, sans le mot « salle ».
+  const trait = /quel(?:le)?s? ([a-z]+)/.exec(plain)?.[1]?.slice(0, 5);
+  const shape = shapeOf(plain);
+  return subjects.length ? { ...split(subjects, (word) => word === trait), ...(shape ? { shape } : {}), moment: null, kind: 'perso' } : null;
+}
+
+/**
+ * La même, que le tri a donnée à la Conversation : le modèle inventait la salle. Seulement si une phrase a tous les mots du
+ * sujet, deux au moins, et aucun nom propre ni « c'est quoi » : « où est la gare de Lyon ? » est peut-être de culture générale.
+ */
+export function sharedFactAsked(text: string): RecallAsked | null {
+  const asked = memoryFactAsked(text);
+  if (!asked || asked.subjects.length < 2 || /(?<![a-z])quoi(?![a-z])/.test(foldRequest(text)) || /[\p{L}'’,] ?\p{Lu}/u.test(text.trim().slice(1))) return null;
+  return { ...asked, kind: 'deja' };
 }
 
 const ASKING = new RegExp(`(?<![a-z])(?:${WHICH}|est[- ]ce)(?![a-z])`);
 /** « Explique-moi les trous noirs », « je cherche un hôtel » : une demande faite à Jarvis, pas un fait à lui resservir. */
-const ORDER = /^(?:(?:et|bon|dis|jarvis|sinon|au fait|alors|euh|ok|stp),? )*(?:(?!note)[a-z]{3,}[- ]moi (?!que |qu')|je cherche )/;
+const ORDER = /^(?:(?:et|bon|dis|jarvis|sinon|au fait|alors|euh|ok|stp),? )*(?:(?!note)[a-z]{3,}[- ]moi (?!que |qu')|je cherche |oublie )/;
 /** « …, c'est 4512, ok ? », « … et tu peux le retenir ? » : un fait, avec une petite question au bout. */
 const TAIL = /(?:, ?|\s+et |\s+)(?:ok|d'accord|hein|non|c'est bon|ca (?:te )?va|n'est[- ]ce pas|tu (?:le |la |les |t'en |te |en )?(?:notes?|gardes?|retiens|vois|savais|sais|connais|souviendras|rappelleras|souviens)|tu (?:peux|pourras|pourrais|veux) [a-z' -]{2,40}|t'en penses quoi|tu en penses quoi)$/;
 const TELLS = /(?:^|[ ,])(?:j'|je |c'est|s'appel|n'|est |sont |a |ont |va |part |habite|vient|aime|collectionne|preferes? )/;
@@ -311,6 +371,9 @@ export function citeRecalled(quotes: readonly RecalledQuote[], subjects: readonl
   }
   return [...days].map(([label, said], i) => `${i === 0 ? 'Tu m’as dit ' : 'Et '}${label} : ${said.length > 1 ? `${said.slice(0, -1).join(', ')} et ${said.at(-1)}` : said[0]}.`).join(' ');
 }
+
+/** Une fiche de la mémoire, citée elle aussi : le modèle en changeait le contenu. */
+export const citeFacts = (facts: readonly string[]): string => `J’ai noté : ${facts.map((fact) => `« ${fact.replace(/\s+/gu, ' ').trim().slice(0, QUOTE_CHARS)} »`).join(', ')}.`;
 
 /** Rien retrouvé : une phrase fixe, le modèle n'a pas de seconde chance sur une chose personnelle. */
 export const NOT_RECALLED_REPLY = 'Je ne retrouve pas ça dans nos discussions.';
