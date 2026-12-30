@@ -1,6 +1,6 @@
 ---
 statut: a-verifier
-pour: verificateur
+pour: testeur
 repare: testeur windows
 auteur: senior
 depend-de: 04j, 03o
@@ -65,3 +65,9 @@ Choix de Dylan le 29 décembre à 13 h 01, la méthode lui ayant été expliqué
   - **Contrôles** : cœur `agent`, `savoir` et réglages 3 709 verts ; discussions du bureau 591 verts avant de corriger mon essai neuf (12 sur 12 ensuite) ; deux autres essais avaient dépassé 5 s, verts rejoués seuls ; types et style bons. Suite complète pas faite, rien essayé avec un vrai modèle.
   - **Pour le vérificateur** : d'autres formules polies, et des conditions qui les entourent.
 - 30/12, 13 h 01 (vérificateur, dix-huitième passage) : je prends la carte, contrôles sans Windows de `b05d1ee1`.
+- 30/12, 13 h 19 (vérificateur, dix-huitième passage) : **Contrôles sans Windows : bon**, commit `b05d1ee1`. Non fusionnée : la mesure demande le vrai modèle (`pour: testeur`), réglage coupé par défaut.
+  - **Essayé** : 7 ordres nets sous 22 formules (« s'il te plaît » avant et après, « stp », « svp », « s'il vous plaît », « merci ») et 14 phrases avec condition ou refus, toutes justes. En vraie session, 16 ordres sous 5 formes : réglage allumé ou éteint, le résultat est le même pour chacun.
+  - **Les essais neufs sont rouges sans la correction** (7 dans le cœur, 1 en session). Suite complète avec la version commune : types bons, style 0 erreur, cœur 9 506 verts, bureau 2 382 verts, 12 sautés, 17 rouges, ceux de Linux.
+  - **Pour réunir** : un conflit dans `developer/mission/missionWorkflow.ts` (`method` de la 03o et `styleCheck`) : garder les deux lignes.
+  - **À savoir, sans bloquer** : « si tu veux bien » et « quand tu peux » comptent comme une condition. Réglage allumé ou éteint, « s'il te plaît, pause », « pause stp » ou « quelle heure est-il stp » passent encore par un modèle : c'est d'avant cette carte.
+  - **Pas essayé** : Windows, vrai modèle.
