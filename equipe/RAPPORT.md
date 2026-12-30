@@ -39,8 +39,8 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Correcteur
 
-- **État** : terminé, 30/12 15 h 10
-- **Renvoyé au senior** (04l, se souvenir des discussions) : après « oublie ça », la phrase oubliée peut encore revenir ; et « de quoi on parlait hier ? » répond qu'il n'y a rien.
+- **État** : au travail, 30/12 16 h 52
+- **Renvoyé au senior** (04l) : « oublie ce que je t'ai dit sur la réunion de lundi » efface aussi les autres réunions, sans demander.
 - **Fait, à vérifier** (03w) : si le relecteur dit que le code contredit la demande, Jarvis répond « À relire » au lieu de « Réussie ».
 - **Contrôlé et réuni** (10c) : la recherche lit maintenant les hectopascals, code écrit par Qwen 4.
 - **À demander à Dylan** : rien

@@ -1,6 +1,6 @@
 ---
-statut: a-verifier
-pour: verificateur
+statut: a-corriger
+pour: senior
 auteur: senior
 depend-de:
 ---
@@ -96,3 +96,10 @@ Demande de Dylan, 29 décembre, 14 h 30 : quand la discussion devient trop longu
   - **Essais ajoutés** : vingt fins de phrase, avec et sans « tout », et les deux cas en vraie session.
   - **Contrôles** : cœur `agent`, `history`, `learning` 3 506 verts ; bureau, 55 fichiers 711 verts. Types et style bons. Pas de nouvelle relecture, suite complète pas faite. **Testé en vrai : PAS FAIT.**
 - 30/12, 16 h 33 (correcteur, comme vérificateur) : je prends la carte, contrôles sans Windows de `2dfc4c78`.
+- 30/12, 16 h 52 (correcteur, comme vérificateur) : **Contrôles sans Windows : à corriger**, commit `2dfc4c78`. `auteur: senior`, `pour: senior`. Pas fusionné. Troisième renvoi, mais ce n'est pas un cas rare sans danger : **des données sont perdues**. Les deux fins de phrase du renvoi précédent sont corrigées.
+  - **Le raté** : un jour qui fait partie du sujet est coupé comme un « quand ». « Oublie ce que je t'ai dit sur la réunion **de lundi** » cherche « la réunion » tout court.
+  - **Fait, en vraie session, faux modèles** : un échange sur la réunion de lundi, un sur la réunion de chantier de jeudi, et un « souviens-toi que la réunion des parents est le 14 ». La demande répond « C'est oublié : « la réunion des parents… », et 2 échanges » ; **il ne reste rien**, sans avoir demandé. Attendu : seule la réunion de lundi part. Sur `06258620`, c'était bien le cas : ce correctif l'a cassé.
+  - **Même cause, à la lecture de la règle seule** : « mon rendez-vous de vendredi » → « mon rendez-vous de » ; « la soirée de samedi » → « la soirée de » ; « la liste pour ce week-end » → « la liste pour ». « De demain » (essayé en session : tout part aussi) était déjà ainsi avant ; mon poste ne l'avait pas vu.
+  - **Essais** (branche réunie à la version commune de 16 h 33, aucun conflit) : types bons, style 0 erreur (3 avertissements) ; cœur 9957 verts, 2 sautés ; bureau 2465 verts, 13 sautés, 18 à 19 rouges : les 17 des six fichiers qui ratent sous Linux, et un essai de `projects.test.ts` et de `holo.test.ts` qui passent rejoués seuls (PC du cloud chargé).
+  - **À savoir, sans bloquer** : « … sur la terrasse tout à fait » cherche la mauvaise chose, mais Jarvis le dit (« je n'ai rien effacé »).
+  - **Pas essayé** : Windows, vrai modèle.
