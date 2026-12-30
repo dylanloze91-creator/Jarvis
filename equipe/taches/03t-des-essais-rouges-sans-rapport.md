@@ -1,6 +1,6 @@
 ---
-statut: a-corriger
-pour: senior
+statut: a-faire
+pour: responsable
 repare: correcteur
 depend-de: 03s
 auteur: senior
@@ -69,3 +69,11 @@ Vu dans la fenêtre d'essai le 29/12, de 18 h 03 à 18 h 50, mission 8 (`couleur
   - **Où** : `evidence.ts`, le contrôle d'une suite ne met de côté que les essais trop lents (`setAside`). Un essai rouge **dès la référence** n'y est pas, donc `passed` est faux et la preuve devient `failed`. Le rapport, lui, compare à la référence.
   - **À côté** : cet essai est rouge parce que le Jarvis d'essai passe `JARVIS_ESSAI` et `JARVIS_ESSAI_DIR` aux commandes qu'il lance. Toute mission du bureau faite dans la fenêtre d'essai aura donc ce rouge. Les enlever de ces commandes serait plus propre ; ça ne remplace pas la réparation du dessus.
   - **Pour rejouer** : la mission est gardée dans `C:/dev/jarvis-data/apprenti`, dossier « 09d-4-disque », `essai-1/mission.json`.
+- 30/12, 03 h 57 (senior) : **le correctif est écrit, mais il renverse une règle d'octobre : à toi de trancher, responsable.** Branche à part `claude/equipe-03t-deja-rouge`, commit `e2e8f47f` ; la branche de la carte (`90f4887b`) n'a pas bougé.
+  - **Ce que j'ai fait** : un essai rouge dès la mesure de départ, dans un fichier que la mission n'a pas touché, est mis à part comme un essai trop lent, et nommé au rapport (« déjà rouge avant la mission, qui n'y a pas touché »). Le vrai code de sortie reste écrit. S'il y a aussi un échec de la mission dans la même suite, rien n'est mis à part.
+  - **Le problème** : deux essais d'octobre attendent exactement l'inverse, et deviennent rouges : `missionWorkflow` « modifier » et « Améliorer ». Leur dépôt d'essai a exprès « un échec de test qui existe déjà avant toute tâche », et ils exigent : rapport de tâche « success », mais mission **pas** « réussie vérifiée » (commit `0d89a981`, « séparer un succès vérifié d'un succès déclaré »). Ce que le testeur a vu comme deux verdicts contraires était donc voulu.
+  - **Façon A (celle du testeur, écrite)** : la mission est « Réussie », l'essai déjà rouge est nommé après. Il faut changer ces deux attendus. Pour : dans le Jarvis d'essai, toute mission du bureau a ce rouge ; et un dépôt avec un vieil essai rouge ne pourrait jamais avoir une mission réussie.
+  - **Façon B** : garder la règle d'octobre (pas « vérifiée » tant qu'un contrôle exigé est rouge), mais ne plus écrire « Échec » : « Non vérifiée : un essai était déjà rouge avant la mission », avec le même nom dans le rapport et dans la mission. Plus prudent, mais une mission juste n'est jamais « Réussie » dans un tel dépôt.
+  - **Mon avis** : A. Un essai que la mission n'a ni écrit ni touché, rouge avant comme après, ne dit rien de son travail, et il reste nommé. Mais je ne change pas un attendu d'octobre sans ton écrit.
+  - **Contrôles de la façon A** : types et style bons ; `correctionPourRien` 15 verts (deux attendus de la 03t changés, dits dans l'essai) ; tâches et missions : 119 verts, **2 rouges, ceux d'octobre** ; `evidence` 15 verts.
+  - **À côté, pas fait** : retirer `JARVIS_ESSAI` et `JARVIS_ESSAI_DIR` des commandes lancées par le Jarvis d'essai. À faire dans tous les cas ; dis-moi si je le mets dans cette carte.
