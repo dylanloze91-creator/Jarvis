@@ -132,3 +132,4 @@ Une mission ratée par Qwen 4 n'est pas un problème d'utilisation. La même sor
 - 30/12, 15 h 48 (testeur) : **mission 8 (couleurs) réussie à l'essai 2 : 9 cas cachés sur 9**, dite « Réussie » par Jarvis, 20,2 min, machine louée, version `e057933a`. Seule aide : la sortie du cas raté. Il a corrigé seul deux fautes de types et ajouté l'essai que son relecteur demandait.
   - Troisième location (A6000, 0,69 $ de l'heure, 15 h 19 à 15 h 47), supprimée, vérifié. **Dépense totale du jour : 1,65 $ sur 5.** Bilan : 5 missions finies, 4 bonnes, 1 ratée.
   - Code sur `claude/equipe-08b-lire-couleurs` (`31980a9b`), limites notées sur la 08b.
+- 30/12, 16 h 23 (testeur) : mission neuve **08b-9** (couleurs : la zone après « à » et « sur »), par la fenêtre, sur la 3080 du PC, version `dc2c02cc`. Neuf cas cachés écrits avant : le code de départ en rate 8, ma solution de contrôle les passe tous.
