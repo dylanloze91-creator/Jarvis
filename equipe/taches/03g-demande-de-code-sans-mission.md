@@ -1,6 +1,6 @@
 ---
 statut: a-verifier
-pour: verificateur
+pour: testeur windows
 auteur: testeur
 repare: testeur
 depend-de: 03e
@@ -196,3 +196,8 @@ Dans Développeur, projet « Jarvis » :
   - **Essayé** : cœur `agent`, `developer/engine`, `developer/chatMissions` 3 196 verts ; bureau `projects.test.ts` 7 verts, avant le second correctif ; types du cœur et style bons. **Pas essayé** : suite complète et fenêtre (Qwen 4 travaille).
   - **À savoir** : « Pour le minuteur, je voudrais le supprimer » ne propose pas de mission.
 - 30/12, 18 h 03 (vérificateur) : je prends la carte, contrôles sans Windows de `3af016c5`.
+- 30/12, 18 h 34 (vérificateur) : **Contrôles sans Windows** : bon, **commit** `3af016c5`. Non réunie : ce correctif n'a pas encore été essayé dans la fenêtre.
+  - **Suite complète**, branche réunie à la version commune (aucun conflit) : types bons, style 0 erreur (3 avertissements) ; cœur 9821 verts, 2 sautés ; bureau 2441 verts, 13 sautés, 17 rouges dans les six fichiers qui ratent sous Linux. Sans le correctif, 10 essais neufs échouent.
+  - **Mes cas** : les phrases « Pour la mission…, » (15, et 3 avec le vrai contrôleur) gardent la proposition, rien n'est lancé ; courses, rappels, notes et listes « dans Jarvis » ne partent pas à l'équipe Code.
+  - **À savoir, sans bloquer** : « … dans Jarvis. Aujourd'hui… » ne va à l'équipe Code que pour certains mots (bouton, fonction) ; avec page, écran, onglet, option, menu, il part encore à Internet, comme avant. « Pour ça, je veux que tu le fasses » devant une proposition la remplace par cette phrase (comme « je veux que tu le fasses » seul, déjà avant ; rien ne part sans clic). « Dans la mission, ajoute une barre » n'est plus proposé comme mission.
+  - **Testeur Windows** (sans vrai modèle), onglet Développeur, projet Jarvis : « Pour le minuteur, je veux que la sonnerie dure plus longtemps » propose une mission ; puis « Pour la mission de tout à l'heure, je voudrais la lancer » garde cette proposition. Discussion : « Ajoute un bouton pour tout replier dans Jarvis. Aujourd'hui il faut fermer chaque ligne » va à la mission, pas à Internet.
