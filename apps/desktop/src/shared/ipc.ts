@@ -1297,7 +1297,7 @@ export interface JarvisApi {
   rates: {
     vue(): Promise<VueRates>;
     /** Le bouton « C'était faux » sous une réponse. */
-    faux(conversationId: string, reponse: string): Promise<{ ok: boolean; text: string }>;
+    faux(conversationId: string, reponse: string, rang: number): Promise<{ ok: boolean; text: string }>;
     /** Sans `id` : tous. Effacé partout, fichier de l'équipe compris. */
     effacer(id?: string): Promise<VueRates>;
   };

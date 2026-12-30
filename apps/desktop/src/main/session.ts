@@ -869,12 +869,14 @@ export class ChatSession {
       }));
     const known = plan?.kind === 'tete' || plan?.kind === 'dit' || plan?.kind === 'rendu' ? plan : null;
     if (plan && !known && (await this.planTurn(sender, input, controller, plan as PlanStart))) return;
-    await this.turn(sender, input, controller, {
+    const how: Parameters<ChatSession['turn']>[3] = {
       heardAt,
       ...(known?.kind === 'tete' ? { team: TETE_TEAM } : {}),
       ...(known?.kind === 'dit' ? { conversation: known.conversation, answered: known.reply } : {}),
       ...(known?.kind === 'rendu' ? { conversation: known.conversation, instead: known.text } : {}),
-    });
+    };
+    await this.turn(sender, input, controller, how);
+    await how.apres?.();
     // Le tour est sorti avant (VX, une webcam) : la question de l'équipe ne vaut plus.
     if (this.teamPhrase) {
       this.teamPhrase = null;
@@ -890,7 +892,7 @@ export class ChatSession {
     sender: WebContents,
     received: SendChatInput,
     controller: AbortController,
-    how: { step?: StepOfTurn; team?: OrchestraTeam; heardAt?: number; conversation?: Conversation; answered?: PenseBeteTurn; instead?: string } = {},
+    how: { step?: StepOfTurn; team?: OrchestraTeam; heardAt?: number; conversation?: Conversation; answered?: PenseBeteTurn; instead?: string; /** Rempli par le tour : à faire une fois qu'il est écrit. */ apres?: () => Promise<void> } = {},
   ): Promise<void> {
     /** Le texte rejoué après une question de Jarvis (« oui ») remplace celui du tour, pas celui du message. */
     let input = received;
@@ -921,10 +923,11 @@ export class ChatSession {
       messages: withoutHandoffNotices(withoutPlans(visibleFrom(device, settledMessages(stored.messages)))),
     };
     conversationId = conversation.id;
-    // Carte 11b — se plaint-il de la réponse d'avant ? Noté sur le PC, sans rien changer à ce tour.
+    // Carte 11b — se plaint-il de la réponse d'avant ? Noté sur le PC une fois ce tour écrit, sans rien y changer.
     if (!step && !how.instead && activeOrchestra(settings)) {
       const outil = conversation.messages.findLast((message) => message.role === 'user' || (message.role === 'tool' && message.toolName))?.toolName;
-      await this.deps.rates?.entend(received.text, conversation, teamOfTool(outil ?? null, this.memory.lastTeam.get(conversation.id) ?? null, new Set(ORCHESTRA_TEAMS)));
+      const equipe = teamOfTool(outil ?? null, this.memory.lastTeam.get(conversation.id) ?? null, new Set(ORCHESTRA_TEAMS));
+      how.apres = async () => this.deps.rates?.entend(received.text, conversation, equipe, async () => (await this.deps.store.get(conversation.id))?.messages ?? []);
     }
     /** Enceinte ou Siri : une ou deux phrases sont dites, le reste se lit à l'écran. */
     const aloud = withoutScreen(input.place);

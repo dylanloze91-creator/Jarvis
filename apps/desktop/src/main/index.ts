@@ -2109,9 +2109,9 @@ function registerIpc(): void {
     if (id !== undefined && (typeof id !== 'string' || !/^[0-9a-f]{12}$/.test(id))) return rates.vue();
     return rates.effacer(id);
   });
-  ipcMain.handle(IpcChannel.ratesFaux, async (_event, conversationId: unknown, reponse: unknown) => {
-    if (typeof conversationId !== 'string' || typeof reponse !== 'string') return { ok: false, text: 'Rien n’est noté.' };
-    return rates.bouton((await store.get(conversationId))?.messages ?? [], reponse, discussionMemory.lastTeam.get(conversationId) ?? null);
+  ipcMain.handle(IpcChannel.ratesFaux, async (_event, conversationId: unknown, reponse: unknown, rang: unknown) => {
+    if (typeof conversationId !== 'string' || typeof reponse !== 'string' || typeof rang !== 'number' || !Number.isInteger(rang) || rang < 0) return { ok: false, text: 'Rien n’est noté.' };
+    return rates.bouton((await store.get(conversationId))?.messages ?? [], reponse, rang, discussionMemory.lastTeam.get(conversationId) ?? null);
   });
   ipcMain.handle(IpcChannel.knowImportOpen, () => souvenirs.open());
   ipcMain.handle(IpcChannel.knowImportMe, () => souvenirs.itsMe());

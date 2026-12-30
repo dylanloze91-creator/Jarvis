@@ -27,6 +27,7 @@ import {
   rangerRates,
   redemande,
   tachesRates,
+  tourPublic,
   TRI_RATES_PROMPT,
   type ChatMessage,
   type CorrectionRate,
@@ -71,32 +72,51 @@ export class RatesService {
     return join(this.deps.dir(), 'rates.json');
   }
 
-  /** Avant de répondre à `dit` : se plaint-il de la réponse d'avant ? Ne lève jamais, ne change rien au tour. */
-  async entend(dit: string, conversation: { id: string; messages: readonly ChatMessage[] }, equipe: string | null): Promise<void> {
+  /**
+   * Après le tour où il a dit `dit` : se plaignait-il de la réponse d'avant ? `conversation` : telle qu'avant ce tour.
+   * `apres` : la discussion une fois le tour écrit ; privé ou introuvable, rien n'est gardé. Ne lève jamais.
+   */
+  async entend(dit: string, conversation: { id: string; messages: readonly ChatMessage[] }, equipe: string | null, apres?: () => Promise<readonly ChatMessage[]>): Promise<void> {
     try {
       const attendu = this.attend.get(conversation.id);
       this.attend.delete(conversation.id);
       const echange = echangeRate(conversation.messages, this.now());
       const lu = echange && lireRate(dit, echange);
-      if (lu) {
-        // « Non, c'est faux », puis « t'as rien compris » : un seul raté pour la même demande.
-        const deja = (await this.journal()).rates.at(-1);
-        if (deja && attendu?.id === deja.id && deja.demande === echange.demande) return;
-        const rate = await this.noter({ ...echange, genre: lu.genre, dit, voulu: lu.voulu, equipe });
-        if (!lu.voulu) this.attend.set(conversation.id, { id: rate.id, demande: rate.demande, jusqua: this.now() + SUITE_MS });
-      } else if (attendu && this.now() < attendu.jusqua && redemande(dit, attendu.demande)) {
-        await this.changer((journal) => ({ ...journal, rates: journal.rates.map((one) => (one.id === attendu.id ? { ...one, voulu: dit.trim().slice(0, 500) } : one)) }));
+      const suite = !lu && attendu !== undefined && this.now() < attendu.jusqua && redemande(dit, attendu.demande);
+      if ((!lu && !suite) || (apres && !tourPublic(await apres(), dit))) return;
+      if (suite) return await this.completer(attendu.id, dit.trim().slice(0, 500));
+      if (!lu) return;
+      const deja = (await this.journal()).rates.findLast((one) => one.demande === echange.demande && one.reponse === echange.reponse);
+      if (deja || echange.redite) {
+        // « C'est faux », puis « t'as rien compris, je voulais… » : le même raté, un peu plus clair.
+        if (deja && lu.voulu && !deja.voulu) await this.completer(deja.id, lu.voulu);
+        else if (deja && !deja.voulu) this.attendre(conversation.id, deja);
+        // Un ancien raté pareil compte à nouveau ; une redite, ou un clic sur le bouton juste avant, non.
+        if (!deja || echange.redite || this.now() - deja.le < SUITE_MS) return;
       }
+      const rate = await this.noter({ ...echange, genre: lu.genre, dit, voulu: lu.voulu, equipe });
+      if (!lu.voulu) this.attendre(conversation.id, rate);
     } catch (error) {
       this.panne('non noté', error);
     }
   }
 
-  /** Le bouton « C'était faux » sous une réponse. */
-  async bouton(messages: readonly ChatMessage[], reponse: string, equipe: string | null): Promise<{ ok: boolean; text: string }> {
+  private attendre(conversation: string, rate: Rate): void {
+    this.attend.set(conversation, { id: rate.id, demande: rate.demande, jusqua: this.now() + SUITE_MS });
+  }
+
+  private completer(id: string, voulu: string): Promise<void> {
+    return this.changer((journal) => ({ ...journal, rates: journal.rates.map((one) => (one.id === id ? { ...one, voulu } : one)) }));
+  }
+
+  /** Le bouton « C'était faux ». L'écran ne connaît pas l'identifiant du message : son texte et son rang, compté depuis la fin. */
+  async bouton(messages: readonly ChatMessage[], reponse: string, rang: number, equipe: string | null): Promise<{ ok: boolean; text: string }> {
     try {
-      // L'écran ne connaît pas toujours l'identifiant du message : c'est son texte qui le désigne.
-      const message = messages.findLast((one) => one.role === 'assistant' && one.content.trim() !== '' && one.content.trim() === reponse.trim()) ?? messages.findLast((one) => one.role === 'assistant' && one.content.trim().length > 20 && reponse.includes(one.content.trim()));
+      const siens = messages.filter((one) => one.role === 'assistant' && one.content.trim());
+      const pareils = siens.filter((one) => one.content.trim() === reponse.trim());
+      const contenus = siens.filter((one) => one.content.trim().length > 20 && reponse.includes(one.content.trim()));
+      // Dans le doute, rien : noter une autre réponse que la sienne serait pire.
+      const message = pareils.length ? pareils.at(-1 - rang) : contenus.length === 1 ? contenus[0] : undefined;
       const echange = message ? echangeRate(messages, this.now(), message.id) : null;
       if (!echange) return { ok: false, text: 'Cette réponse est privée, ou je ne la retrouve plus : rien n’est noté.' };
       const deja = (await this.journal()).rates.some((one) => one.demande === echange.demande && one.reponse === echange.reponse);

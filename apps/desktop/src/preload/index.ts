@@ -354,7 +354,7 @@ const api: JarvisApi = {
   },
   rates: {
     vue: () => ipcRenderer.invoke(IpcChannel.ratesVue),
-    faux: (conversationId: string, reponse: string) => ipcRenderer.invoke(IpcChannel.ratesFaux, conversationId, reponse),
+    faux: (conversationId: string, reponse: string, rang: number) => ipcRenderer.invoke(IpcChannel.ratesFaux, conversationId, reponse, rang),
     effacer: (id?: string) => ipcRenderer.invoke(IpcChannel.ratesEffacer, id),
   },
   know: {

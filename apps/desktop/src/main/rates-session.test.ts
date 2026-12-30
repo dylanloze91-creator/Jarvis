@@ -65,22 +65,36 @@ describe('« non, c’est faux »', () => {
     expect(jarvis.lu().rates).toEqual([]);
   });
 
-  it('se plaindre deux fois de la même réponse ne compte qu’une fois', async () => {
+  it('se plaindre plusieurs fois, dans la vraie discussion : un seul raté, complété', async () => {
     const jarvis = await start();
     await jarvis.say('quelle est la capitale de l’Australie');
-    await jarvis.rates.entend('c’est faux', (await jarvis.saved()) as never, null);
-    await jarvis.rates.entend('t’as rien compris', (await jarvis.saved()) as never, null);
+    for (const dit of ['non c’est faux', 'c’est faux', 't’as rien compris', 'c’est faux, je voulais Canberra']) await jarvis.say(dit);
+    expect(jarvis.lu().rates).toMatchObject([{ demande: 'quelle est la capitale de l’Australie', dit: 'non c’est faux', voulu: 'je voulais Canberra' }]);
+    await jarvis.rates.effacer(jarvis.lu().rates[0]!.id);
+    expect(jarvis.lu().rates).toEqual([]);
+  });
+
+  it('la phrase d’après est privée : rien d’elle n’est gardé', async () => {
+    const jarvis = await start();
+    await jarvis.say('parle-moi d’un chat');
+    await jarvis.say('non, c’est pas ça');
+    const avant = await jarvis.saved();
+    const dit = 'parle-moi d’un chat roux';
+    const apres = [...avant.messages, { id: 'p', role: 'user' as const, content: dit, createdAt: 1, private: true as const }];
+    await jarvis.rates.entend(dit, avant as never, null, async () => apres as never);
+    expect(jarvis.tout()).not.toMatch(/roux/);
     expect(jarvis.lu().rates).toHaveLength(1);
   });
 
-  it('le bouton : la bonne réponse, une seule fois', async () => {
+  it('le bouton : la bonne réponse parmi des pareilles, une seule fois', async () => {
     const jarvis = await start();
     await jarvis.say('quelle est la capitale de l’Australie');
+    await jarvis.say('et la plus grande ville');
     const { messages } = await jarvis.saved();
-    expect(await jarvis.rates.bouton(messages, 'Sydney.', null)).toEqual({ ok: true, text: 'Noté.' });
-    await jarvis.rates.bouton(messages, 'Sydney.', null);
-    expect(jarvis.lu().rates).toMatchObject([{ dit: null, genre: 'faux' }]);
-    expect((await jarvis.rates.bouton(messages, 'autre chose', null)).ok).toBe(false);
+    expect(await jarvis.rates.bouton(messages, 'Sydney.', 1, null)).toEqual({ ok: true, text: 'Noté.' });
+    await jarvis.rates.bouton(messages, 'Sydney.', 1, null);
+    expect(jarvis.lu().rates).toMatchObject([{ demande: 'quelle est la capitale de l’Australie', dit: null, genre: 'faux' }]);
+    for (const [texte, rang] of [['autre chose', 0], ['Sydney.', 7]] as const) expect((await jarvis.rates.bouton(messages, texte, rang, null)).ok).toBe(false);
   });
 
   it('sans chef d’orchestre, rien n’est noté', async () => {

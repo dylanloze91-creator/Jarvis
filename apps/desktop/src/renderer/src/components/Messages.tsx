@@ -26,8 +26,8 @@ export function Messages({
   onSend?: (text: string) => void;
   /** Jarvis répond : un message envoyé maintenant serait perdu. */
   busy?: boolean;
-  /** Carte 11b — « C'était faux » sous une réponse. Absent : pas de bouton. */
-  onFalse?: (answer: string) => Promise<{ ok: boolean; text: string }>;
+  /** Carte 11b — « C'était faux » sous une réponse ; `rank` : combien de réponses au même texte la suivent. Absent : pas de bouton. */
+  onFalse?: (answer: string, rank: number) => Promise<{ ok: boolean; text: string }>;
 }) {
   const bottom = useRef<HTMLDivElement>(null);
   const prevLength = useRef(items.length);
@@ -48,8 +48,8 @@ export function Messages({
 
   return (
     <div className="messages-list">
-      {items.map((item) => (
-        <Item key={item.id} item={item} onSend={onSend} busy={busy} onFalse={onFalse} />
+      {items.map((item, index) => (
+        <Item key={item.id} item={item} onSend={onSend} busy={busy} onFalse={onFalse && ((answer) => onFalse(answer, items.slice(index + 1).filter((next) => next.kind === 'assistant' && next.text.trim() === answer.trim()).length))} />
       ))}
       <div ref={bottom} />
     </div>

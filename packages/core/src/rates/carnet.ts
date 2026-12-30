@@ -52,20 +52,27 @@ export function titreSimple(rate: Pick<Rate, 'equipe' | 'outils' | 'genre'>): st
   return `${nomEquipe(rate.equipe)}${outil && /^[a-z_]{3,60}$/.test(outil) ? `, outil ${outil}` : ''} : ${NOM_DU_GENRE[rate.genre as GenreRate]}`;
 }
 
-const GENERAUX = new Set(
-  contentTokens(
-    'musique morceau chanson playlist artiste minuteur minuterie rappel réveil alarme liste tâche note volume son lumière lampe recherche internet météo ville heure date jour durée fichier dossier application logiciel mail message agenda rendez-vous image photo dessin impression imprimante pièce vidéo montage réponse question demande phrase calcul nombre prix unité nom mémoire souvenir écran fenêtre téléphone enceinte ordinateur connecteur traduction résumé texte mauvais mauvaise mal bon bonne faux fausse compris confond confondu prend pris lance lancé ouvre ouvert ferme cherche cherché donne donné répond répondu oublie oublié invente inventé ignore ignoré refuse ajoute ajouté supprime calcule trouve trouvé lieu ordre suite correction action outil équipe',
-  ),
-);
+/**
+ * Les seuls mots qu'un titre peut contenir. Une liste de mots interdits ne tiendrait pas : un prénom de deux lettres, un nom
+ * mal transcrit, une ville devenue adjectif passeraient. Ici, un mot inconnu suffit à refuser le titre.
+ */
+const VOCABULAIRE =
+  'musique morceau chanson playlist album artiste radio podcast minuteur minuterie rappel réveil alarme liste tâche note volume son lumière lampe recherche internet web page site source météo température ville pays heure date jour semaine mois durée fichier dossier application programme logiciel navigateur mail message contact appel agenda calendrier rendez-vous image photo dessin impression imprimante pièce modèle cote forme vidéo montage réponse question demande phrase mot texte langue calcul nombre chiffre résultat total prix unité monnaie bourse nom information fait détail mémoire souvenir écran fenêtre téléphone enceinte micro voix ordinateur traduction résumé définition explication conseil recette dépense ticket reçu projet idée mission lieu trajet ordre suite étape correction action outil équipe confirmation carte panne erreur ' +
+  'mauvais bon bonne faux fausse longue nouvelle ancienne première dernière entière incomplète juste vrai compris confondu incomplet complet vide long court trop peu ancien récent vieux nouveau premier dernier suivant précédent autre même seul entier vague inutile hors sujet place retard avant après toujours jamais encore déjà mal bien pas non rien plus moins très deux fois sans avec demandé ' +
+  'confond prend lance lancer ouvre ouvrir ferme fermer cherche chercher donne donner répond répondre oublie oublier invente inventer ignore ignorer refuse refuser ajoute ajouter supprime supprimer calcule calculer trouve trouver comprend comprendre écrit écrire envoie envoyer lit lire dit dire fait faire joue jouer arrête arrêter coupe couper change changer règle régler pose poser note noter crée créer affiche afficher montre montrer annonce annoncer choisit choisir garde garder perd perdre rate rater trompe tromper demande demander redemande reprend répète répéter traduit traduire résume résumer compte compter imprime imprimer dessine dessiner modifie modifier explique expliquer vérifie vérifier agit agir attend attendre parle parler utilise utiliser propose proposer ' +
+  'est a au aux le la les l un une des du de d en dans sur sous par pour vers et ou à y ne n se s ce cette ces cet qui que qu quand comme il elle son sa ses leur chez entre lieu été être avoir celui celle ceux fin début milieu ainsi alors chaque tout toute';
+const flechi = (mot: string): string => mot.replace(/(?:ees|ee|es|e|s|x)$/, '');
+const PERMIS = new Set(plainOf(VOCABULAIRE).split(' ').flatMap((mot) => [mot, flechi(mot)]));
+const permis = (mot: string): boolean => PERMIS.has(mot) || (mot.length > 3 && PERMIS.has(flechi(mot)));
 
-/** Un titre du modèle, gardé seulement s'il ne reprend rien de lui : ni un nom, ni un nombre, ni une suite de mots. */
+/** Un titre du modèle, gardé seulement s'il est fait de mots connus et ne reprend pas une suite de ses mots à lui. */
 export function titreSansLui(titre: unknown, rates: readonly Rate[]): string | null {
   if (typeof titre !== 'string') return null;
   const net = titre.replace(/\s+/g, ' ').replace(/["«»]/g, '').trim().replace(/\.$/, '');
-  if (!net || net.length > TITRE_MAX || /\d/.test(net)) return null;
-  const siens = new Set(rates.flatMap((one) => contentTokens([one.demande, one.reponse, one.voulu ?? '', one.dit ?? ''].join(' '))));
-  if (contentTokens(net).some((mot) => siens.has(mot) && !GENERAUX.has(mot) && !GENERAUX.has(mot.replace(/[sx]$/, '')))) return null;
-  const mots = plainOf(net).split(' ');
+  if (!net || net.length > TITRE_MAX || /[\d@/\\]/.test(net)) return null;
+  const mots = plainOf(net).split(' ').filter(Boolean);
+  // Une majuscule après le premier mot : un nom propre, même s'il s'écrit comme un mot connu.
+  if (!mots.length || !mots.every(permis) || /\s\p{Lu}/u.test(net)) return null;
   const phrases = rates.map((one) => ` ${plainOf([one.demande, one.voulu ?? '', one.dit ?? ''].join(' . '))} `);
   for (let i = 0; i + 4 <= mots.length; i += 1) if (phrases.some((phrase) => phrase.includes(` ${mots.slice(i, i + 4).join(' ')} `))) return null;
   return net;
@@ -119,7 +126,7 @@ export const TRI_RATES_PROMPT = [
   'Pour chaque erreur de la liste, donne :',
   '- "n" : son numéro ;',
   '- "avec" : le groupe déjà connu qui lui va (« G1 »), ou le numéro d’une autre erreur de la liste, ou null si elle est seule ;',
-  '- "titre" : ce que l’assistant fait de travers, en douze mots au plus. Jamais un nom, un lieu, un chiffre ni une phrase de la personne.',
+  '- "titre" : ce que l’assistant fait de travers, en douze mots au plus. Jamais un nom, un lieu, un chiffre ni une phrase de la personne. Des mots ordinaires : « Lance un morceau au lieu de la playlist demandée », « Donne une mauvaise heure », « Oublie la suite de la demande ».',
   'Réponds seulement par un tableau JSON, sans phrase autour : [{"n":1,"avec":null,"titre":"…"}]',
 ].join('\n');
 
@@ -178,7 +185,7 @@ export function rangerRates(journal: JournalRates, reponse: string, nouvelId: ()
       const titres = neufs.flatMap((_, autre) => (racine(autre) === tete && lignes.has(autre + 1) ? [lignes.get(autre + 1)!.titre] : []));
       const id = nouvelId();
       groupeDe.set(tete, id);
-      crees.push({ id, titre: titres.map((titre) => titreSansLui(titre, membres)).find(Boolean) ?? titreSimple(membres[0]!) });
+      crees.push({ id, titre: titres.map((titre) => titreSansLui(titre, journal.rates)).find(Boolean) ?? titreSimple(membres[0]!) });
     }
     range.set(one.id, groupeDe.get(tete)!);
   });
@@ -256,7 +263,7 @@ export function motDuMatin(corrections: readonly CorrectionRate[], now: number):
   return neuve || new Date(now).getDay() === 1 ? motDeLaSemaine(corrections, now) : '';
 }
 
-const MES_RATES = /^(?:(?:et|alors|jarvis|dis moi|montre moi) )*(?:(?:quels sont |c est quoi |liste )?tes (?:derniers )?rates|(?:qu est ce que|quoi|combien de fois) tu (?:rates|as rate|t es trompe)(?: .{1,40})?|(?:combien|quels) (?:de )?rates(?: .{1,40})?|tu as corrige quoi(?: cette semaine)?|qu est ce que tu as corrige(?: cette semaine)?)$/;
+const MES_RATES = /^(?:(?:et|alors|jarvis|dis moi|montre moi) )*(?:(?:quels sont |c est quoi |liste )?tes (?:derniers )?rates|(?:qu est ce que|combien de fois) tu (?:rates|as rate|t es trompe)(?: (?:cette semaine|aujourd hui|hier|recemment|le plus|le plus souvent))?|combien (?:de rates (?:as tu(?: faits?)?|tu as(?: faits?)?|cette semaine|aujourd hui)|as tu de rates|tu as de rates)(?: cette semaine| aujourd hui)?|(?:tu as corrige quoi|qu est ce que tu as corrige)(?: comme rates)?(?: cette semaine| comme rates))$/;
 export const demandeSesRates = (text: string): boolean => MES_RATES.test(plainOf(text).replace(/ (?:s il te plait|stp|merci|jarvis)$/, ''));
 
 export function direRates(journal: JournalRates, corrections: readonly CorrectionRate[], now: number): string {

@@ -493,7 +493,7 @@ une enceinte non modifiée garde exactement le même comportement ; `orchestra.c
 - repérés par règles (`packages/core/src/rates/reperer.ts`), avec le chef d'orchestre seulement, en silence : aucune question, et la phrase suit son chemin ; dans le doute rien n'est noté ; « non, en jaune » est une retouche ;
 - **un seul journal** : `userData/rates/rates.json` (phrase, bouton « C'était faux », réponse du carnet dite fausse) ; n'en ouvre pas un autre ; les corrections apprises (`learning/`) restent des règles, `familyChanges` reste au trieur ;
 - un tour privé, une photo, VX ou Imager direct n'y entrent jamais (`echangeRate`) ;
-- **l'équipe travaille en ligne : elle ne reçoit que `rates-pour-l-equipe.json`** (titre, compte, outils), jamais une phrase de l'utilisateur ; un titre du modèle qui reprend un de ses mots est remplacé (`titreSansLui`) ; donner plus demande son oui écrit ;
+- **l'équipe travaille en ligne : elle ne reçoit que `rates-pour-l-equipe.json`** (titre, compte, outils), jamais une phrase de l'utilisateur ; un titre du modèle n’est gardé que s’il est fait des mots de `VOCABULAIRE` (`titreSansLui`), jamais une liste de mots interdits ; donner plus demande son oui écrit ;
 - effacer efface partout : journal, `.bak`, fichier de l'équipe, fiche de correction qui en venait ; hors de la sauvegarde et de tout jeu d'entraînement ;
 - le tri du soir ne range que si le modèle est déjà chargé, et une réponse illisible ne change rien ; l'équipe reproduit avec une phrase **inventée** avant de corriger, puis `node equipe/rates.mjs --corrige`.
 
