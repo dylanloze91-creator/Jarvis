@@ -64,12 +64,23 @@ describe('demander du code dans la discussion de Jarvis (tâche 03g)', () => {
     'vire le bouton du haut',
     'le bouton copier marche pas',
     'J’aimerais que tu simplifies l’écran d’accueil : enlève les deux boutons du bas.',
+    'Pour le minuteur, je veux que la sonnerie dure plus longtemps',
+    'Pour l’accueil, il faudrait un bouton copier',
+    'Dans les réglages, j’aimerais que les onglets soient plus grands',
+    'Sur la page des rappels, je voudrais une case à cocher',
+    'Côté journal, il manque un bouton pour tout replier',
+    'Au niveau des notes, tu pourrais ajouter une date ?',
   ])('mission proposée : %s', (text) => {
     expect(routeProjectChatOrder(text, JARVIS)).toBe('offer-mission');
   });
 
   it.each([
     'Que fait le fichier settings.ts ?',
+    'Pour le minuteur, je veux savoir comment ça marche',
+    'Pour le minuteur, j’aimerais que tu m’expliques la sonnerie',
+    'Dans les réglages, il me faudrait un résumé des onglets',
+    'Pour les notes, comment ça marche ?',
+    'Pour toi, je veux dire, c’est quoi un bon code ?',
     'que fait le fichier settings.ts',
     'Comment ajouter un outil ?',
     'Où est écrit le raccourci clavier ?',
@@ -169,6 +180,14 @@ describe('une phrase sur la mission sans travail dedans n’est jamais la demand
     for (const text of ['Lance une mission pour trier le journal', 'lance la mission : ajoute un bouton rouge', 'lance la mission et ajoute un bouton rouge', 'ajoute un bouton pour lancer la mission', 'corrige le bouton de la mission', 'le bouton « lancer la mission » ne marche plus', 'renomme la mission en tâche', 'je veux un bouton pour lancer la mission', 'je veux que tu lances la mission et que le bouton soit rouge', 'lance une mission qui range les notes'])
       expect([text, speaksOfMission(text), isCodeChangeRequest(text)]).toEqual([text, null, true]);
     for (const text of ['ajoute un bouton', 'lance la musique', 'vas-y', 'merci']) expect(speaksOfMission(text)).toBeNull();
+  });
+  it('« Pour la mission…, » parle de la mission, jamais d’un travail', () => {
+    for (const text of ['Pour la mission de tout à l’heure, je voudrais la lancer', 'Pour la mission d’avant, je veux que tu la relances', 'Pour la mission, il faut la démarrer', 'Concernant ta dernière mission, j’aimerais qu’elle parte', 'Sur cette proposition, je veux que tu avances', 'À propos de la mission, il faudrait la commencer maintenant'])
+      expect([text, isCodeChangeRequest(text)]).toEqual([text, false]);
+    for (const text of ['Pour la mission de tout à l’heure, je voudrais la lancer', 'Pour la mission, il faut la démarrer']) expect([text, speaksOfMission(text)]).toEqual([text, 'talk']);
+    for (const text of ['Pour ce que tu viens de dire, je veux que tu le lances', 'Pour le travail d’hier, je voudrais le relancer stp']) expect([text, isCodeChangeRequest(text)]).toEqual([text, false]);
+    for (const text of ['Pour les missions, il faudrait une barre d’avancement à l’écran', 'Pour la carte des missions, je veux que le bouton soit rouge', 'Pour le minuteur, supprime le bouton rouge', 'Pour le minuteur, je veux que tu le lances au démarrage'])
+      expect([text, isCodeChangeRequest(text)]).toEqual([text, true]);
   });
   it('une réponse à la proposition n’est jamais un travail', () => {
     const cases: Record<string, string[]> = {
