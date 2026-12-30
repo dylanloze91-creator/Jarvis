@@ -16,14 +16,15 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Testeur
 
-Écrit le 30/12, 2 h 03.
+Écrit le 30/12, 2 h 37.
 
+- **Examen de conversation, premier passage** (04j) : 30 discussions tapées comme on parle, deux fois. Jarvis s'en sort sur 53 puis 52 phrases difficiles sur 89. Il comprend bien les phrases hésitantes et ne pose presque pas de question inutile, mais il agit de travers une fois sur sept. Trois causes, trois cartes pour le senior : il garde la première valeur quand on se reprend (04m), il oublie ce qui est en cours (04n), il prend ce qu'on raconte pour un ordre (04o).
 - **Entrés dans la version commune cette nuit** : le topo sur le téléphone, le Holo desk (« dégage ça », couleurs), les bons réglages de Qwen 4, Qwen 4 par Strata, et le bureau 3D. Rien n'est publié, et Strata reste coupé tant que son réglage n'est pas allumé.
 - **Qwen 4 qui code : la réflexion allumée change tout.** Sans aide, deux essais par mission : « couleurs » 7 et 6 cas sur 9 (1 avant), « supports » 10 et 9 sur 10 (4 sur 9 avant), « tourner la pièce », toute neuve, 9 et 10 sur 10. « Lâcher la pièce », neuve aussi : 9 et 10 sur 10. « Changer une idée », ratée toute la journée d'hier : 11 sur 11 du premier coup, en 13 minutes. Six missions réussies sur dix.
 - **Le point faible maintenant** : Jarvis peut encore dire « Réussie » à tort, car son relecteur ne voit pas les fautes. Mesuré cette nuit sur quatre codes faux : il n'en trouve aucun, même mieux réglé. Qwen 4 en trouve parfois une, mais il refuse aussi un code juste. Une carte est ouverte.
 - **Strata : on le garde, avec sa plus grande taille (131 072 jetons).** Trente demandes de suite sans faute, une annulation propre, 0,6 s après quinze minutes de repos. Avec un très long texte sous les yeux, il suit encore les consignes et choisit le bon outil, mais il écrit environ deux fois moins vite.
 - **Avec un jeu** : la carte graphique est rendue en 1,4 s au repos, 3,2 s en pleine réponse, sans couper la réponse. Essayé avec un faux jeu, pas encore un vrai.
-- **La recherche vérifiée** : renvoyée au senior. Rejouée sur 68 questions : 53 réponses. Mais pour un relais, Jarvis dit « 15 A, probable » alors que Qwen 4 avait lu « 10 A » sur une autre page : la réserve s'est perdue. Les causes sont trouvées, elles sont petites. La vraie note sur 20 viendra après.
+- **La recherche vérifiée** : corrigée par le senior, et le cas grave est réparé : pour un relais où les sites se contredisent, Jarvis dit maintenant « à confirmer, pas sûr » au lieu de « 15 A, probable ». Le vérificateur la relit ; je rejouerai ensuite les 68 questions avec le vrai Qwen 4.
 - **Le bureau 3D** : validé, et **sa sonnette aussi** (13f) : essayée sous Windows avec un faux jeton, il est bien chiffré et ne se lit nulle part. Le bureau prend 0,4 cœur du processeur au lieu de 1,8.
 - **À demander à Dylan, 1** : je voudrais refaire l'examen de recherche, 20 questions neuves, avec ta clé Tavily (20 recherches au plus, dans ce que ton compte permet déjà). Il donnera la vraie note de la recherche vérifiée. Si tu es d'accord, écris « Oui pour l'examen avec Tavily » dans **ma** session, celle du testeur.
 - **À demander à Dylan, 2** : un quart d'heure de ta vraie voix pour essayer « couper Jarvis en parlant », au casque puis sur haut-parleurs ; et, quand tu es à ton bureau, un oui pour la webcam.
