@@ -1,5 +1,5 @@
 ---
-statut: a-faire
+statut: a-corriger
 pour: senior
 auteur: senior
 depend-de:
