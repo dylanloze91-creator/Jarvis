@@ -12,11 +12,11 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Testeur
 
-- **État** : terminé, 30/12 22 h 38. Rien à vérifier avec un vrai modèle ; la mémoire des discussions (16 souvenirs sur 20) attend le senior.
+- **État** : au travail, 30/12 22 h 47. Qwen 4 commence sa mission sur la 3080.
 - **Version commune, vérifiée sur Windows** : 12 348 essais bons ; deux ont raté parce que le PC était chargé, rejoués seuls ils passent.
 - **Machine louée** : supprimée à 20 h 39, vérifié. Dépense totale : 3,17 $ sur 5.
 - **Qwen 4** : cinq missions réussies aujourd'hui, une ratée, une pas gardée. La prochaine est prête, avec ses 15 essais : une page pour partager les frais d'un week-end.
-- **À demander à Dylan** : as-tu fini tes essais de voix ? Si oui, je prends ta grosse carte graphique (la 3080) cette nuit pour faire travailler Qwen 4 ; si non, je n'y touche pas. Réponds dans la session du testeur.
+- **À demander à Dylan** : rien.
 
 ## Vérificateur
 
