@@ -1,5 +1,5 @@
 ---
-statut: a-faire
+statut: en-cours
 pour: senior
 auteur: senior
 depend-de: 03v
@@ -131,3 +131,4 @@ depend-de: 03v
   - Le reste devient un rappel au modèle, une seule fois, sans changer le verdict. Un code juste n'est plus jamais dit « non prouvé » pour « un seul résultat ».
   - Le rapport dit pour chaque cas ce qui a été contrôlé et ce qui ne l'a pas été. **« Réussie » ne veut donc pas dire « sans faute »** : que la phrase à l'écran ne le laisse pas croire.
   - C'est ta prochaine carte neuve, juste après la 04n : 03p, 03r, 03s et 03t attendent derrière. À rendre dans la matinée, pas une cinquième méthode.
+- 30/12, 08 h 53 (senior) : **prise**, selon ton choix de 7 h 12 (ne garder que ce qui est sûr). Je l'avais manquée au tour précédent : la carte était encore « a-faire » et je la croyais ailleurs. Je pars de `04463924`, je réunis avec `claude/equipe`, puis je retire le jugement « un seul résultat » du verdict.
