@@ -100,6 +100,11 @@ const DEUX_POINTS = /^([^:.…!?;\n]{1,80}?)\s*:\s+(?=\S)/;
 /** Même suivies d'un deux-points : une expression, une mesure, une liste, une idée déjà gardée. */
 const PAS_QUALIFIEE = /^(?:recue|fixe|(?:du|de|d|des) (?:l |la |le |un |mon |ton )?(?:prix|budget|cout|temps|heure|poids|nombre|montant|taille))\b|(?:^| )(?:liste|courses|poubelle)(?: |$)/;
 
+/** « … du coupable », « … assez précise de la panne », « … de ce qu'il veut » : une chose précise. */
+const IDEE_DE_CELA = /^(?:(?:assez |tres |plutot |bien )?[a-z]+ )?(?:du|des|d ou|(?:de|d) (?:la|le|les|l|ce|cet|cette|ces|ca|mon|ma|mes|ton|ta|tes|son|sa|ses|notre|votre|leurs?|quoi|qui|comment|pourquoi|combien|quand))(?= |$)/;
+/** Une question, dite sans point d'interrogation à la voix : « une idée : on mange quoi », « une idée, qu'est-ce que je cuisine ». */
+const QUESTION = /^(?:et )?(?:qu est ce|est ce|quoi|quels?|quelles?|comment|combien|ou est|qui est|a quoi|tu|vous) ?|^(?:on|je|il|elle|ca|nous) .*\b(?:quoi|comment|quand|combien|ou)[ .]*$/;
+
 /** La ponctuation qui sépare l'annonce de l'idée. */
 const SEPARE = /^\s*(?::|[,;.!…–—]+(?=\s|$)|-(?=\s))/;
 
@@ -185,6 +190,8 @@ function apresDeuxPoints(reste: string): { texte: string; doute: boolean } | nul
   const suite = reste.slice(coupe[0].length);
   if (!qualif || qualif.split(' ').length > 9 || PAS_QUALIFIEE.test(qualif) || questionPosee(suite)) return null;
   const demande = new RegExp(`^(?:(?:de|d|du|des) )?(?:(?:un|une) )?${DEMANDE}`).test(qualif);
+  // « Une idée de la panne : la buse », « du coupable : le chat » : il sait de quoi il s'agit, il n'annonce pas une idée.
+  if (IDEE_DE_CELA.test(qualif) && !/^pour /.test(qualif)) return { texte: reste.trim(), doute: true };
   return demande && SITUATION.test(motsDe(suite)) ? null : { texte: reste.trim(), doute: demande };
 }
 
@@ -209,7 +216,8 @@ function avantAnnonce(mots: string, virgule: boolean, jAi: boolean): 'libre' | '
 /** « Je garde ça dans tes idées ? » : la réponse, si la phrase n'est que ça. `rien` : ni gardée, ni traitée. */
 export function reponseAuDoute(said: string): 'oui' | 'non' | 'rien' | null {
   const mots = motsDe(said).replace(/[.…]+/g, ' ').replace(/^(?:euh |ah |ben |bah |jarvis )+/, '').replace(/ +/g, ' ').trim();
-  if (/^(?:(?:oui|ouais|ok|okay|d accord|vas y|exact|exactement|bien sur|s il te plait|merci|c est ca|(?:garde|note)(?: la| le| ca)?|c est une idee) ?)+$/.test(mots)) return 'oui';
+  // « Merci » seul ne dit ni oui ni non.
+  if (mots !== 'merci' && /^(?:(?:oui|ouais|ok|okay|d accord|vas y|exact|exactement|bien sur|s il te plait|merci|c est ca|(?:garde|note)(?: la| le| ca)?|c est une idee) ?)+$/.test(mots)) return 'oui';
   if (/^(?:non merci|(?:non )?(?:laisse tomber|laisse|oublie|annule|rien))$/.test(mots)) return 'rien';
   return /^(?:non|nan)(?: (?:non|c est pas une idee|ce n est pas une idee|reponds|reponds moi|c est une (?:vraie )?(?:demande|question)))*$/.test(mots) ? 'non' : null;
 }
@@ -318,6 +326,7 @@ export function lireIdeeDictee(said: string): IdeeDictee | null {
     const reste = apres(note);
     if (SEPARE.test(reste)) {
       const texte = apresSeparateur(reste);
+      if (/^(?:une|mon) idee$/.test(plain.slice(0, note)) && QUESTION.test(motsDe(texte))) return /\?\s*$/.test(texte) || /\b(?:quoi|comment|quand|combien|ou)[ .]*$/.test(motsDe(texte)) ? null : doute();
       return texte ? garder(texte, null) : null;
     }
     const pour = projetDit(reste);

@@ -215,6 +215,9 @@ const PIEGES = [
   'Il neige, une idée : on fait quoi',
   'On s’ennuie, une idée, vite',
   'une idée, vite !',
+  'une idée, qu’est-ce que je pourrais planter en mars ?',
+  'une idée : on regarde quoi',
+  'mon idée : elle vaut combien',
   'Je crois que j’ai une idée, mais je sais plus',
   'il fait quel temps, j’ai une idée',
   'Pour te donner une idée, ça pèse un kilo',
@@ -233,6 +236,12 @@ const PIEGES = [
 
 /** Peut-être une idée : la phrase entière est rendue, et Jarvis demande avant de garder quoi que ce soit. */
 const DOUTES = [
+  // Il parle d'une chose précise, il n'annonce pas une idée (vérificateur, 30/12).
+  'j’ai une idée de la fuite : le joint est mort',
+  'j’ai une idée du voleur : la pie',
+  'j’ai une idée de ce qu’elle cherche : ses clés',
+  'j’ai une idée très précise du souci : la courroie',
+  'une idée : comment ranger les vis par taille',
   'idée de nom pour le bateau : Mistral',
   'idée de cadeau à coudre : une trousse brodée',
   'idée déco pour le garage : une guirlande',
@@ -257,7 +266,7 @@ describe('capter une idée dictée', () => {
     for (const dit of ['oui', 'Oui, garde-la.', 'ouais vas-y', 'ok']) expect(reponseAuDoute(dit), dit).toBe('oui');
     for (const dit of ['non', 'Non, réponds-moi', 'non c’est une question']) expect(reponseAuDoute(dit), dit).toBe('non');
     for (const dit of ['non merci', 'laisse tomber', 'annule']) expect(reponseAuDoute(dit), dit).toBe('rien');
-    for (const dit of ['oui éteins la lumière', 'non, mets du jazz', 'raconte une blague', 'stop', '']) expect(reponseAuDoute(dit), dit).toBeNull();
+    for (const dit of ['oui éteins la lumière', 'non, mets du jazz', 'raconte une blague', 'stop', 'merci', '']) expect(reponseAuDoute(dit), dit).toBeNull();
   });
 
   it.each(IDEES)('« %s » est gardée mot pour mot', (dit, texte, projet) => {
