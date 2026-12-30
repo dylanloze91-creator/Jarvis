@@ -84,6 +84,7 @@ import { PROJECT_MODEL_TOOLS, TASK_MODEL_TOOLS } from '../tools/taskTools.js';
 import { headContext } from '../../headContext.js';
 import { SandboxNotRestored } from './sandbox.js';
 import { buildTaskReport } from './report.js';
+import type { StyleCheck } from './style.js';
 import { SANDBOX_NPM_CI_ARGS } from './suites.js';
 import {
   TaskRunBase,
@@ -1257,6 +1258,7 @@ export class TaskRun extends TaskRunBase {
 
   /** Demandé une seule fois au codeur : ensuite, la correction est rendue « non prouvée ». */
   private proofAsked = false;
+  private styleNote = '';
   /** Les essais pour lesquels `state.proof` a été mesuré : l'ancien code, lui, ne change pas. */
   private proofFor: string | null = null;
   /** L'état vert d'où part la demande de preuve : le codeur ne peut pas y perdre une correction qui marchait. */
@@ -1351,8 +1353,36 @@ export class TaskRun extends TaskRunBase {
     return run;
   }
 
+  /**
+   * Carte 03y — le style des fichiers modifiés, une fois les essais verts. Une faute revient au codeur comme un
+   * essai rouge, avec le fichier, la ligne et la règle. Contrôle impossible : écrit au journal, jamais pris pour propre.
+   */
+  private async styleGate(run: CodeTaskRun, signal: AbortSignal): Promise<CodeTaskRun> {
+    if (!run.ok || !this.hooks.styleCheck || !this.sandbox) return run;
+    await this.refreshDiff(signal);
+    const files = this.state.diff.map((file) => file.path);
+    let style: StyleCheck;
+    try {
+      style = await this.hooks.styleCheck(this.sandbox.path, files, await this.sandbox.context(), signal);
+    } catch (error) {
+      if (signal.aborted) throw error;
+      style = { checked: false, failures: [], note: error instanceof Error ? error.message : String(error) };
+    }
+    // Un fichier sauté est toujours dit, que le reste soit propre, fautif ou pas contrôlé (vérificateur, 30/12).
+    if (style.note && style.note !== this.styleNote) this.host.log(`Style non contrôlé : ${style.note}.`);
+    this.styleNote = style.note ?? '';
+    if (!style.checked) return run;
+    if (style.failures.length === 0) return run;
+    this.host.log(`Style : ${style.failures.length} faute(s) dans les fichiers modifiés.`);
+    run.ok = false;
+    run.newFailures = style.failures;
+    return run;
+  }
+
   /** REVIEWER d'une mission, une fois les tests verts : un point bloquant compte comme un échec. */
   private async reviewGate(run: CodeTaskRun, signal: AbortSignal): Promise<CodeTaskRun> {
+    // Le style d'abord : l'état que la preuve garde comme « vert » (carte 03k) a déjà un style propre.
+    await this.styleGate(run, signal);
     await this.proofGate(run, signal);
     if (!run.ok || !this.hooks.review) return run;
     this.hooks.onPhase?.('review', 'running', 'revue du diff testé');
