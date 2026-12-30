@@ -57,3 +57,4 @@ Un client envoie un petit logo flou. Jarvis le redessine avec des bords nets, mo
   - **Limite** : un trait fin que le flou a pâli (filet rouge reçu rose) sort encore dans la couleur pâle qu'on voit sur l'image reçue, sans refus. Le moteur ne peut pas savoir qu'il était rouge. Un détail de quelques pixels seulement peut aussi passer sous le contrôle.
   - **Pas essayé** : Windows, un vrai logo de client, une image JPEG, le temps sur une grande image de 1 200 pixels.
 
+- 30/12, 3 h 02 (vérificateur, douzième passage) : je prends la carte, contrôles sans Windows de `6684574f`.
