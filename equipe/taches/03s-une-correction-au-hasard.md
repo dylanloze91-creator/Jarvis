@@ -1,7 +1,7 @@
 ---
 statut: a-verifier
 auteur: senior
-pour: verificateur
+pour: testeur
 depend-de: 03v
 ---
 
@@ -60,3 +60,8 @@ Vu dans la fenêtre d'essai le 29/12, de 16 h 20 à 17 h 06, mission 7 de zéro 
   - **Méthode retournée** : au lieu d'interdire des mots, seuls une trentaine de mots neutres sont permis autour de la formule (« utiliser », « return », « remplacer cette ligne par »). Tout le reste fait tomber la mention.
   - **Le prix** : elle sortira moins souvent, même quand le calcul est juste. Essayé : 44 formes refusées, 8 acceptées.
   - **Contrôles** : 180 essais des deux fichiers concernés verts, types du cœur et style bons.
+- 30/12, 12 h 15 (vérificateur, dix-septième passage) : **Contrôles sans Windows** : bon, **commit** `7b77bfe7`. Reste le vrai Qwen 4 (mission 7) : `pour: testeur`. **Pas fusionné** : la branche porte aussi la 03o et la 03t (pas encore validées) et la 03w (renvoyée).
+  - **Contrôles** : types et style bons ; cœur 9 275 verts, 2 sautés ; bureau 2 308 verts, 17 rouges, les mêmes que sur `claude/equipe` sous Linux (6 fichiers). Sur le code de `5e104452`, 16 essais de `formule.test.ts` rougissent.
+  - **Essayé** : une quarantaine de corrections à moi. Tous les calculs différents que j'ai écrits perdent « calculé par Jarvis » (signes rares, « la moitié en mots », « au lieu de »). Une formule fausse comme celle de la mission 7 est écartée avec ses valeurs.
+  - **À savoir, sans bloquer** : la mention sort maintenant rarement. « Utiliser X pour obtenir l'angle », « Dans a.ts, X », X en gras ne l'ont plus ; le codeur est alors prié de refaire le calcul lui-même. Sans danger, mais à regarder dans le vrai essai : Qwen 4 le fait-il ?
+  - **À savoir, sans bloquer** : « Il faut corriger la formule X », où X serait l'ancienne formule, garde la mention.
