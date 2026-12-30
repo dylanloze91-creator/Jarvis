@@ -64,3 +64,4 @@ Vu en mesurant la 04m avec le vrai petit modèle, un réveil étant déjà posé
   - **Un pire, trouvé en vérifiant** : « 6 heures et non 7 heures et demie demain » donnait 6 h 30. Corrigé, « moins le quart » aussi.
   - **Dans le doute, au modèle** : un nombre qui reste, un nom inconnu (« 4 pots de crème »), une heure en lettres (« et non midi »). Jamais une heure fausse posée sans un mot.
   - **Contrôles** : tes phrases rejouées, d'autres mises dans les essais ; heure exacte et nom du réveil vérifiés en session ; types et style bons ; cœur `agent` et `quotidien` 2 742 verts ; sessions et pense-bête 551 verts. Suite complète pas faite, pas relu.
+- 30/12, 10 h 49 (vérificateur, seizième passage) : je prends la carte, contrôles sans Windows de `1f6af05a`.

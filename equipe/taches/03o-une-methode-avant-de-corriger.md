@@ -156,3 +156,4 @@ depend-de: 03v
   - **Essais** : cinq essais creux refusés (refus avalé, `allSettled`, `then` à deux suites, `finally`) et six justes gardés, dont un refus attendu et un état changé vérifié après un refus avalé.
   - **Reste** : une fonction qui rend la promesse d'un autre fichier sans type ni `async` n'est pas reconnue.
   - **Contrôles** : types et style bons ; cœur `developer` 1 380 verts, 1 sauté ; `method.test.ts` 18 verts. Suite complète pas faite, pas relu.
+- 30/12, 10 h 49 (vérificateur, seizième passage) : je prends la carte, contrôles sans Windows de `f24babfb`.

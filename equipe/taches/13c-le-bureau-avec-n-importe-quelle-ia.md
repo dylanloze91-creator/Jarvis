@@ -53,3 +53,4 @@ Dès la 13b, garde cette prise en tête, sans construire pour des IA que personn
   - **Fiche mal comprise, la cause** : seul le premier mot de la ligne comptait. Toute la ligne est lue, et au moindre mot inconnu le poste est pris pour le plus difficile. Limite : « discuter, sans coder » prévient pour rien ; un second oui suffit.
   - **Essayé sous Linux** : 92 essais automatiques verts (7 nouveaux, aucun ancien affaibli), style bon ; dans le programme construit, les six essais de fenêtre, dont le nouveau `repondu.essai.mjs`.
   - **Pas essayé** : Windows, le vrai Jarvis, le vrai Mistral. **Testeur** : les gestes de 9 h 02, plus : « J'ai répondu » sur une vraie demande, fermer, rouvrir ; écrire au senior depuis le bureau et regarder la proposition ; retirer le bureau de la liste des téléphones de Jarvis pendant une demande d'accord, puis accepter.
+- 30/12, 10 h 49 (vérificateur, seizième passage) : je prends la carte, contrôles sans Windows de `adb08e2f`.

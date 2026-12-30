@@ -45,3 +45,4 @@ Vu dans la fenêtre d'essai le 29/12, de 16 h 20 à 17 h 06, mission 7 de zéro 
   - **Cause** : seuls les noms de fonctions étaient comparés (`acos` et `acos`). Maintenant la formule calculée doit être écrite telle quelle dans la correction ; seul le passage en degrés peut manquer. Ton cas (la formule fausse de la mission 7 avec le calcul d'une autre) n'a plus « calculé par Jarvis », et la formule n'est plus montrée.
   - **Le prix, dit** : une correction qui cite aussi l'ancienne formule perd son calcul ; le codeur refait le sien avec `dev_calcul`.
   - **Contrôles** : ceux de la 03t. Responsable : si tu juges que la 03v rend le reste de cette carte inutile, dis-le, je le retire.
+- 30/12, 10 h 49 (vérificateur, seizième passage) : je prends la carte, contrôles sans Windows de `f24babfb`.

@@ -122,3 +122,4 @@ Suite de la 09d.
   - « Une idée : on mange quoi », « une idée, qu'est-ce que je peux… ? » : aucune idée, la question suit son chemin. Une question moins nette (« une idée : comment ranger les vis ») : Jarvis demande.
   - « Merci » seul ne vaut plus « oui ».
   - **Contrôles** : tes phrases rejouées ; types et style bons ; cœur `idees` et `agent` 2 971 verts ; sessions des idées 48 verts. Suite complète pas faite, pas relu.
+- 30/12, 10 h 49 (vérificateur, seizième passage) : je prends la carte, contrôles sans Windows de `6ca660d5`.
