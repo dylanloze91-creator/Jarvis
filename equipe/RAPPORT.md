@@ -30,16 +30,11 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Bureau
 
-Écrit le 30/12, 10 h 26.
-
-- **Corrigé, à vérifier : n'importe quelle IA derrière un personnage** (13c). Les trois retours sont faits :
-  - un bouton « J'ai répondu » sur chaque demande : elle quitte l'écran tout de suite, et ne revient que si la question change. Un clic de trop se rattrape. Image : `docs/specs/bureau/jai-repondu.png` (branche du bureau) ;
-  - si Jarvis ne reçoit pas ton accord, le bureau le dit et n'affiche plus « Tu as accepté » ;
-  - une fiche qui demande de coder est comprise même si « coder » n'est pas le premier mot.
-- **La fiche d'un agent du cloud** dit en haut qu'on ne lui parle pas d'ici, et où aller.
-- **Pas encore essayé** : sous Windows, avec le vrai Jarvis, avec le vrai Mistral (payant, rien n'est acheté).
-- **Ensuite** : plus aucune carte pour le bureau.
-- **À demander à Dylan** : rien.
+- **État** : terminé, 30/12 12 h 50
+- **Le bureau est plus simple à suivre** (13h, à vérifier) : quatre états avec chacun sa couleur, cinq fois moins de mots à l'écran, le reste derrière un clic. Image : `docs/specs/bureau/13h-apres.png` (branche du bureau).
+- **« Attend ta réponse » disparaît dès que tu réponds**, et une notification dit « Le testeur a terminé », une seule fois.
+- **Pas encore essayé sous Windows** : la vraie notification. C'est au testeur Windows.
+- **À demander à Dylan** : rien
 
 ## Correcteur
 

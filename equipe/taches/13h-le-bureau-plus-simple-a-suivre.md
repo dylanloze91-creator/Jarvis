@@ -1,6 +1,7 @@
 ---
-statut: en-cours
-pour: bureau
+statut: a-verifier
+auteur: bureau
+pour: testeur windows
 ---
 
 # 13h — Le bureau plus simple à suivre
@@ -43,8 +44,23 @@ La cause : le bureau lit les demandes dans le texte libre du rapport, toutes les
 
 ## Comment l'essayer
 
-(rempli par le bureau)
+Branche `claude/equipe-13-bureau`, `9d9d4b26` (13c comprise). Le vérificateur d'abord, sans mode d'emploi : `docs/specs/bureau/jai-repondu.png`, qui travaille, qui a fini, qui attend ? Avant et après du même moment : `13h-avant.png`, `13h-apres.png`.
+
+**Sous Windows**, dans `apps\bureau\logiciel` : `npm ci`, puis `npm run ouvrir`.
+
+1. En dix secondes, sans cliquer : qui travaille, qui a fini, qui est arrêté, est-ce qu'on attend Dylan ? Compare aux cartes.
+2. **La notification.** Laisse le bureau ouvert derrière une autre fenêtre pendant qu'un agent finit (sa ligne « État » passe de « au travail » à « terminé »). Dans les sept minutes : « Le … a terminé », une seule fois. Clique : le bureau revient devant, sur sa fiche. Fais-le aussi avec la fenêtre réduite.
+3. Rien n'apparaît ? Regarde si l'icône clignote dans la barre, et si Windows autorise les notifications du programme (ne change pas le réglage : écris-le).
+4. « Plus » : décoche la notification, ferme, rouvre : la case reste décochée.
+5. Un agent d'ici dont le rapport demande quelque chose : « Répondre », écris, envoie. Son étiquette ne dit plus « Attend ta réponse » tout de suite, et ça ne revient pas à la lecture suivante.
 
 ## Journal
 - 30/12, 11 h 55 (responsable) : écrite. Notification Windows : à essayer par le testeur Windows, le reste sous Linux. La branche part de l'état actuel de `claude/equipe-13-bureau` (13c, pas encore réunie).
 - 30/12, 11 h 55 (bureau) : prise.
+- 30/12, 12 h 50 (bureau) : à vérifier. Branche `claude/equipe-13-bureau`, `9d9d4b26`.
+  - **La méthode, en simple** : chacun est dans un des quatre états, avec une couleur et une forme. Le bureau croit d'abord ce que le PC mesure, puis la ligne « État » que l'agent écrit, puis ses cartes. « A terminé » ne s'annonce qu'après du vrai travail (une carte, ou dix minutes d'affilée), une minute plus tard au cas où il reprendrait. Ce que ça ne sait pas faire : prévenir pour un agent du cloud qui oublie d'écrire sa ligne « État ».
+  - **La cause de « attend Dylan » à tort** : le bureau ne savait pas que Dylan avait répondu, il attendait que l'agent récrive son rapport. Maintenant, écrire à l'agent ou répondre à son accord suffit, même pour une demande pas encore lue ; elle reste dans « Plus », « Déjà répondu ». « Un mot pour… » n'existe plus. Une remarque après « rien » se lit dans la fiche, sans attendre personne.
+  - **Mesuré** : sur le même moment réel, 233 mots à l'écran avant, 48 après. L'équipe envoie 24 fois par heure, 43 au plus : relire plus souvent dépassait les 60 lectures de GitHub. Une lecture coûte maintenant une demande au lieu de trois : toutes les 90 secondes quand la fenêtre est regardée, 52 par heure au plus, et elle ralentit seule près de la limite.
+  - **Essayé sous Linux** : 109 essais verts, dont les dix situations de la carte (`tests/situations.test.mjs`) ; six essais dans le vrai logiciel ou un navigateur ; le programme construit s'ouvre, lit le vrai dépôt et ne laisse rien ; style bon. Le vrai rapport de 12 h 45 est lu juste. Un aide qui ne connaissait pas l'appli a bien lu les deux images.
+  - **Pas essayé** : Windows, donc la vraie notification et son clic (essayés avec une fausse), ni l'icône qui clignote.
+  - **À savoir** : Jarvis n'a pas de notification de fin (rien ne dit quand il a tout fini) ; le signe, lui, marche. Electron crée lui-même un raccourci dans le menu Démarrer : Windows l'exige pour les notifications.

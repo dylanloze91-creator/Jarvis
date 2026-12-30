@@ -5,3 +5,4 @@ Demande de Dylan, 30 décembre : les bases d'abord, stables ensemble ; les déta
 - **08a, Holo desk** : la profondeur quand l'autre main est vue d'abord, et les images abîmées de la webcam de gauche ; essais sur la branche du senior, `7c361a8d`.
 - **09e, boîte à idées** : une question posée après « une idée : … » est parfois rangée au lieu de recevoir une réponse.
 - **10, recherche vérifiée** : l'examen a donné 10 bonnes réponses sur 13 ; la barre des 16 sur 20 n'est pas mesurée.
+- **13h, bureau** : une notification quand Jarvis finit ses missions ; « carte 13h » peut se lire comme une heure ; la fiche d'un agent pas encore piloté d'ici garde quatre lignes d'explication au-dessus de son bouton.
