@@ -220,6 +220,14 @@ describe('« A et non B » : c’est A qui est voulu (carte 04q, décision du te
     if (lu?.kind === 'corrigee') expect(lu.text).toMatch(/8 heures$|12$|10 heures$/);
     else expect(lu?.kind ?? 'reprise').toBe('reprise');
   });
+  // Troisième renvoi, 30/12 : ce qui reste après la valeur écartée doit être compris en entier, sinon le modèle décide.
+  it.each([
+    'mets un réveil à 6 heures et non 9 heures vingt lundi', 'mets un réveil à 6 heures et non 9 heures quarante', 'mets un réveil à 6 heures et non 9 heures cinquante-cinq',
+    'rappelle-moi à 6 heures et non 9 heures dix de vider la machine', 'mets un minuteur de 4 minutes et non 5 minutes vingt', 'mets un réveil à 6 heures et non 9 heures pile',
+    'mets un réveil à 6 heures et non 9 heures et des poussières', 'mets un réveil à 6 heures et non 9 heures pétantes demain', 'rappelle-moi à 6 heures et non 9 heures de prendre les deux clés',
+  ])('« %s » : un mot du reste n’est pas sûr, au modèle', (phrase) => {
+    expect(lireReprise(phrase)).toEqual({ kind: 'reprise' });
+  });
   it.each(['mets un réveil à 5 heures et non midi', 'mets un réveil à 5 heures et non neuf heures trente', 'mets un réveil à cinq heures et non minuit et demi', 'mets un réveil à 7 heures et non, attends, à 8 heures pour le train', 'ajoute du lait et non du thé', 'ajoute 3 pommes à la liste et non 5 sacs de riz', 'mets un réveil à 7 heures et non 8 9 demain', 'c’est à 7 heures et non 8 heures ?'])('« %s » : pas récrite, au modèle', (said) => {
     expect(lireReprise(said)).toEqual({ kind: 'reprise' });
   });

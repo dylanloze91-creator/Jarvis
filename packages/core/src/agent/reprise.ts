@@ -47,9 +47,14 @@ const EN_LETTRES = /\b(?:deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douz
 /** La reprise la plus simple : après la marque, un seul nombre en chiffres, avec ou sans son unité. */
 const NOMBRE_SEUL = /^(\d+(?:[.,]\d+)?)(?: ?([a-z%°]{1,12}))?$/;
 
-/** Après un nombre écarté, ce qui appartient à la demande : un jour, un moment, un petit mot qui ouvre un complément. */
-const SUITE_CONNUE =
-  /^(?:demain|apres demain|aujourd hui|ce|cet|cette|matin|midi|soir|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|tous|toutes|chaque|pour|dans|a|au|aux|sur|de|d|du|des|en|avec|chez|avant|apres|et|s il|stp|merci|jarvis|la|le|les|l|mon|ma|mes)(?= |$)/;
+/**
+ * Ce qui peut rester une fois la valeur écartée retirée : des mots de jour, puis un complément (« de sortir le pain »,
+ * « à la liste »), une politesse. Trois renvois sur la même erreur (« 8 heures trente » laissait « trente », qui se
+ * collait à l'heure gardée) : on ne complète plus une liste de façons d'écrire une heure. Si un seul mot du reste n'est
+ * pas compris, ou s'il y a encore un nombre, aucune règle n'agit : la phrase entière va au modèle.
+ */
+const RESTE_COMPRIS =
+  /^(?:(?:apres demain|demain|aujourd hui|ce|cet|cette|matin|midi|soir|apres midi|nuit|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|prochain|tous les jours|toute la semaine|chaque jour)(?: |$))*(?:(?:de|d|pour|a|au|aux|sur|dans|avec|chez) .+)?(?:(?:s il te plait|stp|merci|jarvis)(?: |$))*$/;
 
 /** La phrase contient-elle peut-être une reprise ? `null` : non, elle ne change pas. */
 const ET_NON_COLLES = /(?<![\p{L}\p{N}])et non(?: pas)?(?: (?:à|a|de|pour|dans|vers))? \d/iu;
@@ -133,9 +138,7 @@ export function lireReprise(said: string): Reprise | null {
     const valeur = new RegExp(`^(?:${fraction}|${duree}|\\d+(?:[.,]\\d+)?(?!\\d)(?: ?(?:h|heures?|minutes?|min|secondes?|%|pour cent${meme ? `|${meme}` : ''})(?![a-z]))?)`).exec(apres);
     if (valeur) {
       const reste = apres.slice(valeur[0].length).trim();
-      // Un nombre qui reste se collerait à la valeur gardée ; un nom inconnu (« 4 pots de crème ») appartient à la valeur
-      // écartée. Dans les deux cas on ne sait pas : au modèle, jamais une valeur fausse posée sans un mot.
-      if (/^\d/.test(reste) || (/\d$/.test(valeur[0]) && reste && !SUITE_CONNUE.test(reste))) return { kind: 'reprise' };
+      if (/\d/.test(reste) || EN_LETTRES.test(reste.replace(/(^| )midi(?= |$)/g, ' ')) || !RESTE_COMPRIS.test(reste)) return { kind: 'reprise' };
       const gardee = phrase.original.slice(0, (phrase.map[fin - 1] ?? 0) + 1).replace(/[\s,;:]+$/, '').trim();
       // La fin de la phrase dite, telle quelle (la forme pliée n'a ni accents ni traits d'union) : `reste` en est la fin.
       const debut = phrase.plain.trimEnd().endsWith(reste) ? phrase.map[phrase.plain.trimEnd().length - reste.length] : undefined;
