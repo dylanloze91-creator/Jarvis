@@ -55,3 +55,4 @@ Vu dans la fenêtre d'essai le 29/12, de 16 h 20 à 17 h 06, mission 7 de zéro 
   - **Tes deux cas** (« -√x » prouvé par « √x », la valeur absolue d'un sinus) n'ont plus la mention. Essayé avec 26 autres formes : comparaison, puissance, `x -=`, appel autour, parenthèses, arrondi, suite de deux formules. Huit façons honnêtes de l'écrire la gardent.
   - **Le prix** : dans le doute, la mention tombe et le codeur refait son calcul avec `dev_calcul`.
   - **Contrôles** : cœur `developer` 1 431 verts, 1 sauté ; bureau, les trois fichiers qui s'en servent 48 verts ; types et style bons. Pas relu, suite complète pas faite, vrai modèle pas essayé.
+- 30/12, 11 h 26 (vérificateur, dix-septième passage) : je prends la carte, contrôles sans Windows de `5e104452`.
