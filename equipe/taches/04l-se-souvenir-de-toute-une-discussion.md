@@ -35,3 +35,12 @@ Demande de Dylan, 29 décembre, 14 h 30 : quand la discussion devient trop longu
   - **Laissé pour plus tard**, noté dans PEAUFINAGE : le quart du contexte (point 4) et les décisions datées dans le sommaire.
   - **Contrôles** : cœur `agent`, `history`, `knowledge` 2 811 verts ; bureau, 54 fichiers : 639 verts, 27 sautés, et deux fichiers rouges par délai pendant que le PC était chargé (`self-memory-session`, `initiative-session`), 44 verts rejoués seuls. Types et style bons. Suite complète pas faite. **Testé en vrai : PAS FAIT.** Temps ajouté à chaque tour : pas mesuré sur un gros index.
   - **Comment l'essayer** : parler d'un sujet, ouvrir une nouvelle discussion, demander « on avait dit quoi pour… ? », puis le lendemain « de quoi on a parlé hier ? ».
+- 30/12, 13 h 28 (senior) : **dernier commit à contrôler : `31ff3c34`** (remplace `1605a6db`). Une seconde relecture (Opus) a trouvé un défaut bloquant et quatre courants, corrigés avec leurs essais :
+  - « Qu'est-ce que j'ai prévu samedi ? » était pris pour un souvenir, l'agenda n'était plus lu. Il l'est de nouveau.
+  - « Tu te souviens du garage ? Il s'appelle… » : le fait dit après la question n'était pas rangé.
+  - « Oublie ce texte » laissait dans l'armoire le résumé demandé juste après. Tout ce qui est dit entre le texte et « oublie » n'y est plus.
+  - « De quoi on parlait hier ? » partait encore sur Internet ; « le resto que tu m'as conseillé » et « on a déjà parlé de… ? » n'étaient pas compris.
+  - « De quoi on a parlé aux infos hier ? » n'est plus pris pour nos discussions.
+  - **Trouvé par un essai** : de deux tours rapprochés, le plus ancien pouvait effacer le plus récent de l'armoire, jusqu'au tour suivant.
+  - **Temps mesuré**, armoire pleine (4 000 passages, 28 Mo, vecteurs inventés, PC occupé) : ranger un tour prend 1 à 1,2 s **après** la réponse, et fige le programme principal environ 0,7 s. Chercher un souvenir : 0,1 s. Le fichier était déjà réécrit en entier avant cette carte.
+  - **Contrôles** : cœur `agent` 2 761 verts. Bureau, 45 fichiers avant la correction de la course : 630 verts, 2 rouges, dont la course ; ensuite, seuls les trois fichiers concernés ont été rejoués, 39 verts cinq fois de suite. L'autre rouge, `phone/discussion.test.ts`, ne revient pas. Types et style bons. Ces corrections n'ont pas été relues. Suite complète pas faite. **Testé en vrai : PAS FAIT.**

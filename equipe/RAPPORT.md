@@ -9,7 +9,7 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 - 30/12, 13 h 14. **Rendues, à vérifier** : 04l (Jarvis retrouve ce qui a été dit dans toutes les discussions, par sujet ou par jour) et 15d (un contour fin perdu n'est plus dit « prêt », sauf très clair ou de même teinte).
 - **Chez le vérificateur ou le testeur** : 04k (comprendre avant d'agir), 04q, 04n (« oui » n'arrête plus un minuteur après une autre demande), 03o, 03t, 03s.
 - **Défaut trouvé** : une discussion supprimée restait dans la mémoire de Jarvis. Réparé dans la 04l, pas encore contrôlé.
-- **Le disque C: a été plein quelques instants vers 12 h 30** ; il restait 15 Go à 12 h 49.
+- **Le disque C: a été plein quelques instants vers 12 h 30** ; 55 Go libres à 13 h 14.
 - Aucune suite complète de mon côté, rien essayé en vrai.
 
 ## Testeur

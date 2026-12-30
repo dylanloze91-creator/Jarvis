@@ -8,3 +8,4 @@ Demande de Dylan, 30 décembre : les bases d'abord, stables ensemble ; les déta
 - **13h, bureau** : une notification quand Jarvis finit ses missions ; « carte 13h » peut se lire comme une heure ; la fiche d'un agent pas encore piloté d'ici garde quatre lignes d'explication au-dessus de son bouton.
 - **04l, mémoire des discussions** : garder un quart du contexte mot pour mot après un résumé (`history/recap.ts`, à mesurer avec le vrai modèle) ; noter les décisions avec leur date dans le sommaire.
 - **15d, logo flou** : un contour très clair ou de la même teinte que la forme, de moins de 2 à 3 pixels, n'est pas vu.
+- **04l, mémoire des discussions** : quand l'index est plein, le ranger fige Jarvis environ 0,7 s après chaque réponse ; écrire seulement ce qui change au lieu de tout le fichier.
