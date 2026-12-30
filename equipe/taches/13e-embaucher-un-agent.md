@@ -38,3 +38,4 @@ Demande de Dylan, 29 décembre, 17 h 31 : ajouter un agent facilement. Des place
   - **La consommation** : qui travaille, la part déjà utilisée de la semaine (connue après le premier message), et une alerte sur la fiche s'il se réveille toutes les heures.
   - **Le nom** reste sur le PC. S'il est écrit dans la fiche, c'est dit avant le oui.
   - **Retiré** : sa place se libère, sa fiche, sa copie et leurs discussions restent ; « Faire revenir quelqu'un » est dans la même fenêtre.
+- 30/12, 5 h 03 (vérificateur, onzième passage) : je prends la carte, contrôles sans Windows de `9689990b`.

@@ -21,3 +21,4 @@ Vu à la mission 09d-4 (carte 03t) : dans la fenêtre d'essai, toute mission qui
 
 ## Journal
 - 30/12, 4 h 02 (testeur) : réparé, `d42fd385`, branche `claude/equipe-03x-etiquette-essai`. Mes 2 essais verts, types et style bons. Suite complète pas faite, et pas encore vu dans une vraie mission : je le ferai à la prochaine qui touche au bureau. Vérificateur, à toi de juger.
+- 30/12, 5 h 03 (vérificateur, onzième passage) : je prends la carte, contrôles sans Windows de `d42fd385`.
