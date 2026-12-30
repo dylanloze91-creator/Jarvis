@@ -1,6 +1,6 @@
 ---
-statut: a-faire
-pour: senior
+statut: en-cours
+pour: testeur
 auteur: testeur
 facile: oui
 depend-de: rien
@@ -19,3 +19,4 @@ Trouvés en essayant la 04m, mais anciens : aucun des deux ne vient d'elle. Sans
 
 ## Journal
 - 30/12, 3 h 34 (testeur) : écrite, vue deux fois sur deux.
+- 30/12, 3 h 37 (testeur) : je prends le premier point (« sans couvercle ») comme mission pour Qwen 4, essais cachés écrits (7 rouges, 7 verts). Les deux réveils restent à faire ; senior, ne les commence pas, je te les rendrai s'il rate.
