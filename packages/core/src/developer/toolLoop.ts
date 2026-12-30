@@ -29,7 +29,7 @@ export interface ToolLoopInput {
    * Réponse sans appel d'outil (5.0.1) : un message pour relancer le modèle
    * (par exemple « écris maintenant ce fichier »), ou null pour s'arrêter.
    */
-  nudge?: (answer: string, calls: readonly ToolLoopCall[]) => string | null;
+  nudge?: (answer: string, calls: readonly ToolLoopCall[]) => string | null | Promise<string | null>;
   /**
    * Réponse sans outil qui contient déjà un fichier (bloc de code).
    * `true` : le fichier est écrit, la boucle continue.
@@ -47,6 +47,11 @@ export interface ToolLoopInput {
    * a lu au lieu de tout perdre. Même chose s'il redemande sans cesse la même lecture.
    */
   conclude?: boolean;
+  /**
+   * Étapes d'écriture : les outils qui écrivent. Une même demande répétée sans rien écrire entre-temps ferme
+   * les autres outils jusqu'à la prochaine écriture, puis arrête la boucle si le modèle s'entête.
+   */
+  writeTools?: ReadonlySet<string>;
 }
 
 export interface ToolLoopCall {
@@ -73,6 +78,9 @@ export const CONCLUDE_NOW =
 
 const REPEATED_READ =
   'Même appel, même résultat que plus haut : rien n’a changé. Sers-toi de ce que tu as déjà, cherche autre chose, ou réponds.';
+
+export const WRITE_NOW =
+  'Tu as déjà fait cette demande plusieurs fois, et tu n’as rien écrit depuis. Les outils de lecture sont fermés jusqu’à ta prochaine écriture. Écris maintenant avec un outil d’écriture, à partir de ce que tu as lu.';
 
 const EMPTY_USAGE: ChatUsage = {
   promptTokens: 0,
@@ -149,6 +157,10 @@ export async function runToolLoop(input: ToolLoopInput): Promise<ToolLoopResult>
   const seen = new Map<string, { messageId: string; content: string }>();
   let repeats = 0;
   let concluding = false;
+  /** Étapes d'écriture : demandes faites depuis la dernière écriture réussie. */
+  const askedSinceWrite = new Map<string, number>();
+  let mustWrite = false;
+  let refused = 0;
   for (let round = 1; round <= maxRounds; round += 1) {
     let text = '';
     let thinking = '';
@@ -164,7 +176,9 @@ export async function runToolLoop(input: ToolLoopInput): Promise<ToolLoopResult>
         concluding = true;
         messages.push(createMessage('user', CONCLUDE_NOW));
       }
-      const schemas = concluding ? [] : input.tools.schemas();
+      const schemas = concluding
+        ? []
+        : input.tools.schemas().filter((schema) => !mustWrite || input.writeTools?.has(schema.name));
       const sent = input.contextTokens
         ? fitLoopMessages(messages, {
             system: input.system,
@@ -225,7 +239,7 @@ export async function runToolLoop(input: ToolLoopInput): Promise<ToolLoopResult>
           continue;
         }
       }
-      const more = round < maxRounds ? input.nudge?.(text, calls) : null;
+      const more = round < maxRounds ? await input.nudge?.(text, calls) : null;
       if (more) {
         messages.push(createMessage('assistant', text, thinking ? { thinking } : {}));
         messages.push(createMessage('user', more));
@@ -236,6 +250,19 @@ export async function runToolLoop(input: ToolLoopInput): Promise<ToolLoopResult>
     }
     messages.push(createMessage('assistant', text, { toolCalls: pending, ...(thinking ? { thinking } : {}) }));
     for (const call of pending) {
+      const key = `${call.name} ${JSON.stringify(call.arguments)}`;
+      const writes = input.writeTools?.has(call.name) ?? false;
+      if (input.writeTools && !writes) {
+        const times = (askedSinceWrite.get(key) ?? 0) + 1;
+        askedSinceWrite.set(key, times);
+        if (mustWrite || times > MAX_REPEATED_READS) {
+          mustWrite = true;
+          refused += 1;
+          calls.push({ name: call.name, arguments: call.arguments, status: 'error', content: WRITE_NOW });
+          messages.push(createMessage('tool', WRITE_NOW, { toolCallId: call.id, toolName: call.name, toolStatus: 'error' }));
+          continue;
+        }
+      }
       const outcome = await input.tools.execute(call, {
         requestConfirmation: input.requestConfirmation ?? (async () => false),
         signal: input.signal,
@@ -246,7 +273,11 @@ export async function runToolLoop(input: ToolLoopInput): Promise<ToolLoopResult>
         status: outcome.status,
         content: outcome.content,
       });
-      const key = `${call.name} ${JSON.stringify(call.arguments)}`;
+      if (writes && outcome.status === 'ok') {
+        askedSinceWrite.clear();
+        mustWrite = false;
+        refused = 0;
+      }
       const before = outcome.status === 'ok' ? seen.get(key) : undefined;
       const same = before !== undefined && before.content === outcome.content;
       if (same) repeats += 1;
@@ -259,6 +290,8 @@ export async function runToolLoop(input: ToolLoopInput): Promise<ToolLoopResult>
       if (outcome.status === 'ok' && !same)
         seen.set(key, { messageId: message.id, content: outcome.content });
     }
+    if (refused > MAX_REPEATED_READS)
+      return { finalText, calls, rounds: round, stoppedBy: 'max-rounds', error: null, usage };
   }
   return { finalText, calls, rounds: maxRounds, stoppedBy: 'max-rounds', error: null, usage };
 }

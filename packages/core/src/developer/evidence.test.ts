@@ -209,6 +209,15 @@ describe('preuves de mission', () => {
     expect(exported.manifest.readyForFinetune).toBe(false);
   });
 
+  it('03p : un plan raté dit sa vraie raison, pas « aucun critère observé »', () => {
+    const base = { id: 'plan', at: 5, goal: 'corriger', criteria: ['npm test'], declaredVerdict: 'failed' as const, files: [], plannedChecks: [], runs: [] };
+    const evidence = evidenceFromTask({ ...base, stopReason: 'aucun bloc JSON dans la réponse' });
+    expect(evidence.status).toBe('failed');
+    expect(evidence.statusReason).toBe('Arrêtée avant la fin : aucun bloc JSON dans la réponse.');
+    expect(evidenceFromTask({ ...base, stopReason: 'annulée', cancelled: true }).status).toBe('cancelled');
+    expect(evidenceFromTask(base).statusReason).toBe('Aucun critère requis n’a été observé.');
+  });
+
   it('03k : arrêtée avant la fin n’est jamais « Réussie », même avec des tests verts', () => {
     const evidence = evidenceFromTask({
       id: 'arret',
@@ -225,6 +234,27 @@ describe('preuves de mission', () => {
     });
     expect(evidence.status).toBe('failed');
     expect(evidence.statusReason).toBe('Arrêtée avant la fin : le modèle ne répond plus.');
+  });
+
+  it('03t : rouge seulement par un essai qui l’est aussi sans la mission ; le vrai code de sortie reste écrit', () => {
+    const preuve = (result: { failures: string[]; setAside?: string[] }) =>
+      evidenceFromTask({
+        id: 'lent',
+        at: 5,
+        goal: 'corriger',
+        criteria: ['npm test'],
+        declaredVerdict: 'success',
+        lastSeriesOk: result.failures.length === 0,
+        files: [{ path: 'src/a.ts', status: 'modified' }],
+        diffText: 'src/a.ts\n',
+        plannedChecks: ['test'],
+        runs: [{ label: 'Après', ok: true, results: [{ suite: 'test', command: 'npm test', exitCode: 1, summary: '4 tests réussis', ...result }] }],
+      });
+    const lent = preuve({ failures: [], setAside: ['test src/lent.test.ts > b'] });
+    expect(lent.status).toBe('success_verified');
+    expect([lent.checks[0]!.exitCode, lent.commands[0]!.exitCode]).toEqual([1, 1]);
+    expect(preuve({ failures: [] }).status).toBe('failed');
+    expect(preuve({ failures: ['test src/a.test.ts > a'], setAside: ['test src/lent.test.ts > b'] }).status).toBe('failed');
   });
 
   it('construit la preuve depuis une tâche réelle, et refuse des tests jamais lancés', () => {

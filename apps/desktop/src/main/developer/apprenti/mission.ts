@@ -126,7 +126,8 @@ export function refusCle(cle: string): string | null {
 const cleEchec = (suite: TestRunSummary): string[] => {
   if (suite.failures.length) return suite.failures.map((echec) => `${suite.suite} : ${echec}`);
   // Une suite rouge sans échec reconnu reste une suite rouge.
-  return suite.exitCode === 0 && !suite.timedOut ? [] : [`${suite.suite} : ${suite.timedOut ? 'délai dépassé' : 'suite en échec'}`];
+  // Rouge seulement par des essais qui le sont aussi sans la mission : rien à lui reprocher.
+  return (suite.exitCode === 0 || suite.setAside?.length) && !suite.timedOut ? [] : [`${suite.suite} : ${suite.timedOut ? 'délai dépassé' : 'suite en échec'}`];
 };
 
 const echecsDe = (suites: readonly TestRunSummary[]): string[] => [...new Set(suites.flatMap(cleEchec))];

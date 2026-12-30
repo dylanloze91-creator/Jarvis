@@ -33,18 +33,12 @@ export function TaskReviewCard({ task }: { task: CodeTaskState }) {
             même modèle que le codeur — pas indépendant
           </span>
         ) : null}
-        {review.verdict ? (
-          <span className="text-[11px] text-slate-400">verdict : {review.verdict}</span>
-        ) : null}
         {review.blocking.length ? (
           <span className="rounded-full bg-rose-400/15 px-2 py-0.5 text-[10px] text-rose-200">
             {review.blocking.length} bloquant(s) — Appliquer refusé
           </span>
         ) : null}
       </header>
-      {review.independenceNote ? (
-        <p className="text-[11px] text-slate-400">{review.independenceNote}</p>
-      ) : null}
       <p className="text-[12px] text-slate-300">{review.summary}</p>
       {groups.map((bucket) => {
         const items = review.findings.filter((f) => f.bucket === bucket);

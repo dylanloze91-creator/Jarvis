@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   InMemoryAuditLogStore,
+  PLAN_MARKER,
   classifyCommand,
   createDefaultRegistry,
   createDefaultSearchRegistry,
@@ -13,7 +14,7 @@ import {
 } from '@jarvis/core';
 import type { DevConfirmation, DeveloperState } from '../../../shared/developerIpc.js';
 import { DeveloperController } from '../controller.js';
-import { FakeOllama } from '../models/fakeOllama.testkit.js';
+import { FakeOllama, type ChatBody, type Reply } from '../models/fakeOllama.testkit.js';
 import { displayCommand, runProcess, type Runner } from '../runner.js';
 import { ChatActivity } from './chatActivity.js';
 import { createFixtureRepo, taskScript } from './taskWorkflow.testkit.js';
@@ -202,6 +203,37 @@ describe('tâche de code : plan → validation → modification → tests → co
       'TYPE_ERROR',
     );
   }, 120_000);
+
+  /** Premier plan illisible ; relancé, il veut relire un fichier avant de répondre (vu deux fois avec Qwen 4). */
+  const relit = (repond: boolean) => {
+    const script = taskScript();
+    return (body: ChatBody): Reply => {
+      const text = body.messages.map((m) => m.content).join('\n');
+      const plan = script({ ...body, messages: [{ role: 'system', content: PLAN_MARKER }, { role: 'tool', content: '' }] });
+      if (!body.messages.some((m) => m.role === 'system' && m.content.includes(PLAN_MARKER))) return script(body);
+      if (!text.includes('n’était pas un plan valide')) return { content: 'Je vais relire les fichiers.' };
+      if (body.tools?.length) return { call: { name: 'dev_read_file', arguments: { path: 'src/index.ts' } } };
+      const relu = body.messages.some((m) => m.role === 'tool' && m.content.includes('export {}'));
+      return repond && relu ? plan : { content: 'Je dois encore relire.' };
+    };
+  };
+
+  it('03p : un plan illisible est relancé avec le droit de relire, puis il doit répondre', async () => {
+    fake.scripts.set(MODEL, relit(true));
+    const h = setup(() => false, false);
+    const state = await h.instance.startTask('Ajoute une constante VERSION exportée.');
+    expect(state.codeTask?.status).toBe('refused');
+    expect(state.codeTask?.plan?.files.map((f) => f.path)).toEqual(['src/version.ts', 'src/index.ts', 'package.json']);
+  }, 60_000);
+
+  it('03p : toujours pas de plan : arrêt avec la raison, rien d’écrit', async () => {
+    fake.scripts.set(MODEL, relit(false));
+    const h = setup(() => false, false);
+    const state = await h.instance.startTask('Ajoute une constante VERSION exportée.').catch(() => h.states.at(-1)!);
+    expect(state.codeTask?.status).toBe('failed');
+    expect(state.codeTask?.failureReason).toBeTruthy();
+    expect(state.codeTask?.plan ?? null).toBeNull();
+  }, 60_000);
 
   it('décision 9 : cartes seulement pour le cœur, les téléchargements et le code sensible ; le reste validé par le plan', async () => {
     const cards = success.cards.map((c) => [

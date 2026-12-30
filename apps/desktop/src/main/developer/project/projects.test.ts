@@ -377,8 +377,11 @@ describe('projets (0.5.3)', () => {
     );
     const mission = done.mission!;
     expect(done.codeTask?.report?.verdict).toBe('success');
-    expect(mission.evidence?.status).not.toBe('success_verified');
-    expect(mission.status, mission.summary ?? '').toBe('failed');
+    // Choix du responsable, 30/12, 7 h 12 (carte 03t) : l'inverse était attendu depuis octobre. Le seul essai rouge l'était
+    // avant la mission, du même échec, dans un fichier qu'elle n'a pas touché.
+    expect(mission.evidence?.status).toBe('success_verified');
+    expect(mission.status, mission.summary ?? '').toBe('finished');
+    expect(mission.summary).toContain('déjà rouge avant la mission');
     expect(mission.projectId).toBe('photos');
     const task = done.codeTask!;
     expect(task.projectId).toBe('photos');
