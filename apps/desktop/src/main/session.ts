@@ -2,6 +2,8 @@ import { existsSync } from 'node:fs';
 import type { WebContents } from 'electron';
 import {
   Agent,
+  lireReprise,
+  REPRISE_A_REDIRE,
   buildAuditEntry,
   buildPersonalizationPrompt,
   createMessage,
@@ -939,6 +941,16 @@ export class ChatSession {
     // Une unité écrite comme la dictée l'entend, avec son chiffre (« 1000 ouates ») : corrigée sans rien demander.
     const quantity = replayed || pasted || attachments.length ? null : misheardQuantity(input.text, conversation.messages);
     if (quantity?.corrected) input = { ...input, text: quantity.corrected };
+    // Carte 04m — « à 18 heures, non, plutôt à 19 heures » : la phrase est récrite comme dite d'un trait, avant les
+    // règles rapides, qui agissaient sur la première valeur. Pas sûr de ce qui est remplacé : les règles rapides
+    // n'agissent pas, Jarvis demande de redire. Le message enregistré reste ce que l'utilisateur a dit.
+    const repair = replayed || pasted || attachments.length || how.instead || !activeOrchestra(settings) ? null : lireReprise(input.text);
+    if (repair?.kind === 'corrigee') input = { ...input, text: repair.text };
+    const unsureRepair =
+      repair?.kind === 'douteuse' &&
+      (directOrder(input.text) !== null ||
+        looksLikePenseBeteIntent(input.text) ||
+        expressTeam({ text: input.text, history: [], available: new Set(availableTeams(this.deps.tools.teamSchemas().map((tool) => tool.name))) }) !== null);
     // Mode direct de Jarvis Imager : `/image …` ou une demande repérée par règles part à Imager sans
     // aucun modèle de langage ; le tour est marqué `direct` et jamais renvoyé au modèle ensuite.
     // Atelier 3D : une demande de pièce passe avant (« dessine-moi un boîtier… »).
@@ -989,6 +1001,7 @@ export class ChatSession {
     const continues = follow !== null && follow.by !== 'ordre neuf';
     const daily =
       stopsPower ??
+      (unsureRepair ? { reply: REPRISE_A_REDIRE, team: 'conversation' as const } : null) ??
       how.answered ??
       (aboutNews ? { reply: aboutNews } : null) ??
       (aboutStocks ? { reply: aboutStocks, team: 'web' as const } : null) ??
