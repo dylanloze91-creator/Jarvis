@@ -45,3 +45,8 @@ describe('discussion unifiée : atelier avant le panneau Développeur', () => {
     expect(messagesPourAtelier(items)).toEqual([{ role: 'user' }, { role: 'assistant' }, { role: 'assistant', atelier: piece }]);
   });
 });
+
+describe('« où j’en étais ? » (carte 15a)', () => {
+  it.each(['Fais le point sur le jeu Pong', 'Où j’en étais sur mon site web ?', 'Où j’en étais ?'])('reste dans la discussion : « %s »', (dit) => expect(unifiedChatSubmitTarget(dit, settings)).toBe('chat'));
+  it('« crée un jeu Pong » va toujours au Développeur', () => expect(unifiedChatSubmitTarget('Crée un jeu Pong', settings)).toBe('developer'));
+});
