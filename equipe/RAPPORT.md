@@ -54,4 +54,4 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 - La 04q demande un modèle, que ma fiche m’interdit : rendue au testeur.
 - La règle « polyvalents » me fait parfois corriger du code, alors que ma fiche dit que je n’en écris pas : le responsable devrait mettre la fiche à jour.
 - Plus tard, avec toi : relier le nouveau bureau à ton Jarvis de tous les jours, et le vrai Mistral.
-- **À demander à Dylan** : ton bureau n’est pas encore mis à jour. Veux-tu que je le mette à jour ? Il faudra le fermer puis le rouvrir. Réponds au testeur Windows.
+- 15 h 02 : ton bureau est mis à jour sur ton « oui » ; il reste à le fermer et le rouvrir.
