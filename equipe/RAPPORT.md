@@ -55,8 +55,9 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Correcteur
 
-Écrit le 30/12, 6 h 49.
+Écrit le 30/12, 8 h 11.
 
-- **Réparé, à vérifier** : avec le bureau 3D dans le code, Jarvis ne se trompe plus quand on lui demande comment il est fait (13b, 13e).
-- **Réparé en partie, rendu au testeur** (04p) : les rappels simples sont de nouveau posés, et « deux réveils » n'en font plus un seul. Quelques tournures rares, comme « sans le petit couvercle », mettent encore un couvercle : je propose que Jarvis pose la question quand il n'est pas sûr.
+- **Réparé, à vérifier** : la boîte à idées (09e) garde maintenant une idée même dite avec « euh » ou « du coup », et une idée ratée ne pose plus de minuteur. Essayé sans Windows ni vrai modèle.
+- **Réparé, au vérificateur** (16) : les deux fautes de style sur « réessayer quand un fichier est pris ».
+- **Déjà rendu plus tôt** : Jarvis ne se trompe plus sur la façon dont il est fait quand le bureau 3D est dans le code (13b, 13e). Les rappels (04p) sont rendus au testeur : quelques tournures rares, comme « sans le petit couvercle », mettent encore un couvercle.
 - **À demander à Dylan** : pour la découpe, quel est le trait le plus fin que ta lame réussit ? J'ai pris 1 mm.
