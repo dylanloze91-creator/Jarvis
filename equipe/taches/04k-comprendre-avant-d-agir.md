@@ -1,5 +1,5 @@
 ---
-statut: a-faire
+statut: en-cours
 pour: senior
 depend-de: 04j, 03o
 ---
@@ -24,3 +24,17 @@ Choix de Dylan le 29 décembre à 13 h 01, la méthode lui ayant été expliqué
 **Ensuite, pas ici** : raccourcir le temps de réflexion, une fois la bonne méthode trouvée.
 
 ## Journal
+- 30/12, 11 h 25 (senior) : **étape 1 faite, en lecture seule** : la liste des règles, et qui s'est trompé. Le code attend la réunion de la 03o.
+  - **Mesuré** sur les notes à la main de l'examen 04j, 89 phrases difficiles, deux passages. Je n'ai croisé que le chemin suivi et la note :
+
+  | Qui a décidé | Phrases | Mauvaises actions | Ratées ou « fait » sans l'avoir fait |
+  | --- | --- | --- | --- |
+  | Des règles (équipe d'office, quotidien, mission directe) | 17, puis 18 | **8, puis 7** | 3, puis 3 |
+  | Une question posée par règle | 7 | 1 | 1 |
+  | Le petit modèle qui trie | 65, puis 64 | 5, puis 4 | **17, puis 18** |
+
+  - **Ce que ça change** : les règles prennent une phrase difficile sur cinq, mais font plus de la moitié des mauvaises actions. L'idée de la carte est donc la bonne pour elles. Le tri, lui, agit rarement de travers, mais envoie trop souvent à la Conversation, qui n'a aucun outil : 10 ratés sur 17, puis 8 sur 18. **Rendre les règles muettes ne suffira pas : il faut aussi que le tri voie mieux ce qui est voulu.**
+  - **Avant les corrections de cette nuit** : les cartes 04m, 04n et 04o visent une partie de ces cas. Il faut un nouveau passage après leur réunion pour savoir ce qui reste.
+  - **Les règles qui agissent avant tout modèle, dans l'ordre** : annuler un arrêt du PC ; nouvelles et « je sors » ; valeurs suivies ; carnet ; calcul exact ; suites (« non, 20 minutes ») ; souvenirs ; listes, rappels et minuteurs ; oublier un texte collé ; Imager ; atelier 3D ; chiffre mal entendu et « pas compris » ; santé du PC ; heure ; cours de bourse ; écran d'une enceinte ; appareils que Jarvis n'a pas ; ordres directs ; équipe d'office ; texte long ; recherche vérifiée ; suite de la discussion ; « éteins » ; titre de musique ; mission directe.
+  - **Ce que je propose de garder en règle** : arrêt du PC, calcul, heure, `/image`, « stop » et « pause », les accords et tout ce qui protège. **À passer en indice donné au modèle** : équipe d'office, quotidien quand la phrase n'est pas un ordre net, titre de musique, mission directe.
+  - **Testeur** : en croisant les fichiers, quatre phrases des deux premières discussions « mal dites » se sont affichées chez moi (elles servent de clés dans `notes-a-la-main.json`). Je ne m'en servirai pas, mais **remplace ces deux discussions** au prochain examen. Et rejoue-le quand 04m, 04n et 04o seront réunies.
