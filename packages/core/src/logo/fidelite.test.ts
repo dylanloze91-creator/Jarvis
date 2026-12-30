@@ -132,3 +132,54 @@ describe('un petit détail mangé par le flou : refusé, jamais « prêt » sans
     expect(redessinerLogo(envoye(ZOKI, { px: 100, flou: 1.1, grain: 5, blocs: 24 }), { largeurMm: 80 }).pret).toBe(false);
   }, 60_000);
 });
+
+// Façon (b), choix de Dylan le 30/12 : un doute se montre sur l'image, au lieu de « prêt » tout seul.
+describe('un doute : les endroits à vérifier sont montrés', () => {
+  const LEGER: Degats = { px: 180, flou: 0.8, grain: 3, blocs: 12 };
+  // Une sortie petite : l'essai porte sur l'image reçue, pas sur le PNG final.
+  const PETIT = { largeurPx: 400 };
+  const fond = [forme(BLANC, rect(0, 0, 1000, 600)), forme(VERT, rond(280, 240, 140)), forme(NOIR, rect(500, 160, 400, 100))];
+  const avec = (...ajouts: Forme[]): LogoInvente => ({ nom: 'rond et bande', largeur: 1000, hauteur: 600, formes: [...fond, ...ajouts] });
+  const rangee = (couleur: Couleur, l: number, h: number, n = 10): Forme => forme(couleur, ...Array.from({ length: n }, (_, i) => rect(120 + i * 75, 470, l, h)));
+  const PALES: [string, Couleur, number][] = [
+    ['gris 205', [205, 205, 205, 255], 12],
+    ['gris 215', [215, 215, 215, 255], 12],
+    ['gris 225', [225, 225, 225, 255], 14],
+    ['gris 170 très fins', [170, 170, 170, 255], 7],
+    ['vert d’eau', [195, 235, 215, 255], 12],
+    ['crème', [250, 238, 200, 255], 13],
+  ];
+  it.each(PALES.flatMap(([nom, couleur, l]) => [150, 180, 220, 320].map((px) => [nom, couleur, l, px] as const)))('dix petits traits %s (%o, %i de large), image de %i px : jamais « prêt »', (_nom, couleur, l, px) => {
+    const resultat = redessinerLogo(envoye(avec(rangee(couleur, l, 42)), { ...LEGER, px }), PETIT);
+    expect(resultat.pret).toBe(false);
+    if (resultat.pret || !resultat.aVerifier) return;
+    // La rangée, et elle seule, est dans un cadre.
+    const k = px / 1000;
+    for (const { x, y, largeur, hauteur } of resultat.aVerifier) {
+      expect(y).toBeGreaterThan(470 * k - 3);
+      expect(y + hauteur).toBeLessThan(512 * k + 3);
+      expect(x).toBeGreaterThan(120 * k - 3);
+      expect(x + largeur).toBeLessThan(820 * k + 3);
+    }
+    expect(resultat.aDemander).toMatch(/client/);
+    expect(resultat.image.width).toBe(400);
+  }, 120_000);
+
+  it('un seul petit trait pâle : un seul endroit, encadré sur une copie agrandie ; l’image reçue ne change pas', () => {
+    const recue = envoye(avec(rangee([215, 215, 215, 255], 14, 42, 1)), LEGER);
+    const copie = Uint8Array.from(recue.data);
+    const resultat = redessinerLogo(recue, PETIT);
+    if (resultat.pret || !resultat.aVerifier) throw new Error('attendu : un doute');
+    expect(resultat.aVerifier).toHaveLength(1);
+    expect(resultat.raison).toContain('un endroit');
+    expect(resultat.montre.width).toBeGreaterThanOrEqual(600);
+    expect(recue.data).toEqual(copie);
+    let cadre = 0;
+    for (let i = 0; i < resultat.montre.data.length; i += 4) if (resultat.montre.data[i] === 255 && resultat.montre.data[i + 1] === 0 && resultat.montre.data[i + 2] === 200) cadre += 1;
+    expect(cadre).toBeGreaterThan(50);
+  }, 60_000);
+
+  it.each(BONS_LOGOS.map((logo) => [logo.nom, logo] as const))('%s, sans rien de perdu : « prêt » comme avant', (_nom, logo) => {
+    for (const degats of [LEGER, { ...LEGER, px: 300 }, { px: 180, flou: 1.1, grain: 5, blocs: 24 }]) expect(redessinerLogo(envoye(logo, degats), PETIT).pret, `${degats.px} ${degats.flou}`).toBe(true);
+  }, 120_000);
+});

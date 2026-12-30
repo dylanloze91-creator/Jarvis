@@ -10,6 +10,7 @@
 
 import { adoucir, contraste, distance, entre, palette, premultiplie } from './couleurs.js';
 import { adoucirTrace, aire, aplatir, cheminSvg, contoursPositifs, retrouverAngles, simplifier, type Trace } from './contours.js';
+import { ENDROITS_MAX, endroitsDouteux, montrerEndroits, type Endroit } from './douteux.js';
 import { chercherDetails, detailMange } from './details.js';
 import { elementPerdu } from './fidelite.js';
 import { traitsTropFins } from './finesse.js';
@@ -27,9 +28,18 @@ export interface Demande {
   traitMinMm?: number;
 }
 
+export interface Dessin {
+  image: Image;
+  svg: string;
+  couleurs: string[];
+  remarques: string[];
+}
+
+/** Un dessin douteux n'est pas « prêt » : c'est à l'utilisateur de regarder les endroits montrés, puis de décider. */
 export type Resultat =
-  | { pret: true; image: Image; svg: string; couleurs: string[]; remarques: string[] }
-  | { pret: false; raison: string; aDemander: string };
+  | ({ pret: true } & Dessin)
+  | { pret: false; raison: string; aDemander: string; aVerifier?: undefined }
+  | ({ pret: false; raison: string; aDemander: string; aVerifier: Endroit[]; montre: Image } & Dessin);
 
 const DPI = 300;
 const TRAIT_MIN_MM = 1;
@@ -165,7 +175,8 @@ export function redessinerLogo(recue: Image, demande: Demande): Resultat {
     contours: t.liste.map(aplatir),
   }));
   const montrees = couleurs.map((c) => (c[3] < 128 ? ([0, 0, 0, 0] as const) : c));
-  if (elementPerdu(doux, peindre(formes, fl, fh, width, height), montrees)) {
+  const petit = peindre(formes, fl, fh, width, height);
+  if (elementPerdu(doux, petit, montrees)) {
     return refus(
       'Une partie du logo serait perdue ou changerait de couleur : un détail trop petit, ou une couleur trop proche d’une autre.',
       AUTRE_FICHIER,
@@ -209,7 +220,19 @@ export function redessinerLogo(recue: Image, demande: Demande): Resultat {
   const taille =
     largeurMm !== undefined ? `width="${largeurMm}mm" height="${Math.round(((largeurMm * height) / width) * 100) / 100}mm"` : `width="${sortieL}" height="${sortieH}"`;
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" ${taille} viewBox="0 0 ${fl} ${fh}">${chemins}</svg>`;
-  return { pret: true, image, svg, couleurs: traces.map((t) => hexa(t.couleur)), remarques };
+  const dessin: Dessin = { image, svg, couleurs: traces.map((t) => hexa(t.couleur)), remarques };
+  const douteux = endroitsDouteux(net, petit);
+  if (douteux.length === 0) return { pret: true, ...dessin };
+  const aVerifier = douteux.slice(0, ENDROITS_MAX);
+  const combien = aVerifier.length === 1 ? 'un endroit' : `${aVerifier.length} endroits`;
+  return {
+    pret: false,
+    raison: `Je ne suis pas sûr de moi : à ${combien}, l’image reçue montre quelque chose que mon dessin n’a peut-être pas gardé.${douteux.length > ENDROITS_MAX ? ' Il y en a d’autres, plus petits.' : ''}`,
+    aDemander: 'Regarde les endroits encadrés. S’il n’y manque rien, le dessin est bon. Sinon, demande au client une image plus grande ou le fichier d’origine.',
+    aVerifier,
+    montre: montrerEndroits(recue, aVerifier),
+    ...dessin,
+  };
 }
 
 /** Vrai si trop de surface appartient à des taches sans aucun pixel franc. */

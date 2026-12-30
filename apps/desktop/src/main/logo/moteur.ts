@@ -4,13 +4,18 @@
  * L'image reçue n'est jamais modifiée.
  */
 
-import { redessinerLogo, type DemandeLogo, type ImageLogo, type ResultatLogo } from '@jarvis/core';
+import { redessinerLogo, type DemandeLogo, type EndroitLogo, type ImageLogo, type ResultatLogo } from '@jarvis/core';
 import { decodePng, encodeRgbaPng } from '../images/png';
 import { imageDimensions } from '../images/imageInfo';
 
+type Douteux = Extract<ResultatLogo, { aVerifier: EndroitLogo[] }>;
 export type ResultatPng =
   | (Omit<Extract<ResultatLogo, { pret: true }>, 'image'> & { png: Buffer })
-  | Extract<ResultatLogo, { pret: false }>;
+  | Exclude<ResultatLogo, { pret: true } | Douteux>
+  /** `montre` : l'image reçue, agrandie, avec un cadre autour de chaque endroit à regarder. */
+  | (Omit<Douteux, 'image' | 'montre'> & { png: Buffer; montre: Buffer });
+
+const enPng = (image: ImageLogo): Buffer => encodeRgbaPng(image.width, image.height, Buffer.from(image.data));
 
 export function versRgba(fichier: Buffer): ImageLogo {
   const { width, height, channels, pixels } = decodePng(fichier);
@@ -42,7 +47,11 @@ export function redessinerLogoPng(fichier: Buffer, demande: DemandeLogo): Result
     };
   }
   const resultat = redessinerLogo(image, demande);
-  if (!resultat.pret) return resultat;
-  const { image: sortie, ...reste } = resultat;
-  return { ...reste, png: encodeRgbaPng(sortie.width, sortie.height, Buffer.from(sortie.data)) };
+  if (resultat.pret) {
+    const { image: sortie, ...reste } = resultat;
+    return { ...reste, png: enPng(sortie) };
+  }
+  if (!resultat.aVerifier) return resultat;
+  const { image: sortie, montre, ...reste } = resultat;
+  return { ...reste, png: enPng(sortie), montre: enPng(montre) };
 }
