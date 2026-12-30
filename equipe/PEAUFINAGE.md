@@ -12,3 +12,4 @@ Demande de Dylan, 30 décembre : les bases d'abord, stables ensemble ; les déta
 - **13h, bureau** : « À demander à Dylan : rien à te demander » s’affiche « Attend ta réponse ».
 - **15d, logo flou** : un logo simple sur fond transparent est dit « à vérifier » sans raison ; à régler avant de brancher le moteur dans Jarvis.
 - **13c, bureau** : l'accord donné depuis le bureau, à essayer avec le Jarvis de tous les jours, avec Dylan.
+- 30/12 (testeur) : minuteur en cours, « c'est pas encore cuit » ou « c'est pas encore prêt » en lance un deuxième au lieu de laisser courir ou de demander « je rajoute du temps ? » ; « le gâteau est sorti du four » lance une recherche Internet. Vu avec le vrai petit modèle, déjà vrai avant la 04n.
