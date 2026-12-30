@@ -209,6 +209,15 @@ describe('preuves de mission', () => {
     expect(exported.manifest.readyForFinetune).toBe(false);
   });
 
+  it('03p : un plan raté dit sa vraie raison, pas « aucun critère observé »', () => {
+    const base = { id: 'plan', at: 5, goal: 'corriger', criteria: ['npm test'], declaredVerdict: 'failed' as const, files: [], plannedChecks: [], runs: [] };
+    const evidence = evidenceFromTask({ ...base, stopReason: 'aucun bloc JSON dans la réponse' });
+    expect(evidence.status).toBe('failed');
+    expect(evidence.statusReason).toBe('Arrêtée avant la fin : aucun bloc JSON dans la réponse.');
+    expect(evidenceFromTask({ ...base, stopReason: 'annulée', cancelled: true }).status).toBe('cancelled');
+    expect(evidenceFromTask(base).statusReason).toBe('Aucun critère requis n’a été observé.');
+  });
+
   it('03k : arrêtée avant la fin n’est jamais « Réussie », même avec des tests verts', () => {
     const evidence = evidenceFromTask({
       id: 'arret',
