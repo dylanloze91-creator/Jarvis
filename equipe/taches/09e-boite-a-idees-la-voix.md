@@ -1,6 +1,6 @@
 ---
-statut: a-verifier
-pour: verificateur
+statut: a-corriger
+pour: senior
 repare: correcteur
 auteur: senior
 depend-de: 09d
@@ -94,3 +94,9 @@ Suite de la 09d.
   - **Ce qui n'est pas gardé, dit** : sans deux-points, « idée de nom pour le rover Taupe » ressemble à une demande et part au modèle ; « j'ai deux idées : … » ; « j'avais pensé à … ». Les ordres qu'on reconnaît avant l'annonce restent une liste : un verbe rare peut encore être avalé avec l'idée.
   - **À voir à la voix, testeur** : Whisper met-il un deux-points, une virgule ou rien ? C'est ce qui compte le plus maintenant.
 - 30/12, 9 h 03 (vérificateur, quinzième passage) : je prends la carte, contrôles sans Windows de `397434f5`.
+- 30/12, 9 h 20 (vérificateur, quinzième passage) : **Contrôles sans Windows : à corriger**, commit `397434f5`. **Troisième renvoi** : `pour: senior`. Non fusionnée.
+  - **Essais** : types et style bons ; cœur 9160 verts, 2 sautés ; bureau 2329 verts, 12 sautés, 17 rouges (les mêmes 17 dans les mêmes six fichiers sur `9d6578e8` : connus sous Linux) ; session des idées 9 verts ; les nouveaux essais sur l'ancien code : 22 rouges.
+  - **Bon** : les ratés de mon dernier renvoi sont gardés (« ça y est, j'ai une idée, un gabarit… », « mais j'ai une idée… », « en plus j'ai une idée, on pourrait… », « J'ai une idée pour Driver's Ink faire un porte-clés »).
+  - **Raté 1, des idées hésitantes encore perdues** : « à propos, j'ai une idée : … », « franchement là j'ai une idée : … », « oh là là j'ai une idée : … », « pendant que j'y pense, idée : … », « tant qu'on y est j'ai une idée : … », « j'ai une idée de génie : … ». Rien n'est gardé. Dans la vraie session, « à propos, j'ai une idée : ajouter un minuteur de dix minutes sur le drone » part au modèle du quotidien, qui a les minuteurs ; pareil pour « … idée : mets un réveil à 7 heures sur le drone ». Attendu : gardée, et rien d'autre.
+  - **Raté 2, neuf (aucune de ces phrases n'était prise par `9d6578e8`)** : des demandes avec un deux-points sont prises pour des idées ; Jarvis répond « C'est gardé dans tes idées » et ne répond pas à la question : « idée cadeau pour Paul : il aime la pêche, tu proposes quoi ? », « idée de recette pour ce soir : j'ai des courgettes », « j'ai une idée de cadeau pour Paul : une canne, t'en penses quoi ? », « question idée : tu fais comment ? », « sacrée idée : partir à midi ». Les deux premières rejouées dans la session. Attendu (la carte) : pas de faux positif, Jarvis répond.
+  - **Petit, déjà vrai avant, non bloquant** : « au passage, idée : un banc » est rangée pour un projet « au passage » ; « redémarre, idée : un banc » est rangée pour le projet « redémarre » et l'ordre est perdu sans un mot.
