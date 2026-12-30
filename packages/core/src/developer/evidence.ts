@@ -2,7 +2,7 @@
  * Preuve de mission. Le statut vient des contrôles observés, pas de la dernière phrase du modèle.
  * Une candidate de jeu reste à l’écart de l’export tant qu’elle n’est pas validée.
  */
-import { FIX_UNPROVEN_VERDICT } from './fixProof.js';
+import { FIX_UNPROVEN_VERDICT, reviewContradictsVerdict } from './fixProof.js';
 import { redactSecrets } from '../security/redact.js';
 import { buildFinetuneDataset, type DatasetBuild, type DatasetCategory, type DatasetSource } from '../learning/dataset.js';
 import { proposeSkillFromMission } from '../learning/skillProof.js';
@@ -83,6 +83,7 @@ export interface EvidenceDraft {
    * Des tests verts sans revue ne sont pas un succès vérifié : « à vérifier toi-même ».
    */
   reviewSkipped?: string;
+  reviewContradicts?: string;
   /** Correction dont aucun essai ne montre la panne (raison) : « non vérifiée » aussi (tâche 03k). */
   fixUnproven?: string;
 }
@@ -245,6 +246,9 @@ function judge(draft: EvidenceDraft, checks: EvidenceCheck[]): { status: Evidenc
   }
   if (draft.reviewSkipped) {
     return { status: 'unverified', reason: `${REVIEW_SKIPPED_VERDICT} (${draft.reviewSkipped}).${draft.fixUnproven ? ` Correction non prouvée : ${draft.fixUnproven}.` : ''}` };
+  }
+  if (draft.reviewContradicts) {
+    return { status: 'unverified', reason: `${reviewContradictsVerdict(draft.reviewContradicts)}.${draft.fixUnproven ? ` Correction non prouvée : ${draft.fixUnproven}.` : ''}` };
   }
   if (draft.fixUnproven) {
     return { status: 'unverified', reason: `${FIX_UNPROVEN_VERDICT} (${draft.fixUnproven}).` };
@@ -452,6 +456,8 @@ export interface TaskEvidenceInput {
   lastSeriesOk?: boolean;
   /** Revue non faite (raison) : la preuve reste « non vérifiée » (5.0.78). */
   reviewSkipped?: string;
+  /** Le relecteur dit que le code contredit la demande (sa remarque) : « non vérifiée », à relire (carte 03w). */
+  reviewContradicts?: string;
   /** Aucun essai ne montre la panne corrigée (raison) : « non vérifiée » (tâche 03k). */
   fixUnproven?: string;
 }
@@ -573,6 +579,7 @@ export function evidenceFromTask(input: TaskEvidenceInput): MissionEvidence {
     afterSource: input.afterSource,
     seenFingerprints: input.seenFingerprints,
     reviewSkipped: input.reviewSkipped,
+    reviewContradicts: input.reviewContradicts,
     fixUnproven: input.fixUnproven,
     audit: [
       ...(input.audit ?? []),

@@ -1,4 +1,4 @@
-import { FIX_UNPROVEN_VERDICT, REVIEW_SKIPPED_VERDICT, SCAN_LABELS, UNSURE_VERDICT } from '@jarvis/core';
+import { FIX_UNPROVEN_VERDICT, reviewContradictsVerdict, REVIEW_SKIPPED_VERDICT, SCAN_LABELS, UNSURE_VERDICT } from '@jarvis/core';
 import type { CodeTaskState } from '../../../shared/developerIpc.js';
 
 const VERDICT: Record<NonNullable<CodeTaskState['report']>['verdict'], string> = {
@@ -28,9 +28,13 @@ export function buildTaskReport(
   add(`## Tâche : ${state.request}`);
   // 5.0.78 : tests verts mais revue non faite (erreur, délai, réponse illisible) : pas « Réussie ».
   const reviewSkipped = verdict === 'success' && state.review?.skipped;
+  // Carte 03w : le relecteur dit que le code contredit la demande : pas « Réussie », à relire.
+  const contradicts = verdict === 'success' ? state.review?.contradicts : undefined;
   add(
     reviewSkipped
       ? `**Verdict :** ${REVIEW_SKIPPED_VERDICT}. Aucun nouvel échec par rapport à la référence, mais le relecteur n’a pas pu relire le diff (${state.review?.skipReason ?? 'revue non faite'}).${state.proof && !state.proof.proven ? ` De plus, la correction n’est pas prouvée : ${state.proof.note}.` : ''} Relis-le toi-même avant d’appliquer.${reason ? ` ${reason}` : ''}`
+      : contradicts
+        ? `**Verdict :** ${reviewContradictsVerdict(contradicts)}. Aucun nouvel échec par rapport à la référence, mais les essais ne voient pas tout.${state.proof && !state.proof.proven ? ` De plus, la correction n’est pas prouvée : ${state.proof.note}.` : ''} Relis ce point avant d’appliquer.${reason ? ` ${reason}` : ''}`
       : verdict === 'success' && state.proof && !state.proof.proven
         ? `**Verdict :** ${FIX_UNPROVEN_VERDICT}. Aucun nouvel échec par rapport à la référence, mais ${state.proof.note}. Essaie la correction toi-même avant d’appliquer.${reason ? ` ${reason}` : ''}`
       : verdict === 'success' && state.runs.at(-1)?.unsure

@@ -70,7 +70,7 @@ export function withoutInventedConstraints(review: ReviewerOutput, doubtful: rea
     if (issue.severity !== 'bloquant' || SAFETY.test(issue.message)) return issue;
     const cited = [...issue.message.matchAll(CITED)].map((match) => match[1]!);
     if (!cited.length || !cited.every((text) => invented.includes(text))) return issue;
-    return { ...issue, severity: 'avertissement' as const, message: `${issue.message} (Ne bloque pas : « ${cited[0]} » n’est écrit ni dans la demande, ni dans l’objectif, ni dans les règles du projet.)` };
+    return { ...issue, severity: 'avertissement' as const, contredit_la_demande: 'non', message: `${issue.message} (Ne bloque pas : « ${cited[0]} » n’est écrit ni dans la demande, ni dans l’objectif, ni dans les règles du projet.)` };
   });
   return { review: { ...review, issues }, invented };
 }
