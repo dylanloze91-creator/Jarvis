@@ -128,6 +128,7 @@ import { readPrinterNtfyAddress, sendNtfy } from './initiative/ntfy.js';
 import { homeOnly, phoneReminder } from './initiative/rappels.js';
 import { BourseService } from './bourse/service.js';
 import { dossierEquipe, IdeesService } from './idees/service.js';
+import { CommandesService } from './commandes/service.js';
 import { TriDuSoir } from './idees/triDuSoir.js';
 import { InitiativeService, NEWS_AFTER_TALK_MS } from './initiative/service.js';
 import { readTeam } from './topo/lire.js';
@@ -874,6 +875,14 @@ const triDuSoir: TriDuSoir = new TriDuSoir({
   log: (line) => console.log(`[jarvis] ${line}`),
 });
 const ideesPort = { answer: (said: string, confirmee?: boolean) => ideesService.answer(said, confirmee) };
+/** Carte 15b — les commandes notées à la voix : `userData/commandes`, et rien ailleurs. */
+const commandes = new CommandesService({
+  dir: () => join(app.getPath('userData'), 'commandes'),
+  documents: () => app.getPath('documents'),
+  rappeler: (at, texte) => pensebete.poserRappel(at, texte),
+  oublierRappel: async (id) => void (await pensebete.act({ type: 'reminder-cancel', id })),
+  log: (line) => console.warn(line),
+});
 const boursePort = { answer: (text: string, device?: string, signal?: AbortSignal) => bourse.answer(text, device, signal) };
 
 const session = new ChatSession({
@@ -920,6 +929,7 @@ const session = new ChatSession({
   initiative: initiativePort,
   bourse: boursePort,
   idees: ideesPort,
+  commandes,
   savoir: internetDuSavoir,
   savoirNotes,
 });
@@ -974,6 +984,7 @@ function newPhoneSession(): ChatSession {
     initiative: initiativePort,
     bourse: boursePort,
     idees: ideesPort,
+    commandes,
     savoir: internetDuSavoir,
     savoirNotes,
   });
@@ -1249,6 +1260,7 @@ const speakers = new SpeakerService({
       initiative: initiativePort,
       bourse: boursePort,
       idees: ideesPort,
+      commandes,
       savoir: internetDuSavoir,
       savoirNotes,
     });

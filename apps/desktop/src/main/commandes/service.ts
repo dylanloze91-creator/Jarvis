@@ -101,12 +101,14 @@ export class CommandesService {
 
   /** `null` : rien à en faire ici, la phrase suit son chemin (« annule la commande » quand il n'y en a aucune). */
   repond(phrase: PhraseCommande, appareil: string, conversation: string): Promise<string | null> {
+    // « Non, quarante euros », « annule » : celle dont on vient de parler, pas la dernière vendue.
+    const derniere = this.suite(appareil, conversation)?.derniere;
     this.suites.delete(appareil);
     // Une à la fois : deux appareils ne se marchent pas dessus.
     const suivant = this.file.then(async () => {
       try {
         if (phrase.sorte === 'suite') return phrase.brouillon === 'laisse' ? 'D’accord, je n’ai rien noté.' : await this.vente(phrase.brouillon, appareil, conversation);
-        return await this.ordre(phrase.ordre, appareil, conversation);
+        return await this.ordre(phrase.ordre, appareil, conversation, derniere);
       } catch (error) {
         this.deps.log?.(`[commandes] ${error instanceof Error ? `${error.name} ${(error as NodeJS.ErrnoException).code ?? ''}`.trim() : 'erreur'}`);
         this.carnet = null;
@@ -181,11 +183,18 @@ export class CommandesService {
         dit = pose ? ` Je te le rappelle ${direJourLivraison(at, this.now())} à ${heure.getHours()} h${heure.getMinutes() ? ` ${String(heure.getMinutes()).padStart(2, '0')}` : ''}.` : ' Mais je n’ai pas réussi à poser le rappel.';
       }
     }
-    if (pose !== commande.rappel) await this.garder({ ...commande, rappel: pose });
+    if (pose === commande.rappel) return dit;
+    try {
+      await this.garder({ ...commande, rappel: pose });
+    } catch {
+      // La commande, elle, est déjà écrite : seul le rappel manque.
+      if (pose) await this.deps.oublierRappel(pose).catch(() => undefined);
+      return ' Mais je n’ai pas réussi à poser le rappel.';
+    }
     return dit;
   }
 
-  private async ordre(ordre: OrdreCommande, appareil: string, conversation: string): Promise<string | null> {
+  private async ordre(ordre: OrdreCommande, appareil: string, conversation: string, derniere?: string): Promise<string | null> {
     const { commandes } = await this.charger();
     const now = this.now();
     switch (ordre.sorte) {
@@ -206,7 +215,7 @@ export class CommandesService {
       default: {
         // Aucune commande notée : « annule la commande » parle d'autre chose.
         if (!commandes.length) return null;
-        const visee = this.viser(commandes, ordre);
+        const visee = this.viser(commandes, ordre, derniere);
         if (typeof visee === 'string') return visee;
         return this.changer(visee, ordre, appareil, conversation);
       }
@@ -221,12 +230,16 @@ export class CommandesService {
   }
 
   /** La commande visée, ou ce qu'il faut répondre. Plusieurs possibles : jamais devinée. */
-  private viser(commandes: readonly Commande[], ordre: Exclude<OrdreCommande, { sorte: 'vente' | 'bilan' | 'liste' | 'exporter' }>): Commande | string {
+  private viser(commandes: readonly Commande[], ordre: Exclude<OrdreCommande, { sorte: 'vente' | 'bilan' | 'liste' | 'exporter' }>, derniere?: string): Commande | string {
     const etats: Commande['etat'][] = ordre.sorte === 'reprendre' ? ['annulee'] : ordre.sorte === 'annuler' ? ['prise', 'livree'] : ordre.sorte === 'livree' ? ['prise'] : ['prise', 'livree'];
     const trouvees = chercherCommandes(commandes, ordre.cible, etats);
     const sorte = ordre.sorte === 'reprendre' ? 'commande annulée' : 'commande';
     if (!trouvees.length) return ordre.cible ? `Je ne trouve pas de ${sorte} pour « ${ordre.cible} ».` : `Je ne trouve pas de ${sorte}.`;
-    if (!ordre.cible || trouvees.length === 1) return trouvees[0]!;
+    if (trouvees.length === 1) return trouvees[0]!;
+    if (!ordre.cible) {
+      const changee = (one: Commande): number => one.avant.at(-1)?.jusqua ?? one.priseLe;
+      return trouvees.find((one) => one.id === derniere) ?? (ordre.sorte === 'reprendre' ? [...trouvees].sort((a, b) => changee(b) - changee(a))[0]! : trouvees[0]!);
+    }
     return `Tu en as ${trouvees.length} : ${trouvees.slice(0, 4).map((one) => direCommande(one, this.now())).join(' ; ')}. Laquelle ? Redis-le avec le nom ou l’article.`;
   }
 
@@ -241,7 +254,7 @@ export class CommandesService {
       neuve = changerCommande(commande, lu.contenu satisfies ContenuCommande, now);
       dit = `C’est corrigé : ${direCommande(neuve, now)}.`;
     } else {
-      neuve = changerCommande(commande, { etat: ordre.sorte === 'annuler' ? 'annulee' : ordre.sorte === 'reprendre' ? 'prise' : 'livree' }, now);
+      neuve = changerCommande(commande, { etat: ordre.sorte === 'annuler' ? 'annulee' : ordre.sorte === 'reprendre' ? (commande.avant.at(-1)?.etat === 'livree' ? 'livree' : 'prise') : 'livree' }, now);
       const quoi = direCommande(commande, now);
       dit = ordre.sorte === 'annuler' ? `C’est annulé : ${quoi}. Elle reste dans le carnet : dis « remets la commande » pour la reprendre.` : ordre.sorte === 'reprendre' ? `Elle est de retour : ${quoi}.` : `Livrée : ${quoi}.`;
     }
