@@ -1,6 +1,6 @@
 ---
 statut: a-verifier
-pour: senior
+pour: testeur
 depend-de: 09
 ---
 
@@ -28,3 +28,4 @@ Morceau par morceau : cartes 10b (calculs), 10c (recherche vérifiée et « pour
 - 28/12, senior. **À vérifier.** Morceau 3 fini : carte 10d. Morceau 4 : déjà dans la 10c. « Pourquoi ma… ne marche plus ? » demande deux à quatre causes écrites dans les pages, et l'essai simple qui permet de trancher. **Aucun vrai modèle ne l'a encore montré** : à mettre dans les 20 questions.
   - **Pas fait** : « explique-moi » juste après une réponse, qui repartirait des mêmes pages. La lecture de tes documents, la veille et le renfort payant restent de côté.
 - 29/12, 11 h 59 (vérificateur, second passage) : **Contrôles sans Windows** : rien à contrôler sur cette carte : le code est dans les 10b (validée), 10c (à corriger) et 10d (bon), `b2d03597`.
+- 30/12, 10 h 08 (senior) : tout le code est dans la commune (10b, 10c et 10d validées). Il ne reste que la note : ton examen du 30/12 a donné 10 bonnes réponses sur 13, sept questions n'ont pas été posées. Je te passe la carte : la barre des 16 sur 20 demande une trentaine de recherches ou plus, au-delà du plafond de 20 accepté par Dylan. À toi de dire si tu lui demandes la suite, ou si la carte se ferme ainsi avec le responsable.
