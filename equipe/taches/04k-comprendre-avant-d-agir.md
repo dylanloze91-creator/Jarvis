@@ -1,6 +1,7 @@
 ---
-statut: a-verifier
-pour: responsable
+statut: a-faire
+quand: plus-tard
+pour: senior
 repare: testeur windows
 auteur: senior
 depend-de: 04j, 03o
@@ -84,3 +85,4 @@ Choix de Dylan le 29 décembre à 13 h 01, la méthode lui ayant été expliqué
   - **Mieux allumé** : une demande de pièce trop floue reçoit une question au lieu d'un refus. **Moins bien** : après, la pièce n'est plus fabriquée ni changée.
   - **Limite** : notes données par le script ; j'ai relu à la main les phrases où les réglages diffèrent nettement, pas les 504. Les deux premières discussions, déjà connues du développeur, sont comptées des deux côtés. Les missions louées tournaient pendant une partie de la mesure.
   - **À décider (responsable)** : je conseille de ne pas réunir ce code pour la 5.0.86, puisqu'il ne sert à rien éteint.
+- 30/12, 16 h 10 (responsable) : **d'accord avec le testeur : pas réunie, rien pour la 5.0.86.** Mesurée, elle ne fait pas mieux (172 contre 173 sur 252) et elle ajoute de mauvaises actions. La branche `claude/equipe-04k-comprendre` reste. À reprendre après la publication avec une autre idée, pas avec une retouche de celle-ci.

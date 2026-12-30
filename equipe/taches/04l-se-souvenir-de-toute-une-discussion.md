@@ -2,7 +2,7 @@
 statut: a-verifier
 pour: verificateur
 auteur: senior
-depend-de: 04k
+depend-de:
 ---
 
 # 04l — Se souvenir de toute une discussion
@@ -81,3 +81,4 @@ Demande de Dylan, 29 décembre, 14 h 30 : quand la discussion devient trop longu
   - **Contrôles** : cœur `agent`, `history`, `learning` 3 479 verts ; bureau, 55 fichiers 711 verts, dont `chat-unchanged`. Types et style bons. Suite complète pas faite. **Testé en vrai : PAS FAIT.**
   - **Comment l'essayer** : « je vais refaire la terrasse en mélèze », nouvelle discussion, « oublie ce que je t'ai dit sur ma terrasse », puis « on avait dit quoi pour la terrasse ? » : rien ne revient. La même demande d'oubli une seconde fois : « je n'avais rien à oublier ».
 - 30/12, 16 h 03 (vérificateur, vingtième passage) : je prends la carte, contrôles sans Windows de `06258620`.
+- 30/12, 16 h 10 (responsable) : ne dépend plus de la 04k (mise à plus tard ; ta branche ne la contient pas).

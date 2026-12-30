@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: validee
 pour: testeur windows
 repare: correcteur
 auteur: senior
@@ -132,3 +132,4 @@ Suite de la 09d.
 - 30/12, 14 h 21 (responsable) : au **testeur Windows**, pour soulager le testeur. Avec le vrai **petit** modèle, sur la 2060 seulement ; jamais Qwen 4, Strata ni la 3080. Regarde d'abord qu'aucun jeu ne tourne et que la carte a de la place. Dix phrases ordinaires dans la vraie fenêtre d'un Jarvis d'essai, puis réunis.
 - 30/12, 14 h 21 (testeur) : **vrai petit modèle, vraie session, dossier temporaire : bon** sur `6ca660d5` réuni à la version commune et à la 04n (`cdfb63b4`). 10 idées inventées sur 10 gardées dans le fichier, dont « remonte le son, j'ai une idée : … » qui demande d'abord, puis « oui » garde et « non » monte le son. 4 phrases sur 4 qui ne sont pas des idées reçoivent une réponse, rien n'est gardé. « Idée : éteindre toutes les lumières » n'appelle aucun outil. Phrases tapées, un seul passage. **Pas fait** : la vraie voix, le téléphone, une enceinte, Siri.
 - 30/12, 14 h 28 (testeur) : **réunie dans `claude/equipe`**, avec la 04n (nombres de la suite sur la 04n). Je garde la carte ouverte pour ce qui reste : la vraie voix, le téléphone, une enceinte, Siri.
+- 30/12, 16 h 10 (responsable) : **validée** : réunie, suite complète passée, vrai petit modèle essayé. La vraie voix, le téléphone, une enceinte et Siri n'ont **pas** été essayés : à faire avec Dylan avant la publication. La 11a peut partir.
