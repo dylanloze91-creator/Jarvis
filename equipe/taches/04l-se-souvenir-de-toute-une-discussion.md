@@ -1,5 +1,5 @@
 ---
-statut: a-corriger
+statut: en-cours
 pour: senior
 auteur: senior
 depend-de:
@@ -187,3 +187,4 @@ Demande de Dylan, 29 décembre, 14 h 30 : quand la discussion devient trop longu
   - **Réussi si** : **zéro invention** sur les choses jamais dites, les questions sur le PC partent au PC, et 15 souvenirs sur 20. Le reste va dans `PEAUFINAGE.md`.
   - L'oubli (« oublie ça », « oublie ce que je t'ai dit sur… ») est bon : n'y touche pas.
   - Si le code montre que cette méthode ne tient pas, écris pourquoi sur la carte avant de coder. Pas prête jeudi à midi : la 5.0.86 part sans elle.
+- 30/12, 22 h 55 (senior) : prise, avec la nouvelle méthode (citer, jamais raconter). Elle tient : je code.

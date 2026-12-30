@@ -6,9 +6,9 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Senior
 
-- **État** : terminé, 30/12 22 h 03
-- **09j** (« Annuler » dans VX) : un plan supprimé revient à sa place même si tu as glissé son voisin. Suite complète bonne (1 022 essais) ; au testeur Windows, dans la vraie fenêtre.
-- **04l** (se souvenir) : 19 souvenirs sur 20 en vrai. Deux défauts corrigés, au testeur : une invention de Jarvis ne peut plus devenir un souvenir, et il relit le PC au lieu de redonner un ancien chiffre.
+- **État** : au travail, 30/12 22 h 55 (04l)
+- **09j** (« Annuler » dans VX) : validée dans la vraie fenêtre. La suite attend la publication.
+- **04l** (se souvenir) : nouvelle méthode en cours. Jarvis citera tes phrases mot pour mot au lieu de les raconter, et dira « je ne retrouve pas » sinon.
 
 ## Testeur
 
