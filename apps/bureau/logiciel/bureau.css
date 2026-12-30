@@ -356,6 +356,23 @@ pre.rendu { color: #a9bddb; }
 .usage i:last-of-type { margin-right: 7px; }
 .usage:is(.u1, .u2, .u3) i:nth-child(1), .usage:is(.u2, .u3) i:nth-child(2), .usage.u3 i:nth-child(3) { background: #f0b84a; }
 #embauche .gestes { margin-top: 13px; }
+#embauche ol { margin: 12px 0 0; padding-left: 22px; font-size: 14px; }
+#embauche ol li { margin: 6px 0; }
+#embauche .prix { margin-top: 10px; padding: 9px 13px 10px; color: #ffe3b0; background: rgba(240, 184, 74, 0.1); border: 1px solid rgba(240, 184, 74, 0.45); border-radius: 10px; }
+#embauche .prix.gratuit { color: #c5f3da; background: rgba(95, 214, 143, 0.09); border-color: rgba(95, 214, 143, 0.4); }
+#embauche .a-brancher { margin: 12px 0; padding: 11px 14px 13px; background: rgba(130, 190, 255, 0.06); border: 1px dashed rgba(130, 190, 255, 0.4); border-radius: 10px; }
+#embauche .a-brancher p { margin: 0 0 9px; }
+#embauche .cle input { width: 100%; }
+#embauche .code input { width: 150px; font-size: 21px; letter-spacing: 0.16em; font-variant-numeric: tabular-nums; }
+#embauche fieldset.ias { margin-top: 16px; }
+.modele b small { margin-left: 8px; font-size: 12.5px; font-weight: 400; color: #a9bddb; }
+.moyens { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 2px 14px; margin-top: 4px; font-size: 12.5px; }
+.moyens .oui { color: #8fdcb0; }
+.moyens .oui::before { content: '✓ '; }
+.moyens .non { color: #8fa3c4; }
+.moyens .non::before { content: '✕ '; }
+.cache { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.onglets > .son-ia { margin-left: auto; padding-top: 6px; font-size: 12.5px; color: #8fa3c4; }
 
 body:not([data-vue='ensemble']):is([data-vue]) #discussion { display: none; }
 @media (max-width: 1500px), (max-height: 820px) { #discussion { width: 400px; } }

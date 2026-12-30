@@ -1,8 +1,10 @@
-/** Ajouter quelqu'un, le mettre en pause, le retirer, le faire revenir. */
+/** Ajouter quelqu'un, changer son IA, le mettre en pause, le retirer, le faire revenir. */
+import { phraseManques } from './etat/ias.js';
+
 const USAGES = [null, 'Use peu ton abonnement', 'Use moyennement ton abonnement', 'Use beaucoup ton abonnement'];
 const ARRIVEE = 'bureau:arrivee';
 
-export function embauche({ reglages, el, heure, agents, ouvrir }) {
+export function embauche({ reglages, el, heure, agents, ias, ouvrir, surChange }) {
   const cadre = document.getElementById('embauche');
   let retour = null;
   let occupe = false;
@@ -43,58 +45,103 @@ export function embauche({ reglages, el, heure, agents, ouvrir }) {
     return Object.entries(reglages.modeles ?? {}).find(([f]) => nom.includes(f))?.[1] ?? null;
   }
 
-  function choixModele(m, coche) {
-    const f = famille(m);
+  function choixModele(m, coche, ia) {
+    const f = ia.sorte === 'claude' ? famille(m) : null;
     const i = el('input');
     Object.assign(i, { type: 'radio', name: 'modele', value: m.valeur, checked: coche });
-    const jauge = f ? el('span', `usage u${f.usage}`, el('i'), el('i'), el('i'), USAGES[f.usage]) : el('span', 'usage', 'Consommation inconnue');
-    return el('label', 'modele', i, el('span', '', el('b', '', m.nom), el('span', 'phrase', f?.phrase ?? m.dit), jauge));
+    const jauge = ia.sorte !== 'claude' ? null : f ? el('span', `usage u${f.usage}`, el('i'), el('i'), el('i'), USAGES[f.usage]) : el('span', 'usage', 'Consommation inconnue');
+    return el('label', 'modele', i, el('span', '', el('b', '', m.nom), el('span', 'phrase', f?.phrase ?? m.dit ?? ''), jauge));
   }
 
-  async function montrer() {
-    retour = document.activeElement;
+  /** La fenêtre du milieu : un titre, et ce qu'on y met. */
+  function boite(texte, ...corps) {
+    if (cadre.hidden) retour = document.activeElement;
     const croix = bouton('×', fermer, 'fermer');
     croix.setAttribute('aria-label', 'Fermer');
-    const titre = el('h2', '', 'Ajouter quelqu’un');
+    const titre = el('h2', '', texte);
     titre.id = 'titre-embauche';
-    const attente = el('p', 'discret', 'Je demande à Claude Code les modèles de ton compte…');
-    const boite = el('div', 'boite', croix, titre, attente);
-    cadre.replaceChildren(boite);
+    const n = el('div', 'boite', croix, titre, ...corps);
+    cadre.replaceChildren(n);
     cadre.hidden = false;
+    cadre.scrollTop = 0;
     croix.focus();
-    const r = await agents.demander({ geste: 'modeles' });
-    if (!boite.isConnected) return;
+    return n;
+  }
+
+  /** Brancher une IA, puis revenir là où on en était. */
+  function brancher(ia, apres, annuler = fermer) {
+    const g = ias.guide(ia, { bon: apres, annuler });
+    boite(`Brancher ${ia.nom}`, ...g.corps);
+    g.champ.focus();
+  }
+
+  /** L'IA, puis le modèle. `prise` : { ia, modele }. Rend le bloc à montrer et de quoi savoir ce qui est choisi. */
+  function choixIA(prise, { surIA = () => {}, brancherPuis }) {
+    let ia = ias.de(prise.ia) ?? ias.de('claude') ?? Object.values(ias.toutes)[0];
+    const place = el('div', 'suite');
+    const lister = async () => {
+      const moi = ia;
+      surIA(ia);
+      if (!ias.prete(ia)) {
+        place.replaceChildren(el('div', 'a-brancher', el('p', '', el('b', '', `${ia.nom} n’est pas encore branché. `), ia.prix ?? ''), bouton(`Voir comment brancher ${ia.nom}`, () => brancherPuis(ia))));
+        return;
+      }
+      const attente = el('p', 'discret', `Je demande à ${ia.nom} les modèles de ton compte…`);
+      place.replaceChildren(attente);
+      const r = await agents.demander({ geste: 'modeles', ia: ia.cle });
+      if (ia !== moi || !place.isConnected) return;
+      if (r.refus) {
+        attente.className = 'alerte';
+        attente.textContent = r.refus;
+        if (ia.sorte !== 'claude') place.append(bouton('Le rebrancher', () => brancherPuis(ia)));
+        return;
+      }
+      const recents = r.modeles.filter((m) => !m.ancien);
+      const anciens = r.modeles.filter((m) => m.ancien);
+      const deja = prise.ia === ia.cle ? r.modeles.find((m) => m.valeur === prise.modele) : null;
+      // Le moins gourmand qui sait tout faire d'abord : jamais le plus cher par défaut.
+      const defaut = deja ?? recents.find((m) => famille(m)?.usage === 2) ?? recents[0] ?? anciens[0];
+      const plus = anciens.length ? el('details', '', el('summary', '', ia.sorte === 'claude' ? 'Versions plus anciennes' : 'Tous ses autres modèles'), ...anciens.map((m) => choixModele(m, m === defaut, ia))) : null;
+      if (plus && anciens.includes(defaut)) plus.open = true;
+      place.replaceChildren(el('fieldset', '', el('legend', '', 'Son modèle'), ...recents.map((m) => choixModele(m, m === defaut, ia)), plus));
+    };
+    const liste = ias.choix(ia.cle, (cle) => {
+      ia = ias.de(cle);
+      lister();
+    });
+    return { noeuds: [liste, place], lister, ia: () => ia };
+  }
+
+  async function montrer(deja = {}) {
     const partis = Object.entries(agents.gens()).filter(([, g]) => g.etape === 'parti');
-    const retours = partis.length ? [el('h3', '', 'Faire revenir quelqu’un'), el('div', 'gestes', ...partis.map(([cle, g]) => bouton(`${g.nom}${g.poste ? ` · ${g.poste}` : ''}`, () => faire(boite, 'Il revient…', { geste: 'revenir', cle }, () => recharger(cle, true)))))] : [];
-    if (r.refus) {
-      attente.className = 'alerte';
-      attente.textContent = r.refus;
-      boite.append(...retours);
-      return;
-    }
-    const recents = r.modeles.filter((m) => !m.ancien);
-    const anciens = r.modeles.filter((m) => m.ancien);
     const nom = el('input');
-    Object.assign(nom, { type: 'text', maxLength: 24, autocomplete: 'off', spellcheck: false });
+    Object.assign(nom, { type: 'text', maxLength: 24, autocomplete: 'off', spellcheck: false, value: deja.nom ?? '' });
     const souci = el('p', 'alerte');
     souci.setAttribute('role', 'alert');
     const valider = el('button', 'principal', 'L’installer à son bureau');
-    // Le moins gourmand qui sait tout faire d'abord : jamais le plus cher par défaut.
-    const defaut = recents.find((m) => famille(m)?.usage === 2) ?? recents[0];
-    const f = el('form', '',
-      el('label', 'nom-neuf', 'Son petit nom', nom), el('p', 'discret', 'Il reste sur ce PC.'),
-      el('fieldset', '', el('legend', '', 'Son modèle'), ...recents.map((m) => choixModele(m, m === defaut)),
-        anciens.length ? el('details', '', el('summary', '', 'Versions plus anciennes'), ...anciens.map((m) => choixModele(m, false))) : null),
-      el('p', 'discret', consommation()), souci, el('div', 'gestes', valider, bouton('Annuler', fermer)));
+    const role = el('p');
+    const cout = el('p', 'discret');
+    const c = choixIA({ ia: deja.ia ?? 'claude' }, {
+      surIA(ia) {
+        valider.disabled = !ias.prete(ia);
+        role.textContent = ia.sorte === 'claude' ? 'Son rôle, vous le décidez ensuite en parlant. Avant ton oui sur sa fiche, il lit et discute, rien d’autre.' : 'Son rôle, vous le décidez ensuite en parlant. Avec cette IA, il ne pourra que discuter. Tu pourras lui en donner une autre plus tard : il gardera son nom et son poste.';
+        cout.textContent = ia.sorte === 'claude' ? consommation() : ia.prix ?? '';
+      },
+      brancherPuis: (ia) => {
+        const retourIci = () => montrer({ nom: nom.value, ia: ia.cle });
+        brancher(ia, retourIci, retourIci);
+      },
+    });
+    const f = el('form', '', el('label', 'nom-neuf', 'Son petit nom', nom), el('p', 'discret', 'Il reste sur ce PC.'), ...c.noeuds, cout, souci, el('div', 'gestes', valider, bouton('Annuler', fermer)));
     f.noValidate = true;
     f.addEventListener('submit', async (e) => {
       e.preventDefault();
-      if (occupe) return;
+      if (occupe || valider.disabled) return;
       occupe = true;
       valider.disabled = true;
-      valider.textContent = 'Je prépare sa copie du code…';
+      valider.textContent = 'Je prépare son bureau…';
       souci.textContent = '';
-      const x = await agents.demander({ geste: 'embaucher', nom: nom.value, modele: new FormData(f).get('modele') });
+      const x = await agents.demander({ geste: 'embaucher', nom: nom.value, ia: c.ia().cle, modele: new FormData(f).get('modele') });
       occupe = false;
       if (x.cle) return recharger(x.cle, true);
       souci.textContent = x.refus;
@@ -102,8 +149,54 @@ export function embauche({ reglages, el, heure, agents, ouvrir }) {
       valider.textContent = 'L’installer à son bureau';
       if (!nom.value.trim()) nom.focus();
     });
-    attente.replaceWith(el('p', '', 'Son rôle, vous le décidez ensuite en parlant. Avant ton oui sur sa fiche, il lit et discute, rien d’autre.'), f, ...retours);
+    const b = boite('Ajouter quelqu’un', role, f);
+    if (partis.length) b.append(el('h3', '', 'Faire revenir quelqu’un'), el('div', 'gestes', ...partis.map(([cle, g]) => bouton(`${g.nom}${g.poste ? ` · ${g.poste}` : ''}`, () => faire(b, 'Il revient…', { geste: 'revenir', cle }, () => recharger(cle, true))))));
+    c.lister();
     nom.focus();
+  }
+
+  /** Une autre IA derrière le même personnage. Ce qui va manquer se lit avant de cliquer. */
+  function changer(cle, prise) {
+    const g = agents.de(cle);
+    if (!g) return;
+    const avis = el('div', 'avis');
+    const souci = el('p', 'alerte');
+    souci.setAttribute('role', 'alert');
+    const valider = el('button', 'principal');
+    let manque = null;
+    const c = choixIA(prise ?? { ia: g.ia, modele: g.modele }, {
+      surIA(ia) {
+        souci.textContent = '';
+        manque = phraseManques(ia.nom, ia.sorte, g.besoins);
+        const impossible = manque && g.sorte === 'poste';
+        valider.disabled = !ias.prete(ia) || Boolean(impossible);
+        valider.textContent = manque && !impossible ? 'Changer quand même' : 'Changer d’IA';
+        avis.replaceChildren(...[
+          manque ? el('p', 'alerte', el('b', '', manque), impossible ? ' Garde son IA, ou choisis-en une qui sait.' : ' Il gardera son poste, mais il ne pourra qu’en parler.') : null,
+          ia.cle !== g.ia ? el('p', 'discret', `${g.nom} garde son nom, son poste, ses tâches et vos discussions. Sa nouvelle IA commence une conversation neuve, avec vos derniers échanges.${ia.sorte === 'claude' ? '' : ' Ils partent donc chez elle.'}`) : null,
+        ].filter(Boolean));
+      },
+      brancherPuis: (ia) => {
+        const retourIci = () => changer(cle, { ia: ia.cle });
+        brancher(ia, retourIci, retourIci);
+      },
+    });
+    const f = el('form', '', ...c.noeuds, avis, souci, el('div', 'gestes', valider, bouton('Annuler', fermer)));
+    f.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (occupe || valider.disabled) return;
+      occupe = true;
+      valider.disabled = true;
+      souci.textContent = '';
+      const x = await agents.demander({ geste: 'changer', cle, ia: c.ia().cle, modele: new FormData(f).get('modele'), quandMeme: Boolean(manque) });
+      occupe = false;
+      valider.disabled = false;
+      if (x.refus) return void (souci.textContent = x.refus);
+      fermer();
+      ouvrir(cle);
+    });
+    boite(`L’IA de ${g.nom}`, el('p', 'discret', g.poste ? `Son poste : ${g.poste}.` : 'Son poste n’est pas encore décidé.'), f);
+    c.lister();
   }
 
   async function faire(boite, phrase, q, bon) {
@@ -149,17 +242,41 @@ export function embauche({ reglages, el, heure, agents, ouvrir }) {
       redessiner();
     };
     const quitter = (quoi, comment) => geste({ geste: 'quitter', quoi, comment }, () => quoi === 'retirer' && comment !== 'pousser' && recharger(null));
+    const sienne = ias.de(g?.ia ?? m.pilote?.ia);
+    if (sienne?.sorte === 'jarvis') {
+      const asseoir = () => geste({ geste: 'demarrer' }, () => {
+        fermer();
+        ouvrir(m.cle);
+      });
+      if (!g)
+        return [el('h3', '', 'Lui parler d’ici'), el('p', '', d?.phrase ?? (ias.prete(sienne) ? `${m.nom} est branché.` : `Pas encore branché. ${m.nom} te donne un code, tu le tapes ici, et vous vous parlez depuis le bureau.`)),
+          el('div', 'gestes', ias.prete(sienne) ? bouton('Ouvrir la discussion', asseoir, 'principal') : bouton(`Brancher ${m.nom}`, () => brancher(sienne, asseoir), 'principal'))];
+      return [el('h3', '', 'Son IA'), el('p', '', `C’est lui, sur ton PC${m.modele ? `, avec ${m.modele}` : ''}. Son modèle se choisit dans ${m.nom}.`), el('p', 'discret', 'Ses missions se lancent dans sa fenêtre. D’ici, tu lui parles, et tu réponds à ses demandes d’accord.'), d?.phrase ? el('p', 'alerte', d.phrase) : null,
+        el('div', 'gestes', bouton('Rebrancher', () => brancher(sienne, asseoir)), bouton('Débrancher', async () => {
+          await ias.debrancher(sienne.cle);
+          surChange();
+        })), ias.passagere(sienne.cle) ? el('p', 'discret', 'Ce PC ne sait pas chiffrer son jeton : il sera oublié à la fermeture.') : null].filter(Boolean);
+    }
     if (!g) {
       if (m.pilote)
         return [el('h3', '', 'Lui parler d’ici'), el('p', '', d?.phrase ?? 'Pour l’instant, il travaille dans sa fenêtre PowerShell. Pour lui parler ici : laisse-le pousser son travail, ferme sa fenêtre, puis clique. Une conversation neuve relit sa fiche et reprend sa carte.'),
           el('div', 'gestes', bouton('Le faire travailler dans le bureau', () => geste({ geste: 'demarrer' }, () => ouvrir(m.cle)), 'principal'), d?.ailleurs ? bouton('Sa fenêtre est bien fermée', () => geste({ geste: 'demarrer', force: true }, () => ouvrir(m.cle))) : null)];
       if (m.cloud) return [el('h3', '', 'Lui parler'), el('p', '', 'Il travaille dans le cloud, dans une conversation neuve à chaque réveil : d’ici, on ne peut pas lire ses réponses. Ouvre-le sur claude.ai.')];
-      if (m.allure === 'robot') return [el('h3', '', 'Lui parler'), el('p', '', `Parle-lui dans ${m.nom}. D’ici, ce sera possible quand ${m.nom} aura une porte pour ça.`)];
       return [];
     }
     const suite = [];
-    if (g.fiche) suite.push(el('h3', '', 'Son poste'), el('details', '', el('summary', '', `Lire sa fiche (${g.fichier})`), el('pre', 'texte', g.fiche)), el('p', 'discret', g.reveil ? `Il ${g.reveil}.` : 'Il ne se réveille pas seul.'));
+    const manque = sienne && phraseManques(sienne.nom, sienne.sorte, g.besoins);
+    if (g.fiche) suite.push(el('h3', '', 'Son poste'), el('details', '', el('summary', '', `Lire sa fiche${g.fichier ? ` (${g.fichier})` : ''}`), el('pre', 'texte', g.fiche)), el('p', 'discret', !g.reveil ? 'Il ne se réveille pas seul.' : manque ? `Il ${g.reveil}, mais pas avec cette IA.` : `Il ${g.reveil}.`));
     else if (g.etape === 'entretien') suite.push(el('h3', '', 'Son poste'), el('p', '', 'Pas encore décidé : parlez-en. En attendant, il lit et discute, rien d’autre.'));
+    suite.push(el('h3', '', 'Son IA'), el('p', 'son-ia', el('b', '', sienne?.nom ?? g.ia), g.nomModele ? ` · ${g.nomModele}` : ''));
+    if (manque) suite.push(el('p', 'alerte', manque));
+    if (sienne?.sorte === 'cle') suite.push(el('p', 'discret', `${g.jetons ? `Environ ${g.jetons.toLocaleString('fr-FR')} jetons utilisés jusqu’ici. ` : ''}${sienne.prix ?? ''}`));
+    if (sienne && ias.passagere(sienne.cle)) suite.push(el('p', 'discret', 'Ce PC ne sait pas chiffrer sa clé : elle sera oubliée à la fermeture.'));
+    suite.push(el('div', 'gestes', bouton('Changer d’IA', () => changer(m.cle)), sienne?.sorte === 'cle' ? bouton(`Débrancher ${sienne.nom}`, async () => {
+      await ias.debrancher(sienne.cle);
+      dit.set(m.cle, { phrase: `${sienne.nom} est débranché : sa clé est effacée de ce PC. Supprime-la aussi chez ${sienne.nom} si tu ne t’en sers plus.` });
+      surChange();
+    }) : null));
     suite.push(el('h3', '', 'Le piloter'));
     if (d?.reste) {
       const r = d.reste;
@@ -177,7 +294,7 @@ export function embauche({ reglages, el, heure, agents, ouvrir }) {
   }
 
   return {
-    montrer, partie,
+    montrer: () => montrer(), partie, changer,
     /** Après la reconstruction de la pièce : qui vient d'arriver. */
     arrivee() {
       try {

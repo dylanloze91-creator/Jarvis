@@ -31,7 +31,16 @@ async function monde(options) {
     await repos(cle);
     return cle;
   };
-  return { ...m, lien, g, voir, fil, repos, embaucher, pid: async () => (await joindre(m.donnees, { geste: 'bonjour' })).pid };
+  const pid = async () => (await joindre(m.donnees, { geste: 'bonjour' })).pid;
+  let dernier = null;
+  const suivi = async () => (dernier = await pid());
+  /** Windows ne laisse pas effacer le dossier d'un programme qui finit : on attend sa fin. */
+  const ranger = async () => {
+    await pid().then((p) => (dernier = p), () => {});
+    if (dernier) await attendre(() => !vit(dernier), 'le gardien s’arrête');
+    await rm(m.racine, { recursive: true, force: true, maxRetries: 20, retryDelay: 200 });
+  };
+  return { ...m, lien, g, ranger, voir, fil, repos, embaucher, pid: suivi };
 }
 const vit = (pid) => {
   try {
@@ -93,7 +102,7 @@ test('embaucher, discuter, dire oui à sa fiche, le retirer, le faire revenir', 
   const pid = await m.pid();
   await m.lien.partir();
   await attendre(() => !vit(pid), 'le gardien s’arrête');
-  await rm(m.racine, { recursive: true, force: true });
+  await m.ranger();
 });
 
 test('un accord se demande avec l’action exacte, et rien ne passe sans un clic', { timeout: 120_000 }, async () => {
@@ -150,7 +159,7 @@ test('un accord se demande avec l’action exacte, et rien ne passe sans un clic
   await autre.demander({ geste: 'quitter', cle, quoi: 'pause', comment: 'maintenant' });
   await autre.partir();
   await attendre(() => !vit(pid), 'fini');
-  await rm(m.racine, { recursive: true, force: true });
+  await m.ranger();
 });
 
 test('un programme mort, une conversation perdue, une clé payante, une interruption : dit, et rien n’est perdu', { timeout: 120_000 }, async () => {
@@ -188,7 +197,7 @@ test('un programme mort, une conversation perdue, une clé payante, une interrup
   assert.deepEqual(await joindre(m.donnees, { geste: 'bonjour' }), { refus: 'non' });
   assert.doesNotMatch(await readFile(join(m.donnees, 'agents', 'gardien.txt'), 'utf8'), /Bonjour|Zoé|meurs/, 'le journal ne dit pas ce qui s’écrit');
   process.kill(Number(/prêt \((\d+)\)/.exec(await readFile(join(m.donnees, 'agents', 'gardien.txt'), 'utf8'))[1]));
-  await rm(m.racine, { recursive: true, force: true });
+  await m.ranger();
 });
 
 test('un agent de l’équipe reprend ici sa place, pas pendant que sa fenêtre travaille', { timeout: 120_000 }, async () => {
@@ -217,5 +226,5 @@ test('un agent de l’équipe reprend ici sa place, pas pendant que sa fenêtre 
   await m.g({ geste: 'quitter', cle: 'senior', quoi: 'pause' });
   assert.match((await m.g({ geste: 'dire', cle: 'senior', texte: 'ho' })).refus, /pause/);
   await m.lien.partir();
-  await rm(m.racine, { recursive: true, force: true });
+  await m.ranger();
 });

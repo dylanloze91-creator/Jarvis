@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { RACINE } from './reglages.mjs';
 
-export const PROTOCOLE = 1; // à changer quand les gestes changent
+export const PROTOCOLE = 2; // à changer quand les gestes changent
 export const fichierCle = (donnees) => join(donnees, 'agents', 'gardien.cle');
 export function tuyau(donnees) {
   const nom = `le-bureau-${createHash('sha256').update(donnees.toLowerCase()).digest('hex').slice(0, 24)}`;
@@ -35,14 +35,16 @@ export async function joindre(donnees, q, delai = 240_000) {
 }
 
 export class Lien {
-  constructor(donnees) {
+  /** `secrets` : ce que la fenêtre confie au gardien chaque fois qu'elle le retrouve (les clés des IA). */
+  constructor(donnees, secrets = async () => ({})) {
     this.donnees = donnees;
+    this.secrets = secrets;
     this.pret = null;
   }
 
   /** Le gardien est là, et parle comme nous. */
   ouvrir() {
-    this.pret ??= this.#ouvrir().catch((e) => {
+    this.pret ??= this.#ouvrir().then(() => this.confier()).catch((e) => {
       this.pret = null;
       throw e;
     });
@@ -68,6 +70,10 @@ export class Lien {
       if (await this.#saluer()) return;
     }
     throw new Error('le gardien ne démarre pas');
+  }
+
+  async confier() {
+    await joindre(this.donnees, { geste: 'confier', secrets: await this.secrets() });
   }
 
   #saluer() {

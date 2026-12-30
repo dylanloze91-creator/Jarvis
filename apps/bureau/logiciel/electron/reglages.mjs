@@ -35,9 +35,10 @@ export async function lireJson(fichier, defaut) {
   return defaut;
 }
 
-export async function ecrireJson(fichier, x) {
+/** `sansAvant` : ne garde pas la version d'avant. Une clé oubliée ne doit rester nulle part. */
+export async function ecrireJson(fichier, x, { sansAvant = false } = {}) {
   await writeFile(`${fichier}.tmp`, JSON.stringify(x), { mode: 0o600 });
-  await rename(fichier, `${fichier}.avant`).catch(() => {});
+  if (!sansAvant) await rename(fichier, `${fichier}.avant`).catch(() => {});
   await rename(`${fichier}.tmp`, fichier);
 }
 
@@ -53,7 +54,7 @@ export async function avecEmbauches(reglages, donnees) {
     ...reglages,
     equipe: [...(reglages.equipe ?? []), ...la.map((p) => ({
       cle: p.cle, nom: p.nom, poste: p.poste || 'nouveau', rang: p.rang, embauche: true, signatures: p.poste ? [p.poste.toLowerCase()] : [], branches: [],
-      modele: p.nomModele ?? p.modele, traces: { conversations: conversationsDe(p.dossier) },
+      modele: p.nomModele ?? p.modele, ...(p.dossier ? { traces: { conversations: conversationsDe(p.dossier) } } : {}),
     }))],
   };
 }

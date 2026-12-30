@@ -1,11 +1,12 @@
 /** La discussion avec un agent : ce qu'il écrit, ce qu'il fait, ce qu'il demande, et de quoi lui répondre. */
 import { autourDeFiche } from './etat/conversation.js';
+import { phraseManques } from './etat/ias.js';
 import { mettreEnForme } from './texte.js';
 
 const ETATS = { envoye: 'Envoyé', lu: 'Lu', perdu: 'Pas arrivé' };
 const REPONSES = { oui: 'Tu as accepté.', non: 'Tu as refusé.', ecrit: 'Tu as répondu par écrit : rien n’a été accepté.', annulee: 'Elle n’attend plus de réponse.' };
 
-export function discussion({ el, heure, agents, stockage, postes, fermer, voirFiche }) {
+export function discussion({ el, heure, agents, ias, changerIA, stockage, postes, fermer, voirFiche }) {
   const cadre = document.getElementById('discussion');
   let cle = null;
   const dessines = new Map(); // id → { v, noeud }
@@ -39,6 +40,7 @@ export function discussion({ el, heure, agents, stockage, postes, fermer, voirFi
   const titre = el('h2');
   titre.id = 'titre-discussion';
   const etat = el('p', 'etat');
+  const sonIA = el('small', 'son-ia');
   const liste = el('div', 'fil');
   liste.setAttribute('role', 'log');
   liste.tabIndex = 0;
@@ -52,7 +54,7 @@ export function discussion({ el, heure, agents, stockage, postes, fermer, voirFi
   const croix = bouton('×', () => fermer(), 'fermer');
   croix.setAttribute('aria-label', 'Fermer la discussion');
   const pied = el('form', '', souci, champ, el('div', 'gestes', envoyer, stop, el('small', 'aide', 'Maj + Entrée : aller à la ligne')));
-  cadre.append(el('header', '', croix, titre, etat, el('div', 'onglets', el('b', '', 'Discussion'), bouton('Sa fiche', () => voirFiche(cle)))), liste, pied);
+  cadre.append(el('header', '', croix, titre, etat, el('div', 'onglets', el('b', '', 'Discussion'), bouton('Sa fiche', () => voirFiche(cle)), sonIA)), liste, pied);
 
   const grandir = () => {
     champ.style.height = 'auto';
@@ -182,8 +184,12 @@ export function discussion({ el, heure, agents, stockage, postes, fermer, voirFi
     else if (e.fiche.manque) n.append(el('p', 'alerte', `${e.fiche.manque} Demande-lui de la récrire.`));
     else {
       if (e.fiche.texte.toLowerCase().includes(g.nom.toLowerCase())) n.append(el('p', 'alerte', `Le nom « ${g.nom} » y est écrit : tout le monde pourra le lire. Demande-lui de l’enlever si tu ne veux pas.`));
-      n.append(el('p', 'discret', 'Elle ira sur GitHub, que tout le monde peut lire. Après ton oui, il pourra écrire du code dans sa copie, à lui.'));
-      const gestes = el('div', 'gestes', bouton('Oui, c’est ton poste', () => repondre({ geste: 'accepter', element: e.id }, gestes), 'principal'), bouton('À changer', () => champ.focus()));
+      const ia = ias.de(g.ia);
+      const manque = ia && phraseManques(ia.nom, ia.sorte, e.fiche.besoins);
+      n.append(manque ? el('p', 'alerte', `${manque} Donne-lui d’abord une autre IA : il garde son nom et votre discussion.`)
+        : el('p', 'discret', ia?.sorte === 'claude' ? 'Elle ira sur GitHub, que tout le monde peut lire. Après ton oui, il pourra écrire du code dans sa copie, à lui.' : 'Elle reste sur ce PC. Avec cette IA, il discute : il n’écrit rien dans le projet.'));
+      const accepter = (texte, classe) => bouton(texte, () => repondre({ geste: 'accepter', element: e.id, quandMeme: Boolean(manque) }, gestes), classe);
+      const gestes = el('div', 'gestes', ...(manque ? [bouton('Changer d’IA', () => changerIA(cle), 'principal'), accepter('Oui quand même')] : [accepter('Oui, c’est ton poste', 'principal')]), bouton('À changer', () => champ.focus()));
       n.append(gestes);
     }
     return n;
@@ -198,7 +204,7 @@ export function discussion({ el, heure, agents, stockage, postes, fermer, voirFi
     for (const id of dessines.keys()) if (!f.ordre.includes(id)) dessines.delete(id);
     const noeuds = f.ordre.map((id) => f.elements.get(id)).filter(Boolean).map((e) => {
       const la = dessines.get(e.id);
-      const v = `${e.v}${e.fiche ? `${g?.etape}${f.ordre.length}` : ''}`; // une fiche change d'aspect quand une autre la remplace
+      const v = `${e.v}${e.fiche ? `${g?.etape}${g?.ia}${f.ordre.length}` : ''}`; // une fiche change d'aspect quand une autre la remplace
       if (la?.v === v) return la.noeud;
       const n = la?.noeud ?? el('div', `element ${e.genre}`);
       n.classList.toggle('ouverte', (e.genre === 'accord' || e.genre === 'question') && !e.reponse);
@@ -217,6 +223,8 @@ export function discussion({ el, heure, agents, stockage, postes, fermer, voirFi
     const g = agents.de(cle);
     if (!g) return;
     titre.replaceChildren(g.nom, el('small', '', g.poste || 'nouveau'));
+    const ia = ias.de(g.ia);
+    sonIA.textContent = [ia?.nom === g.nom ? null : ia?.nom, g.nomModele].filter(Boolean).join(' · ');
     const e = agents.etat(cle);
     etat.className = `etat ${e.genre}`;
     etat.replaceChildren(el('i', 'point'), `${e.texte.charAt(0).toUpperCase()}${e.texte.slice(1)}`);

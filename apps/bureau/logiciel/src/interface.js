@@ -8,6 +8,7 @@ import { horaires } from './horaires.js';
 import { agentsDuPC } from './agents.js';
 import { discussion } from './discussion.js';
 import { embauche } from './embauche.js';
+import { lesIAs } from './ias.js';
 
 const LOGICIEL = location.protocol === 'bureau:';
 const GENRES = {
@@ -108,8 +109,14 @@ export function bureauVivant({ reglages, postes, photo, surEtat = () => {}, surA
     },
     surFil: () => parole.maj(cote === 'discussion'),
   });
-  const parole = discussion({ el, heure, agents, stockage, postes, fermer: () => ouvrir(null), voirFiche: (cle) => ouvrir(cle, 'fiche') });
-  const embaucher = embauche({ reglages: reglages ?? {}, el, heure, agents, ouvrir: (cle) => ouvrir(cle, 'discussion') });
+  const ias = lesIAs({ reglages: reglages ?? {}, el, lien });
+  const parole = discussion({ el, heure, agents, ias, changerIA: (cle) => embaucher.changer(cle), stockage, postes, fermer: () => ouvrir(null), voirFiche: (cle) => ouvrir(cle, 'fiche') });
+  const embaucher = embauche({ reglages: reglages ?? {}, el, heure, agents, ias, ouvrir: (cle) => ouvrir(cle, 'discussion'), surChange: () => dessiner() });
+  /** Ce que sa discussion dit de lui. Jarvis travaille aussi ailleurs : au calme ici, ce sont ses traces qui parlent. */
+  const vifDe = (cle) => {
+    const e = agents.etat(cle);
+    return ias.de(agents.de(cle)?.ia)?.sorte === 'jarvis' && !['travaille', 'attend'].includes(e.genre) ? null : e;
+  };
   function ajouterQuelquun() {
     ouvrir(null);
     embaucher.montrer();
@@ -136,7 +143,7 @@ export function bureauVivant({ reglages, postes, photo, surEtat = () => {}, surA
       if (!e || p.vide) continue;
       const [, tache, quand] = e.children;
       const ici = agents.de(p.cle);
-      const vif = agents.etat(p.cle);
+      const vif = vifDe(p.cle);
       e.classList.toggle('repondu', Boolean(ici?.nonLu && !ici.demande));
       tache.textContent = ici?.etape === 'entretien' ? 'vient d’arriver, son poste se décide' : p.tache
         ? `${p.tache.id} · ${p.tache.titre.replace(/\s*\([^)]*\)$/, '')}`
@@ -233,7 +240,7 @@ export function bureauVivant({ reglages, postes, photo, surEtat = () => {}, surA
       const rang = (nom, ...v) => corps.push(el('h3', '', nom), ...v);
       const enRoute = cloches.enRoute(p, maintenant);
       const mesure = temps.phrase(p.cle);
-      const vif = agents.etat(p.cle);
+      const vif = vifDe(p.cle);
       const phrase = vif?.texte ?? mesure ?? (enRoute ? `réveil envoyé à ${heure(enRoute)}, pas encore de nouvelle` : phraseDeNouvelle(p, maintenant, heure));
       corps.push(el('p', 'premiere', `${phrase.charAt(0).toUpperCase()}${phrase.slice(1)}${p.derniere?.precis ? ` (${p.sommeil || mesure ? 'dernière nouvelle ' : ''}${heure(p.derniere.t)})` : ''}`));
       if (vif) corps.push(...embaucher.partie(m, dessiner));
@@ -252,7 +259,7 @@ export function bureauVivant({ reglages, postes, photo, surEtat = () => {}, surA
           el('ul', '', ...p.points.map((x) => el('li', '', x.etiquette ? el('b', '', `${x.etiquette} : `) : null, x.texte))));
       if (p.nouvelles.length)
         rang('Ce qu’il a fait', el('ul', '', ...p.nouvelles.map((n) => el('li', '', el('time', '', heure(n.t)), n.carte ? ` · ${n.carte} · ` : ' · ', n.texte))));
-      corps.push(el('p', 'discret', `${mesure || vif ? '' : 'En ce moment, au travail ou arrêté : inconnu, GitHub ne le dit pas.'}${p.modele ? ` Modèle : ${p.modele}.` : ''}`));
+      corps.push(el('p', 'discret', `${mesure || vif ? '' : 'En ce moment, au travail ou arrêté : inconnu, GitHub ne le dit pas.'}${p.modele && !agents.de(p.cle) ? ` Modèle : ${p.modele}.` : ''}`));
     }
     $('fiche').replaceChildren(...corps);
   }
@@ -427,7 +434,7 @@ export function bureauVivant({ reglages, postes, photo, surEtat = () => {}, surA
   let premiere = Promise.resolve();
   if (source) {
     if (etat && !photo) surEtat(etat);
-    premiere = Promise.all([regarderJeu(), cloches.pret, temps.charger()]).then(() => (jeu ? undefined : lire()));
+    premiere = Promise.all([regarderJeu(), cloches.pret, ias.pret, temps.charger()]).then(() => (jeu ? undefined : lire()));
     if (!photo) {
       setInterval(battre, 30_000);
       setInterval(regarderJeu, 15_000);
@@ -442,7 +449,7 @@ export function bureauVivant({ reglages, postes, photo, surEtat = () => {}, surA
       if (chezLui) ailleurs.delete(cle);
       else ailleurs.add(cle);
       etiquettes[cle].classList.toggle('ailleurs', !chezLui);
-      postes[cle].vivre?.((agents.etat(cle) ? agents.etat(cle).genre === 'travaille' : temps.travaille(cle)) ?? Boolean(etat?.personnes.find((p) => p.cle === cle)?.frais), chezLui);
+      postes[cle].vivre?.((vifDe(cle) ? vifDe(cle).genre === 'travaille' : temps.travaille(cle)) ?? Boolean(etat?.personnes.find((p) => p.cle === cle)?.frais), chezLui);
     },
     panne(message) {
       $('panne').hidden = false;
