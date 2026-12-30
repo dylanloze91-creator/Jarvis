@@ -112,3 +112,4 @@ Un client envoie un petit logo flou. Jarvis le redessine avec des bords nets, mo
   - **Pour le responsable** : c'est le quatrième retour sur « prêt » avec un élément perdu. Le senior avait annoncé la façon (b) si j'en trouvais encore : ne plus dire « prêt » seul et montrer les endroits douteux. La question est pour Dylan.
   - **Suite complète** : nombres sur une ligne à part, dès qu'elle est passée.
   - La question « Pour le responsable » ci-dessus a déjà sa réponse (10 h 35) : la façon (b). Rien à demander à Dylan.
+- 30/12, 10 h 54 (vérificateur, seizième passage) : suite complète de `ae1aa083` : types et style bons (3 avertissements) ; cœur 8541 verts, 2 sautés ; bureau 2234 verts, 13 sautés, 17 rouges, les 17 connus de Linux.
