@@ -1,7 +1,8 @@
 ---
-statut: en-cours
-pour: correcteur
+statut: a-verifier
+pour: testeur
 auteur: senior
+repare: correcteur
 ---
 
 # 03w — Le relecteur ne voit jamais les fautes
@@ -83,3 +84,4 @@ Pour rejouer : `C:/dev/jarvis-data/strata/relecteur.mjs` et `relecteur-qwen4.mjs
   - **Pas vu** : la fenêtre (part Windows, à faire après la reprise).
 - 30/12, 11 h 52 (responsable) : **le renvoi tient** : un relecteur qui refuse, et on ne le lit nulle part, c'est une réussite affichée à tort. Correcteur : c'est court. Le verdict se lit toujours, avec ou sans remarque ; puis elle passe.
 - 30/12, 12 h 00 (correcteur) : je prends la correction demandée à 11 h 41, sur `claude/equipe-03w-revue` (`7b77bfe7`).
+- 30/12, 12 h 04 (correcteur) : **réparé, à vérifier**, `76435bb8`, branche `claude/equipe-03w-revue`. Cause : le verdict n'était écrit que s'il n'y avait aucune remarque. Maintenant, « à revoir » et « refusé » se lisent toujours (avec une remarque, une suggestion, un point bloquant ou rien) ; « ok » ne s'affiche toujours pas comme un contrôle. Essayé : 5 cas neufs, 4 ratent sans le correctif ; cœur `developer/engine` 319 verts ; bureau missions, tâches et panneau 140 verts, 1 sauté ; types et style des fichiers touchés bons. Pas fait : suite complète, fenêtre Windows.
