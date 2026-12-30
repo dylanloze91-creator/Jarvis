@@ -187,6 +187,45 @@ describe('Holo desk — les deux webcams ensemble (tâche 08a)', () => {
     expect(b.moteur.poseCourante().position[2]).toBeCloseTo(0.8, 1);
   });
 
+  // Vérificateur, 30/12 : la première main vue à gauche n'était pas la bonne, et la bonne était refusée ensuite.
+  it.each([0.15, 0.25, 0.35, 0.5, 0.8].flatMap((autre) => [1, 0.6, 0].map((part) => [autre, part] as const)))(
+    'la webcam de gauche voit d’abord l’autre main (en %f), puis la bonne : la pièce avance autant (taille vue à %f de l’avance)',
+    (autre, part) => {
+      for (const cadence of CADENCES.slice(0, 2)) {
+        const b = banc(REGLAGE, cadence);
+        b.jouer(600, () => ({ face: [poing({})], cote: [cote(autre)] }));
+        b.jouer(600, () => ({ face: [poing({ pince: true })], cote: [cote(autre)] }));
+        const avant = b.moteur.poseCourante().position[2];
+        b.jouer(600, () => ({ face: [poing({ pince: true })], cote: [cote(0.65)] }));
+        expect(Math.abs(b.moteur.poseCourante().position[2] - avant), 'la bonne main arrive').toBeLessThan(0.05);
+        b.jouer(1600, (avance) => ({ face: [poing({ pince: true, taille: 0.18 * (1 + 0.43 * part * avance) })], cote: [cote(0.65 - 0.2 * avance)] }));
+        b.jouer(800, () => ({ face: [poing({ pince: true, taille: 0.18 * (1 + 0.43 * part) })], cote: [cote(0.45)] }));
+        expect(b.moteur.poseCourante().position[2] - avant).toBeCloseTo(0.8, 1);
+      }
+    },
+  );
+
+  // Relecture, 30/12 : après une absence, un seul pas était rattrapé, puis plus rien tant que la main ne bougeait pas.
+  it('retrouvée à gauche après une longue absence, la main ne bouge plus : tout l’écart est rattrapé', () => {
+    const b = banc(REGLAGE, CADENCES[1]);
+    b.jouer(500, () => ({ face: [poing({})], cote: [cote(0.65)] }));
+    b.jouer(800, () => ({ face: [poing({ pince: true })], cote: [cote(0.65)] }));
+    b.jouer(1500, (avance) => ({ face: [poing({ pince: true, taille: 0.18 * (1 + 0.43 * avance) })], cote: [] }));
+    b.jouer(2000, () => ({ face: [poing({ pince: true, taille: 0.18 * 1.43 })], cote: [cote(0.4)] }));
+    expect(b.moteur.poseCourante().position[2]).toBeCloseTo(1, 1);
+  });
+
+  it('les deux mains vues tour à tour à gauche : la pièce avance avec celle qui la tient, sans sauter', () => {
+    const b = banc(REGLAGE, CADENCES[1]);
+    let i = 0;
+    const alterne = (vraie: number) => [cote((i += 1) % 3 === 0 ? 0.25 : vraie)];
+    b.jouer(500, () => ({ face: [poing({})], cote: alterne(0.65) }));
+    b.jouer(800, () => ({ face: [poing({ pince: true })], cote: alterne(0.65) }));
+    b.jouer(1600, (avance) => ({ face: [poing({ pince: true, taille: 0.18 * (1 + 0.43 * avance) })], cote: alterne(0.65 - 0.2 * avance) }));
+    expect(b.moteur.poseCourante().position[2]).toBeGreaterThan(0.4);
+    expect(b.saut).toBeLessThan(0.1);
+  });
+
   it.each([1000, 4000])('la webcam de gauche ne voit que l’autre main, posée, pendant %i ms : la pièce avance avec celle qui la tient', (duree) => {
     for (const autre of [0.25, 0.6]) {
       const b = banc(REGLAGE, CADENCES[1]);

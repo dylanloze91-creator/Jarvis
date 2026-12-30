@@ -123,25 +123,23 @@ const MEME_MAIN = 0.3;
 const OUBLI_MS = 1000;
 /** La webcam de gauche corrige la profondeur en ce temps-là : assez vite pour suivre, sans saut à l'écran. */
 const CORRIGER_MS = 150;
-/** Vue rarement, elle corrige davantage à chaque fois. */
-const CORRIGER_MAX_MS = 130;
-/** Revue après une plus longue absence : l'écart retrouvé se rattrape par petits pas, un par image où elle est vue. */
+/** Revue après une plus longue absence : l'écart retrouvé se rattrape par petits pas, un par image. */
 const ABSENCE_MS = 600;
 const PAS_RATTRAPAGE = 0.06;
 /** Une mesure à moins de cet écart d'une main connue est la sienne, pas celle d'une main qui vient d'arriver. */
 const ECART_INCONNU = 0.25;
 /**
- * Plus loin que ça de ce qu'on attendait, c'est une autre main que voit la webcam de gauche. La marge grandit avec ce
- * que la taille a vu bouger sans elle : les deux échelles ne valent pas pareil.
+ * L'écart qu'un vrai mouvement explique, entre deux mesures : un geste d'une image à l'autre, ce que la taille a vu
+ * bouger (les deux échelles ne valent pas pareil), et un peu plus quand la main est restée longtemps cachée à gauche.
  */
-const ECART_REFUSE = 0.45;
+const ECART_GESTE = 0.15;
 const MARGE_TAILLE = 1.2;
-/**
- * La taille a changé au moins de ça depuis la première mesure, et la webcam de gauche n'a rien vu bouger : elle
- * regarde une main posée, pas celle qui tient la pièce.
- */
+const ECART_PAR_SECONDE = 0.25;
+/** La taille a changé au moins de ça, et la webcam de gauche n'a presque rien vu bouger : elle regarde une main posée. */
 const TAILLE_BOUGE = 0.3;
 const PART_SUIVIE = 0.3;
+/** Une mesure à moins de ça de la main posée, c'est encore elle. */
+const MEME_PLACE = 0.15;
 
 interface MainConnue {
   x: number;
@@ -157,10 +155,13 @@ interface MainConnue {
   mesureeA: number;
   /** Profondeur d'après la taille à cette mesure-là. */
   tailleMesuree: number;
-  /** La première mesure de gauche, et la taille à ce moment-là : de quoi voir si les deux bougent ensemble. */
-  depart: { mesure: number; taille: number } | null;
-  /** Vraie : l'écart retrouvé après une absence n'est pas encore rattrapé. */
-  enRetard: boolean;
+  /** Le repère : sa première mesure, la taille à ce moment-là, et ce que les mesures ont corrigé depuis. */
+  depart: { mesure: number; taille: number; corrige: number } | null;
+  /** Ce qui reste à rattraper, image par image. `doucement` : retrouvé après une absence. */
+  reste: number;
+  doucement: boolean;
+  /** Où la webcam de gauche voit une main posée, qui n'est pas celle-ci. */
+  posee: number | null;
 }
 
 /**
@@ -169,6 +170,10 @@ interface MainConnue {
  * Avec un réglage, les deux webcams travaillent ensemble : celle de gauche mesure, et la taille de la main en face
  * prend le relais à chaque image où celle de gauche ne la voit pas. Passer de l'une à l'autre ne fait jamais sauter
  * la profondeur : la 5.0.85 changeait d'échelle d'un coup, et la pièce rétrécissait à chaque prise.
+ *
+ * Celle de gauche peut aussi voir l'autre main. Trois retours sur ce point (30 décembre) : refuser une mesure « trop
+ * loin » finissait toujours par refuser la bonne. Ici rien n'est refusé : un écart que le mouvement vu en face explique
+ * corrige la pièce ; un écart qu'il n'explique pas change seulement le repère, et la pièce ne bouge pas.
  * Sans réglage : la taille de la main seule (moins précis).
  */
 export class SuiviProfondeur {
@@ -181,11 +186,12 @@ export class SuiviProfondeur {
 
   /** `t` : l'heure de l'image, en millisecondes. Sans elle, trente images par seconde. */
   mains(face: readonly MainVue[], cote: readonly MainVue[] | null, reglage: ReglageProfondeur | null, t = this.dernier + 33): { mains: MainHolo[]; precise: boolean } {
+    const dt = Math.max(0, t - this.dernier);
     this.dernier = t;
     if (reglage !== this.reglage) {
       // Une autre échelle : la profondeur donnée continue d'où elle en était.
       this.reglage = reglage;
-      for (const m of this.connues) m.mesuree = m.depart = null;
+      for (const m of this.connues) Object.assign(m, { mesuree: null, depart: null, posee: null, reste: 0 });
     }
     const vues = face.filter(mainValide).slice(0, 2);
     const restantes = this.connues.filter((m) => t - m.t <= OUBLI_MS);
@@ -198,47 +204,53 @@ export class SuiviProfondeur {
       const taille = profondeurParTaille(main, this.rapport);
       const avance = avant ? taille - avant.taille : 0;
       const mesuree = avant && avant.mesuree !== null ? avant.mesuree + avance : null;
-      return { x, y, t, taille, z: avant ? avant.z + avance : taille, mesuree, mesureeA: avant?.mesureeA ?? t, tailleMesuree: avant?.tailleMesuree ?? taille, depart: avant?.depart ?? null, enRetard: avant?.enRetard ?? false, neuve: !avant };
+      return { x, y, t, taille, z: avant ? avant.z + avance : taille, mesuree, mesureeA: avant?.mesureeA ?? t, tailleMesuree: avant?.tailleMesuree ?? taille, depart: avant?.depart ?? null, reste: avant?.reste ?? 0, doucement: avant?.doucement ?? false, posee: avant?.posee ?? null, neuve: !avant };
     });
     if (reglage && cote) {
       const mesures = this.apparier(suivies, cote, reglage);
       suivies.forEach((m, i) => {
         const mesure = mesures[i];
-        if (mesure === undefined) return;
-        if (m.mesuree !== null && m.depart && this.autreMain(m, m.mesuree, m.depart, mesure)) return;
+        if (mesure === undefined || (m.posee !== null && Math.abs(mesure - m.posee) < MEME_PLACE)) return;
         const depuis = Math.max(0, t - m.mesureeA);
+        const ecart = m.mesuree === null ? 0 : mesure - m.mesuree;
+        const explique = ECART_GESTE + MARGE_TAILLE * Math.abs(m.taille - m.tailleMesuree) + ECART_PAR_SECONDE * Math.min(1, depuis / 1000);
+        m.mesuree = mesure;
         m.mesureeA = t;
         m.tailleMesuree = m.taille;
-        if (m.mesuree === null) {
-          m.mesuree = mesure;
-          m.depart = { mesure, taille: m.taille };
+        m.posee = null;
+        if (!m.depart || Math.abs(ecart) > explique) {
+          m.depart = { mesure, taille: m.taille, corrige: 0 };
           if (m.neuve) m.z = mesure;
           return;
         }
-        const ecart = mesure - m.mesuree;
-        m.enRetard = (m.enRetard || depuis > ABSENCE_MS) && Math.abs(ecart) > PAS_RATTRAPAGE;
-        const entiere = ecart * (1 - Math.exp(-Math.min(CORRIGER_MAX_MS, depuis) / CORRIGER_MS));
-        const correction = m.enRetard ? Math.sign(ecart) * Math.min(PAS_RATTRAPAGE, Math.abs(entiere)) : entiere;
-        m.mesuree += correction;
-        m.z += correction;
+        m.reste += ecart;
+        m.doucement = depuis > ABSENCE_MS || (m.doucement && Math.abs(m.reste) > PAS_RATTRAPAGE);
+        m.depart = { ...m.depart, corrige: m.depart.corrige + ecart };
+        const bouge = m.taille - m.depart.taille;
+        if (Math.abs(bouge) > TAILLE_BOUGE && (mesure - m.depart.mesure) * Math.sign(bouge) < PART_SUIVIE * Math.abs(bouge)) {
+          // Une main posée : ce qu'elle avait retenu est rendu, et la taille continue seule.
+          m.reste -= m.depart.corrige;
+          m.doucement = true;
+          m.posee = mesure;
+          m.mesuree = m.depart = null;
+        }
       });
+    }
+    for (const m of suivies) {
+      const entier = m.reste * (1 - Math.exp(-Math.min(130, dt) / CORRIGER_MS));
+      const pas = m.doucement ? Math.sign(entier) * Math.min(PAS_RATTRAPAGE, Math.abs(entier)) : entier;
+      m.reste -= pas;
+      m.z += pas;
     }
     this.connues = [...suivies, ...restantes].slice(0, 2);
     return { mains: vues.map((main, i) => ({ ...main, z: suivies[i]!.z })), precise: Boolean(reglage && cote) };
-  }
-
-  /** La webcam de gauche voit-elle une autre main que celle-ci ? Alors sa mesure ne compte pas, la taille continue seule. */
-  private autreMain(m: { taille: number; tailleMesuree: number }, mesuree: number, depart: { mesure: number; taille: number }, mesure: number): boolean {
-    if (Math.abs(mesure - mesuree) > ECART_REFUSE + MARGE_TAILLE * Math.abs(m.taille - m.tailleMesuree)) return true;
-    const bouge = m.taille - depart.taille;
-    return Math.abs(bouge) > TAILLE_BOUGE && (mesure - depart.mesure) * Math.sign(bouge) < PART_SUIVIE * Math.abs(bouge);
   }
 
   /**
    * Quelle main de la webcam de gauche est laquelle ? Celle qui prolonge le mieux la profondeur déjà connue. Tant
    * que rien n'est connu : la plus à gauche de l'écran est la plus près de cette webcam, donc la plus grande.
    */
-  private apparier(suivies: readonly { x: number; mesuree: number | null }[], cote: readonly MainVue[], reglage: ReglageProfondeur): (number | undefined)[] {
+  private apparier(suivies: readonly { x: number; mesuree: number | null; posee: number | null }[], cote: readonly MainVue[], reglage: ReglageProfondeur): (number | undefined)[] {
     const autres = cote
       .filter(mainValide)
       .slice(0, 2)
@@ -248,7 +260,8 @@ export class SuiviProfondeur {
     const z = (i: number, j: number | undefined) => (j === undefined || autres[j] === undefined ? undefined : profondeurDeuxWebcams(reglage, suivies[i]!.x, autres[j]));
     const choix = suivies.length === 2 ? [rangs, rangs.map((r) => 1 - r)] : suivies.length === 1 ? [[0], [1]] : [];
     const possibles = choix.map((c) => c.map((j, i) => z(i, j))).filter((c) => c.some((v) => v !== undefined));
-    const ecart = (c: (number | undefined)[]) => c.reduce<number>((s, v, i) => s + (v === undefined ? 0 : suivies[i]!.mesuree === null ? ECART_INCONNU : Math.abs(v - suivies[i]!.mesuree!)), 0);
+    const posee = (v: number, i: number) => (suivies[i]!.posee !== null && Math.abs(v - suivies[i]!.posee!) < MEME_PLACE ? 1 : 0);
+    const ecart = (c: (number | undefined)[]) => c.reduce<number>((s, v, i) => s + (v === undefined ? 0 : posee(v, i) + (suivies[i]!.mesuree === null ? ECART_INCONNU : Math.abs(v - suivies[i]!.mesuree!))), 0);
     return possibles.sort((u, v) => ecart(u) - ecart(v))[0] ?? [];
   }
 }

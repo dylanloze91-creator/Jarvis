@@ -46,6 +46,12 @@ describe('Holo desk — la pièce tourne avec la main', () => {
       }
   });
 
+  it('plusieurs images lues n’importe comment : la pièce ne les suit pas, et reste comme avant', () => {
+    const fouillis = [produit3(rotationZ(-70), rotationX(80)), rotationY(120), produit3(rotationX(-100), rotationZ(30)), rotationZ(170), rotationX(110)];
+    const rotations = suivre([...pas(0, 40, 20).map(rotationZ), ...fouillis, rotationZ(40), rotationZ(40)]);
+    for (const m of rotations.slice(20)) expect(angleEntre(rotations[19]!, m)).toBeLessThan(1);
+  });
+
   it('la lecture reste ailleurs : ce n’était pas une erreur, la pièce y va', () => {
     const fin = suivre(Array.from({ length: 6 }, () => rotationZ(80))).at(-1)!;
     expect(angleEntre(fin, rotationZ(120))).toBeLessThan(JEU_ROTATION * 1.5 + 0.01);
