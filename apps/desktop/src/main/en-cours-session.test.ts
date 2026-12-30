@@ -75,7 +75,7 @@ describe('ce qui est en cours, dans la discussion (carte 04n)', () => {
   // Troisième retour (vérificateur, 30/12) : on ne relit plus seulement les mots de la réponse, on relit le carnet.
   describe.each([['conversation', 'CONVERSATION'], ['quotidien', 'QUOTIDIEN']] as const)('équipe %s', (team, who) => {
     it.each(['Voilà, plus de minuteur.', 'Parfait, j’ai tout annulé.', 'Posé.', 'Bon appétit !', 'Hop, terminé pour le compte à rebours.', 'Très bien, je m’en occupe tout de suite pour toi.'])(
-      'un minuteur tourne, le modèle répond « %s » sans outil : la réponse finit par ce qui est vrai',
+      'un minuteur tourne, le modèle répond « %s » sans outil : la réponse finit par ce qui est vrai, et Jarvis demande',
       async (reponse) => {
         const service = daily();
         const jarvis = await talk(core, ChatSession, { deps: { pensebete: service }, brain: [team], scripts: { [who]: [{ say: reponse }, { say: reponse }] } });
@@ -83,7 +83,8 @@ describe('ce qui est en cours, dans la discussion (carte 04n)', () => {
         const out = await jarvis.say('le riz est cuit, plus la peine');
         expect(out.calls).toEqual([]);
         expect((await service.running()).timers).toHaveLength(1);
-        expect(out.reply).toMatch(/tourne toujours\.$/);
+        // Oui de Dylan, 30/12 : il demande, au lieu de seulement le dire.
+        expect(out.reply).toMatch(/Le minuteur de 10 minutes tourne toujours\. Je l’arrête \?$/);
         expect(out.reply.match(/tourne toujours/g)).toHaveLength(1);
       },
     );
@@ -117,6 +118,66 @@ describe('ce qui est en cours, dans la discussion (carte 04n)', () => {
     const jarvis = await talk(core, ChatSession, { deps: { pensebete: service }, brain: ['quotidien'], scripts: { QUOTIDIEN: [{ say: 'C’est fait.' }, { say: 'C’est fait.' }] } });
     await jarvis.say('mets un minuteur de 10 minutes');
     expect((await jarvis.say('ajoute du lait à la liste')).reply).not.toContain('tourne toujours');
+  });
+
+  describe('« Je l’arrête ? » (oui de Dylan, 30/12)', () => {
+    const demande = async (minuteurs: string[], reponse = 'Bon appétit !', phrase = 'la soupe est prête') => {
+      const service = daily();
+      const jarvis = await talk(core, ChatSession, { deps: { pensebete: service }, brain: ['conversation'], scripts: { CONVERSATION: [{ say: reponse }, { say: 'Il est tard.' }] } });
+      for (const un of minuteurs) await jarvis.say(un);
+      const out = await jarvis.say(phrase);
+      return { service, jarvis, out, restent: async () => (await service.running()).named.map((one) => one.name) };
+    };
+    it.each(['oui', 'arrête-le', 'oui vas-y', 'tu peux l’arrêter'])('« %s » : arrêté, sans modèle', async (reponse) => {
+      const { jarvis, out, restent } = await demande(['mets un minuteur de 10 minutes']);
+      expect(out.reply).toBe('Bon appétit ! Le minuteur de 10 minutes tourne toujours. Je l’arrête ?');
+      expect(await restent()).toHaveLength(1);
+      const fin = await jarvis.say(reponse);
+      expect(fin.who).toEqual([]);
+      expect(fin.reply).toContain('C\'est annulé');
+      expect(await restent()).toEqual([]);
+    });
+    it.each(['non', 'laisse-le', 'non laisse tourner', 'pas encore'])('« %s » : il continue', async (reponse) => {
+      const { jarvis, restent } = await demande(['mets un minuteur de 10 minutes']);
+      const fin = await jarvis.say(reponse);
+      expect(fin.reply).toContain('je le laisse tourner');
+      expect(await restent()).toHaveLength(1);
+    });
+    it.each(['le facteur est passé ce matin', 'quelle heure est-il ?', 'ajoute du beurre à ma liste de courses'])('« %s » : un autre sujet n’arrête rien, et un « oui » plus tard non plus', async (autre) => {
+      const { jarvis, restent } = await demande(['mets un minuteur de 10 minutes']);
+      await jarvis.say(autre);
+      expect(await restent()).toHaveLength(1);
+      await jarvis.say('oui');
+      expect(await restent()).toHaveLength(1);
+    });
+    it('deux minuteurs : il demande lequel, « oui » ne suffit pas, « celui de cinq minutes » n’en arrête qu’un', async () => {
+      const { jarvis, out, restent } = await demande(['mets un minuteur de 5 minutes', 'mets un minuteur de 25 minutes']);
+      expect(out.reply).toMatch(/Les 2 minuteurs tournent toujours\. Lequel j’arrête : minuteur de 5 minutes, minuteur de 25 minutes \?$/);
+      expect((await jarvis.say('oui')).reply).toMatch(/^Lequel j’arrête/);
+      expect(await restent()).toHaveLength(2);
+      await jarvis.say('celui de cinq minutes');
+      expect(await restent()).toEqual(['minuteur de 25 minutes']);
+    });
+    it('le modèle dit lui-même que le minuteur tourne : seule la question est ajoutée', async () => {
+      const { jarvis, out, restent } = await demande(['mets un minuteur de 10 minutes'], 'Miam. Le minuteur tourne encore.');
+      expect(out.reply).toBe('Miam. Le minuteur tourne encore. Je l’arrête ?');
+      await jarvis.say('oui');
+      expect(await restent()).toEqual([]);
+    });
+    it('le modèle pose déjà la question : rien n’est ajouté, et « oui » l’arrête', async () => {
+      const { jarvis, out, restent } = await demande(['mets un minuteur de 10 minutes'], 'Tu veux que j’arrête le minuteur ?');
+      expect(out.reply).toBe('Tu veux que j’arrête le minuteur ?');
+      await jarvis.say('oui');
+      expect(await restent()).toEqual([]);
+    });
+    it('le modèle répond à côté par une autre question : le minuteur n’est pas oublié', async () => {
+      const { out } = await demande(['mets un minuteur de 10 minutes'], 'Tu veux une idée de dessert ?', 'le gratin est cuit');
+      expect(out.reply).toBe('Tu veux une idée de dessert ? Le minuteur de 10 minutes tourne toujours. Je l’arrête ?');
+    });
+    it('une question du modèle qui n’a rien à voir, sans rien de fini : elle sort seule', async () => {
+      const { out } = await demande(['mets un minuteur de 10 minutes'], 'Et toi, tu préfères la mer ?', 'j’aime la montagne');
+      expect(out.reply).toBe('Et toi, tu préfères la mer ?');
+    });
   });
 
   it('rien en cours : ni le tri ni l’équipe ne reçoivent de ligne en plus', async () => {

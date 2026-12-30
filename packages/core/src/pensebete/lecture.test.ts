@@ -315,3 +315,18 @@ describe('confirmation de vive voix', () => {
     expect(resolvePending(pending, 'quelle heure est-il', context)).toBeNull();
   });
 });
+
+describe('« Je l’arrête ? » : la réponse (carte 04n)', () => {
+  const deux: PenseBetePending = { kind: 'timer-stop', askedAt: context.now.getTime(), timers: [{ id: 'a', name: 'minuteur de 10 minutes (pâtes)' }, { id: 'b', name: 'minuteur de 1 heure' }] };
+  it.each([['celui de dix minutes', 'a'], ['les pâtes', 'a'], ['arrête celui des pâtes', 'a'], ['le deuxième', 'b'], ['celui d’une heure', 'b']])('« %s »', (phrase, id) => {
+    expect(resolvePending(deux, phrase, context)).toEqual({ kind: 'act', action: { type: 'reminder-cancel', id } });
+  });
+  it('les deux, aucun, ou une autre phrase', () => {
+    expect(resolvePending(deux, 'les deux', context)).toEqual({ kind: 'act', action: { type: 'reminder-cancel', kind: 'minuteur', all: true } });
+    expect(resolvePending(deux, 'aucun', context)).toMatchObject({ kind: 'say' });
+    for (const phrase of ['mets un minuteur de 10 minutes de plus', 'il reste dix minutes de film', 'les pâtes sont trop salées', 'le troisième', 'minuteur']) expect(resolvePending(deux, phrase, context), phrase).toBeNull();
+  });
+  it('trop tard : la question ne vaut plus', () => {
+    expect(resolvePending({ ...deux, askedAt: deux.askedAt - 3 * 60_000 }, 'les deux', context)).toBeNull();
+  });
+});
