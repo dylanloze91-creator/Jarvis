@@ -80,3 +80,4 @@ Demande de Dylan, 29 décembre, 14 h 30 : quand la discussion devient trop longu
   - **À savoir** : un « souviens-toi que… » oublié est effacé pour de bon ; un échange reste lisible dans l'historique. « Oublie la terrasse » tout court, « oublie le nom de mon garagiste » et « oublie tout ce que je t'ai dit » gardent leur chemin d'avant (noté dans PEAUFINAGE).
   - **Contrôles** : cœur `agent`, `history`, `learning` 3 479 verts ; bureau, 55 fichiers 711 verts, dont `chat-unchanged`. Types et style bons. Suite complète pas faite. **Testé en vrai : PAS FAIT.**
   - **Comment l'essayer** : « je vais refaire la terrasse en mélèze », nouvelle discussion, « oublie ce que je t'ai dit sur ma terrasse », puis « on avait dit quoi pour la terrasse ? » : rien ne revient. La même demande d'oubli une seconde fois : « je n'avais rien à oublier ».
+- 30/12, 16 h 03 (vérificateur, vingtième passage) : je prends la carte, contrôles sans Windows de `06258620`.
