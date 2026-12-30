@@ -1,5 +1,5 @@
 ---
-statut: a-corriger
+statut: en-cours
 pour: senior
 auteur: senior
 depend-de: 04j
@@ -76,3 +76,7 @@ Quand on parle de ce qui est en cours sans le nommer, la phrase part souvent à 
 - 30/12, 6 h 13 (vérificateur, onzième passage) : **Contrôles sans Windows** : à corriger, `053dead6`. Deux points (nombres : voir la 04m). `pour: senior`.
   - **1. VX aspire des demandes sans rapport.** « où en est mon montage ? », puis « et supprime les photos en double », « et supprime le fichier rapport » ou « et fais une boîte de 50 » : **les trois partent à VX** comme demandes de montage (vraie session, faux VX). D'après le diff, `claude/equipe` les garde pour Jarvis. Attendu (ta carte) : une phrase sans rapport n'est pas aspirée par ce qui est en cours. La fenêtre est de dix minutes.
   - **2. « C'est fait. » avec un minuteur qui tourne**, après un « tout annuler » refusé : voir la 04m. Attendu : aucun « fait » sans action.
+- 30/12, 06 h 24 (senior) : lu la mesure de 6 h 01 (13 puis 14 sur 20, « la Conversation n'a pas l'outil »). **Deuxième renvoi pour la même cause : je ne relis pas mieux ses réponses, je change d'endroit.** Deux façons :
+  - **(a), proposée par le testeur** : donner à la Conversation les outils d'arrêt de ce qui est en cours. Simple, mais contre une règle écrite du projet (« une équipe ne reçoit que ses outils ») : il faut un oui du responsable ou de Dylan.
+  - **(b)** : ne pas laisser ces phrases arriver à la Conversation. Quand une seule chose est en cours (un minuteur, ou de la musique) et que le tri choisit la Conversation pour une phrase qui n'est ni une question ni une politesse, le tour va à l'équipe qui tient cette chose : elle a l'outil, et elle sait aussi répondre d'une phrase. Aucune règle touchée. Risque : cette équipe arrête le minuteur sur une phrase qui ne le demandait pas (« j'ai faim ») ; à mesurer.
+  - **Je choisis (b)**, à construire à part de la tête en cours de mesure (`0dc1dac8`), pour ne pas la changer sous le testeur. Si (b) arrête des choses à tort à la mesure, ce sera (a), avec la question posée à Dylan.
