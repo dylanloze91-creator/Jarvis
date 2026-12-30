@@ -1,7 +1,7 @@
-import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildHealthReport, type HealthFacts } from '@jarvis/core';
 import {
   blankReason,
@@ -16,8 +16,51 @@ import { PhoneStore } from './phone/store.js';
 import { collectHealthReport } from './health/collect.js';
 import { parseSettings } from '@jarvis/core';
 
+// Renommage simulable : sous Windows un antivirus ou une sauvegarde peut tenir le fichier
+// un instant (EPERM, EACCES, EBUSY). Le renommage réel reste le comportement par défaut.
+vi.mock('node:fs/promises', async (importOriginal) => {
+  const reel = await importOriginal<typeof import('node:fs/promises')>();
+  return { ...reel, rename: vi.fn(reel.rename) };
+});
+
+type RenommerFn = (from: string, to: string) => Promise<void>;
+const renameMock = vi.mocked(rename as unknown as RenommerFn);
+const fsReel = await vi.importActual<typeof import('node:fs/promises')>('node:fs/promises');
+
+/** Erreur simulée, comme le renvoie `fs` sous Windows. */
+function errno(code: string): NodeJS.ErrnoException {
+  const erreur = new Error(`panne simulée : ${code}`) as NodeJS.ErrnoException;
+  erreur.code = code;
+  return erreur;
+}
+
 /** Ce que la coupure du 13 novembre 2026 a laissé : `speakers.json` = 413 octets nuls. */
 const ZEROS = Buffer.alloc(413, 0);
+
+/** Vrai setTimeout, capturé au chargement du module avant l'installation des faux timers. */
+const vraiSetTimeout = globalThis.setTimeout;
+
+/**
+ * Avance le temps simulé jusqu'à ce que `promesse` se règle (succès ou échec). Chaque tour rend
+ * la main à la boucle d'événements avec le vrai `setTimeout`, pour que les écritures réelles
+ * (ouverture, renommage, nettoyage du temporaire) puissent se terminer entre deux avancées.
+ * Borné : si la promesse ne se règle jamais, les assertions échouent au lieu de figer le test.
+ */
+async function vider(promesse: Promise<unknown>): Promise<void> {
+  let finie = false;
+  void promesse.then(
+    () => {
+      finie = true;
+    },
+    () => {
+      finie = true;
+    },
+  );
+  for (let tours = 0; !finie && tours < 400; tours += 1) {
+    await new Promise((resoudre) => vraiSetTimeout(resoudre, 0));
+    await vi.advanceTimersByTimeAsync(100);
+  }
+}
 
 let dir: string;
 
@@ -220,5 +263,136 @@ describe('bilan de santé', () => {
       0,
     );
     expect(report.items.some((entry) => entry.id === 'files' && entry.level === 'orange')).toBe(true);
+  });
+});
+
+describe('réessais sur fichier tenu (Windows : EPERM, EACCES, EBUSY)', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    renameMock.mockReset();
+    renameMock.mockImplementation(fsReel.rename);
+    vi.useRealTimers();
+  });
+
+  it('« réessaie quelques fois, avec une courte attente, deux secondes en tout au plus, sur EPERM, EACCES ou EBUSY »', async () => {
+    // EBUSY deux fois, puis succès au troisième essai : aucun .tmp ne subsiste.
+    const cible = join(dir, 'etat-ressai.json');
+    renameMock
+      .mockImplementationOnce(() => Promise.reject(errno('EBUSY')))
+      .mockImplementationOnce(() => Promise.reject(errno('EBUSY')));
+    await writeStateFile(cible, '{"v":1}', json);
+    expect(await readFile(cible, 'utf8')).toBe('{"v":1}');
+    expect((await readdir(dir)).filter((nom) => nom.endsWith('.tmp'))).toEqual([]);
+
+    // EPERM à chaque essai jusqu'à épuisement du budget : temps simulé, pour mesurer
+    // l'attente cumulée (≤ 2000 ms) et le nombre d'essais (borné). L'erreur d'origine sort.
+    renameMock.mockClear();
+    renameMock.mockImplementation(() => Promise.reject(errno('EPERM')));
+    vi.useFakeTimers();
+    const timers = vi.spyOn(globalThis, 'setTimeout');
+    const promesse = writeStateFile(join(dir, 'toujours-tenu.json'), '{"v":2}', json).then(
+      () => null,
+      (motif: unknown) => motif as NodeJS.ErrnoException,
+    );
+    await vider(promesse);
+    const erreur = await promesse;
+    expect(erreur?.code).toBe('EPERM');
+    const attentes = timers.mock.calls.map((appel) => Number((appel as unknown[])[1] ?? 0));
+    expect(attentes.reduce((total, ms) => total + ms, 0)).toBeLessThanOrEqual(2000);
+    expect(renameMock.mock.calls.length).toBeGreaterThan(1); // bien réessayé
+    expect(renameMock.mock.calls.length).toBeLessThanOrEqual(6); // essais plafonnés
+  });
+
+  it('« si le fichier reste tenu, l’erreur sort comme aujourd’hui : l’ancien fichier est intact et il ne reste aucun fichier temporaire »', async () => {
+    // Verrouillage persistant EBUSY sur un fichier d’état existant : l’ancienne version est intacte.
+    const cible = join(dir, 'etat-tenu.json');
+    await writeStateFile(cible, '{"v":1}', json);
+    renameMock.mockClear();
+    renameMock.mockImplementation(() => Promise.reject(errno('EBUSY')));
+    vi.useFakeTimers();
+    const premiere = writeStateFile(cible, '{"v":2}', json).then(
+      () => null,
+      (motif: unknown) => motif as NodeJS.ErrnoException,
+    );
+    await vider(premiere);
+    const erreur = await premiere;
+    expect(erreur?.code).toBe('EBUSY');
+    expect(await readFile(cible, 'utf8')).toBe('{"v":1}');
+    expect((await readdir(dir)).filter((nom) => nom.endsWith('.tmp'))).toEqual([]);
+
+    // Verrouillage persistant sur un chemin jamais encore écrit : aucun fichier créé
+    // dans le dossier (ni la cible, ni aucun temporaire).
+    const seconde = writeStateFile(join(dir, 'jamais-ecrit.json'), '{"v":1}', json).then(
+      () => null,
+      (motif: unknown) => motif as NodeJS.ErrnoException,
+    );
+    await vider(seconde);
+    expect((await seconde)?.code).toBe('EBUSY');
+    expect((await readdir(dir)).filter((nom) => nom.startsWith('jamais-ecrit'))).toEqual([]);
+  });
+
+  it('« une autre panne, comme un disque plein, sort tout de suite, sans réessayer »', async () => {
+    // ENOSPC dès la première tentative : rejet immédiat, une seule tentative, aucune attente.
+    renameMock.mockImplementation(() => Promise.reject(errno('ENOSPC')));
+    const timers = vi.spyOn(globalThis, 'setTimeout');
+    const erreur = await writeStateFile(join(dir, 'disque-plein.json'), '{"v":1}', json).then(
+      () => null,
+      (motif: unknown) => motif as NodeJS.ErrnoException,
+    );
+    expect(erreur?.code).toBe('ENOSPC');
+    expect(renameMock.mock.calls.length).toBe(1);
+    expect(timers).not.toHaveBeenCalled();
+
+    // Première tentative EPERM (transitoire), seconde ENOSPC : réessai après EPERM,
+    // puis rejet immédiat avec ENOSPC sans nouvelle attente.
+    renameMock.mockClear();
+    timers.mockClear();
+    renameMock
+      .mockImplementationOnce(() => Promise.reject(errno('EPERM')))
+      .mockImplementationOnce(() => Promise.reject(errno('ENOSPC')));
+    const melange = await writeStateFile(join(dir, 'melange.json'), '{"v":1}', json).then(
+      () => null,
+      (motif: unknown) => motif as NodeJS.ErrnoException,
+    );
+    expect(melange?.code).toBe('ENOSPC');
+    expect(renameMock.mock.calls.length).toBe(2);
+    expect(timers).toHaveBeenCalledTimes(1); // seule l’attente après l’EPERM
+  });
+
+  it('« pendant qu’une écriture réessaie, une autre plus récente peut arriver sur le même fichier : la plus récente doit toujours gagner »', async () => {
+    // Le second appel arrive pendant les réessais du premier (verrouillage persistant) :
+    // le premier rejette, le second résout, le contenu final est celui du second appel.
+    const cible = join(dir, 'etat-file.json');
+    await writeStateFile(cible, '{"v":0}', json);
+    renameMock.mockClear();
+    // Le premier appel épuise son budget : 1 essai initial + 5 réessais = 6 renommages en EBUSY.
+    let echecs = 0;
+    renameMock.mockImplementation(async (from, to) => {
+      if (echecs < 6) {
+        echecs++;
+        throw errno('EBUSY');
+      }
+      return fsReel.rename(from, to);
+    });
+    vi.useFakeTimers();
+    const premiere = writeStateFile(cible, '{"v":1}', json);
+    const seconde = writeStateFile(cible, '{"v":2}', json); // arrive pendant les réessais
+    const ensemble = Promise.allSettled([premiere, seconde]);
+    await vider(ensemble);
+    const [resultatPremier, resultatSecond] = await ensemble;
+    expect(resultatPremier?.status).toBe('rejected');
+    expect((resultatPremier as PromiseRejectedResult).reason).toMatchObject({ code: 'EBUSY' });
+    expect(resultatSecond?.status).toBe('fulfilled');
+    expect(await readFile(cible, 'utf8')).toBe('{"v":2}');
+    expect((await readdir(dir)).filter((nom) => nom.endsWith('.tmp'))).toEqual([]);
+
+    // Deux écritures successives sur le même chemin sans contention : contenu final du second
+    // appel, .bak contenant la version du premier, pas d’entrelacement ni de réécriture tardive.
+    const suite = join(dir, 'etat-suite.json');
+    await writeStateFile(suite, '{"v":1}', json);
+    await writeStateFile(suite, '{"v":2}', json);
+    expect(await readFile(suite, 'utf8')).toBe('{"v":2}');
+    expect(await readFile(`${suite}.bak`, 'utf8')).toBe('{"v":1}');
+    expect((await readdir(dir)).filter((nom) => nom.endsWith('.tmp'))).toEqual([]);
   });
 });
