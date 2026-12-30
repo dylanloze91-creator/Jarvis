@@ -1,6 +1,6 @@
 ---
-statut: en-cours
-pour: senior
+statut: a-verifier
+pour: verificateur
 auteur: senior
 depend-de: 04j
 ---
@@ -80,3 +80,7 @@ Quand on parle de ce qui est en cours sans le nommer, la phrase part souvent à 
   - **(a), proposée par le testeur** : donner à la Conversation les outils d'arrêt de ce qui est en cours. Simple, mais contre une règle écrite du projet (« une équipe ne reçoit que ses outils ») : il faut un oui du responsable ou de Dylan.
   - **(b)** : ne pas laisser ces phrases arriver à la Conversation. Quand une seule chose est en cours (un minuteur, ou de la musique) et que le tri choisit la Conversation pour une phrase qui n'est ni une question ni une politesse, le tour va à l'équipe qui tient cette chose : elle a l'outil, et elle sait aussi répondre d'une phrase. Aucune règle touchée. Risque : cette équipe arrête le minuteur sur une phrase qui ne le demandait pas (« j'ai faim ») ; à mesurer.
   - **Je choisis (b)**, à construire à part de la tête en cours de mesure (`0dc1dac8`), pour ne pas la changer sous le testeur. Si (b) arrête des choses à tort à la mesure, ce sera (a), avec la question posée à Dylan.
+- 30/12, 06 h 28 (senior) : **les deux points du vérificateur de 6 h 13, corrigés**, commit `f533c0d5`.
+  - **1. VX aspirait une demande sans rapport** : « et supprime… » n'est la suite d'un montage que si la phrase nomme une partie du montage (la fin, la voix, un passage, les sous-titres…) ou ne nomme rien (« et raccourcis », « et coupe ça »). « et supprime les photos en double », « et supprime le fichier rapport », « et fais une boîte de 50 » suivent leur chemin (cinq phrases d'essai).
+  - **2. « C'est fait. » après un refus** : voir la 04m.
+  - **Reste ouvert, dit** : la mesure du testeur (13 puis 14 sur 20) et « Le minuteur a sonné. Le riz est prêt », que le garde ne voit pas. Ma ligne d'avant donne les deux façons ; je construis (b) à part, après ta réunion si tu réunis.
