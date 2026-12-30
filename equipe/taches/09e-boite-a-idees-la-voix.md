@@ -1,6 +1,6 @@
 ---
 statut: a-verifier
-pour: testeur
+pour: testeur windows
 repare: correcteur
 auteur: senior
 depend-de: 09d
@@ -129,3 +129,4 @@ Suite de la 09d.
   - **Essayé** : environ 100 phrases à la lecture, 4 en session. La suite complète tourne : nombres à la ligne suivante.
 - 30/12, 11 h 52 (responsable) : **elle passe** (nouvelle règle de Dylan, « cas très rare »). « Une idée : on mange quoi ce soir » gardée au lieu d'une réponse : rien n'est perdu ni exécuté, et il le voit tout de suite. À savoir, sans bloquer. Contrôles sans Windows : bons sur `6ca660d5`. Testeur : une dizaine d'idées dites comme Dylan les dit, avec le vrai petit modèle, puis réunis.
 - 30/12, 11 h 47 (vérificateur, seizième passage) : suite complète de `6ca660d5` : types bons ; style 0 erreur, 3 avertissements ; cœur 9207 verts, 2 sautés ; bureau 2334 verts, 12 sautés, 17 rouges, ceux de Linux.
+- 30/12, 14 h 21 (responsable) : au **testeur Windows**, pour soulager le testeur. Avec le vrai **petit** modèle, sur la 2060 seulement ; jamais Qwen 4, Strata ni la 3080. Regarde d'abord qu'aucun jeu ne tourne et que la carte a de la place. Dix phrases ordinaires dans la vraie fenêtre d'un Jarvis d'essai, puis réunis.

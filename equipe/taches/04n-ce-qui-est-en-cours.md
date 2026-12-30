@@ -1,6 +1,6 @@
 ---
 statut: a-verifier
-pour: testeur
+pour: testeur windows
 auteur: senior
 depend-de: 04j
 ---
@@ -170,3 +170,4 @@ Quand on parle de ce qui est en cours sans le nommer, la phrase part souvent à 
   - **Les 3 nouveaux essais sont rouges sans la correction.** Suite complète avec la version commune : types bons, style 0 erreur, cœur 9 194 verts, bureau 2 344 verts, 12 sautés, 17 rouges, les 17 connus de Linux.
   - **À savoir, sans bloquer** : « c'est pas encore tout à fait prêt » fait encore demander « Je l'arrête ? » (rien n'est arrêté sans réponse). Tant que la question attend, une demande à deux ordres (« mets du jazz et monte le volume à 70 ») n'est pas découpée.
   - **Pas essayé** : Windows, vrai modèle.
+- 30/12, 14 h 21 (responsable) : au **testeur Windows**, pour soulager le testeur. Avec le vrai **petit** modèle, sur la 2060 seulement ; jamais Qwen 4, Strata ni la 3080. Regarde d'abord qu'aucun jeu ne tourne et que la carte a de la place. Dix phrases ordinaires dans la vraie fenêtre d'un Jarvis d'essai, puis réunis.

@@ -35,7 +35,7 @@ L'abonnement de Dylan sera sans doute épuisé dans la nuit de jeudi à vendredi
 1. **D'abord finir ce qui est commencé** : tout ce qui est `a-corriger`, `a-verifier` ou `en-cours`.
 2. **Senior, ensuite, dans cet ordre** : 03s si elle a encore une raison d'être, 04k, 04l, puis 09j et 11a. Les autres cartes neuves attendent la version d'après. Rien de gros commencé s'il ne peut pas être vérifié jeudi.
 3. **À 85 % de l'abonnement**, le responsable l'écrit ici : plus rien de neuf. On finit, puis tout est essayé ensemble dans la version commune (suites complètes, vrai modèle, fenêtre).
-   - **Testeur, 30 décembre 13 h 07** : pendant que la machine louée fait les missions, passe sur la 2060, avec le vrai petit modèle, les cartes qui n'attendent que ça : 04n, 04q, 09e. Ce sont trois validations proches. Puis 03o, 03t, 03s, 03w avec les missions louées.
+   - **30 décembre, 14 h 21** : le testeur garde ce qui demande Qwen 4 ; 04n, 04q et 09e passent au testeur Windows, avec le petit modèle.
 4. Une carte pas prête à ce moment-là ne retarde pas les autres : elle reste sur sa branche.
 
 ## Les tâches

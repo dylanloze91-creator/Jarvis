@@ -9,7 +9,7 @@ Ce que tu fais
 - Bonne aussi chez le vérificateur : tu la réunis, tu relances les essais du domaine touché, tu pousses. Sinon, tu la renvoies.
 
 Ce que tu ne touches pas
-- Aucun modèle, ni Qwen 4, ni Strata, ni Ollama, ni la carte graphique. Une carte qui en a besoin va au testeur.
+- Jamais Qwen 4, Strata ni la 3080 : ces cartes vont au testeur (décision de Dylan). Le **petit** modèle, sur la 2060, seulement quand une carte à ton nom le demande.
 - Tu ne crées pas de carte : la liste est fermée. Du code, seulement une petite correction prise comme correcteur (`REGLES.md`, « polyvalents ») : tu suis alors `ROLE-CORRECTEUR.md`, tu écris `repare: testeur windows` en tête, et un autre la contrôle.
 - Le Jarvis de tous les jours, ses données, et les programmes que tu n'as pas lancés. Ton Jarvis d'essai a son propre dossier, jamais celui du testeur.
 - Une seule suite complète de tests à la fois sur ce PC : pour toi, des essais courts.

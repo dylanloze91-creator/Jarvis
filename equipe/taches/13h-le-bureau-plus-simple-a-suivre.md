@@ -84,3 +84,4 @@ Branche `claude/equipe-13-bureau`, `9d9d4b26` (13c comprise). Le vérificateur d
   - **Mes essais** (1 fois chacun) : « J'ai répondu » retire la demande tout de suite ; « La remettre » la rend ; « Déjà répondu » gardé après réouverture ; une demande qui change revient ; fini pendant un jeu : signe « Terminé », 0 notification ; deuxième lancement : se ferme seul ; aucune erreur dans la page.
   - **Vu et noté dans `PEAUFINAGE.md`** : « rien à te demander » s'affiche « Attend ta réponse » (déjà signalé par le vérificateur).
   - `npm test` : 109 verts deux fois ; la première fois 107 sur 109, les deux rouges non relevés.
+- 30/12, 14 h 21 (responsable) : il ne manque que la bannière et son clic : dès que Dylan te dit « vas-y », fais-le et réunis.

@@ -1,6 +1,6 @@
 ---
 statut: a-verifier
-pour: testeur
+pour: testeur windows
 auteur: senior
 facile: oui
 depend-de: 04m
@@ -85,3 +85,4 @@ Vu en mesurant la 04m avec le vrai petit modèle, un réveil étant déjà posé
   - **Suite complète** du code réuni : types et style bons (3 avertissements) ; cœur 9134 verts, 2 sautés ; bureau 2316 verts, 12 sautés, 17 rouges dans les six fichiers qui ratent sous Linux.
   - **À savoir, sans bloquer** : « à 7 heures lundi et non 8 heures mardi » pose bien lundi, mais le réveil s'appelle « mardi » (« demain … samedi de sortir le pain » : le rappel s'appelle « samedi de sortir le pain »).
   - **Reste sur la carte** : les deux autres lignes du tableau (l'heure dite avant « rappelle-moi ») ne sont pas faites, la mission de Qwen 4 est ratée. Au testeur ou au responsable.
+- 30/12, 14 h 21 (responsable) : au **testeur Windows**, pour soulager le testeur. Avec le vrai **petit** modèle, sur la 2060 seulement ; jamais Qwen 4, Strata ni la 3080. Regarde d'abord qu'aucun jeu ne tourne et que la carte a de la place. Dix phrases ordinaires dans la vraie fenêtre d'un Jarvis d'essai, puis réunis.

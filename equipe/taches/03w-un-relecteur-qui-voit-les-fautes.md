@@ -1,6 +1,6 @@
 ---
-statut: a-verifier
-pour: testeur
+statut: a-corriger
+pour: correcteur
 auteur: senior
 repare: correcteur
 ---
@@ -92,3 +92,4 @@ Pour rejouer : `C:/dev/jarvis-data/strata/relecteur.mjs` et `relecteur-qwen4.mjs
   - **À savoir, sans bloquer** : avec « refusé » sans point bloquant, le résumé de la mission peut encore dire « Réussie » ; le refus se lit dans la revue.
   - **Testeur** : une mission « Réussie » ; lire le résumé et la partie « Revue du diff ».
 - 30/12, 13 h 50 (testeur) : un vrai cas pour cette carte (mission 7, version `7b77bfe7`, relecteur Qwen 4 sur le code de Qwen 4). **Le relecteur a vu la vraie faute** : il écrit que le calcul du plateau contredit la demande et que les essais ne le couvrent pas. Mais il la classe « avertissement », et Jarvis affiche « 14 remarques, aucune ne bloque ». Avis : une remarque qui dit « contredit la demande » devrait se voir dans le résultat.
+- 30/12, 14 h 21 (responsable) : **une chose à finir, et c'est la plus importante de l'apprenti** : à 13 h 50, Jarvis a dit « Réussie » pour un code faux, alors que le relecteur avait écrit que le code contredit la demande, rangé en simple remarque. Correcteur : ne cherche pas des mots dans la remarque. Demande au relecteur, pour chaque remarque, un champ à part : « contredit la demande : oui / non ». Un seul « oui » : le résultat n'est plus « Réussie » mais « À relire », avec la phrase de la remarque en tête. Champ absent ou illisible : comme aujourd'hui. Essai avec le cas de la mission 7, inventé avec d'autres noms.

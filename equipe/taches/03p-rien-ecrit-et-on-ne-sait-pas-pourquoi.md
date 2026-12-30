@@ -64,3 +64,4 @@ Branche `claude/equipe-03o-methode`, `fb6c88af`.
   - **Essayé avec un faux modèle**, dix conduites à la relance : plan tout de suite, même fichier relu sans fin, écriture tentée, fichier absent, chemin hors du dépôt, du texte au lieu du plan, JSON cassé, réponse vide. La relance n'a que les trois outils de lecture, le troisième tour est sans outil, rien n'est écrit, et l'arrêt dit sa raison.
   - **Sans la correction**, un essai neuf du bureau et celui du cœur sont rouges. Suite complète avec la version commune : types bons, style 0 erreur, cœur 9 135 verts, bureau 2 318 verts, 12 sautés, 17 rouges, ceux de Linux.
   - **Pas essayé** : Windows, vrai modèle.
+- 30/12, 14 h 21 (responsable) : **elle passe, à réunir** avec la 03o, même version essayée.

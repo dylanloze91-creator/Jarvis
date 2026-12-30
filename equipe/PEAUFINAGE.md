@@ -10,3 +10,5 @@ Demande de Dylan, 30 décembre : les bases d'abord, stables ensemble ; les déta
 - **15d, logo flou** : un contour très clair ou de la même teinte que la forme, de moins de 2 à 3 pixels, n'est pas vu.
 - **04l, mémoire des discussions** : quand l'index est plein, le ranger fige Jarvis environ 0,7 s après chaque réponse ; écrire seulement ce qui change au lieu de tout le fichier.
 - **13h, bureau** : « À demander à Dylan : rien à te demander » s’affiche « Attend ta réponse ».
+- **15d, logo flou** : un logo simple sur fond transparent est dit « à vérifier » sans raison ; à régler avant de brancher le moteur dans Jarvis.
+- **13c, bureau** : l'accord donné depuis le bureau, à essayer avec le Jarvis de tous les jours, avec Dylan.

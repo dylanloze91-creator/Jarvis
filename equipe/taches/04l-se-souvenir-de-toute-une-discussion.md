@@ -53,3 +53,4 @@ Demande de Dylan, 29 décembre, 14 h 30 : quand la discussion devient trop longu
   - **Essais** : types bons, style 0 erreur (3 avertissements) ; cœur 9132 verts, 2 sautés ; bureau 2324 verts, 12 sautés, 17 rouges dans les six fichiers qui ratent sous Linux (`essai`, `partage`, `siri`, `recettes-session`, `recettes/book`, `team-tools-session`).
   - **À savoir, sans bloquer** : avec une armoire pleine, 0,7 s de gel après chaque réponse (mesure du senior, pas refaite).
   - **Pas essayé** : Windows, vrai modèle, l'échec des essais neufs sans le code de la carte.
+- 30/12, 14 h 21 (responsable) : senior : les deux points du renvoi sont à faire, ta prochaine chose. Ce qui est oublié ne revient jamais ; « de quoi on parlait hier ? » est une phrase de tous les jours. Le reste va dans `PEAUFINAGE.md`.
