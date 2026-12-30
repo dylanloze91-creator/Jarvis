@@ -36,8 +36,8 @@ const RACONTE = [
   // Mesure du testeur : ce qu'un autre attend de lui, et Jarvis pris à témoin.
   'ma cheffe veut que je vide tout mon dossier de l’an passé, tu te rends compte',
   'mon propriétaire exige que je repeigne tout, tu vois le genre',
-  'mes parents voudraient qu’on vende la voiture',
-  'mon coloc demande que je coupe le chauffage la nuit',
+  'mes parents voudraient que je vende la voiture, t’imagines',
+  'mon coloc demande que je coupe le chauffage la nuit, tu vois le genre',
 ];
 
 // Une demande, une question, ou un doute : le chemin d'avant.
@@ -76,6 +76,11 @@ const DEMANDE = [
   'mon frère vient demain, n’oublie pas de me le rappeler',
   // « Veut que tu… » s'adresse à Jarvis ; une envie suivie d'un ordre reste une demande.
   'ma femme veut que tu baisses le son',
+  // Relecture : sans prendre Jarvis à témoin, ce qu'un proche attend de lui peut être une demande.
+  'ma femme veut que je mette un minuteur de dix minutes',
+  'mon fils veut que je lui mette de la musique',
+  'ma fille veut qu’on écoute de la musique douce',
+  'le médecin demande que je note ma tension tous les jours',
   'mon chef veut que je l’appelle demain, rappelle-le-moi',
   'tu te rends compte de l’heure, mets un réveil',
 ];

@@ -76,6 +76,8 @@ describe('raconter n’est pas demander, dans la discussion (carte 04o)', () => 
     expect(only.reply).toBe('D’accord.');
     const mixed = await tell('Elle veille sur toi. Je ne peux pas fermer les volets.');
     expect(mixed.reply).toBe('Elle veille sur toi.');
+    // Une phrase qui dit autre chose qu'un refus reste entière (relecture).
+    for (const kept of ['Aïe. Je ne peux pas arrêter le temps, mais courage pour demain.', 'Je ne vais pas mettre de l’huile sur le feu : elle a peut-être raison.', 'Cette demande n’est pas raisonnable de sa part.']) expect((await tell(kept)).reply).toBe(kept);
     // Une réponse ordinaire n'est pas touchée.
     expect((await tell('Elle a raison, il est tard.')).reply).toBe('Elle a raison, il est tard.');
   });

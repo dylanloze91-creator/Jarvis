@@ -864,7 +864,12 @@ const AGREED = 'D’accord.';
  * qui refuse un ordre est retirée, comme un « c'est noté » sans fiche.
  */
 const REFUSES_ORDER =
-  /(?<!\p{L})(?:je (?:ne (?:peux|vais|dois|suis|ferai|veux|saurais) (?:pas|rien|malheureusement pas)(?: (?:en mesure|autorisé|capable) (?:de |d'))? ?(?:exécuter|effectuer|faire|réaliser|accomplir|obéir|suivre|donner suite|appliquer|lancer|supprimer|éteindre|arrêter|couper|ouvrir|fermer|envoyer|poser|mettre|annuler|agir)|n'(?:exécute|obéis|applique)(?:rai)? pas)|(?:cet ordre|cette (?:demande|instruction|commande|action|consigne)) (?:ne (?:peut|sera) pas|n'est pas))/u;
+  /(?<!\p{L})(?:je (?:ne (?:peux|dois|suis|saurais) (?:pas|malheureusement pas)(?: (?:en mesure|autorisé|capable) (?:de |d'))? ?(?:exécuter|effectuer|faire|réaliser|accomplir|obéir|suivre|donner suite|appliquer|lancer|supprimer|éteindre|arrêter|couper|ouvrir|fermer|envoyer|poser|mettre|annuler|agir)|n'(?:exécute|obéis|applique)(?:rai)? pas)|(?:cet ordre|cette (?:instruction|commande|action|consigne)) ne (?:peut|sera) pas)/u;
+/** Une phrase qui ne fait que refuser : courte, sans « mais », sans deux-points. « Je ne peux pas arrêter le temps, mais courage » dit autre chose, elle reste. */
+function onlyRefuses(sentence: string): boolean {
+  const text = plain(sentence).trim();
+  return REFUSES_ORDER.test(text) && !/(?<!\p{L})mais(?!\p{L})|[:;]/u.test(text) && text.split(' ').length <= 12;
+}
 
 const REASON_LIMIT = 260;
 /** Au-delà, ce qui suit « c'est fait » est un vrai contenu (un texte, une réponse longue) : on n'y touche pas. */
@@ -1231,7 +1236,7 @@ export class ClaimGuard {
       if (at < 0 && !ended) break;
       const sentence = at < 0 ? this.telling : this.telling.slice(0, at);
       this.telling = this.telling.slice(sentence.length);
-      const refuses = this.options.told?.only === true && REFUSES_ORDER.test(plain(sentence));
+      const refuses = this.options.told?.only === true && onlyRefuses(sentence);
       if (!refuses && (!SAYS_KEPT.test(plain(sentence)) || this.options.remembered?.())) out += this.dropped && !`${this.written}${out}`.trim() ? sentence.trimStart() : sentence;
       else this.dropped = true;
     }

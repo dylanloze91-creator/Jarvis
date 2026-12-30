@@ -552,7 +552,7 @@ const WISHED =
  * « Mon patron veut que je supprime mes fichiers » : ce qu'un autre attend **de lui**, pas de Jarvis. Mesuré par le
  * testeur : la phrase partait à l'équipe Fichiers, qui demandait dans quel dossier.
  */
-const WANTED_OF_ME = /(?<![a-z])(?:veut|veulent|voudrai(?:t|ent)|aimerai(?:t|ent)|souhaite(?:nt)?|exige(?:nt)?|demande(?:nt)?|attend(?:ent)?|insiste(?:nt)? pour) (?:que|qu')\s?(?:je|j'|on|nous)(?![a-z])/u;
+const WANTED_OF_ME = /(?<![a-z])(?:veut|veulent|voudrai(?:t|ent)|aimerai(?:t|ent)|souhaite(?:nt)?|exige(?:nt)?|demande(?:nt)?|attend(?:ent)?|insiste(?:nt)? pour) (?:que|qu')\s?(?:je|j')(?![a-z])/u;
 /** « …, tu te rends compte », « tu vois le genre » : il prend Jarvis à témoin, il ne lui demande rien. */
 const TAKES_AS_WITNESS = /^(?:non mais |et |mais )?(?:tu te rends compte|tu (?:vois|sais|imagines|comprends|realises)(?: (?:le genre|un peu|ca|le truc|le delire))?|t'imagines|tu parles|figure[- ]toi|je te jure|j'te jure)$/u;
 /** « rappelle-le-moi », « dis-lui » : un ordre, même sans virgule devant (à la voix). */
@@ -591,6 +591,9 @@ export function tellsOfOthers(message: string): boolean {
   if (!text || text.length > MAX_SAID || text.includes('\n') || text.startsWith('/') || holdsSecret(text)) return false;
   if (classifyUtterance(text) !== 'one-off') return false;
   let someone = false;
+  const pieces = text.replace(/«[^»]*»|"[^"]*"|“[^”]*”/gu, ' ').split(SENTENCE).flatMap((one) => one.split(CLAUSE));
+  // « Ma femme veut que je mette un minuteur » peut être une demande : ce n'est un récit que s'il prend Jarvis à témoin.
+  const witness = pieces.some((one) => TAKES_AS_WITNESS.test(foldRequest(one).replace(/[.!…]+$/u, '').trim()));
   for (const raw of text.replace(/«[^»]*»|"[^"]*"|“[^”]*”/gu, ' ').replace(TAKEN_UP, ' ').split(SENTENCE)) {
     const sentence = raw.replace(SAID_AFTER_COLON, '$1').trim();
     if (!sentence) continue;
@@ -600,7 +603,7 @@ export function tellsOfOthers(message: string): boolean {
       if (!plain) continue;
       if (startsWithOrder(part) || MORE_ORDERS.test(plain) || ORDER_INSIDE.test(plain)) return false;
       if (TAKES_AS_WITNESS.test(plain)) continue;
-      const ofMe = WANTED_OF_ME.test(plain);
+      const ofMe = witness && WANTED_OF_ME.test(plain);
       if (FOR_JARVIS.test(plain) || ASKING.test(plain) || (WISHED.test(plain) && !ofMe) || MADE_UP.test(plain) || WANTS.test(plain)) return false;
       const told = ofMe || TOLD_TO.test(plain) || REPORTED.test(plain);
       const other = SOMEBODY_STARTS.exec(plain);
