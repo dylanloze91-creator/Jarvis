@@ -36,7 +36,7 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 - **Parler de l'équipe à Jarvis** (11a, à vérifier) : « où en est l'équipe ? », « qu'est-ce qui m'attend ? », répondre, laisser un ordre, ajouter une idée.
 - Un « oui » ne compte que juste après la question posée ; publier, payer ou supprimer te sera toujours redemandé.
 - **Pas encore essayé** sous Windows, à la voix ni au téléphone.
-- **À demander à Dylan** : quand Jarvis te pose une question de l'équipe et que tu lui dis « oui », est-ce que ça suffit pour un choix courant (par quoi commencer, garder ou écarter, plus tard) ? Si oui, les agents avancent sans te le redemander ; si non, ils te le redemandent chacun. Réponds au responsable, dans le chat.
+- **À demander à Dylan** : rien
 
 ## Correcteur
 
