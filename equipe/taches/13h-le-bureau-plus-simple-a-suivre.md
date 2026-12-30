@@ -1,5 +1,5 @@
 ---
-statut: a-faire
+statut: en-cours
 pour: bureau
 ---
 
@@ -47,3 +47,4 @@ La cause : le bureau lit les demandes dans le texte libre du rapport, toutes les
 
 ## Journal
 - 30/12, 11 h 55 (responsable) : écrite. Notification Windows : à essayer par le testeur Windows, le reste sous Linux. La branche part de l'état actuel de `claude/equipe-13-bureau` (13c, pas encore réunie).
+- 30/12, 11 h 55 (bureau) : prise.
