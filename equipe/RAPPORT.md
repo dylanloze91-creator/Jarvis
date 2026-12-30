@@ -6,8 +6,8 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Senior
 
-- **État** : au travail, 30/12 18 h 26
-- **En cours** : la suite complète de VX, dès que les essais du testeur ont fini (une seule à la fois) ; en attendant, relecture de la dernière correction d'« Annuler ».
+- **État** : au travail, 30/12 18 h 28
+- **Fait** : la suite complète de VX est repassée, tout est bon (993 essais, aucun raté). Celle des couleurs du Holo desk (08c) tourne.
 - **08c** (couleurs à la voix sur le Holo desk) et **09j, étape 1** (« Annuler » dans VX garde les retouches) : à vérifier, pas essayées en vrai.
 - **04l** (oublier par sujet) : chez le vérificateur.
 
