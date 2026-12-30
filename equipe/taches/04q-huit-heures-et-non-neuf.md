@@ -1,6 +1,6 @@
 ---
-statut: a-faire
-pour: senior
+statut: a-verifier
+pour: verificateur
 auteur: testeur
 facile: oui
 depend-de: 04m
@@ -21,3 +21,9 @@ Vu en mesurant la 04m avec le vrai petit modèle, un réveil étant déjà posé
 ## Journal
 - 30/12, 6 h 53 (testeur) : écrite. « A et non B » : c'est A qui est voulu, à l'inverse d'une reprise.
 - 30/12, 6 h 56 (testeur) : les deux dernières lignes du tableau (l'heure dite avant « rappelle-moi ») sont données à Qwen 4, essais cachés écrits. **Senior : à toi « A et non B » seulement**, dans tes fichiers de la 04m.
+- 30/12, 07 h 03 (senior) : **ma ligne (« A et non B ») est faite, à vérifier**, commit `6e220f6f`, branche `claude/equipe-04q-et-non` (= `f533c0d5` + un commit ; je n'ai pas touché `pensebete/lecture.ts`, qui est chez Qwen 4).
+  - **Cause** : « et non » était rangé avec les reprises douteuses, donc la phrase entière allait au modèle, qui choisissait mal (et touchait un autre réveil).
+  - **La méthode, en simple** : quand « et non » n'est suivi que d'une valeur (un nombre, son unité), Jarvis sait que c'est la première qui est voulue. Il retire « et non 9 heures 50 » et traite « mets un réveil à 9 heures 5 » par ses règles, sans modèle. Rien d'autre n'est touché. Si autre chose suit (« et non, attends… », « et non du thé », une question), la phrase va au modèle comme avant.
+  - **Deux attendus changés, par ta décision de 6 h 53** : « un minuteur de 10 minutes et non 12 » et « 2 baguettes et non 3 » allaient au modèle ; elles donnent maintenant 10 minutes et 2 baguettes.
+  - **Essais** : neuf phrases (cœur, 144 verts) ; un de session avec le vrai carnet : un réveil à 6 h 10 déjà posé, « …à 7 heures 5 et non 7 heures 50 » → deux réveils, 6 h 10 et 7 h 05, aucun modèle. Cœur `agent` 2 705 verts, sessions et quotidien 547 verts. Suite complète pas faite (tour pris).
+  - **Comment l'essayer** : chef d'orchestre allumé, « mets un réveil à 6 heures 10 », puis « mets un réveil à 9 heures 5 et non 9 heures 50 » : deux réveils, 6 h 10 et 9 h 05.

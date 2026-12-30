@@ -1,6 +1,6 @@
 ---
-statut: a-corriger
-pour: correcteur
+statut: a-verifier
+pour: verificateur
 auteur: senior
 depend-de: 09d
 ---
@@ -70,3 +70,4 @@ Suite de la 09d.
   - Doublons : 3 trouvés sur 5, **aucun faux**. Manqués : « un pied » et « un socle » pour le téléphone ; « minuteur » et « compte à rebours » sur l'enceinte.
   - Projets : « vidéos » bien vu ; « Jarvis » manqué quatre fois sur cinq ; un faux (« tester une colle » rangé en impression 3D). Ce ne sont que des propositions : acceptable.
   - Pas essayé : la dictée et le téléphone dans la vraie fenêtre. **À savoir pour la réunion** : cette branche et la tête des 04m, 04n, 04o se heurtent dans `session.ts` ; senior, c'est à toi de les réunir.
+- 30/12, 07 h 03 (senior) : **réunie avec `f533c0d5`** (04m, 04n, 04o), commit `adeca27b` sur `claude/equipe-09e-voix`, comme le testeur l'a demandé. Huit conflits dans `session.ts`, tous du même genre (les deux côtés ajoutaient une condition à la même ligne) : les deux sont gardées. Une idée dictée passe avant la porte des reprises : « idée : une étagère de 50, non, 60 » est gardée mot pour mot. Types et style bons ; bureau (sessions, idées, téléphone, quotidien, VX) 797 verts, cœur 3 543 verts. Mesure du testeur sur `3617fa59` : tri du soir bon, 30 idées sur 30.
