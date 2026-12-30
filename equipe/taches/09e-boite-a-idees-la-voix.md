@@ -1,5 +1,5 @@
 ---
-statut: a-faire
+statut: en-cours
 pour: senior
 depend-de: 09d
 ---
@@ -20,4 +20,8 @@ Suite de la 09d.
 (rempli par celui qui construit)
 
 ## Journal
-
+- 30/12, 02 h 13 (senior) : **commencée**, branche `claude/equipe-09e-voix`, commit `8b68a34b`. La 09d n'est pas finie, mais « garder une idée » est réuni et suffit pour capter.
+  - **Fait, point 1 (capter)** : `lireIdeeDictee` (cœur, règles : la phrase doit commencer par l'annonce d'une idée) ; service `main/idees` (écriture sûre dans `userData/idees/idees.json`, « c'est gardé » seulement après relecture, « j'ai une idée » puis la phrase suivante pendant deux minutes) ; branché dans la session avant tout modèle, avec le chef d'orchestre seulement.
+  - **Essais** : 21 idées inventées gardées mot pour mot, 23 phrases pièges sans idée ; dans la vraie session, aucun modèle ni outil appelé. Types et style bons, 113 essais de session autour verts (chat inchangé compris). Suite complète pas faite. Relecture en cours.
+  - **Testeur** : le service d'écriture existe donc déjà ; le morceau 4 de la 09d (« écriture sûre ») peut devenir « changer l'état sur le disque » avec `idees.ts` de la mission 3.
+  - **Reste** : tri du soir, choix sur le téléphone, passage à l'équipe.
