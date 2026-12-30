@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ClaimGuard, runningForms, type RunningKind } from './claimGuard.js';
+import { UNASKED_DETAIL } from './askedFor.js';
 import type { OrchestraTeam } from './orchestraTeams.js';
 import { enCoursNote, enCoursPourLeTri } from './enCours.js';
 import { routerSystemPrompt } from './orchestra.js';
@@ -117,5 +118,20 @@ describe('une réponse ordinaire sort telle quelle, même avec quelque chose en 
   });
   it('la pièce à l’écran porte son unité', () => {
     expect(enCoursNote({ piece: true })).toContain('millimètres');
+  });
+});
+
+describe('« C’est fait. » après un geste arrêté avant l’outil (vérificateur, 30/12)', () => {
+  it.each(['C’est fait.', 'Voilà, c’est fait !', 'Je l’ai arrêté.'])('« %s » ne sort pas, même si Jarvis venait d’agir', (reply) => {
+    const guard = new ClaimGuard({ request: 'le riz est cuit, plus la peine', running: ['minuteur'], recent: { used: true, acted: true } });
+    guard.startHop({ team: 'quotidien', canRetry: false });
+    const refused = { id: 'c', name: 'rappels_annuler', status: 'error' as const, content: 'Échec : je n’ai rien annulé.', technicalDetail: UNASKED_DETAIL };
+    guard.push({ type: 'tool_result', outcome: refused } as never);
+    let shown = '';
+    for (const event of [{ type: 'assistant_delta' as const, delta: `${reply} ` }, { type: 'assistant_message' as const, message: { id: 'a', role: 'assistant' as const, content: reply, createdAt: 0 } }]) {
+      for (const out of guard.push(event)) if (out.type === 'assistant_delta') shown += out.delta;
+    }
+    expect(shown).not.toContain(reply);
+    expect(shown).toMatch(/pas fait|rien/iu);
   });
 });

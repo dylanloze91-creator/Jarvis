@@ -1126,6 +1126,8 @@ export class ClaimGuard {
   private round = 0;
   private retried = false;
   private heldUnread = '';
+  /** Un geste de ce tour a été arrêté avant l'outil (`askedFor.ts`). */
+  private declined = false;
   private honestSaid = false;
   private emittedInHop = '';
   // État du message en cours d'écriture.
@@ -1185,7 +1187,7 @@ export class ClaimGuard {
 
   /** Jarvis vient d'agir, la demande n'est pas un ordre : tout sortait sans être lu. Avec quelque chose en cours, seules ses phrases sont relues. */
   private lenient(): boolean {
-    return this.kinds.length > 0 && this.results.length === 0 && this.request.groups.size === 0 && this.options.recent?.acted === true;
+    return this.kinds.length > 0 && this.results.length === 0 && this.request.groups.size === 0 && this.options.recent?.acted === true && !this.declined;
   }
 
   startHop(hop: { team: OrchestraTeam; canRetry: boolean }): void {
@@ -1212,6 +1214,8 @@ export class ClaimGuard {
       case 'tool_result':
         // Un geste que la phrase ne demandait pas, arrêté avant l'outil (`askedFor.ts`) : pas un essai de la demande.
         if (!NET_TOOL.test(event.outcome.name) && event.outcome.technicalDetail !== UNASKED_DETAIL) this.results.push({ outcome: event.outcome, round: this.round });
+        // Vérificateur, 30/12 : un geste arrêté avant l'outil, puis « C'est fait. » : faux, même si Jarvis venait d'agir.
+        if (event.outcome.technicalDetail === UNASKED_DETAIL && !isReadOnlyTool(event.outcome.name)) this.declined = true;
         return [event];
       case 'error': {
         // Le message d'erreur dit déjà ce qui se passe ; une affirmation en attente ne part pas.
@@ -1314,7 +1318,7 @@ export class ClaimGuard {
     if (this.hop.team === 'code' && this.actions().length === 0) return true;
     // Carte 04n — sauf si quelque chose tourne (minuteur, musique) : « Minuteur arrêté. » passait ici sans être lu,
     // parce que Jarvis venait de le lancer. Les phrases sont alors lues une à une, comme au premier tour.
-    return this.results.length === 0 && this.request.groups.size === 0 && this.options.recent?.acted === true && this.kinds.length === 0;
+    return this.results.length === 0 && this.request.groups.size === 0 && this.options.recent?.acted === true && this.kinds.length === 0 && !this.declined;
   }
 
   /**
@@ -1377,7 +1381,7 @@ export class ClaimGuard {
       request: this.request,
       text: this.writes() && this.actions().length === 0,
       untouched: this.results.length === 0,
-      attempted: this.actions().length > 0,
+      attempted: this.actions().length > 0 || this.declined,
       readOnly: ok.length > 0 && this.actions().length === 0,
       openedDocument: ok.some(({ outcome }) => OPENS_DOCUMENT.test(outcome.name)),
       failed: (this.unresolved() ?? this.failedRead()) !== null,

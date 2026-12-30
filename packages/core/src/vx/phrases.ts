@@ -102,6 +102,15 @@ const TO_HIM = /^(?:et )?(?:(?:tu peux |peux tu |tu pourrais )?lui (?:re)?(?:dir
 /** « et mets la voix plus fort », « et coupe la fin » : la suite d'une demande de montage. */
 const AND_EDIT = new RegExp(`^et (?:aussi )?(?=(?:${EDIT_ORDER})(?: |$))`, 'u');
 
+/**
+ * Vérificateur, 30/12 : « et supprime les photos en double », « et fais une boîte de 50 » partaient à VX. La suite
+ * d'une demande de montage parle du montage : elle nomme une de ses parties, ou ne nomme rien (« et raccourcis »,
+ * « et coupe ça »). Tout autre objet est une autre demande, qui suit son chemin.
+ */
+const OF_THE_EDIT = /(?<![a-z])(?:fin|debut|milieu|intro|introduction|outro|generique|voix|son|audio|bruit|silences?|blancs?|passages?|plans?|sequences?|scenes?|sous titres?|titres?|transitions?|video|clip|rushs?|rushes|pistes?|montage|vx|coupes?|fondus?|secondes?|minutes?|rythme|vitesse|ralenti|zoom|cadrage|couleurs?|etalonnage|texte|logo|vignette|miniature|extrait|bout|partie|moment)(?![a-z])/u;
+const NAMES_NOTHING = /^(?:[a-z]+)(?: (?:ca|le|la|les|tout|tout ca|un peu|encore|plus|moins|aussi|moi ca))*$/u;
+const aboutTheEdit = (said: string): boolean => OF_THE_EDIT.test(said) || NAMES_NOTHING.test(said.trim());
+
 const ASKS_VX = /^(?:s il|s ils|s elle|si|ce que|ce qu|quel|quelle|quels|quelles|combien|ou|pourquoi|comment|quand|est ce que)(?: |$)/u;
 
 /** Tout ce qui suit « à VX de », tel quel : « merci » ou des guillemets à la fin font partie de la demande. */
@@ -173,7 +182,7 @@ export function readVx(text: string, justAsked = false): VxOrder | null {
       return { kind: 'demande', texte, ...(ASKS_VX.test(rest) ? { question: true as const } : {}) };
     }
     // `trimRequest` a déjà retiré le « et » : il se lit dans la phrase entière.
-    if (/^et (?:aussi )?/u.test(phrase.plain) && AND_EDIT.test(`et ${said}`) && !PLAYS.test(said) && !/\?\s*$/.test(text)) return { kind: 'demande', texte: requestAfter(phrase, offset, false), suite: true };
+    if (/^et (?:aussi )?/u.test(phrase.plain) && AND_EDIT.test(`et ${said}`) && aboutTheEdit(said) && !PLAYS.test(said) && !/\?\s*$/.test(text)) return { kind: 'demande', texte: requestAfter(phrase, offset, false), suite: true };
   }
   if (OPEN.test(said) && (asks || /ouvert|lance|demarre|allume|tourne|marche|route|ferme/.test(said))) return { kind: /ferme/.test(said) ? 'etat' : 'ouvert' };
   const called = CALLS_VX.exec(said);
