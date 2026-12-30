@@ -51,5 +51,5 @@ Dans un Jarvis d'essai (chef d'orchestre allumé, dossier `C:\dev\jarvis-data` p
   - **Trier le soir** : le modèle déjà chargé réunit ce qui se ressemble ; réponse illisible, rien ne change.
   - **Ce que l'équipe reçoit** : un titre, un compte, les outils. Un titre n'est gardé que s'il est fait de mots d'une liste fermée : aucun nom ne peut passer, même mal transcrit. Sinon, le code écrit un titre simple.
   - **La place pour la suite** (Jarvis se répare lui-même) : chaque tâche a un identifiant stable, et le raté qui revient après sa correction revient dans la liste.
-  - Essais : cœur 10 113 bons, 2 sautés, avant 17 phrases d'essai de plus, bonnes elles aussi ; bureau 2 494 bons, et les 17 ratés connus sous Linux, sans rapport. Types, style et fabrication de la fenêtre bons. Relue deux fois par un relecteur : 16 défauts trouvés, corrigés, sauf « c'est faux, m'a dit Julie » dit autrement, laissé de côté.
+  - Essais : cœur 10 113 bons, 2 sautés ; bureau 2 494 bons, et les 17 ratés connus sous Linux, sans rapport. Types, style et fabrication de la fenêtre bons. Relue deux fois par un relecteur : 16 défauts trouvés, corrigés, sauf « c'est faux, m'a dit Julie » dit autrement, laissé de côté.
   - **Pas essayé** : Windows, la voix, le vrai tri par Qwen 4. **Limites** : pas de bouton sur le téléphone ; le journal n'est pas dans la sauvegarde, exprès.
