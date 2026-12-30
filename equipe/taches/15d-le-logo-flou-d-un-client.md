@@ -1,5 +1,5 @@
 ---
-statut: a-corriger
+statut: en-cours
 pour: senior
 auteur: correcteur
 facile: non
@@ -80,3 +80,4 @@ Un client envoie un petit logo flou. Jarvis le redessine avec des bords nets, mo
   - **Cause** : le contrôle accepte toute couleur du dessin vue à 2 pixels, et ne refuse qu'une zone fausse de plus de 12 pixels « pleins ». Un trait fin ou un point n'a pas d'intérieur : il ne peut pas être vu.
   - **Essayé et écarté, avec mesure** : comparer au même endroit l'image reçue et le dessin reflouté. Plus grande zone d'écart (seuil 50) : jusqu'à 65 pixels sur des bons logos, 44 sur les « E » perdus. Au seuil 70 : 15 contre 13. Aucun seuil ne sépare.
   - **Deux façons de faire** : (a) exiger une image assez grande pour que chaque élément ait quelques pixels d'épaisseur, et refuser sinon (simple et sûr, mais beaucoup de petits logos flous seraient refusés, contre « sept sur dix ») ; (b) ne plus jamais dire « prêt » seul : dire « à vérifier » et montrer en couleur les endroits où le dessin diffère de l'image reçue, c'est Dylan qui juge (il voit déjà les deux côte à côte). **Je choisirais (b)** : le moteur ne peut pas promettre qu'il n'a rien perdu. Cela change ce que la carte promet : au responsable de le dire à Dylan.
+- 30/12, 05 h 55 (senior) : je la prends, branche `claude/equipe-15d-logo-senior` (partie de `6684574f`). Le fond : le contrôle compare le dessin à l'image, or un détail mangé par le flou n'a pas d'intérieur à comparer. **Troisième façon, que je mesure avant de choisir** : chercher les petits détails sur l'image reçue elle-même, avant de dessiner (une tache d'une couleur qui n'atteint nulle part cette couleur ; une tache pâle au milieu d'un aplat, loin de tout bord), et refuser dès qu'il y en a un. Mesure en cours sur les 224 bons logos abîmés et sur les cas du vérificateur refaits avec des formes inventées. Si aucun seuil ne sépare, ce sera la façon (b) du correcteur (« à vérifier », avec les endroits douteux montrés), et la question ira à Dylan par le responsable.
