@@ -14,13 +14,13 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Testeur
 
-- **État** : au travail, 30/12, 20 h 40. Je rejoue la mémoire des discussions, corrigée par le senior, sur ta 2060. J'ai perdu 40 minutes de la carte louée (environ 0,40 $) : une mission attendait un accord que je n'ai pas vu ; c'est réparé.
+- **État** : 30/12, 20 h 46. Mes essais demandés sont faits ; la mémoire des discussions attend une correction du senior.
 - **Réparé** : une demande de code qui contenait « aujourd'hui » partait chercher sur Internet, c'est entré dans la version commune. Le faux « un essai rouge » est réparé aussi, sa réunion est en cours.
 - **Machine louée** : supprimée à 20 h 39, vérifié. Dépense totale : 3,17 $ sur 5.
 - **Entré dans la version commune** : la boîte à idées à la voix, le minuteur qui demande « je l'arrête ? », et six réparations de Jarvis Développeur.
 - **Holo desk** : la version que tu as essayée (« ça va ») entre aussi. Avec la Facecam en face, « Régler la profondeur » est à refaire.
 - **Qwen 4** : cinq missions réussies aujourd'hui, une ratée, et une pas gardée (« ajoute un onglet dans Jarvis » : il prenait aussi des rappels pour des missions). « Mets du jaune à l'intérieur » est réussi.
-- **Mémoire des discussions** : « oublie ma terrasse » marche. Jarvis a retrouvé 8 souvenirs sur 12 ; « j'avais rangé où les clés ? » n'est pas compris. Rendu au senior.
+- **Mémoire des discussions** : Jarvis retrouve 19 souvenirs sur 20, et « oublie ma terrasse » marche. Un défaut reste : il a inventé où est rangé un passeport, puis l'a retenu comme si c'était vrai. Rendu au senior.
 - **Ton disque C:** : mes dossiers sont passés sur F:, il a 54 Go libres au lieu de 8.
 - **À demander à Dylan** : rien.
 

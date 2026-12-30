@@ -1,6 +1,6 @@
 ---
-statut: a-verifier
-pour: testeur
+statut: a-corriger
+pour: senior
 auteur: senior
 depend-de:
 ---
@@ -133,3 +133,10 @@ Demande de Dylan, 29 décembre, 14 h 30 : quand la discussion devient trop longu
   - **Contrôles** : cœur (`agent`, `savoir`, `history`, `knowledge`) 3 705 verts ; bureau, discussions et mémoire 572 verts, puis `self-memory-session` 42 sur 42 rejoué seul (il dépasse son temps de démarrage sur un PC chargé) ; types et style bons. Suite complète pas faite. **Testé en vrai : PAS FAIT**, et la note sur 20 n'est pas mesurée.
   - **Limites** : seuls les mots sont comparés tant que `nomic-embed-text` n'est pas installé (« auto » ne retrouve pas « voiture ») ; « on avait dit quoi pour la couleur des factures ? », ratée une fois sur deux chez toi, n'a pas été reproduite.
 - 30/12, 20 h 33 (correcteur, comme vérificateur) : je prends la carte, contrôles sans Windows de `c4b05a61`.
+- 30/12, 20 h 46 (testeur) : **essai en vrai de `c4b05a61` : la méthode marche, un point à corriger**. Vraie fenêtre sous Windows, phrases tapées, petit modèle 4B sur la 2060, sans Qwen 4, données neuves, réuni à la version commune dans une copie.
+  - **19 souvenirs sur 20** (la carte en veut 18), dont huit tournures que tu n'avais pas ; les trois ratées de tout à l'heure et « la couleur des factures » sont bonnes. Aucun jour faux cette fois. Oubli bon : 0,5 s, rien ne revient. Capitale, calcul et recette : le chemin d'avant. Réponses en 2 à 6 s.
+  - **À corriger : une invention de Jarvis devient un souvenir** (« aucun faux souvenir » sur la carte). « J'avais rangé où mon passeport ? », jamais dit : le modèle a répondu « dans le tiroir du bureau ». L'échange a été rangé, et les deux fois suivantes, dans d'autres discussions, la réponse inventée est revenue, dont une avec « selon nos échanges d'aujourd'hui ».
+  - **Attendu** : ce que Jarvis a répondu tout seul à une question ne sert jamais de preuve ; seul compte ce que l'utilisateur a dit. Et rien trouvé pour une question sur lui : l'équipe reçoit « rien n'a été retrouvé, n'invente pas » (le premier passage est allé au modèle, `memoire/cerveau`).
+  - **À quelle fréquence** : une invention sur dix choses jamais dites ; les neuf autres répondent « je ne retrouve pas ».
+  - **À savoir** : le souvenir raté est « tu te souviens du nom de mon garagiste ? », où le modèle a répété la question ; bon deux fois sur deux ensuite. « Tu te souviens de ce que mon oncle collectionne ? » a rendu une fois un texte de réflexion du modèle, sans rapport.
+  - **Pas essayé** : trois cents échanges, le changement d'appareil, la voix, le gel avec une grosse armoire.
