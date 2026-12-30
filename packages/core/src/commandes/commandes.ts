@@ -135,10 +135,10 @@ export function commandesALivrer(commandes: readonly Commande[]): Commande[] {
   return commandes.filter((one) => one.etat === 'prise').sort((a, b) => (a.livraison?.at ?? Infinity) - (b.livraison?.at ?? Infinity) || a.priseLe - b.priseLe);
 }
 
-/** « La commande de Camille », « la commande des bandeaux » : les plus récentes d'abord. */
+/** « La commande de Camille », « la commande des bandeaux » : la dernière notée d'abord. */
 export function chercherCommandes(commandes: readonly Commande[], mots: string, etats: readonly Commande['etat'][]): Commande[] {
   const voulu = plainOf(mots);
-  const possibles = commandes.filter((one) => etats.includes(one.etat)).sort((a, b) => b.priseLe - a.priseLe);
+  const possibles = commandes.filter((one) => etats.includes(one.etat)).reverse();
   if (!voulu) return possibles;
   const parClient = possibles.filter((one) => one.client && ` ${plainOf(one.client)} `.includes(` ${voulu} `));
   return parClient.length ? parClient : possibles.filter((one) => matchScore(voulu, one.lignes.map((ligne) => ligne.quoi).join(' ')) > 0);

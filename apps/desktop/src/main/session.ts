@@ -812,9 +812,10 @@ export class ChatSession {
       // Carte 09e — « idée… » s'adresse à Jarvis : aucun modèle ne la lit pour en juger. Dans le doute, elle est jugée comme une autre.
       const dictee = lireIdeeDictee(input.text);
       const idea = Boolean(this.deps.idees) && activeOrchestra(checkSettings) !== null && ((dictee !== null && !dictee.doute) || (this.ideaPending() !== null && reponseAuDoute(input.text) !== null));
-      // Carte 15b — « en tout », juste après « en tout, ou chacun ? » : la réponse est pour Jarvis.
-      const forOrders = activeOrchestra(checkSettings) !== null && this.deps.commandes?.regarde(input.text, deviceKey(chatDevice(input.place)), input.conversationId)?.sorte === 'suite';
-      if (!idea && !forOrders && addresseeCheckEnabled(checkSettings.voice)) {
+      // Carte 15b — une vente, ou « en tout » juste après « en tout, ou chacun ? » : pour Jarvis, sans qu'un modèle en juge.
+      const forOrders = activeOrchestra(checkSettings) === null ? null : this.deps.commandes?.regarde(input.text, deviceKey(chatDevice(input.place)), input.conversationId);
+      const ordersFirst = forOrders ? forOrders.sorte !== 'ordre' || forOrders.ordre.sorte === 'vente' : false;
+      if (!idea && !ordersFirst && addresseeCheckEnabled(checkSettings.voice)) {
         // Discussion commune : la phrase se juge avec la discussion en cours, sans en ouvrir une neuve.
         const heard =
           input.conversationId === null && this.deps.discussion?.on()

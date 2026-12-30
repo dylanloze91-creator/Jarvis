@@ -1,5 +1,6 @@
 /**
- * Les commandes notées à la voix (carte 15b) : `userData/commandes/commandes.json`, et rien ailleurs.
+ * Les commandes notées à la voix (carte 15b) : `userData/commandes/commandes.json`. Seul le rappel de livraison en sort
+ * (l'article et le nom), vers les rappels du PC.
  *
  * - Lues par règles, avant tout modèle ; les totaux sont calculés par du code, en centimes.
  * - Ce qui est flou est demandé, une chose à la fois ; la question ne vaut que pour la phrase d'après, sur le même appareil.
@@ -24,6 +25,8 @@ import {
   direJourLivraison,
   direLignes,
   lireCommande,
+  lireSortePrix,
+  toPhrase,
   moisDe,
   questionVente,
   tableauCsv,
@@ -63,9 +66,13 @@ interface Suite {
   vente?: { brouillon: Brouillon; question: QuestionCommande };
   /** La commande qu'il vient de noter ou de changer : « non, quarante euros » parle d'elle. */
   derniere?: string;
+  /** « Non, quarante euros » : en tout, ou chacun ? */
+  prix?: number;
 }
 
-export type PhraseCommande = { sorte: 'suite'; brouillon: Brouillon | 'laisse' } | { sorte: 'ordre'; ordre: OrdreCommande };
+export type PhraseCommande = { sorte: 'suite'; brouillon: Brouillon | 'laisse' }
+  /** Une réponse pas comprise : la question est redite. */
+  | { sorte: 'encore' } | { sorte: 'ordre'; ordre: OrdreCommande };
 
 /** Ce que dit le rappel : un prix corrigé ne le change pas. */
 const sansPrix = ({ lignes, client }: ContenuCommande): string => JSON.stringify([lignes.map(({ quantite, quoi }) => [quantite, quoi]), client]);
@@ -91,8 +98,11 @@ export class CommandesService {
     const suite = this.suite(appareil, conversation);
     if (suite?.vente) {
       const brouillon = completerVente(suite.vente.brouillon, suite.vente.question, dit, new Date(this.now()));
+      if (brouillon === 'encore') return { sorte: 'encore' };
       if (brouillon) return { sorte: 'suite', brouillon };
     }
+    const sorte = suite?.prix !== undefined ? lireSortePrix(toPhrase(dit).plain) : null;
+    if (sorte) return { sorte: 'ordre', ordre: { sorte: 'corriger', cible: '', change: { prix: { centimes: suite!.prix!, sorte } } } };
     const ordre = lireCommande(dit, new Date(this.now()), suite?.derniere !== undefined);
     return ordre && { sorte: 'ordre', ordre };
   }
@@ -105,12 +115,14 @@ export class CommandesService {
   /** `null` : rien à en faire ici, la phrase suit son chemin (« annule la commande » quand il n'y en a aucune). */
   repond(phrase: PhraseCommande, appareil: string, conversation: string): Promise<string | null> {
     // « Non, quarante euros », « annule » : celle dont on vient de parler, pas la dernière vendue.
-    const derniere = this.suite(appareil, conversation)?.derniere;
+    const avant = this.suite(appareil, conversation);
+    const derniere = avant?.derniere;
     this.suites.delete(appareil);
     // Une à la fois : deux appareils ne se marchent pas dessus.
     const suivant = this.file.then(async () => {
       try {
-        if (phrase.sorte === 'suite') return phrase.brouillon === 'laisse' ? 'D’accord, je n’ai rien noté.' : await this.vente(phrase.brouillon, appareil, conversation);
+        if (phrase.sorte === 'encore') return avant?.vente ? `Je n’ai pas compris ta réponse. ${await this.vente(avant.vente.brouillon, appareil, conversation)}` : null;
+        if (phrase.sorte === 'suite') return phrase.brouillon === 'laisse' ? 'D’accord, je n’ai rien noté. Redis-la-moi en entier si tu veux que je la note.' : await this.vente(phrase.brouillon, appareil, conversation);
         return await this.ordre(phrase.ordre, appareil, conversation, derniere);
       } catch (error) {
         this.deps.log?.(`[commandes] ${error instanceof Error ? `${error.name} ${(error as NodeJS.ErrnoException).code ?? ''}`.trim() : 'erreur'}`);
@@ -144,7 +156,7 @@ export class CommandesService {
   }
 
   private async vente(brouillon: Brouillon, appareil: string, conversation: string): Promise<string> {
-    const manque = questionVente(brouillon);
+    const manque = questionVente(brouillon, new Date(this.now()));
     if (manque) {
       this.suites.set(appareil, { conversation, jusqua: this.now() + QUESTION_MS, vente: { brouillon, question: manque.question } });
       return manque.dite;
@@ -153,11 +165,11 @@ export class CommandesService {
     await this.charger();
     const now = this.now();
     const contenu = contenuVente(brouillon);
-    const commande: Commande = { ...contenu, id: randomBytes(6).toString('hex'), priseLe: now, etat: 'prise', dit: brouillon.dit, rappel: null, avant: [] };
+    const commande: Commande = { ...contenu, id: randomBytes(6).toString('hex'), priseLe: brouillon.ilYA ? new Date(new Date(now).setDate(new Date(now).getDate() - brouillon.ilYA)).getTime() : now, etat: 'prise', dit: brouillon.dit, rappel: null, avant: [] };
     await this.garder(commande);
     const rappel = await this.rappel(commande);
     this.juste(appareil, conversation, commande.id);
-    return `C’est noté : ${direCommande(contenu, now)}.${rappel} ${await this.ceMois()}`.trim();
+    return `C’est noté : ${direCommande(contenu, now)}${brouillon.ilYA ? `, vendu ${brouillon.ilYA === 1 ? 'hier' : 'avant-hier'}` : ''}.${rappel} ${await this.ceMois()}`.trim();
   }
 
   private juste(appareil: string, conversation: string, derniere: string): void {
@@ -218,6 +230,8 @@ export class CommandesService {
       default: {
         // Aucune commande notée : « annule la commande » parle d'autre chose.
         if (!commandes.length) return null;
+        // « Ma commande est livrée », sans dire laquelle : un colis reçu, peut-être.
+        if (ordre.sorte === 'livree' && !ordre.cible && !derniere) return null;
         const visee = this.viser(commandes, ordre, derniere);
         if (typeof visee === 'string') return visee;
         return this.changer(visee, ordre, appareil, conversation);
@@ -225,8 +239,13 @@ export class CommandesService {
     }
   }
 
-  private periode(mois: { ecart: number } | { mois: number }): PeriodeCommandes {
+  private periode(mois: Extract<OrdreCommande, { sorte: 'bilan' }>['mois']): PeriodeCommandes {
     const date = new Date(this.now());
+    if (mois === 'jour' || mois === 'semaine') {
+      // La semaine commence le lundi.
+      const recul = mois === 'jour' ? 0 : (date.getDay() + 6) % 7;
+      return { de: new Date(date.getFullYear(), date.getMonth(), date.getDate() - recul).getTime(), a: this.now() + 1, nom: mois === 'jour' ? 'aujourd’hui' : 'cette semaine' };
+    }
     if ('ecart' in mois) return moisDe(date.getFullYear(), date.getMonth() + mois.ecart, this.now());
     // « En novembre » : le dernier passé.
     return moisDe(date.getFullYear() - (mois.mois > date.getMonth() ? 1 : 0), mois.mois, this.now());
@@ -241,7 +260,10 @@ export class CommandesService {
     if (trouvees.length === 1) return trouvees[0]!;
     if (!ordre.cible) {
       const changee = (one: Commande): number => one.avant.at(-1)?.jusqua ?? one.priseLe;
-      return trouvees.find((one) => one.id === derniere) ?? (ordre.sorte === 'reprendre' ? [...trouvees].sort((a, b) => changee(b) - changee(a))[0]! : trouvees[0]!);
+      const dite = 'derniere' in ordre && ordre.derniere;
+      if (dite || ordre.sorte === 'reprendre') return ordre.sorte === 'reprendre' ? [...trouvees].sort((a, b) => changee(b) - changee(a))[0]! : trouvees[0]!;
+      const celleCi = trouvees.find((one) => one.id === derniere);
+      if (celleCi) return celleCi;
     }
     return `Tu en as ${trouvees.length} : ${trouvees.slice(0, 4).map((one) => direCommande(one, this.now())).join(' ; ')}. Laquelle ? Redis-le avec le nom ou l’article.`;
   }
@@ -253,7 +275,10 @@ export class CommandesService {
     if (ordre.sorte === 'corriger') {
       const lu = corrigerCommande(commande, ordre.change);
       this.juste(appareil, conversation, commande.id);
-      if ('flou' in lu) return lu.flou;
+      if ('flou' in lu) {
+        if (ordre.change.prix && !ordre.change.prix.sorte) this.suites.set(appareil, { conversation, jusqua: now + QUESTION_MS, derniere: commande.id, prix: ordre.change.prix.centimes });
+        return lu.flou;
+      }
       neuve = changerCommande(commande, lu.contenu satisfies ContenuCommande, now);
       dit = `C’est corrigé : ${direCommande(neuve, now)}.`;
     } else {

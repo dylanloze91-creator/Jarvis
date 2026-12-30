@@ -8,6 +8,8 @@ const MOTS = '(?:zero|un|une|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|
 /** Un nombre : « 1 200 », « 29,90 », « mille deux cents », « quatre vingt dix neuf ». Sur la forme simple de la phrase. */
 export const NOMBRE = `(?:\\d{1,3}(?: \\d{3})+(?:[.,]\\d{1,2})?|\\d+(?:[.,]\\d{1,2})?|${MOTS}(?: ${MOTS})*)(?![a-z\\d])`;
 const EURO = '(?:euros?|balles|e(?![a-z]))';
+/** Après « trente euros », deux chiffres ou un nombre d'au moins dix, sans « et » : « trente euros et un sticker » commence autre chose. */
+const CENTS = '\\d{2}|(?:dix|onze|douze|treize|quatorze|quinze|seize|vingt|trente|quarante|cinquante|soixante|quatre vingt)(?: (?:un|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze|treize|quatorze|quinze|seize|et un|et onze))*';
 
 /** `null` : pas un nombre. « Mille » compte à part, `readNumber` s'arrête à 999. */
 export function lireNombre(text: string): number | null {
@@ -29,10 +31,11 @@ export interface MontantLu {
   fin: number;
 }
 
-const CHACUN = '(?:chacune?s?|la piece|piece|l unite|a l unite|par piece|l un|l une|unitaire|par (?:bandeau|sticker|autocollant|logo|unite|voiture))';
-const TOUT = '(?:en tout|au total|total|tout compris|pour le tout|le tout|pour l ensemble|l ensemble|le lot|pour les (?:deux|trois|quatre|cinq|six|sept|huit|neuf|dix|\\d+))';
+const CHACUN = '(?:chacune?s?|la piece|piece|l unite|a l unite|par piece|l un|l une|unitaire|chaque|par (?:bandeau|sticker|autocollant|logo|unite|voiture)|(?:le|la|l) (?:bandeau|sticker|autocollant|logo))';
+const TOUT = '(?:en tout|au total|total|tout compris|pour le tout|le tout|pour l ensemble|l ensemble|le lot|(?:pour )?(?:les|tous les) (?:deux|trois|quatre|cinq|six|sept|huit|neuf|dix|\\d+))';
 const MONTANT = new RegExp(
-  `(?:^| )(?:(?<avant>${TOUT}|${CHACUN}) )?(?:(?:a|pour|de|au prix de|pour un total de|ca fait|soit|vendue?s?(?: a)?|prix) )?(?<n>${NOMBRE}) ?${EURO}(?: (?<c>\\d{2}|${MOTS}(?: ${MOTS})*)(?= |$)(?! ?${EURO}| [a-z]+s ))?(?: (?<apres>${CHACUN}|${TOUT}))?(?= |$)`,
+  `(?:^| )(?:(?<avant>${TOUT}|${CHACUN}) )?(?:(?:a|pour|de|au prix de|pour un total de|ca fait|soit|vendue?s?(?: a)?|prix) )?` +
+    `(?:(?<n>${NOMBRE}) ?${EURO}(?: (?<c>${CENTS})(?= (?:${CHACUN}|${TOUT}|vvv|pour|a|et|le|la|au)(?: |$)|$))?|(?<seuls>${NOMBRE}) centimes?|(?<=(?:^| )(?:a|pour|de) )(?<nu>${NOMBRE})(?= (?:${CHACUN}|${TOUT}|vvv)(?: |$)| (?:a livrer|pour|livraison) |$))(?: (?<apres>${CHACUN}|${TOUT}))?(?= |$)`,
   'gu',
 );
 
@@ -40,9 +43,9 @@ const MONTANT = new RegExp(
 export function lireMontants(plain: string): MontantLu[] {
   const lus: MontantLu[] = [];
   for (const trouve of plain.matchAll(MONTANT)) {
-    const { avant, n, c, apres } = trouve.groups!;
-    const euros = lireNombre(n!);
-    const centimes = c ? lireNombre(c) : 0;
+    const { avant, n, nu, seuls, c, apres } = trouve.groups!;
+    const euros = seuls ? 0 : lireNombre((n ?? nu)!);
+    const centimes = seuls ? lireNombre(seuls) : c ? lireNombre(c) : 0;
     if (euros === null || centimes === null || centimes > 99) continue;
     const dit = apres ?? avant;
     lus.push({
@@ -59,7 +62,7 @@ export function lireMontants(plain: string): MontantLu[] {
 export function lireSortePrix(plain: string): 'tout' | 'chacun' | null {
   const dit = plain.replace(/^(?:(?:euh|oui|non|c est|bah|ben) )*/, '').replace(/(?: (?:bien sur|jarvis|merci))+$/, '');
   if (new RegExp(`^(?:pour )?${CHACUN}$`).test(dit)) return 'chacun';
-  return new RegExp(`^(?:${TOUT}|les (?:deux|trois|quatre|cinq|\\d+)|tout)$`).test(dit) ? 'tout' : null;
+  return new RegExp(`^(?:${TOUT}|tout)$`).test(dit) ? 'tout' : null;
 }
 
 /** « 30 € », « 29,90 € », « 1 200 € ». */

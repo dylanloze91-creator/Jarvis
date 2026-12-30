@@ -477,6 +477,15 @@ une enceinte non modifiée garde exactement le même comportement ; `orchestra.c
 - Qwen 4 n'écrit aucune phrase du topo : il choisit des numéros parmi les points du rapport (`topoChoices`), le code les recopie avec les mots de l'équipe, fait lui-même un choix hors liste, et nomme toutes les choses qui coincent ; ne jamais revenir à un texte libre contrôlé par des mots (raté trois fois) ; rien ne part sans le « confirmé » du testeur pour ce texte exact tant que la relecture dure (dix bons de suite, un nouveau modèle repart à zéro) ; sinon la version courte, faite par le code, dit pourquoi ;
 - un horaire est noté fait avant l'envoi : un topo peut manquer, jamais partir deux fois ni en paquet après une veille ; un jeu, une discussion ou une mission passe avant.
 
+### Les commandes à la voix (carte 15b, branche `claude/equipe-15b-commandes`, 30 décembre 2026)
+
+- lues par règles, avant tout modèle (`packages/core/src/commandes/`), seulement avec le chef d'orchestre ; montants en centimes entiers, additions par du code ;
+- **chaque mot doit être compris** (`net`, `LIAISON`, `MAL_LU`) : un mot en trop, et Jarvis relit ce qu'il a compris et demande au lieu de noter ; une réponse ou une correction suit la même règle, sinon la phrase garde son chemin (« finalement réveille-moi demain ») ;
+- jamais devinés : « en tout » ou « chacun », une quantité ou un jour vagues, la commande visée quand il y en a plusieurs ;
+- une question ne vaut que pour la phrase d'après, même appareil, même discussion ;
+- « c'est noté » n'est dit qu'après relecture du fichier ; un carnet illisible n'est jamais remplacé ; rien n'est effacé (annulée, elle reste ; une correction garde la version d'avant) ;
+- le tour est privé (`PenseBeteTurn.private`) : ni mémoire, ni apprentissage, ni service en ligne ; aucun nom, article ni prix dans un journal ; les essais inventent leurs clients.
+
 ### Un jeu passe avant tout (carte 09f, branche `claude/equipe-09f-jeu`, 28 décembre 2026)
 
 - `settings.jeu` absent = allumé, sans défaut Zod ; Ollama seulement ; décoché = aucune écoute ;

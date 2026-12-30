@@ -103,6 +103,40 @@ describe('« j’ai vendu deux bandeaux… »', () => {
     expect(jarvis.carnet().map((one) => core.totalCommande(one))).toEqual([9500, 4000]);
   });
 
+  it('sans dire laquelle : demandé ; « la dernière », ou celle dont on parle, suffit', async () => {
+    const jarvis = await start(PARLE);
+    await jarvis.say('commande de Camille : un logo, 80 euros');
+    await jarvis.say('commande de Karim : un bandeau, 40 euros');
+    await jarvis.say('raconte-moi une blague');
+    expect((await jarvis.say('ma commande est livrée')).who.length).toBeGreaterThan(0);
+    expect((await jarvis.say('annule la commande')).reply).toMatch(/^Tu en as 2/);
+    expect(jarvis.carnet().every((one) => one.etat === 'prise')).toBe(true);
+    expect((await jarvis.say('annule la dernière commande')).reply).toContain('Karim');
+  });
+
+  it('une correction floue attend sa réponse, une réponse pas comprise fait redire la question', async () => {
+    const jarvis = await start();
+    await jarvis.say('commande de Camille : deux bandeaux, 30 euros');
+    expect((await jarvis.say('tout ça')).reply).toBe('Je n’ai pas compris ta réponse. 30 € en tout, ou chacun ?');
+    await jarvis.say('en tout');
+    expect((await jarvis.say('non, quarante euros')).reply).toBe('40 € en tout, ou chacun ?');
+    expect((await jarvis.say('chacun')).reply).toContain('C’est corrigé : 2 bandeaux à 40 € pièce pour Camille, 80 € en tout.');
+  });
+
+  it('une vente d’hier compte hier', async () => {
+    const jarvis = await start();
+    jarvis.monde.now = new Date(2027, 0, 1, 10).getTime();
+    expect((await jarvis.say('hier j’ai vendu un logo 80 euros')).reply).toBe('C’est noté : 1 logo, 80 €, vendu hier. Aucune vente comptée ce mois-ci.');
+    expect((await jarvis.say('combien j’ai vendu le mois dernier ?')).reply).toBe('En décembre 2026 : 80 €, en 1 commande.');
+  });
+
+  it('un autre ordre juste après une vente garde son chemin', async () => {
+    const jarvis = await start(PARLE);
+    await jarvis.say('commande de Camille : un logo, 80 euros');
+    await jarvis.say('finalement réveille-moi demain à 7 heures');
+    expect(jarvis.carnet()[0]!.livraison).toBeNull();
+  });
+
   it('deux possibles : jamais devinée', async () => {
     const jarvis = await start();
     await jarvis.say('commande de Camille : un logo, 80 euros');

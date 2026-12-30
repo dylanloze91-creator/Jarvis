@@ -60,7 +60,32 @@ describe('vingt ventes : dix claires, dix floues', () => {
     ['note une commande pour Léa', 'Qu’est-ce que tu as vendu, et combien ?'],
   ])('floue : « %s »', (dit, question) => expect(redit(dit)).toBe(question));
 
+  // Trouvées par la relecture : notées fausses, sans question.
   it.each([
+    ['j’ai vendu un bandeau 45 euros et deux stickers dix euros en tout', '1 bandeau (45 €) et 2 stickers (10 € en tout), 55 € en tout'],
+    ['j’ai vendu un bandeau 30 euros et un sticker 5 euros', '1 bandeau (30 €) et 1 sticker (5 €), 35 € en tout'],
+    ['ce matin j’ai vendu un bandeau 45 euros à livrer samedi', '1 bandeau, 45 €, à livrer samedi 2 janvier'],
+    ['j’ai vendu un bandeau 45 euros à livrer le quinze', '1 bandeau, 45 €, à livrer vendredi 15 janvier'],
+    ['j’ai vendu un bandeau 45 euros pour samedi 9', '1 bandeau, 45 €, à livrer samedi 9 janvier'],
+    ['j’ai vendu un bandeau 45 euros pour vendredi ou samedi', 'À livrer quel jour exactement ?'],
+    ['j’ai vendu un bandeau 45 euros pour samedi en huit', 'À livrer quel jour exactement ?'],
+    ['j’ai vendu un bandeau 45 euros à livrer sous huit jours', 'À livrer quel jour exactement ?'],
+    ['j’ai vendu un bandeau 45 euros moins 10 euros de remise', 'À combien ?'],
+    ['j’ai vendu un bandeau, 20 euros d’acompte', 'J’ai compris : 1 bandeau, 20 €. C’est bien ça ?'],
+    ['j’ai vendu un bandeau entre 30 et 40 euros', 'J’ai compris : 1 bandeau entre 30, 40 €. C’est bien ça ?'],
+    ['j’ai vendu deux ou trois stickers', 'Combien de stickers exactement ?'],
+    ['j’ai vendu une cinquantaine de stickers 20 euros', 'Combien de stickers exactement ?'],
+    ['j’ai vendu un bandeau de Porsche à Marc 45 euros', '1 bandeau de Porsche pour Marc, 45 €'],
+    ['J’ai vendu un bandeau. Pour Marc. 45 euros.', '1 bandeau pour Marc, 45 €'],
+    ['Julie m’a acheté un pull à 30 euros', 'J’ai compris : 1 pull pour Julie, 30 €. C’est bien ça ?'],
+    ['note la commande de Marc, un bandeau 60 euros', '1 bandeau pour Marc, 60 €'],
+    ['note que j’ai vendu un sticker cinquante centimes', '1 sticker, 0,50 €'],
+  ])('« %s »', (dit, attendu) => expect(redit(dit)).toBe(attendu));
+
+  it('« hier » date la vente, pas la livraison', () => expect(vente('hier j’ai vendu un bandeau 45 euros')).toMatchObject({ ilYA: 1, livraison: null, doute: false }));
+
+  it.each([
+    'j’ai vendu un peu trop vite', 'Marc m’a acheté un sandwich 5 euros', 'Julie m’a pris un rendez-vous chez le dentiste mardi', 'marque la commande de Camille payée',
     'j’ai vendu ma voiture 3000 euros', 'combien coûte un bandeau', 'Paul m’a pris un café', 'Paul m’a commandé une pizza pour ce soir', 'j’ai vendu deux actions Airbus à 150 euros',
     'où en est ma commande Amazon ?', 'commande une pizza', 'passe une commande sur Amazon', 'mon frère a vendu deux voitures', 'j’ai acheté deux bandeaux 30 euros', 'quelles sont les commandes vocales',
     'la commande git push', 'j’ai vendu la mèche', 'tu as vendu deux bandeaux ?', 'mets la commande dans le terminal', 'la vente de la maison est signée', 'non, quarante euros', 'annule', 'ajoute du pain à la liste de courses', '',
@@ -88,16 +113,25 @@ describe('la réponse à une question', () => {
     expect(suite('j’ai vendu un bandeau', 'trente')).toBe('1 bandeau, 30 €');
     expect(suite('j’ai vendu deux bandeaux', 'trente euros')).toBe('30 € en tout, ou chacun ?');
     expect(suite('j’ai vendu un bandeau', 'je sais pas encore')).toBe('1 bandeau, prix pas encore donné');
-    expect(suite('j’ai vendu des stickers 20 euros en tout', 'une douzaine')).toBe('null');
+    expect(suite('j’ai vendu des stickers 20 euros en tout', 'une dizaine')).toBe('null');
     expect(suite('j’ai vendu des stickers 20 euros en tout', 'douze')).toBe('12 stickers, 20 € en tout');
     expect(suite('j’ai vendu un bandeau 30 euros pour bientôt', 'samedi')).toBe('1 bandeau, 30 €, à livrer samedi 2 janvier');
     expect(suite('j’ai vendu un bandeau 30 euros pour bientôt', 'pas de date')).toBe('1 bandeau, 30 €');
     expect(suite('note une commande pour Léa', 'deux bandeaux, 60 euros en tout')).toBe('2 bandeaux pour Léa, 60 € en tout');
   });
+  it('les réponses naturelles à « en tout, ou chacun ? », et le jour dit avec', () => {
+    for (const dit of ['trente chacun', 'chaque', '30 euros le bandeau', 'chacun, merci']) expect(suite(DEUX, dit), dit).toBe('2 bandeaux à 30 € pièce, 60 € en tout');
+    for (const dit of ['30 en tout', '30 euros les deux', 'en tout oui']) expect(suite(DEUX, dit), dit).toBe('2 bandeaux, 30 € en tout');
+    expect(suite(DEUX, 'en tout, à livrer samedi')).toBe('2 bandeaux, 30 € en tout, à livrer samedi 2 janvier');
+    expect(String(repondre(DEUX, 'tout ça'))).toBe('encore');
+    expect(suite('j’ai vendu un bandeau 30 euros pour bientôt', 'rappelle-moi d’appeler Marc demain')).toBe('null');
+    expect(suite('j’ai vendu un bandeau, 20 euros d’acompte', 'oui')).toBe('1 bandeau, 20 €');
+    expect(suite('j’ai vendu un bandeau, 20 euros d’acompte', 'non')).toBe('laisse');
+  });
   it('« laisse tomber » abandonne ; une autre phrase n’est pas une réponse', () => {
     expect(suite(DEUX, 'laisse tomber')).toBe('laisse');
     for (const autre of ['mets du jazz', 'quelle heure est-il ?', 'oui', 'peut-être', 'raconte-moi une blague', 'mets un minuteur de dix minutes']) expect(suite(DEUX, autre), autre).toBe('null');
-    for (const autre of ['mets du jazz', 'quelle heure est-il ?', 'oui', 'mets un minuteur de dix minutes']) expect(suite('j’ai vendu un bandeau', autre), autre).toBe('null');
+    for (const autre of ['rappelle-moi de payer 50 euros à EDF demain', 'mets du jazz', 'quelle heure est-il ?', 'oui', 'mets un minuteur de dix minutes']) expect(suite('j’ai vendu un bandeau', autre), autre).toBe('null');
   });
 });
 
@@ -125,6 +159,12 @@ describe('corriger, annuler, compter', () => {
     expect(ordre?.sorte === 'corriger' && corrigerCommande(A, ordre.change)).toEqual({ flou: expect.stringContaining('en tout, ou chacun') });
     const change = changerCommande(A, { etat: 'annulee' }, 5);
     expect(change.avant).toEqual([{ lignes: A.lignes, total: A.total, client: 'Camille', livraison: null, etat: 'prise', jusqua: 5 }]);
+  });
+
+  it('juste après une vente, un autre ordre n’est pas une correction', () => {
+    for (const dit of ['finalement réveille-moi demain à 7 heures', 'non mets un minuteur de dix minutes', 'en fait rappelle-moi d’appeler Marc demain à 14 h', 'finalement je pars samedi', 'en fait envoie un mail à Marc', 'en fait ajoute deux baguettes à la liste de courses', 'non pas samedi, vendredi']) expect(lire(dit), dit).toBeNull();
+    expect(lire('non trois pas deux')).toMatchObject({ change: { quantite: 3 } });
+    expect(lire('note la commande de Marc', false)).toMatchObject({ sorte: 'vente' });
   });
 
   it('« non merci », « non, mets du jazz » ne corrigent rien', () => expect([lire('non merci'), lire('non, mets du jazz'), lire('annule la musique')]).toEqual([null, null, null]));
