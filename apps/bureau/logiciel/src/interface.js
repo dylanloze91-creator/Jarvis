@@ -74,7 +74,7 @@ export function bureauVivant({ reglages, postes, photo, surEtat = () => {}, surA
   const deplies = new Set(); // ce qui est ouvert d'un clic, d'un dessin à l'autre
   let etats = {}; // cle → { genre, texte }
   let lueA = 0; // la dernière lecture réussie depuis l'ouverture
-  let sortDuJeu = false; // ce qui s'est fini pendant une partie ne s'annonce pas après
+  let rattrape = true; // la lecture qui suit l'ouverture ou une partie : ce qui s'est fini entre-temps se voit, sans s'annoncer
   const ailleurs = new Set(); // ceux qui ont quitté leur bureau pour la table
 
   document.title = reglages?.titre ?? 'Le bureau';
@@ -205,7 +205,7 @@ export function bureauVivant({ reglages, postes, photo, surEtat = () => {}, surA
   /** « Le testeur a terminé » : une fois par arrêt, jamais pendant un jeu ni la nuit. Le signe sur son étiquette, lui, reste. */
   function suivreLesFins(maintenant) {
     if (!etat || photo) return;
-    const muet = !lueA || jeu || sortDuJeu || !choix('prevenir') || faitNuit(maintenant, reglages);
+    const muet = jeu || rattrape || !choix('prevenir') || faitNuit(maintenant, reglages);
     fins.suivre(etat.personnes.filter((p) => etats[p.cle]).map((p) => finDe({ p, s: etats[p.cle], ici: vifDe(p.cle) ? agents.de(p.cle) : null, lu: lueA, maintenant })), maintenant, { muet });
     const qui = fins.prendre(maintenant);
     if (qui.length) prevenir(qui.map((cle) => reglages.equipe.find((m) => m.cle === cle)));
@@ -476,7 +476,7 @@ export function bureauVivant({ reglages, postes, photo, surEtat = () => {}, surA
     }
     lecture = null;
     dessiner();
-    if (reussie) sortDuJeu = false;
+    if (reussie) rattrape = false;
     if (etat) surEtat(etat);
     if (reussie && !photo) {
       cloches.suivre(source.donnees().cartes, Date.now());
@@ -492,7 +492,7 @@ export function bureauVivant({ reglages, postes, photo, surEtat = () => {}, surA
     try {
       const avant = jeu;
       jeu = (await (await fetch('./jeu')).json()).jeu === true;
-      if (avant && !jeu) sortDuJeu = true;
+      if (avant && !jeu) rattrape = true;
       if (avant !== jeu) battre();
     } catch {
       jeu = false;

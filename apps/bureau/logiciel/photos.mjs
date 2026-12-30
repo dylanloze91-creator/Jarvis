@@ -25,7 +25,7 @@ for (const vue of VUES) {
   page.on('console', (m) => m.type() === 'error' && !m.text().startsWith('Failed to load resource') && erreurs.push(m.text()));
   await page.goto(`http://127.0.0.1:${serveur.address().port}/?photo&vue=${vue.replace(/^(reunion|marche|topo)$|-(marche|topo)$/, '')}${ENSEMBLE[vue] ?? ''}`);
   await page.waitForFunction(() => window.prete === true, null, { timeout: 420_000 });
-  if (vue === 'fiche') await page.evaluate(() => document.querySelector('.nom.attend, .nom').click());
+  if (vue === 'fiche') await page.evaluate(() => document.querySelector('.nom[data-etat=attend], .nom').click());
   await page.screenshot({ path: `${SORTIE}${vue}.png`, timeout: 420_000 });
   console.log(`${vue}.png`);
   await page.close();

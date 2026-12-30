@@ -59,7 +59,7 @@ process.on('uncaughtException', async (e) => {
 });
 
 // Une IA à clé : le prix et ce qu'elle ne sait pas se lisent avant.
-await presser('Place libre');
+await presser('+');
 await lire('Sonnet 9', '#embauche');
 await page.fill('#embauche input[type=text]', 'Iris');
 await choisir('mistral');

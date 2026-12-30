@@ -63,7 +63,7 @@ process.on('uncaughtException', async (e) => {
 });
 
 const places = await page.locator('.nom').count();
-await presser('Place libre');
+await presser('+');
 await lire('Sonnet 9.*Use moyennement.*Zephyr 1.*Consommation inconnue', '#embauche');
 await page.fill('#embauche input[type=text]', 'Nora');
 await image('embaucher');
@@ -87,7 +87,7 @@ await image('accord');
 // Le bureau se ferme pendant qu'il attend ; rouvert, la demande est toujours là.
 await fermer(appli);
 ({ appli, page } = await ouvrir());
-await page.waitForFunction(() => [...document.querySelectorAll('.nom')].some((e) => /Nora.*attend/.test(e.textContent)), null, { timeout: 60_000 });
+await page.waitForFunction(() => [...document.querySelectorAll('.nom')].some((e) => /Nora.*Attend/.test(e.textContent)), null, { timeout: 60_000 });
 assert.match(await page.textContent('#attente'), /Nora.*Attend ta réponse/);
 await page.evaluate(() => [...document.querySelectorAll('.nom')].find((e) => e.textContent.includes('Nora')).click());
 await lire('Accepter cette fois');

@@ -103,7 +103,7 @@ const texte = (s) => page.evaluate((x) => document.querySelector(x).textContent.
 await page.waitForFunction(() => /lues à/.test(document.getElementById('source').textContent) && [...document.querySelectorAll('.nom')].some((e) => e.dataset.etat === 'travaille'), null, { timeout: 200_000, polling: 250 });
 const etiquette = (poste) => page.evaluate((x) => [...document.querySelectorAll('.nom')].find((e) => e.textContent.toLowerCase().includes(x)).textContent.replace(/\u00a0/g, ' '), poste);
 assert.match(await etiquette('apprenti'), /Au travail/);
-assert.match(await etiquette('testeur'), /Au travail/);
+assert.match(await etiquette('testeur'), /Attend ta réponse/); // son rapport demande quelque chose
 
 await page.evaluate(() => [...document.querySelectorAll('.nom')].find((e) => e.textContent.includes('apprenti')).click());
 const fiche = await texte('#fiche');
@@ -116,6 +116,7 @@ const lu = Number(heures ?? 0) * 60 + Number(min ?? 0);
 assert.ok(Math.abs(lu - attendu) <= 5, `${lu} min affichées, ${attendu} dans les traces`);
 assert.match(fiche, /un jeu \(1 h 04\)/);
 assert.match(fiche, /ratée · Compter les pièces.*comptées une fois\./);
+await page.evaluate(() => [...document.querySelectorAll('#fiche summary')].find((x) => x.textContent === 'Son temps').click());
 await image('temps-fiche');
 await page.evaluate(() => document.getElementById('temps').click());
 await page.waitForFunction(() => document.querySelectorAll('#horaires tbody tr').length === 6);

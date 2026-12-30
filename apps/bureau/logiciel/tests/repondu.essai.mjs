@@ -48,6 +48,10 @@ const rapport = (voix) => `# Rapport
 
 - **Fait** : quatre cartes contrôlées.
 - **À demander à Camille** : rien.
+
+## Correcteur
+
+- **État** : arrêté par l’abonnement, ${quand.replace(',', '')}
 `;
 let voix = VOIX;
 let verif = 'au travail';
