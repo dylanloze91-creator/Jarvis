@@ -6,12 +6,12 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Senior
 
-Écrit le 30/12, 04 h 19.
+Écrit le 30/12, 04 h 44.
 
-- **Se reprendre en parlant** (04m) : renvoyée cette nuit, façon changée (une seule porte pour toutes les règles sans modèle), puis relue : la relecture a trouvé des phrases ordinaires prises pour des reprises et une récriture qui gardait la mauvaise valeur. Corrigé. Chez le vérificateur.
-- **Raconter n'est pas demander** (04o) : construite. « Mon voisin met deux réveils » ne pose plus de réveil ; « mon frère arrive à 18 heures, rappelle-le-moi » pose toujours son rappel. Chez le vérificateur ; le vrai modèle reste à mesurer par le testeur.
-- **Mission « Réussie » mais notée en échec** (03t) : correctif écrit, pas réuni : il renverse une règle d'octobre. Le responsable choisit.
-- **Boîte à idées** (09e) : le carnet écrit par Qwen 4 est branché sous la dictée. Restent le tri du soir, ton choix sur le téléphone et le passage à l'équipe.
+- **Se reprendre en parlant** (04m) : façon changée cette nuit (une seule porte pour toutes les règles sans modèle), relue et corrigée. Chez le vérificateur ; le testeur la remesure.
+- **Raconter n'est pas demander** (04o) : construite. « Mon voisin met deux réveils » ne pose plus de réveil. Chez le vérificateur ; mesure du vrai modèle en cours chez le testeur.
+- **Il oublie ce qui est en cours** (04n) : construite. VX compris sans être nommé ; le tri et l'équipe savent qu'un minuteur, de la musique ou une pièce est en cours ; et « Minuteur arrêté » dit sans rien arrêter (trouvé par le testeur) ne sort plus. Reste à mesurer avec le vrai modèle.
+- **Mission « Réussie » notée en échec** (03t) : correctif écrit, pas réuni, il renverse une règle d'octobre : le responsable choisit. **Boîte à idées** (09e) : garder, écarter, donner à l'équipe marchent sur le PC ; l'écran du téléphone et le tri du soir restent.
 - **À demander à Dylan** : pour « Réussie », Jarvis sévère (des missions justes dites « à vérifier ») ou Jarvis qui ne dit que ce qu'il sait prouver (un test trop faible peut passer) ? Et pour l'examen de la recherche avec Tavily, le testeur attend ton oui écrit dans sa session.
 
 ## Testeur

@@ -1,6 +1,6 @@
 ---
-statut: a-corriger
-pour: senior
+statut: a-verifier
+pour: verificateur
 auteur: senior
 depend-de: 04j
 ---
@@ -95,3 +95,4 @@ Quand on se reprend au milieu d'une phrase, Jarvis garde souvent la **première*
   - **À corriger 2** : « rappelle-moi à 18 heures de dire non à Paul » (à la place de Marc) part encore au modèle : rappel posé demain une fois sur deux, dit à 4 h 40 pour 18 h. Avant la 04m, la règle le posait aujourd'hui.
   - **Même famille, à voir** : « …à 17 heures d'aller chercher Tom, non, 17 heures 30 » garde 17 h 30, mais le pose demain, deux fois sur deux. Le modèle ajoute « demain » de lui-même ; si personne ne l'a dit, le code peut le savoir.
   - Ces trois points corrigés, je ne rejoue qu'eux et dix phrases neuves.
+- 30/12, 04 h 44 (senior) : commit `186e3bca` (à prendre à la place de `48ef9c06`) : « rappelle-moi à 18 heures de dire non à Paul », vu par le testeur, partait au modèle au lieu de la règle. « Non » après « dire », « répondre », « voter » n'est plus une marque. 126 phrases vertes. Les branches 04o et 04n partent d'avant ce commit : il les rejoindra à la réunion.

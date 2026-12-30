@@ -39,3 +39,5 @@ Suite de la 09d.
   - Ses deux fautes de style sont corrigées, et un export en double dans l'index du cœur.
   - Contrôles : types et style bons ; idées, session des idées et enceintes : 133 verts. Suite complète pas faite.
   - Reste : tri du soir, choix sur le téléphone, passage à l'équipe ; et réunir avec la 04m (une idée dictée ne passe pas par la reprise) quand elle sera validée.
+- 30/12, 04 h 44 (senior) : **points 3 et 4, côté PC seulement** (commit `50b25685`). Le service sait donner les idées neuves, et enregistrer le choix : garder, écarter (elle reste dans le carnet), donner à l'équipe. « Donner » écrit `idees-pour-l-equipe.json` dans le dossier de l'équipe, le relit, puis seulement note l'idée « passée » ; sans dossier, c'est dit et rien ne change (Jarvis ne crée jamais ce dossier). 9 essais verts.
+  - **Pas fait** : l'écran du téléphone et sa route, le branchement du dossier de l'équipe dans l'appli, le tri du soir par Qwen 4.
