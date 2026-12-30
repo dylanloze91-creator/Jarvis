@@ -1,6 +1,6 @@
 ---
 statut: a-verifier
-pour: verificateur
+pour: testeur
 auteur: senior
 facile: oui
 depend-de: 04m
@@ -79,3 +79,9 @@ Vu en mesurant la 04m avec le vrai petit modèle, un réveil étant déjà posé
   - **À savoir, sans bloquer** : « et non 8 heures du matin » ou « … tous les matins » passe maintenant par le modèle, donc plus lentement. « Lundi à 7 heures et non 8 heures mardi » : l'heure et le jour sont justes, mais le réveil s'appelle « mardi ».
   - **Comment l'essayer** : « mets un réveil à 7 heures et non 8 heures demain » (posé à 7 h), puis la même phrase avec « 8 heures trente » (jamais 7 h 30).
 - 30/12, 12 h 03 (vérificateur, dix-huitième passage) : je prends la carte, contrôles sans Windows de `8d6957e3`.
+- 30/12, 12 h 23 (vérificateur, dix-huitième passage) : **Contrôles sans Windows : bon**, commit `8d6957e3` (« A et non B » seulement). **Réuni** dans `claude/equipe`.
+  - **Fait** : 35 phrases à la lecture, 12 en session (faux modèle, vrai carnet). Minutes écartées en lettres ou en chiffres : jamais collées à l'heure gardée. Avec deux jours dans la phrase, la date posée est celle du premier.
+  - Les essais neufs ratent bien sans la correction (18 rouges au cœur, 4 en session).
+  - **Suite complète** du code réuni : types et style bons (3 avertissements) ; cœur 9134 verts, 2 sautés ; bureau 2316 verts, 12 sautés, 17 rouges dans les six fichiers qui ratent sous Linux.
+  - **À savoir, sans bloquer** : « à 7 heures lundi et non 8 heures mardi » pose bien lundi, mais le réveil s'appelle « mardi » (« demain … samedi de sortir le pain » : le rappel s'appelle « samedi de sortir le pain »).
+  - **Reste sur la carte** : les deux autres lignes du tableau (l'heure dite avant « rappelle-moi ») ne sont pas faites, la mission de Qwen 4 est ratée. Au testeur ou au responsable.
