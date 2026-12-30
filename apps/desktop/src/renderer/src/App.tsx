@@ -1,5 +1,6 @@
 import {
   Cable,
+  Car,
   Code2,
   ImagePlus,
   ListTodo,
@@ -476,6 +477,9 @@ export default function App() {
             onClick={() => setView(view === 'quotidien' ? 'chat' : 'quotidien')}
           >
             <ListTodo className="size-4" />
+          </IconButton>
+          <IconButton label="Aperçu bandeau" active={view === 'bandeau'} onClick={() => setView(view === 'bandeau' ? 'chat' : 'bandeau')}>
+            <Car className="size-4" />
           </IconButton>
           {settings?.images?.enabled ? (
             <IconButton label="Imager direct" active={view === 'imager'} onClick={() => setView(view === 'imager' ? 'chat' : 'imager')}>

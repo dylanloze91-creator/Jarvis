@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { appliquerMatrice, bordDuBandeau, coinsImpossibles, inverser, rangerCoins, versPhoto, type Coins } from './geometrie.js';
-import { masquerZone, poserBandeau, type ImageRgba, type ReglagesBandeau } from './poser.js';
+import { masquerZone, poserBandeau, repererDevant, type ImageRgba, type ReglagesBandeau } from './poser.js';
 
 /** Carte 15e. Photos dessinées ici : une vitre sombre, un reflet, un essuie-glace. */
 const [L, H] = [240, 120];
@@ -13,10 +13,11 @@ function photo(couleur: (x: number, y: number) => Couleur): ImageRgba {
 }
 const uni = (couleur: Couleur, alpha = 255): ImageRgba => ({ width: 2, height: 2, data: new Uint8Array(Array(4).fill([...couleur, alpha]).flat()) });
 const VITRE: Couleur = [30, 34, 40];
-const REGLAGES: ReglagesBandeau = { coins: COINS, courbure: 0, reflets: 0.6, essuieGlaces: true };
+const REGLAGES = { coins: COINS, courbure: 0, reflets: 0.6, essuieGlaces: true } satisfies ReglagesBandeau & { essuieGlaces: boolean };
 /** La photo une fois le bandeau posé. */
-function resultat(image: ImageRgba, dessin: ImageRgba, change: Partial<ReglagesBandeau> = {}, peint: Uint8Array | null = null): (x: number, y: number) => number[] {
-  const { zone, data } = poserBandeau(image, dessin, { ...REGLAGES, ...change }, peint);
+function resultat(image: ImageRgba, dessin: ImageRgba, change: Partial<typeof REGLAGES> = {}, peint: Uint8Array | null = null): (x: number, y: number) => number[] {
+  const reglages = { ...REGLAGES, ...change };
+  const { zone, data } = poserBandeau(image, dessin, reglages, repererDevant(image, reglages.coins, reglages.courbure, reglages.essuieGlaces, peint));
   return (x, y) => (x >= zone.x && x < zone.x + zone.width && y >= zone.y && y < zone.y + zone.height ? [...data.slice(((y - zone.y) * zone.width + x - zone.x) * 4, ((y - zone.y) * zone.width + x - zone.x) * 4 + 3)] : [...image.data.slice((y * L + x) * 4, (y * L + x) * 4 + 3)]);
 }
 const ROUGE: Couleur = [200, 20, 20];
@@ -39,6 +40,8 @@ describe('les coins et la perspective', () => {
     expect(coinsImpossibles(croises)).not.toBeNull();
     expect(rangerCoins(croises)).toEqual(COINS);
     expect(coinsImpossibles(COINS)).toBeNull();
+    // À l'envers, le texte serait en miroir.
+    expect(coinsImpossibles([COINS[1], COINS[0], COINS[3], COINS[2]])).not.toBeNull();
     expect(coinsImpossibles([COINS[0], COINS[1], { x: 60, y: 40 }, COINS[3]])).toContain('sans creux');
     expect(coinsImpossibles([{ x: 0, y: 0 }, { x: 5, y: 0 }, { x: 5, y: 2 }, { x: 0, y: 2 }])).toContain('trop petit');
   });
@@ -95,6 +98,44 @@ describe('le bandeau posé', () => {
     expect(resultat(image, uni(ROUGE), {}, peint)(120, 48)).toEqual([6, 6, 7]);
   });
 
+  it('le grain d’une photo sombre n’efface jamais le bandeau', () => {
+    // Un hasard qui se répète d'un essai à l'autre.
+    for (const force of [6, 14, 30]) {
+      let graine = 7;
+      const hasard = (): number => (graine = (graine * 48271) % 2147483647) / 2147483647;
+      const image = photo((_, y) => {
+        const bruit = Math.round((hasard() + hasard() + hasard() - 1.5) * 2 * force);
+        return y < 20 ? [240, 244, 250] : [Math.max(0, 30 + bruit), Math.max(0, 34 + bruit), Math.max(0, 40 + bruit)];
+      });
+      const lire = resultat(image, uni(ROUGE));
+      let rouges = 0;
+      for (let y = 42; y < 54; y += 1) for (let x = 60; x < 180; x += 1) if (lire(x, y)[0]! > 120) rouges += 1;
+      expect(rouges).toBeGreaterThan(12 * 120 * 0.9);
+    }
+  });
+
+  it('cherché à la taille de l’écran, un essuie-glace sert à une image trois fois plus grande', () => {
+    const scene = (x: number, y: number): Couleur => (balai(x, y) ? [6, 6, 7] : y < 20 ? [240, 244, 250] : [70, 80, 92]);
+    const grande: ImageRgba = { width: L * 3, height: H * 3, data: new Uint8Array(L * H * 36) };
+    for (let p = 0; p < L * H * 9; p += 1) grande.data.set([...scene((p % (L * 3)) / 3, Math.floor(p / (L * 3)) / 3), 255], p * 4);
+    const coins = COINS.map((one) => ({ x: one.x * 3, y: one.y * 3 })) as unknown as Coins;
+    const { zone, data } = poserBandeau(grande, uni(ROUGE), { ...REGLAGES, coins }, repererDevant(photo(scene), COINS, 0, true));
+    const lire = (x: number, y: number): number => data[((y * 3 - zone.y) * zone.width + x * 3 - zone.x) * 4]!;
+    expect(lire(105, 48)).toBeLessThan(40);
+    expect(lire(150, 48)).toBeGreaterThan(120);
+  });
+
+  it('de trois quarts, l’essuie-glace est trouvé dans les deux sens', () => {
+    for (const sens of [1, -1]) {
+      const place = (x: number): number => (sens === 1 ? x : L - x);
+      const image = photo((x, y) => (balai(place(x), y) ? [6, 6, 7] : y < 12 ? [240, 244, 250] : [70, 80, 92]));
+      const [petit, grand] = [{ haut: 44, bas: 52 }, { haut: 24, bas: 84 }];
+      const [gauche, droite] = sens === 1 ? [petit, grand] : [grand, petit];
+      const coins: Coins = [{ x: 30, y: gauche.haut }, { x: 210, y: droite.haut }, { x: 210, y: droite.bas }, { x: 30, y: gauche.bas }];
+      expect(repererDevant(image, coins, 0, true).image[48 * L + place(105)]).toBeGreaterThan(0.6);
+    }
+  });
+
   it('la nuit, le bandeau est plus sombre que le jour', () => {
     const jour = resultat(photo((_, y) => (y < 20 ? [240, 244, 250] : VITRE)), uni([255, 255, 255]))(120, 48)[1]!;
     const nuit = resultat(photo(() => [8, 9, 14]), uni([255, 255, 255]))(120, 48)[1]!;
@@ -107,16 +148,16 @@ describe('le bandeau posé', () => {
   });
 });
 
-describe('flouter une plaque', () => {
-  it('deux plaques différentes donnent presque la même image : rien ne se relit', () => {
-    // Des barres fines, comme des lettres, de même encre.
-    const plaque = (decalage: number) => photo((x) => ((x + decalage) % 8 < 3 ? [10, 10, 10] : [240, 240, 240]));
-    const [a, b] = [0, 4].map((decalage) => masquerZone(plaque(decalage), { x: 60, y: 40, width: 96, height: 24 }).data);
-    let ecart = 0;
-    for (let p = 0; p < a!.length; p += 1) ecart = Math.max(ecart, Math.abs(a![p]! - b![p]!));
-    expect(ecart).toBeLessThan(40);
-    const valeurs = [...a!].filter((_, index) => index % 4 === 0);
-    expect(Math.max(...valeurs) - Math.min(...valeurs)).toBeLessThan(60);
+describe('cacher une plaque', () => {
+  it('rien de ce qui est caché ne sert : deux plaques différentes donnent exactement la même image', () => {
+    const zone = { x: 60, y: 40, width: 96, height: 24 };
+    const plaque = (encre: number) => photo((x, y) => (x >= 60 && x < 156 && y >= 40 && y < 64 ? [encre, (x * y) % 256, encre] : [120, 90, 60]));
+    const [a, b] = [masquerZone(plaque(10), zone), masquerZone(plaque(220), zone)];
+    expect(a.data).toEqual(b.data);
+    expect([...a.data.slice(0, 4)]).toEqual([120, 90, 60, 255]);
   });
-  it('une zone hors de la photo ne casse rien', () => expect(masquerZone(photo(() => VITRE), { x: 500, y: 500, width: 10, height: 10 }).zone).toMatchObject({ width: 0, height: 0 }));
+  it('une zone hors de la photo, ou la photo entière, ne casse rien', () => {
+    expect(masquerZone(photo(() => VITRE), { x: 500, y: 500, width: 10, height: 10 }).zone).toMatchObject({ width: 0, height: 0 });
+    expect([...masquerZone(photo(() => VITRE), { x: 0, y: 0, width: L, height: H }).data.slice(0, 4)]).toEqual([128, 128, 128, 255]);
+  });
 });

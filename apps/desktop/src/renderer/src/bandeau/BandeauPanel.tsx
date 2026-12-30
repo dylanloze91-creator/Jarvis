@@ -28,12 +28,15 @@ const LARGEUR_VUE = 1280;
 const PINCEAU = 0.008;
 /** À combien de pixels d'un point on l'attrape encore. */
 const PRISE = 32;
+/** Un geste plus court est un clic. */
+const CLIC = 5;
+const rectangle = (a: PointPhoto, b: PointPhoto): ZonePhoto => ({ x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), width: Math.abs(a.x - b.x), height: Math.abs(a.y - b.y) });
 const COINS = ['en haut à gauche', 'en haut à droite', 'en bas à droite', 'en bas à gauche'] as const;
 const OUTILS: { id: Outil; label: string; aide: string; icon: typeof Move }[] = [
   { id: 'coins', label: 'Placer', aide: 'Fais glisser les quatre points sur le haut du pare-brise. Les flèches du clavier les déplacent finement.', icon: Move },
   { id: 'devant', label: 'Passe devant', aide: 'Peins ce qui passe devant le bandeau : un essuie-glace, un rétroviseur, une main.', icon: Brush },
   { id: 'derriere', label: 'Passe derrière', aide: 'Peins ce que Jarvis a laissé devant par erreur : le bandeau le recouvre.', icon: Undo2 },
-  { id: 'flou', label: 'Flouter', aide: 'Trace un rectangle sur la plaque ou un visage. Un clic sur un rectangle l’enlève.', icon: EyeOff },
+  { id: 'flou', label: 'Cacher', aide: 'Trace un rectangle sur la plaque ou un visage : il est recouvert d’une couleur unie. Un clic sur un rectangle l’enlève.', icon: EyeOff },
 ];
 
 /** Le travail en cours, gardé tant que Jarvis est ouvert : aller lire un message ou agrandir la fenêtre ne fait rien perdre. */
@@ -57,6 +60,8 @@ export function BandeauPanel({ photoDepart = null }: { photoDepart?: string | nu
   const fichier = useRef<HTMLInputElement>(null);
   const peinture = useRef<Peinture | null>(enCours.peinture);
   const dernier = useRef<PointPhoto | null>(null);
+  /** Le coin tenu, lu par les gestes : un geste rapide n'attend pas que l'écran soit redessiné. */
+  const tenu = useRef<number | null>(null);
 
   const ouvrir = useCallback(async (blob: Blob): Promise<void> => {
     try {
@@ -101,7 +106,7 @@ export function BandeauPanel({ photoDepart = null }: { photoDepart?: string | nu
       canvas.width = photo.vue.width;
       canvas.height = photo.vue.height;
       if (avant || probleme) ctx.drawImage(photo.image, 0, 0, canvas.width, canvas.height);
-      else ctx.drawImage(composer(photo.image, photo.vue, montage, peinture.current), 0, 0);
+      else ctx.drawImage(composer(photo.image, photo.vue, photo.vue, montage, peinture.current?.image ?? null), 0, 0);
     });
     return () => cancelAnimationFrame(image);
   }, [photo, montage, avant, probleme, peintures]);
@@ -141,6 +146,7 @@ export function BandeauPanel({ photoDepart = null }: { photoDepart?: string | nu
       const proche = loin.indexOf(Math.min(...loin));
       if (loin[proche]! > PRISE) return;
       event.currentTarget.setPointerCapture(event.pointerId);
+      tenu.current = proche;
       setTire(proche);
       return;
     }
@@ -159,27 +165,35 @@ export function BandeauPanel({ photoDepart = null }: { photoDepart?: string | nu
     setPeintures((nombre) => nombre + 1);
   };
   const bouger = (event: ReactPointerEvent<HTMLDivElement>): void => {
-    if (tire !== null) return deplacer(tire, lieu(event));
+    if (tenu.current !== null) return deplacer(tenu.current, lieu(event));
     if (!dernier.current || !photo) return;
     const point = lieu(event);
-    if (outil === 'flou') setTrait({ x: Math.min(dernier.current.x, point.x), y: Math.min(dernier.current.y, point.y), width: Math.abs(point.x - dernier.current.x), height: Math.abs(point.y - dernier.current.y) });
+    if (outil === 'flou') setTrait(rectangle(dernier.current, point));
     else if (outil !== 'coins') etaler(point);
   };
-  const lever = (): void => {
-    if (tire !== null) {
-      setTire(null);
-      // Croisés en les déplaçant : remis dans l'ordre. Sinon chacun garde sa place.
-      if (photo) setMontage((one) => (coinsImpossibles(enPixels(one.coins, photo.vue.width, photo.vue.height)) ? { ...one, coins: rangerCoins(one.coins) } : one));
+  // Croisés en les déplaçant : remis dans l'ordre. Sinon chacun garde sa place.
+  const ranger = (): void => {
+    if (photo) setMontage((one) => (coinsImpossibles(enPixels(one.coins, photo.vue.width, photo.vue.height)) ? { ...one, coins: rangerCoins(one.coins) } : one));
+  };
+  /** `null` : le geste a été coupé, rien n'est ajouté ni enlevé. */
+  const lever = (event: ReactPointerEvent<HTMLDivElement> | null): void => {
+    if (tenu.current !== null) {
+      if (event) deplacer(tenu.current, lieu(event));
+      ranger();
+    } else if (event && dernier.current && outil === 'flou') {
+      const debut = dernier.current;
+      const zone = rectangle(debut, lieu(event));
+      const boite = event.currentTarget.getBoundingClientRect();
+      if (Math.max(zone.width * boite.width, zone.height * boite.height) < CLIC) {
+        // Une zone découverte : la plaque se revoit peut-être, la case est à relire.
+        setCache(false);
+        setMontage((one) => ({ ...one, flous: one.flous.filter((une) => !(debut.x >= une.x && debut.x <= une.x + une.width && debut.y >= une.y && debut.y <= une.y + une.height)) }));
+      } else setMontage((one) => ({ ...one, flous: [...one.flous, zone] }));
     }
-    if (trait && dernier.current) {
-      const point = dernier.current;
-      const petit = trait.width < 0.008 || trait.height < 0.005;
-      // Un flou enlevé : la plaque se revoit peut-être, la case est à relire.
-      if (petit) setCache(false);
-      setMontage((one) => ({ ...one, flous: petit ? one.flous.filter((zone) => !(point.x >= zone.x && point.x <= zone.x + zone.width && point.y >= zone.y && point.y <= zone.y + zone.height)) : [...one.flous, trait] }));
-    }
-    setTrait(null);
+    tenu.current = null;
     dernier.current = null;
+    setTire(null);
+    setTrait(null);
   };
 
   const enregistrer = async (publier: boolean): Promise<void> => {
@@ -188,7 +202,7 @@ export function BandeauPanel({ photoDepart = null }: { photoDepart?: string | nu
     setMessage(null);
     try {
       const finale = tailleFinale(photo.width, photo.height);
-      const image = composer(photo.image, finale, montage, peinture.current);
+      const image = composer(photo.image, finale, photo.vue, montage, peinture.current?.image ?? null);
       const blob = await new Promise<Blob | null>((resolve) => image.toBlob(resolve, 'image/jpeg', 0.95));
       if (!blob) throw new Error('image vide');
       const rendu = await window.jarvis.bandeau.enregistrer(await blob.arrayBuffer(), publier);
@@ -254,7 +268,7 @@ export function BandeauPanel({ photoDepart = null }: { photoDepart?: string | nu
                 onPointerDown={poserLeDoigt}
                 onPointerMove={bouger}
                 onPointerUp={lever}
-                onPointerCancel={lever}
+                onPointerCancel={() => lever(null)}
               >
                 <canvas ref={toile} className="block size-full" />
                 {!avant ? (
@@ -272,6 +286,7 @@ export function BandeauPanel({ photoDepart = null }: { photoDepart?: string | nu
                         aria-label={`Coin ${COINS[index]}`}
                         className="no-drag absolute size-5 -translate-x-1/2 -translate-y-1/2 cursor-grab rounded-full outline-none after:absolute after:inset-0.5 after:rounded-full after:border-2 after:border-white after:bg-accent after:shadow-[0_0_0_2px_rgba(0,0,0,.55)] focus-visible:ring-2 focus-visible:ring-accent active:cursor-grabbing"
                         style={{ left: `${coin.x * 100}%`, top: `${coin.y * 100}%` }}
+                        onKeyUp={ranger}
                         onKeyDown={(event) => {
                           const pas = event.shiftKey ? 0.01 : 0.001;
                           const sens = { ArrowLeft: [-pas, 0], ArrowRight: [pas, 0], ArrowUp: [0, -pas], ArrowDown: [0, pas] }[event.key];
@@ -326,7 +341,7 @@ export function BandeauPanel({ photoDepart = null }: { photoDepart?: string | nu
                 <summary className="cursor-pointer">Pour la publier</summary>
                 <div className="flex flex-col gap-2 pt-2">
                   <label className="flex items-start gap-2"><input type="checkbox" className="mt-1" checked={accord} onChange={(event) => setAccord(event.target.checked)} /> Le client est d’accord pour qu’on voie sa voiture.</label>
-                  <label className="flex items-start gap-2"><input type="checkbox" className="mt-1" checked={cache} onChange={(event) => setCache(event.target.checked)} /> La plaque et les visages sont floutés, ou n’y sont pas.</label>
+                  <label className="flex items-start gap-2"><input type="checkbox" className="mt-1" checked={cache} onChange={(event) => setCache(event.target.checked)} /> La plaque et les visages sont cachés, ou n’y sont pas.</label>
                   <Button disabled={!peutPublier || occupe || Boolean(probleme) || !lettres.texte.trim()} onClick={() => void enregistrer(true)}>Enregistrer pour publier</Button>
                 </div>
               </details>

@@ -22,10 +22,10 @@ export function rangerCoins(coins: Coins): Coins {
   return [0, 1, 2, 3].map((index) => tour[(debut + index) % 4]!) as unknown as Coins;
 }
 
-/** `null` : on peut poser le bandeau ; sinon, ce qui ne va pas. */
+/** `null` : on peut poser le bandeau ; sinon, ce qui ne va pas. Des coins à l'envers donneraient un texte en miroir. */
 export function coinsImpossibles(coins: Coins): string | null {
   const tours = [0, 1, 2, 3].map((index) => vecteur(coins[index]!, coins[(index + 1) % 4]!, coins[(index + 2) % 4]!));
-  if (tours.some((one) => !Number.isFinite(one)) || !(tours.every((one) => one > 0) || tours.every((one) => one < 0))) return 'Les quatre coins doivent former un quadrilatère sans creux.';
+  if (tours.some((one) => !Number.isFinite(one)) || !tours.every((one) => one > 0)) return 'Les quatre coins doivent former un quadrilatère sans creux.';
   const { largeur, hauteur } = tailleDe(coins);
   return largeur < 20 || hauteur < 4 ? 'Écarte les coins : le bandeau est trop petit pour être dessiné.' : null;
 }

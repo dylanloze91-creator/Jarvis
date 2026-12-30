@@ -482,7 +482,8 @@ une enceinte non modifiée garde exactement le même comportement ; `orchestra.c
 - la voiture ne change pas : hors du bandeau, chaque point de l'image est celui de la photo (`packages/core/src/bandeau/poser.ts`, essai point par point) ; aucun modèle, rien à télécharger, aucun repérage automatique du pare-brise ;
 - « Aperçu, sans cotes » est toujours écrit sur l'image, sans réglage pour l'enlever ;
 - la photo ne quitte pas la fenêtre et n'est jamais recopiée ; seul l'aperçu est écrit, dans Documents (`main/bandeau/enregistrer.ts`), sous un nom choisi par Jarvis, jamais par-dessus un autre ;
-- « Enregistrer pour publier » attend les deux cases (accord du client, plaque et visages floutés) ; une nouvelle photo ou un flou enlevé les redemande ;
+- « Enregistrer pour publier » attend les deux cases (accord du client, plaque et visages cachés) ; une nouvelle photo ou une zone découverte les redemande ; ce qui est caché l'est sous une couleur unie prise autour (`masquerZone`), jamais un flou : un flou de plaque se relit ;
+- ce qui passe devant le bandeau est cherché une seule fois, à la taille de l'écran (`repererDevant`), et sert au fichier : cherché en pleine taille, le grain d'une photo effaçait le bandeau ;
 - aucune photo d'un client dans le dépôt, un essai ou l'entraînement : les images d'essai sont dessinées.
 
 ### Un jeu passe avant tout (carte 09f, branche `claude/equipe-09f-jeu`, 28 décembre 2026)

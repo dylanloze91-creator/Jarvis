@@ -2,7 +2,7 @@
  * Du dessin de l'écran au fichier enregistré : le même chemin, à deux tailles (carte 15e). La photo ne quitte pas la
  * fenêtre avant l'enregistrement ; la photo d'origine n'est jamais modifiée.
  */
-import { masquerZone, poserBandeau, tailleDuBandeau, type Coins, type Devant, type PhotoRgba, type PointPhoto, type ZonePhoto } from '@jarvis/core';
+import { masquerZone, poserBandeau, repererDevant, tailleDuBandeau, type Coins, type Peint, type PhotoRgba, type PointPhoto, type ZonePhoto } from '@jarvis/core';
 
 export const MENTION = 'Aperçu, sans cotes';
 /** Au-delà, l'image est réduite : une photo de téléphone de 48 millions de points prendrait 200 Mo. */
@@ -28,7 +28,7 @@ export interface Montage {
   reflets: number;
   essuieGlaces: boolean;
   lettrage: Lettrage;
-  /** Zones rendues illisibles. */
+  /** Zones cachées sous une couleur unie. */
   flous: ZonePhoto[];
 }
 
@@ -75,9 +75,9 @@ export function dessinerBandeau(lettrage: Lettrage, coins: Coins): PhotoRgba {
     let corps = height * lettrage.taille * 1.35;
     ctx.font = `700 ${corps}px ${lettrage.police}`;
     const place = width * 0.94;
-    const mesure = ctx.measureText(texte).width * lettrage.etirement;
-    // Un texte trop long rapetisse : aucune lettre n'est coupée ni écrasée.
-    if (mesure > place) corps *= place / mesure;
+    const essai = ctx.measureText(texte);
+    // Un texte trop long, ou trop haut avec ses accents, rapetisse : aucune lettre n'est coupée ni écrasée.
+    corps *= Math.min(1, place / (essai.width * lettrage.etirement), (height * 0.94) / (essai.actualBoundingBoxAscent + essai.actualBoundingBoxDescent));
     ctx.font = `700 ${corps}px ${lettrage.police}`;
     ctx.fillStyle = lettrage.couleurTexte;
     ctx.textAlign = 'center';
@@ -91,20 +91,13 @@ export function dessinerBandeau(lettrage: Lettrage, coins: Coins): PhotoRgba {
   return ctx.getImageData(0, 0, width, height);
 }
 
-/** Ce qui est peint « devant » ou « derrière », agrandi à la taille de la photo. */
-export function agrandirDevant(peint: Devant, de: { width: number; height: number }, vers: { width: number; height: number }): Devant {
-  if (de.width === vers.width && de.height === vers.height) return peint;
-  const grand = new Uint8Array(vers.width * vers.height);
-  for (let y = 0; y < vers.height; y += 1) {
-    const ligne = Math.min(de.height - 1, Math.floor((y * de.height) / vers.height)) * de.width;
-    for (let x = 0; x < vers.width; x += 1) grand[y * vers.width + x] = peint[ligne + Math.min(de.width - 1, Math.floor((x * de.width) / vers.width))]!;
-  }
-  return grand;
-}
-
 function mention(ctx: CanvasRenderingContext2D, width: number, height: number): void {
-  const corps = Math.max(11, Math.round(Math.min(width, height) * 0.018));
-  ctx.font = `600 ${corps}px "Segoe UI", Arial, "Liberation Sans", sans-serif`;
+  let corps = Math.max(11, Math.round(Math.min(width, height) * 0.018));
+  const ecrire = (): string => (ctx.font = `600 ${corps}px "Segoe UI", Arial, "Liberation Sans", sans-serif`);
+  ecrire();
+  // Sur une image très étroite, la mention rapetisse au lieu d'être coupée.
+  corps *= Math.min(1, width / (ctx.measureText(MENTION).width + corps * 1.6));
+  ecrire();
   const large = ctx.measureText(MENTION).width;
   ctx.fillStyle = 'rgba(0, 0, 0, 0.62)';
   ctx.fillRect(width - large - corps * 1.6, height - corps * 2, large + corps * 1.6, corps * 2);
@@ -114,18 +107,31 @@ function mention(ctx: CanvasRenderingContext2D, width: number, height: number): 
   ctx.fillText(MENTION, width - large - corps * 0.8, height - corps * 0.98);
 }
 
-/** La photo avec son bandeau, à la taille demandée. La mention « Aperçu, sans cotes » est toujours écrite. */
-export function composer(photo: CanvasImageSource, taille: { width: number; height: number }, montage: Montage, peint: { image: Devant; width: number; height: number } | null): HTMLCanvasElement {
+/** La photo à cette taille, ses zones cachées. */
+function fond(photo: CanvasImageSource, taille: { width: number; height: number }, flous: ZonePhoto[]): ReturnType<typeof toile> {
   const { canvas, ctx } = toile(taille.width, taille.height);
   const { width, height } = canvas;
   ctx.imageSmoothingQuality = 'high';
   ctx.drawImage(photo, 0, 0, width, height);
-  for (const flou of montage.flous) {
+  for (const flou of flous) {
     const cache = masquerZone(ctx.getImageData(0, 0, width, height), { x: flou.x * width, y: flou.y * height, width: flou.width * width, height: flou.height * height });
     poser(ctx, cache.zone, cache.data);
   }
+  return { canvas, ctx };
+}
+
+/**
+ * La photo avec son bandeau, à la taille demandée. La mention « Aperçu, sans cotes » est toujours écrite. Ce qui passe devant
+ * est toujours cherché à la taille de l'écran (`vue`) : l'image enregistrée est celle que l'utilisateur a vue.
+ */
+export function composer(photo: CanvasImageSource, taille: { width: number; height: number }, vue: { width: number; height: number }, montage: Montage, peint: Peint | null): HTMLCanvasElement {
+  const { canvas, ctx } = fond(photo, taille, montage.flous);
+  const { width, height } = canvas;
+  const image = ctx.getImageData(0, 0, width, height);
+  const petite = width === vue.width && height === vue.height ? image : fond(photo, vue, montage.flous).ctx.getImageData(0, 0, vue.width, vue.height);
+  const devant = repererDevant(petite, enPixels(montage.coins, vue.width, vue.height), montage.courbure, montage.essuieGlaces, peint);
   const coins = enPixels(montage.coins, width, height);
-  const pose = poserBandeau(ctx.getImageData(0, 0, width, height), dessinerBandeau(montage.lettrage, coins), { coins, courbure: montage.courbure, reflets: montage.reflets, essuieGlaces: montage.essuieGlaces }, peint && agrandirDevant(peint.image, peint, { width, height }));
+  const pose = poserBandeau(image, dessinerBandeau(montage.lettrage, coins), { coins, courbure: montage.courbure, reflets: montage.reflets }, devant);
   poser(ctx, pose.zone, pose.data);
   mention(ctx, width, height);
   return canvas;
@@ -144,7 +150,7 @@ export function tailleFinale(width: number, height: number): { width: number; he
 }
 
 /** Peint un trait rond dans la carte « devant » : 1 devant, 2 derrière. */
-export function peindre(carte: { image: Devant; width: number; height: number }, de: PointPhoto, a: PointPhoto, rayon: number, valeur: 0 | 1 | 2): void {
+export function peindre(carte: { image: Peint; width: number; height: number }, de: PointPhoto, a: PointPhoto, rayon: number, valeur: 0 | 1 | 2): void {
   const pas = Math.max(1, Math.ceil(Math.hypot(a.x - de.x, a.y - de.y)));
   for (let k = 0; k <= pas; k += 1) {
     const [cx, cy] = [de.x + ((a.x - de.x) * k) / pas, de.y + ((a.y - de.y) * k) / pas];

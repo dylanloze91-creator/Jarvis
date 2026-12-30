@@ -2,11 +2,11 @@
  * Pose le bandeau sur la photo (carte 15e), sans modèle : seule la zone du bandeau change, au pixel près.
  *
  * - Les **reflets** : ce que la vitre renvoie de plus clair que son fond est remis par-dessus le bandeau, comme sur un vrai
- *   autocollant brillant ; l'ombre de la photo l'assombrit.
+ *   autocollant brillant. La lumière est celle de la photo entière : une ombre qui coupe le pare-brise n'est pas suivie.
  * - Les **essuie-glaces** : un trait fin et sombre qui entre dans la zone par un bord reste devant. C'est une proposition :
- *   `devant` (peint à la main) l'ajoute ou l'enlève.
+ *   ce qui est peint à la main l'ajoute ou l'enlève.
  */
-import { appliquerMatrice, bombe, bordDuBandeau, inverser, versPhoto, type Coins } from './geometrie.js';
+import { appliquerMatrice, bombe, bordDuBandeau, inverser, tailleDe, versPhoto, type Coins } from './geometrie.js';
 
 export interface ImageRgba {
   width: number;
@@ -20,12 +20,17 @@ export interface ReglagesBandeau {
   courbure: number;
   /** 0 : mat ; 1 : tous les reflets de la vitre. */
   reflets: number;
-  /** Garder devant ce qui a l'air d'un essuie-glace. */
-  essuieGlaces: boolean;
 }
 
-/** Par pixel de la photo : 1, le bandeau passe derrière ; 2, il passe devant quoi qu'il arrive ; 0, rien de peint. */
-export type Devant = Uint8Array;
+/** Peint à la main, par pixel : 1, passe devant le bandeau ; 2, passe derrière ; 0, rien de peint. */
+export type Peint = Uint8Array;
+
+/** Ce qui reste devant le bandeau : une part de 0 à 1 par point, sur toute la photo, à n'importe quelle taille. */
+export interface Devant {
+  image: Float32Array;
+  width: number;
+  height: number;
+}
 
 export interface Zone {
   x: number;
@@ -120,14 +125,55 @@ function voisin(source: Float32Array, width: number, height: number, rayon: numb
   return passe(passe(source, width, height, 1, width), height, width, width, 1);
 }
 
-/** Part de `dedans` : 1 au cœur du bandeau, 0 dehors. */
-function trouverEssuieGlaces(lum: Float32Array, dedans: Float32Array, { width, height }: Zone, hauteur: number): Float32Array {
+const COUVERT_MAX = 0.3;
+
+/**
+ * Ce qui reste devant : les essuie-glaces trouvés, puis ce qui est peint. À calculer une seule fois, sur l'image montrée à
+ * l'écran, et à redonner pour l'image finale : le fichier est alors ce que l'utilisateur a vu.
+ */
+export function repererDevant(photo: ImageRgba, coins: Coins, courbure: number, essuieGlaces: boolean, peint: Peint | null = null): Devant {
+  const { width, height } = photo;
+  const image = new Float32Array(width * height);
+  const { hauteur } = tailleDe(coins);
+  // Une marge autour : un essuie-glace se reconnaît à ce qu'il vient de dehors.
+  const zone = zoneDuBandeau(photo, coins, courbure, Math.ceil(hauteur * 0.4));
+  if (essuieGlaces && zone.width && zone.height) {
+    const inverse = inverser(versPhoto(coins));
+    const dedans = new Float32Array(zone.width * zone.height);
+    for (let p = 0; p < dedans.length; p += 1) {
+      const { x: u, y } = appliquerMatrice(inverse, zone.x + (p % zone.width) + 0.5, zone.y + Math.floor(p / zone.width) + 0.5);
+      const v = y + bombe(borner(u, 0, 1), courbure);
+      if (u >= 0 && u < 1 && v >= 0 && v < 1) dedans[p] = 1;
+    }
+    const trouves = trouverEssuieGlaces(luminances(photo, zone), dedans, zone, hauteur);
+    for (let j = 0; j < zone.height; j += 1) image.set(trouves.subarray(j * zone.width, (j + 1) * zone.width), (zone.y + j) * width + zone.x);
+  }
+  if (peint) for (let p = 0; p < image.length; p += 1) if (peint[p]) image[p] = peint[p] === 1 ? 1 : 0;
+  return { image, width, height };
+}
+
+/** Entre quatre points : agrandi, le bord d'un trait reste doux. */
+function lireDevant({ image, width, height }: Devant, x: number, y: number): number {
+  const [tx, ty] = [borner(x - 0.5, 0, width - 1), borner(y - 0.5, 0, height - 1)];
+  const [x0, y0] = [Math.floor(tx), Math.floor(ty)];
+  const [x1, y1] = [Math.min(width - 1, x0 + 1), Math.min(height - 1, y0 + 1)];
+  const [fx, fy] = [tx - x0, ty - y0];
+  return (image[y0 * width + x0]! * (1 - fx) + image[y0 * width + x1]! * fx) * (1 - fy) + (image[y1 * width + x0]! * (1 - fx) + image[y1 * width + x1]! * fx) * fy;
+}
+
+/** `dedans` : 1 dans le bandeau, 0 dehors. */
+function trouverEssuieGlaces(brute: Float32Array, dedans: Float32Array, { width, height }: Zone, hauteur: number): Float32Array {
+  // Le grain d'une photo sombre ferait des traits partout : un balai, lui, est plus large qu'un point.
+  const lum = hauteur >= 16 ? flouter(brute, width, height, 1) : brute;
   const rayon = Math.max(2, Math.round(hauteur * 0.14));
   // Boucher les traits sombres plus fins que deux rayons : ce qui a changé était un trait.
   const bouche = voisin(voisin(lum, width, height, rayon, true), width, height, rayon, false);
   const trait = new Uint8Array(lum.length);
   for (let p = 0; p < lum.length; p += 1) if (bouche[p]! - lum[p]! > Math.max(0.012, bouche[p]! * 0.45)) trait[p] = 1;
   const garde = new Float32Array(lum.length);
+  let gardes = 0;
+  let interieur = 0;
+  for (const part of dedans) if (part > 0.5) interieur += 1;
   const vus = new Uint8Array(lum.length);
   for (let depart = 0; depart < lum.length; depart += 1) {
     if (!trait[depart] || vus[depart]) continue;
@@ -156,8 +202,13 @@ function trouverEssuieGlaces(lum: Float32Array, dedans: Float32Array, { width, h
     }
     const longueur = Math.hypot(x1 - x0, y1 - y0);
     // Un balai entre par un bord, il est long et plein ; un reflet de branche flotte au milieu ou s'éparpille.
-    if (dans && dehors > 2 && longueur >= hauteur * 0.45 && dans >= longueur * 1.5) for (const p of morceau) garde[p] = 1;
+    if (dans && dehors > 2 && longueur >= hauteur * 0.45 && dans >= longueur * 1.5) {
+      gardes += dans;
+      for (const p of morceau) garde[p] = 1;
+    }
   }
+  // Des balais ne couvrent jamais autant : c'est une erreur, et le bandeau disparaîtrait.
+  if (gardes > interieur * COUVERT_MAX) return new Float32Array(lum.length);
   return flouter(voisin(garde, width, height, 1, true), width, height, 1);
 }
 
@@ -165,20 +216,17 @@ export interface BandeauPose {
   zone: Zone;
   /** Les pixels de `zone`, à remettre à leur place dans la photo. */
   data: Uint8ClampedArray;
-  /** Part de la zone gardée devant (essuie-glaces trouvés ou peints). */
-  devant: number;
 }
 
 /** `dessin` : le bandeau à plat, son texte compris ; ses pixels transparents laissent voir la vitre. La photo n'est pas touchée. */
-export function poserBandeau(photo: ImageRgba, dessin: ImageRgba, reglages: ReglagesBandeau, peint: Devant | null = null): BandeauPose {
+export function poserBandeau(photo: ImageRgba, dessin: ImageRgba, reglages: ReglagesBandeau, devant: Devant | null = null): BandeauPose {
   const { coins, courbure } = reglages;
-  // Une marge autour : un essuie-glace se reconnaît à ce qu'il vient de dehors.
-  const { largeur, hauteur } = { largeur: Math.hypot(coins[1].x - coins[0].x, coins[1].y - coins[0].y), hauteur: Math.max(4, Math.hypot(coins[3].x - coins[0].x, coins[3].y - coins[0].y)) };
-  const zone = zoneDuBandeau(photo, coins, courbure, Math.ceil(hauteur * 0.4));
+  const { largeur, hauteur } = tailleDe(coins);
+  const zone = zoneDuBandeau(photo, coins, courbure, Math.ceil(hauteur * 0.1) + 2);
   const { width, height } = zone;
   const data = new Uint8ClampedArray(width * height * 4);
   for (let j = 0; j < height; j += 1) data.set(photo.data.subarray(((zone.y + j) * photo.width + zone.x) * 4, ((zone.y + j) * photo.width + zone.x + width) * 4), j * width * 4);
-  if (!width || !height || largeur < 1) return { zone, data, devant: 0 };
+  if (!width || !height || largeur < 1) return { zone, data };
 
   const inverse = inverser(versPhoto(coins));
   const dedans = new Float32Array(width * height);
@@ -223,19 +271,13 @@ export function poserBandeau(photo: ImageRgba, dessin: ImageRgba, reglages: Regl
   const fond = part(0.2);
   const doux = flouter(lum, width, height, Math.max(1, Math.round(hauteur * 0.03)));
   const jour = lumiereDuJour(photo);
-  const trouves = reglages.essuieGlaces ? trouverEssuieGlaces(lum, dedans, zone, hauteur) : null;
 
-  let garde = 0;
-  let total = 0;
   for (let p = 0; p < dedans.length; p += 1) {
     if (!dedans[p]) continue;
     const alpha = couleur[p * 4 + 3]!;
     const x = zone.x + (p % width);
     const y = zone.y + (p - (p % width)) / width;
-    const main = peint?.[y * photo.width + x] ?? 0;
-    const cache = main === 1 ? 1 : main === 2 ? 0 : (trouves?.[p] ?? 0);
-    total += 1;
-    garde += cache;
+    const cache = devant ? lireDevant(devant, ((x + 0.5) * devant.width) / photo.width, ((y + 0.5) * devant.height) / photo.height) : 0;
     const reste = alpha * (1 - cache);
     if (reste <= 0) continue;
     const reflet = reglages.reflets * Math.min(0.55, Math.max(0, doux[p]! - fond) * 0.6);
@@ -245,7 +287,7 @@ export function poserBandeau(photo: ImageRgba, dessin: ImageRgba, reglages: Regl
       data[p * 4 + c] = versOctet(dessous * (1 - reste) + dessus * reste);
     }
   }
-  return { zone, data, devant: total ? garde / total : 0 };
+  return { zone, data };
 }
 
 /** Une photo de nuit n'a pas de blanc éclatant : le bandeau suit la lumière de la photo. */
@@ -257,28 +299,32 @@ function lumiereDuJour(photo: ImageRgba): number {
   return borner(0.12 + 0.9 * (lus[Math.floor(lus.length * 0.95)] ?? 1), 0.14, 0.92);
 }
 
-/** Rend illisible un rectangle (plaque, visage) : gros carrés moyens puis flou, dont on ne revient pas. */
+/**
+ * Cache un rectangle (plaque, visage) sous une couleur unie. Un flou se relit : on essaie chaque lettre jusqu'à retrouver le
+ * même. Ici la couleur vient du tour du rectangle, rien de ce qu'il contient ne sert.
+ */
 export function masquerZone(photo: ImageRgba, voulue: Zone): { zone: Zone; data: Uint8ClampedArray } {
   const x = Math.floor(borner(voulue.x, 0, photo.width));
   const y = Math.floor(borner(voulue.y, 0, photo.height));
   const zone: Zone = { x, y, width: Math.ceil(borner(voulue.x + voulue.width, x, photo.width)) - x, height: Math.ceil(borner(voulue.y + voulue.height, y, photo.height)) - y };
   const { width, height } = zone;
-  const data = new Uint8ClampedArray(width * height * 4).fill(255);
-  if (!width || !height) return { zone, data };
-  // Trois carrés au plus dans le petit côté : une lettre de plaque n'y tient pas.
-  const cote = Math.max(4, Math.ceil(Math.min(width, height) / 3));
-  for (let c = 0; c < 3; c += 1) {
-    const plan = new Float32Array(width * height);
-    for (let by = 0; by < height; by += cote)
-      for (let bx = 0; bx < width; bx += cote) {
-        const [fx, fy] = [Math.min(width, bx + cote), Math.min(height, by + cote)];
-        let somme = 0;
-        for (let j = by; j < fy; j += 1) for (let i = bx; i < fx; i += 1) somme += photo.data[((y + j) * photo.width + x + i) * 4 + c]!;
-        const moyenne = somme / ((fx - bx) * (fy - by));
-        for (let j = by; j < fy; j += 1) plan.fill(moyenne, j * width + bx, j * width + fx);
-      }
-    const doux = flouter(plan, width, height, Math.round(cote / 2));
-    for (let p = 0; p < doux.length; p += 1) data[p * 4 + c] = doux[p]!;
+  const data = new Uint8ClampedArray(width * height * 4);
+  const somme = [0, 0, 0];
+  let nombre = 0;
+  const lire = (i: number, j: number): void => {
+    if (i < 0 || j < 0 || i >= photo.width || j >= photo.height) return;
+    for (let c = 0; c < 3; c += 1) somme[c]! += photo.data[(j * photo.width + i) * 4 + c]!;
+    nombre += 1;
+  };
+  for (let i = x - 1; i <= x + width; i += 1) {
+    lire(i, y - 1);
+    lire(i, y + height);
   }
+  for (let j = y; j < y + height; j += 1) {
+    lire(x - 1, j);
+    lire(x + width, j);
+  }
+  const couleur = somme.map((one) => (nombre ? Math.round(one / nombre) : 128));
+  for (let p = 0; p < width * height; p += 1) data.set([couleur[0]!, couleur[1]!, couleur[2]!, 255], p * 4);
   return { zone, data };
 }
