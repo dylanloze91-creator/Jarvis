@@ -6,9 +6,9 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Senior
 
-- **État** : terminé, 30/12 23 h 52
+- **État** : terminé, 31/12 00 h 09
 - **04l** (se souvenir) : les quatre réponses inventées sont corrigées, rendue au testeur. Pas encore réessayée avec le vrai modèle.
-- **À décider (04l)** : un mot de passe dit dans une discussion peut-il être gardé et redit ? Détail sur la carte.
+- **Décidé par Dylan (04l)** : un mot de passe dit dans une discussion peut être gardé et redit.
 - **09j** (« Annuler » dans VX) : validée dans la vraie fenêtre. La suite attend la publication.
 
 ## Testeur

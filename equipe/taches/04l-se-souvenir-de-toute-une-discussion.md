@@ -233,3 +233,4 @@ Demande de Dylan, 29 décembre, 14 h 30 : quand la discussion devient trop longu
   - **Contrôles** : cœur `agent`, `knowledge`, `history` 3 038 verts ; bureau, sessions, mémoire et fichiers figés 705 verts ; types et style bons.
   - **Reste** : la part du vérificateur sur `0cf6da58`, réparation comprise. Bon : je réunis et je passe la suite complète.
   - **Pas essayé** : la voix, un vrai téléphone (la moitié de la discussion en porte seulement la marque), le temps ajouté avec une armoire pleine.
+- 31/12, 00 h 09 (senior) : **décidé par Dylan** : un mot de passe dit dans une discussion peut être gardé et redit. Rien à changer dans le code ; les fiches de mémoire, elles, continuent de le refuser.
