@@ -145,6 +145,8 @@ import {
   readInitiative,
   readTelling,
   TELLING_NOTE,
+  TOLD_OF_OTHERS_NOTE,
+  tellsOfOthers,
   orderForTurn,
   ruleForTurn,
   recentTools,
@@ -956,7 +958,16 @@ export class ChatSession {
      * (nouvelles, bourse, carnet, calcul, suites, souvenirs, quotidien, musique, atelier, Imager) : elle va au modèle.
      * Toute règle nouvelle de ce tour doit la respecter ; `reprise-session.test.ts` les énumère.
      */
-    const noRules = pasted || repaired;
+    /**
+     * Carte 04o — il raconte ce que fait ou dit quelqu'un d'autre (« mon voisin met deux réveils ») : ce n'est pas un
+     * ordre. Même porte : aucune règle n'agit, et l'équipe Conversation, qui n'a aucun outil, répond d'une phrase.
+     * Ce qu'il dit de ses proches reste retenu comme avant (`telling`).
+     */
+    const narrated =
+      !repair && !replayed && !pasted && !attachments.length && !how.instead && !how.team && asked === undefined && !this.memory.dailyQuestions.has(conversation.id) &&
+      Boolean(activeOrchestra(settings)) && tellsOfOthers(input.text);
+    const unsure = pasted || repaired;
+    const noRules = unsure || narrated;
     const repairTeam = !repaired
       ? undefined
       : looksLikePenseBeteIntent(input.text)
@@ -1031,10 +1042,10 @@ export class ChatSession {
     // Lot 5b bis (25 décembre 2026) — ce qu'il dit de lui, sous une forme courante, est écrit avant la
     // réponse : « c'est noté » est alors vrai. Une réponse à une question de Jarvis n'en est pas une.
     const telling =
-      found || step || noRules || attachments.length || (daily && daily.team === 'memoire') || follow || answer || (asked && !askedElsewhere) || !activeOrchestra(settings) ? null : readTelling(said);
+      found || step || unsure || attachments.length || (daily && daily.team === 'memoire') || follow || answer || (asked && !askedElsewhere) || !activeOrchestra(settings) ? null : readTelling(said);
     const learned = telling?.facts.length ? await this.learn(said, conversation.id, device) : false;
     /** Il raconte, il ne demande rien : une phrase de l'équipe Conversation, sans tri ni outil. */
-    const tellsOnly = telling?.plain === true && !how.team && onlyTells(said);
+    const tellsOnly = narrated || (telling?.plain === true && !how.team && onlyTells(said));
     // « Mets-la dans la file » juste après une chanson : la file de Spotify, sauf si une pièce 3D est là.
     const music =
       !noRules &&
@@ -1177,12 +1188,12 @@ export class ChatSession {
           (turn, elapsedMs) => emit({ type: 'waiting', message: `${turn}… (${waitingDuration(elapsedMs)})`, elapsedMs, ...sayTurn(turn) }),
           source === 'voice' || device?.kind === 'enceinte' || device?.kind === 'siri',
           calcKey,
-          repaired,
+          repaired || narrated,
         )
       : null;
     if (route && step) route.note = [route.note, step.note].filter(Boolean).join('\n\n');
     const listens = tellsOnly && route?.team === 'conversation' && route.reply === undefined && !route.order;
-    if (route && listens) route.note = TELLING_NOTE;
+    if (route && listens) route.note = narrated ? TOLD_OF_OTHERS_NOTE : TELLING_NOTE;
     if (route && follow?.note) route.note = [route.note, follow.note].filter(Boolean).join('\n\n');
     if (route?.request) {
       input = { ...input, text: route.request };
@@ -1397,7 +1408,7 @@ export class ChatSession {
               .join('\n\n')}`
           : '';
         const agent = new Agent(provider, turnTools, {
-          ...(repaired ? { noForced: true } : {}),
+          ...(repaired || narrated ? { noForced: true } : {}),
           // Atelier 3D : les équipes savent qu'il existe (elles ne dessinent rien elles-mêmes).
           systemPrompt: longText
             ? `${turn.base}\n\n${teamPrompt(team)}${noteAtelier}`
@@ -1508,7 +1519,7 @@ export class ChatSession {
               (settings.localLearning?.enabled !== false &&
                 Boolean(this.deps.knowledge.applyLearning) &&
                 classifyUtterance(asks()) !== 'one-off'),
-            ...(telling && (telling.plain || telling.facts.length + telling.rest.length > 0) ? { told: { only: listens } } : {}),
+            ...(narrated || (telling && (telling.plain || telling.facts.length + telling.rest.length > 0)) ? { told: { only: listens } } : {}),
           },
           // Une équipe veut passer la demande : si une règle connaît la bonne, le modèle ne choisit pas.
           rule: ruleForTurn(asks(), {
@@ -1916,7 +1927,7 @@ export class ChatSession {
     if (!orchestra || input.attachments?.length || input.video) return null;
     const text = input.text;
     // Carte 04m — une phrase où l'on se reprend ne se coupe pas en étapes : la première moitié serait faite.
-    if (!isLongText(text) && lireReprise(text)) return null;
+    if (!isLongText(text) && (lireReprise(text) || tellsOfOthers(text))) return null;
     if (isLongText(text)) return (await this.longTextForHead(settings, orchestra, input)) ? { kind: 'tete' } : null;
     const initiative = this.deps.initiative?.on() === true;
     const vx = this.vxOrder(input);
