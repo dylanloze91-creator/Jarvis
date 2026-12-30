@@ -47,6 +47,16 @@ describe('comprendre avant d’agir (carte 04k)', () => {
     expect((await service.snapshot()).reminders).toHaveLength(2);
   });
 
+  // Vérificateur, 30/12 : avec « s’il te plaît », les mêmes ordres passaient par le tri.
+  it('la politesse ne change rien : fait par les règles, sans aucun modèle', async () => {
+    const service = daily();
+    const jarvis = await talk(core, ChatSession, { deps: { pensebete: service }, settings: ON });
+    for (const dit of ['mets un minuteur de 10 minutes s’il te plaît', 'arrête le minuteur s’il te plaît', 'mets un réveil à 7 heures, s’il te plaît', 'ajoute du lait à la liste de courses s’il te plaît']) {
+      expect((await jarvis.say(dit)).who, dit).toEqual([]);
+    }
+    expect((await service.snapshot()).reminders.filter((one) => one.kind === 'reveil')).toHaveLength(1);
+  });
+
   it('une phrase moins nette : la règle ne pose rien, le tri la lit avec l’indice, puis l’équipe', async () => {
     const service = daily();
     const dit = 'mets un réveil à 6 heures seulement si Paul vient demain';

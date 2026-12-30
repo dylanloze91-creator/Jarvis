@@ -13,12 +13,18 @@ describe('un ordre net garde les règles', () => {
     // Relecture, 30/12 : le moment dit d'abord, une hésitation de la voix, une lecture, un titre dicté.
     'dans vingt minutes rappelle-moi de sortir la tarte', 'mardi à 9 heures rappelle-moi de payer la cantine', 'euh mets un minuteur de 7 minutes', 'qu’est-ce qu’il y a sur ma liste de bricolage',
     'combien de temps il reste au minuteur', 'mets la chanson Je ne regrette rien de Piaf', 'quel temps fait-il demain à Brest',
+    // Vérificateur, 30/12 : « s’il te plaît » était lu comme une condition.
+    'pause s’il te plaît', 'mets du jazz s\'il te plaît', 'mets un minuteur de 10 minutes s’il te plaît', 'arrête le minuteur s’il te plaît', 'mets un réveil à 7 heures, s’il te plaît',
+    'ajoute du lait à la liste de courses s’il te plaît', 'S’il te plaît, mets un minuteur de 9 minutes', 'Jarvis, s’il te plaît, ajoute des œufs à la liste de courses', 'tu peux, s’il vous plaît, mettre un minuteur de 4 minutes',
+    'mets un minuteur de 3 minutes s il te plait', 'mets un minuteur de 8 minutes stp', 'monte le son svp',
   ])('« %s »', (said) => expect(ordreNet(said)).toBe(true));
   it.each([
     'mets un réveil à 6 heures seulement si Paul vient', 'j’ai raté mon réveil ce matin et je suis arrivé en retard', 'c’est beaucoup trop fort là', 'mon ancien réveil sonnait toutes les cinq minutes la nuit',
     'il y a trop de bruit avec cette musique', 'ne mets pas de minuteur', 'la dernière fois le minuteur sonnait trop fort', 'mets un truc plus calme',
     // Relecture : une condition après « de » était prise pour le texte du rappel.
     'mets un minuteur de 7 minutes seulement si Léa rentre', 'mets un minuteur de 7 minutes sauf si le four tourne', 'mets de la musique mais pas tout de suite', 'mets de la musique quand je te le dirai',
+    // La politesse ne cache ni une condition ni un refus.
+    'mets un minuteur de 7 minutes s’il te plaît seulement si Léa rentre', 's’il te plaît, ne mets pas de minuteur', 'allume le chauffage s’il fait froid', 'mets le minuteur s’il te plaît mais pas tout de suite',
     'rappelle-moi de rentrer le bois, mais pas s’il neige', 'ajoute du riz à la liste sauf s’il en reste',
   ])('pas net : « %s »', (said) => expect(ordreNet(said)).toBe(false));
 });

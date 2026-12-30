@@ -24,9 +24,12 @@ const DEBUT = /^(?:(?:euh|heu|hum|bon|alors|ok|dis|jarvis),? )*(?:(?:dans [\w-]+
 /** Lire une liste, un minuteur, un rappel ou la météo ne change rien : la règle peut le faire seule. */
 const LECTURE = /^(?:qu'est[- ]ce qu|quel|quoi|combien|c'est quoi|dis[- ]moi|lis|montre|il (?:me )?reste).*\b(?:listes?|minuteurs?|rappels?|reveils?|notes?|temps fait|meteo)\b/;
 
+/** La politesse n’est ni une condition ni un mot de plus : « s’il te plaît » commence comme « s’il pleut ». */
+const POLITESSE = /,? ?(?<![a-z])(?:s(?:['’ ])?il (?:te|vous) plait|stp|svp)(?![a-z]),?/g;
+
 /** Un ordre dit simplement : les règles le lisent sans se tromper, et sans attendre un modèle. */
 export function ordreNet(said: string): boolean {
-  const plain = foldRequest(said).replace(/[.!…]+$/u, '').trim().replace(DEBUT, '');
+  const plain = foldRequest(said).replace(POLITESSE, ' ').replace(/ {2,}/g, ' ').replace(/[.!…]+$/u, '').trim().replace(DEBUT, '');
   if (!plain || CONDITION.test(plain)) return false;
   if (LECTURE.test(plain)) return true;
   if (TROUBLE.test(plain.replace(TEXTE_DICTE, '$1$2'))) return false;
