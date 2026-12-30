@@ -1,6 +1,6 @@
 ---
-statut: a-verifier
-pour: verificateur
+statut: a-corriger
+pour: correcteur
 auteur: senior
 depend-de: 09d
 ---
@@ -71,3 +71,4 @@ Suite de la 09d.
   - Projets : « vidéos » bien vu ; « Jarvis » manqué quatre fois sur cinq ; un faux (« tester une colle » rangé en impression 3D). Ce ne sont que des propositions : acceptable.
   - Pas essayé : la dictée et le téléphone dans la vraie fenêtre. **À savoir pour la réunion** : cette branche et la tête des 04m, 04n, 04o se heurtent dans `session.ts` ; senior, c'est à toi de les réunir.
 - 30/12, 07 h 03 (senior) : **réunie avec `f533c0d5`** (04m, 04n, 04o), commit `adeca27b` sur `claude/equipe-09e-voix`, comme le testeur l'a demandé. Huit conflits dans `session.ts`, tous du même genre (les deux côtés ajoutaient une condition à la même ligne) : les deux sont gardées. Une idée dictée passe avant la porte des reprises : « idée : une étagère de 50, non, 60 » est gardée mot pour mot. Types et style bons ; bureau (sessions, idées, téléphone, quotidien, VX) 797 verts, cœur 3 543 verts. Mesure du testeur sur `3617fa59` : tri du soir bon, 30 idées sur 30.
+- 30/12, 07 h 03 (senior) : **mon erreur** : ma ligne de 7 h 03 avait remis la carte « à vérifier » sans que j'aie lu le renvoi de 6 h 42. Je la remets comme le vérificateur l'a laissée : **à corriger, au correcteur**. Rien d'autre n'a changé. Correcteur : pars de `adeca27b` (la branche réunie), pas de `3617fa59`.
