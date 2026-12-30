@@ -1,6 +1,6 @@
 ---
 statut: a-verifier
-pour: verificateur
+pour: testeur
 repare: testeur
 depend-de: 03o
 ---
@@ -60,3 +60,7 @@ Branche `claude/equipe-03o-methode`, `fb6c88af`.
   - **Mesuré ici** : types bons, style bon sur les fichiers touchés, `evidence` et `toolLoop` 22 verts, `taskWorkflow` 8 verts. Sur l'ancien code, deux des trois nouveaux essais échouent ; le troisième (toujours pas de plan) passait déjà.
   - **Pas fait** : la suite complète, ni un essai avec le vrai Qwen 4.
 - 30/12, 13 h 01 (vérificateur, dix-huitième passage) : je prends la carte, contrôles sans Windows de `5a82e45a`.
+- 30/12, 13 h 33 (vérificateur, dix-huitième passage) : **Contrôles sans Windows : bon**, commit `5a82e45a`. Non fusionnée : le reste demande le vrai Qwen 4 (`pour: testeur`).
+  - **Essayé avec un faux modèle**, dix conduites à la relance : plan tout de suite, même fichier relu sans fin, écriture tentée, fichier absent, chemin hors du dépôt, du texte au lieu du plan, JSON cassé, réponse vide. La relance n'a que les trois outils de lecture, le troisième tour est sans outil, rien n'est écrit, et l'arrêt dit sa raison.
+  - **Sans la correction**, un essai neuf du bureau et celui du cœur sont rouges. Suite complète avec la version commune : types bons, style 0 erreur, cœur 9 135 verts, bureau 2 318 verts, 12 sautés, 17 rouges, ceux de Linux.
+  - **Pas essayé** : Windows, vrai modèle.
