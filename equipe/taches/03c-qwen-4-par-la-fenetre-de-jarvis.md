@@ -129,3 +129,6 @@ Une mission ratée par Qwen 4 n'est pas un problème d'utilisation. La même sor
   - **Supports, essai 2** (aidé par la seule sortie des deux essais ratés) : **code juste, 12 sur 12**, et aucun écart avec un calcul à part sur 69 683 faces au hasard. Mission pas terminée.
   - **Couleurs, de zéro** : **8 sur 9**. Raté : « colorie en orange là où il faudra un support » (la couleur dite avant la zone). Mission pas terminée ; l'essai 2 aura seulement cette sortie.
   - **Erreur de ma part** : `holo/supports.ts` était déjà dans la version commune depuis le 29/12, écrit par Qwen 4 ; il passe aussi les 12 cas. La branche `claude/equipe-08b-supports` (`925be62a`) ne sert à rien : **ne pas la contrôler ni la réunir**. `couleurs.ts`, lui, manque encore.
+- 30/12, 15 h 48 (testeur) : **mission 8 (couleurs) réussie à l'essai 2 : 9 cas cachés sur 9**, dite « Réussie » par Jarvis, 20,2 min, machine louée, version `e057933a`. Seule aide : la sortie du cas raté. Il a corrigé seul deux fautes de types et ajouté l'essai que son relecteur demandait.
+  - Troisième location (A6000, 0,69 $ de l'heure, 15 h 19 à 15 h 47), supprimée, vérifié. **Dépense totale du jour : 1,65 $ sur 5.** Bilan : 5 missions finies, 4 bonnes, 1 ratée.
+  - Code sur `claude/equipe-08b-lire-couleurs` (`31980a9b`), limites notées sur la 08b.

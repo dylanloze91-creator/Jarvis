@@ -13,11 +13,11 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Testeur
 
-- **État** : au travail, 30/12, 15 h 11
+- **État** : au travail, 30/12, 15 h 48
 - **Machine louée** : 15 h 47 : aucune machine à moi allumée ; 5 essai(s) fini(s) (4 bon(s), 1 raté(s)), 8 arrêt(s) avant la fin ; 1,65 $ sur 5 (compteur de RunPod, un peu en retard). Machines sur le compte : 0.
 - **Entré dans la version commune** : la boîte à idées à la voix (« idée : … » est gardée) et le minuteur, qui demande « je l'arrête ? » quand tu dis que c'est cuit.
 - **Holo desk** : la version que tu as essayée (« ça va ») entre aussi. Avec la Facecam en face, « Régler la profondeur » est à refaire.
-- **Qwen 4** : trois missions réussies et une ratée. Deux autres se sont arrêtées par ma faute ; il reste à finir la lecture des couleurs du Holo desk (8 cas sur 9).
+- **Qwen 4** : quatre missions réussies et une ratée aujourd'hui. Il sait lire les couleurs dites pour le Holo desk, mais pas encore « mets du jaune à l'intérieur ».
 - **Ton disque C:** : mes dossiers sont passés sur F:, il a 54 Go libres au lieu de 8.
 - **À demander à Dylan** : rien.
 
