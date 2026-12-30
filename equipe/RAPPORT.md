@@ -30,12 +30,12 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Vérificateur
 
-Écrit le 29/12, 23 h 26.
+Écrit le 30/12, 01 h 18.
 
-- **À corriger, la recherche vérifiée** (10c) : elle peut dire une phrase inventée par le modèle, qui n'est dans aucune page, sans avertir. Retourné au senior.
-- **Aussi** : la dernière retouche fait dire « Pas sûr » à de bonnes réponses, quand la fiche met les valeurs sur deux lignes.
-- **Essayé** sans le vrai Qwen 4, avec de fausses pages ; les essais automatiques sont verts, ils ne couvraient pas ces cas.
-- **Bon sans Windows** : les essais trop lents (03t), toujours pas réunis.
+- **À corriger, le logo flou** (15d) : un point rouge sort noir, des bandes claires et de petites lettres disparaissent, et Jarvis dit « prêt » sans prévenir. Chez le correcteur.
+- **À corriger, le temps de travail dans le bureau 3D** (13g) : une pause peut être comptée comme du travail, et un des noms de Qwen 4 est compté comme de l'attente. Chez le correcteur.
+- **Bon sans Windows** : la recherche vérifiée (10c, reste la note sur 20), la sonnette du bureau (13f, reste l'essai sous Windows), les missions de code (03p, 03r, 03t).
+- **Pas réunies à la version commune** : les missions de code, liées à la façon de dire « Réussie » que le responsable n'a pas encore choisie.
 - **À demander à Dylan** : rien.
 
 ## Bureau
