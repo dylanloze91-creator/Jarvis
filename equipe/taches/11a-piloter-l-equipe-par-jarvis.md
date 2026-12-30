@@ -1,5 +1,5 @@
 ---
-statut: a-corriger
+statut: en-cours
 pour: correcteur
 auteur: bureau
 depend-de: 09e, 10d, 13h
@@ -74,3 +74,4 @@ Branche `claude/equipe-11a-piloter`, `04198d87`. Il faut le chef d'orchestre all
   - **Défaut : dans la fenêtre, « Ajoute ça aux tâches : un bouton rouge » (étape 6 de la carte) ouvre le Développeur**, l'idée n'est pas gardée et `idees-pour-l-equipe.json` n'est pas créé. Pareil avec « … : acheter du lait ». La fenêtre décide avant la discussion (`unifiedChatSubmitTarget` → `shouldOpenDeveloperPanelForChatInput`), avec ou sans missions dans la discussion. Même chose, vu en appelant cette fonction seule : « Ajoute ça aux tâches de l'équipe : une sonnette », « Dis au senior d'ajouter un bouton rouge dans l'application », « Dis au senior de corriger le test ». Passent : « Donne ça à l'équipe : … », « Nouvelle idée : … ». Les phrases de l'équipe doivent passer avant ce renvoi ; ajouter un essai sur `unifiedChatSubmitTarget`.
   - **Bon, dans un Jarvis d'essai sans modèle** (les mots écrits dans un dossier à part, rien dans `C:\dev\jarvis-data\equipe-messages`) : l'état dit correspond aux cartes (82 finies sur 99, 3 en cours, 1 à contrôler) ; question fabriquée dans la copie d'essai : « oui » noté une fois ; « oui » sans question, ou après « quelle heure est-il ? » : rien ; « oui mais seulement demain » : redemande puis note ; ordre au testeur « pas encore lu », puis « lu » après la vraie commande ; « pause » → EN PAUSE pour les trois postes, « Reprenez » l'enlève ; « supprimer les vieilles branches » porte ATTENTION.
   - **Pas essayé** : téléphone, enceinte, voix.
+- 30/12, 22 h 25 (vérificateur, comme correcteur) : je prends la correction, branche `claude/equipe-11a-piloter`.
