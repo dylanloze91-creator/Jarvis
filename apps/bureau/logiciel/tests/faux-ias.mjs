@@ -46,7 +46,8 @@ export async function fausseCle(noms = ['vent-petit', 'vent-grand']) {
 }
 
 export async function fauxJarvis() {
-  const etat = { recus: [], accords: [], annules: 0, jeton: 'jeton-invente-abcdefghijklmnop', code: '123456', partagee: null };
+  const etat = { recus: [], accords: [], annules: 0, jeton: 'jeton-invente-abcdefghijklmnop', code: '123456', partagee: null, confirme: null }; // confirme : (n) => un code d'erreur, 'coupe' (reçue, réponse perdue) ou rien
+  let essais = 0;
   let attend = null;
   const s = createServer(async (q, r) => {
     const json = (x, code = 200) => r.writeHead(code, { 'content-type': 'application/json' }).end(JSON.stringify(x));
@@ -56,8 +57,11 @@ export async function fauxJarvis() {
     if (q.url === '/api/discussion') return json(etat.partagee ? { shared: true, id: etat.partagee } : { shared: false, id: null });
     if (q.url === '/api/confirm') {
       const x = await lire(q);
+      const rate = etat.confirme?.(++essais);
+      if (typeof rate === 'number') return json({ error: 'non' }, rate);
       etat.accords.push(x);
       attend?.(x.approved);
+      if (rate === 'coupe') return q.socket.destroy();
       return json({ ok: true });
     }
     if (q.url === '/api/cancel') return (etat.annules++, attend?.(false), json({ ok: true }));

@@ -70,6 +70,15 @@ test('la fiche se lit, ou dit ce qui lui manque', () => {
   assert.match(lireFiche(m('poste: relecteur\nréveil: souvent')).manque, /réveil/);
   assert.deepEqual(lireFiche(m('poste: relecteur\nréveil: chaque jour à 9 h\nbesoin: discuter')).besoins, ['seul']);
   assert.deepEqual([lireBesoins('Discuter.'), lireBesoins('lire'), lireBesoins('je ne sais pas')], [[], ['lire'], ['lire', 'coder']]);
+  const TOUT = ['lire', 'coder'];
+  for (const [ligne, besoins] of [
+    ['discuter, lire et écrire du code', TOUT], ['lire et coder', TOUT], ['discuter et lire', ['lire']], ['discuter (parler suffit)', []], ['lire (il faut lire les fichiers du projet)', ['lire']],
+    ['Lire les fichiers, corriger les fautes', TOUT], ['discuter surtout, parfois programmer', TOUT], ['pas seulement discuter : coder', TOUT], ['parler avec toi, rien de plus que discuter', TOUT], ['Discuter seulement', []], ['', TOUT],
+  ]) assert.deepEqual(lireBesoins(ligne), besoins, ligne);
+  const besoinsDe = (tete) => lireFiche(m(`poste: x\nréveil: aucun\n${tete}`)).besoins;
+  assert.deepEqual(besoinsDe('besoin:\n- discuter\n- coder'), TOUT, 'en liste, dessous');
+  assert.deepEqual(besoinsDe('besoin: discuter\nbesoin: coder'), TOUT);
+  assert.deepEqual(besoinsDe('Besoins : lire'), ['lire']);
   assert.equal(lireFiche('Pas de fiche.'), null);
   assert.deepEqual(autourDeFiche(m('poste: x\nréveil: aucun')), ['Avant.', 'Après.']);
   assert.equal(etiquetteFichier('Relecteur d’été'), 'RELECTEUR-D-ETE');

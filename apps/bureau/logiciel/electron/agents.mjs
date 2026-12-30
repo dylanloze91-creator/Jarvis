@@ -5,7 +5,7 @@
 import { execFile, spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { SAIT } from '../src/etat/ias.js';
-import { ajouter, arreter, demander, demandeOuverte, passer, repondre, resumer, suivre } from '../src/etat/conversation.js';
+import { ajouter, arreter, demander, demandeOuverte, envoyer, pasArrivee, passer, repondre, resumer, suivre } from '../src/etat/conversation.js';
 
 const WINDOWS = process.platform === 'win32';
 const SOMMEIL = 10 * 60_000; // au repos depuis ce temps, son programme se ferme ; il reprend la même conversation au prochain message
@@ -160,13 +160,11 @@ export class Agent {
     const { c } = this;
     const t = Date.now();
     c.nonLu = false;
-    const ouverte = this.lien && demandeOuverte(c);
+    const attend = this.lien && demandeOuverte(c);
+    const ouverte = attend && !attend.part ? attend : null;
     const uuid = randomUUID();
     const e = ajouter(c, { genre: 'patron', texte, t, etat: 'envoye', uuid, ...(ouverte ? { enReponse: true } : {}) });
-    if (ouverte) {
-      this.lien.repondre(ouverte.demande, { ecrit: { uuid, texte } });
-      repondre(c, ouverte, 'ecrit', t);
-    }
+    if (ouverte) await this.#transmettre(ouverte, { ecrit: { uuid, texte } }, 'ecrit');
     this.#change();
     if (!ouverte) await this.#porter(uuid, texte);
     return e.id;
@@ -192,20 +190,25 @@ export class Agent {
     this.#change();
   }
 
-  /** Sa réponse à une demande. `choix` : pour une question, { question: réponse }. */
-  repondre(element, oui, choix) {
-    const e = this.c.fil.find((x) => x.id === element);
-    if (!e || !['accord', 'question'].includes(e.genre) || e.reponse || !this.lien) return 'Cette demande n’attend plus de réponse.';
-    if (e.genre === 'question') {
-      this.lien.repondre(e.demande, { choix });
-      repondre(this.c, e, 'choix', Date.now(), Object.values(choix).join(' · '));
-    } else {
-      this.lien.repondre(e.demande, { oui });
-      repondre(this.c, e, oui ? 'oui' : 'non', Date.now());
-    }
-    this.c.nonLu = false;
+  /** Sa réponse part à l'IA. Elle n'est écrite « acceptée » ou « refusée » que si l'IA dit l'avoir reçue. */
+  async #transmettre(e, reponse, mot, texte = null) {
+    envoyer(this.c, e);
     this.#change();
-    return null;
+    const r = await this.lien.repondre(e.demande, reponse);
+    if (r?.perdue) pasArrivee(this.c, e, r.perdue);
+    else repondre(this.c, e, r?.incertaine ? 'incertaine' : mot, Date.now(), r?.incertaine ?? texte);
+    this.#change();
+    return r?.perdue ?? null;
+  }
+
+  /** Sa réponse à une demande. `choix` : pour une question, { question: réponse }. */
+  async repondre(element, oui, choix) {
+    const e = this.c.fil.find((x) => x.id === element);
+    if (!e || !['accord', 'question'].includes(e.genre) || e.reponse || e.part || !this.lien) return 'Cette demande n’attend plus de réponse.';
+    this.c.nonLu = false;
+    if (e.genre === 'question') await this.#transmettre(e, { choix }, 'choix', Object.values(choix).join(' · '));
+    else await this.#transmettre(e, { oui }, oui ? 'oui' : 'non');
+    return null; // pas arrivée : la demande le dit elle-même
   }
 
   interrompre() {

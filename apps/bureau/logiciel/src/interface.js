@@ -2,6 +2,7 @@
 import { SourceGitHub, verifierReglages } from './etat/github.js';
 import { calculer, commenceParRien, phraseDeNouvelle } from './etat/lecture.js';
 import { Sonnette, faitNuit } from './etat/moments.js';
+import { Repondues } from './etat/repondues.js';
 import { sonner } from './son.js';
 import { sonnettes } from './sonnettes.js';
 import { horaires } from './horaires.js';
@@ -65,6 +66,8 @@ export function bureauVivant({ reglages, postes, photo, surEtat = () => {}, surA
   const source = reglages && new SourceGitHub(reglages, { stockage });
 
   const sonnette = new Sonnette(stockage, source?.cleSon ?? 'bureau');
+  const repondues = new Repondues(stockage, source?.cleSon ?? 'bureau');
+  let dejaDeplie = false;
   const ailleurs = new Set(); // ceux qui ont quitté leur bureau pour la table
 
   document.title = reglages?.titre ?? 'Le bureau';
@@ -110,7 +113,8 @@ export function bureauVivant({ reglages, postes, photo, surEtat = () => {}, surA
     surFil: () => parole.maj(cote === 'discussion'),
   });
   const ias = lesIAs({ reglages: reglages ?? {}, el, lien });
-  const parole = discussion({ el, heure, agents, ias, changerIA: (cle) => embaucher.changer(cle), stockage, postes, fermer: () => ouvrir(null), voirFiche: (cle) => ouvrir(cle, 'fiche') });
+  const parole = discussion({ el, heure, agents, ias, changerIA: (cle) => embaucher.changer(cle), stockage, postes, fermer: () => ouvrir(null), voirFiche: (cle) => ouvrir(cle, 'fiche'),
+    demandesDe: (cle) => etat?.questions.filter((q) => q.cle === cle && !q.ici) ?? [], repondu: (q) => jaiRepondu(q) });
   const embaucher = embauche({ reglages: reglages ?? {}, el, heure, agents, ias, ouvrir: (cle) => ouvrir(cle, 'discussion'), surChange: () => dessiner() });
   /** Ce que sa discussion dit de lui. Jarvis travaille aussi ailleurs : au calme ici, ce sont ses traces qui parlent. */
   const vifDe = (cle) => {
@@ -185,34 +189,67 @@ export function bureauVivant({ reglages, postes, photo, surEtat = () => {}, surA
     if (!liste.length) $('liste-echanges').append(el('li', '', 'Rien d’écrit pour l’instant.'));
   }
 
+  /** Il a répondu ailleurs : la demande s'en va tout de suite, sur ce PC seulement. L'agent n'en sait rien d'ici. */
+  function jaiRepondu(x) {
+    repondues.repondre(x);
+    dessiner();
+  }
+  function boutonRepondu(x) {
+    const b = el('button', 'petit', 'J’ai répondu');
+    b.type = 'button';
+    b.title = 'Elle quitte l’écran, sur ce PC seulement. Elle revient si la question change.';
+    b.addEventListener('click', () => jaiRepondu(x));
+    return b;
+  }
+
+  /** Ce qu'il a dit réglé et que le rapport demande encore : un clic de trop se rattrape. */
+  function dessinerDejaRepondu() {
+    const l = repondues.liste;
+    $('deja-repondu').hidden = !l.length;
+    if (!l.length) return $('deja-repondu').replaceChildren();
+    const d = el('details', '', el('summary', '', `Déjà répondu : ${l.length}`), ...l.map((x) => {
+      const b = el('button', 'petit', 'La remettre');
+      b.type = 'button';
+      b.addEventListener('click', () => {
+        repondues.remettre(x);
+        dessiner();
+        if (etat) sonnette.retenir(etat); // il vient de la lire : pas de petit son
+      });
+      return el('div', '', el('p', '', x.carte ? `Carte ${x.carte} · ${x.titre ?? ''}` : `${x.qui} : ${x.texte}`), b);
+    }));
+    d.open = dejaDeplie;
+    d.addEventListener('toggle', () => (dejaDeplie = d.open));
+    $('deja-repondu').replaceChildren(d);
+  }
+
   function dessinerAttente() {
-    const n = etat?.questions.length ?? 0;
-    $('attente').hidden = !etat || ouverte !== null || (!n && !etat.enAttente.length);
+    const n = (etat?.questions.length ?? 0) + (etat?.enAttente.length ?? 0);
+    $('attente').hidden = !etat || ouverte !== null || (!n && !repondues.liste.length);
     if ($('attente').hidden) return;
     // Pas de nombre : une même ligne du rapport peut demander trois choses, et le compte serait faux.
-    $('titre-attente').textContent = n ? `${etat.questions.every((q) => commenceParRien(q.texte)) ? 'Un mot' : 'Demandes'} pour ${etat.patron ?? 'toi'}` : 'Aucune demande en ce moment';
+    $('titre-attente').textContent = n ? `${!etat.enAttente.length && etat.questions.every((q) => commenceParRien(q.texte)) ? 'Un mot' : 'Demandes'} pour ${etat.patron ?? 'toi'}` : 'Aucune demande en ce moment';
     $('attente').classList.toggle('calme', !n);
     $('liste-attente').replaceChildren(
       ...etat.questions.map((q) => {
         const li = el('li', '', el('div', 'entete', el('b', '', nomDe(q.cle, q.qui)), q.ecrit ? el('time', '', heure(q.ecrit)) : null), el('p', '', q.texte));
+        const gestes = el('div', 'petits', q.ici ? null : boutonRepondu(q));
+        li.append(gestes);
         if (agents.de(q.cle)) {
           const b = el('button', 'petit', q.ici ? 'Voir et répondre' : 'En parler avec lui');
           b.type = 'button';
           b.addEventListener('click', () => ouvrir(q.cle, 'discussion'));
-          li.append(b);
+          gestes.prepend(b);
         }
         li.style.setProperty('--teinte', postes[q.cle]?.teinte ?? '#f0b84a');
         return li;
       }),
+      ...etat.enAttente.map((c) => {
+        const li = el('li', '', el('div', 'entete', el('b', '', `Carte ${c.id}`), el('span', 'fait', 'attend un oui'), c.depuis ? el('time', '', heure(c.depuis)) : null), el('p', '', lien(c.titre, source.lienCarte(c.fichier))), el('div', 'petits', boutonRepondu(c)));
+        li.style.setProperty('--teinte', '#f0b84a');
+        return li;
+      }),
     );
-    const c = etat.enAttente;
-    $('cartes-attente').replaceChildren(
-      ...(c.length ? [`Carte${c.length > 1 ? 's' : ''} en attente d’un oui : `, ...c.flatMap((x, i) => {
-        const a = lien(x.id, source.lienCarte(x.fichier));
-        a.title = x.titre;
-        return i ? [', ', a] : [a];
-      })] : []),
-    );
+    dessinerDejaRepondu();
   }
 
   function dessinerFiche(maintenant) {
@@ -235,6 +272,7 @@ export function bureauVivant({ reglages, postes, photo, surEtat = () => {}, surA
       b.addEventListener('click', () => ouvrir(ouverte, 'discussion'));
       corps.push(el('div', 'onglets', b, el('b', '', 'Sa fiche')));
     }
+    if (m.cloud) corps.push(el('div', 'pas-ici', el('b', '', 'On ne lui parle pas d’ici.'), el('p', '', 'Il travaille dans le cloud. Pour lui écrire : ', lien('ouvre claude.ai', 'https://claude.ai/code/routines'), ', choisis sa tâche, puis sa dernière conversation.')));
     if (m.allure === 'vide') corps.push(el('p', '', 'Cette place attend quelqu’un.'));
     else if (!p) corps.push(el('p', '', 'Pas encore de nouvelles lues.'), ...embaucher.partie(m, dessiner));
     else {
@@ -254,7 +292,7 @@ export function bureauVivant({ reglages, postes, photo, surEtat = () => {}, surA
         if (p.autres.length) corps.push(el('p', 'discret', `Aussi ouvertes à son nom : ${p.autres.map((a) => a.id).join(', ')}`));
       }
       if (p.missions) rang('Ses missions', el('p', '', `${p.missions.faites} réussies sur ${p.missions.prevues} prévues`));
-      if (p.questions.length) rang(`Il demande à ${etat.patron}`, el('ul', 'questions', ...p.questions.map((q) => el('li', '', q))));
+      if (p.questions.length) rang(`Il demande à ${etat.patron}`, el('ul', 'questions', ...etat.questions.filter((q) => q.cle === p.cle && !q.ici).map((q) => el('li', '', q.texte, el('div', 'petits', boutonRepondu(q))))));
       if (p.points.length)
         rang(p.rapportePar ? `Ce qu’en dit le rapport (${p.rapportePar.toLowerCase()})` : 'Son rapport',
           el('ul', '', ...p.points.map((x) => el('li', '', x.etiquette ? el('b', '', `${x.etiquette} : `) : null, x.texte))));
@@ -268,7 +306,7 @@ export function bureauVivant({ reglages, postes, photo, surEtat = () => {}, surA
   function dessiner() {
     const d = source?.donnees();
     const maintenant = Date.now();
-    etat = d ? agents.completer(calculer(d, reglages, maintenant)) : null;
+    etat = d ? agents.completer(repondues.retirer(calculer(d, reglages, maintenant))) : null;
     etatGeneral();
     dessinerNoms(maintenant);
     dessinerEchanges();
@@ -354,6 +392,7 @@ export function bureauVivant({ reglages, postes, photo, surEtat = () => {}, surA
     try {
       await lecture;
       reussie = true;
+      repondues.suivre(calculer(source.donnees(), reglages, Date.now()));
       erreur = erreurReglages;
       repriseA = 0;
     } catch (e) {

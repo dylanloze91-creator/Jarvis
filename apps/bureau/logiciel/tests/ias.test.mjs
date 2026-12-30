@@ -232,3 +232,59 @@ test('Jarvis : un code, on lui parle, ses demandes d’accord arrivent ici, et f
   await m.lien.partir();
   await m.ranger();
 });
+
+test('Jarvis ne reçoit pas la réponse : rien n’est dit accepté, et on peut répondre encore', { timeout: 120_000 }, async () => {
+  const j = await fauxJarvis();
+  const m = await monde({ reglages: reglagesIAs(null, j) });
+  m.secrets.jarvis = j.jeton;
+  await m.lien.confier();
+  await m.g({ geste: 'demarrer', cle: 'jarvis' });
+  await m.repos('jarvis');
+  const demande = async () => {
+    await m.g({ geste: 'dire', cle: 'jarvis', texte: 'Crée un dossier Vacances' });
+    return attendre(async () => (await m.fil('jarvis')).find((x) => x.genre === 'accord' && !x.reponse), 'la demande');
+  };
+  const relire = async (id) => (await m.fil('jarvis')).find((x) => x.id === id);
+  const repondre = (id, oui) => m.g({ geste: 'repondre', cle: 'jarvis', element: id, oui });
+
+  // Il ne reconnaît plus le bureau : c'est sûr, il ne l'a pas.
+  const a = await demande();
+  for (const oui of [true, false]) {
+    j.confirme = () => 401;
+    await repondre(a.id, oui);
+    const e = await relire(a.id);
+    assert.equal(e.reponse, undefined, 'ni acceptée, ni refusée');
+    assert.match(e.echec, /n’est pas arrivée à Jarvis. Rien n’a été accepté. .*Rebranche-le/);
+    assert.equal((await m.voir('jarvis')).gens.jarvis.demande, true, 'elle attend toujours');
+  }
+  assert.equal(j.accords.length, 0);
+  // Écrire pendant ce temps ne la règle pas non plus.
+  await m.g({ geste: 'dire', cle: 'jarvis', texte: 'ça veut dire quoi ?' });
+  assert.match((await relire(a.id)).echec, /Rien n’a été accepté/);
+  j.confirme = null;
+  await repondre(a.id, true);
+  assert.deepEqual([(await relire(a.id)).reponse, (await relire(a.id)).echec], ['oui', undefined]);
+  await reponse(m, 'jarvis', /C’est fait/);
+  await attendre(async () => j.recus.at(-1).text === 'ça veut dire quoi ?', 'son message part ensuite');
+  await m.repos('jarvis');
+
+  // Reçue, mais sa réponse se perd en route : la même repart, sans rien accepter deux fois.
+  let n = 0;
+  j.confirme = () => (++n === 1 ? 'coupe' : null);
+  const b = await demande();
+  await repondre(b.id, true);
+  assert.equal((await relire(b.id)).reponse, 'oui');
+  await m.repos('jarvis');
+  assert.equal((await m.voir('jarvis')).gens.jarvis.maintenant.genre, 'repos', 'son tour fini ne se rouvre pas');
+
+  // Toujours perdue : on ne sait pas, et on le dit.
+  j.confirme = () => 500;
+  const c = await demande();
+  await repondre(c.id, true);
+  const e = await relire(c.id);
+  assert.deepEqual([e.reponse, /Je ne sais pas si ta réponse est arrivée/.test(e.texte)], ['incertaine', true]);
+
+  await m.lien.partir();
+  j.fermer();
+  await m.ranger();
+});

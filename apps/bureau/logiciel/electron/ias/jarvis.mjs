@@ -102,16 +102,38 @@ export function jarvis(_reglages, r) {
           surNouvelle({ quoi: 'fini', ...(panne ? { panne } : {}) });
         },
       });
-      const accord = (id, approved) => aller('/api/confirm', secret, { requestId: id, approved }).catch(() => surNouvelle({ quoi: 'note', texte: `Ta réponse n’est pas arrivée à ${nom}. Rien n’a été accepté.`, alerte: true }));
+      /**
+       * Il ne l'a que s'il le dit. Une adresse fermée ou un refus (4xx) : pas arrivée, c'est sûr. Le reste (coupé en route,
+       * trop long, 5xx) ne se sait pas : la même réponse repart, Jarvis ignore la seconde s'il avait eu la première.
+       */
+      async function accord(id, approved) {
+        let doute = false;
+        for (let essai = 0; essai < 3; essai++) {
+          if (essai) await new Promise((r) => setTimeout(r, 400));
+          let pourquoi;
+          try {
+            const rep = await aller('/api/confirm', secret, { requestId: id, approved }, AbortSignal.timeout(5000));
+            rep.body?.cancel().catch(() => {});
+            if (rep.ok) return {};
+            if (rep.status >= 500) doute = true;
+            else pourquoi = rep.status === 401 ? PERDU : `${nom} a rendu une erreur (${rep.status}).`;
+          } catch (e) {
+            if (e.cause?.code === 'ECONNREFUSED') pourquoi = FERMEE;
+            else doute = true;
+          }
+          if (pourquoi && !doute) return { perdue: `Ta réponse n’est pas arrivée à ${nom}. Rien n’a été accepté. ${pourquoi}` };
+        }
+        return { incertaine: `Je ne sais pas si ta réponse est arrivée à ${nom}. Regarde dans sa fenêtre ce qu’il a fait.` };
+      }
       return {
         lien: {
           dire: file.ajouter,
           /** Écrire pendant une demande : elle est refusée, puis le message part. Jarvis peut la refaire. */
           repondre(id, { oui, ecrit }) {
-            accord(id, oui === true);
             if (ecrit) file.ajouter(ecrit);
+            return accord(id, oui === true);
           },
-          interrompre: () => void aller('/api/cancel', secret, {}).catch(() => {}),
+          interrompre: () => void aller('/api/cancel', secret, {}).then((rep) => rep.ok, () => false).then((bon) => bon || surNouvelle({ quoi: 'note', texte: `${nom} n’a pas reçu l’ordre de s’arrêter. Arrête-le dans sa fenêtre.`, alerte: true })),
           fermer: () => file.fermer(2000),
         },
       };

@@ -253,10 +253,10 @@ export const claude = (reglages) => ({
         },
         repondre(id, { oui, choix, ecrit }) {
           const r = demandes.get(id);
-          if (!r) return;
+          if (!r) return { incertaine: 'Cette demande n’existait déjà plus chez lui. Rien n’a été accepté.' };
           demandes.delete(id);
-          if (ecrit) return rendre(id, { behavior: 'deny', message: `Ce n’est ni un oui ni un non : il t’écrit d’abord, et rien n’a été fait. S’il pose une question, réponds d’abord à sa question, avec des mots simples : ce que l’action fait, pourquoi, et ce qui se passe s’il refuse. Attends ensuite qu’il ait lu : ne refais pas la demande dans la même réponse. Son message, mot pour mot : « ${ecrit.texte} »` });
-          if (choix) return rendre(id, { behavior: 'allow', updatedInput: { ...r.input, answers: choix } });
+          if (ecrit) return void rendre(id, { behavior: 'deny', message: `Ce n’est ni un oui ni un non : il t’écrit d’abord, et rien n’a été fait. S’il pose une question, réponds d’abord à sa question, avec des mots simples : ce que l’action fait, pourquoi, et ce qui se passe s’il refuse. Attends ensuite qu’il ait lu : ne refais pas la demande dans la même réponse. Son message, mot pour mot : « ${ecrit.texte} »` });
+          if (choix) return void rendre(id, { behavior: 'allow', updatedInput: { ...r.input, answers: choix } });
           rendre(id, oui ? { behavior: 'allow', updatedInput: r.input } : { behavior: 'deny', message: 'Il a refusé. Ne cherche pas un autre chemin pour le faire quand même : note-le et passe à la suite.' });
         },
         interrompre: () => tuyau.dire(demande(randomUUID(), { subtype: 'interrupt' })),

@@ -95,9 +95,9 @@ const DE_LUI = {
     a.dire(texte); // la fenêtre suit son état : envoyé, lu, pas arrivé
     return {};
   },
-  repondre(a, q) {
+  async repondre(a, q) {
     const choix = q.choix && typeof q.choix === 'object' ? Object.fromEntries(Object.entries(q.choix).map(([c, v]) => [String(c), String(v).slice(0, 2000)])) : null;
-    return { refus: a.repondre(q.element, q.oui === true, choix ?? {}) };
+    return { refus: await a.repondre(q.element, q.oui === true, choix ?? {}) };
   },
   interrompre: (a) => (a.interrompre(), {}),
   quitter: (a, q) => equipe.quitter(a, q.quoi === 'retirer' ? 'retirer' : 'pause', ['pousser', 'maintenant'].includes(q.comment) ? q.comment : undefined),

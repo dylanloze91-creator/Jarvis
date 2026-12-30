@@ -261,7 +261,6 @@ export function embauche({ reglages, el, heure, agents, ias, ouvrir, surChange }
       if (m.pilote)
         return [el('h3', '', 'Lui parler d’ici'), el('p', '', d?.phrase ?? 'Pour l’instant, il travaille dans sa fenêtre PowerShell. Pour lui parler ici : laisse-le pousser son travail, ferme sa fenêtre, puis clique. Une conversation neuve relit sa fiche et reprend sa carte.'),
           el('div', 'gestes', bouton('Le faire travailler dans le bureau', () => geste({ geste: 'demarrer' }, () => ouvrir(m.cle)), 'principal'), d?.ailleurs ? bouton('Sa fenêtre est bien fermée', () => geste({ geste: 'demarrer', force: true }, () => ouvrir(m.cle))) : null)];
-      if (m.cloud) return [el('h3', '', 'Lui parler'), el('p', '', 'Il travaille dans le cloud, dans une conversation neuve à chaque réveil : d’ici, on ne peut pas lire ses réponses. Ouvre-le sur claude.ai.')];
       return [];
     }
     const suite = [];

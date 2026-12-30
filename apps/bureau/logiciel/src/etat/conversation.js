@@ -61,7 +61,7 @@ export function arreter(c, t, raison = null, genre = 'arrete') {
   for (const e of c.fil) {
     let change = false;
     if (e.encours) { delete e.encours; change = true; }
-    if ((e.genre === 'accord' || e.genre === 'question') && !e.reponse) { e.reponse = 'annulee'; change = true; }
+    if ((e.genre === 'accord' || e.genre === 'question') && !e.reponse) { e.reponse = 'annulee'; delete e.part; change = true; }
     if (e.genre === 'patron' && e.etat === 'envoye') { e.etat = 'perdu'; change = true; }
     if (e.genre === 'actions') for (const a of e.liste) if (a.etat === 'encours') { a.etat = 'coupe'; change = true; }
     if (change) toucher(c, e);
@@ -132,11 +132,26 @@ export function demander(c, { id, questions, phrase, exact, raison = null }, t) 
   return e;
 }
 
+/** Sa réponse part. Tant que l'IA ne l'a pas reçue, rien n'est dit accepté ni refusé. */
+export function envoyer(c, e) {
+  e.part = true;
+  delete e.echec;
+  toucher(c, e);
+}
+/** Elle n'est pas arrivée, c'est sûr : la demande attend toujours, et dit pourquoi. */
+export function pasArrivee(c, e, echec) {
+  delete e.part;
+  if (!e.reponse) e.echec = echec;
+  toucher(c, e);
+}
+/** L'IA a reçu sa réponse (ou on ne sait pas : `incertaine`). Son tour a pu finir entre-temps : on ne le rouvre pas. */
 export function repondre(c, e, reponse, t, texte = null) {
+  delete e.part;
+  delete e.echec;
   e.reponse = reponse;
   if (texte) e.texte = texte;
   toucher(c, e);
-  if (!demandesOuvertes(c).length) passer(c, 'travaille', t, 'réfléchit');
+  if (!demandesOuvertes(c).length && c.maintenant.genre === 'attend') passer(c, 'travaille', t, 'réfléchit');
 }
 
 /* ——— La fiche d'un nouveau ——— */
@@ -155,10 +170,18 @@ export function lireReveil(texte) {
 }
 export const direReveil = (r) => (!r ? 'ne se réveille pas seul' : r.heures?.length ? `se réveille à ${r.heures.map((h) => `${h} h ${String(r.minute).padStart(2, '0')}`).join(', ')}` : `se réveille toutes les heures, à la minute ${r.minute}`);
 
-/** Ce que le poste demande : discuter, lire les fichiers, ou écrire du code. Rien d'écrit ou pas compris : tout, par prudence. */
+const enMots = (t) => new Set(t.split(' '));
+const DISCUTER = enMots('discuter discussion parler repondre conseiller');
+const LIRE = enMots('lire lecture fichier fichiers projet');
+const AUTOUR = enMots('a au aux avec besoin c ce d de des du en est et faut il j juste l la le les ou qu que rien seulement simplement suffisent suffit te toi tu un une uniquement vraiment y');
+/**
+ * Ce que le poste demande : discuter, lire les fichiers, ou écrire du code. Toute la ligne compte, pas son premier mot : un
+ * petit besoin n'est cru que si chaque mot est connu. Un mot de plus, ou rien d'écrit : tout, par prudence.
+ */
 export function lireBesoins(texte, reveil = null) {
-  const t = String(texte ?? '').toLowerCase();
-  const base = /^\s*(?:discuter|parler)/.test(t) ? [] : /^\s*lire/.test(t) ? ['lire'] : ['lire', 'coder'];
+  const mots = String(texte ?? '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().match(/[\p{L}\d]+/gu) ?? [];
+  const dits = mots.filter((m) => !AUTOUR.has(m));
+  const base = !dits.length || dits.some((m) => !DISCUTER.has(m) && !LIRE.has(m)) ? ['lire', 'coder'] : dits.some((m) => LIRE.has(m)) ? ['lire'] : [];
   return reveil ? [...base, 'seul'] : base;
 }
 
@@ -168,8 +191,8 @@ export function lireFiche(message) {
   if (!bloc) return null;
   const poste = /^poste\s*:\s*(.+)$/im.exec(bloc)?.[1].trim().replace(/[.*_`]+$/, '') ?? '';
   const reveil = lireReveil(/^r[ée]veil\s*:\s*(.*)$/im.exec(bloc)?.[1]);
-  const besoins = lireBesoins(/^besoin\s*:\s*(.*)$/im.exec(bloc)?.[1], reveil);
-  const texte = bloc.replace(/^(?:poste|r[ée]veil|besoin)\s*:.*\r?\n?/gim, '').trim();
+  const besoins = lireBesoins([...bloc.matchAll(/^besoins?[ \t]*:(.*)$/gim)].map((x) => x[1]).join(' '), reveil);
+  const texte = bloc.replace(/^(?:poste|r[ée]veil|besoins?)\s*:.*\r?\n?/gim, '').trim();
   const manque = !poste || poste.length > 40 ? 'Il manque le nom du poste (40 lettres au plus).' : texte.length < 80 ? 'Le texte est trop court.' : reveil === undefined ? 'Je ne comprends pas son heure de réveil.' : null;
   return { poste, reveil: reveil ?? null, besoins, texte, manque };
 }
