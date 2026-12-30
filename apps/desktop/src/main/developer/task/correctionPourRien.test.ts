@@ -184,7 +184,8 @@ describe('une mission ne corrige pas ce qui n’est pas en panne (tâche 03l)', 
     expect(corrections).toHaveLength(0);
     expect(task.runs[0]!.newFailures).toEqual([]);
     expect(task.runs[0]!.fixed).toEqual([]);
-    expect(task.runs[0]!.results.at(-1)!.setAside).toEqual(['test src/lent.test.mjs > sans rapport']);
+    // Depuis le 30/12 (décision du testeur sur la carte), l'essai déjà rouge au départ est mis à part lui aussi.
+    expect(task.runs[0]!.results.at(-1)!.setAside).toEqual(['test src/lent.test.mjs > sans rapport', 'test src/lent.test.mjs > déjà lent']);
   }, 180_000);
 
   it('le fichier lent a aussi un essai déjà rouge : il ne compte ni pour ni contre (tâche 03t)', async () => {
@@ -192,10 +193,15 @@ describe('une mission ne corrige pas ce qui n’est pas en panne (tâche 03l)', 
     expect(corrections).toHaveLength(0);
     expect(task.runs[0]!.newFailures).toEqual([]);
     expect(task.runs[0]!.fixed).toEqual([]);
-    expect(task.runs[0]!.results.at(-1)!.setAside).toEqual(['test src/lent.test.mjs > sans rapport']);
-    expect(task.runs[0]!.results.at(-1)!.failures).toEqual(['test src/lent.test.mjs > déjà faux']);
-    // Le verdict de la mission reste rouge pour l'essai cassé avant elle (règle d'avant la carte), jamais pour l'essai lent.
+    // Testeur, 30/12, 3 h 34 (décision écrite sur la carte) : l'essai rouge dès la mesure de départ ne fait plus échouer
+    // la mission. Avant, l'attendu était « failures: [déjà faux] » et un verdict rouge, pendant que le rapport disait « Réussie ».
+    expect(task.runs[0]!.results.at(-1)!.setAside).toEqual(['test src/lent.test.mjs > sans rapport', 'test src/lent.test.mjs > déjà faux']);
+    expect(task.runs[0]!.results.at(-1)!.failures).toEqual([]);
+    expect(task.runs[0]!.results.at(-1)!.exitCode).toBe(1);
+    expect(task.runs[0]!.aside?.join(' ')).toContain('déjà faux : déjà rouge avant la mission');
+    expect(m.evidence?.status).not.toBe('failed');
     expect((m.summary ?? '').split('À savoir')[0]).not.toContain('sans rapport');
+    expect((m.summary ?? '').split('À savoir')[0]).not.toContain('déjà faux');
   }, 180_000);
 
   it('son essai est rouge, avec un essai déjà rouge dans le fichier lent : il ne voit que le sien (tâche 03t)', async () => {

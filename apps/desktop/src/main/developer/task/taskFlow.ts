@@ -1535,6 +1535,34 @@ export class TaskRun extends TaskRunBase {
     return aside;
   }
 
+  /**
+   * Tâche 03t — un essai déjà rouge à la mesure de départ, dans un fichier que la mission n'a pas touché : elle n'y
+   * est pour rien. Il est mis à part comme un essai trop lent (`setAside`), et nommé au rapport. Sans ça, le rapport
+   * disait « Réussie : aucun nouvel échec » pendant que la mission était enregistrée en échec pour cet essai.
+   * Le code de sortie reste le vrai. Un essai de la mission, ou dans un fichier qu'elle a changé, reste rouge.
+   */
+  private alreadyRed(results: TestRunSummary[]): string[] {
+    const aside: string[] = [];
+    for (const result of results) {
+      if (result.timedOut) continue;
+      const before = new Set((this.state.baseline ?? []).filter((run) => run.suite === result.suite).flatMap((run) => run.failures));
+      const same = result.failures.filter((failure) => {
+        if (!before.has(failure)) return false;
+        const file = /^test (\S+\.test\.[cm]?[jt]sx?)(?= > )/.exec(failure)?.[1];
+        return file !== undefined && !this.state.diff.some(({ path }) => path === file || path.endsWith(`/${file}`));
+      });
+      // Avec un échec de la mission dans la même suite, rien n'est mis à part : la suite est rouge de toute façon.
+      if (!same.length || same.length !== result.failures.length) continue;
+      result.setAside = [...(result.setAside ?? []), ...same];
+      result.failures = [];
+      result.excerpt = withoutFailures(result.excerpt, same);
+      result.summary += `, ${same.length} essai(s) déjà rouge(s) avant la mission`;
+      aside.push(...same.map((failure) => `${failure.replace(/^test /, '')} : déjà rouge avant la mission, qui n’y a pas touché`));
+      this.host.log(`${same.length} essai(s) déjà rouge(s) à la mesure de départ : la tâche n’y est pour rien, ils restent rouges.`);
+    }
+    return aside;
+  }
+
   private async testRun(
     label: string,
     stepId: string,
@@ -1545,6 +1573,8 @@ export class TaskRun extends TaskRunBase {
     const results = await this.testSeries(stepId, step, signal, pause);
     const aside = await this.replayLate(results, stepId, step, signal);
     const comparison = compareRuns(this.state.baseline ?? [], results);
+    // Après la comparaison : un essai mis à part ne doit pas passer pour « corrigé ».
+    aside.push(...this.alreadyRed(results));
     const unmet = await this.unmetConstraints();
     const run: CodeTaskRun = {
       label,
