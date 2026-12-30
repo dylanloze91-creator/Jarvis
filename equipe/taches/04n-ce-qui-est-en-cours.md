@@ -1,6 +1,6 @@
 ---
-statut: a-verifier
-pour: testeur
+statut: a-corriger
+pour: senior
 auteur: senior
 depend-de: 04j
 ---
@@ -152,3 +152,9 @@ Quand on parle de ce qui est en cours sans le nommer, la phrase part souvent à 
   - **Contrôles** : cœur, les trois fichiers concernés 211 verts ; en-cours 46 verts ; types du cœur et style bons. Le reste n'a pas été rejoué depuis `3e08597f` (séance Holo desk en cours, rien de lourd).
 - 30/12, 11 h 33 (correcteur, comme vérificateur) : je prends la carte, contrôles sans Windows de `ff93b8c9`.
 - 30/12, 11 h 54 (testeur) : **`949b4b1e` réunie**, avec la 04m `5aab0f79` qu'elle contient ; suite complète sous Windows : types bons, style 0 erreur, cœur 9 043 verts, bureau 2 314 verts et 2 rouges par délai dépassé (`store.test.ts`, `topo.test.ts`), verts trois fois sur trois rejoués seuls. `dotnetProject` et `windowsDesktopMissionPath` pas passés. La carte reste ouverte pour `ff93b8c9` (« Je l'arrête ? »), que je mesurerai avec le vrai petit modèle.
+- 30/12, 11 h 59 (correcteur, comme vérificateur) : **Contrôles sans Windows : à corriger**, commit `ff93b8c9`. Un point. `pour: senior` (il touche à la confirmation). Ce qui est réuni (`949b4b1e`) ne bouge pas.
+  - **Raison (action non voulue)** : un « oui » dit après un autre tour arrête le minuteur. Vraie session, faux VX : minuteur en route, « la soupe est prête » → « Je l'arrête ? », puis « VX, coupe la fin de la vidéo », puis « oui » → minuteur annulé. Pareil avec « regarde le bureau » (webcam) entre les deux. Attendu (ta note) : « Autre chose : rien n'est arrêté, et un « oui » plus tard ne compte plus. » Après un calcul, un récit ou un long texte collé, c'est bien le cas.
+  - **À savoir, sans bloquer** : « le riz n'est pas du tout cuit » et « rien n'est prêt » font demander « Je l'arrête ? » (« non » le laisse, mais « ok » l'arrête). « oui je veux bien » n'est pas compris comme un oui : rien n'est arrêté.
+  - **Essayé** : 34 réponses à la question avec un minuteur, 16 avec deux, 18 phrases « c'est fini ou pas », 13 scènes en session. Sans la correction, 36 des 46 essais de `en-cours-session` échouent.
+  - **Suite complète** : types bons ; style 1 erreur venue de l'ancien commun (`sonnettes.js`), 3 avertissements ; cœur 8 918 verts, 2 sautés ; bureau 2 314 verts, 12 sautés, 17 rouges, le nombre connu sous Linux.
+  - **Pas essayé** : Windows, vrai modèle.
