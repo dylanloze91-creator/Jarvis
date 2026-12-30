@@ -25,7 +25,7 @@ let n = 0;
 async function start(options: TalkOptions = {}) {
   const idees = new IdeesService({ file: () => join(root, `idees-${n}.json`), log: (line) => console.log('JOURNAL', line) });
   n += 1;
-  const jarvis = await talk(core, ChatSession, { ...options, deps: { idees: { answer: (said, key) => idees.answer(said, key) }, ...options.deps } });
+  const jarvis = await talk(core, ChatSession, { ...options, deps: { idees: { answer: (said) => idees.answer(said) }, ...options.deps } });
   return { ...jarvis, idees };
 }
 
@@ -41,22 +41,42 @@ describe('« Jarvis, idée… » dans la discussion', () => {
     expect((await jarvis.idees.toutes()).map((one) => one.texte)).toEqual(['éteindre les lumières quand je pars']);
   });
 
-  it('à la voix et depuis une enceinte aussi, avec son projet', async () => {
+  it('à la voix, « Jarvis » est déjà retiré et la ponctuation manque : gardée quand même, avec son projet', async () => {
     const jarvis = await start();
+    const nue = await jarvis.say('idée faire une étagère au-dessus de l’établi', { source: 'voice' });
+    expect(nue.reply).toBe('C’est gardé dans tes idées.');
     const out = await jarvis.say('j’ai une idée pour Zéphyr : lancer la musique au réveil', { source: 'voice' });
     expect(out.reply).toBe('C’est gardé dans tes idées, pour Zéphyr.');
-    expect(out.who).toEqual([]);
-    expect(out.calls).toEqual([]);
+    expect([...nue.who, ...out.who]).toEqual([]);
+    expect([...nue.calls, ...out.calls]).toEqual([]);
   });
 
-  it('« j’ai une idée », puis l’idée : la seconde phrase est gardée entière, même si elle ressemble à un ordre', async () => {
+  it('une idée faite de deux ordres connus n’est pas coupée en étapes : gardée entière, rien n’est fait', async () => {
     const jarvis = await start();
-    expect((await jarvis.say('Jarvis, j’ai une idée')).reply).toBe('Je t’écoute, dis-la-moi.');
-    const out = await jarvis.say('mets du jazz quand j’ouvre la porte du garage');
+    const idee = 'mets un minuteur de dix minutes et ajoute du lait à la liste de courses';
+    const out = await jarvis.say(`j’ai une idée, ${idee}`);
     expect(out.reply).toBe('C’est gardé dans tes idées.');
     expect(out.who).toEqual([]);
     expect(out.calls).toEqual([]);
-    expect((await jarvis.idees.toutes()).map((one) => one.texte)).toEqual(['mets du jazz quand j’ouvre la porte du garage']);
+    expect((await jarvis.idees.toutes()).map((one) => one.texte)).toEqual([idee]);
+  });
+
+  it('une phrase de suivi à la voix qui annonce une idée n’est jugée par aucun modèle', async () => {
+    const jarvis = await start({ settings: { voice: { addresseeCheck: true } } });
+    const out = await jarvis.say('idée : un bouton rouge', { source: 'voice', followUp: true });
+    expect(out.reply).toBe('C’est gardé dans tes idées.');
+    expect(out.who).toEqual([]);
+    // La même phrase sans l'annonce est bien jugée par un modèle : l'essai ne passe pas à vide.
+    const autre = await jarvis.say('un bouton rouge', { source: 'voice', followUp: true });
+    expect(autre.who[0]).toBe('chat');
+  });
+
+  it('après « j’ai une idée », la phrase suivante n’est pas avalée : « éteins la lumière » reste un ordre', async () => {
+    const jarvis = await start({ brain: ['conversation'], scripts: { CONVERSATION: [{ say: 'D’accord.' }] } });
+    expect((await jarvis.say('Jarvis, j’ai une idée')).reply).toContain('Dis « idée »');
+    const out = await jarvis.say('raconte-moi une blague');
+    expect(out.reply).not.toContain('gardé');
+    expect(await jarvis.idees.toutes()).toEqual([]);
   });
 
   it('une phrase piège suit son chemin d’avant, et ne garde rien', async () => {

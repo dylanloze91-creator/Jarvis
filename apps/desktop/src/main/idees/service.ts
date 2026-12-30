@@ -35,16 +35,12 @@ const parse = jsonParser((data): State => {
   return { version: 1, idees: raw.idees as Idee[] };
 });
 
-/** Après « j'ai une idée » tout court, la phrase suivante est l'idée, pendant deux minutes. */
-export const ATTENTE_IDEE_MS = 2 * 60_000;
-export const IDEE_ATTENDUE = 'Je t’écoute, dis-la-moi.';
+/** « J'ai une idée » tout court : pas d'attente de la phrase suivante, un « stop » dit ensuite serait avalé. */
+export const IDEE_A_DIRE = 'Dis « idée », puis ton idée : je la garde telle quelle.';
 export const IDEE_PAS_GARDEE = 'Je n’ai pas réussi à garder ton idée : le fichier des idées ne s’est pas écrit. Redis-la-moi dans un instant.';
-/** « Laisse tomber » après « j'ai une idée » : rien n'est gardé. */
-const ABANDON = /^(?:(?:non|rien|laisse(?: tomber)?|oublie|annule|j ai oublie|je sais plus|je ne sais plus|tant pis|finalement|en fait|jarvis)(?: |$))+$/;
 
 export class IdeesService {
   private queue: Promise<unknown> = Promise.resolve();
-  private readonly attendues = new Map<string, { until: number; projet: string | null }>();
 
   constructor(private readonly deps: IdeesDeps) {}
 
@@ -55,6 +51,8 @@ export class IdeesService {
   private async load(): Promise<State> {
     // Fichier occupé : l'erreur remonte, une liste vide ne s'écrit jamais par-dessus la vraie.
     const read = await readStateFile(this.deps.file(), parse);
+    // Abîmé sans copie lisible : il vient d'être mis de côté. On le dit, on ne repart pas de zéro en silence.
+    if (read.status === 'damaged') throw Object.assign(new Error('fichier des idées abîmé'), { name: 'FichierAbime' });
     return read.status === 'ok' || read.status === 'restored' ? read.value : { version: 1, idees: [] };
   }
 
@@ -80,28 +78,13 @@ export class IdeesService {
     return work;
   }
 
-  /**
-   * La phrase est-elle une idée à garder ? `null` : non, elle suit son chemin. `key` : l'appareil et la discussion,
-   * pour la phrase qui suit « j'ai une idée ».
-   */
-  async answer(said: string, key: string): Promise<string | null> {
-    const attendue = this.attendues.get(key);
-    this.attendues.delete(key);
-    let dictee = lireIdeeDictee(said);
-    if (!dictee && attendue && attendue.until >= this.now()) {
-      const simple = said.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
-      if (!simple) return null;
-      if (ABANDON.test(simple)) return 'D’accord, je ne garde rien.';
-      dictee = { texte: said.trim(), projet: attendue.projet };
-    }
+  /** La phrase est-elle une idée à garder ? `null` : non, elle suit son chemin. */
+  async answer(said: string): Promise<string | null> {
+    const dictee = lireIdeeDictee(said);
     if (!dictee) return null;
-    if (!dictee.texte) {
-      this.attendues.set(key, { until: this.now() + ATTENTE_IDEE_MS, projet: dictee.projet ?? attendue?.projet ?? null });
-      return IDEE_ATTENDUE;
-    }
-    const projet = dictee.projet ?? (attendue && attendue.until >= this.now() ? attendue.projet : null);
+    if (!dictee.texte) return dictee.projet ? `Dis « idée pour ${dictee.projet} », deux-points, puis ton idée : je la garde telle quelle.` : IDEE_A_DIRE;
     try {
-      const gardee = await this.garder(dictee.texte, projet);
+      const gardee = await this.garder(dictee.texte, dictee.projet);
       if (!gardee) return IDEE_PAS_GARDEE;
       return gardee.projet ? `C’est gardé dans tes idées, pour ${gardee.projet}.` : 'C’est gardé dans tes idées.';
     } catch (error) {

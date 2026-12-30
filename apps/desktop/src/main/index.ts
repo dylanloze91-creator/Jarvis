@@ -858,7 +858,7 @@ const initiativePort: InitiativePort = {
 };
 /** Cartes 09d et 09e — la boîte à idées : `userData/idees/idees.json`, jamais dans les réglages. */
 const ideesService = new IdeesService({ file: () => join(app.getPath('userData'), 'idees', 'idees.json'), log: (line) => console.warn(line) });
-const ideesPort = { answer: (said: string, key: string) => ideesService.answer(said, key) };
+const ideesPort = { answer: (said: string) => ideesService.answer(said) };
 const boursePort = { answer: (text: string, device?: string, signal?: AbortSignal) => bourse.answer(text, device, signal) };
 
 const session = new ChatSession({

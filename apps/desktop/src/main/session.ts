@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs';
 import type { WebContents } from 'electron';
 import {
   Agent,
+  lireIdeeDictee,
   buildAuditEntry,
   buildPersonalizationPrompt,
   createMessage,
@@ -507,7 +508,7 @@ interface SessionDeps {
   /** Carte 09g — « suis Airbus », « fais-moi le point bourse » : par règles, chiffres de la source. Absent : comme avant. */
   bourse?: Pick<BourseService, 'answer'>;
   /** Carte 09e — « Jarvis, idée… » : gardée mot pour mot, par règles, avec le chef d'orchestre. Absent : comme avant. */
-  idees?: { answer(said: string, key: string): Promise<string | null> };
+  idees?: { answer(said: string): Promise<string | null> };
   /** Carte 10 — Internet pour la recherche vérifiée ; le modèle est la tête. Absent : comme avant. */
   savoir?: Pick<DepsEnquete, 'chercher' | 'lire' | 'lirePlan'> & { /** Pourquoi le moteur choisi n'a pas répondu à la dernière recherche. */ refusMoteur?(): string | null };
   /** Autour d'elle : la fiche « Mon monde », le carnet de réponses, et la phrase d'après. Absent : la recherche seule. */
@@ -781,7 +782,9 @@ export class ChatSession {
     const seq = (this.sendSeq += 1);
     if (input.source === 'voice' && input.followUp) {
       const checkSettings = this.deps.getSettings();
-      if (addresseeCheckEnabled(checkSettings.voice)) {
+      // Carte 09e — « idée… » s'adresse à Jarvis : aucun modèle ne la lit pour en juger.
+      const idea = Boolean(this.deps.idees) && activeOrchestra(checkSettings) !== null && lireIdeeDictee(input.text) !== null;
+      if (!idea && addresseeCheckEnabled(checkSettings.voice)) {
         // Discussion commune : la phrase se juge avec la discussion en cours, sans en ouvrir une neuve.
         const heard =
           input.conversationId === null && this.deps.discussion?.on()
@@ -957,7 +960,7 @@ export class ChatSession {
     const aboutIdea =
       stopsPower || pasted || how.answered || how.instead || attachments.length || waited || replayed || !activeOrchestra(settings)
         ? null
-        : ((await this.deps.idees?.answer(said, `${deviceKey(device)}:${conversation.id}`).catch(() => null)) ?? null);
+        : ((await this.deps.idees?.answer(said).catch(() => null)) ?? null);
     const aboutNews =
       stopsPower || aboutIdea || how.answered || how.instead || attachments.length || waited
         ? null
@@ -1892,6 +1895,8 @@ export class ChatSession {
     const orchestra = activeOrchestra(settings);
     if (!orchestra || input.attachments?.length || input.video) return null;
     const text = input.text;
+    // Carte 09e — une idée dictée se garde entière : jamais coupée en étapes, jamais lue par le cerveau.
+    if (this.deps.idees && !isLongText(text) && lireIdeeDictee(text)) return null;
     if (isLongText(text)) return (await this.longTextForHead(settings, orchestra, input)) ? { kind: 'tete' } : null;
     const initiative = this.deps.initiative?.on() === true;
     const vx = this.vxOrder(input);

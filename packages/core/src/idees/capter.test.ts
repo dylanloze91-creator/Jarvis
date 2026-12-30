@@ -7,23 +7,48 @@ const IDEES: Array<[string, string, string | null]> = [
   ['Jarvis idée euh… faire une étagère, non, deux étagères au-dessus de l’établi', 'euh… faire une étagère, non, deux étagères au-dessus de l’établi', null],
   ['idée : éteindre les lumières quand je pars', 'éteindre les lumières quand je pars', null],
   ['Idée, ranger les vis par taille dans des boîtes transparentes', 'ranger les vis par taille dans des boîtes transparentes', null],
+  // Ce que la voix livre : « Jarvis » est retiré avant la session, et la ponctuation manque souvent.
+  ['idée euh faire une étagère non deux étagères au-dessus de l’établi', 'euh faire une étagère non deux étagères au-dessus de l’établi', null],
+  ['idée un bouton rouge', 'un bouton rouge', null],
+  ['Idée éteindre les lumières quand je pars', 'éteindre les lumières quand je pars', null],
+  ['Idée. Faire une étagère.', 'Faire une étagère.', null],
+  ['Idée... faire une étagère', 'faire une étagère', null],
+  ['idée de faire une étagère sous l’escalier', 'de faire une étagère sous l’escalier', null],
+  ['idée pour Zéphyr couper les silences', 'pour Zéphyr couper les silences', null],
+  ['Jarvy, idée : un porte-clés lumineux', 'un porte-clés lumineux', null],
+  // Une idée peut être une question.
+  ['idée : et si on coupait les silences ?', 'et si on coupait les silences ?', null],
+  ['Jarvis, j’ai une idée : est-ce qu’on pourrait couper les silences ?', 'est-ce qu’on pourrait couper les silences ?', null],
+  // Le premier signe de l'idée reste.
+  ['idée : -5 degrés la nuit, couper l’eau', '-5 degrés la nuit, couper l’eau', null],
+  ['idée : .NET en version 9', '.NET en version 9', null],
+  // Le projet n'est lu que juste après l'annonce ; « pour… » dans l'idée reste dans l'idée.
   ['j’ai une idée pour Zéphyr : ajouter un mode nuit', 'ajouter un mode nuit', 'Zéphyr'],
   ['J’ai une idée pour le projet Zéphyr, mettre les sous-titres en jaune', 'mettre les sous-titres en jaune', 'Zéphyr'],
+  ['j’ai une idée pour Legrand : un interrupteur', 'un interrupteur', 'Legrand'],
+  ['idée pour Marie, faire un gâteau: au chocolat', 'faire un gâteau: au chocolat', 'Marie'],
+  ['idée : pour gagner du temps, ranger les vis', 'pour gagner du temps, ranger les vis', null],
+  ['j’ai une idée : pour que ça marche, il faut un relais', 'pour que ça marche, il faut un relais', null],
+  ['idée : pour demain matin, appeler le plombier', 'pour demain matin, appeler le plombier', null],
   ['j’ai une idée, euh, attends, oui : un tiroir sous le bureau', 'euh, attends, oui : un tiroir sous le bureau', null],
   ['Dis Jarvis, j’ai une idée : peindre le portail en vert', 'peindre le portail en vert', null],
-  ['hé Jarvis note cette idée : un compteur de café', 'un compteur de café', null],
-  ['Jarvis, note une idée, faire un calendrier des semis', 'faire un calendrier des semis', null],
-  ['nouvelle idée : une lampe qui suit le soleil', 'une lampe qui suit le soleil', null],
-  ['autre idée, un support pour le casque', 'un support pour le casque', null],
+  ['j’ai une idée on pourrait mettre un crochet derrière la porte', 'on pourrait mettre un crochet derrière la porte', null],
   ['J’ai encore une idée : remplacer les charnières', 'remplacer les charnières', null],
   ['j’ai une autre idée pour l’atelier : un panneau à outils', 'un panneau à outils', 'atelier'],
   ['Il me vient une idée : une application qui compte les pas du chien', 'une application qui compte les pas du chien', null],
-  ['Jarvis, j’ai eu une idée ce matin, c’est de filmer le montage et de l’accélérer, enfin, pas trop', 'ce matin, c’est de filmer le montage et de l’accélérer, enfin, pas trop', null],
+  ['hé Jarvis note cette idée : un compteur de café', 'un compteur de café', null],
+  ['Jarvis, note une idée, faire un calendrier des semis', 'faire un calendrier des semis', null],
+  ['Jarvis, tu peux noter une idée : un abri pour les vélos', 'un abri pour les vélos', null],
+  ['nouvelle idée : une lampe qui suit le soleil', 'une lampe qui suit le soleil', null],
+  ['autre idée, un support pour le casque', 'un support pour le casque', null],
+  ['tiens, une idée : un tapis antidérapant', 'un tapis antidérapant', null],
+  ['ajoute à mes idées : un nichoir à mésanges', 'un nichoir à mésanges', null],
   ['euh Jarvis, idée pour Zéphyr : un générique plus court', 'un générique plus court', 'Zéphyr'],
-  ['Jarvis, idée pour la cabane au fond du jardin avec un toit en tôle', 'pour la cabane au fond du jardin avec un toit en tôle', null],
   ['boîte à idées : un jeu de cartes pour apprendre les nœuds', 'un jeu de cartes pour apprendre les nœuds', null],
-  ['Ajoute une idée : vendre les chutes de bois en lot', 'vendre les chutes de bois en lot', null],
+  // Pas encore dite : Jarvis demandera de la dire.
   ['Jarvis, j’ai une idée', '', null],
+  ['J’ai une idée pour Zéphyr', '', 'Zéphyr'],
+  ['idée', '', null],
 ];
 
 const PIEGES = [
@@ -35,21 +60,50 @@ const PIEGES = [
   'quelle bonne idée',
   'Jarvis, tu as une idée ?',
   'donne-moi une idée de repas',
-  'j’ai une idée de ce que ça coûte',
-  'j’ai une idée derrière la tête',
   'l’idée de partir demain me plaît',
   'pas d’idée',
   'ce n’est pas une idée à moi',
   'Idée de génie !',
   'idée reçue ou vérité, le café déshydrate',
   'mets la chanson Idée fixe',
+  'mets une idée fixe de Berlioz',
   'cherche des idées de déco pour le salon',
   'il a eu une idée bizarre hier',
-  'j’ai une idée pour le cadeau ?',
   'tu peux me donner des idées pour Zéphyr',
   'montre-moi mes idées',
   'éteins les lumières',
-  'idée pour le cadeau de ma sœur',
+  // Il demande une idée, il n'en donne pas.
+  'Jarvis, idée de recette avec des courgettes',
+  'Jarvis, idée de cadeau pour ma mère',
+  'Jarvis idée de sortie ce week-end',
+  'idée de dîner pour ce soir',
+  'idée pour le cadeau de Léa ?',
+  // Des façons de parler.
+  'j’ai une idée de ce que ça coûte',
+  'j’ai une idée derrière la tête',
+  'j’ai une idée pour le cadeau ?',
+  'j’ai eu une idée bizarre hier',
+  'j’avais une idée mais je l’ai oubliée',
+  'j’ai une idée fixe',
+  'j’ai une idée de génie',
+  'j’ai une idée de cadeau pour Paul',
+  'j’ai une idée sur comment régler ça',
+  'j’aurais une idée si tu me disais le budget',
+  'je te donne une idée du budget : 300 euros',
+  'j’ai une idée pour toi',
+  'j’ai une idée pour ce soir, on regarde quoi',
+  'voilà une bonne idée',
+  'voici une idée',
+  // Une liste, la mémoire, un geste sur une idée déjà gardée.
+  'ajoute une idée cadeau à ma liste de Noël',
+  'note une idée de repas dans ma liste : lasagnes',
+  'mets comme idée de cadeau un livre dans ma liste de courses',
+  'mets cette idée à la poubelle',
+  'garde mon idée pour plus tard',
+  'garde l’idée',
+  'prends une idée au hasard',
+  'prends cette idée et cherche si ça existe',
+  'note cette idée de génie',
 ];
 
 describe('capter une idée dictée', () => {
@@ -62,7 +116,8 @@ describe('capter une idée dictée', () => {
   });
 
   it('une idée longue et hésitante reste entière, ponctuation et majuscules comprises', () => {
-    const longue = 'alors voilà, euh… ce serait un truc, comment dire, une boîte avec un couvercle — non, sans couvercle — où on pose le téléphone, et là ÇA coupe le son. Enfin je crois. À revoir !';
-    expect(lireIdeeDictee(`Jarvis, idée : ${longue}`)?.texte).toBe(longue);
+    const longue = 'alors voilà, euh… ce serait un truc, comment dire, une boîte avec un couvercle — non, sans couvercle — où on pose le téléphone, et là ÇA coupe le son. Enfin je crois. À revoir ! 🙂 Pour Zéphyr, peut-être ?';
+    expect(lireIdeeDictee(`Jarvis, idée : ${longue}`)).toEqual({ texte: longue, projet: null });
+    expect(lireIdeeDictee(`idée ${longue}`)).toEqual({ texte: longue, projet: null });
   });
 });

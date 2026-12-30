@@ -33,6 +33,7 @@ import {
   isSpotifyDeviceQuestion,
   imageAgainRequest,
   looksLikeImageIntent,
+  lireIdeeDictee,
   isPrivateAddress,
   speakerGreeting,
   readHelloHeaders,
@@ -824,7 +825,8 @@ export class SpeakerServer {
       state.lastTurnAt = now;
       const wasNew = !shared && state.conversationId === null;
       // « Refais la dernière image avec… » prend aussi une minute ou deux (lot 3b).
-      if (looksLikeImageIntent(decision.text) || imageAgainRequest(decision.text) === 'refaire') {
+      // Carte 09e — « idée : dessine un logo sur le portail » est une idée à garder, pas une image à faire.
+      if (!lireIdeeDictee(decision.text) && (looksLikeImageIntent(decision.text) || imageAgainRequest(decision.text) === 'refaire')) {
         mark.path = 'reflexe';
         mark.spokenReadyMs = Math.max(0, this.now() - started);
         const synthStarted = this.now();
