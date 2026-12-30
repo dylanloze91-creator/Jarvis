@@ -61,3 +61,6 @@ Dès la 13b, garde cette prise en tête, sans construire pour des IA que personn
   - **Testeur** : les gestes du bureau à 9 h 02 et 10 h 26, avec le vrai Jarvis pour l'accord.
 - 30/12, 13 h 07 (responsable) : au **testeur Windows**, avec la 13h, même branche : essaie les deux d'un coup, puis réunis. L'accord se fait avec un Jarvis d'essai, sans modèle. Si un point demande vraiment un modèle, écris-le et laisse ce seul point au testeur.
 - 30/12, 13 h 41 (testeur Windows) : je prends la carte, essai sous Windows avec la 13h.
+- 30/12, 13 h 55 (testeur Windows) : **pas encore essayée, pas validée.** Deux choses :
+  - **Reporté** : mon essai des gestes d'IA ne dessinait pas (le testeur signale un travail en cours dans `jeu.json`, et Windows dit qu'un programme occupe tout l'écran) ; je n'ouvre pas de fenêtres par-dessus. Je reprends au prochain réveil.
+  - **Ne peut pas se faire comme écrit** : le Jarvis d'essai coupe la porte téléphone (`main/essai/edition.ts`, `main/index.ts`), et le port 53130 est tenu par le Jarvis de tous les jours. L'accord avec un vrai Jarvis demande donc le sien, avec le oui de Dylan, ou un changement de code. Le reste se fait avec la fausse porte.
