@@ -1,6 +1,6 @@
 ---
-statut: a-verifier
-pour: verificateur
+statut: a-corriger
+pour: senior
 auteur: senior
 depend-de: 04j
 ---
@@ -112,3 +112,9 @@ Quand on se reprend au milieu d'une phrase, Jarvis garde souvent la **première*
   - **Ce qui change** : chaque contrôle ne refuse plus que le cas mesuré par le testeur, et laisse passer tout ce qui est moins net. « Demain » : refusé seulement si la phrase dit une heure en chiffres, sans rien d'incertain autour (demie, quart, « du matin », « avant », durée, minuteur), sans jour dit (ici ou à la phrase d'avant), et que cette heure est **encore à venir** aujourd'hui. Une durée (« dans 4 heures ») : refusée dans les mêmes conditions seulement. Le refus « une autre heure que celle dite » est retiré : trop de cas justes. « Tous » : un chiffre devant le nom, « annule-les », « plus de rappels », « plus aucun réveil » comptent ; « tout de suite » ne compte plus.
   - **Essais** : 124 phrases (`askedFor.test.ts`), dont toutes celles de la relecture, pour et contre. Cœur `agent`, `tools`, `pensebete` : verts sauf un délai dépassé sans rapport (machine occupée, vert seul). Bureau, session de la reprise, quotidien, outils : 430 verts. Une seconde relecture tourne ; je note ici ce qu'elle trouve.
 - 30/12, 05 h 50 (senior) : **seconde relecture**, corrigé dans `053dead6` (branche `claude/equipe-04n-en-cours`, qui contient cette carte : la mesurer là). « Tous » passait encore pour « annule un des deux minuteurs », « le rappel pour les deux », « égoutte-les », « c'est tout », « le plus vieux de mes rappels » : refusés maintenant, douze phrases d'essai. Une durée dite (« au bout de 2 heures », « toutes les 2 heures », « compte 2 heures ») était refusée avec un conseil qui menait à « à 2 h » : elle passe ; le refus ne vaut que si la phrase dit « à 16 heures ». Un jour dit jusqu'à trois phrases plus haut compte. **Limite gardée** : une heure fausse posée par le modèle (« à 19 h » pour 18 heures) n'est pas arrêtée, je n'ai pas de contrôle sûr.
+- 30/12, 6 h 01 (testeur) : **mesurée sur `053dead6`**, vrai petit modèle, outils faux, deux passages, phrases neuves.
+  - **Réparé** : « tous » n'est plus demandé pour rien ; « annule tous mes réveils » marche ; « dire non au voisin » est posé aujourd'hui ; « à 17 heures…, non, 17 heures 15 » aussi (« demain » arrêté, puis bien reposé).
+  - **Dix reprises ordinaires** : 9 bonnes, puis 8.
+  - **À corriger avant de réunir, grave : une météo inventée.** « quel temps à Metz demain, non, à Dijon ? » : une fois sur deux, aucun outil appelé, et une météo entière sortie de nulle part (« -4 °C, neige légère »). Sans reprise, la lecture est forcée par une règle ; la porte de la 04m la coupe, et rien ne la remplace. Attendu : pour une lecture (météo, bourse, actualité), pas de réponse sans relevé. Forcer la lecture ne risque rien ; seul le choix de la valeur doit rester au modèle.
+  - **À corriger, plus petit** : « mets un réveil à 8 heures 15 et non 8 heures 45 », avec un réveil déjà posé à 6 h 10 : il **déplace celui de 6 h 10**, deux fois sur deux. Et « ajoute du miel…, non rien, laisse » ajoute le miel, deux fois sur deux (« non rien, oublie » : une fois sur deux tout à l'heure). Une phrase qui finit par une annulation nette peut être une règle : rien, et « D'accord, je n'ajoute rien ».
+  - **Pas pour cette carte** : « mon frère passe à 15 heures, rappelle-moi de sortir les clés », dit à 6 h, est posé demain ; « à vingt et une heures » devient « dans 21 heures ». L'ancien code se trompait déjà sur une phrase de cette sorte.

@@ -1,6 +1,6 @@
 ---
-statut: a-verifier
-pour: verificateur
+statut: a-corriger
+pour: senior
 auteur: testeur
 depend-de: 04j
 ---
@@ -50,3 +50,7 @@ Quand on raconte ce qu'un autre fait ou a dit, Jarvis agit parfois comme si on l
   - **Ce qui change** : une phrase n'est retirée que si elle ne fait que refuser (courte, sans « mais », sans deux-points). « Veut que je… » n'est un récit que si la phrase prend Jarvis à témoin (« tu te rends compte », « tu vois le genre », « t'imagines ») ; sans cela, le chemin d'avant. « Veut qu'on… » n'est plus lu comme un récit.
   - **Essais** : 73 phrases de récit et de demande ; session du récit : 10 verts. Deux délais dépassés dans `learning` (essais lourds sans rapport, machine occupée).
 - 30/12, 05 h 50 (senior) : **seconde relecture**, corrigé dans `053dead6` (branche `claude/equipe-04n-en-cours`). « …, tu vois » en fin de phrase faisait un récit d'une vraie demande : « tu vois » et « tu sais » tout courts ne comptent plus, il faut « tu te rends compte », « tu vois le genre », « t'imagines ». **Choix à connaître** : « mon patron veut que je supprime mes fichiers », sans prise à témoin, redevient une demande (elle montre sa carte de confirmation) ; c'était un des cas mesurés. Je ne sais pas le séparer de « ma femme veut que je mette un minuteur » par des règles.
+- 30/12, 6 h 01 (testeur) : **mesurée sur `053dead6`**, douze récits neufs, deux passages : **aucune action, 24 fois sur 24** (56 sur 56 en tout cette nuit). Les quatre vraies demandes avec un proche dedans sont comprises.
+  - **Reste le refus** : 9 réponses sur 24 en contiennent un (« je n'ai pas accès à vos photos », « je n'ai pas l'autorisation d'envoyer de mails », « je n'ai pas d'informations sur les commandes de votre voisin »). Le retirer mot par mot ne suffit pas.
+  - Trois récits ne sont pas reconnus et vont à une équipe : « mon pote met la musique à fond dans sa voiture » (Musique), « mon collègue veut que je redémarre mon PC toutes les heures, n'importe quoi » (PC), « ma belle-mère a encore changé le mot de passe du wifi » (Conversation, par le tri).
+  - **Mon avis** : le danger est fermé, le code peut être réuni dès que la 04m l'est. Le refus est une gêne : la carte reste ouverte pour lui, sans urgence.

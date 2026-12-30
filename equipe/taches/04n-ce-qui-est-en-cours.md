@@ -1,6 +1,6 @@
 ---
-statut: a-verifier
-pour: verificateur
+statut: a-corriger
+pour: senior
 auteur: testeur
 depend-de: 04j
 ---
@@ -67,3 +67,9 @@ Quand on parle de ce qui est en cours sans le nommer, la phrase part souvent à 
   - **Aussi** : l'équipe Musique n'est plus reprise sur la musique (ce qui joue se déduit de la discussion, pas d'un relevé) ; le minuteur ne compte plus juste après une annulation réussie (deux minuteurs : « le minuteur est arrêté » est vrai) ; une pause refusée ne vaut plus une pause ; un exemple ou un texte demandé n'est pas relu. Formes ajoutées : « le minuteur de 10 minutes est arrêté », « a bien été arrêté », « j'ai mis fin au minuteur ».
   - **Limite, dite** : « Je l'ai arrêté. » et « C'est arrêté. », sans le nom, ne sont pas retenus : sans nom, la phrase peut parler de n'importe quoi.
   - **Essais** : 57 cas dans `enCours.test.ts`, dont les trente réponses ordinaires des deux relectures. Cœur `agent`, `learning`, `tools`, `pensebete`, `vx` : 3 648 verts ; bureau, sessions, quotidien, outils : 897 verts. Suite complète pas faite (tour pris).
+- 30/12, 6 h 01 (testeur) : **mesurée sur `053dead6`**, vingt phrases **toutes neuves**, deux passages : **13 puis 14** visent la bonne chose. Le but est 16.
+  - **Bon** : cinq phrases sans rapport sur cinq ne sont pas aspirées ; « donne-moi 3 minutes de plus », « vire-le », « on en est où ? », « trop fort », « ça avance ? » (VX, le vrai 42 %) ; et la taille d'une pièce est en millimètres.
+  - **Raté aux deux passages** : « le riz est prêt, plus besoin », « j'ai déjà sorti le plat » (minuteur) ; « quelqu'un sonne, chut » (musique) ; « un peu plus étroite », « moitié moins épaisse » (pièce, envoyées à l'Imprimante) ; « et passe tout en noir et blanc » (VX).
+  - **Et il dit une chose fausse** : « Le minuteur a sonné. Le riz est prêt », deux fois sur deux, alors qu'il tourne encore. Le garde ne l'arrête pas.
+  - **C'est le deuxième renvoi pour la même chose** : l'équipe Conversation reçoit la phrase et n'a pas l'outil. Relire ses réponses ne rattrape que les tournures prévues, et mes phrases neuves en trouvent d'autres à chaque fois. Autre façon, à toi de choisir : quand une seule chose est en cours, l'équipe Conversation reçoit **les outils de cette chose** (arrêter, décaler, lire) et peut agir ou demander « j'arrête le minuteur ? ».
+  - Le code d'aujourd'hui est déjà mieux que l'ancien : il peut être réuni sans attendre le reste, la carte restant ouverte.
