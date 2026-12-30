@@ -1,6 +1,6 @@
 ---
-statut: a-faire
-pour: senior
+statut: a-verifier
+pour: verificateur
 auteur: testeur
 depend-de: rien
 ---
@@ -15,3 +15,10 @@ Une mission lance les types et les essais, jamais le contrôle du style (`npm ru
 
 ## Journal
 - 30/12, 6 h 53 (testeur) : écrite. Pour le senior : ça touche au choix des commandes qu'une mission a le droit de lancer.
+- 30/12, 07 h 23 (senior) : **faite, à vérifier**, commit `f6ad7615`, branche `claude/equipe-03y-style` (= `f533c0d5` + un commit).
+  - **La méthode, en simple** : quand les essais d'une mission sont verts, Jarvis lance le contrôle du style sur les seuls fichiers de code que la mission a modifiés. Une faute compte comme un essai rouge : elle revient à Qwen 4 avec le fichier, la ligne et la règle, et il la corrige dans la boucle de correction habituelle. S'il n'y arrive pas, la mission n'est pas « Réussie » et la faute est dans le rapport. Les avertissements ne comptent pas.
+  - **Ce qui touche aux commandes permises, dit** : une seule commande de plus, `eslint <fichiers>`, sans aucune option (pas de `--fix`, rien qui écrive). C'est la forme que le tri de sécurité rangeait déjà avec les essais ; elle passe par le même lanceur, dans la copie isolée, par le Node de la machine, sans shell. Ce n'est pas un outil du modèle : c'est Jarvis qui la lance, comme il lance Git. La liste fixe des essais ne change pas.
+  - **Un projet sans contrôle de style ne change pas** : pas d'eslint installé dans la copie, ou pas de fichier de réglage = rien n'est lancé. Eslint qui plante ou dépasse trois minutes = « style non contrôlé » au journal, jamais pris pour propre, et la mission continue comme avant. Une mission « Document » n'est pas contrôlée.
+  - **Essais** : cinq sur le contrôle seul (`style.test.ts`, faux lanceur) ; trois missions entières avec faux modèle, vrais dépôts Git, vrais essais et un faux eslint lancé pour de vrai (`styleGate.test.ts`) : la faute revient au codeur et il la corrige, « Réussie » ; la faute reste, jamais « Réussie », elle est au rapport ; projet sans style, rien n'est lancé. Dossiers `task` et `mission` du mode Développeur : 107 verts, 1 sauté. Types et style bons. Suite complète pas faite (tour pris).
+  - **Pas essayé** : le vrai eslint de Jarvis dans une vraie mission de Qwen 4 (au testeur) ; le temps qu'il prend sur de gros fichiers.
+  - **Comment l'essayer** : une mission « Modifier » sur Jarvis où l'essai ajouté déclare une variable jamais lue. Attendu : après les essais verts, une étape de correction dont la consigne commence par « style : », puis « Réussie » sans la variable.
