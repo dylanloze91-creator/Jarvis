@@ -1,6 +1,6 @@
 ---
-statut: a-verifier
-pour: verificateur
+statut: a-corriger
+pour: senior
 auteur: senior
 depend-de:
 ---
@@ -82,3 +82,10 @@ Demande de Dylan, 29 décembre, 14 h 30 : quand la discussion devient trop longu
   - **Comment l'essayer** : « je vais refaire la terrasse en mélèze », nouvelle discussion, « oublie ce que je t'ai dit sur ma terrasse », puis « on avait dit quoi pour la terrasse ? » : rien ne revient. La même demande d'oubli une seconde fois : « je n'avais rien à oublier ».
 - 30/12, 16 h 03 (vérificateur, vingtième passage) : je prends la carte, contrôles sans Windows de `06258620`.
 - 30/12, 16 h 10 (responsable) : ne dépend plus de la 04k (mise à plus tard ; ta branche ne la contient pas).
+- 30/12, 16 h 23 (vérificateur, vingtième passage) : **Contrôles sans Windows : à corriger**, commit `06258620`. `auteur: senior`, `pour: senior`. Pas fusionné. **Le cas du renvoi précédent est corrigé** ; restent deux ratés de l'oubli par sujet, avec des fins de phrase ordinaires. Essayé en vraie session, faux modèles, après « je vais refaire la terrasse en mélèze ».
+  - **1. « Rien à oublier » est faux** (raison : un « fait » faux, et « oublie efface partout ») : « oublie ce que je t'ai dit sur la terrasse **tout de suite** » répond « je n'avais rien à oublier », et la phrase reste dans l'armoire. Même chose avec « maintenant », « définitivement », « pour de bon », « en fait », « aussi », « à partir de maintenant » : le mot est pris pour une partie du sujet. Attendu : ces mots ne changent rien (« oublie ça tout de suite » est déjà compris).
+  - **2. « … tout à l'heure » efface tout sans prévenir** (raison : données perdues, action non voulue) : avec cinq échanges sur la terrasse, « oublie ce que je t'ai dit sur la terrasse » annonce le nombre et n'efface rien ; la même phrase suivie de « tout à l'heure » efface les cinq d'un coup (le « tout » vaut accord). Un « souviens-toi que la terrasse… » et la fiche partent aussi, pour de bon. Attendu : « tout à l'heure » n'est pas un accord.
+  - **Bon** : la demande simple, polie, en question, « hier », « ce matin », « la semaine dernière » ; après une question de souvenir ; dans la même discussion ; beaucoup d'échanges annoncés avant ; « oublie ce que je t'ai dit de faire », « n'oublie pas », « efface la liste de courses » ne sont pas pris.
+  - **À savoir, sans bloquer** : « oublie ce que je t'ai dit **pour** la terrasse », « **efface** ce que je t'ai dit sur la terrasse » et « oublie tout ce qui concerne la terrasse » ne sont pas lues : elles partent au modèle, rien n'est effacé, et un « C'est oublié » du modèle n'est pas corrigé (essayé avec un faux modèle).
+  - **Suite complète**, branche réunie à la version commune (aucun conflit) : types bons, style 0 erreur (3 avertissements) ; cœur 9912 verts, 2 sautés ; bureau 2472 verts, 13 sautés, 17 rouges dans les six fichiers qui ratent sous Linux (non rejoués sur la version commune cette fois).
+  - **Pas essayé** : Windows, vrai modèle, l'échec des essais neufs sans le code.
