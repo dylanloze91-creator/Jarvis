@@ -2,6 +2,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, afterEach, describe, expect, it } from 'vitest';
+import { runPhonePage, waitFor } from './pageHarness.testkit.js';
 import { PhoneServer } from './server.js';
 import { PhoneStore } from './store.js';
 
@@ -35,6 +36,7 @@ async function setup(start: Idea[] | null) {
     icon: async () => null,
     version: () => '5.0.86',
     phoneVoice: async () => 'device',
+    settings: { view: () => ({ sections: [], pcOnly: '' }) as never, change: async () => ({ ok: true }) },
     ...(start
       ? {
           ideas: {
@@ -64,7 +66,7 @@ async function setup(start: Idea[] | null) {
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
       ...(body ? { body: JSON.stringify(body) } : {}),
     });
-  return { call, choices };
+  return { call, choices, port, token };
 }
 
 const idea = (id: string, texte: string): Idea => ({ id, texte, date: '2026-12-30T08:00:00.000Z', projet: null, etat: 'neuve' });
@@ -114,5 +116,34 @@ describe('la boîte à idées, sur le téléphone (carte 09e)', () => {
   it('ni PUT ni DELETE', async () => {
     const made = await setup([idea('a', 'Un minuteur qui parle')]);
     expect((await made.call(undefined, undefined, 'DELETE')).status).toBe(405);
+  });
+
+  it('sur la page : la liste, garder d’un appui, donner à l’équipe en deux', async () => {
+    const made = await setup([idea('a', 'Un minuteur qui parle'), idea('b', 'Une liste par pièce')]);
+    const page = runPhonePage({ port: made.port, token: made.token });
+    await waitFor(() => !page.byId('open-settings').hidden, 'les réglages');
+    page.byId('open-settings').dispatch('click');
+    await waitFor(() => !page.byId('ideas-entry').hidden, 'l’entrée');
+    page.byId('open-ideas').dispatch('click');
+    const body = page.byId('ideas-body');
+    await waitFor(() => body.textContent.includes('Un minuteur qui parle'), 'la liste');
+    expect(body.textContent).toContain('Le 30 décembre 2026');
+
+    page.find(body, 'Donner à l’équipe')[0]!.dispatch('click');
+    expect(made.choices).toEqual([]);
+    page.find(body, 'Sûr ? Appuie encore')[0]!.dispatch('click');
+    await waitFor(() => !body.textContent.includes('Un minuteur qui parle'), 'le don');
+    page.find(body, 'Garder')[0]!.dispatch('click');
+    await waitFor(() => body.textContent.includes('Rien à trier.'), 'la liste vide');
+    expect(made.choices).toEqual(['a:donner', 'b:garder']);
+  });
+
+  it('sans boîte à idées, l’entrée reste cachée', async () => {
+    const made = await setup(null);
+    const page = runPhonePage({ port: made.port, token: made.token });
+    await waitFor(() => !page.byId('open-settings').hidden, 'les réglages');
+    page.byId('open-settings').dispatch('click');
+    await waitFor(() => page.byId('settings-status').textContent !== 'Chargement…', 'les réglages chargés');
+    expect(page.byId('ideas-entry').hidden).toBe(true);
   });
 });

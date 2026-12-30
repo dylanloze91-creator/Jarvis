@@ -129,7 +129,22 @@ export const PHONE_HTML = String.raw`<!doctype html>
   <div id="memory-entry" class="device-entry" hidden>
     <button id="open-memory" type="button" class="ghost">🧠 Ce que Jarvis a retenu tout seul</button>
   </div>
+  <div id="ideas-entry" class="device-entry" hidden>
+    <button id="open-ideas" type="button" class="ghost">💡 Boîte à idées</button>
+  </div>
   <div id="settings-list" class="settings-list"></div>
+</main>
+<main id="view-ideas" class="settings" hidden>
+  <header>
+    <div class="title">
+      <button id="close-ideas" type="button" class="ghost back" aria-label="Retour aux réglages">‹ Réglages</button>
+      <div>
+        <h1>Boîte à idées</h1>
+        <p id="ideas-status" class="status" role="status"></p>
+      </div>
+    </div>
+  </header>
+  <div id="ideas-body" class="settings-list"></div>
 </main>
 <main id="view-memory" class="settings" hidden>
   <header>
@@ -473,6 +488,7 @@ export const PHONE_JS = String.raw`(function () {
     $('view-daily').hidden = view !== 'daily';
     $('view-device').hidden = view !== 'device';
     $('view-memory').hidden = view !== 'memory';
+    $('view-ideas').hidden = view !== 'ideas';
   }
 
   function setStatus(text, bad) {
@@ -2376,6 +2392,7 @@ export const PHONE_JS = String.raw`(function () {
     show('settings');
     /* L'entrée n'apparaît que si ce Jarvis sait servir cette liste. */
     loadMemory();
+    loadIdeas();
     settingsStatus('Chargement…', false);
     loadSettings().then(function (ok) {
       if (!token) return;
@@ -2541,6 +2558,109 @@ export const PHONE_JS = String.raw`(function () {
     memoryStatus('Chargement…', false);
     loadMemory().then(function (ok) {
       if (token) memoryStatus(ok ? '' : 'PC injoignable : rien n’a été chargé.', !ok);
+    });
+  }
+
+  /* ---------- Boîte à idées (carte 09e) ---------- */
+  /* Les idées dites à Jarvis, à trier : garder, écarter, donner à l'équipe. Tout texte est posé par textContent. */
+
+  var ideasBody = $('ideas-body');
+  var ideasList = null;
+  var ideasArmed = '';
+
+  function ideasStatus(text, bad) {
+    var status = $('ideas-status');
+    status.textContent = text;
+    status.className = bad ? 'status bad' : 'status';
+  }
+
+  function ideaChoose(id, choix) {
+    return api('/api/idees', { id: id, choix: choix })
+      .then(function (response) {
+        if (response.status === 401) {
+          forgetDevice('Ce téléphone n’est plus relié. Demande un nouveau code sur le PC.');
+          return;
+        }
+        return response.json().then(function (data) {
+          if (data.idees) ideasList = data.idees;
+          ideasArmed = '';
+          var good = response.ok && data.ok !== false;
+          renderIdeas();
+          ideasStatus(data.text || data.error || (good ? 'C’est fait.' : 'Le PC a refusé.'), !good);
+        });
+      })
+      .catch(function () {
+        ideasStatus('PC injoignable : rien n’a été changé.', true);
+      });
+  }
+
+  function ideaRow(idea) {
+    var row = make('div', 'setting');
+    row.appendChild(make('p', 'setting-label', idea.texte));
+    var when = new Date(idea.date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+    row.appendChild(make('p', 'setting-help', 'Le ' + when + (idea.projet ? ', pour ' + idea.projet : '')));
+    var actions = make('div', 'device-actions');
+    actions.appendChild(
+      makeButton('Garder', '', function () {
+        ideaChoose(idea.id, 'garder');
+      })
+    );
+    actions.appendChild(
+      makeButton('Écarter', 'ghost', function () {
+        ideaChoose(idea.id, 'ecarter');
+      })
+    );
+    var armed = ideasArmed === idea.id;
+    actions.appendChild(
+      makeButton(armed ? 'Sûr ? Appuie encore' : 'Donner à l’équipe', 'ghost', function () {
+        if (armed) {
+          ideaChoose(idea.id, 'donner');
+        } else {
+          ideasArmed = idea.id;
+          renderIdeas();
+        }
+      })
+    );
+    row.appendChild(actions);
+    return row;
+  }
+
+  function renderIdeas() {
+    if (!ideasList) return;
+    var top = ideasBody.scrollTop;
+    ideasBody.textContent = '';
+    ideasBody.appendChild(
+      make('p', 'setting-help', 'Ce que tu as dit à Jarvis en commençant par « idée ». Rien n’est effacé : une idée écartée reste dans le carnet. Une idée donnée à l’équipe est un souhait, pas un accord.')
+    );
+    if (!ideasList.length) ideasBody.appendChild(make('p', 'daily-empty', 'Rien à trier.'));
+    ideasList.forEach(function (idea) {
+      ideasBody.appendChild(ideaRow(idea));
+    });
+    ideasBody.scrollTop = top;
+  }
+
+  function loadIdeas() {
+    return api('/api/idees')
+      .then(function (response) {
+        if (!response.ok) return false;
+        return response.json().then(function (view) {
+          ideasList = view.idees || [];
+          $('ideas-entry').hidden = false;
+          renderIdeas();
+          return true;
+        });
+      })
+      .catch(function () {
+        return false;
+      });
+  }
+
+  function openIdeas() {
+    ideasArmed = '';
+    show('ideas');
+    ideasStatus('Chargement…', false);
+    loadIdeas().then(function (ok) {
+      if (token) ideasStatus(ok ? '' : 'PC injoignable : rien n’a été chargé.', !ok);
     });
   }
 
@@ -3517,6 +3637,8 @@ export const PHONE_JS = String.raw`(function () {
   });
   $('open-memory').addEventListener('click', openMemory);
   $('close-memory').addEventListener('click', openSettings);
+  $('open-ideas').addEventListener('click', openIdeas);
+  $('close-ideas').addEventListener('click', openSettings);
   $('retained-forget').addEventListener('click', forgetRetained);
   $('mode').addEventListener('click', switchMode);
   $('question-yes').addEventListener('click', function () {
