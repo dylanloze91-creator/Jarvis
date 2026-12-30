@@ -126,7 +126,9 @@ Budget : l'abonnement Max. Les crédits en plus sont une réserve : n'active rie
 - **Tout ce qu'on construit prend la carte qui a de la place à ce moment-là** (Dylan, 30 décembre, 9 h 05), au lieu d'une carte écrite d'avance ou choisie au hasard par le programme.
   - Une seule façon de choisir pour tout Jarvis : pars de ce qui existe (`orchestra.cartes`, `gpuSplit.ts`, cartes repérées par leur identifiant), n'en écris pas une seconde. On regarde la mémoire libre au démarrage de l'outil, pas pendant.
   - Exceptions, à dire sur la carte : Strata ne tient que sur la grosse ; un modèle déjà chargé ne déménage pas en route. Un jeu passe toujours avant.
-  - Aucune des deux n'a la place : le processeur si c'est assez rapide, sinon on attend et on le dit. Jamais un modèle déchargé en silence.
+  - **« Prise » ne veut pas dire « occupée un peu »** (Dylan, 9 h 06) : une carte qui travaille à 25 % reste utilisable. On compare toujours les deux, et on prend **la moins chargée** parmi celles où l'outil tient. La règle : d'abord la mémoire libre suffit-elle (sinon il plante ou rame), puis le moins de travail en cours, mesuré sur quelques secondes, pas sur un seul relevé.
+  - L'outil ne tient sur aucune des deux : le processeur si c'est assez rapide, sinon on attend et on le dit. Jamais un modèle déchargé en silence.
+  - Le choix et sa raison s'écrivent au journal (« 2060 : 3 Go libres, 25 % ; 3080 : 1 Go libre, 90 % »).
   - Un programme qui ne permet pas de choisir sa carte : écris-le, avec la notice. Aucun réglage de Windows changé sans le oui de Dylan.
 - Avant chaque usage : `nvidia-smi`. Si un jeu ou un logiciel de Dylan s'en sert, remets à plus tard et fais un travail sans carte. Dylan est souvent sur son PC tard le soir : il passe toujours avant.
 - N'arrête que les programmes que tu as lancés. Libère le modèle quand tu as fini.
