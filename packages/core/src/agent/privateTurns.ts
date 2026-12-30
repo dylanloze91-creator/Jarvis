@@ -30,9 +30,14 @@ export function hidePrivateAnswers(messages: readonly ChatMessage[]): ChatMessag
 /** Ce que le téléphone et les enceintes lisent à la place d'une réponse privée. */
 export const PRIVATE_ANSWER_ELSEWHERE = '(Réponse privée, à lire sur le PC.)';
 
-/** Sans les échanges où quelque chose de privé a été lu : la demande, l'outil et la réponse. */
+/** Sans les échanges oubliés à la demande de l'utilisateur : le modèle ne les relit plus. */
+export function withoutForgotten(messages: readonly ChatMessage[]): ChatMessage[] {
+  return messages.filter((message) => !message.forgotten);
+}
+
+/** Sans les échanges où quelque chose de privé a été lu (la demande, l'outil et la réponse), ni ceux qui ont été oubliés. */
 export function withoutPrivateTurns(messages: readonly ChatMessage[]): ChatMessage[] {
-  return turnsOf(messages).filter((turn) => !turn.some((message) => message.private)).flat();
+  return turnsOf(messages).filter((turn) => !turn.some((message) => message.private || message.forgotten)).flat();
 }
 
 /** Sans les échanges où une photo a été regardée, ni ceux avec VX (demande privée) : ils ne partent jamais vers un service en ligne. */
@@ -40,7 +45,7 @@ export function withoutPhotoTurns(messages: readonly ChatMessage[]): ChatMessage
   return turnsOf(messages).filter((turn) => !turn.some((message) => message.yeux || (message.role === 'user' && message.private))).flat();
 }
 
-function turnsOf(messages: readonly ChatMessage[]): ChatMessage[][] {
+export function turnsOf(messages: readonly ChatMessage[]): ChatMessage[][] {
   const turns: ChatMessage[][] = [];
   for (const message of messages) {
     if (message.role === 'user' || !turns.length) turns.push([]);
