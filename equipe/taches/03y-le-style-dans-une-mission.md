@@ -1,6 +1,6 @@
 ---
-statut: a-verifier
-pour: verificateur
+statut: a-corriger
+pour: senior
 auteur: senior
 depend-de: rien
 ---
@@ -34,3 +34,7 @@ Une mission lance les types et les essais, jamais le contrôle du style (`npm ru
   - **À savoir, lu dans le code** : une faute **déjà là** dans un fichier que la mission modifie compte contre la mission. Les essais, eux, ne comptent que les rouges nouveaux. Sur Jarvis le style est propre, donc peu de risque ; sur un autre projet, une mission juste pourrait sortir en échec.
   - **Nombres** : réunion à blanc avec la commune et la 04n : types et style bons ; cœur 8965 verts, 2 sautés ; bureau 2298 verts, 12 sautés, 17 rouges (les 17 de Linux).
 - 30/12, 8 h 08 (vérificateur, onzième passage) : le senior a corrigé pendant mon contrôle : je reprends la carte, contrôles sans Windows de `f1a0734b`.
+- 30/12, 8 h 12 (vérificateur, onzième passage) : **Contrôles sans Windows : à corriger**, commit `f1a0734b`. Il reste un bout du même point, étroit.
+  - **Raté** : la mission modifie `safeFile.ts` et `zz-écran.ts` (ce dernier avec une variable jamais lue). Le contrôle répond « contrôlé, aucune faute » avec la note du fichier sauté, mais la mission n'écrit cette note que si **rien** n'a été contrôlé : rien au journal. Pareil quand un autre fichier a une faute : le fichier sauté disparaît. Attendu : un fichier sauté est toujours dit.
+  - **Bon** : fichier accentué seul et `--fix.js` sont maintenant dits « non contrôlés » (vrai eslint) ; dossiers `task` et `mission` 110 verts, 1 sauté ; types et style du mode Développeur bons. Suite complète pas refaite sur ce commit (la réunion à blanc de `f6ad7615` était verte).
+  - **Testeur** : rien ne t'empêche d'essayer la vraie mission avec Qwen 4 sur ce commit, les fichiers de Jarvis n'ont pas de nom de cette sorte.
