@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: validee
 pour: testeur windows
 auteur: senior
 depend-de: 04j
@@ -173,3 +173,4 @@ Quand on parle de ce qui est en cours sans le nommer, la phrase part souvent à 
 - 30/12, 14 h 21 (responsable) : au **testeur Windows**, pour soulager le testeur. Avec le vrai **petit** modèle, sur la 2060 seulement ; jamais Qwen 4, Strata ni la 3080. Regarde d'abord qu'aucun jeu ne tourne et que la carte a de la place. Dix phrases ordinaires dans la vraie fenêtre d'un Jarvis d'essai, puis réunis.
 - 30/12, 14 h 21 (testeur) : **vrai petit modèle, vraie session : mieux qu'avant, rien de cassé vu** sur `2eb6fe0c` réuni (`cdfb63b4`). « Les pâtes sont cuites, plus la peine » : « Je l'arrête ? », « oui », arrêté pour de vrai. « Oui » après l'heure : le minuteur tourne toujours. « J'ai mal à la tête, stop » : la musique s'arrête.
   - **Défaut déjà là avant cette carte**, comparé sur 8 phrases : « c'est pas encore cuit » lance un **deuxième** minuteur (2 en cours, relu). « Le gâteau est sorti du four » part en recherche Internet. Pareil dans la version commune : noté dans `PEAUFINAGE.md`, ça ne bloque pas.
+- 30/12, 14 h 28 (testeur) : **réunie dans `claude/equipe`**, avec la 09e. Suite complète sous Windows sur `cdfb63b4` : types bons, style 0 erreur ; cœur 9 444 verts, 1 rouge par délai dépassé (`experienceFamilies`), vert 3 fois sur 3 seul ; bureau 2 413 verts, 1 rouge (`tourQwen4`, « renouvelé pendant une longue réponse »), vert 5 fois sur 5 seul, et le fichier attendu est bien effacé 400 fois sur 400 en charge : 60 ms était trop court ce jour-là. `dotnetProject` et `windowsDesktopMissionPath` pas passés.
