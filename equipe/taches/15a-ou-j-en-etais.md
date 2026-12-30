@@ -1,6 +1,9 @@
 ---
-statut: en-cours
+statut: a-faire
+quand: apres-5086
+code: pret
 pour: bureau
+auteur: bureau
 depend-de: 11a
 ---
 
@@ -19,3 +22,12 @@ Pour un projet, ou pour tous : la dernière chose faite, la prochaine, ce qui bl
 ## Journal
 - 30/12, 18 h 10 (responsable) : **au développeur du bureau, à côté de la 5.0.86** (demande de Dylan ; `REGLES.md`, « Le travail à côté »). La 11a lit déjà l'état de l'équipe : sers-toi de cette lecture, n'en écris pas une seconde.
 - 30/12, 21 h 52 (bureau) : prise. Branche `claude/equipe-15a-ou-j-en-etais`, partie de la 11a (`a-verifier`), dont elle reprend la lecture de l'équipe.
+- 30/12, 22 h 22 (bureau) : **rangée, code prêt**. Branche `claude/equipe-15a-ou-j-en-etais`, `6407512b`, partie de la 11a (`04198d87`) réunie avec `claude/equipe` de 21 h 40. À contrôler après la 11a.
+  - **La méthode, en simple** : des règles lisent la question, sans modèle. Jarvis recopie ce qui est écrit dans les listes, les notes, la mémoire et les cartes de l'équipe, en disant où et quel jour. Une note « bloqué » suivie d'autre chose est dite au passé. Ce que ça ne sait pas faire : comprendre un souci écrit avec des mots inattendus (la note est alors citée, sans dire « rien ne bloque »). L'autre façon, faire résumer par Qwen 4, serait plus souple mais pourrait inventer.
+  - **Phrases à essayer** : « où j'en étais ? », « où j'en étais sur le rover ? », « où en sont mes projets ? », « qu'est-ce qui bloque sur le rover ? », « où j'en étais sur Jarvis ? », « … sur VX ? ». Un projet, c'est une liste ou une note à ce nom, ou Jarvis et VX pour l'équipe. Projet inconnu : « Je ne sais pas ».
+  - **À la voix** : le court seulement. **À l'écran** (PC, téléphone) : le détail en dessous, jamais lu à voix haute. Une enceinte ne reçoit que le court.
+  - **Réussi si** : onze questions sur des projets inventés, dans `projets.test.ts` et `projets-session.test.ts`, sans rien d'inventé ni de périmé dit comme actuel. Avec les vraies cartes du jour, l'état de Jarvis et de VX est cohérent.
+  - **La relecture** a trouvé une vieille ligne sans date qui passait devant une case cochée hier, de faux blocages, et « on en était où sur… » pris à la discussion : réparés, chacun avec son essai.
+  - **Essais** : cœur 10 046 verts avant les corrections de la relecture, puis les essais du domaine rejoués, verts. Bureau : tout vert sauf les 17 déjà rouges sous Linux, et un essai du Holo desk rouge dans la suite complète, vert rejoué seul. Types et style bons ; l'appli se construit (sans l'étape des fichiers de voix, bloquée ici par le réseau).
+  - **Pas essayé** : Windows, la vraie fenêtre, la voix, le téléphone. Sans modèle à charger : c'est un essai pour le testeur Windows.
+  - **À savoir** : `quand:` avec n'importe quelle valeur compte maintenant comme « plus tard » dans la lecture des cartes. Pas construit, à peaufiner un jour : « et VX ? » juste après, deux projets dans la même question, un nom de projet mal entendu.
