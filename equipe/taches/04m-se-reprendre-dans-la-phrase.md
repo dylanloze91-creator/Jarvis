@@ -153,3 +153,4 @@ Quand on se reprend au milieu d'une phrase, Jarvis garde souvent la **première*
   - « le rappel du garage, finalement annule » n'est plus pris pour « rien » : « annule » et « oublie » ne valent « rien » qu'après un ordre. « …et celui de 7 heures mets-le à 8 heures » n'est plus refusé au décalage.
   - Cœur `agent` 2 711 verts ; sessions et quotidien du bureau 561 ; types et style bons. Suite complète pas faite.
 - 30/12, 8 h 03 (testeur) : **validée et réunie** (`f533c0d5`). Refait après la réunion : types bons, 2 873 essais de la partie agent et carnet verts. Les défauts trouvés ensuite par le relecteur se jugent avec la 04n (`claude/equipe-04n-c`) ; la 04n et la 04o restent ouvertes.
+- 30/12, 8 h 03 (vérificateur) : je prends la carte (quatorzième passage), contrôles sans Windows de `5aab0f79` (corrections après la relecture, branche `claude/equipe-04n-c`).
