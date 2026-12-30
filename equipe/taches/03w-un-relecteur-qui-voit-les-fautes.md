@@ -1,6 +1,6 @@
 ---
 statut: a-faire
-pour: responsable
+pour: testeur
 auteur: senior
 ---
 
@@ -32,3 +32,6 @@ Si une autre consigne ferait mieux : chercher un contre-exemple, puis **le lance
 **Réussi si** : sur ces six codes, au moins deux fautes sur quatre trouvées et aucun code juste refusé ; puis pareil sur des codes neufs, sinon on règle le relecteur sur mes exemples.
 
 Pour rejouer : `C:/dev/jarvis-data/strata/relecteur.mjs` et `relecteur-qwen4.mjs` ; réponses dans `relecteur-ornith.txt` et `relecteur-qwen4.txt`.
+- 30/12, 7 h 12 (responsable) : **choix : chercher un contre-exemple, puis le lancer.** Qwen 4, appel séparé, une seule question : « donne une entrée où ce code se trompe, et le résultat attendu d'après la demande ». Jarvis lance l'entrée ; seule une différence constatée compte. Une remarque sans contre-exemple lancé ne bloque rien.
+  - L'attendu vient du modèle et peut être faux : une différence donne « à revoir », avec l'entrée montrée, jamais « Échec ».
+  - **Testeur, un seul essai de mesure**, hors de la fenêtre, sur tes six codes puis des neufs. S'il rate le but : on arrête là, et le rapport cesse d'afficher « ok, 0 remarque » comme un contrôle. Après la vérification des cartes rendues, pas avant.

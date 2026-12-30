@@ -36,6 +36,7 @@ Le but final est dans `equipe/CAP.md`. Jarvis d'abord ; VX quand une tâche le d
 - **La liste est fermée** (Dylan, 29 décembre, 19 h 12 : « on ne met plus rien en liste d'attente »). On finit ce qui est là. Pour tout le monde, responsable compris :
   - une idée, même de Dylan, va dans `equipe/IDEES.md`, une ligne ; elle n'ouvre pas de carte ;
   - un défaut trouvé en finissant une carte se répare **dans cette carte**. Une carte à part seulement s'il bloque une « PRIORITÉ 1 » ou met en danger ses données, son argent ou son PC ; le compte la montre à part ;
+  - **Neuf cartes ont été ouvertes dans la nuit du 29 au 30 : elles restent, aucune autre.** Un défaut vu en essayant une carte s'écrit dans cette carte ; un défaut ancien, sans danger, va dans `IDEES.md` ;
   - on rouvre la liste quand Dylan le dit.
 - La carte s'écrit et se pousse au début et à la fin de chaque tâche, dans un commit qui ne touche que `equipe/`.
 

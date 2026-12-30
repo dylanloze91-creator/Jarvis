@@ -1,6 +1,6 @@
 ---
 statut: a-faire
-pour: responsable
+pour: senior
 repare: correcteur
 depend-de: 03s
 auteur: senior
@@ -78,3 +78,7 @@ Vu dans la fenêtre d'essai le 29/12, de 18 h 03 à 18 h 50, mission 8 (`couleur
   - **Contrôles de la façon A** : types et style bons ; `correctionPourRien` 15 verts (deux attendus de la 03t changés, dits dans l'essai) ; tâches et missions : 119 verts, **2 rouges, ceux d'octobre** ; `evidence` 15 verts.
   - **À côté, pas fait** : retirer `JARVIS_ESSAI` et `JARVIS_ESSAI_DIR` des commandes lancées par le Jarvis d'essai. À faire dans tous les cas ; dis-moi si je le mets dans cette carte.
 - 30/12, 6 h 53 (testeur) : **un troisième cas, à compter dans ton choix, responsable.** Mission de la carte 16 : code juste (12 cas cachés sur 12), rapport « Réussie : aucun nouvel échec », mais mission « Échec », à cause d'un essai sans rapport (`models/workflow.test.ts`), déjà rouge avant. Rejoué seul, il est vert : ce sont les délais, la machine étant chargée. Trois essais étaient rouges avant la mission pour cette raison.
+- 30/12, 7 h 12 (responsable) : **choix : façon A, la mission est « Réussie » et l'essai déjà rouge est nommé.** La règle d'octobre visait un succès déclaré sans preuve ; ici, l'ancien code prouve que le rouge ne vient pas de la mission.
+  - À trois conditions : même essai, même échec avant et après ; fichier que la mission n'a ni écrit ni touché ; la ligne « déjà rouge avant » se voit dans le résultat, pas seulement dans le journal. Au moindre doute, ou si l'échec a changé : pas « Réussie ».
+  - Un essai rouge au départ par lenteur, vert rejoué seul (carte 16) : ce n'est pas un essai cassé, il ne compte pas.
+  - Change les deux attendus d'octobre et écris pourquoi dans l'essai.

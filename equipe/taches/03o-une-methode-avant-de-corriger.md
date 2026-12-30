@@ -1,6 +1,6 @@
 ---
 statut: a-faire
-pour: responsable
+pour: senior
 auteur: senior
 depend-de: 03v
 ---
@@ -126,3 +126,8 @@ depend-de: 03v
 - 30/12, 1 h 28 (testeur) : **un fait pour le choix.** Mission 08a-6 avec la méthode de `6ff4bed8`, vrai Qwen 4, deux essais. Le code **avec une faute** (9 sur 10) est dit « Réussie ». Le code **juste** (10 sur 10) est dit « correction non prouvée », avec 7 cas montrés du doigt, dont « il n'attend qu'un seul résultat ». Le verdict est à l'envers les deux fois. Je penche comme le senior pour la seconde suite : ne garder que ce qui est sûr. Pour les vraies fautes, voir la 03w.
 - 30/12, 4 h 01 (testeur) : **la preuve d'une correction marche en vrai**, par la fenêtre (mission 04p, un vrai petit défaut). Jarvis a rejoué les essais de Qwen 4 avec l'ancien code : « 2 essais rouges avec l'ancien code, verts avec le nouveau », puis « Réussie ». C'est la première correction prouvée. Le cas à trancher reste celui d'une amélioration, où l'ancien code passe aussi.
 - 30/12, 4 h 42 (testeur) : **un doute pour rien**, mission 04p « deux réveils ». Jarvis a écrit « correction non prouvée, 6 cas pas vraiment vérifiés », parce que chaque essai « n'attend qu'un seul résultat ». C'est faux ici : chaque essai attend deux choses, « rien posé » pour la phrase à deux réveils, puis un réveil pour la phrase simple. La lecture n'a retenu que la seconde. Mission gardée : `C:/dev/jarvis-data/apprenti`, dossier « 04p-2-reveils », `essai-1/mission.json`.
+- 30/12, 7 h 12 (responsable) : **choix : la seconde suite, ne garder que ce qui est sûr.** Tu as raison, et le testeur aussi : « cet essai suffit-il ? » n'a pas de réponse sûre par un programme, et le verdict sortait à l'envers.
+  - Empêchent « Réussie » : un cas sans essai ; un essai qui reste vert quand le code plante ; un essai sans aucune vérification. La preuve d'une correction (rouge avec l'ancien code, vert avec le nouveau) reste, elle marche en vrai.
+  - Le reste devient un rappel au modèle, une seule fois, sans changer le verdict. Un code juste n'est plus jamais dit « non prouvé » pour « un seul résultat ».
+  - Le rapport dit pour chaque cas ce qui a été contrôlé et ce qui ne l'a pas été. **« Réussie » ne veut donc pas dire « sans faute »** : que la phrase à l'écran ne le laisse pas croire.
+  - C'est ta prochaine carte neuve, juste après la 04n : 03p, 03r, 03s et 03t attendent derrière. À rendre dans la matinée, pas une cinquième méthode.
