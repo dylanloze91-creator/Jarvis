@@ -11,7 +11,7 @@
 import { extractKnowledgeIntent } from '../knowledge/intent.js';
 import type { PenseBeteAction } from './actions.js';
 import { tidyNoteName } from './notes.js';
-import { originalSlice, toPhrase, trimRequest, type Phrase } from './phrase.js';
+import { NUMBER_SOURCE, originalSlice, toPhrase, trimRequest, type Phrase } from './phrase.js';
 import type { ReminderKind } from './rappels.js';
 import { nameKey, tidyName } from './taches.js';
 import { DURATION_SOURCE, findWhen, readDuration, type WhenFound } from './temps.js';
@@ -177,6 +177,40 @@ function createFrom(kind: ReminderKind, when: WhenFound, text: string): PenseBet
   };
 }
 
+/** Là où une seconde demande peut commencer : un mot de liaison, ou « un autre », « un second » (la virgule est déjà partie). */
+const NEXT_REMINDER = /\b(?:et|puis|ensuite|aussi|egalement|avec) |\b(?=(?:un|une) (?:autre|second|seconde|deuxieme)\b)/g;
+/** Ce qui peut précéder le second moment sans rien dire de plus : « puis mets-moi un autre réveil… ». */
+const AGAIN = /^(?:(?:puis|aussi|ensuite|encore|egalement|mets?|met[sz]|mettre|ajoute[rsz]?|reveille[rsz]?|moi|un|une|le|nouveau|nouvelle|reveil|alarme|minuteur|minuterie|timer|rappel) )+/;
+const ANOTHER = /^(?:autre|second|seconde|deuxieme|meme) (?:(?:reveil|alarme|minuteur|minuterie|timer|rappel) )?/;
+
+/**
+ * La règle rapide ne pose qu'un rappel. Elle se retire si, après un premier moment, la phrase en donne
+ * un second là où commence une nouvelle demande. Le moment est lu par `findWhen`, comme le premier :
+ * « et à un ami », « et de 12 œufs » n'en sont pas ; « et un autre à midi », « et à 19 heures » en sont.
+ */
+function asksSeveralReminders(reading: Reading): boolean {
+  const text = reading.text;
+  return [...text.matchAll(NEXT_REMINDER)].some((split) => {
+    const before = text.slice(0, split.index).trim();
+    if (!(['duree', 'heure'] as const).some((bare) => findWhen(before, reading.now, { bare }))) return false;
+    let rest = text.slice(split.index + split[0].length).replace(AGAIN, '');
+    const another = ANOTHER.test(rest);
+    rest = rest.replace(ANOTHER, '').replace(AGAIN, '');
+    // « un autre à 8 », « un autre de 10 » : sans unité, mais annoncé comme un autre.
+    if (another && new RegExp(`^(?:a|vers|pour|dans|de) ${NUMBER_SOURCE}\\b`).test(rest)) return true;
+    return (['duree', 'heure'] as const).some((bare) => {
+      const when = findWhen(rest, reading.now, { bare });
+      if (!when || when.spans[0]?.[0] !== 0) return false;
+      // Un jour seul (« lundi et mardi ») n'est un second rappel que s'il est annoncé comme un autre.
+      if (another) return true;
+      if (when.kind === 'jour') return false;
+      // Sans « à », « dans »… : seulement une heure d'horloge qui finit la phrase (« à 7 heures et 9 heures »).
+      return /^(?:a|vers|pour|dans|de|d ici|midi|minuit|demain|apres demain|ce|cet|cette|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche) /.test(`${rest} `)
+        || (/^\S+ ?(?:h|heures?)$/.test(rest) && /\b(?:h|heures?)\b|\d ?h/.test(before));
+    });
+  });
+}
+
 const CANCEL_VERB = '(?:annule[rsz]?|supprime[rsz]?|arrete[rsz]?|stoppe[rsz]?|stop|enleve[rsz]?|retire[rsz]?|coupe[rsz]?|efface[rsz]?|desactive[rsz]?|etein[st]?|eteindre|vire[rsz]?|oublie[rsz]?)';
 const REMINDER_NOUN = `(?:${TIMER}|${ALARM}|rappels?)`;
 /** « Rappelle-moi ma liste », « rappelle-moi mes notes sur le rover » : nos propres affaires, lues plus bas. */
@@ -260,7 +294,7 @@ function readReminder(reading: Reading, ringing: boolean): PenseBeteDecision | n
   if (timer && !/^(?:c est quoi|qu est ce|comment|pourquoi)/.test(p)) {
     const span = timer.span('rest');
     const parts = span ? reminderParts(reading, span, 'duree') : { when: null, text: '' };
-    if (parts.when) return createFrom('minuteur', parts.when, parts.text);
+    if (parts.when) return asksSeveralReminders(reading) ? NONE : createFrom('minuteur', parts.when, parts.text);
     // « Le minuteur de la machine à laver est cassé » : sans verbe ni durée, ce n'est pas une demande.
     if (span && !timer.text('verb')) return null;
     return { kind: 'ask', question: 'Un minuteur de combien de temps ?', pending: { kind: 'timer-duration', label: parts.text, askedAt: reading.now.getTime() } };
@@ -274,7 +308,7 @@ function readReminder(reading: Reading, ringing: boolean): PenseBeteDecision | n
   if (alarm && !/^(?:c est quoi|qu est ce|comment|pourquoi)/.test(p)) {
     const span = alarm.span('rest');
     const parts = span ? reminderParts(reading, span, 'heure') : { when: null, text: '' };
-    if (parts.when) return createFrom('reveil', parts.when, parts.text);
+    if (parts.when) return asksSeveralReminders(reading) ? NONE : createFrom('reveil', parts.when, parts.text);
     // « Sonne » sans heure n'est pas un réveil.
     if (/^(?:fai[st] |faire )?sonne/.test(p)) return null;
     // « Le réveil est cassé » : sans verbe ni heure, ce n'est pas une demande.
@@ -287,7 +321,7 @@ function readReminder(reading: Reading, ringing: boolean): PenseBeteDecision | n
     // « Demain préviens-moi quand tu as fini » : une condition, pas un rappel.
     const condition = /^previen/.test(m.text('verb')) && /^ (?:quand|si|des que|lorsque|s il)\b/.test(m.text('rest'));
     const parts = condition ? null : momentFirst(reading, m.span('lead')!, m.span('rest'));
-    if (parts) return createFrom(/^reveil/.test(m.text('verb')) ? 'reveil' : 'rappel', parts.when, parts.text);
+    if (parts) return asksSeveralReminders(reading) ? NONE : createFrom(/^reveil/.test(m.text('verb')) ? 'reveil' : 'rappel', parts.when, parts.text);
   }
 
   // Rappel.
@@ -337,7 +371,7 @@ function readReminder(reading: Reading, ringing: boolean): PenseBeteDecision | n
         pending: { kind: 'reminder-what', dueAt: parts.when.at.getTime(), ...(parts.when.defaultedTime ? { defaultedTime: true } : {}), askedAt: reading.now.getTime() },
       };
     }
-    return createFrom('rappel', parts.when, parts.text);
+    return asksSeveralReminders(reading) ? NONE : createFrom('rappel', parts.when, parts.text);
   }
   return null;
 }
