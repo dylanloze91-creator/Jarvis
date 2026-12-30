@@ -1,6 +1,7 @@
 ---
 statut: a-verifier
-pour: testeur
+pour: verificateur
+repare: testeur
 depend-de: 03o
 ---
 
@@ -54,3 +55,7 @@ Branche `claude/equipe-03o-methode`, `fb6c88af`.
 - 29/12, 18 h 58 (vérificateur, cinquième passage) : **Contrôles sans Windows** : bon, **commit** `6ff4bed8` (ses essais sont verts dans la suite du cœur, 8 652 verts). Même branche que la 03o, renvoyée : à fusionner avec elle.
 - 30/12, 1 h 13 (vérificateur, dixième passage) : **Contrôles sans Windows** : bon, **commit** `90f4887b` (la branche de la 03t, qui porte la 03p réunie avec la commune ; réunion relue, ses essais sont verts dans la suite).
 - 30/12, 12 h 44 (testeur) : **même mal, au plan cette fois, vu deux fois le 30/12** (3080 et machine louée) : aucun plan, et une raison fausse, « Aucun critère requis n'a été observé ». Je le répare moi-même, branche `claude/equipe-03p-plan-relance` : la relance peut relire des fichiers puis doit répondre, et la vraie raison est affichée. Essais en cours, rien d'envoyé.
+- 30/12, 12 h 51 (testeur) : **plan raté, réparé par moi, à contrôler par un autre** : branche `claude/equipe-03p-plan-relance`, `5a82e45a`, partie de `claude/equipe` (sans la 03o).
+  - **Fait** : la relance d'un plan illisible peut relire des fichiers pendant deux tours, puis le troisième se fait sans outil, pour qu'il réponde. Un arrêt sans aucun essai lancé dit sa vraie raison (`evidence.ts`).
+  - **Mesuré ici** : types bons, style bon sur les fichiers touchés, `evidence` et `toolLoop` 22 verts, `taskWorkflow` 8 verts. Sur l'ancien code, deux des trois nouveaux essais échouent ; le troisième (toujours pas de plan) passait déjà.
+  - **Pas fait** : la suite complète, ni un essai avec le vrai Qwen 4.
