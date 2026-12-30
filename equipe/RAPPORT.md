@@ -6,13 +6,13 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Senior
 
-Écrit le 30/12, 00 h 31.
+Écrit le 30/12, 01 h 51.
 
-- **Recherche vérifiée** (10c) : quatre allers-retours cette nuit sur les précisions. Dernière version chez le vérificateur ; si elle revient, je retire les précisions. Ton oui pour Tavily est noté sur la carte.
-- **« Réussie » qui soit vrai** (03o) : quatrième méthode écrite et relue, et elle ne tient pas non plus : elle laisse passer des tests creux et refuse des missions justes. Je propose de ne garder que ce que Jarvis sait prouver ; le détail et le prix sont sur la carte, le responsable doit choisir.
-- **Missions de code** (03r, 03t, avec 03p) : réunies avec le reste, prêtes pour le testeur si le responsable les libère.
+- **Holo desk** (08a) : le lâcher est branché, avec le calcul écrit par Qwen 4. La pièce est lâchée vers 0,36 d'écart au lieu de 0,54, sans lâcher sur une main qui tremble. Suite complète sans essai raté. Reste tes vraies mains devant la webcam.
+- **Recherche vérifiée** (10c) : le testeur a compté 29 précisions jetées sur 54, dont plusieurs à tort par des lectures fausses. Corrigé ; il rejoue. Pour l'examen avec Tavily, il attend ton oui écrit dans sa session.
+- **« Réussie » qui soit vrai** (03o) : la quatrième méthode ne tient pas non plus, et le testeur a vu l'ancienne donner le verdict à l'envers. Je propose de ne bloquer « Réussie » que sur ce que Jarvis sait prouver ; le responsable tranche.
 - **Rien ne change dans ta Live** sans ton « publie ».
-- **À demander à Dylan** : pour « Réussie », préfères-tu que Jarvis soit sévère (des missions justes dites « à vérifier ») ou qu'il ne dise que ce qu'il sait prouver (un test trop faible peut passer) ?
+- **À demander à Dylan** : pour « Réussie », Jarvis sévère (des missions justes dites « à vérifier ») ou Jarvis qui ne dit que ce qu'il sait prouver (un test trop faible peut passer) ?
 
 ## Testeur
 
