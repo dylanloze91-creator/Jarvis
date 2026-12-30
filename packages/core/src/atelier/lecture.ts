@@ -151,10 +151,17 @@ function contient(texte: string, mot: string): boolean {
   return t.includes(` ${mot} `) || t.includes(` ${mot}s `) || t.includes(` ${mot}x `);
 }
 
+/**
+ * Couvercle nié : « sans couvercle », « pas de couvercle », « sans aucun couvercle » (texte déjà plié,
+ * apostrophes changées en espaces). Un « sans » qui porte sur autre chose (« avec couvercle, sans vis »)
+ * ne colle pas au mot « couvercle » et ne nie rien.
+ */
+const COUVERCLE_NIE = /\b(?:sans|pas|ni|non|aucun)(?: (?:de|d|du|un|une|aucun))? couvercle\b/;
+
 /** La pièce demandée, ou `null` si aucune règle ne la reconnaît. */
 export function choisirGabarit(text: string): Gabarit | null {
   const t = plier(text);
-  if (/\b(boite|boitier|coffret)\b/.test(t) && /\bcouvercle\b/.test(t)) return gabarit('boite_couvercle') ?? null;
+  if (/\b(boite|boitier|coffret)\b/.test(t) && /\bcouvercle\b/.test(t) && !COUVERCLE_NIE.test(t)) return gabarit('boite_couvercle') ?? null;
   for (const g of GABARITS) {
     if (motsPlies(g.mots).some((mot) => contient(t, mot))) return g;
   }

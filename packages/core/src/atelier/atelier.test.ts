@@ -149,6 +149,33 @@ describe('comprendre la demande, sans modèle', () => {
     });
   }
 
+  it('« sans couvercle »', () => {
+    const a = comprendre('fais une boîte de 50 par 50 par 20 sans couvercle');
+    expect(a.gabarit?.id).toBe('boite');
+    expect(a.valeurs).toEqual({ longueur: 50, largeur: 50, hauteur: 20 });
+    const b = comprendre('fais une boîte de 60 par 40 par 30 sans aucun couvercle');
+    expect(b.gabarit?.id).toBe('boite');
+    expect(b.valeurs).toEqual({ longueur: 60, largeur: 40, hauteur: 30 });
+  });
+
+  it('« pas de couvercle »', () => {
+    const a = comprendre('une boîte de 50 par 50 par 20, pas de couvercle');
+    expect(a.gabarit?.id).toBe('boite');
+    expect(a.valeurs).toEqual({ longueur: 50, largeur: 50, hauteur: 20 });
+    const b = comprendre('une boîte de 50 par 50 par 20 avec couvercle');
+    expect(b.gabarit?.id).toBe('boite_couvercle');
+    expect(b.valeurs).toEqual({ longueur: 50, largeur: 50, hauteur: 20 });
+  });
+
+  it('« un « sans » qui ne porte pas sur le couvercle »', () => {
+    const a = comprendre('boîte avec couvercle de 50 par 50 par 20, sans vis');
+    expect(a.gabarit?.id).toBe('boite_couvercle');
+    expect(a.valeurs).toEqual({ longueur: 50, largeur: 50, hauteur: 20 });
+    const b = comprendre('boîte de 50 par 50 par 20, sans vis');
+    expect(b.gabarit?.id).toBe('boite');
+    expect(b.valeurs).toEqual({ longueur: 50, largeur: 50, hauteur: 20 });
+  });
+
   it('une demande hors de la bibliothèque n’est pas devinée', () => {
     expect(choisirGabarit('imprime-moi une petite voiture')).toBeNull();
     expect(choisirGabarit('quelle heure est-il ?')).toBeNull();
