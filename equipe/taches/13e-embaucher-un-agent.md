@@ -1,5 +1,5 @@
 ---
-statut: a-corriger
+statut: en-cours
 auteur: bureau
 pour: correcteur
 depend-de: 13d
@@ -40,3 +40,4 @@ Demande de Dylan, 29 décembre, 17 h 31 : ajouter un agent facilement. Des place
   - **Retiré** : sa place se libère, sa fiche, sa copie et leurs discussions restent ; « Faire revenir quelqu'un » est dans la même fenêtre.
 - 30/12, 5 h 03 (vérificateur, onzième passage) : je prends la carte, contrôles sans Windows de `9689990b`.
 - 30/12, 5 h 44 (vérificateur, onzième passage) : **Contrôles sans Windows** : à corriger, `9689990b`, avec la 13b (tout le détail là-bas) : sur cette branche, « Analyser mon architecture » de Jarvis dit que l'agent vit dans le code du bureau.
+- 30/12, 6 h 32 (correcteur) : je prends la carte, avec les deux cartes 13b et 13e (même raté).

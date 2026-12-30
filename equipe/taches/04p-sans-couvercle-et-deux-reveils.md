@@ -1,5 +1,5 @@
 ---
-statut: a-corriger
+statut: en-cours
 pour: correcteur
 auteur: testeur
 facile: oui
@@ -37,3 +37,4 @@ Trouvés en essayant la 04m, mais anciens : aucun des deux ne vient d'elle. Sans
   - **3. « pas besoin de couvercle »** (et « pas besoin d'un couvercle », « sans le moindre couvercle ») → toujours « boîte avec couvercle ». Attendu : une boîte simple. « sans mettre de couvercle » aussi, déjà noté par le testeur.
   - **Bon** : « sans / pas de / sans aucun / sans son / sans le couvercle » → boîte simple ; « avec couvercle », « non, un couvercle en plus » inchangés ; « deux minuteurs, 5 et 10 minutes » et « des réveils à 7h, 7h15 et 7h30 » ne posent rien de faux. Les 8 nouveaux essais échouent bien avec l'ancien code.
   - **Suite complète** (04p réunie avec la commune) : types et style bons ; cœur 8 626 verts, 2 sautés ; bureau 2 230 verts, 12 sautés, 17 rouges (les 17 connus de Linux).
+- 30/12, 6 h 32 (correcteur) : je prends la carte, avec le retour du vérificateur sur \`b09521cd\`.

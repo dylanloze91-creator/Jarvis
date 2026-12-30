@@ -1,5 +1,5 @@
 ---
-statut: a-corriger
+statut: en-cours
 auteur: bureau
 pour: correcteur
 depend-de: 13, 13d, 13f, 13g
@@ -74,3 +74,4 @@ Demande de Dylan, 29 décembre, midi : se servir de tous ses agents depuis le bu
   - **Sans bloquer** (la fenêtre l'empêche, pas le petit programme derrière) : une ancienne fiche remplacée peut encore être acceptée si on la demande directement ; deux embauches du même nom lancées en même temps passent toutes les deux.
   - **À savoir** : les nouveaux agents et le senior tournent en mode « auto » de Claude Code, comme les fenêtres PowerShell aujourd'hui : la carte d'accord n'apparaît que quand Claude Code la demande.
   - **Restera sous Windows** après correction : les six gestes écrits plus haut par le bureau.
+- 30/12, 6 h 32 (correcteur) : je prends la carte, avec les deux cartes 13b et 13e (même raté).
