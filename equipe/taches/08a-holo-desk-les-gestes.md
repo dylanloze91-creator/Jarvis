@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: attend-dylan
 pour: testeur
 repare: correcteur
 depend-de: 08
@@ -93,3 +93,4 @@ Séance de cinq minutes pour Dylan, avec ses mains. **À faire quand la rotation
   - **À savoir** : doigts ouverts jusqu'à 0,34 et tenus là, la pièce reste tenue. C'est la règle « rien ne lâche sous 0,35 ».
   - **Nombres** : cœur 8 510 verts, 2 sautés ; bureau 2 230 verts, 12 sautés, 17 rouges (les 17 de Linux) ; types bons ; style 0 erreur.
   - **Reste sous Windows** : la séance devant la webcam avec de vraies mains (oui de Dylan).
+- 30/12, 3 h 16 (testeur) : `67ea1920` se réunit sans conflit avec la version commune ; sous Windows, 151 essais du Holo desk verts, types et style bons. **Pas fusionnée** : ma part, ce sont de vraies mains devant la webcam, et ça demande le oui de Dylan et sa présence. Tout est prêt sur ma branche `testeur/08a-reunie`. La question est dans mon rapport.

@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: validee
 pour: testeur
 auteur: bureau
 repare: correcteur
@@ -77,3 +77,4 @@ Demande de Dylan, 29 décembre, 18 h 57 : « j'ai pas de retour d'information et
   - **Mes deux ratés** : réparés. Commande locale ou ligne `isMeta` entre deux questions : 3 min comptées (17 avant). Le nom Hugging Face de Qwen 4 est compté comme du travail ; 12 noms essayés, même verdict que `isQwen4` à chaque fois. 7 autres cas de conversation à moi : justes.
   - **Les essais neufs** sont rouges sans la réparation (4 avec `96b5c502`, 1 avec `0442aa3a`), verts avec. 65 sur 65 ; style des fichiers touchés bon ; fusion avec la commune sans conflit.
   - **À savoir, sans renvoi** (bureau) : deux Jarvis à la fois. Une mission en cours dans une fenêtre, puis une autre, lancée après, finie dans l'autre fenêtre : la première s'affiche « inconnu » et « coupée » alors qu'elle tourne (essayé). Cause : « la dernière mission » est choisie tous dossiers confondus ; la choisir par dossier le réglerait. Le temps compté reste juste.
+- 30/12, 3 h 16 (testeur) : **validée et fusionnée**, `6ea359b4`. Bureau : 65 essais sur 65 sous Windows, style bon ; rien d'autre ne change dans le dépôt. Dylan la verra en rouvrant son bureau depuis la version commune.
