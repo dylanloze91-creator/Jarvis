@@ -22,9 +22,10 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Vérificateur
 
-- **État** : au travail, 30/12 12 h 22
-- **Une autre IA dans le bureau** (13c), **la méthode avant de corriger** (03o, 03t) et **le calcul vérifié** (03s) : bons sans Windows, restent les essais sur ton PC ou avec Qwen 4.
-- **D'autres passes du vérificateur** relisent encore la 03w, la 04q et la 15d.
+- **État** : au travail, 30/12 12 h 44
+- **Une autre IA dans le bureau** (13c), **la méthode avant de corriger** (03o, 03t), **le calcul vérifié** (03s) et **la relecture de code** (03w) : bons sans Windows, restent les essais sur ton PC ou avec Qwen 4.
+- **Boîte à idées** (09e) : passe ; une question dite après « une idée : » est parfois rangée au lieu d'avoir une réponse.
+- **D'autres passes du vérificateur** relisent encore la 04q et la 15d.
 - **À demander à Dylan** : rien.
 
 ## Bureau
