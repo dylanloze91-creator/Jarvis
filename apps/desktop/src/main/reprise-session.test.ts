@@ -249,4 +249,15 @@ describe('« A et non B » (carte 04q) : le réveil est posé à A, sans modèle
     expect(labels[0]).toMatch(/15 h/);
     expect(labels[0]).not.toMatch(/aujourd|demain à 15 h/);
   });
+  // Deuxième renvoi : les minutes de l'heure écartée se collaient à l'heure gardée, ou devenaient le nom du réveil.
+  it.each([
+    ['mets un réveil à 17h et non 18h40', 'réveil à 17 h'],
+    ['mets un réveil à 6h10 et non 6h50', 'réveil demain à 6 h 10'],
+    ['mets un réveil à 6 heures et non 9 heures et demie', 'réveil demain à 6 h'],
+  ])('« %s » : la bonne heure, et rien d’autre dans son nom', async (dit, attendu) => {
+    const service = daily();
+    const jarvis = await talk(core, ChatSession, { deps: { pensebete: service } });
+    expect((await jarvis.say(dit)).who).toEqual([]);
+    expect((await service.snapshot()).reminders.map((one) => one.label.replace(/ \(dans.*$/, ''))).toEqual([attendu]);
+  });
 });

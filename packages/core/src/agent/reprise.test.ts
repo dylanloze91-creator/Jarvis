@@ -183,6 +183,18 @@ describe('« A et non B » : c’est A qui est voulu (carte 04q, décision du te
     ['rappelle-moi d’arroser les tomates à 18 h et non 19 samedi', 'rappelle-moi d’arroser les tomates à 18 h samedi'],
     ['mets un réveil à 6 heures et non 7 heures après-demain matin', 'mets un réveil à 6 heures après-demain matin'],
     ['ajoute 2 baguettes à la liste et non 3 baguettes', 'ajoute 2 baguettes à la liste'],
+    // Deuxième renvoi, 30/12 : les minutes de la valeur écartée partent avec elle.
+    ['mets un réveil à 6h et non 8h45', 'mets un réveil à 6h'],
+    ['mets un réveil à 5 heures et non 9 heures et demie mardi', 'mets un réveil à 5 heures mardi'],
+    ['mets un réveil à 5 heures et non 9 heures moins le quart mardi', 'mets un réveil à 5 heures mardi'],
+    ['mets un réveil à 5 heures et non 9 heures moins 10', 'mets un réveil à 5 heures'],
+    ['mets un réveil à 6h10 et non 6h40', 'mets un réveil à 6h10'],
+    ['mets un réveil à 9 heures 10 et non 9 heures 45 samedi matin', 'mets un réveil à 9 heures 10 samedi matin'],
+    ['rappelle-moi à 17h et non 18h20 de sortir le chien', 'rappelle-moi à 17h de sortir le chien'],
+    ['rappelle-moi de sortir le chien à 17 h 10 et non 17 h 50 demain', 'rappelle-moi de sortir le chien à 17 h 10 demain'],
+    ['mets un minuteur de 3 heures et non 1 heure 20 minutes', 'mets un minuteur de 3 heures'],
+    ['mets un minuteur de 4 minutes et non 2 minutes 30 secondes pour le thé', 'mets un minuteur de 4 minutes pour le thé'],
+    ['mets un réveil à 6 heures et non 9 heures 15 lundi prochain', 'mets un réveil à 6 heures lundi prochain'],
     ['mets un réveil à 8 heures 15 et non 8 heures 45', 'mets un réveil à 8 heures 15'],
     ['mets un minuteur de 10 minutes et non 12', 'mets un minuteur de 10 minutes'],
     ['ajoute 2 baguettes à la liste et non 3', 'ajoute 2 baguettes à la liste'],
@@ -208,7 +220,7 @@ describe('« A et non B » : c’est A qui est voulu (carte 04q, décision du te
     if (lu?.kind === 'corrigee') expect(lu.text).toMatch(/8 heures$|12$|10 heures$/);
     else expect(lu?.kind ?? 'reprise').toBe('reprise');
   });
-  it.each(['mets un réveil à 7 heures et non, attends, à 8 heures pour le train', 'ajoute du lait et non du thé', 'c’est à 7 heures et non 8 heures ?'])('« %s » : pas récrite, au modèle', (said) => {
+  it.each(['mets un réveil à 5 heures et non midi', 'mets un réveil à 5 heures et non neuf heures trente', 'mets un réveil à cinq heures et non minuit et demi', 'mets un réveil à 7 heures et non, attends, à 8 heures pour le train', 'ajoute du lait et non du thé', 'ajoute 3 pommes à la liste et non 5 sacs de riz', 'mets un réveil à 7 heures et non 8 9 demain', 'c’est à 7 heures et non 8 heures ?'])('« %s » : pas récrite, au modèle', (said) => {
     expect(lireReprise(said)).toEqual({ kind: 'reprise' });
   });
 });

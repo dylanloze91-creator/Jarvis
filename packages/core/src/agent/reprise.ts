@@ -47,6 +47,10 @@ const EN_LETTRES = /\b(?:deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douz
 /** La reprise la plus simple : après la marque, un seul nombre en chiffres, avec ou sans son unité. */
 const NOMBRE_SEUL = /^(\d+(?:[.,]\d+)?)(?: ?([a-z%°]{1,12}))?$/;
 
+/** Après un nombre écarté, ce qui appartient à la demande : un jour, un moment, un petit mot qui ouvre un complément. */
+const SUITE_CONNUE =
+  /^(?:demain|apres demain|aujourd hui|ce|cet|cette|matin|midi|soir|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|tous|toutes|chaque|pour|dans|a|au|aux|sur|de|d|du|des|en|avec|chez|avant|apres|et|s il|stp|merci|jarvis|la|le|les|l|mon|ma|mes)(?= |$)/;
+
 /** La phrase contient-elle peut-être une reprise ? `null` : non, elle ne change pas. */
 const ET_NON_COLLES = /(?<![\p{L}\p{N}])et non(?: pas)?(?: (?:à|a|de|pour|dans|vers))? \d/iu;
 const DICTE = /^(?:[ée]cris|note[rz]?|retiens|r[ée]ponds|dis|envoie|ajoute (?:une note|dans)|souviens|rappelle[- ]toi|combien|cherche|traduis|calcule)(?![\p{L}])/iu;
@@ -85,6 +89,9 @@ export function lireReprise(said: string): Reprise | null {
     return (FINIT_SUR.test(derniere.mot) && detachee(derniere.index)) || marques.length > 1 ? { kind: 'reprise' } : null;
   }
   if (marques.length === 0) {
+    // « à 6 heures et non midi », « et non sept heures » : l'heure écartée est en lettres. Au modèle, jamais aux règles.
+    const lettres = /^(.*) et non (?:pas )?(?:(?:a|de|pour|dans|vers) )?(\S+)/.exec(phrase.plain);
+    if (lettres && (/\d/.test(lettres[1]!) || EN_LETTRES.test(lettres[1]!)) && (/^(?:midi|minuit)$/.test(lettres[2]!) || EN_LETTRES.test(lettres[2]!)) && !DICTE.test(said.trim())) return { kind: 'reprise' };
     const mots = phrase.plain.split(' ').length;
     return mots >= 3 && MARQUE_FIN.test(` ${phrase.plain}`) && /[,;…–—]/.test(said.replace(/^\s*jarvis\s*,/i, '')) ? { kind: 'reprise' } : null;
   }
@@ -119,9 +126,16 @@ export function lireReprise(said: string): Reprise | null {
     // ce qui vient après (« demain », « samedi », « pour le train ») appartient à la demande et reste.
     const apres = apresMarque.replace(/^(?:non |nan )?(?:pas )?(?:(?:a|de|pour|dans|vers) )?/, '');
     const meme = /\d ?([a-z]{3,})(?![a-z])/.exec(avant)?.[1];
-    const valeur = new RegExp(`^\\d+(?:[.,]\\d+)?(?: ?(?:h|heures?|minutes?|min|secondes?|%|pour cent${meme ? `|${meme}` : ''})(?![a-z]))?(?: \\d{1,2}(?! ?[a-z]))?`).exec(apres);
+    // « 19h30 », « 7 heures 55 », « 2 heures 30 minutes » : les minutes font partie de la valeur écartée. Laissées, elles
+    // se collaient à l'heure gardée : « à 18h et non 19h30 » posait le réveil à 18 h 30.
+    const duree = '\\d+ ?(?:h|heures?|minutes?|min)(?![a-z])(?: ?\\d{1,2}(?!\\d)(?: ?(?:minutes?|min|secondes?|sec|s)(?![a-z]))?){1,2}';
+    const fraction = '(?:\\d+ ?(?:h|heures?)|midi|minuit) (?:et (?:demie?|quart|trois quarts)|moins (?:(?:le |un )?quart|\\d{1,2}|cinq|dix|vingt(?: cinq)?))(?![a-z\\d])';
+    const valeur = new RegExp(`^(?:${fraction}|${duree}|\\d+(?:[.,]\\d+)?(?!\\d)(?: ?(?:h|heures?|minutes?|min|secondes?|%|pour cent${meme ? `|${meme}` : ''})(?![a-z]))?)`).exec(apres);
     if (valeur) {
       const reste = apres.slice(valeur[0].length).trim();
+      // Un nombre qui reste se collerait à la valeur gardée ; un nom inconnu (« 4 pots de crème ») appartient à la valeur
+      // écartée. Dans les deux cas on ne sait pas : au modèle, jamais une valeur fausse posée sans un mot.
+      if (/^\d/.test(reste) || (/\d$/.test(valeur[0]) && reste && !SUITE_CONNUE.test(reste))) return { kind: 'reprise' };
       const gardee = phrase.original.slice(0, (phrase.map[fin - 1] ?? 0) + 1).replace(/[\s,;:]+$/, '').trim();
       // La fin de la phrase dite, telle quelle (la forme pliée n'a ni accents ni traits d'union) : `reste` en est la fin.
       const debut = phrase.plain.trimEnd().endsWith(reste) ? phrase.map[phrase.plain.trimEnd().length - reste.length] : undefined;
