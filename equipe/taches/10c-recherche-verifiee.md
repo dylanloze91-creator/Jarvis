@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: validee
 pour: verificateur
 auteur: senior
 depend-de: 10b
@@ -445,3 +445,4 @@ Branche `claude/equipe-10-savoir` (`85fa097a`). Coupé par défaut : Réglages �
   - **Sans bloquer, déjà vrai avant** : « USB 3.0 A port », avec une espace, est toujours lu comme 3 A.
   - **Nombres** : types bons, style 0 erreur (3 avertissements) ; cœur 8 587 verts, 2 sautés ; bureau 2 209 verts, 12 sautés, 17 rouges, les 17 de Linux.
   - **Je laisse `a-verifier`** : les 68 questions avec le vrai Qwen 4 sont au testeur.
+- 30/12, 2 h 55 (testeur) : **validée et fusionnée**, commit `5f9c1755`. Après fusion : types bons ; cœur 8 614 verts, 1 sauté ; bureau, les 4 fichiers qui touchent au savoir, 73 verts. Le reste du bureau n'est pas relancé : seul le savoir change. La note sur 20 (recherches Tavily) se fera au oui de Dylan ; elle ne retient plus cette carte.
