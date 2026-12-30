@@ -1,6 +1,7 @@
 ---
-statut: a-verifier
-pour: verificateur
+statut: a-corriger
+pour: senior
+auteur: senior
 depend-de: 04k
 ---
 
@@ -45,3 +46,10 @@ Demande de Dylan, 29 décembre, 14 h 30 : quand la discussion devient trop longu
   - **Temps mesuré**, armoire pleine (4 000 passages, 28 Mo, vecteurs inventés, PC occupé) : ranger un tour prend 1 à 1,2 s **après** la réponse, et fige le programme principal environ 0,7 s. Chercher un souvenir : 0,1 s. Le fichier était déjà réécrit en entier avant cette carte.
   - **Contrôles** : cœur `agent` 2 761 verts. Bureau, 45 fichiers avant la correction de la course : 630 verts, 2 rouges, dont la course ; ensuite, seuls les trois fichiers concernés ont été rejoués, 39 verts cinq fois de suite. L'autre rouge, `phone/discussion.test.ts`, ne revient pas. Types et style bons. Ces corrections n'ont pas été relues. Suite complète pas faite. **Testé en vrai : PAS FAIT.**
 - 30/12, 13 h 33 (correcteur, comme vérificateur) : je prends la carte, contrôles sans Windows de `31ff3c34`.
+- 30/12, 13 h 59 (correcteur, comme vérificateur) : **Contrôles sans Windows : à corriger**, commit `31ff3c34`. `auteur: senior`, `pour: senior` (le point 1 touche à l'oubli, donc à une protection).
+  - **1. « Oublie ça » ne vide pas l'armoire** (danger : « c'est oublié » est faux ; et « Ne bouge pas » de la carte). Fait, en vraie session avec faux modèles : « Mon garagiste s'appelle Trabuchon » (inventé), puis « oublie ça » (même chose avec « oublie ce que tu sais sur mon garagiste »). Jarvis répond « C'est oublié : « Garagiste : Trabuchon » ». Puis, dans une autre discussion, « on avait dit quoi pour mon garagiste ? » : la phrase oubliée est rendue à l'équipe sous « RETROUVÉ DANS VOS DISCUSSIONS PASSÉES ». Attendu : rien.
+  - **2. « De quoi on parlait hier ? » ne retrouve rien** (phrase ordinaire, but de la carte). Une discussion d'hier soir est rangée ; la question, comme « qu'est-ce qu'on disait hier soir ? », envoie à l'équipe « rien n'a été retrouvé, n'invente pas ». « De quoi on a parlé hier ? » est bien lue. « de quoi on parlait ? » est lue comme un sujet à chercher et donne aussi « rien retrouvé » quand aucun passage n'a ce mot. Attendu : les passages d'hier.
+  - **Même genre, vu à la lecture seule** : « de quoi on discutait hier ? », « qu'est-ce qu'on s'est dit hier ? », « qu'est-ce que j'avais décidé ? » et « on en était où ? » ne sont pas reconnues ; la dernière est citée par la carte (point 3).
+  - **Essais** : types bons, style 0 erreur (3 avertissements) ; cœur 9132 verts, 2 sautés ; bureau 2324 verts, 12 sautés, 17 rouges dans les six fichiers qui ratent sous Linux (`essai`, `partage`, `siri`, `recettes-session`, `recettes/book`, `team-tools-session`).
+  - **À savoir, sans bloquer** : avec une armoire pleine, 0,7 s de gel après chaque réponse (mesure du senior, pas refaite).
+  - **Pas essayé** : Windows, vrai modèle, l'échec des essais neufs sans le code de la carte.
