@@ -109,3 +109,4 @@ Vu dans la fenêtre d'essai le 29/12, de 18 h 03 à 18 h 50, mission 8 (`couleur
   - **Correctif** : `packages/core/vitest.pause.ts`, chargé par un `vitest.config.ts` neuf : entre deux essais, le fil rend la main.
   - **Essayé** : un fichier fabriqué (24 essais de 3,2 s, tous verts) : code 1 et la même erreur sans la pause, code 0 avec. Types et style bons. **Pas essayé** : la suite complète du cœur avec le correctif (celle de la mission tourne).
   - **Pas couvert** : un seul essai de plus de 60 s ; les essais du bureau ; le projet d'un autre qui aurait le même défaut, où Jarvis dirait encore « un essai rouge » sans le nommer.
+- 30/12, 18 h 31 (correcteur, comme vérificateur) : je prends la carte, contrôles sans Windows de `5f07254f`.
