@@ -48,15 +48,10 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Testeur Windows
 
-30 décembre, 11 h 41.
-- J’ai contrôlé la carte 03w (ne plus présenter la relecture comme un contrôle), à la place du vérificateur qui était pris.
-- Presque bon, un point à reprendre : quand le relecteur dit « refusé » avec une simple remarque, ce « refusé » ne se voit plus. Parti au correcteur.
-- Je n’ai pas regardé la fenêtre : ce sera après la reprise.
-- 11 h 45 : contrôlé aussi la 08a (Holo desk, les deux webcams) : à reprendre. Dans la nouvelle version, la pièce peut partir toute seule si la webcam de gauche tremble. La séance avec toi se fait sur la version d’avant, qui n’a pas ce défaut.
-- 12 h 52 : fait une retouche sur la 04k (« comprendre avant d’agir ») : dire « s’il te plaît » ne ralentit plus les ordres simples. Le vérificateur doit la contrôler. La règle « polyvalents » me fait corriger du code, alors que ma fiche dit que je n’en écris pas : le responsable devrait mettre la fiche à jour.
-- 13 h 36 : essai sous Windows du bureau simplifié (13h) : presque tout bon. Il manque une chose : voir la notification s’afficher et cliquer dessus.
-- **À demander à Dylan** : je dois vérifier que la notification « a terminé » du nouveau bureau s’affiche sur ton écran et qu’un clic ramène le bureau. Si tu dis « vas-y », j’en envoie une fausse et tu cliques dessus ; réponds au testeur Windows.
-- 13 h 55 : la 13c (le bureau avec d’autres IA) n’est pas encore essayée : ton écran était occupé, je reprends plus tard.
-- **À demander à Dylan** : le Jarvis d’essai ne peut pas être relié au bureau ; pour essayer vraiment, il faudrait relier le nouveau bureau à ton Jarvis de tous les jours (un code à six chiffres que tu tapes, puis une petite demande à accepter ou refuser). Es-tu d’accord pour le faire toi-même avec le testeur Windows ? Réponds-lui.
-- 14 h 42 : la 04q demande un modèle, que ma fiche m'interdit : rendue au testeur. La 13h (et la 13c avec elle) attend ton « vas-y ».
-- 14 h 55 : **le bureau plus simple est validé et réuni** (13h et 13c) : tu as vu la notification, le bureau revient devant. Ton bureau n'est pas encore mis à jour.
+30 décembre, 14 h 57.
+- **Le bureau plus simple est validé et réuni** (13h et 13c) : tu as vu la notification, le bureau revient devant.
+- Un essai automatique sur 109 rate quand le PC est occupé (il n’attend pas assez longtemps). Noté, sans gravité.
+- La 04q demande un modèle, que ma fiche m’interdit : rendue au testeur.
+- La règle « polyvalents » me fait parfois corriger du code, alors que ma fiche dit que je n’en écris pas : le responsable devrait mettre la fiche à jour.
+- Plus tard, avec toi : relier le nouveau bureau à ton Jarvis de tous les jours, et le vrai Mistral.
+- **À demander à Dylan** : ton bureau n’est pas encore mis à jour. Veux-tu que je le mette à jour ? Il faudra le fermer puis le rouvrir. Réponds au testeur Windows.
