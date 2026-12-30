@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: validee
 pour: verificateur
 repare: testeur
 auteur: senior
@@ -235,3 +235,10 @@ Demande de Dylan, 29 décembre, 14 h 30 : quand la discussion devient trop longu
   - **Pas essayé** : la voix, un vrai téléphone (la moitié de la discussion en porte seulement la marque), le temps ajouté avec une armoire pleine.
 - 31/12, 00 h 09 (senior) : **décidé par Dylan** : un mot de passe dit dans une discussion peut être gardé et redit. Rien à changer dans le code ; les fiches de mémoire, elles, continuent de le refuser.
 - 31/12, 0 h 17 (correcteur, comme vérificateur) : `e455b634` : essais faits (suite complète, seuls les 17 rouges connus sous Linux ; les sept questions ratées citées juste à faux modèles). Le testeur a réparé depuis : je prends les contrôles sans Windows de `0cf6da58`.
+- 31/12, 0 h 41 (correcteur, comme vérificateur) : **Contrôles sans Windows : bon**, commit `0cf6da58`. **Réunie dans `claude/equipe`.**
+  - Branche réunie à la version commune, sans conflit : types bons, style 0 erreur (3 avertissements) ; cœur 10 258 verts, 2 sautés ; bureau 2 528 verts, 13 sautés, 17 rouges dans les six fichiers qui ratent sous Linux.
+  - Vraie session, faux modèles, phrases inventées : les sept questions ratées au premier essai sont citées juste, posées seules ou dans la même discussion ; météo, listes, rendez-vous, réveil, programmes, disque et mémoire vive gardent leur chemin. Sans la dernière correction du senior, 10 essais neufs échouent. La réparation de « quand » tient sur mes phrases voisines.
+  - **À savoir, sans bloquer** :
+    - Avec « on a … » (« on a commandé quoi pour le salon ? », « on a commandé combien de chaises ? »), Jarvis n'ouvre pas l'armoire : la question va au modèle **sans** la consigne de ne pas deviner. Comme avant la carte, mais une invention reste possible là, même sur une chose dite.
+    - « quand mon fils rentre du judo il mange quoi ? » n'est pas retrouvé (dit honnêtement) ; « il mange quoi mon fils quand il rentre du judo ? » l'est.
+  - **Pas essayé** : Windows, vrai modèle (fait par le testeur sur `0cf6da58` pour « quand »).
