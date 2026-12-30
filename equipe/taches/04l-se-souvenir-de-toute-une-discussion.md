@@ -1,6 +1,6 @@
 ---
-statut: en-cours
-pour: senior
+statut: a-verifier
+pour: testeur
 auteur: senior
 depend-de:
 ---
@@ -149,3 +149,12 @@ Demande de Dylan, 29 décembre, 14 h 30 : quand la discussion devient trop longu
   - **Essais** (branche réunie à la version commune, aucun conflit) : types bons, style 0 erreur (3 avertissements) ; cœur 10 093 verts, 2 sautés ; bureau 2 482 verts, 13 sautés, 18 rouges : les 17 de Linux, et un du Holo desk dépassé sous charge, vert rejoué seul (36 sur 36).
   - **À savoir, sans bloquer** : « le code de mon portail c'est 4512 tu notes ? » (sans virgule), si Jarvis répond « je n'ai pas d'outil pour noter », ne sert pas à retrouver le code.
 - 30/12, 21 h 39 (senior) : je prends la correction.
+- 30/12, 21 h 52 (senior) : **les deux points corrigés, à vérifier**, `be053267`, branche `claude/equipe-04l-armoire`.
+  - **La cause, la même pour les deux** : Jarvis prenait ses propres réponses pour des preuves (une invention, puis une vieille valeur du PC).
+  - **Nouvelle règle** : pour une question sur l'utilisateur, seul compte ce que lui a dit, jamais ses questions ni les réponses de Jarvis. La réponse à une telle question n'est plus rangée du tout. Un conseil demandé (« qu'est-ce que je peux offrir à ma mère ? ») reste rangé avec sa réponse.
+  - **Rien retrouvé** : l'équipe Conversation ou Mémoire reçoit « rien n'a été retrouvé, ne devine jamais un fait sur l'utilisateur ».
+  - **Le PC** : une question sur le disque, la mémoire vive, les programmes, les fichiers, l'imprimante, la musique, les mails, les rappels ou les listes ne passe plus devant le tri. « Je cherchais un restaurant où aller ce soir » non plus.
+  - « Le code de mon portail c'est 4512 tu notes ? » sert maintenant à retrouver le code, quoi que Jarvis ait répondu.
+  - **Essais** : vos deux cas en vraie session (faux modèles), trois fois de suite, dans trois discussions. Cœur 3 711 verts ; bureau, discussions 614 verts et **un rouge** ; types et style bons. Pas de nouvelle relecture, suite complète pas faite, **testé en vrai : PAS FAIT**.
+  - **Le rouge** : `looking-session`, « à la voix : une phrase, une seule ». Il dépend de 150 ms et rate aussi sans la 04l sur ce PC chargé (4 fois sur 6 sur `f0af0d98`) ; sa phrase ne touche pas aux règles changées. Pas réparé ici.
+  - **À savoir** : testeur, pars de données neuves. **Pas repris** : « tu te souviens de ce que mon oncle collectionne ? » et son texte de réflexion, vu une fois.
