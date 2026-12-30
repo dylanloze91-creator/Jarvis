@@ -89,3 +89,4 @@ Quand on parle de ce qui est en cours sans le nommer, la phrase part souvent à 
   - **Ce que ça ne fait pas** : une question (« tu peux arrêter ? ») reste à la Conversation, où le garde et le passage d'équipe d'avant servent encore. « Le minuteur a sonné » dit à tort n'est toujours pas arrêté par le garde.
   - **Risque à mesurer** : l'équipe du quotidien arrête le minuteur sur une phrase sans rapport (« j'ai faim »). Avec de faux modèles je ne peux pas le savoir.
   - **Essais** : cinq de session (le tour va au Quotidien qui arrête ; « merci », une question, une blague restent à la Conversation ; rien en cours = comme avant). Deux essais d'avant gardent leur contrôle avec une phrase en question, dit ici. Sessions du bureau : 543 verts.
+- 30/12, 6 h 42 (vérificateur, onzième passage) : je prends la carte, contrôles sans Windows de `5edac7b4`.
