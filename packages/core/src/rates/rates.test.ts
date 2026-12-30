@@ -1,0 +1,147 @@
+import { describe, expect, it } from 'vitest';
+import type { ChatMessage } from '../types.js';
+import { ajouterRate, demandeSesRates, demandeTriRates, direRates, effacerRate, journalRatesSchema, journalVide, motDeLaSemaine, motDuMatin, pourLEquipe, rangerRates, tachesRates, titreSansLui, type JournalRates, type Rate } from './carnet.js';
+import { echangeRate, lireRate, redemande } from './reperer.js';
+
+/** Carte 11b. Phrases, prénoms et réponses inventés. */
+const NOW = new Date(2026, 11, 30, 21, 0).getTime();
+const JOUR = 86_400_000;
+const RIEN = { outils: [], question: false };
+const OUTIL = { outils: [{ nom: 'spotify_play', ok: true }], question: false };
+
+describe('trente échanges : le raté est repéré, la retouche ne l’est jamais', () => {
+  it.each<[string, string, string | null]>([
+    ['Non, c’est faux', 'faux', null],
+    ['c’est complètement faux', 'faux', null],
+    ['Non c’est faux c’est Canberra', 'faux', 'c’est Canberra'],
+    ['Mauvaise réponse', 'faux', null],
+    ['Tu te trompes, Jarvis', 'faux', null],
+    ['tu racontes n’importe quoi', 'faux', null],
+    ['C’est pas ça', 'compris', null],
+    ['Non, c’est pas du tout ça, je voulais la météo de Brest', 'compris', 'je voulais la météo de Brest'],
+    ['T’as rien compris', 'compris', null],
+    ['Mais t’as mal compris', 'compris', null],
+    ['C’est pas ce que j’ai demandé', 'compris', null],
+    ['Je t’ai pas demandé ça', 'compris', null],
+    ['non, j’ai dit Lyon', 'compris', 'non, j’ai dit Lyon'],
+    ['Mais je t’ai demandé la météo', 'compris', 'Mais je t’ai demandé la météo'],
+    ['c’est pas la bonne chanson', 'compris', null],
+    ['rien à voir', 'compris', null],
+    ['T’as rien fait', 'fait', null],
+    ['Il s’est rien passé', 'fait', null],
+  ])('raté : « %s »', (dit, genre, voulu) => expect(lireRate(dit, OUTIL)).toEqual({ genre, voulu }));
+
+  it.each([
+    'Non, en jaune', 'non, 20 minutes', 'plutôt à 19 heures', 'Finalement non', 'en fait je préfère du rock', 'non merci', 'Non', 'non, pas maintenant',
+    'c’est faux ce qu’il a dit à la télé', 'c’est faux ?', 'mon voisin a rien compris', 'je n’ai rien compris', 'un peu moins fort', 'non, la suivante',
+    'je voulais dire Lyon', 'non j’ai dit à ma mère que je passais', 'c’est pas grave', 'c’est pas mal', 'annule', 'c’est pas ça le problème de la politique', 'pas mal', 'ça va pas', 'et demain ?',
+  ])('pas un raté : « %s »', (dit) => expect(lireRate(dit, OUTIL)).toBeNull());
+
+  it('« c’est pas ça » répond à une question de Jarvis ; « t’as rien compris » non', () => {
+    const question = { ...OUTIL, question: true };
+    expect([lireRate('Non, c’est pas ça', question), lireRate('non, j’ai dit Lyon', question)]).toEqual([null, null]);
+    expect(lireRate('t’as rien compris', question)?.genre).toBe('compris');
+  });
+  it('« ça marche pas » : seulement après un outil', () => expect([lireRate('ça marche pas', OUTIL)?.genre, lireRate('ça marche pas', RIEN)]).toEqual(['fait', null]));
+  it('ce qu’il voulait, dit juste après', () => {
+    expect(redemande('je voulais la playlist', 'mets ma playlist')).toBe(true);
+    expect(redemande('mets la playlist du matin', 'mets ma playlist')).toBe(true);
+    expect(redemande('quelle heure est-il', 'mets ma playlist')).toBe(false);
+  });
+});
+
+let n = 0;
+const message = (role: ChatMessage['role'], content: string, plus: Partial<ChatMessage> = {}): ChatMessage => ({ id: `m${(n += 1)}`, role, content, createdAt: NOW - 60_000, ...plus });
+
+describe('l’échange visé', () => {
+  const tour = [message('user', 'mets du jazz'), message('assistant', ''), message('tool', 'Lecture', { toolName: 'spotify_play', toolStatus: 'ok' }), message('assistant', 'C’est parti.')];
+  it('la demande, la réponse, les outils', () => expect(echangeRate(tour, NOW)).toEqual({ demande: 'mets du jazz', reponse: 'C’est parti.', outils: [{ nom: 'spotify_play', ok: true }], question: false }));
+  it('le bouton vise sa réponse, même ancienne', () => {
+    const tous = [...tour, message('user', 'merci'), message('assistant', 'Avec plaisir.')];
+    expect(echangeRate(tous, NOW + JOUR, tour[3]!.id)?.demande).toBe('mets du jazz');
+    expect(echangeRate(tous, NOW + JOUR)).toBeNull();
+  });
+  it('un tour privé, une photo ou Imager direct n’y entrent pas', () => {
+    for (const plus of [{ private: true as const }, { direct: 'image' as const }, { yeux: { photoId: 'x', prisA: 0, camera: '' } }]) expect(echangeRate([message('user', 'x', plus), message('assistant', 'y')], NOW)).toBeNull();
+    expect(echangeRate([message('user', 'lis mon presse-papiers'), message('tool', '…', { private: true, toolName: 'lire' }), message('assistant', 'y')], NOW)).toBeNull();
+  });
+});
+
+const rate = (demande: string, plus: Partial<Rate> = {}): Rate => ({ id: (n += 1).toString(16).padStart(12, '0'), le: NOW - JOUR, genre: 'compris', dit: 'c’est pas ça', demande, reponse: 'C’est parti.', outils: [{ nom: 'spotify_play', ok: true }], equipe: 'musique', voulu: null, groupe: null, ...plus });
+const journal = (...rates: Rate[]): JournalRates => rates.reduce(ajouterRate, journalVide());
+let g = 0;
+const id = (): string => (g += 1).toString(16).padStart(8, '0');
+
+describe('réunir et compter', () => {
+  const dix = ['du matin', 'du dimanche', 'de sport', 'de Camille', 'pour cuisiner', 'calme', 'de Noël', 'rock', 'du garage', 'de l’été'].map((quoi) => rate(`mets ma playlist ${quoi}`));
+  const tout = JSON.stringify(dix.map((_, index) => ({ n: index + 1, avec: index ? 1 : null, titre: 'Lance un morceau au lieu de la playlist demandée' })));
+  it('dix ratés semblables : une seule tâche, avec son compte', () => {
+    const range = rangerRates(journal(...dix), tout, id)!;
+    expect(tachesRates(range)).toMatchObject([{ titre: 'Lance un morceau au lieu de la playlist demandée', fois: 10, equipe: 'Musique', outils: ['spotify_play'] }]);
+    expect(() => journalRatesSchema.parse(range)).not.toThrow();
+  });
+  it('un nouveau rejoint un groupe connu ; le même que d’habitude, sans modèle', () => {
+    const range = rangerRates(journal(...dix), tout, id)!;
+    expect(tachesRates(ajouterRate(range, rate('mets ma playlist calme')))[0]!.fois).toBe(11);
+    const neuf = ajouterRate(range, rate('lance mes favoris'));
+    expect(demandeTriRates(neuf)).toContain('G1. Lance un morceau');
+    expect(tachesRates(rangerRates(neuf, '[{"n":1,"avec":"G1","titre":""}]', id)!)[0]!.fois).toBe(11);
+  });
+  it('une erreur isolée attend, une erreur qui revient passe devant', () => {
+    const range = rangerRates(journal(rate('quelle heure est-il', { outils: [], equipe: 'conversation' }), rate('mets du jazz'), rate('mets du blues')), '[{"n":1,"avec":null,"titre":"Donne une mauvaise heure"},{"n":2,"avec":3,"titre":"Lance le mauvais artiste"},{"n":3,"avec":null,"titre":""}]', id)!;
+    expect(tachesRates(range).map((one) => one.fois)).toEqual([2, 1]);
+    expect(pourLEquipe(range)).toHaveLength(1);
+  });
+  it('une réponse illisible ne change rien ; des numéros faux sont ignorés', () => {
+    const avant = journal(...dix);
+    for (const reponse of ['', 'désolé', '[]', '[{"n":99}]', '{"n":1}']) expect(rangerRates(avant, reponse, id)).toBeNull();
+    expect(tachesRates(rangerRates(journal(rate('mets du jazz'), rate('cherche un dentiste')), '[{"n":1,"avec":42,"titre":5}]', id)!)).toHaveLength(2);
+  });
+  it('effacer le dernier raté d’un groupe efface le groupe ; sinon son titre est refait', () => {
+    const range = rangerRates(journal(dix[0]!, dix[1]!), '[{"n":1,"avec":2,"titre":"Lance le mauvais morceau"},{"n":2}]', id)!;
+    const un = effacerRate(range, dix[0]!.id);
+    expect(un.groupes).toMatchObject([{ titre: 'Musique, outil spotify_play : demande mal comprise' }]);
+    expect(effacerRate(un, dix[1]!.id)).toEqual({ version: 1, rates: [], groupes: [] });
+  });
+});
+
+describe('ce qui sort du PC', () => {
+  const camille = [rate('appelle Camille au garage Durand', { voulu: 'je voulais envoyer un mail', outils: [], equipe: 'google' }), rate('appelle Camille demain', { outils: [], equipe: 'google' })];
+  it('un titre qui reprend un nom, un nombre ou ses mots est refusé', () => {
+    for (const titre of ['N’appelle pas Camille', 'Confond le garage durand', 'Rate 3 fois', '', 5, 'x'.repeat(200)]) expect(titreSansLui(titre, camille), String(titre)).toBeNull();
+    expect(titreSansLui('Répond par une phrase au lieu d’écrire le mail', camille)).toBe('Répond par une phrase au lieu d’écrire le mail');
+  });
+  it('le fichier de l’équipe : aucun mot de lui', () => {
+    const range = rangerRates(journal(...camille), '[{"n":1,"avec":2,"titre":"N’appelle pas Camille"},{"n":2,"avec":null,"titre":"Appelle au garage"}]', id)!;
+    const donne = JSON.stringify(pourLEquipe(range));
+    expect(donne).toContain('"fois":2');
+    expect(donne).not.toMatch(/camille|durand|garage|mail|demain|parti/i);
+  });
+});
+
+describe('ce qui est corrigé', () => {
+  const corrige = (ilYA: number, quoi: string, id = 'aaaaaaaa') => ({ id, le: new Date(NOW - ilYA * JOUR).toISOString(), quoi });
+  it('la semaine, et lesquels', () => {
+    expect(motDeLaSemaine([corrige(1, 'les playlists se lancent.'), corrige(3, 'l’heure est juste'), corrige(5, 'le volume répond'), corrige(9, 'vieux')], NOW)).toBe('Trois ratés corrigés ces sept derniers jours : les playlists se lancent ; l’heure est juste ; le volume répond.');
+    expect(motDeLaSemaine([], NOW)).toBe('');
+  });
+  it('au matin : le lendemain d’une correction, ou le lundi ; pas tous les jours', () => {
+    // Le 30 décembre 2026 est un mercredi.
+    expect(motDuMatin([corrige(1, 'x')], NOW)).not.toBe('');
+    expect(motDuMatin([corrige(3, 'x')], NOW)).toBe('');
+    expect(motDuMatin([corrige(3, 'x')], NOW + 5 * JOUR)).toBe('');
+    expect(motDuMatin([corrige(-2, 'x')], NOW + 5 * JOUR)).not.toBe('');
+  });
+  it('un raté corrigé quitte la liste, et y revient s’il revient', () => {
+    const range = rangerRates(journal(rate('mets du jazz'), rate('mets du blues')), '[{"n":1,"avec":2,"titre":"Lance le mauvais artiste"},{"n":2}]', id)!;
+    const fait = [corrige(0, 'les artistes', range.groupes[0]!.id)];
+    expect(tachesRates(range, fait)).toEqual([]);
+    expect(tachesRates(ajouterRate(range, rate('mets du jazz', { le: NOW + 1000 })), fait)).toMatchObject([{ fois: 1, revenu: true }]);
+  });
+  it('« quels sont tes ratés ? »', () => {
+    for (const dit of ['Quels sont tes ratés ?', 'tes ratés', 'Jarvis, qu’est-ce que tu as corrigé cette semaine ?', 'combien de ratés cette semaine ?']) expect(demandeSesRates(dit), dit).toBe(true);
+    for (const dit of ['j’ai raté mon train', 'tu as corrigé la faute dans mon texte', 'mes impressions ratées']) expect(demandeSesRates(dit), dit).toBe(false);
+    expect(direRates(journalVide(), [], NOW)).toContain('aucun raté');
+    expect(direRates(journal(rate('mets du jazz')), [], NOW)).toContain('tu m’as repris 1 fois. Rien ne revient deux fois.');
+  });
+});

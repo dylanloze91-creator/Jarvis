@@ -151,7 +151,7 @@ export function UnifiedJarvisChat({
           ) : (
             <>
               <RecapNote conversationId={chat.conversationId ?? null} turn={busy} />
-              <Messages items={chat.items} scrollParentRef={scrollRef} onSend={(text) => submit(text, 'text')} busy={chat.busy} />
+              <Messages items={chat.items} scrollParentRef={scrollRef} onSend={(text) => submit(text, 'text')} busy={chat.busy} {...(chat.conversationId ? { onFalse: (answer: string) => window.jarvis.rates.faux(chat.conversationId!, answer) } : {})} />
             </>
           )}
         </div>

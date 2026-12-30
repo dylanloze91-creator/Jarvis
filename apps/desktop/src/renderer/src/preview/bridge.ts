@@ -25,6 +25,22 @@ import type { PenseBeteSnapshot } from '@jarvis/core';
 import desktopPackage from '../../../../package.json' with { type: 'json' };
 import { createPreviewDeveloperApi } from './developerBridge';
 
+/** Carte 11b : ratés inventés, pour l'aperçu. */
+const rateApercu = (id: string, demande: string, reponse: string, dit: string, voulu: string | null, groupe: string | null) => ({ id, le: Date.now() - 86_400_000, genre: 'compris' as const, dit, demande, reponse, outils: [{ nom: 'spotify_play', ok: true }], equipe: 'musique', voulu, groupe });
+const RATES_APERCU = {
+  taches: [
+    {
+      id: 'aaaaaaaa', titre: 'Lance un morceau au lieu de la playlist demandée', fois: 3, genre: 'compris' as const, equipe: 'Musique', outils: ['spotify_play'], premier: Date.now() - 5 * 86_400_000, dernier: Date.now() - 86_400_000, revenu: false,
+      rates: [
+        rateApercu('a1', 'mets ma playlist du matin', 'Lecture de « Matin gris ».', 'non, c’est pas ça', 'je voulais ma playlist', 'aaaaaaaa'),
+        rateApercu('a2', 'lance ma playlist de sport', 'Lecture de « Sport ».', 't’as rien compris', null, 'aaaaaaaa'),
+        rateApercu('a3', 'mets la playlist du dimanche', 'Lecture de « Dimanche ».', 'c’est pas ce que j’ai demandé', null, 'aaaaaaaa'),
+      ],
+    },
+  ],
+  seuls: [{ ...rateApercu('b1', 'quelle est la capitale de l’Australie', 'Sydney.', 'non, c’est faux, c’est Canberra', 'c’est Canberra', null), genre: 'faux' as const, outils: [], equipe: 'conversation' }],
+};
+
 /**
  * Pont de prévisualisation : utilisé uniquement quand le preload Electron
  * n'est pas présent (Vite seul, captures d'écran). L'application packagée
@@ -533,6 +549,11 @@ export function installPreviewBridge(): void {
       get: async () => ({ fiche: { version: 1 as const, vehicules: [], machines: [], materiel: [], projets: [], metier: '', sujets: [] }, carnet: [] }),
       setFiche: async () => ({ ok: false as const, raisons: ['Indisponible dans l’aperçu.'] }),
       act: async () => [],
+    },
+    rates: {
+      vue: async () => RATES_APERCU,
+      faux: async () => ({ ok: true, text: 'Noté.' }),
+      effacer: async () => ({ taches: [], seuls: [] }),
     },
     know: {
       summary: async () => [

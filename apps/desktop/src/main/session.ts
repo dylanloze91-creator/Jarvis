@@ -339,6 +339,7 @@ import type { ChatEvent, RuntimeStatus, SendChatInput } from '../shared/ipc.js';
 import type { CurrentDiscussion } from './discussion/current.js';
 import type { BourseService } from './bourse/service.js';
 import type { EquipeService } from './equipe/service.js';
+import type { RatesService } from './rates/service.js';
 import type { InitiativeService } from './initiative/service.js';
 import { deviceKey, DiscussionMemory } from './discussion/memory.js';
 import { Looking } from './looking.js';
@@ -535,6 +536,8 @@ interface SessionDeps {
    * avant tout modèle. Absent, ou pas d'équipe sur ce PC : rien ne change.
    */
   equipe?: Pick<EquipeService, 'regarde' | 'oublie' | 'repond'>;
+  /** Carte 11b — « non, c'est faux » : le raté est noté en silence, avec le chef d'orchestre. Absent : rien n'est noté. */
+  rates?: Pick<RatesService, 'entend' | 'answer'>;
   /** Carte 10 — Internet pour la recherche vérifiée ; le modèle est la tête. Absent : comme avant. */
   savoir?: Pick<DepsEnquete, 'chercher' | 'lire' | 'lirePlan'> & { /** Pourquoi le moteur choisi n'a pas répondu à la dernière recherche. */ refusMoteur?(): string | null };
   /** Autour d'elle : la fiche « Mon monde », le carnet de réponses, et la phrase d'après. Absent : la recherche seule. */
@@ -918,6 +921,11 @@ export class ChatSession {
       messages: withoutHandoffNotices(withoutPlans(visibleFrom(device, settledMessages(stored.messages)))),
     };
     conversationId = conversation.id;
+    // Carte 11b — se plaint-il de la réponse d'avant ? Noté sur le PC, sans rien changer à ce tour.
+    if (!step && !how.instead && activeOrchestra(settings)) {
+      const outil = conversation.messages.findLast((message) => message.role === 'user' || (message.role === 'tool' && message.toolName))?.toolName;
+      await this.deps.rates?.entend(received.text, conversation, teamOfTool(outil ?? null, this.memory.lastTeam.get(conversation.id) ?? null, new Set(ORCHESTRA_TEAMS)));
+    }
     /** Enceinte ou Siri : une ou deux phrases sont dites, le reste se lit à l'écran. */
     const aloud = withoutScreen(input.place);
     this.memory.toldAloud(conversation.id, device, null);
@@ -1069,8 +1077,10 @@ export class ChatSession {
     if (!aboutTeam) this.deps.equipe?.oublie(deviceKey(device));
     // Carte 09e — « Jarvis, idée… » : gardée mot pour mot, par règles. Rien d'autre n'est fait de la phrase.
     // Ce qui est dit de l'équipe passe par la même porte : plus aucune règle ni aucun modèle ne lit la phrase.
+    const aboutMisses =
+      aboutTeam || stopsPower || noRules || how.answered || how.instead || attachments.length || waited || replayed || !activeOrchestra(settings) ? null : ((await this.deps.rates?.answer(said).catch(() => null)) ?? null);
     const aboutIdea =
-      aboutTeam ? aboutTeam : stopsPower || pasted || how.answered || how.instead || attachments.length || waited || replayed || !activeOrchestra(settings)
+      aboutTeam ? aboutTeam : aboutMisses ? aboutMisses : stopsPower || pasted || how.answered || how.instead || attachments.length || waited || replayed || !activeOrchestra(settings)
         ? null
         : await this.ideaTurn(said, conversation.id);
     const aboutNews =
@@ -1115,7 +1125,7 @@ export class ChatSession {
       (repaired && repriseAnnulee(input.text) ? { reply: REPRISE_ANNULEE, team: 'conversation' as const } : null) ??
       (unsureRepair ? { reply: REPRISE_A_REDIRE, team: 'conversation' as const } : null) ??
       how.answered ??
-      (aboutIdea ? { reply: aboutIdea, team: 'quotidien' as const, label: aboutTeam ? 'L’équipe' : 'Boîte à idées' } : null) ??
+      (aboutIdea ? { reply: aboutIdea, team: 'quotidien' as const, label: aboutTeam ? 'L’équipe' : aboutMisses ? 'Mes ratés' : 'Boîte à idées' } : null) ??
       (aboutNews ? { reply: aboutNews } : null) ??
       (aboutStocks ? { reply: aboutStocks, team: 'web' as const } : null) ??
       (found && 'reply' in found ? { reply: found.reply, team: 'web' as const, label: 'Carnet' } : null) ??

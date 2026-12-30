@@ -724,3 +724,5 @@ export * from './jeu/jeu.js';
 export * from './vx/index.js';
 // Redessiner le logo flou d'un client : le moteur seul (carte 15d).
 export * from './logo/index.js';
+// Les ratés de Jarvis, repérés, réunis et comptés (carte 11b).
+export * from './rates/index.js';

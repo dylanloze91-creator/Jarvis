@@ -132,6 +132,8 @@ import { dossierEquipe, IdeesService } from './idees/service.js';
 import { BoiteEquipe } from './equipe/boite.js';
 import { EquipeService } from './equipe/service.js';
 import { TriDuSoir } from './idees/triDuSoir.js';
+import { RatesService } from './rates/service.js';
+import { TriDesRates } from './rates/triDesRates.js';
 import { InitiativeService, NEWS_AFTER_TALK_MS } from './initiative/service.js';
 import { readTeam, type TeamMemory } from './topo/lire.js';
 import { TopoFolder } from './topo/relecture.js';
@@ -408,6 +410,7 @@ const gameWatch = new GameWatch({
     recaps.cancel();
     selfMemory.cancel();
     triDuSoir.cancel();
+    triDesRates.cancel();
     topo.cancel();
     void images.releaseForGame().catch(() => undefined);
     void freeForGame();
@@ -425,6 +428,7 @@ const gameWatch = new GameWatch({
     recaps.resume();
     selfMemory.resume();
     triDuSoir.resume();
+    triDesRates.resume();
   },
   log: (line) => console.log(line),
 });
@@ -817,7 +821,7 @@ function talkingModel(): IdleModel | null {
 const recaps: RecapKeeper = new RecapKeeper({
   store,
   model: talkingModel,
-  busy: () => gpuInUse() || images.working || selfMemory.working || topo.working,
+  busy: () => gpuInUse() || images.working || selfMemory.working || topo.working || triDesRates.working,
   log: (line) => console.log(line),
 });
 
@@ -827,7 +831,7 @@ const selfMemory: SelfMemory = new SelfMemory({
   knowledge,
   on: () => autoMemoryOn(settings),
   model: talkingModel,
-  busy: () => gpuInUse() || images.working || recaps.working || topo.working || triDuSoir.working,
+  busy: () => gpuInUse() || images.working || recaps.working || topo.working || triDuSoir.working || triDesRates.working,
   onRetained: (records) => {
     const contents = overlay?.browserWindow.webContents;
     if (contents && !contents.isDestroyed()) contents.send(IpcChannel.memoryRetained, records.filter((item) => !item.retained?.toConfirm).map(({ id, content }) => ({ id, content })));
@@ -874,7 +878,20 @@ const ideesService = new IdeesService({
 const triDuSoir: TriDuSoir = new TriDuSoir({
   idees: ideesService,
   model: talkingModel,
-  busy: () => gpuInUse() || images.working || recaps.working || selfMemory.working || topo.working,
+  busy: () => gpuInUse() || images.working || recaps.working || selfMemory.working || topo.working || triDesRates.working,
+  log: (line) => console.log(`[jarvis] ${line}`),
+});
+/** Carte 11b — le journal des ratés : `userData/rates`, un titre sans ses phrases pour l'équipe. */
+const rates = new RatesService({
+  dir: () => join(app.getPath('userData'), 'rates'),
+  teamDir: dossierEquipe,
+  memoire: knowledge,
+  log: (line) => console.warn(line),
+});
+const triDesRates: TriDesRates = new TriDesRates({
+  rates,
+  model: talkingModel,
+  busy: () => gpuInUse() || images.working || recaps.working || selfMemory.working || topo.working || triDuSoir.working,
   log: (line) => console.log(`[jarvis] ${line}`),
 });
 const ideesPort = { answer: (said: string, confirmee?: boolean) => ideesService.answer(said, confirmee) };
@@ -935,6 +952,7 @@ const session = new ChatSession({
   bourse: boursePort,
   idees: ideesPort,
   equipe,
+  rates,
   savoir: internetDuSavoir,
   savoirNotes,
 });
@@ -990,6 +1008,7 @@ function newPhoneSession(): ChatSession {
     bourse: boursePort,
     idees: ideesPort,
     equipe,
+    rates,
     savoir: internetDuSavoir,
     savoirNotes,
   });
@@ -1159,19 +1178,22 @@ chatActivity.onActivity = () => {
   modelIdle.noteUse();
   if (chatActivity.busy) topo.cancel();
   if (gameWaitsForTurn && !chatActivity.busy) void freeForGame();
-  for (const work of [recaps, selfMemory, triDuSoir]) {
+  for (const work of [recaps, selfMemory, triDuSoir, triDesRates]) {
     if (chatActivity.busy) work.cancel();
     else work.resume();
   }
   // Un tour vient de finir : le soir, les idées neuves attendent leur tri.
-  if (!chatActivity.busy) triDuSoir.turnEnded();
+  if (!chatActivity.busy) {
+    triDuSoir.turnEnded();
+    triDesRates.turnEnded();
+  }
 };
 
 async function warmSpeakerSide(): Promise<void> {
   // Un réveil d'enceinte (ou le démarrage) charge le modèle : c'est un usage, le repos repart de là.
   modelIdle.noteUse();
   // Une phrase arrive : elle ne doit pas attendre la fin d'un résumé.
-  for (const work of [recaps, selfMemory, triDuSoir]) {
+  for (const work of [recaps, selfMemory, triDuSoir, triDesRates]) {
     work.cancel();
     work.resume(20_000);
   }
@@ -1266,6 +1288,7 @@ const speakers = new SpeakerService({
       bourse: boursePort,
       idees: ideesPort,
       equipe,
+      rates,
       savoir: internetDuSavoir,
       savoirNotes,
     });
@@ -1371,7 +1394,10 @@ const initiative: InitiativeService = new InitiativeService({
     await queueSettingsSave(() => saveSettingsPatch(patch));
     tellSettingsChanged();
   },
-  facts: async () => ({ ...(await pensebete.ahead()), waiting: waitingForHim(developerIpc?.current()?.state()) }),
+  facts: async () => {
+    const also = await rates.matin().catch(() => '');
+    return { ...(await pensebete.ahead()), waiting: waitingForHim(developerIpc?.current()?.state()), ...(also ? { also } : {}) };
+  },
   busy: () => windowVoiceBusy || Date.now() - lastRingAt < NEWS_AFTER_TALK_MS || chatActivity.wantsPriority(NEWS_AFTER_TALK_MS),
   nextPrint: () => nextPrintWaits(printerClient(settings.printer)),
   phoneMayPrint: () => phoneStore.enabled && phoneMayStartPrint(settings.printer),
@@ -1424,7 +1450,7 @@ const topo: TopoService = new TopoService({
     if (!(await installedModels.has(baseUrl, model))) return null;
     return { name: model, provider: registry.createOrFallback({ ...orchestraProviderConfig({ ...settings, baseUrl }, model, place, false, headContext.ramBytes()), fetch: qwen4Fetch }).provider };
   },
-  busy: () => gameWatch.holds() || gpuInUse() || images.working || recaps.working || selfMemory.working || triDuSoir.working,
+  busy: () => gameWatch.holds() || gpuInUse() || images.working || recaps.working || selfMemory.working || triDuSoir.working || triDesRates.working,
   folder: new TopoFolder(),
   send: (title, text) => initiative.teamBrief(title, text),
   log: (line) => console.info(line),
@@ -1461,6 +1487,13 @@ backupService = new BackupService({
 });
 
 const privacy = new PrivacyService({
+  rates: {
+    lines: async () => {
+      const { taches, seuls } = await rates.vue();
+      return [...taches.flatMap((one) => one.rates), ...seuls].map((one) => ({ id: one.id, text: `${one.demande} → ${one.reponse}${one.dit ? ` (tu as dit : « ${one.dit} »)` : ''}` }));
+    },
+    clear: async () => void (await rates.effacer()),
+  },
   savoir: {
     monde: {
       lines: async () => (await savoirStore.fiche().then(elementsDeLaFiche)).map((one) => ({ id: one.id, text: one.contexte })),
@@ -2063,7 +2096,22 @@ function registerIpc(): void {
   ipcMain.handle(IpcChannel.savoirFiche, (_event, fiche: unknown) => savoirStore.setFiche(fiche));
   ipcMain.handle(IpcChannel.savoirAct, async (_event, data: unknown) => {
     const action = readCarnetAction(data);
-    return action ? savoirStore.act(action) : (await savoirStore.carnet()).entrees;
+    if (!action) return (await savoirStore.carnet()).entrees;
+    const entrees = await savoirStore.act(action);
+    const fausse = action.kind === 'retour' && action.retour === 'faux' ? entrees.find((one) => one.id === action.id) : undefined;
+    if (fausse) await rates.duCarnet(fausse);
+    return entrees;
+  });
+  ipcMain.handle(IpcChannel.ratesVue, () => rates.vue());
+  ipcMain.handle(IpcChannel.ratesEffacer, (_event, id: unknown) => {
+    triDesRates.cancel();
+    // Un identifiant abîmé n'efface jamais tout.
+    if (id !== undefined && (typeof id !== 'string' || !/^[0-9a-f]{12}$/.test(id))) return rates.vue();
+    return rates.effacer(id);
+  });
+  ipcMain.handle(IpcChannel.ratesFaux, async (_event, conversationId: unknown, reponse: unknown) => {
+    if (typeof conversationId !== 'string' || typeof reponse !== 'string') return { ok: false, text: 'Rien n’est noté.' };
+    return rates.bouton((await store.get(conversationId))?.messages ?? [], reponse, discussionMemory.lastTeam.get(conversationId) ?? null);
   });
   ipcMain.handle(IpcChannel.knowImportOpen, () => souvenirs.open());
   ipcMain.handle(IpcChannel.knowImportMe, () => souvenirs.itsMe());
