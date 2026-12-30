@@ -31,6 +31,10 @@ const WHEN = new RegExp(String.raw`${LEAD}(?:quand|lorsqu['’e]|d[eè]s qu['’
 const THEN = new RegExp(String.raw`^(?:alors |il faut |jarvis doit )?(?:envoie|ouvre|ferme|garde|demande|efface|vide|passe|s[eé]lectionne|copie|enregistre|sauvegarde|arr[eê]te|lance|remets?|montre|joue|coupe|valide|rouvre|reviens|revenir|reste)r?${END}(?!-)`, 'iu');
 /** « Pour le minuteur, je veux que… » : de quoi on parle, avant la demande. La suite décide seule. */
 const TOPIC = new RegExp(String.raw`${LEAD}(?:pour|dans|sur|c[oô]t[eé]|au niveau d(?:e|u|es)|concernant|[aà] propos d(?:e|u|es))\s[^,:;.!?]{1,60},\s*(.+)$`, 'iu');
+/** « Pour la mission d'avant, je voudrais la lancer » parle de la mission, pas d'un travail : rien n'est mis de côté. */
+const TOPIC_IS_MISSION = new RegExp(String.raw`${LEAD}(?:pour|dans|sur|c[oô]t[eé]|au niveau de|concernant|[aà] propos de)\s+(?:la|cette|ta|notre|l['’]autre)\s+(?:(?:derni[eè]re|premi[eè]re|m[eê]me|autre)\s+)?(?:mission|proposition)${END}`, 'iu');
+/** « … que tu la relances », « … le démarrer maintenant » : lancer ce dont on vient de parler n'est pas un travail à écrire. */
+const LAUNCH_IT = /(?<![\p{L}])(?:l[ae]|les)\s+(?:re)?(?:lan[cç]|d[eé]marr|commenc|ex[eé]cut)\p{L}*(?:\s+(?:maintenant|tout de suite|enfin|donc|stp|s['’]il te pla[iî]t|merci|jarvis))*[\s.!…]*$/iu;
 /** « Lance la mission », sans dire laquelle : ce n'est pas la demande (essai du 29 décembre). */
 const BARE_LAUNCH = new RegExp(String.raw`${LEAD}(?:lance|d[eé]marre|commence)(?:[- ]moi)? (?:une|la|cette|ta) mission(?:[\s,]+(?:maintenant|tout de suite|stp|s['’]il te pla[iî]t|jarvis|merci|alors|du coup))*[\s.!…]*$`, 'iu');
 
@@ -137,6 +141,7 @@ function changesSomething(sentence: string): boolean {
   if (offerAnswer(sentence) === 'drop') return false;
   if (sentence.endsWith('?') && WHEN.test(sentence) && !ASKED_POLITELY.test(WHEN.exec(sentence)![1]!)) return false;
   const afterTopic = TOPIC.exec(sentence)?.[1];
+  if (afterTopic && (TOPIC_IS_MISSION.test(sentence) || LAUNCH_IT.test(afterTopic))) return false;
   if (afterTopic) return changesSomething(afterTopic);
   const then = WHEN.exec(sentence)?.[1];
   if (then && (THEN.test(then) || ASKED_POLITELY.test(then) || WISH.test(then))) return !TO_TALK.test(then);

@@ -181,6 +181,14 @@ describe('une phrase sur la mission sans travail dedans n’est jamais la demand
       expect([text, speaksOfMission(text), isCodeChangeRequest(text)]).toEqual([text, null, true]);
     for (const text of ['ajoute un bouton', 'lance la musique', 'vas-y', 'merci']) expect(speaksOfMission(text)).toBeNull();
   });
+  it('« Pour la mission…, » parle de la mission, jamais d’un travail', () => {
+    for (const text of ['Pour la mission de tout à l’heure, je voudrais la lancer', 'Pour la mission d’avant, je veux que tu la relances', 'Pour la mission, il faut la démarrer', 'Concernant ta dernière mission, j’aimerais qu’elle parte', 'Sur cette proposition, je veux que tu avances', 'À propos de la mission, il faudrait la commencer maintenant'])
+      expect([text, isCodeChangeRequest(text)]).toEqual([text, false]);
+    for (const text of ['Pour la mission de tout à l’heure, je voudrais la lancer', 'Pour la mission, il faut la démarrer']) expect([text, speaksOfMission(text)]).toEqual([text, 'talk']);
+    for (const text of ['Pour ce que tu viens de dire, je veux que tu le lances', 'Pour le travail d’hier, je voudrais le relancer stp']) expect([text, isCodeChangeRequest(text)]).toEqual([text, false]);
+    for (const text of ['Pour les missions, il faudrait une barre d’avancement à l’écran', 'Pour la carte des missions, je veux que le bouton soit rouge', 'Pour le minuteur, supprime le bouton rouge', 'Pour le minuteur, je veux que tu le lances au démarrage'])
+      expect([text, isCodeChangeRequest(text)]).toEqual([text, true]);
+  });
   it('une réponse à la proposition n’est jamais un travail', () => {
     const cases: Record<string, string[]> = {
       drop: ['retire la mission', 'oui retire la mission', 'retire-la s’il te plaît', 'retire la proposition', 'supprime la mission', 'enlève la mission', 'annule', 'annule-la', 'non', 'non merci', 'bon ben retire-la alors, merci', 'je veux que tu retires la mission', 'laisse tomber'],
