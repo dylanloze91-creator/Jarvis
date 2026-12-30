@@ -171,6 +171,12 @@ describe('une phrase qui finit par une annulation nette (mesuré par le testeur)
     expect(lireReprise(said)).toEqual({ kind: 'reprise' });
     expect(repriseAnnulee(said)).toBe(true);
   });
+  it.each(['le rappel du garage, finalement annule', 'mon réveil de 7 heures, en fait annule', 'le minuteur des pâtes, non, annule', 'la note sur le jardin, en fait oublie'])('« %s » : c’est une vraie demande d’annuler, pas « rien »', (said) => {
+    expect(repriseAnnulee(said)).toBe(false);
+  });
+  it('après un ordre, « non, annule » vaut « rien »', () => {
+    expect(repriseAnnulee('mets un minuteur de 10 minutes, non, annule')).toBe(true);
+  });
   it.each(['mets du jazz, non, laisse le volume comme ça', 'ajoute du thé, non, du café', 'rappelle-moi de ne rien oublier', 'non rien de grave, ajoute du pain', 'annule le rappel du garage'])('« %s » : pas une annulation', (said) => {
     expect(repriseAnnulee(said)).toBe(false);
   });

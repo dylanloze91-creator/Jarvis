@@ -175,7 +175,7 @@ const NOT_A_PLAIN_TIME = /(?<![a-z])(?:demie?|quart|moins|matin|nuit|reveil|soir
 /** « mets un réveil », « pose-moi une alarme » : on en demande un nouveau. */
 const NEW_ONE = /(?<![a-z])(?:mets|met|pose|cree|ajoute|programme|regle|lance|fais)(?:-moi| moi)? (?:un|une) (?:autre |nouveau |nouvelle )?(?:rappel|minuteur|minuterie|reveil|alarme|chrono|timer)(?![a-z])/u;
 /** Tout ce qui parle de bouger celui qui existe. */
-const MOVES_ONE = /(?<![a-z])(?:decal|deplac|repouss|report|avanc|recul|chang|modifi|retard|plus tard|plus tot|au lieu d|a la place)/u;
+const MOVES_ONE = /(?<![a-z])(?:decal|deplac|repouss|report|avanc|recul|chang|modifi|retard|plus tard|plus tot|au lieu d|a la place|rajout|celui|celle|(?:mets|met|passe|regle|pousse)[- ](?:le|la|les)(?![a-z])|(?:ajoute|enleve|retire) \d)/u;
 
 /**
  * Les trois contrôles ne refusent que le cas mesuré, et laissent passer tout ce qui est moins net : une heure en
