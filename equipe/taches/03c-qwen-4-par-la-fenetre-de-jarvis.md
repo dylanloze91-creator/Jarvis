@@ -150,3 +150,6 @@ Une mission ratée par Qwen 4 n'est pas un problème d'utilisation. La même sor
   - **Essai 1 : 6 cas cachés sur 8** ; ratés : « Ajoute **des** raccourcis… » et « J'aimerais que tu ajoutes… ». Dit « Réussie » par Jarvis : la suite était verte, son relecteur n'a pas vu ces deux cas.
   - **Essai 2 : 7 sur 8**, 18 minutes, aidé par la sortie des deux ratés ; raté : « **Dans Jarvis**, ajoute un onglet… ». Dit « Réussie » aussi.
   - **Essai 3** parti à 20 h 13, avec la sortie du cas raté et une question. Rien n'est réuni avant 8 sur 8.
+- 30/12, 20 h 27 (testeur) : essai 3 : 7 cas cachés sur 8, 12,7 minutes, avec une question. Raté : « Ajoute un **petit** menu dans Jarvis ».
+  - **Défaut de mes essais** : chaque groupe s'arrêtait à sa première phrase ratée, donc Qwen 4 n'a jamais vu ce cas, qui ratait depuis le premier essai. Rejoué phrase par phrase sur les trois codes : **26, 27, puis 28 sur 29**. Mes prochains essais cachés auront un essai par phrase.
+  - Essai 4, le dernier, parti à 20 h 27, avec cette sortie et une méthode.
