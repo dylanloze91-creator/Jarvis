@@ -10,7 +10,17 @@ export type VxOrder =
   | { kind: 'ouvert' }
   | { kind: 'etat'; /** « Il reste combien de temps ? » : VX ne le mesure pas, et ça se dit. */ reste?: true }
   /** `texte` : la demande telle qu'elle a été dite, sans « dis à VX de ». Vide : il n'a pas dit quoi. */
-  | { kind: 'demande'; texte: string; /** « Demande à VX si… » : il attend une réponse, pas un changement. */ question?: true };
+  | {
+      kind: 'demande';
+      texte: string;
+      /** « Demande à VX si… » : il attend une réponse, pas un changement. */
+      question?: true;
+      /**
+       * Carte 04n — VX n'est pas nommé : la phrase ne lui va que parce qu'on vient d'en parler (« et mets la voix plus
+       * fort »). Celui qui appelle la laisse à Jarvis si c'est un ordre qu'il connaît (« et mets un minuteur »).
+       */
+      suite?: true;
+    };
 
 /** VX accepte 2 000 caractères dans sa discussion. */
 export const VX_REQUEST_MAX = 2000;
@@ -87,6 +97,20 @@ const TELLS = /^(?:mets|fais|rends|reprends) (?:quoi$|longtemps(?: |$)|(?:du|un|
 /** Une question pour l'horloge ou la météo, et rien d'autre : « puis l'heure en bas », « puis la météo » sont à écrire dans la vidéo. */
 const ASKS_CLOCK = /^(?:(?:(?:dis|donne) moi )?(?:quelle heure (?:est il|il est)|il est quelle heure|quel jour (?:on est|sommes nous|est on)|on est quel jour|quel temps (?:fait il|il fait|il fera|fera t il)|il fait quel temps|quelle est la meteo)|(?:dis|donne) moi (?:l heure(?: qu il est)?|la meteo))(?: (?:maintenant|aujourd hui|(?:de |pour )?demain|dehors|s il te plait|stp|jarvis|merci))*$|^(?:quel temps (?:fait il|il fait|il fera|fera t il)|quelle est la meteo)(?: demain)? a (?!l |la |le )[^ ]+(?: demain)?$/u;
 
+/** Carte 04n — « demande-lui de raccourcir la fin », « dis-lui que… » : juste après avoir parlé de VX, « lui », c'est VX. */
+const TO_HIM = /^(?:et )?(?:(?:tu peux |peux tu |tu pourrais )?lui (?:re)?(?:dire|demander)|(?:re)?(?:dis|demande) lui)(?: aussi)?(?: (?:de|d|que|qu)(?= ))?(?: |$)/u;
+/** « et mets la voix plus fort », « et coupe la fin » : la suite d'une demande de montage. */
+const AND_EDIT = new RegExp(`^et (?:aussi )?(?=(?:${EDIT_ORDER})(?: |$))`, 'u');
+
+/**
+ * Vérificateur, 30/12 : « et supprime les photos en double », « et fais une boîte de 50 » partaient à VX. La suite
+ * d'une demande de montage parle du montage : elle nomme une de ses parties, ou ne nomme rien (« et raccourcis »,
+ * « et coupe ça »). Tout autre objet est une autre demande, qui suit son chemin.
+ */
+const OF_THE_EDIT = /(?<![a-z])(?:fin|debut|milieu|intro|introduction|outro|generique|voix|son|audio|bruit|silences?|blancs?|passages?|plans?|sequences?|scenes?|sous titres?|titres?|transitions?|video|clip|rushs?|rushes|pistes?|montage|vx|coupes?|fondus?|secondes?|minutes?|rythme|vitesse|ralenti|zoom|cadrage|couleurs?|etalonnage|texte|logo|vignette|miniature|extrait|bout|partie|moment)(?![a-z])/u;
+const NAMES_NOTHING = /^(?:[a-z]+)(?: (?:ca|le|la|les|tout|tout ca|un peu|encore|plus|moins|aussi|moi ca))*$/u;
+const aboutTheEdit = (said: string): boolean => OF_THE_EDIT.test(said) || NAMES_NOTHING.test(said.trim());
+
 const ASKS_VX = /^(?:s il|s ils|s elle|si|ce que|ce qu|quel|quelle|quels|quelles|combien|ou|pourquoi|comment|quand|est ce que)(?: |$)/u;
 
 /** Tout ce qui suit « à VX de », tel quel : « merci » ou des guillemets à la fin font partie de la demande. */
@@ -146,6 +170,19 @@ export function readVx(text: string, justAsked = false): VxOrder | null {
     if (HIS_STATE.test(rest)) return { kind: 'etat' };
     const texte = rest.trim() ? requestAfter(phrase, offset + to[0].length, asked) : '';
     return { kind: 'demande', texte, ...(ASKS_VX.test(rest) ? { question: true as const } : {}) };
+  }
+  if (justAsked) {
+    // `trimRequest` retire parfois « et dis » : la tournure se lit aussi dans la phrase entière.
+    const whole = TO_HIM.exec(said) ? null : TO_HIM.exec(phrase.plain);
+    const him = whole ?? TO_HIM.exec(said);
+    if (him) {
+      const from = whole ? 0 : offset;
+      const rest = (whole ? phrase.plain : said).slice(him[0].length);
+      const texte = rest.trim() ? requestAfter(phrase, from + him[0].length, asked) : '';
+      return { kind: 'demande', texte, ...(ASKS_VX.test(rest) ? { question: true as const } : {}) };
+    }
+    // `trimRequest` a déjà retiré le « et » : il se lit dans la phrase entière.
+    if (/^et (?:aussi )?/u.test(phrase.plain) && AND_EDIT.test(`et ${said}`) && aboutTheEdit(said) && !PLAYS.test(said) && !/\?\s*$/.test(text)) return { kind: 'demande', texte: requestAfter(phrase, offset, false), suite: true };
   }
   if (OPEN.test(said) && (asks || /ouvert|lance|demarre|allume|tourne|marche|route|ferme/.test(said))) return { kind: /ferme/.test(said) ? 'etat' : 'ouvert' };
   const called = CALLS_VX.exec(said);
