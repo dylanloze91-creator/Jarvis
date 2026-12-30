@@ -1,6 +1,7 @@
 ---
-statut: en-cours
-pour: correcteur
+statut: a-verifier
+pour: testeur
+repare: correcteur
 depend-de: 08
 auteur: senior
 ---
@@ -79,3 +80,9 @@ Séance de cinq minutes pour Dylan, avec ses mains. **À faire quand la rotation
   - **Sans bloquer** : « une main qui tourne ne la lâche pas » ne prouve rien du réel, la fausse main garde le même écart en tournant.
   - **Sous Windows**, après correction : la séance avec Dylan devant la webcam (son oui).
 - 30/12, 2 h 34 (correcteur, cloud) : prise, le lâcher relevé par le vérificateur, sur `claude/equipe-08a-gestes`. Le fond : la pièce se lâche quand il ouvre les doigts, jamais sur un tremblement. Ce que ça ne couvrira pas : de vraies mains.
+- 30/12, 2 h 40 (correcteur, cloud) : **réparé, à vérifier**. `67ea1920` sur `claude/equipe-08a-gestes`. Les ratés du vérificateur reproduits avec le vrai moteur avant, 4 essais rouges, verts après.
+  - **Cause** : la règle « ouverture lente » comptait depuis le plus petit écart vu, sans plancher absolu. Elle pouvait lâcher à 0,24 ce que la règle de pince reprenait aussitôt (pince sous 0,28). **Maintenant** : rien ne lâche sous 0,35, quelle que soit la règle. Une position jugée pincée ne peut donc plus être lâchée.
+  - **Nombres, mains fabriquées** : doigts serrés puis desserrés à 0,26 ou 0,27, tremblement entre 0,03 et 0,27, image lue à 0,0 : plus aucun lâcher. Tremblement au hasard (écart type 0,05), 100 tenues de 10 s : à 0,15 et 0,2 de moyenne, 43 et 52 lâchers avant, **0** après.
+  - **Ce qui reste, à savoir** : avec une pince très lâche (moyenne 0,25) et ce même tremblement, **9 lâchers** sur 100 tenues de 10 s (54 avant la réparation, 0 avant la mission 6). C'est le prix d'un lâcher précoce ; en vrai, s'il lâche seul, monter `ECart_NET` dans `lacher.ts`.
+  - **Essayé sous Linux** : cœur Holo desk 152 verts, bureau Holo desk 35 verts, types bons, style 0 erreur. Aucun essai changé.
+  - **Pas essayé** : de vraies mains. **Sous Windows** : la séance avec Dylan devant la webcam (son oui).
