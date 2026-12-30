@@ -240,6 +240,43 @@ describe('plusieurs rappels demandés : rien poser, laisser le modèle', () => {
   });
 });
 
+describe('un second rappel = un second moment, pas un petit mot', () => {
+  it.each([
+    'rappelle-moi à 9 heures de téléphoner à Léa et à un ami',
+    'rappelle-moi à 9 heures d’aller à la poste et à une réunion',
+    'rappelle-moi à 9 heures d’écrire à Paul et à deux collègues',
+    'rappelle-moi à 18 heures d’acheter du pain et de 12 œufs',
+    'rappelle-moi à 18 heures de prendre le sac et à deux mains',
+    'rappelle-moi dans 10 minutes de sortir les pâtes et de 2 œufs',
+    'rappelle-moi demain à 9 heures d’appeler Léa et un autre ami',
+    'rappelle-moi à 9 heures de poser 3 jours lundi et mardi',
+    'mets un réveil à vingt et une heures',
+    'mets un réveil à 7 heures et 30 minutes',
+    'mets un minuteur de vingt et une minutes',
+  ])('un seul rappel : %s', (phrase) => {
+    expect(action(phrase)).toMatchObject({ type: 'reminder-create' });
+  });
+
+  it.each([
+    'mets un réveil à 7 heures et un autre à midi',
+    'mets un réveil à 7 heures et un autre pour 8 heures',
+    'mets un réveil à 7 heures et un second à 8 heures',
+    'mets un réveil à 7 heures et mets un autre à 8 heures',
+    'mets un réveil à 7 heures et un autre demain à 8 heures',
+    'mets un réveil à 7 heures, un autre à 8 heures',
+    'mets un réveil à 7 heures et un autre à 8',
+    'réveille-moi à 7 heures et 9 heures',
+    'réveille-moi à 7 heures puis à midi et demi',
+    'mets un réveil à 7 heures et également à 8 heures',
+    'mets un réveil à 7 heures et le même à 8 heures',
+    'mets un réveil à 7 heures avec un rappel à 8 heures',
+    'un minuteur de 5 minutes et un autre dans 10 minutes',
+    'rappelle-moi à 18 heures d’appeler Paul et à 19 heures de sortir le chien',
+  ])('deux demandés, rien de posé : %s', (phrase) => {
+    expect(read(phrase)).toEqual({ kind: 'none' });
+  });
+});
+
 describe('carnet de notes : ce qui est pris', () => {
   it('écrire', () => {
     expect(action('note que le filament ASA s’imprime à 250 degrés')).toEqual({ type: 'note-write', text: 'le filament ASA s’imprime à 250 degrés' });

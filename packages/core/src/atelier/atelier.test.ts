@@ -194,6 +194,27 @@ describe('comprendre la demande, sans modèle', () => {
     expect(b.valeurs).toEqual({ longueur: 50, largeur: 50, hauteur: 20 });
   });
 
+  it.each([
+    'une boîte de 50 par 50 par 20, pas besoin de couvercle',
+    'une boîte de 50 par 50 par 20, pas besoin d’un couvercle',
+    'une boîte de 50 par 50 par 20 sans le moindre couvercle',
+    'une boîte de 50 par 50 par 20 sans mettre de couvercle',
+    'une boîte de 50 par 50 par 20, sans avoir de couvercle',
+    'une boîte de 50 par 50 par 20 mais pas le couvercle',
+  ])('couvercle refusé : %s', (phrase) => {
+    expect(comprendre(phrase).gabarit?.id).toBe('boite');
+  });
+
+  it.each([
+    'une boîte de 50 par 50 par 20, et n’oublie pas le couvercle',
+    'une boîte de 50 par 50 par 20, n’oublie surtout pas le couvercle',
+    'une boîte de 50 par 50 par 20 sans vis et un couvercle',
+    'une boîte pas très haute avec un couvercle de 50 par 50 par 20',
+    'une boîte de 50 par 50 par 20, non, un couvercle en plus',
+  ])('couvercle gardé : %s', (phrase) => {
+    expect(comprendre(phrase).gabarit?.id).toBe('boite_couvercle');
+  });
+
   it('« un « sans » qui ne porte pas sur le couvercle »', () => {
     const a = comprendre('boîte avec couvercle de 50 par 50 par 20, sans vis');
     expect(a.gabarit?.id).toBe('boite_couvercle');

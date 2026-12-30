@@ -152,12 +152,13 @@ function contient(texte: string, mot: string): boolean {
 }
 
 /**
- * Couvercle nié : « sans couvercle », « pas de couvercle », « sans aucun couvercle », « sans son couvercle »,
- * « sans le couvercle » (texte déjà plié, apostrophes changées en espaces). Le déterminant entre la
- * négation et « couvercle » est optionnel. Un « sans » qui porte sur autre chose (« avec couvercle,
- * sans vis ») ne colle pas au mot « couvercle » et ne nie rien ; « avec son couvercle » nie rien non plus.
+ * Couvercle nié : une négation, puis seulement des petits mots jusqu'à « couvercle » (« sans le moindre
+ * couvercle », « pas besoin d'un couvercle », « sans mettre de couvercle »). Un mot qui parle d'autre
+ * chose coupe le lien (« sans vis et un couvercle »). « N'oublie pas le couvercle » le demande.
+ * Texte déjà plié : apostrophes changées en espaces, virgules gardées.
  */
-const COUVERCLE_NIE = /\b(?:sans|pas|ni|non|aucun)(?: (?:de|d|du|un|une|aucun|le|la|les|son|sa|ses|mon|ma|mes|ton|ta|tes|ce|cette))? couvercle\b/;
+const COUVERCLE_NIE =
+  /\b(?:sans|aucun|ni|non|(?<!\boubli\w{0,3} (?:\w+ )?)pas)(?: (?:de|d|du|un|une|aucun|moindre|le|la|les|son|sa|ses|mon|ma|mes|ton|ta|tes|ce|cette|besoin|mettre|faire|avoir))* couvercle\b/;
 
 /** La pièce demandée, ou `null` si aucune règle ne la reconnaît. */
 export function choisirGabarit(text: string): Gabarit | null {
