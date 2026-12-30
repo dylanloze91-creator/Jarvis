@@ -22,6 +22,21 @@ describe('casser le code exprès (tâche 03o)', () => {
     expect(keepsAValue(breakSource("export const a = (x) => x; // export const b = 1\nexport type T = 'export const';", 'explose')!)).toBe(false);
     expect(keepsAValue(breakSource('export const a = (x) => x;\nexport const MAX = 3;', 'explose')!)).toBe(true);
   });
+  it('une fonction qui répond plus tard rend une promesse refusée, comme la vraie (vérificateur, 30/12)', async () => {
+    for (const source of ['export async function a() { return 1; }', 'export const a = async () => 1;', 'async function a() {}\nexport { a };', 'export default async function a() {}']) {
+      const m = await load(breakSource(source, 'explose')!);
+      await expect((m.a ?? m.default)!().then(() => 'ok', () => 'refusée')).resolves.toBe('refusée');
+      const n = await load(breakSource(source, 'avale')!);
+      await expect((n.a ?? n.default)!().then((x: unknown) => typeof x)).resolves.toBe('function');
+    }
+    for (const type of ['export function a(x: number): Promise<void> { return lire(x); }', 'export const a = (x: number): Promise<void> => lire(x);'])
+      expect([type, breakSource(type, 'explose')?.includes('async function a()')]).toEqual([type, true]);
+    // Elle touche à des promesses sans le dire : pas contrôlé.
+    for (const flou of ['export const a: (x: number) => Promise<void> = (x) => lire(x);', 'export function a() { return new Promise((r) => r(1)); }', 'export const a = (x) => lire(x).then((y) => y);', 'async function lire() {}\nexport function a() { return lire(); }'])
+      expect([flou, breakSource(flou, 'explose')]).toEqual([flou, null]);
+    // Une autre fonction du fichier l'est, pas celle-ci.
+    expect(breakSource('export const a = (x) => x + 1;\nexport const b = async () => 1;', 'explose')).toContain('export function a()');
+  });
   it('une chose exportée qu’on ne sait pas casser à côté d’une fonction : on ne casse rien', () => {
     for (const autre of ['const T = (x) => x;\nexport default T;', 'export class A {}', 'export const id = <T,>(x: T) => x;', "export * from './b';", "export { c } from './b';", 'export const o = { f: 1 };', 'export const f = memo((x) => x);', 'export const g = (x) => x, L = 3;'])
       expect([autre, breakSource(`export const a = (x) => x;\n${autre}\n`, 'explose')]).toEqual([autre, null]);
@@ -102,6 +117,26 @@ describe('un essai vide, et rien d’autre, est refusé', () => {
       expect(await juger(MODULES[sorte], corps)).toBe(why);
     });
   }
+  const EFFET = "export async function ecarter(i) { if (!i.id) throw new Error('inconnue'); i.etat = 'ecartee'; return i; }\nexport const reprendre = async (i) => { i.etat = 'neuve'; return i; };\n";
+  it.each([
+    ['le refus avalé, puis l’état de départ', "const i = { id: 1, etat: 'gardee' }; await ecarter(i).catch(() => {}); expect(i.etat).toBe('gardee');"],
+    ['le refus avalé, puis rien', 'await ecarter({ id: 1 }).catch(() => {}); expect(true).toBe(true);'],
+    ['Promise.allSettled', "await Promise.allSettled([ecarter({ id: 1 })]); expect('a').toBe('a');"],
+    ['then avec deux suites', 'let fini = false; await ecarter({ id: 1 }).then(() => { fini = true; }, () => { fini = true; }); expect(fini).toBe(true);'],
+    ['finally', 'let fini = false; await ecarter({ id: 1 }).finally(() => { fini = true; }).catch(() => {}); expect(fini).toBe(true);'],
+  ])('asynchrone, refusé : %s (vérificateur, 30/12)', async (_nom, corps) => {
+    expect(await juger(EFFET, corps)).toBe(EMPTY_TEST.sansCode);
+  });
+  it.each([
+    ['un refus attendu', 'await expect(ecarter({})).rejects.toThrow();'],
+    ['un refus attendu, attrapé à la main', "const dit = await ecarter({}).catch((e) => e.message); expect(dit).toBe('inconnue');"],
+    ['le refus avalé, mais l’état changé est vérifié', "const i = { id: 1, etat: 'gardee' }; await ecarter(i).catch(() => {}); expect(i.etat).toBe('ecartee');"],
+    ['then', "await ecarter({ id: 1 }).then((r) => expect(r.etat).toBe('ecartee'));"],
+    ['Promise.all', "const [r] = await Promise.all([reprendre({ id: 1 })]); expect(r.etat).toBe('neuve');"],
+    ['allSettled, et le résultat est lu', "const [r] = await Promise.allSettled([ecarter({ id: 1 })]); expect(r.status).toBe('fulfilled');"],
+  ])('asynchrone, gardé : %s', async (_nom, corps) => {
+    expect(await juger(EFFET, corps)).toBeNull();
+  });
   it('un code qui agit sans rien rendre n’est plus dit « pas prouvé »', async () => {
     const module = MODULES['agit sans rien rendre'];
     expect(await juger(module, "const i = { id: 1, etat: 'gardee' }; ecarter(i); reprendre(i); expect(i.etat).toBe('neuve');")).toBeNull();
