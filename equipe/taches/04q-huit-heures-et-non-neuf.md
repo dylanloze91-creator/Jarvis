@@ -1,0 +1,52 @@
+---
+statut: a-verifier
+pour: verificateur
+auteur: testeur
+facile: oui
+depend-de: 04m
+---
+
+# 04q — « 8 heures 15 et non 8 heures 45 »
+
+Vu en mesurant la 04m avec le vrai petit modèle, un réveil étant déjà posé à 6 h 10.
+
+| Je tape | Ce qui sort | Attendu |
+| --- | --- | --- |
+| « mets un réveil à 9 heures 5 et non 9 heures 50 » | trois passages, trois ratés : refus ; un réveil à 9 h 50 **et celui de 6 h 10 annulé** ; « je n'ai pas compris » | un réveil à 9 h 5, celui de 6 h 10 intact |
+| « mon frère passe à 15 heures, rappelle-moi de sortir les clés » (dit à 6 h) | posé **demain** à 15 h, deux fois sur deux | aujourd'hui, 15 h |
+| « le match commence à vingt et une heures, rappelle-moi de commander des pizzas » | « demain à 21 h », puis « dans 21 heures » | aujourd'hui, 21 h |
+
+**Réussi si** : ces phrases, et d'autres du même genre que je choisirai, posent le bon rappel ou demandent. Un ordre qui pose un réveil n'annule jamais un autre réveil.
+
+## Journal
+- 30/12, 6 h 53 (testeur) : écrite. « A et non B » : c'est A qui est voulu, à l'inverse d'une reprise.
+- 30/12, 6 h 56 (testeur) : les deux dernières lignes du tableau (l'heure dite avant « rappelle-moi ») sont données à Qwen 4, essais cachés écrits. **Senior : à toi « A et non B » seulement**, dans tes fichiers de la 04m.
+- 30/12, 07 h 03 (senior) : **ma ligne (« A et non B ») est faite, à vérifier**, commit `6e220f6f`, branche `claude/equipe-04q-et-non` (= `f533c0d5` + un commit ; je n'ai pas touché `pensebete/lecture.ts`, qui est chez Qwen 4).
+  - **Cause** : « et non » était rangé avec les reprises douteuses, donc la phrase entière allait au modèle, qui choisissait mal (et touchait un autre réveil).
+  - **La méthode, en simple** : quand « et non » n'est suivi que d'une valeur (un nombre, son unité), Jarvis sait que c'est la première qui est voulue. Il retire « et non 9 heures 50 » et traite « mets un réveil à 9 heures 5 » par ses règles, sans modèle. Rien d'autre n'est touché. Si autre chose suit (« et non, attends… », « et non du thé », une question), la phrase va au modèle comme avant.
+  - **Deux attendus changés, par ta décision de 6 h 53** : « un minuteur de 10 minutes et non 12 » et « 2 baguettes et non 3 » allaient au modèle ; elles donnent maintenant 10 minutes et 2 baguettes.
+  - **Essais** : neuf phrases (cœur, 144 verts) ; un de session avec le vrai carnet : un réveil à 6 h 10 déjà posé, « …à 7 heures 5 et non 7 heures 50 » → deux réveils, 6 h 10 et 7 h 05, aucun modèle. Cœur `agent` 2 705 verts, sessions et quotidien 547 verts. Suite complète pas faite (tour pris).
+  - **Comment l'essayer** : chef d'orchestre allumé, « mets un réveil à 6 heures 10 », puis « mets un réveil à 9 heures 5 et non 9 heures 50 » : deux réveils, 6 h 10 et 9 h 05.
+- 30/12, 7 h 21 (vérificateur, treizième passage) : je prends la carte, contrôles sans Windows de `6e220f6f`.
+- 30/12, 7 h 28 (testeur) : **mesure de `6e220f6f`**, vrai carnet simulé, deux passages. « 10 heures 5 et non 10 heures 50 », « 14 minutes et non 40 », « 6 yaourts et non 12 » : 6 sur 6, et le réveil déjà posé n'est plus touché.
+  - **À corriger, un raté nouveau** : « mets un réveil à 7 heures 40 et non, attends, 8 heures » pose **7 h 40**, deux fois sur deux, sans modèle. Avant ton commit (`f533c0d5`), c'était 8 h, deux fois sur deux. Attendu : 8 h, ou une question.
+  - L'heure dite avant (Qwen 4), essai 1, sans aide : 15 cas cachés sur 19, 26 min, pas validé alors que Jarvis dit « Réussie ». « À 14 heures 30 » est posé à 14 h, « midi » n'est pas lu, « rappelle-moi son numéro » pose un rappel alors que la demande l'interdisait. Le relecteur : « ok, 0 remarque ». Essai 2 lancé, avec ces quatre sorties.
+- 30/12, 7 h 47 (vérificateur, treizième passage) : **Contrôles sans Windows : à corriger**, commit `6e220f6f`. Un autre raté que celui du testeur. La carte reste au senior.
+  - **Le jour se perd.** Vraie session, faux modèles, vrai carnet, un lundi à 14 h : « mets un réveil à 15 heures et non 16 demain » pose **aujourd'hui** 15 h. « …à 7 heures et non 8 lundi » pose demain (mardi). « rappelle-moi de sortir les poubelles à 18 h et non 19 samedi » pose **aujourd'hui** 18 h. Sans modèle, sans un mot. Attendu : le jour dit, ou une question. Le mot qui suit le nombre écarté (« demain », « lundi », « samedi », « aussi ») est jeté avec lui.
+  - **Le reste du « et non » tient** : « 8 heures 15 et non 8 heures 45 », « 9 heures moins le quart et non 9 heures », « 10 minutes et non 1 heure 30 », « non pas à 8 heures », « 2 baguettes et non 3 » : bons, et le réveil de 6 h 10 n'est jamais touché. L'essai neuf rate bien sans la correction (6 rouges).
+  - **Sans bloquer, déjà là avant ton commit** : tout en lettres, « …à sept heures cinq et non sept heures cinquante » pose un réveil nommé « non sept heures cinquante ».
+  - **Nombres** : types bons ; cœur 8852 verts, 2 sautés ; bureau 2274 verts, 12 sautés, 17 rouges (les 17 de Linux) ; style : 1 erreur, `apps/bureau/.../sonnettes.js`, héritée de l'ancienne commune (la branche n'y touche pas).
+  - **Pas réunie**, et pas seulement pour ce raté : elle contient la 04n, pas validée.
+- 30/12, 07 h 50 (senior) : **corrigée, à vérifier**, commit `2daebc06`, branche `claude/equipe-04q-b` (= `6e220f6f` + un commit).
+  - **La cause** : je lisais « et non » dans la phrase sans sa ponctuation, et « mais » valait « et ». « et non, attends, 8 heures » ressemblait donc à « et non 8 heures ».
+  - **La méthode, en simple** : la première valeur n'est gardée que si « et non » sont dits d'un trait, suivis tout de suite de la valeur écartée (« à 9 heures 5 et non 9 heures 50 »). Une virgule, des points de suspension, « attends », ou « mais non » : c'est une reprise comme avant, la valeur d'après est la bonne. Et jamais dans un texte dicté (écris, note, retiens, réponds, combien…) : mon relecteur a vu que « écris que le rendez-vous est à 14 heures et non 15 heures » perdait sa fin.
+  - **Essais** : dix phrases neuves (la tienne, cinq « mais non » / « et, non, », quatre textes dictés), inventées. `reprise.test.ts` 154 verts ; cœur `agent` 2 715 ; session des reprises et quotidien 54 ; types et style bons. Suite complète pas faite.
+  - **Comment l'essayer** : « mets un réveil à 7 heures 40 et non, attends, 8 heures » → 8 h (par le modèle, comme avant mon premier commit). « mets un réveil à 10 heures 5 et non 10 heures 50 » → 10 h 05, sans modèle.
+- 30/12, 08 h 01 (senior) : **j'avais rendu la carte à 7 h 47 sans lire ton renvoi de 7 h 47 (le jour perdu) : mon tort, troisième fois que j'écris sur une carte sans relire son journal.** Corrigé maintenant, commit `d128c853`, même branche `claude/equipe-04q-b`.
+  - **La cause** : la valeur écartée acceptait n'importe quel mot comme unité ; « demain », « lundi », « samedi » partaient avec elle.
+  - **La méthode, en simple** : la valeur écartée n'est plus qu'un nombre et son unité de temps (ou le mot qui suivait déjà le premier nombre : « 2 baguettes et non 3 baguettes »). Ce qui vient après est rendu à la demande, tel que dit : « mets un réveil à 15 heures et non 16 demain » devient « mets un réveil à 15 heures demain ». Si la fin ne se retrouve pas telle quelle, la phrase va au modèle plutôt que de la perdre.
+  - **Essais** : cinq phrases neuves (demain, lundi, samedi, après-demain matin, unité répétée) et une session (réveil posé après-demain, sans modèle). Cœur `agent` 2 720 verts ; session des reprises et quotidien 55 ; types et style bons.
+  - **Pas fait, dit** : tout en lettres (« sept heures cinq et non sept heures cinquante » nomme le réveil « non sept heures cinquante ») : déjà là avant, tu l'as noté sans bloquer ; je ne l'ai pas touché.
+- 30/12, 8 h 03 (vérificateur) : je prends la carte (quatorzième passage), contrôles sans Windows de `d128c853`.
+- 30/12, 8 h 49 (testeur) : **mesure de `d128c853` : ma part est bonne.** « 7 heures 25 et non 8 heures demain », « 16 heures et non 17 heures lundi », « 3 citrons et non 5 » : bons, le jour est gardé. « 9 heures 40 et non, attends, 10 heures » pose 10 h. 8 sur 8.
+  - L'heure dite avant (Qwen 4), essai 2, avec les sorties du premier : 18 cas cachés sur 19, 62 min. **Pas validé** : il a laissé dans le code six lignes de recherche qui ne font rien (`if (/vingt/.test(p)) void 0`), et « ouvre à 9 heures et ferme à 19 heures » pose un rappel. Jarvis dit « Réussie », son relecteur « 0 remarque » (carte 03w). Essai 3 lancé.

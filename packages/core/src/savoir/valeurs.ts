@@ -26,7 +26,9 @@ export type Grandeur =
   | 'prix'
   | 'masse'
   | 'vitesse-rotation'
-  | 'capacite';
+  | 'capacite'
+  | 'memoire'
+  | 'densite';
 
 export interface ValeurSavoir {
   genre: 'mesure' | 'repere' | 'nom';
@@ -65,6 +67,8 @@ const UNITES: readonly Unite[] = [
   { grandeur: 'prix', base: '€', formes: { '€': 1, eur: 1, euro: 1, euros: 1 } },
   { grandeur: 'masse', base: 'g', formes: { g: 1, gramme: 1, grammes: 1, kg: 1000, kilo: 1000, kilos: 1000 } },
   { grandeur: 'vitesse-rotation', base: 'tr/min', formes: { 'tr/min': 1, rpm: 1, 'tours/min': 1, 'tours par minute': 1 } },
+  { grandeur: 'memoire', base: 'Ko', formes: { ko: 1, kb: 1, kio: 1, kib: 1, kilooctets: 1, mo: 1024, mb: 1024, mio: 1024, mib: 1024, go: 1048576, gb: 1048576, gio: 1048576, gib: 1048576 } },
+  { grandeur: 'densite', base: 'g/cm³', formes: { 'g/cm³': 1, 'g/cm3': 1, 'g/cm^3': 1, 'g / cm³': 1, 'g / cm3': 1, 'g/cm 3': 1, 'g.cm-3': 1, 'g·cm-3': 1, 'g cm-3': 1, 'kg/dm³': 1, 'kg/dm3': 1, 'kg/l': 1, 'g/cc': 1, 'g/ml': 1, 'kg/m³': 1e-3, 'kg/m3': 1e-3 } },
   { grandeur: 'capacite', base: 'µF', formes: { 'µf': 1, uf: 1, nf: 1e-3, pf: 1e-6 } },
 ];
 
@@ -114,6 +118,8 @@ const ETIQUETTES: Partial<Record<Grandeur, Record<string, string>>> = {
   frequence: { '1000': 'kHz', '1000000': 'MHz' },
   pression: { '0.0689476': 'psi', '0.01': 'kPa' },
   masse: { '1000': 'kg' },
+  memoire: { '1024': 'Mo', '1048576': 'Go' },
+  densite: { '0.001': 'kg/m³' },
   capacite: { '0.001': 'nF', '0.000001': 'pF' },
 };
 
@@ -236,6 +242,10 @@ export function valeursDansTexte(texte: string): ValeurSavoir[] {
     }
     // « 600 mAdc » est un courant continu ; « 18 ADC », des convertisseurs.
     if (/adc$/.test(m[3]!) && !/Adc$/.test(original.slice(m.index, m.index + m[0].length))) continue;
+    // « 512 Kb », « 512 kbit » : des bits, pas des octets.
+    if (/^[kmg]b$/.test(m[3]!) && original[m.index + m[0].length - 1] === 'b') continue;
+    // « garantie 12 mo » : des mois.
+    if (m[3] === 'mo' && !/^M/.test(original.slice(m.index + m[1]!.length + m[2]!.length))) continue;
     // Dite comme la page l'écrit (« 10 kg·cm »), comparée dans l'unité de base.
     const ecrite = forme[1].grandeur === 'prix' ? undefined : `${direNombre(brut)} ${etiquette(forme[1], forme[2])}`;
     const ligne = rangee(m.index, brut, forme[1].grandeur);
@@ -252,12 +262,17 @@ export function valeursDansTexte(texte: string): ValeurSavoir[] {
       if (libre(m.index, m[0].length)) ajouter({ ...mesure(brut * 1e3, 'resistance'), affichage: `${direNombre(brut)} kΩ` });
     }
   }
+  // « Densité : 1,24 », ou « Densité (g/cm³) 1,24 » dans un tableau : ce nombre-là est en g/cm³, écrit ou non.
+  for (const m of t.matchAll(/\b(?:densite|density|masse volumique)(?: (?:du|de la|of) [a-z]+)?(?: ?[([]g ?\/ ?cm(?:³|3|\^3)[)\]])?(?: ?[:=|]| est de| is| de)? ?(\d{1,2}\.\d+)(?![\d.]| ?[a-z%])/g)) {
+    const debut = m.index + m[0].length - m[1]!.length;
+    if (libre(debut, m[1]!.length)) ajouter({ ...mesure(Number(m[1]), 'densite') });
+  }
   for (const m of t.matchAll(PRIX_DEVANT)) ajouter(mesure(Number(m[1]), 'prix'));
   for (const m of t.matchAll(/(?<![a-z0-9])([fr])(?:(\d{1,3})(?![a-z0-9]|[.,]\d)|\s(\d{1,3})(?![a-z0-9.,]))/g)) {
     if (libre(m.index, m[0].length)) ajouter(repere(m[1]!, (m[2] ?? m[3])!));
   }
   // « un fusible 30. », « fusible 15, 20 A » : un calibre ; « le fusible n° 23. » est un numéro.
-  for (const m of t.matchAll(/(?<![a-z])(fusible|relais)\s+(?:n(?:°|o|umero)?\s*(?=\d+(?:[.,](?!\d)|(?![.,]))))?(\d{1,3})(?![a-z0-9]|[.,]\d)(?:(?<=n(?:°|o|umero)?\s*\d+)|(?![.,]))/g)) {
+  for (const m of t.matchAll(/(?<![a-z])(fusible|relais)\s+(?:n(?:°|o|umero)?\s*(?=\d+(?:[.,](?!\d)|(?![.,]))))?(\d{1,3})(?![a-z0-9]|[.,]\d)(?!\s+(?:canal|canaux|voies?|channels?|contacts?|poles?)(?![a-z]))(?:(?<=n(?:°|o|umero)?\s*\d+)|(?![.,]))/g)) {
     // Le nombre ne doit pas être celui d'une mesure (« fusible 15 A »).
     const debutNombre = m.index + m[0].length - m[2]!.length;
     if (libre(debutNombre, m[2]!.length)) ajouter(repere(m[1] === 'fusible' ? 'f' : 'r', m[2]!));

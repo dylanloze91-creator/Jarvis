@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { manqueLeModele } from './enquete.js';
-import { repondEncoreA } from './piece.js';
+import { repondEncoreA, valeurDeMemoire } from './piece.js';
 import {
   analyserQuestion,
   domaineSavoir,
@@ -357,6 +357,14 @@ describe('troisième examen du 29 décembre', () => {
     expect(demande('Quelle est la quantité d’huile pour ma Exemplar Zita 2016 ?')).toBe(false);
   });
 });
+
+describe('quatrième examen du 29 décembre', () => {
+  it.each(['Un Arduino Nano, ça a combien de mémoire vive ?', 'Le filetage standard M6, c’est quel pas ?', 'Quel pas pour une vis M8 ?', 'Combien d’entrées analogiques sur un Arduino Uno ?', 'Quelle mémoire a un Raspberry Pi Pico ?', 'Combien de RAM a un Pi Pico ?', 'Combien de cœurs dans un ESP32 ?'])('cherchée : %s', (q) => expect(estQuestionSavoir(q)).toBe(true));
+  it.each(['Combien d’Arduino j’ai en stock ?', 'Combien de vis M3 il me reste ?', 'Quelles vis M3 j’ai commandées ?', 'Combien de mémoire a mon PC ?', 'Tu as combien de souvenirs en mémoire ?', 'Quel pas de danse est le plus facile ?', 'Combien de calories dans le pico de gallo ?', 'Combien de monde au Pico cet été ?', 'Combien de sucre dans une tarte au raspberry ?', 'Combien d’argent pour un Arduino de Noël ?'])('pas prise : %s', (q) => expect(estQuestionSavoir(q)).toBe(false));
+  it.each([['Quelle pression pour les pneus de ma remorque ?', true], ['Quel est le couple de serrage d’une bougie sur ma moto ?', true], ['Quel est le couple de serrage d’une bougie sur ma Exemplar 125 ?', false], ['Quelle pression pour les pneus d’une remorque ?', false]])('« %s » : laquelle ? %s', (q, attendu) => expect(manqueLeModele(q, analyserQuestion(q))).toBe(attendu));
+});
+
+it('une densité dite de tête porte la mention', () => expect(valeurDeMemoire('Parle-moi du PLA', 'Sa densité est de 1,24 g/cm³.', [], false)).toBe(true));
 
 describe('repondEncoreA : la mention suit la question technique, pas la discussion', () => {
   const PNEUS = 'Quelle pression pour les pneus de ma voiture ?';

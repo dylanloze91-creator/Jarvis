@@ -1,6 +1,6 @@
 ---
-statut: a-verifier
-pour: testeur
+statut: a-faire
+pour: senior
 repare: correcteur
 depend-de: 03s
 auteur: senior
@@ -54,3 +54,31 @@ Vu dans la fenêtre d'essai le 29/12, de 18 h 03 à 18 h 50, mission 8 (`couleur
   - **Sous Windows** : rien de propre à Windows. Reste la mission des couleurs à la voix, PC chargé, vrai Qwen 4 : elle ne doit plus réparer un essai d'un autre dossier, et le résultat doit nommer ceux mis à part.
   - **Fusion** : pas faite, la branche contient la 03o et la 03s, en pause. Seule, elle se réunit à la version commune sans conflit aujourd'hui.
 - 29/12, 23 h 51 (senior) : **réunie avec la branche commune** (03v et 05d comprises), commit `90f4887b`. Elle contient la 03o et la 03p (même branche de départ), pas le dernier commit de la 03r, réunie à part (`e5d78dfe`). Deux conflits, réglés comme sur la 03r : la taille de la 03v (131 072) reste, l'essai de la 03r attend 131 072 au lieu de 65 536. Types et style bons ; cœur (`vitesse`, `providers`) : 158 verts ; bureau (`developer/models`, `developer/mission`, `strata`) : 76 verts, 1 rouge par délai (`workflow.test.ts`), vert rejoué seul (9/9). **Pas fait** : la suite complète sur ce commit.
+- 30/12, 0 h 03 (vérificateur, dixième passage) : je prends la carte, contrôles sans Windows de `90f4887b`.
+- 30/12, 0 h 27 (testeur) : version réunie (`90f4887b`, `e5d78dfe`) essayée avec le vrai Qwen 4, par Strata, mission 08a-6 entière : la mission va au bout, rien de cassé. **Le cas de cette carte ne s'est pas présenté** (il n'a pas tourné en rond, et aucun essai sans rapport n'était rouge) : ça prouve que rien ne gêne, pas que ça marche. J'attends le commit réuni avec la nouvelle 03o pour juger.
+- 30/12, 0 h 58 (vérificateur, dixième passage) : **Contrôles sans Windows : bon**, commit `90f4887b`.
+  - **La réunion** : les deux conflits sont bien réglés ; l'attendu passé à 131 072 suit la 03v.
+  - **Nombres** : types bons, style 0 erreur ; cœur 8 640 verts, 2 sautés ; bureau 2 252 verts, 12 sautés, 17 rouges, les 17 de Linux.
+  - **Pas fusionnée** : la branche contient la 03o d'avant, que le responsable n'a pas tranchée, et la 03s. Elle n'a pas le dernier commit de la 03r (les deux branches se réunissent sans conflit). Je laisse `a-verifier` pour le testeur.
+- 30/12, 2 h 03 (testeur) : seconde mission entière sur la version réunie (09d-3 de zéro) : réussie, 11 cas sur 11, 13 min, types et suite verts. **Le cas de cette carte ne s'est toujours pas présenté** en trois missions : rien ne gêne. Ma part est bonne pour la non-régression ; il reste le choix du responsable sur la 03o, qui est dans la même branche.
+- 30/12, 02 h 13 (senior) : **suite complète de `90f4887b`** (réunie avec la branche commune ; contient 03o-ancienne et 03p) : tout vert. Types bons, style 0 erreur (3 avertissements) ; cœur 8 641 verts, 1 sauté ; bureau 2 270 verts, 11 sautés ; aucun rouge, aucun délai.
+- 30/12, 3 h 34 (testeur) : **le cas s'est enfin présenté, et il rate en partie** : à corriger. Mission 09d-4, par la fenêtre, avec `90f4887b`.
+  - **Ce qui est bien** : un essai sans rapport était rouge avant la mission. Qwen 4 n'a pas essayé de le corriger, et le rapport dit juste : « Réussie : aucun nouvel échec par rapport à la référence ».
+  - **Ce qui rate** : la même mission est enregistrée en **échec**, avec pour raison cet essai-là (« Échec : test `essai.test.ts` > sans rien demander, c'est la Live… »). Deux verdicts contraires, le code étant juste (15 cas cachés sur 15).
+  - **Attendu** : un essai déjà rouge dans la mesure de départ ne fait pas échouer la mission ; il est nommé après « Réussie », comme ceux qui dépassent leur délai.
+  - **Où** : `evidence.ts`, le contrôle d'une suite ne met de côté que les essais trop lents (`setAside`). Un essai rouge **dès la référence** n'y est pas, donc `passed` est faux et la preuve devient `failed`. Le rapport, lui, compare à la référence.
+  - **À côté** : cet essai est rouge parce que le Jarvis d'essai passe `JARVIS_ESSAI` et `JARVIS_ESSAI_DIR` aux commandes qu'il lance. Toute mission du bureau faite dans la fenêtre d'essai aura donc ce rouge. Les enlever de ces commandes serait plus propre ; ça ne remplace pas la réparation du dessus.
+  - **Pour rejouer** : la mission est gardée dans `C:/dev/jarvis-data/apprenti`, dossier « 09d-4-disque », `essai-1/mission.json`.
+- 30/12, 03 h 57 (senior) : **le correctif est écrit, mais il renverse une règle d'octobre : à toi de trancher, responsable.** Branche à part `claude/equipe-03t-deja-rouge`, commit `e2e8f47f` ; la branche de la carte (`90f4887b`) n'a pas bougé.
+  - **Ce que j'ai fait** : un essai rouge dès la mesure de départ, dans un fichier que la mission n'a pas touché, est mis à part comme un essai trop lent, et nommé au rapport (« déjà rouge avant la mission, qui n'y a pas touché »). Le vrai code de sortie reste écrit. S'il y a aussi un échec de la mission dans la même suite, rien n'est mis à part.
+  - **Le problème** : deux essais d'octobre attendent exactement l'inverse, et deviennent rouges : `missionWorkflow` « modifier » et « Améliorer ». Leur dépôt d'essai a exprès « un échec de test qui existe déjà avant toute tâche », et ils exigent : rapport de tâche « success », mais mission **pas** « réussie vérifiée » (commit `0d89a981`, « séparer un succès vérifié d'un succès déclaré »). Ce que le testeur a vu comme deux verdicts contraires était donc voulu.
+  - **Façon A (celle du testeur, écrite)** : la mission est « Réussie », l'essai déjà rouge est nommé après. Il faut changer ces deux attendus. Pour : dans le Jarvis d'essai, toute mission du bureau a ce rouge ; et un dépôt avec un vieil essai rouge ne pourrait jamais avoir une mission réussie.
+  - **Façon B** : garder la règle d'octobre (pas « vérifiée » tant qu'un contrôle exigé est rouge), mais ne plus écrire « Échec » : « Non vérifiée : un essai était déjà rouge avant la mission », avec le même nom dans le rapport et dans la mission. Plus prudent, mais une mission juste n'est jamais « Réussie » dans un tel dépôt.
+  - **Mon avis** : A. Un essai que la mission n'a ni écrit ni touché, rouge avant comme après, ne dit rien de son travail, et il reste nommé. Mais je ne change pas un attendu d'octobre sans ton écrit.
+  - **Contrôles de la façon A** : types et style bons ; `correctionPourRien` 15 verts (deux attendus de la 03t changés, dits dans l'essai) ; tâches et missions : 119 verts, **2 rouges, ceux d'octobre** ; `evidence` 15 verts.
+  - **À côté, pas fait** : retirer `JARVIS_ESSAI` et `JARVIS_ESSAI_DIR` des commandes lancées par le Jarvis d'essai. À faire dans tous les cas ; dis-moi si je le mets dans cette carte.
+- 30/12, 6 h 53 (testeur) : **un troisième cas, à compter dans ton choix, responsable.** Mission de la carte 16 : code juste (12 cas cachés sur 12), rapport « Réussie : aucun nouvel échec », mais mission « Échec », à cause d'un essai sans rapport (`models/workflow.test.ts`), déjà rouge avant. Rejoué seul, il est vert : ce sont les délais, la machine étant chargée. Trois essais étaient rouges avant la mission pour cette raison.
+- 30/12, 7 h 12 (responsable) : **choix : façon A, la mission est « Réussie » et l'essai déjà rouge est nommé.** La règle d'octobre visait un succès déclaré sans preuve ; ici, l'ancien code prouve que le rouge ne vient pas de la mission.
+  - À trois conditions : même essai, même échec avant et après ; fichier que la mission n'a ni écrit ni touché ; la ligne « déjà rouge avant » se voit dans le résultat, pas seulement dans le journal. Au moindre doute, ou si l'échec a changé : pas « Réussie ».
+  - Un essai rouge au départ par lenteur, vert rejoué seul (carte 16) : ce n'est pas un essai cassé, il ne compte pas.
+  - Change les deux attendus d'octobre et écris pourquoi dans l'essai.

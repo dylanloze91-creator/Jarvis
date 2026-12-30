@@ -24,6 +24,9 @@ export interface AnalysisDeps {
   now(): Date;
 }
 
+/** Le code de Jarvis. Un autre programme du dépôt peut porter les mêmes noms (`class Agent`) : il n'est pas Jarvis. */
+const isJarvisCode = (file: string): boolean => /^(apps\/desktop|packages\/core)\//.test(file);
+
 interface Match {
   file: string;
   line: number;
@@ -64,7 +67,7 @@ export async function analyzeArchitecture(deps: AnalysisDeps): Promise<string> {
       })
     ).matches;
   const first = (matches: Match[]): CodeLocation | null => {
-    const hit = matches.find((match) => !/\.test\.[a-z]+$/.test(match.file));
+    const hit = matches.find((match) => isJarvisCode(match.file) && !/\.test\.[a-z]+$/.test(match.file));
     return hit ? { file: hit.file, line: hit.line } : null;
   };
 
@@ -128,7 +131,8 @@ export async function analyzeArchitecture(deps: AnalysisDeps): Promise<string> {
     return { value, detail: registry ? `registre : ${registry.file}` : 'registre introuvable' };
   });
   const core = await run('core', async () => {
-    const ipcFile = files.find((file) => file.endsWith('src/shared/ipc.ts')) ?? null;
+    const jarvisFiles = files.filter(isJarvisCode);
+    const ipcFile = jarvisFiles.find((file) => file.endsWith('src/shared/ipc.ts')) ?? null;
     let channels = 0;
     if (ipcFile) {
       const text = (
@@ -140,7 +144,7 @@ export async function analyzeArchitecture(deps: AnalysisDeps): Promise<string> {
       agent: first(await find('^export class Agent ')),
       settings: first(await find('^export const settingsSchema ')),
       toolManager: first(await find('^export class ToolManager ')),
-      confirmationCard: files.find((file) => file.endsWith('/ConfirmationCard.tsx')) ?? null,
+      confirmationCard: jarvisFiles.find((file) => file.endsWith('/ConfirmationCard.tsx')) ?? null,
       ipc: ipcFile ? { file: ipcFile, channels } : null,
     };
     return { value, detail: value.agent ? `agent : ${value.agent.file}` : 'agent introuvable' };

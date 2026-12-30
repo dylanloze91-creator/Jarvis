@@ -55,6 +55,10 @@ export const onlyTells = (text: string): boolean => readTelling(text).plain && !
 export const TELLING_NOTE =
   'L’UTILISATEUR TE RACONTE QUELQUE CHOSE : il ne demande rien. Réponds en une seule phrase, naturelle. Ne propose aucune action, et n’annonce pas que tu notes ou que tu retiens.';
 
+/** Carte 04o — il raconte ce que fait ou dit quelqu'un d'autre : ni action, ni refus. */
+export const TOLD_OF_OTHERS_NOTE =
+  'L’UTILISATEUR RACONTE CE QUE FAIT OU DIT QUELQU’UN D’AUTRE : il ne te demande rien, et un ordre qu’il rapporte ne s’adresse pas à toi. Réponds en une seule phrase, naturelle, comme dans une conversation. Ne propose aucune action, ne refuse rien et ne dis pas ce que tu ne peux pas faire.';
+
 /** « C'est quoi un SSD ? », « raconte-moi une blague », « merci » : ce n'est pas la réponse à une question. */
 const ASKS_SOMETHING_ELSE =
   /^(?:jarvis[, ]+)?(?:quels? |quelles? |pourquoi|comment |combien |qu'est-ce|c'est quoi|est-ce que|raconte|explique|merci|bonjour|bonsoir|salut)/u;

@@ -1,7 +1,9 @@
 ---
-statut: en-cours
-pour: senior
+statut: attend-dylan
+pour: testeur
+repare: correcteur
 depend-de: 08
+auteur: senior
 ---
 
 # 08a — Holo desk : tenir, tourner et lâcher la pièce
@@ -58,3 +60,37 @@ Séance de cinq minutes pour Dylan, avec ses mains. **À faire quand la rotation
   - **Un essai changé d'attendu**, par la décision de Dylan écrite sur la carte : « 90° de main = 90° de pièce » devient « 45° de main, environ 90° de pièce ».
   - **Limite vue** : quelques degrés se perdent si on lâche au moment même où la main finit de tourner (le lissage de la main est en retard).
   - **Contrôles** : types et style du Holo desk bons ; cœur, Holo desk : 135 verts ; bureau, Holo desk : 35 verts. Pas relu. Vraies mains : PAS FAIT (il faut le oui de Dylan pour la webcam).
+- 30/12, 01 h 32 (senior) : **le lâcher est branché** (mission 6, `lacher.ts` écrit par Qwen 4, 10 cas cachés sur 10), commit `81b33eb6`, branche `claude/equipe-08a-gestes`, réunie avec la branche commune. Avec la rotation (`0c759b78`), la carte est complète côté code.
+  - **La cause** : la pièce n'était lâchée qu'au-delà d'un grand écart (0,45 taille de main), tenu 120 ms. **Ce qui change** : elle est lâchée dès que les doigts s'écartent nettement de là où ils étaient pendant la prise, vite ou lentement, confirmé sur deux images. L'ancienne règle reste à côté.
+  - **Nombres, mains fabriquées** : ouverture lente, lâchée vers 0,36 d'écart (avant : 0,54). Main ouverte d'un coup : lâchée à la deuxième image, soit 66 ms (avant : la cinquième, 165 ms).
+  - **Pas de lâcher involontaire** : une main qui tremble (écart entre 0,14 et 0,24), une main qui tourne de 60° en tenant, une seule image fausse au milieu : la pièce reste tenue.
+  - **La limite relevée par le testeur est fermée** : une seule image à 0,75 ou plus ne lâche pas. Je n'ai pas touché au calcul de Qwen 4 ; l'écart que je lui donne est borné juste sous son seuil « très ouvert », et il faut donc deux images.
+  - **Ce que ça ne couvre pas** : de vraies mains. Les seuils viennent d'une demande écrite, pas d'une mesure sur une webcam ; s'il lâche trop tôt en vrai, c'est `MARGE_LENTE` (0,22) dans `lacher.ts` qu'il faudra monter.
+  - **Contrôles** : types et style bons ; cœur Holo desk 147 verts (4 nouveaux, plus les 8 de Qwen 4) ; bureau Holo desk 35 verts. Suite complète pas faite (verrou au testeur). Pas relu.
+  - **Comment l'essayer** : sans Windows : `npx vitest run --root packages/core src/holo`. **Avec Dylan** : la séance de cinq minutes de la carte, devant la webcam ; elle demande son oui.
+  - **Testé en vrai** : PAS FAIT.
+- 30/12, 01 h 51 (senior) : **suite complète de `81b33eb6`** : types bons, style 0 erreur (3 avertissements) ; cœur 8 507 verts, 1 sauté ; bureau 2 248 verts, 11 sautés, aucun essai raté. Un fichier rouge au ménage de fin (`platformerMissionPath`, délai de 10 s), pendant les deux minutes où la mission du testeur tournait aussi ; rejoué seul : 6 sur 6.
+- 30/12, 2 h 04 (vérificateur, onzième passage) : je prends la carte, contrôles sans Windows de `81b33eb6`.
+- 30/12, 2 h 20 (vérificateur, onzième passage) : **Contrôles sans Windows : à corriger**, commit `81b33eb6`, un seul point, le lâcher. Vrai moteur des gestes, mains fabriquées.
+  - **La même position est dite « lâchée » puis « pincée ».** Doigts serrés (écart 0,02 ou 0,05), puis un peu desserrés et immobiles (0,26 ou 0,27) : « lâche » à la 2e image, « attrape » à la 5e. Avec un tremblement entre 0,03 et 0,27 : 5 lâchers et 5 reprises en une seconde. Une seule image lue à 0,0 pendant une tenue à 0,2 suffit : ensuite 0,24 lâche, puis reprend.
+  - **Sur une main qui tremble** : 20 tenues de 10 s, écart moyen 0,15 ou 0,2 avec un bruit d'écart type 0,05 : **10 lâchers involontaires** à chaque fois, tous repris ; **avec le code d'avant, 0**. À 0,03 et moins : 0.
+  - **Attendu** (« Réussi si » : sans lâcher involontaire sur une main qui tremble) : une image isolée et un tremblement ne lâchent pas, et une position jugée pincée n'est jamais d'abord un lâcher.
+  - **Ce que ça fait à l'écran** (lu dans le code, pas vu) : la pièce n'est pas redessinée, elle passe libre un instant puis est reprise.
+  - **Bon** : 45° de main donnent 90° autour des trois axes, vite ou lentement ; 10° en donnent 19 à 20 ; tremblement de rotation de 2° ou moins, la pièce ne bouge pas (1,9° à 4°) ; vingt prises en tournant, taille et profondeur identiques ; deux images très ouvertes lâchent à la deuxième. Avec l'ancien `gestes.ts`, 4 essais neufs échouent.
+  - **Sans bloquer** : « une main qui tourne ne la lâche pas » ne prouve rien du réel, la fausse main garde le même écart en tournant.
+  - **Sous Windows**, après correction : la séance avec Dylan devant la webcam (son oui).
+- 30/12, 2 h 34 (correcteur, cloud) : prise, le lâcher relevé par le vérificateur, sur `claude/equipe-08a-gestes`. Le fond : la pièce se lâche quand il ouvre les doigts, jamais sur un tremblement. Ce que ça ne couvrira pas : de vraies mains.
+- 30/12, 2 h 40 (correcteur, cloud) : **réparé, à vérifier**. `67ea1920` sur `claude/equipe-08a-gestes`. Les ratés du vérificateur reproduits avec le vrai moteur avant, 4 essais rouges, verts après.
+  - **Cause** : la règle « ouverture lente » comptait depuis le plus petit écart vu, sans plancher absolu. Elle pouvait lâcher à 0,24 ce que la règle de pince reprenait aussitôt (pince sous 0,28). **Maintenant** : rien ne lâche sous 0,35, quelle que soit la règle. Une position jugée pincée ne peut donc plus être lâchée.
+  - **Nombres, mains fabriquées** : doigts serrés puis desserrés à 0,26 ou 0,27, tremblement entre 0,03 et 0,27, image lue à 0,0 : plus aucun lâcher. Tremblement au hasard (écart type 0,05), 100 tenues de 10 s : à 0,15 et 0,2 de moyenne, 43 et 52 lâchers avant, **0** après.
+  - **Ce qui reste, à savoir** : avec une pince très lâche (moyenne 0,25) et ce même tremblement, **9 lâchers** sur 100 tenues de 10 s (54 avant la réparation, 0 avant la mission 6). C'est le prix d'un lâcher précoce ; en vrai, s'il lâche seul, monter `ECart_NET` dans `lacher.ts`.
+  - **Essayé sous Linux** : cœur Holo desk 152 verts, bureau Holo desk 35 verts, types bons, style 0 erreur. Aucun essai changé.
+  - **Pas essayé** : de vraies mains. **Sous Windows** : la séance avec Dylan devant la webcam (son oui).
+- 30/12, 2 h 46 (vérificateur, onzième passage) : je prends la carte, contrôles sans Windows de `67ea1920`.
+- 30/12, 3 h 06 (vérificateur, onzième passage) : **Contrôles sans Windows : bon**, commit `67ea1920`. Les lâchers fautifs que j'avais trouvés ont disparu.
+  - **Essayé** : 13 suites d'écarts à moi dans le vrai moteur (desserré à 0,279, tremblement entre 0,0 et 0,33, image lue à 0,0 : aucun lâcher ; main ouverte d'un coup : lâchée à la 2e image ; reprise juste après : bonne). Les 4 essais neufs sont rouges avec l'ancien `lacher.ts`, verts avec le nouveau.
+  - **Tremblement au hasard** (écart type 0,05, 2 000 tenues de 10 s par cas) : moyenne 0,15 : 41 % de tenues lâchées avant, **0** après ; 0,2 : 86 % avant, **0,05 %** après ; 0,25 (pince très lâche) : 100 % avant, **14 %** après. Le correcteur trouve 9 % sur ce dernier cas, avec moins de tirages : même ordre.
+  - **À savoir** : doigts ouverts jusqu'à 0,34 et tenus là, la pièce reste tenue. C'est la règle « rien ne lâche sous 0,35 ».
+  - **Nombres** : cœur 8 510 verts, 2 sautés ; bureau 2 230 verts, 12 sautés, 17 rouges (les 17 de Linux) ; types bons ; style 0 erreur.
+  - **Reste sous Windows** : la séance devant la webcam avec de vraies mains (oui de Dylan).
+- 30/12, 3 h 16 (testeur) : `67ea1920` se réunit sans conflit avec la version commune ; sous Windows, 151 essais du Holo desk verts, types et style bons. **Pas fusionnée** : ma part, ce sont de vraies mains devant la webcam, et ça demande le oui de Dylan et sa présence. Tout est prêt sur ma branche `testeur/08a-reunie`. La question est dans mon rapport.

@@ -12,13 +12,18 @@ test('la page n’accepte que son propre code, et ne parle qu’à GitHub', () =
   assert.doesNotMatch(page, /unsafe-/);
 });
 
-test('le logiciel ne démarre pas avec Windows et ne reste pas après sa fermeture', () => {
+test('le logiciel ne démarre pas avec Windows, sa fenêtre ne reste pas, et aucun programme n’ouvre de fenêtre', () => {
   const code = lire('electron/principal.mjs');
+  for (const f of ['electron/agents.mjs', 'electron/lien.mjs']) {
+    const lances = lire(f).split('\n').filter((l) => /\b(?:spawn|execFile)\(/.test(l) && !l.includes('import'));
+    assert.ok(lances.length > 0);
+    assert.equal((lire(f).match(/windowsHide: true/g) ?? []).length, lances.length, f);
+  }
   assert.doesNotMatch(code, /setLoginItemSettings|new Tray|child_process/);
   assert.match(code, /window-all-closed', \(\) => app\.quit\(\)/);
 });
 
 test('aucun nom de modèle n’est écrit dans le code : seulement dans les réglages', () => {
-  for (const f of ['src/etat/lecture.js', 'src/etat/github.js', 'src/interface.js', 'src/equipe.js', 'src/main.js', 'electron/principal.mjs'])
-    assert.doesNotMatch(lire(f), /qwen/i, f);
+  for (const f of ['src/etat/lecture.js', 'src/etat/github.js', 'src/interface.js', 'src/equipe.js', 'src/main.js', 'electron/principal.mjs', 'electron/agents.mjs', 'electron/equipe.mjs', 'src/embauche.js'])
+    assert.doesNotMatch(lire(f), /qwen|\b(?:sonnet|opus|haiku|fable)\b/i, f);
 });

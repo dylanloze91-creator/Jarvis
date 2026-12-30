@@ -66,6 +66,33 @@ export function musicJustPlayed(history: readonly ChatMessage[]): boolean {
   return false;
 }
 
+/**
+ * Carte 04n — le dernier geste sur la musique l'a mise en pause : elle ne « joue » plus. « La musique est coupée »,
+ * dit au tour d'après, est alors vrai.
+ */
+export function musicJustPaused(history: readonly ChatMessage[]): boolean {
+  return lastDone(history, /^spotify_(?!current_track$|volume$)/u) === 'spotify_pause';
+}
+
+/**
+ * Carte 04n — le dernier geste sur les minuteurs en a annulé un : « le minuteur est arrêté », au tour d'après, est
+ * vrai même si un autre tourne encore.
+ */
+export function timerJustStopped(history: readonly ChatMessage[]): boolean {
+  return lastDone(history, /^rappels_/u) === 'rappels_annuler';
+}
+
+/** Le dernier outil de cette famille qui a vraiment agi, dans les deux derniers échanges : un refus ou un échec ne compte pas. */
+function lastDone(history: readonly ChatMessage[], family: RegExp): string | null {
+  let users = 0;
+  for (let index = history.length - 1; index >= 0; index -= 1) {
+    const message = history[index]!;
+    if (message.role === 'tool' && message.toolName && family.test(message.toolName) && (message.toolStatus === undefined || message.toolStatus === 'ok')) return message.toolName;
+    if (message.role === 'user' && (users += 1) > 2) return null;
+  }
+  return null;
+}
+
 /* ------------------------------------------------------------------ */
 /* Veille, arrêt, redémarrage                                          */
 /* ------------------------------------------------------------------ */

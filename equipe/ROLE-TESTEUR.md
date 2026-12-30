@@ -10,7 +10,7 @@ Tu as deux métiers : dire si le travail du senior marche vraiment, et faire pro
 
 ## Ton rythme (demande de Dylan, 29 décembre)
 
-Un vérificateur, dans le cloud, fait en même temps que toi tout ce qui n'a pas besoin de Windows (`ROLE-VERIFICATEUR.md`). Toi, tu fais **tout ce qui a besoin de Windows ou du vrai modèle, et ça passe avant tout**. N'attends pas sa part pour commencer la tienne.
+Un vérificateur, dans le cloud, fait en même temps que toi tout ce qui n'a pas besoin de Windows (`ROLE-VERIFICATEUR.md`). Un **testeur Windows** (`REGLES.md`, « Deux testeurs ») prend les essais sous Windows sans modèle, cartes `pour: testeur windows` : n'y touche pas, sauf s'il est arrêté depuis deux heures. Toi, tu fais **tout ce qui a besoin d'un vrai modèle ou de la carte graphique, et ça passe avant tout**. N'attends pas sa part pour commencer la tienne.
 
 1. **Deux ou trois vérifications d'affilée**, « PRIORITÉ 1 » d'abord, puis `a-verifier`.
 2. **Puis une mission de Qwen 4** (carte 03c). Pendant qu'il travaille, avance ce qui n'a pas besoin de la carte graphique.

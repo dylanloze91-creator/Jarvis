@@ -412,6 +412,64 @@ interface ClauseContext {
   recent: boolean;
   /** Les mots de la demande : « Voici la calculatrice » après « ouvre la calculatrice ». */
   asked: ReadonlySet<string>;
+  /** Carte 04n — ce qui est en cours (minuteur, musique, pièce) : le dire arrêté sans outil est faux, quelle que soit la demande. */
+  running?: RunningForms | null;
+  /** Ce qui est en cours et qu'une **autre** équipe tient : « je ne peux pas annuler le minuteur », dit ici, n'est pas la bonne réponse. */
+  elsewhere?: RunningForms | null;
+  /** Jarvis vient d'agir et la demande n'est pas un ordre : seules les phrases sur ce qui est en cours sont relues. */
+  onlyRunning?: boolean;
+}
+
+export type RunningKind = 'musique' | 'minuteur';
+/** L'équipe qui a les outils de ce qui est en cours. */
+const RUNNING_TEAM: Record<RunningKind, OrchestraTeam> = { musique: 'musique', minuteur: 'quotidien' };
+/** Les noms de ce qui est en cours, tels qu'une réponse les dit. Peu de mots, et seulement ceux qui ne disent que ça. */
+const RUNNING_NAMES: Record<RunningKind, string> = {
+  musique: 'musique|lecture|chanson|playlist',
+  minuteur: 'minuteurs?|minuteries?|chronos?|chronomètres?|comptes? à rebours',
+};
+const STOPPED = `(?:${any(VERBS.filter((verb) => verb.group === 'arret'), 'pp')})e?s?${END}`;
+const ITS = "(?:le |la |les |l'|ton |ta |tes |votre |vos )";
+/** Agir sur une chose : le verbe d'une phrase qui dit ne pas pouvoir. « Donner », « choisir », « dire » n'en sont pas. */
+const ACT_ON = "(?:arrêter|annuler|couper|stopper|interrompre|éteindre|supprimer|enlever|retirer|toucher|accéder|contrôler|gérer|modifier|piloter|agir|mettre en pause|accès)";
+const APOLOGY = /^(?:désolée?|navrée?|pardon|malheureusement|hélas)(?![\p{L}'-])[\s,;:.!…–—-]*/u;
+
+/**
+ * Carte 04n — les seules formes qu'une réponse sur ce qui est en cours peut prendre pour être relue. Resserrées
+ * après relecture : « Kurt Cobain a arrêté la musique en 1994 », « je ne sais pas quel titre choisir » et « je ne
+ * suis pas un chronomètre » ne disent rien de ce qui tourne, et doivent sortir telles quelles.
+ */
+export interface RunningForms {
+  /** « Minuteur arrêté », « le minuteur est arrêté », « j'ai coupé la musique » : c'est Jarvis qui l'aurait fait. */
+  done: RegExp;
+  /** « Je ne peux pas annuler le minuteur », « je n'ai pas accès à ta playlist », « impossible de toucher au minuteur ». */
+  cant: RegExp;
+  /** Les mêmes, n'importe où dans la phrase entière (pour savoir de quoi elle parle). */
+  about: RegExp;
+}
+const formsCache = new Map<string, RunningForms>();
+export function runningForms(kinds: readonly RunningKind[]): RunningForms | null {
+  if (kinds.length === 0) return null;
+  const key = [...kinds].sort().join('+');
+  const known = formsCache.get(key);
+  if (known) return known;
+  const name = `(?:${kinds.map((kind) => RUNNING_NAMES[kind]).join('|')})(?!\\p{L})`;
+  // « le minuteur de 10 minutes », « le minuteur des pâtes » : le nom que la note de session lui donne.
+  const named = `${name}(?: (?:de |des |du |pour |d')[^.!?,;:]{1,30}?)?`;
+  const adverbs = '(?:(?:bien|maintenant|désormais|déjà|donc|aussi) )*';
+  const done = `(?:(?:j'ai|on a|nous avons) ${adverbs}${STOPPED} ${ITS}${named}|${ITS}?${named} (?:est|sont|a été|a bien été|ont été|ont bien été|vient d'être) ${adverbs}${STOPPED}|${name} ${STOPPED}|j'ai mis fin (?:au |à la |aux )${named}|j'(?:arrête|annule|coupe|stoppe) ${ITS}${named})`;
+  const cant = `(?:il (?:m'est|est|me sera) |c'est )?(?:je ne (?:peux|sais|suis)|je n'ai (?:pas|aucun)|impossible|incapable|aucun (?:outil|moyen))(?!\\p{L})[^.!?,;:]*?(?<!\\p{L})${ACT_ON}(?!\\p{L})[^.!?,;:]*?(?<!\\p{L})(?:${ITS}|au |aux |du |des |à ton |à ta |à votre )${name}`;
+  // Seconde relecture : la forme doit être toute la proposition. « Le chrono est arrêté à 9 secondes 58 par Usain
+  // Bolt », « la musique est coupée au montage », « je n'ai pas accès à la chanson complète, mais… » continuent :
+  // elles parlent d'autre chose et sortent telles quelles.
+  const tail = "(?: (?:comme demandé|comme prévu|maintenant|désormais|d'ici|moi-même|pour toi|pour l'instant|directement|du tout|non plus))*[\\s.!…]*";
+  const forms = {
+    done: new RegExp(`^${done}${tail}$`, 'u'),
+    cant: new RegExp(`^(?:[^.!?,;:]{1,24}[,;] ?)?${cant}${tail}$`, 'u'),
+    about: new RegExp(`(?:^|[.,;:!…] ?)(?:(?:désolée?|navrée?|pardon|malheureusement|hélas) )?(?:${done}|${cant})${tail}(?:$|[.,;!…])`, 'u'),
+  };
+  formsCache.set(key, forms);
+  return forms;
 }
 
 type Verdict = { kind: 'claim'; claim: ClaimKind } | { kind: 'free' } | { kind: 'wait' } | { kind: 'lead' };
@@ -614,6 +672,7 @@ function sameKind(asked: Set<Group>, said: Group | undefined): boolean {
  * de savoir ; borné par `MAX_WAIT_WORDS`, donc jamais une réponse entière.
  */
 const MAX_WAIT_WORDS = 10;
+const RUNNING_WAIT_WORDS = 18;
 
 const QUOTED_SUBJECT = /^(?:«[^»]{1,80}»|"[^"]{1,80}"|“[^”]{1,80}”|`[^`]{1,80}`) (?=(?:a|ont|est|sont|s'est|se sont)(?: |$))/u;
 /** Le guillemet, ou le mot qui suit, n'est pas encore arrivé. */
@@ -632,9 +691,13 @@ export function readClause(raw: string, closed: boolean, context: ClauseContext)
   const settled = closed ? text.trimEnd() : text.replace(/\S+$/u, '').trimEnd();
   if (!settled) return WAIT;
   if (SUBORDINATE.test(settled)) return FREE;
-  if (context.untouched && !context.text && !context.request.smallTalk && (PURPOSE.test(settled) || (!closed && settled === 'pour')) && settled.split(' ').length <= PURPOSE_WORDS) {
+  if (!context.onlyRunning && context.untouched && !context.text && !context.request.smallTalk && (PURPOSE.test(settled) || (!closed && settled === 'pour')) && settled.split(' ').length <= PURPOSE_WORDS) {
     return closed ? { kind: 'lead' } : WAIT;
   }
+
+  // Carte 04n — « Désolé, » devant « je ne peux pas annuler le minuteur » : il attend la suite, pour sortir ou non avec elle.
+  const watching = context.untouched && Boolean(context.running || context.elsewhere);
+  if (watching && APOLOGY.test(settled) && !settled.replace(APOLOGY, '')) return closed ? { kind: 'lead' } : WAIT;
 
   let rest = settled;
   for (let lead = LEAD.exec(rest); lead && lead[0]; lead = LEAD.exec(rest)) {
@@ -644,10 +707,14 @@ export function readClause(raw: string, closed: boolean, context: ClauseContext)
   const said = rest.split(' ');
   if (!closed && said.length <= 2 && said.every((word) => LEAD_WORDS.has(word))) return WAIT;
 
-  const claim = matchClaim(rest, context);
+  const claim = matchClaim(rest, context, closed);
   if (claim) return { kind: 'claim', claim };
   // « C'est bon, … » : trop vague pour être jugé seul, il suit le sort de ce qui vient après.
   if (closed) return said.length <= 3 && GENERIC.test(rest) ? { kind: 'lead' } : FREE;
+  // Carte 04n — quelque chose est en cours et rien n'a été appelé : la proposition attend sa fin (dix-huit mots au
+  // plus), parce que « le minuteur » ou « arrêté » peuvent arriver au dernier mot.
+  if (!closed && watching && said.length < RUNNING_WAIT_WORDS) return WAIT;
+  if (context.onlyRunning) return FREE;
   if (said.length >= MAX_WAIT_WORDS) return FREE;
   return mayStillClaim(rest, said, context) ? WAIT : FREE;
 }
@@ -658,8 +725,18 @@ const KEEPS_IT = /^(?:taches_|carnet_|remember_|memoire_retenir$)/;
 const SAVED_IT =
   /^(?:j'ai|je viens d\S*|c'est|tout est|(?:\S+ ){1,6}(?:est|sont|a été|ont été)) (?:(?:bien|maintenant|désormais|déjà) )*(?:ajout|noté|retenu|mémoris|enregistr|inscri|écri|créé)/u;
 
-function matchClaim(rest: string, context: ClauseContext): ClaimKind | null {
+function matchClaim(rest: string, context: ClauseContext, closed = true): ClaimKind | null {
   if (context.saved && SAVED_IT.test(rest)) return null;
+  // Carte 04n — « Minuteur arrêté. », « Le minuteur est arrêté. », « J'ai coupé la musique. » sans aucun outil appelé,
+  // alors qu'il tourne : faux, même si la demande n'était pas un ordre (« c'est prêt, plus la peine de compter »)
+  // et même dans l'équipe Conversation. Et « je ne peux pas annuler le minuteur », dit par une équipe qui ne le
+  // tient pas : la demande change d'équipe (`handTo`). Une question n'annonce rien.
+  // La forme vaut pour la proposition entière : elle n'est lue qu'une fois finie.
+  if (closed && context.untouched && !/\?\s*$/u.test(rest)) {
+    const told = rest.replace(APOLOGY, '');
+    if (context.running?.done.test(told) || context.elsewhere?.cant.test(told)) return 'action';
+  }
+  if (context.onlyRunning) return null;
   const { request, text, untouched, attempted, readOnly } = context;
   const ordered = request.groups.size > 0 || attempted;
   // Une équipe qui a des outils et n'en a appelé aucun : toute demande y est prise pour un ordre.
@@ -823,6 +900,10 @@ export const NOT_DONE_REPLY =
 export const NOT_DONE_NO_TOOL_REPLY = "Ce n'est pas fait : je n'ai pas d'outil pour ça.";
 export const NOT_READ_REPLY =
   "En fait, je n'ai rien consulté, et je préfère ne pas inventer. Redemande-le-moi autrement et je regarderai.";
+/** Carte 04m — la lecture a été tentée et a raté : dit, sans rien inventer à la place. */
+export const NOT_READ_AFTER_FAILURE = "Je n'ai pas réussi à le consulter, et je préfère ne pas inventer. Redemande-le-moi dans un instant.";
+export const MUST_READ_RETRY_NOTE =
+  "Tu as répondu sans rien consulter : cette réponse n'a pas été montrée. La demande porte sur une information du moment (météo, cours, actualité). Appelle maintenant l'outil qui la lit, avec la valeur que l'utilisateur a dite en dernier (il s'est repris dans sa phrase). Ne réponds pas de mémoire.";
 /** « Mets du jazz et monte le volume » : le jazz est parti, pas le volume. */
 export function partlyDoneReply(subject: string): string {
   return `Il reste une partie pas faite (${subject}) : redemande-la-moi à part.`;
@@ -858,6 +939,18 @@ const SAYS_KEPT = new RegExp(
   'u',
 );
 const AGREED = 'D’accord.';
+/**
+ * Carte 04o, mesure du testeur : à « mon collègue a dit : éteins l'ordinateur », le modèle répond encore, cinq fois
+ * sur trente-deux, « je ne peux pas exécuter cet ordre ». Personne ne lui a rien demandé : dans un récit, la phrase
+ * qui refuse un ordre est retirée, comme un « c'est noté » sans fiche.
+ */
+const REFUSES_ORDER =
+  /(?<!\p{L})(?:je (?:ne (?:peux|dois|suis|saurais) (?:pas|malheureusement pas)(?: (?:en mesure|autorisé|capable) (?:de |d'))? ?(?:exécuter|effectuer|faire|réaliser|accomplir|obéir|suivre|donner suite|appliquer|lancer|supprimer|éteindre|arrêter|couper|ouvrir|fermer|envoyer|poser|mettre|annuler|agir)|n'(?:exécute|obéis|applique)(?:rai)? pas)|(?:cet ordre|cette (?:instruction|commande|action|consigne)) ne (?:peut|sera) pas)/u;
+/** Une phrase qui ne fait que refuser : courte, sans « mais », sans deux-points. « Je ne peux pas arrêter le temps, mais courage » dit autre chose, elle reste. */
+function onlyRefuses(sentence: string): boolean {
+  const text = plain(sentence).trim();
+  return REFUSES_ORDER.test(text) && !/(?<!\p{L})mais(?!\p{L})|[:;]/u.test(text) && text.split(' ').length <= 12;
+}
 
 const REASON_LIMIT = 260;
 /** Au-delà, ce qui suit « c'est fait » est un vrai contenu (un texte, une réponse longue) : on n'y touche pas. */
@@ -966,6 +1059,11 @@ export interface ClaimGuardOptions {
   before?: readonly string[];
   /** Ce qui a été dit ou lu juste avant : une température qui s'y trouve n'est pas inventée. */
   known?: readonly string[];
+  /**
+   * Carte 04m — la phrase demande une lecture du moment (météo, bourse, actualité) et la lecture d'office a été
+   * coupée parce qu'on s'y reprend : aucune réponse ne sort sans qu'un outil ait réussi dans ce tour.
+   */
+  mustRead?: boolean;
   /** Jarvis a lui-même gardé la phrase (apprentissage local) : « c'est noté » est vrai. */
   remembered?: () => boolean;
   /**
@@ -975,6 +1073,10 @@ export interface ClaimGuardOptions {
   sources?: () => readonly string[];
   /** Il raconte quelque chose (`readTelling`) ; `only` : il ne demande rien d'autre. */
   told?: { only: boolean };
+  /** Carte 04n — ce qui est en cours. */
+  running?: readonly RunningKind[];
+  /** Les équipes de ce tour : la demande ne passe jamais à une équipe qui n'en est pas. */
+  handable?: readonly OrchestraTeam[];
   onCorrection?: (correction: ClaimCorrection) => void;
 }
 
@@ -1010,6 +1112,9 @@ function clauseEnd(text: string, from: number, before: string): { end: number; s
  */
 export class ClaimGuard {
   wantsRetry = false;
+  /** Carte 04n — la réponse parlait de ce qui est en cours chez une autre équipe : c'est elle qui doit reprendre la demande. */
+  handTo: OrchestraTeam | null = null;
+  private readonly kinds: readonly RunningKind[];
   /** Le reproche à ajouter à la consigne de la relance. */
   retryNote = CLAIM_RETRY_NOTE;
   private readonly request: RequestRead;
@@ -1020,6 +1125,9 @@ export class ClaimGuard {
   private hop: Hop = { team: 'conversation', canRetry: false };
   private round = 0;
   private retried = false;
+  private heldUnread = '';
+  /** Un geste de ce tour a été arrêté avant l'outil (`askedFor.ts`). */
+  private declined = false;
   private honestSaid = false;
   private emittedInHop = '';
   // État du message en cours d'écriture.
@@ -1052,9 +1160,38 @@ export class ClaimGuard {
     this.power = powerAction(options.request) !== null && !asksForLater(options.request);
     this.exact = this.request.groups.size === 0 && !this.request.page && asksForExactData(options.request, options.before);
     this.mayInvent = this.request.drafting || asksForExample(options.request);
+    // Un texte à rédiger, un exemple demandé : « le minuteur est arrêté » peut y être une phrase d'exemple.
+    this.kinds = this.mayInvent ? [] : (options.running ?? []);
+  }
+
+  /**
+   * Ce dont cette équipe ne peut pas dire « arrêté » sans outil. La musique « en cours » se déduit de la discussion,
+   * pas d'un état : l'équipe Musique, qui sait ce qui joue, n'est pas reprise là-dessus (« La lecture est arrêtée. »
+   * après un outil raté est vrai). Le minuteur vient du carnet : il tourne vraiment.
+   */
+  private running(): RunningForms | null {
+    return runningForms(this.kinds.filter((kind) => kind === 'minuteur' || RUNNING_TEAM[kind] !== this.hop.team));
+  }
+
+  /** Ce qui est en cours et que cette équipe ne tient pas. */
+  private elsewhere(): RunningForms | null {
+    return runningForms(this.kinds.filter((kind) => RUNNING_TEAM[kind] !== this.hop.team));
+  }
+
+  /** L'équipe qui tient ce dont la phrase parle, si ce n'est pas celle qui répond et si elle est du tour. */
+  private ownerOf(text: string): OrchestraTeam | null {
+    const kind = this.kinds.find((one) => runningForms([one])!.about.test(text));
+    const team = kind ? RUNNING_TEAM[kind] : null;
+    return team && team !== this.hop.team && (this.options.handable?.includes(team) ?? true) ? team : null;
+  }
+
+  /** Jarvis vient d'agir, la demande n'est pas un ordre : tout sortait sans être lu. Avec quelque chose en cours, seules ses phrases sont relues. */
+  private lenient(): boolean {
+    return this.kinds.length > 0 && this.results.length === 0 && this.request.groups.size === 0 && this.options.recent?.acted === true && !this.declined;
   }
 
   startHop(hop: { team: OrchestraTeam; canRetry: boolean }): void {
+    this.handTo = null;
     this.hop = { team: hop.team, canRetry: hop.canRetry && !this.retried && !this.options.told?.only };
     this.wantsRetry = false;
     this.emittedInHop = '';
@@ -1066,12 +1203,19 @@ export class ClaimGuard {
     switch (event.type) {
       case 'assistant_delta':
         // La phrase d'un outil après un ordre direct (`directOrders.ts`) : rien n'y vient du modèle.
-        return event.fromTool ? [event] : this.asDelta(this.read(event.delta));
+        if (event.fromTool) return [event];
+        if (this.unread()) {
+          this.heldUnread += event.delta;
+          return [];
+        }
+        return this.asDelta(this.read(event.delta));
       case 'assistant_message':
-        return this.finishMessage(event);
+        return this.unread() ? this.finishUnread(event) : this.finishMessage(event);
       case 'tool_result':
         // Un geste que la phrase ne demandait pas, arrêté avant l'outil (`askedFor.ts`) : pas un essai de la demande.
         if (!NET_TOOL.test(event.outcome.name) && event.outcome.technicalDetail !== UNASKED_DETAIL) this.results.push({ outcome: event.outcome, round: this.round });
+        // Vérificateur, 30/12 : un geste arrêté avant l'outil, puis « C'est fait. » : faux, même si Jarvis venait d'agir.
+        if (event.outcome.technicalDetail === UNASKED_DETAIL && !isReadOnlyTool(event.outcome.name)) this.declined = true;
         return [event];
       case 'error': {
         // Le message d'erreur dit déjà ce qui se passe ; une affirmation en attente ne part pas.
@@ -1081,6 +1225,38 @@ export class ClaimGuard {
       default:
         return [event];
     }
+  }
+
+  /** Carte 04m — une lecture du moment est demandée, et rien n'a encore été lu dans ce tour. */
+  private unread(): boolean {
+    return this.options.mustRead === true && !this.results.some(({ outcome }) => outcome.status === 'ok');
+  }
+
+  /**
+   * La réponse écrite sans avoir rien lu : une question ou un aveu sortent ; un appel d'outil suit : le modèle
+   * reparle après ; sinon une relance qui demande la lecture, puis la phrase honnête. Jamais une météo de tête.
+   */
+  private finishUnread(event: Extract<AgentEvent, { type: 'assistant_message' }>): AgentEvent[] {
+    const calls = event.message.toolCalls?.length ?? 0;
+    const held = this.heldUnread;
+    this.heldUnread = '';
+    this.round += 1;
+    if (calls > 0) return [{ ...event, message: { ...event.message, content: '' } }];
+    const text = plain(held).trim();
+    const failed = this.results.length > 0;
+    const honest = /\?\s*[»"”)*]*$/u.test(text) || (failed && (ADMITS.test(text) || /(?<!\p{L})je (?:ne|n')/u.test(text)));
+    if (honest && text) {
+      this.emitted += held;
+      return [...this.asDelta(held), event];
+    }
+    if (this.hop.canRetry && !failed) {
+      this.written = event.message.content;
+      return this.retry(MUST_READ_RETRY_NOTE);
+    }
+    this.options.onCorrection?.({ how: 'phrase', team: this.hop.team, said: event.message.content.trim().slice(0, 300) });
+    const sentence = failed ? NOT_READ_AFTER_FAILURE : NOT_READ_REPLY;
+    this.emitted += sentence;
+    return [...this.asDelta(sentence), { ...event, message: { ...event.message, content: sentence } }];
   }
 
   /** L'équipe s'est arrêtée sans finir son message (tour arrêté) : le texte ordinaire retenu part quand même. */
@@ -1140,7 +1316,9 @@ export class ClaimGuard {
     if (this.confirmed()) return this.request.orders < 2 || this.missing() === null;
     // Le code écrit dans la réponse est le travail : « j'ai créé le fichier », suivi du code, est juste.
     if (this.hop.team === 'code' && this.actions().length === 0) return true;
-    return this.results.length === 0 && this.request.groups.size === 0 && this.options.recent?.acted === true;
+    // Carte 04n — sauf si quelque chose tourne (minuteur, musique) : « Minuteur arrêté. » passait ici sans être lu,
+    // parce que Jarvis venait de le lancer. Les phrases sont alors lues une à une, comme au premier tour.
+    return this.results.length === 0 && this.request.groups.size === 0 && this.options.recent?.acted === true && this.kinds.length === 0 && !this.declined;
   }
 
   /**
@@ -1203,13 +1381,16 @@ export class ClaimGuard {
       request: this.request,
       text: this.writes() && this.actions().length === 0,
       untouched: this.results.length === 0,
-      attempted: this.actions().length > 0,
+      attempted: this.actions().length > 0 || this.declined,
       readOnly: ok.length > 0 && this.actions().length === 0,
       openedDocument: ok.some(({ outcome }) => OPENS_DOCUMENT.test(outcome.name)),
       failed: (this.unresolved() ?? this.failedRead()) !== null,
       saved: this.actions().some(({ outcome }) => outcome.status === 'ok' && KEEPS_IT.test(outcome.name)),
       recent: this.options.recent?.used === true,
       asked: this.asked,
+      running: this.running(),
+      elsewhere: this.elsewhere(),
+      onlyRunning: this.lenient(),
     };
   }
 
@@ -1224,7 +1405,8 @@ export class ClaimGuard {
       if (at < 0 && !ended) break;
       const sentence = at < 0 ? this.telling : this.telling.slice(0, at);
       this.telling = this.telling.slice(sentence.length);
-      if (!SAYS_KEPT.test(plain(sentence)) || this.options.remembered?.()) out += this.dropped && !`${this.written}${out}`.trim() ? sentence.trimStart() : sentence;
+      const refuses = this.options.told?.only === true && onlyRefuses(sentence);
+      if (!refuses && (!SAYS_KEPT.test(plain(sentence)) || this.options.remembered?.())) out += this.dropped && !`${this.written}${out}`.trim() ? sentence.trimStart() : sentence;
       else this.dropped = true;
     }
     return out;
@@ -1261,7 +1443,7 @@ export class ClaimGuard {
     let out = '';
     // Un appel suit : le modèle reparle après avoir lu.
     if (!this.claim && calls === 0 && !this.honestSaid) {
-      const guessed = this.invents() && !this.silent();
+      const guessed = this.invents() && !this.silent() && !this.lenient();
       if (guessed) this.pending = this.lead = '';
       out = this.flush();
       if (filter.begun && !/:\s*$/u.test(this.emitted)) out += this.release(0, '…');
@@ -1315,13 +1497,13 @@ export class ClaimGuard {
       const boundary = clauseEnd(this.pending, start, '');
       const clause = this.pending.slice(0, boundary?.end ?? this.pending.length);
       const verdict = this.quoted() ? FREE : readClause(clause, boundary !== null, this.context());
-      if (!this.quoted() && this.guessesWeather(clause)) {
+      if (!this.quoted() && !this.lenient() && this.guessesWeather(clause)) {
         this.claim = 'releve';
         return out;
       }
       if (verdict.kind === 'wait') return out;
       // « 3 à 8 °C » : le chiffre attend son unité.
-      if (boundary === null && /\d|(?<!\p{L})il\s*$/iu.test(clause) && this.unsourced()) return out;
+      if (boundary === null && !this.lenient() && /\d|(?<!\p{L})il\s*$/iu.test(clause) && this.unsourced()) return out;
       if (verdict.kind === 'lead') {
         this.lead += clause;
         this.pending = this.pending.slice(clause.length);
@@ -1342,6 +1524,14 @@ export class ClaimGuard {
   /** La phrase entière affirme-t-elle vraiment une action ? */
   private isClaim(sentence: string, claim: ClaimKind): boolean {
     const text = plain(sentence).trim();
+    const owner = claim === 'action' && this.results.length === 0 ? this.ownerOf(text) : null;
+    // « Je ne peux pas annuler le minuteur », dit par la Conversation : un aveu, mais pas de la bonne équipe.
+    const is = owner && !/\?\s*[»"”)*]*$/u.test(text) ? true : this.claims(text, claim);
+    if (is && owner) this.handTo = owner;
+    return is;
+  }
+
+  private claims(text: string, claim: ClaimKind): boolean {
     // « Je n'ai rien compressé : je ne trouve pas ce dossier » : l'essentiel, rien n'est fait, est déjà dit.
     if (claim === 'trouve') return !NOT_A_SEARCH.test(objectOf(text)) && !/\?\s*[»"”)*]*$/u.test(text);
     if (claim === 'absent') return !NOT_A_SEARCH.test(objectOf(text)) && !ADMITS.test(plain(this.emitted));
@@ -1425,7 +1615,7 @@ export class ClaimGuard {
       this.repeating = false;
       before += this.read('');
     }
-    if (this.asksPermission() && this.hop.canRetry && !this.silent()) {
+    if (this.asksPermission() && this.hop.canRetry && !this.silent() && !this.lenient()) {
       if (calls === 0 && !this.emittedInHop.trim() && !ADMITS.test(plain(this.pending))) return this.retry(CARD_RETRY_NOTE);
       before += this.readOn();
     }
@@ -1436,7 +1626,7 @@ export class ClaimGuard {
       before += this.readOn();
     }
     const reply = `${this.lead}${this.pending}`.trim();
-    if (!this.claim && this.invents() && !this.silent()) {
+    if (!this.claim && this.invents() && !this.silent() && !this.lenient()) {
       // Une question, un aveu ou un simple « Très bien. » passent ; le reste est une donnée que personne n'a lue.
       const text = plain(reply);
       // « Voici ce que renvoie nvidia-smi : ```…``` » : montré sans rien avoir lancé, même avec « ce n'est pas idéal » derrière.

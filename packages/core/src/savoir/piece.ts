@@ -81,10 +81,18 @@ export function pieceElectronique(texte: string): boolean {
   return PIECE.test(t) && new RegExp(`\\b(?:${ELECTRIQUE}|memoire flash|broches?|pins?|brochage)\\b`).test(t);
 }
 
+const PRODUIT = /\b(?:arduino|raspberry pi|raspberry pico|pi pico|stm32\w*|esp-?(?:32|8266)[a-z0-9-]*|nema ?\d+)\b/;
+const COMBIEN_DE = /\bcombien d(?:e |')(?!(?:temps|fois|gens|personnes|projets?|jours?|heures?|argent|euros?|chances?|monde|calories|arduinos?|raspberry|pico|esp)\b)/;
+const QUELLE_MEMOIRE = /\bquel(?:le)?s? (?:est la |sont les |quantite de |taille de )?(?:memoires?|s?ram|flash|eeprom)\b/;
+/** Ses affaires à lui : ce qu'il a, ce qu'il lui reste, ce qu'il a commandé. */
+const A_SOI = /\b(?:j'ai|j'avais|je|mon|ma|mes|on a|as-tu|tu as|reste(?:nt)?|commandee?s?|achete\w*|stock|liste)\b/;
+
 /** Une valeur technique est-elle demandée ? `connu` : la phrase porte déjà sur un des sujets visés. */
 export function demandeValeurTechnique(texte: string, connu: boolean): boolean {
   const t = plier(texte);
   if (ECRIRE.test(t)) return false;
+  // Une carte ou un filetage nommé, et « combien de », « quel » : la question porte sur lui, quel que soit le mot qui suit.
+  if (!A_SOI.test(t) && ((PRODUIT.test(t) && (COMBIEN_DE.test(t) || QUELLE_MEMOIRE.test(t))) || (NOMMEE.test(t) && /\bquel(?:le)?s?\b/.test(t)))) return true;
   return (nommeUnePiece(t) && ((DEMANDE.test(t) && (GRANDEUR.test(t) || GRANDEUR_DE_PIECE.test(t) || /\bcombien\b/.test(t))) || (FICHE.test(t) && t.split(' ').length <= 10))) || (connu && (DEMANDE_PROCHE.test(t) || DEMANDE_APRES.test(t)));
 }
 
@@ -101,7 +109,7 @@ const UNITE = /^(?:deg|[kmg]o|octet|bit|[kmg]bit|%|mm|cm|m|pas|dent|tour|broche|
 const sansMilliers = (texte: string): string => texte.replace(/(\d)[ \u00a0\u202f](?=\d{3}(?!\d))/g, '$1');
 
 const TECHNIQUES: ReadonlySet<Grandeur> = new Set<Grandeur>([
-  'courant', 'tension', 'puissance', 'resistance', 'section', 'couple', 'charge', 'energie', 'frequence', 'temperature', 'pression', 'vitesse-rotation', 'capacite', 'longueur', 'masse',
+  'courant', 'tension', 'puissance', 'resistance', 'section', 'couple', 'charge', 'energie', 'frequence', 'temperature', 'pression', 'vitesse-rotation', 'capacite', 'longueur', 'masse', 'densite',
 ]);
 
 export const DE_MEMOIRE = 'De mémoire, pas vérifié : contrôle avant de t’y fier.';

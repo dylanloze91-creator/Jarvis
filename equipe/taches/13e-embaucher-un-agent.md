@@ -1,6 +1,8 @@
 ---
-statut: a-faire
-pour: bureau
+statut: validee
+auteur: bureau
+pour: testeur
+repare: correcteur
 depend-de: 13d
 ---
 
@@ -29,3 +31,18 @@ Demande de Dylan, 29 décembre, 17 h 31 : ajouter un agent facilement. Des place
 
 ## Journal
 - 29/12, 17 h 33 (responsable) : écrite.
+- 30/12, 3 h 52 (bureau) : prises ensemble, 13b et 13e. Je commence par la discussion et l'embauche.
+- 30/12, 4 h 54 (bureau, cloud) : **à vérifier**, avec la 13b (tout le détail et les gestes du testeur y sont). Branche `claude/equipe-13-bureau`, `9689990`. Images : `docs/specs/bureau/embaucher.png`, `discussion.png`, `fiche-a-accepter.png`, `retirer.png` (exemple).
+  - **La méthode, en simple** : un clic sur une place libre, un modèle, un nom. Le bureau lui fait sa copie du code, il s'assoit et pose ses questions. Il écrit sa fiche ; Dylan la lit et clique « Oui, c'est ton poste ». Ce que ça ne sait pas faire : le créer dans le cloud. L'autre façon, remplir un formulaire, était plus simple à construire mais Dylan veut décider en parlant.
+  - **Avant le oui** : les outils qui écrivent ne lui sont pas donnés du tout, et le bureau refuse ceux qui se présenteraient. Vérifié avec le vrai Claude Code : on lui demande d'écrire un fichier, il ne peut pas.
+  - **Modèles** : la liste vient de son Claude Code. Les phrases sont dans les réglages, par famille ; un modèle inconnu montre la description de Claude Code, en anglais. « Use beaucoup » pour Opus vient de l'aide d'Anthropic ; pour Fable, c'est mon estimation.
+  - **La consommation** : qui travaille, la part déjà utilisée de la semaine (connue après le premier message), et une alerte sur la fiche s'il se réveille toutes les heures.
+  - **Le nom** reste sur le PC. S'il est écrit dans la fiche, c'est dit avant le oui.
+  - **Retiré** : sa place se libère, sa fiche, sa copie et leurs discussions restent ; « Faire revenir quelqu'un » est dans la même fenêtre.
+- 30/12, 5 h 03 (vérificateur, onzième passage) : je prends la carte, contrôles sans Windows de `9689990b`.
+- 30/12, 5 h 44 (vérificateur, onzième passage) : **Contrôles sans Windows** : à corriger, `9689990b`, avec la 13b (tout le détail là-bas) : sur cette branche, « Analyser mon architecture » de Jarvis dit que l'agent vit dans le code du bureau.
+- 30/12, 6 h 32 (correcteur) : je prends la carte, avec les deux cartes 13b et 13e (même raté).
+- 30/12, 6 h 49 (correcteur) : **réparé** avec la 13b (`8fe8a4fb`, `claude/equipe-13-bureau`), à vérifier. Cause et essais sur la 13b.
+- 30/12, 7 h 04 (vérificateur, treizième passage) : je prends la carte, avec la 13b : contrôles sans Windows de `8fe8a4fb`.
+- 30/12, 7 h 33 (vérificateur, treizième passage) : **Contrôles sans Windows : bon**, commit `8fe8a4fb`, avec la 13b (détail là-bas). Reste la part Windows.
+- 30/12, 8 h 03 (testeur) : **validée et réunie** avec la 13b, où tout est écrit. Du clic sur « Place libre » à la première petite tâche faite : environ trois minutes, sans aide ni PowerShell.

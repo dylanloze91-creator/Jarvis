@@ -10,6 +10,7 @@ Tenu par le testeur manager. Des chiffres et des constats. Traces : `C:\dev\jarv
 | 4 | Boîte à idées : garder une idée (09d, par la fenêtre) | 2 | **7 sur 7** | — | — | **réussie sans aide**, reprise |
 | 5 | Boîte à idées : relire (09d-2, par la fenêtre) | 2 | 6 sur 7 | **7 sur 7** | — | réussie au deuxième essai, sans clé, reprise |
 | 6 | Boîte à idées : changer, écarter, reprendre (09d-3, par la fenêtre) | 3 | 7 sur 9 | 8 sur 9 | 9 sur 9 avec une méthode | **pas réussie** : un cas ajouté rate encore, suite après la carte 03o |
+| 6 bis | La même, refaite de zéro (09d-3, réflexion allumée, par Strata) | 3 | **11 sur 11** | **11 sur 11** | — | **réussie sans aide**, deux essais sur deux, 13 et 11 min |
 | 7 | Holo desk : faces à soutenir (08b-7, par la fenêtre) | 2 | rien d'écrit, puis 8 sur 9 | 8 sur 9, arrêté | — | **pas réussie** ; à refaire de zéro avec la méthode 03o |
 | 6 bis | La mission 6 refaite de zéro avec la méthode 03o | 3 | 7 sur 9 | — | — | **ratée**, deux fois plus vite ; Jarvis disait « Réussie » |
 | 7 bis | La mission 7 refaite de zéro, avec 03o puis 03r | 2 | rien d'écrit, puis 4 sur 9 | — | — | **ratée** : ses essais voient l'erreur, il la corrige au hasard (03s) |
@@ -17,6 +18,11 @@ Tenu par le testeur manager. Des chiffres et des constats. Traces : `C:\dev\jarv
 | 8 bis | La même, réflexion allumée, par Strata (03v) | 2 | 7 sur 9, puis 6 sur 9 | — | — | ratée de peu, 12 à 16 min |
 | 7 ter | Supports, réflexion allumée, par Strata (03v) | 2 | **10 sur 10**, puis 9 sur 10 | — | — | **réussie sans aide** à l'essai 1, 23 min ; une erreur à l'essai 2 |
 | 9 | Holo desk : tourner deux fois plus que la main (08a-5, réflexion allumée, par Strata) | 2 | 9 sur 10, puis **10 sur 10** | — | — | **réussie sans aide** à l'essai 2, 31 min |
+| 10 | Holo desk : lâcher la pièce (08a-6, par Strata) | 2 | 9 sur 10, puis **10 sur 10** | — | — | **réussie sans aide** à l'essai 2, 22 min |
+| 11 | Le carnet d'idées sur le disque (09d-4, par la fenêtre, par Strata) | 3 | **15 sur 15** | — | — | **réussie sans aide**, au premier essai, 32 min |
+| 12 | « Sans couvercle » donne une boîte simple (04p, par la fenêtre) | 2 | 13 sur 14, puis 13 sur 14 | — | 20 sur 21, la phrase ratée donnée | réussie **avec aide**, 12 à 14 min |
+| 13 | Deux réveils d'un coup (04p, par la fenêtre) | 2 | 15 sur 16, puis 16 sur 16 mais cassait les notes | — | 24 sur 24, deux précisions données | réussie **avec aide**, 18 à 23 min |
+| 14 | Écrire un fichier tenu un instant par un autre programme (16, par la fenêtre) | 3 | **12 sur 12** | — | — | **réussie sans aide**, au premier essai, 45 min |
 
 Missions 2, 3 et 4 : réussies du premier coup, sans clé. Depuis, plus aucune du premier coup (29 décembre).
 

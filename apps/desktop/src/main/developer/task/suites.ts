@@ -22,6 +22,15 @@ export interface NodeTools {
   npmCli: string;
 }
 
+/**
+ * L'environnement des séries de tests. Un Jarvis d'essai porte son étiquette (`JARVIS_ESSAI`, son dossier…) : transmise,
+ * les tests se croiraient dans un Jarvis d'essai et l'un d'eux serait rouge à chaque mission, sans rapport avec elle.
+ */
+export function suiteEnv(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+  const kept = Object.entries(env).filter(([name]) => !name.toUpperCase().startsWith('JARVIS_ESSAI'));
+  return { ...Object.fromEntries(kept), CI: '1', FORCE_COLOR: '0', NO_COLOR: '1' };
+}
+
 /** Une série de la liste fixe, dans la copie isolée : `node npm-cli.js …`, sans shell, classée. */
 export async function runSuite(
   run: Runner,
@@ -41,7 +50,7 @@ export async function runSuite(
     args: [node.npmCli, ...TEST_SUITES[target].npmArgs, ...only],
     cwd: sandbox.path,
     display: command,
-    env: { ...process.env, CI: '1', FORCE_COLOR: '0', NO_COLOR: '1' },
+    env: suiteEnv(process.env),
     timeoutMs: options.timeoutMs ?? 15 * 60_000,
     maxBytes: 600_000,
     context: await sandbox.context(),
