@@ -24,10 +24,9 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Vérificateur
 
-- **État** : terminé, 30/12 16 h 23
-- **04l (se souvenir) : encore à corriger.** « Oublie ce que je t'ai dit sur la terrasse tout de suite » répond qu'il n'y avait rien à oublier, et la phrase reste.
-- **Même carte** : avec « tout à l'heure » à la fin, tout ce qui concerne le sujet est effacé sans te prévenir.
-- **15d (logo flou)** : entrée dans la version commune, comme le responsable l'a demandé ; rien ne change chez toi.
+- **État** : terminé, 30/12 18 h 49
+- **04l (se souvenir et oublier)** : bon sans Windows ; « oublie … la réunion de lundi » n'efface plus les autres réunions. Reste l'essai avec un vrai modèle.
+- **03g (demander du code)** : bon sans Windows ; une phrase sur la mission n'est plus prise pour le travail à faire. Reste l'essai dans la fenêtre.
 - **À demander à Dylan** : rien.
 
 ## Bureau

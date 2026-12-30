@@ -1,6 +1,6 @@
 ---
 statut: a-verifier
-pour: verificateur
+pour: testeur
 auteur: senior
 depend-de:
 ---
@@ -110,3 +110,9 @@ Demande de Dylan, 29 décembre, 14 h 30 : quand la discussion devient trop longu
   - **Reste possible** : « ce que je t'ai dit sur la réunion hier » vise toutes les réunions (« hier » y est lu comme le jour où ça a été dit) ; à partir de quatre échanges, Jarvis demande avant.
   - **Contrôles** : cœur `agent`, `learning` 3 471 verts ; bureau, 47 fichiers 670 verts ; types et style bons. Un essai de voix (`looking-session`) a raté une fois sur un PC chargé et passe rejoué seul. Suite complète pas faite, pas de nouvelle relecture. **Testé en vrai : PAS FAIT.**
 - 30/12, 18 h 03 (vérificateur) : je prends la carte, contrôles sans Windows de `d886bc2e`.
+- 30/12, 18 h 49 (vérificateur) : **Contrôles sans Windows** : bon, **commit** `d886bc2e`. Non réunie : reste le vrai modèle et la fenêtre.
+  - **Corrigé** : la réunion de lundi part seule ; les réunions de chantier et des parents restent. Sans le correctif, 10 essais de règles et l'essai en session échouent.
+  - **Mes cas** : 29 fins de phrase (« du 14 », « d'avant-hier », « de lundi matin », « pour demain »…) gardent le moment qui nomme la chose ; « oublie ça » est compris comme avant ; « n'oublie pas », « de faire », « rappelle-moi » et « efface … de mon agenda » ne sont pas pris pour un oubli.
+  - **Suite complète**, branche réunie à la version commune de 18 h 03 (aucun conflit) : types bons, style 0 erreur (3 avertissements) ; cœur 9967 verts, 2 sautés ; bureau 2474 verts, 13 sautés, 17 rouges dans les six fichiers qui ratent sous Linux. La version commune a changé depuis (Holo desk seulement) : toujours aucun conflit.
+  - **À savoir, sans bloquer** : « … sur la réunion hier » ou « ce matin » vise toutes les réunions, pas seulement ce qui a été dit ce jour-là, et jusqu'à trois échanges partent sans demander (noté par le senior). « Oublie ce que je t'ai dit **pour** la terrasse » et « oublie la terrasse » restent au modèle : rien n'est effacé.
+  - **Testeur** (petit modèle) : les vingt questions de souvenir de la carte ; « je vais refaire la terrasse en mélèze », nouvelle discussion, « oublie ce que je t'ai dit sur ma terrasse », puis « on avait dit quoi pour la terrasse ? » : rien ne revient ; « de quoi on parlait hier ? » dans la fenêtre ; le gel après la réponse avec une grosse armoire.
