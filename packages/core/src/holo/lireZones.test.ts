@@ -22,9 +22,21 @@ describe('les phrases de couleurs du Holo desk (tâche 08c)', () => {
     ['peins le dehors en noir', 'exterieur noir'],
     ['enlève les couleurs', 'enlever'],
     ['retire toutes les couleurs, merci', 'enlever'],
+    ['efface les couleurs', 'enlever'],
+    ['remets sans couleur', 'enlever'],
+    ['mets les parois intérieures en jaune, extérieures en rouge, supports en bleu', 'interieur jaune, exterieur rouge, support bleu'],
+    ['mets les parois intérieures et extérieures en rouge', 'interieur rouge, exterieur rouge'],
+    ['mets les surplombs en orange et l’extérieur en gris', 'support orange, exterieur gris'],
+    ['tu pourrais me mettre l’intérieur en jaune ?', 'interieur jaune'],
+    ['mets l’intérieur de la boîte en jaune', 'interieur jaune'],
+    ['mets les murs extérieurs en vert', 'exterieur vert'],
+    ['mets en bleu les endroits où il faut des supports', 'support bleu'],
+    ['mets en bleu l’intérieur et en rouge l’extérieur', 'interieur bleu, exterieur rouge'],
+    ['mets du jaune à l’intérieur', 'interieur jaune'],
+    ['l’intérieur en bleu, puis l’intérieur en vert', 'interieur vert'],
   ])('« %s »', (phrase, attendu) => expect(zones(phrase)).toBe(attendu));
 
-  it.each(['en jaune', 'mets la pièce en rouge', 'mets les parois en bleu', 'enlève le jaune', 'mets la couleur'])('« %s » : la zone manque, il demande', (phrase) => expect(lireZonesDites(phrase)).toBe('incomplet'));
+  it.each(['en jaune', 'mets la pièce en rouge', 'mets les parois en bleu', 'enlève le jaune', 'mets la couleur', 'mets l’intérieur en turquoise', 'mets l’intérieur en jaune et l’extérieur', 'enlève la couleur de l’intérieur', 'enlève les couleurs et mets l’intérieur en jaune', 'montre-moi où il faudra des supports'])('« %s » : il manque une zone ou une couleur, il demande', (phrase) => expect(lireZonesDites(phrase)).toBe('incomplet'));
 
   it.each([
     'l’intérieur de ma voiture est noir',
@@ -44,6 +56,11 @@ describe('les phrases de couleurs du Holo desk (tâche 08c)', () => {
     'imprime-la en noir',
     'tu préfères le dedans en jaune ou en rouge pour le salon ?',
     'mets un rebord',
+    'fais une boîte rouge',
+    'fais-moi une boîte avec un support en blanc',
+    'fais-moi un support noir',
+    'mets un support à l’extérieur en noir',
+    'l’intérieur est jaune ?',
     'annule',
     'merci',
     '',

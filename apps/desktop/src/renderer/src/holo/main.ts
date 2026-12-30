@@ -241,8 +241,11 @@ function colorierZones(): void {
 function direZones(): void {
   const note = parois && noteZones(zones, parois, piece?.genre === 'importee');
   if (!note) return;
-  noteAffichee = note.texte;
-  dire(note.texte, { erreur: note.erreur, duree: 9000 });
+  // « Version 3… », un contrôle raté : ce que l'atelier vient de dire reste, la note vient à la suite.
+  const deja = $('message').textContent ?? '';
+  const erreur = note.erreur || (deja !== '' && $('message').classList.contains('erreur'));
+  noteAffichee = [deja, note.texte].filter(Boolean).join(' ');
+  dire(noteAffichee, { erreur, duree: 9000 });
 }
 
 async function chargerPiece(garderPlace: boolean): Promise<void> {
