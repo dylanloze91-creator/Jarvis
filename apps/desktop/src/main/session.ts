@@ -9,7 +9,8 @@ import {
   direCeQuiTourne,
   phraseSansDemande,
   peutDireFini,
-  tourneToujours,
+  ditFini,
+  type RunningTimer,
   readRequest,
   musicJustPaused,
   timerJustStopped,
@@ -558,8 +559,8 @@ export interface PenseBeteSessionPort {
   hush?(): Promise<void>;
   /** L'heure du PC (essais). */
   now?(): number;
-  /** Carte 04n — les minuteurs qui tournent. */
-  running?(): Promise<{ timers: string[] }>;
+  /** Carte 04n — les minuteurs qui tournent, tels qu'on les dit, puis avec de quoi les arrêter. */
+  running?(): Promise<{ timers: string[]; named: RunningTimer[] }>;
 }
 
 /** Ce que la session attend du carnet de recettes (`recettes/book.ts`). */
@@ -944,6 +945,10 @@ export class ChatSession {
     // 22 décembre 2026 — Jarvis avait posé une question dans le doute (« Tu veux dire 1000 watts ? »,
     // « Tu veux que je mette de la musique ? ») : « oui » rejoue la demande corrigée, « non » l'abandonne,
     // autre chose est une nouvelle demande. Le message enregistré reste ce que l'utilisateur a dit.
+    // Carte 04n (correcteur, 30/12) — « Je l'arrête ? », puis une demande à VX ou un coup d'œil à la webcam, puis « oui » :
+    // le minuteur était arrêté. Ces tours sortent avant d'arriver ici ; la question ne vaut que juste après sa phrase.
+    const stopAsked = this.memory.dailyQuestions.get(conversation.id);
+    if (stopAsked?.kind === 'timer-stop' && stopAsked.after !== conversation.messages.findLast((message) => message.role === 'user')?.id) this.memory.settle(conversation.id, 'dailyQuestions');
     // Carte 04m — la réponse à une question de Jarvis (« De combien de temps ? — 10 minutes, non, 12 ») : la
     // valeur dite en dernier est la réponse. Le message enregistré reste ce qui a été dit.
     const lastValue =
@@ -1602,10 +1607,17 @@ export class ChatSession {
       // mots : mêmes minuteurs à la fin d'un tour sur une phrase qui ne demandait rien = c'est dit.
       const timersBefore = running.minuteurs?.length ?? 0;
       if (timersBefore > 0 && (route.team === 'quotidien' || route.team === 'conversation') && route.reply === undefined && !route.order && !repaired && !tellsOnly && phraseSansDemande(input.text, (text) => isPlainChat(text) || isThanks(text)) && readRequest(input.text).groups.size === 0)
-        run = direCeQuiTourne(run, async () => {
-          const timers = (await this.deps.pensebete?.running?.())?.timers ?? [];
-          return timers.length === timersBefore ? tourneToujours(timers) : null;
-        }, peutDireFini(input.text));
+        run = direCeQuiTourne(run, {
+          encore: async () => {
+            const { named = [] } = (await this.deps.pensebete?.running?.()) ?? {};
+            return named.length === timersBefore ? named : null;
+          },
+          demande: (timers) => {
+            if (!controller.signal.aborted) this.memory.askDaily(conversation.id, { kind: 'timer-stop', timers, askedAt: this.deps.pensebete?.now?.() ?? Date.now(), after: userMessage.id }, device);
+          },
+          peutEtreFini: peutDireFini(input.text),
+          fini: ditFini(input.text),
+        });
     } else {
       const chat = this.deps.registry.createOrFallback(chatProviderConfig(settings)).provider;
       const provider = this.deps.game?.holds(null) ? this.modelLeftToGame(chat) : chat;
@@ -2917,7 +2929,7 @@ export class ChatSession {
   ): Promise<void> {
     const team = turn.team ?? 'quotidien';
     emit({ type: 'route', team, label: turn.label ?? TEAM_SPECS[team].label, model: 'règle, sans modèle', how: 'direct' });
-    if (turn.pending) this.memory.askDaily(conversation.id, turn.pending, device);
+    if (turn.pending) this.memory.askDaily(conversation.id, turn.pending.kind === 'timer-stop' ? { ...turn.pending, after: messages.findLast((message) => message.role === 'user')?.id } : turn.pending, device);
     for (const done of [turn.before, turn.done]) {
       if (!done) continue;
       const callId = randomId();

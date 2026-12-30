@@ -11,7 +11,7 @@
 import { extractKnowledgeIntent } from '../knowledge/intent.js';
 import type { PenseBeteAction } from './actions.js';
 import { tidyNoteName } from './notes.js';
-import { NUMBER_SOURCE, originalSlice, toPhrase, trimRequest, type Phrase } from './phrase.js';
+import { NUMBER_SOURCE, originalSlice, readNumber, toPhrase, trimRequest, type Phrase } from './phrase.js';
 import type { ReminderKind } from './rappels.js';
 import { nameKey, tidyName } from './taches.js';
 import { DURATION_SOURCE, findWhen, readDuration, type WhenFound } from './temps.js';
@@ -25,7 +25,15 @@ export type PenseBetePending =
   | { kind: 'reminder-when'; text: string; askedAt: number }
   | { kind: 'timer-duration'; label: string; askedAt: number }
   | { kind: 'alarm-time'; label: string; askedAt: number }
-  | { kind: 'confirm'; action: PenseBeteAction; askedAt: number };
+  | { kind: 'confirm'; action: PenseBeteAction; askedAt: number }
+  /** « Je l'arrête ? » : les minuteurs qui tournaient au moment de la question (carte 04n). */
+  | { kind: 'timer-stop'; timers: readonly RunningTimer[]; askedAt: number; /** La phrase dont la réponse porte la question : une autre dite depuis, et « oui » n'est plus pour elle. */ after?: string };
+
+/** Un minuteur qui tourne, tel qu'on le dit (« minuteur de 10 minutes »). */
+export interface RunningTimer {
+  id: string;
+  name: string;
+}
 
 export type PenseBeteDecision =
   | { kind: 'none' }
@@ -743,6 +751,48 @@ export function readPenseBete(text: string, context: ReadContext): PenseBeteDeci
 const YES = /^(?:oui|ouais|ouep|yes|ok|okay|d accord|vas y|va y|fais le|c est ca|exactement|affirmatif|bien sur|absolument|carrement|oui oui|oui vas y|oui supprime|oui vide|oui s il te plait|confirme|je confirme|supprime|vide)$/;
 const NO = /^(?:(?:non|nan|no)(?: .*)?|pas du tout|surtout pas|annule|laisse|laisse tomber|rien|rien du tout|oublie|oublie ca|stop|arrete|finalement (?:non|rien))$/;
 
+/** « Je l'arrête ? » : la question demande d'arrêter, « arrête-le » vaut donc oui, et « laisse » vaut non. */
+const STOP_IT = /^(?:(?:oui|ok|d accord|ouais) )?(?:(?:tu peux )?(?:l |le |la |les )?(?:arreter?|stoppe[rz]?|coupe[rz]?|annule[rz]?|enleve[rz]?|retire[rz]?|supprime[rz]?|stop)(?: (?:le(?: minuteur)?|la|les|ca|tous))?)$/;
+/** Et les oui courants à cette question-là. */
+const YES_STOP = /^(?:oui|ouais|ok|d accord)(?: (?:oui|merci|vas y|va y|tu peux|c est bon|s il te plait|stp|bien sur))+$/;
+/** « C'est bon » tout seul : dans le doute, rien n'est arrêté, et c'est dit. */
+const LEAVE_IT = /^(?:(?:non|nan) )?(?:(?:c est bon|ca ira|ca va|merci)(?: (?:merci|ca ira|comme ca))*|(?:laisse|garde)(?: (?:le|la|les|tomber|tourner|courir))*|aucun(?: des (?:deux|trois))?|pas encore|pas maintenant|attends)$/;
+const ALL_OF_THEM = /^(?:oui )?(?:arrete )?(?:(?:tous )?les (deux|trois|quatre)|tous|toutes|tout)$/;
+const COUNTS = ['deux', 'trois', 'quatre'];
+const RANKS = ['premier', 'deuxieme', 'troisieme', 'quatrieme'];
+/** Les mots qui désignent sans rien distinguer. */
+const POINTING = /^(?:oui|arrete|coupe|annule|enleve|retire|stoppe|juste|seulement|celui|le|la|les|l|un|du|des|de|d|a|au|pour|minuteur|chrono)$/;
+
+const digits = (words: string): string => words.replace(new RegExp(`\\b(?:${NUMBER_SOURCE})\\b`, 'g'), (found) => `${readNumber(found) ?? found.trim()}${found.endsWith(' ') ? ' ' : ''}`);
+
+/** `null` : la phrase parle d'autre chose, rien n'est arrêté. */
+function resolveTimerStop(pending: Extract<PenseBetePending, { kind: 'timer-stop' }>, p: string, now: number): PenseBeteDecision | null {
+  const { timers } = pending;
+  const stop = (id: string): PenseBeteDecision => ({ kind: 'act', action: { type: 'reminder-cancel', id } });
+  if (LEAVE_IT.test(p) || NO_TIMER.test(p)) return { kind: 'say', text: timers.length === 1 ? "D'accord, je le laisse tourner." : "D'accord, je les laisse tourner." };
+  const which: PenseBeteDecision = { kind: 'ask', question: whichTimer(timers), pending: { ...pending, askedAt: now } };
+  const all = timers.length > 1 ? ALL_OF_THEM.exec(p) : null;
+  // « Les deux » quand il y en a trois : lesquels ? On redemande.
+  if (all) return all[1] && COUNTS.indexOf(all[1]) + 2 !== timers.length ? which : { kind: 'act', action: { type: 'reminder-cancel', kind: 'minuteur', all: true } };
+  if (YES.test(p) || STOP_IT.test(p) || YES_STOP.test(p)) return timers.length === 1 ? stop(timers[0]!.id) : which;
+  if (timers.length === 1) return null;
+  // « Celui de 10 minutes », « les pâtes », « le premier » : chaque mot qui compte est dans le nom d'un seul minuteur.
+  const words = digits(p).split(' ').filter((word) => !POINTING.test(word));
+  if (words.length === 0 || words.length > 5) return null;
+  const rank = words.length === 1 ? RANKS.indexOf(words[0]!) : -1;
+  if (rank >= 0) return timers[rank] ? stop(timers[rank].id) : null;
+  const named = timers.filter((timer) => {
+    const name = digits(toPhrase(timer.name).plain).split(' ');
+    return words.every((word) => name.includes(word));
+  });
+  return named.length === 1 ? stop(named[0]!.id) : null;
+}
+const NO_TIMER = /^(?:non(?: merci| c est bon| ca ira| pas (?:encore|maintenant))*|nan|no|pas du tout|surtout pas|rien|finalement non)$/;
+
+export function whichTimer(timers: readonly RunningTimer[]): string {
+  return `Lequel j’arrête : ${timers.slice(0, 5).map((timer) => timer.name).join(', ')} ?`;
+}
+
 /**
  * Réponse à une question de Jarvis (« Quand ? », « Qu'est-ce que je note ? », « Tu veux vraiment… ? »).
  * `null` : la phrase n'y répond pas, elle est lue comme une nouvelle demande.
@@ -762,6 +812,8 @@ export function resolvePending(pending: PenseBetePending, text: string, context:
     if (NO.test(p)) return { kind: 'say', text: "D'accord, je ne touche à rien." };
     return null;
   }
+  // « Ok merci » est lu « merci » (la politesse est retirée) : à cette question, le « ok » compte.
+  if (pending.kind === 'timer-stop') return resolveTimerStop(pending, /^\s*(?:ok|okay|d['’ ]accord|oui|ouais)[\s,]+merci\W*$/iu.test(text) ? 'oui' : p, now);
   if (NO.test(p)) return { kind: 'say', text: "D'accord, je laisse." };
   // Une nouvelle demande claire (« mets un minuteur… ») passe avant la réponse attendue, sauf pour une note :
   // « qu'est-ce que je note ? » prend la phrase telle quelle.
