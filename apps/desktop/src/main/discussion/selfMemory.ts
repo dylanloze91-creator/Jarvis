@@ -141,9 +141,9 @@ export class SelfMemory extends IdleWork<SelfMemoryDeps> {
     const now = this.now();
     if (order.kind === 'list') return this.deps.on() || records.some((item) => item.retained) ? retainedReply(records, order.since, now, aloud) : null;
     if (order.kind === 'forget') {
+      if (!this.deps.on()) return null;
       // « Oublie ça », c'est d'abord ce qui vient d'être dit, retenu en fiche ou non.
       await this.forgetSaid([], conversationId);
-      if (!this.deps.on()) return null;
       const items = lastRetained(records, conversationId, now);
       // Pas encore relu : « oublie ça » veut dire que ça ne le sera pas.
       await this.mark(conversationId, undefined, now);
@@ -217,8 +217,9 @@ export class SelfMemory extends IdleWork<SelfMemoryDeps> {
     const talks = facts.length ? (await this.deps.store.list()).map(({ id }) => id) : [lastOf!];
     for (const id of new Set([...talks, ...(lastOf === undefined ? [] : [lastOf])])) await this.deps.store.update(id, change);
     await this.deps.knowledge.forgetTalk?.((exchange, id) => {
-      const bare = exchange.replace(/^(?:user|assistant): /u, '').trim();
-      return says(exchange, id) || (gone.get(id) ?? []).some((turn) => turn.includes(bare));
+      // Ligne par ligne : l'armoire n'a pas l'annonce « Je passe la main à Qwen 4… », la discussion si.
+      const lines = exchange.split('\n').map((line) => line.replace(/^(?:user|assistant): /u, '').trim());
+      return says(exchange, id) || (gone.get(id) ?? []).some((turn) => lines.every((line) => turn.includes(line)));
     });
   }
 

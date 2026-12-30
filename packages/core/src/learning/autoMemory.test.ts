@@ -362,6 +362,24 @@ describe('ce qui est oublié (carte 04l)', () => {
     expect(saysForgotten('user: Trabuchon a rappelé pour la voiture', garage)).toBe(false);
     expect(saysForgotten('user: mon garagiste est fermé lundi', garage, true)).toBe(false);
   });
+  it.each([
+    [{ subject: 'Âge de mon fils', value: '8 ans' }, 'user: une garantie de 8 ans pour une chaudière'],
+    [{ subject: 'Âge de mon fils', value: '8 ans' }, 'user: mon fils veut un vélo\nassistant: Garanti 10 ans.'],
+    [{ subject: 'Âge', value: '40 ans' }, 'user: Netflix existe depuis 40 ans'],
+    [{ subject: 'Travail', value: 'de nuit' }, 'user: rendez-vous de travail samedi ?\nassistant: Oui, et bonne nuit !'],
+    [{ subject: 'Couleur préférée', value: 'le bleu' }, 'user: mets la lumière en bleu, une couleur douce'],
+    [{ subject: 'Prénom', value: 'Anselme' }, 'user: appelle le plombier\nassistant: Je ne peux pas, Anselme.'],
+    [{ subject: 'Médecin', value: 'Martin' }, 'user: vacances en Martinique, faut-il voir un médecin ?'],
+  ])('sans rapport, gardé : %o', (told, text) => expect(saysForgotten(text, told)).toBe(false));
+  it.each([
+    [{ subject: 'Âge de mon fils', value: '8 ans' }, 'user: quel âge a mon fils ?\nassistant: Il a huit ans.'],
+    [{ subject: 'Âge', value: '40 ans' }, 'user: j’ai 40 ans, je peux courir ?'],
+    [{ subject: 'Travail', value: 'de nuit' }, 'user: comme je travaille de nuit, je dors le matin'],
+    [{ subject: 'Couleur préférée', value: 'le bleu' }, 'user: c’est quoi ma couleur préférée ?\nassistant: Le bleu.'],
+    [{ subject: 'Prénom', value: 'Anselme' }, 'user: je m’appelle Anselme'],
+  ])('le dit autrement, oublié : %o', (told, text) => expect(saysForgotten(text, told)).toBe(true));
+  it.each(['oublie tout ce que tu sais sur mon garagiste', 'oublie ce que je t’ai dit sur mon garagiste', 'oublie le nom de mon garagiste'])('« %s »', (said) =>
+    expect(readMemoryOrder(said)).toEqual({ kind: 'forgetAbout', about: 'mon garagiste' }));
   it('oublier où j’habite n’efface pas un voyage dans cette ville', () => {
     const home = { subject: 'Lieu de vie', value: 'à Bordeaux', said: 'j’habite à Bordeaux' };
     expect(saysForgotten('user: au fait j’habite à Bordeaux maintenant', home)).toBe(true);

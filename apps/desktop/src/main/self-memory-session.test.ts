@@ -411,6 +411,17 @@ describe('ce qui est oublié ne revient jamais', () => {
     expect(await cupboard(made)).toContain('clôture');
   }, 20_000);
 
+  it('« oublie ça » après une réponse de Qwen 4 : l’annonce ne garde pas l’échange dans l’armoire', async () => {
+    const made = await setup([], { scripts: { CONVERSATION: plain(3) } });
+    const at = Date.now();
+    const talkOf = [core.createMessage('user', 'mon projet secret est une cabane rouge'), core.createMessage('assistant', core.TETE_HANDOFF_NOTICE), core.createMessage('assistant', 'Belle idée.')];
+    await made.store.save({ id: 'tete', title: 'x', createdAt: at, updatedAt: at, messages: talkOf });
+    await made.knowledge.indexConversation('conversation:tete', '', core.parseSettings({}), [{ at, text: 'user: mon projet secret est une cabane rouge\nassistant: Belle idée.' }]);
+    made.use('tete');
+    await made.say('oublie ça');
+    expect(await cupboard(made)).toBe('');
+  });
+
   it('effacé depuis les réglages : pareil', async () => {
     const made = await setup([], { scripts: { CONVERSATION: plain(9) } });
     await made.say(TOLD);

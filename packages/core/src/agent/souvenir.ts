@@ -11,7 +11,7 @@ const REMEMBERS = new RegExp(`${START}(?:tu te (?:souviens|rappelles)|te souvien
 const SAID = '(?:dit|parle|discute|decide|choisi|convenu|evoque|raconte|conseille|propose|explique|demande)(?:e?s?)';
 const DONE = '(?:deja |bien |encore )?';
 /** « De quoi on parlait hier ? », « on discutait de quoi ? » : l'imparfait, aussi courant que « on a parlé ». */
-const SAYING = '(?:parl|dis|discut|racont|expliqu|propos|conseill|cherch|decid|evoqu)(?:ait|ais|ions)';
+const SAYING = '(?:parl|dis|discut|racont|propos|conseill|decid|evoqu)(?:ait|ais|ions)';
 /** « Qu'est-ce que j'ai prévu samedi ? » demande l'agenda ; « qu'est-ce qu'on avait prévu », ce qu'on s'est dit (relecture, 30/12). */
 const WHO_SAID = `(?:(?:on|nous|tu|je|j'|t')(?: ?(?:s'|t'|m'|en|l'|te l'|me l'|te |me ))* ?(?:(?:avait|avais|avions|etait|a|as|ai|avons) ${DONE}${SAID}|(?:avait|avais|avions) ${DONE}prevu(?:e?s?)|(?:est|etait) ${DONE}(?:dit|raconte|explique|mis d'accord)|${SAYING})|(?:avons|avions)[- ]nous ${SAID}|as[- ]tu ${SAID}|(?:parl|dis|discut)(?:ait[- ]on|ions[- ]nous|ais[- ]tu))(?![a-z])`;
 const WHICH = "(?:de quoi|quoi|combien|qui|quand|ou|comment|lequel|laquelle|quel(?:le)?s?(?: [a-z]+)?|a quelle [a-z]+)";
@@ -21,7 +21,7 @@ const WHICH = "(?:de quoi|quoi|combien|qui|quand|ou|comment|lequel|laquelle|quel
  */
 const OUR_TALKS = new RegExp(
   `${START}(?:(?:qu'est[- ]ce qu(?:e |')|qu'|${WHICH} (?:est[- ]ce qu(?:e |'))?)(?:hier |ce matin |deja )?${WHO_SAID}` +
-    `|(?:[a-z0-9' -]{1,40},? )?${WHO_SAID} (?:deja |de |pour |hier |a )?${WHICH}(?![a-z])` +
+    `|(?:[a-z0-9' -]{1,40},? )?${WHO_SAID} (?:deja |de |pour |hier |a |sur )?${WHICH}(?![a-z])` +
     // « C'était quoi le resto que tu m'as conseillé ? »
     `|(?:c'etait|c'est) ${WHICH} (?:deja )?[a-z0-9' -]{2,60} (?:que |qu'|dont )${WHO_SAID}(?: deja| hier| hier soir| ce matin)?$` +
     `|(?:re)?(?:trouve|cherche)(?:[- ]moi)? ce (?:que |qu'|dont )${WHO_SAID})`,

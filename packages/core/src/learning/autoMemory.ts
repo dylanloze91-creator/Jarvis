@@ -237,25 +237,34 @@ export const toldElsewhere = (text: string, { subject, value }: SaidFact): boole
   within([...subjectWords(subject).filter((word) => !SUBJECT_LABELS.has(word)), ...contentTokens(value)], [...subjectWords(text), ...contentTokens(text)]) && negative(text) === negative(`${subject} ${value}`);
 
 /** « J'habite », « je travaille » : le titre de la fiche, dit autrement. */
-const SAID_AS: Readonly<Record<string, string>> = { habite: 'lieu', vis: 'lieu', vit: 'lieu', demenage: 'lieu', travaille: 'travail', bosse: 'travail', ans: 'age', parle: 'langue' };
-const startsOf = (words: readonly string[]): string[] => words.map((word) => word.slice(0, 5));
+const SAID_AS: Readonly<Record<string, string>> = { habite: 'lieu', habites: 'lieu', vis: 'lieu', vit: 'lieu', travaille: 'travail', travailles: 'travail', bosse: 'travail', bosses: 'travail', ans: 'age', parle: 'langue', parles: 'langue' };
+const single = (word: string): string => (word.length > 3 ? word.replace(/[sx]$/u, '') : word);
+const wordList = (text: string): string[] => (foldRequest(text).match(/[a-z\d]+/gu) ?? []).map(single);
 
 /**
- * Cet échange (ou cette ligne de résumé) dit-il ce que l'utilisateur fait oublier (carte 04l) ? Il en porte la réponse et le
- * sujet, ou la phrase d'origine. `sameTalk` : dans la discussion où ça a été dit, le nom propre seul suffit (« Trabuchon
- * a rappelé ») ; ailleurs, oublier où j'habite n'efface pas tout ce qui parle de cette ville.
+ * Cet échange (ou cette ligne de résumé) dit-il ce que l'utilisateur fait oublier (carte 04l) ? Il en porte la réponse
+ * entière, nombres compris, et tout le sujet ; ou la phrase d'origine. Trop large, il effacerait des échanges sans rapport :
+ * oublier l'âge de mon fils n'ôte pas « une garantie de 8 ans ». `sameTalk` : dans la discussion où ça a été dit, un nom
+ * propre seul suffit (« Trabuchon a rappelé »), sauf une ville.
  */
 export function saysForgotten(text: string, { subject, value, said }: SaidFact & { said?: string }, sameTalk = false): boolean {
   const plain = foldRequest(text);
-  if (said && foldRequest(said).length >= 8 && plain.includes(foldRequest(said))) return true;
-  const words = plain.match(/[a-z\d]+/gu) ?? [];
-  const wanted = contentTokens(value);
-  if (!within(startsOf(wanted.length ? wanted : valueWords(value)), startsOf(words))) return false;
-  if (sameTalk && /\p{Lu}/u.test(value)) return true;
+  if (said && foldRequest(said).length >= 8 && plain.includes(foldRequest(said).replace(/[ .!]+$/u, ''))) return true;
+  const words = new Set(wordList(text));
+  const numbers = sourceOf(text).numbers;
+  const named = /\p{Lu}/u.test(value);
+  const wanted = wordList(value).filter((word) => !LINKS.has(word) && !/^\d+$/u.test(word) && !sourceOf(word).numbers.size);
+  if (![...sourceOf(value).numbers].every((number) => numbers.has(number)) || !wanted.every((word) => words.has(word))) return false;
+  // « De nuit » n'est pas « bonne nuit » : un seul mot courant se lit avec son petit mot.
+  const phrase = foldRequest(value).replace(/^(?:l[ae]s?|l'|une?) ?/u, '');
+  if (!named && wanted.length < 2 && !` ${plain.replace(/[^a-z\d']+/gu, ' ')} `.includes(` ${phrase.replace(/[^a-z\d']+/gu, ' ').trim()}`) && !sourceOf(value).numbers.size) return false;
   const about = subjectWords(subject);
-  if (!about.length) return /(?<![a-z])(?:appel\w*|nom|prenom|surnom)(?![a-z])/u.test(plain);
-  const topics = startsOf([...subjectWords(text), ...words.flatMap((word) => SAID_AS[word] ?? [])]);
-  return startsOf(about).some((word) => topics.includes(word));
+  if (sameTalk && named && !about.includes('lieu')) return true;
+  if (!about.length) return /(?<![a-z])(?:(?:m'|t'|s')appel\w*|(?:mon|ton|son) (?:pre)?nom|prenom)(?![a-z])/u.test(plain);
+  // Son âge à lui : « j'ai 40 ans », pas « Netflix a 40 ans ».
+  if (about.length === 1 && about[0] === 'age') return /(?<![a-z])(?:j'ai|tu as|t'as|(?:mon|ton) age)(?![a-z])/u.test(plain);
+  const topics = new Set([...subjectWords(text).map(single), ...(plain.match(/[a-z]+/gu) ?? []).flatMap((word) => SAID_AS[word] ?? [])]);
+  return about.every((word) => topics.has(single(word)));
 }
 
 /**
@@ -332,7 +341,7 @@ const LISTS =
 const FORGETS =
   /^(?:(?:ah )?non,? |euh,? )?oublies?(?: tout)? (?:ca|cela|ce que (?:je viens de (?:te )?dire|tu viens de retenir|j'ai dit))(?:,? (?:de ta memoire|tout de suite|s'il te plait|stp|merci|jarvis))*[ .!]*$|^(?:non,? )?(?:ne )?(?:retiens|garde|memorise) (?:pas|surtout pas) (?:ca|cela)(?: (?:en memoire|dans ta memoire))?[ .!]*$|^(?:efface|enleve|retire|supprime) (?:ca|cela) de ta memoire[ .!]*$/u;
 const FORGETS_ABOUT =
-  /^(?:oublie|(?:efface|retire|enleve) de ta memoire) (?:ce que (?:tu sais|tu as retenu|t'as retenu) (?:sur|de|a propos de|pour) |que )?(?<about>(?:mon|ma|mes|notre|nos) .{2,60}?)[ .!]*$/u;
+  /^(?:oublie|(?:efface|retire|enleve) de ta memoire) (?:(?:tout )?ce que (?:tu sais|tu as retenu|t'as retenu|je t'ai dit|je t'avais dit) (?:sur|de|a propos de|pour) |(?:le (?:pre)?nom|l'age|l'adresse) de |que )?(?<about>(?:mon|ma|mes|notre|nos) .{2,60}?)[ .!]*$/u;
 /** « Non, c'est faux, mon dentiste c'est le docteur Petit » : ce qui précède la bonne réponse. */
 const WRONG =
   /^(?:(?:ah |mais )?non[ ,.!]+)?(?:(?:non|c['’]est (?:faux|pas (?:[cç]a|vrai))|c['’]est plus (?:[cç]a|vrai)|tu te trompes?|(?:tu as|t['’]as) tort|pas du tout|corrige)[ ,.!:]+)*/iu;
