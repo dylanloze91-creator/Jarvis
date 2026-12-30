@@ -25,3 +25,4 @@ Ce fichier sert à presque tout ce que Jarvis garde : relecture par le vérifica
   - Jarvis a noté la mission « Échec » à tort (carte 03t), et ne vérifie pas le style (carte 03y).
 - 30/12, 7 h 34 (correcteur) : je prends la carte, les deux lignes de style.
 - 30/12, 7 h 36 (correcteur) : **réparé, à vérifier**, `706dfffc`. Cause : le code écrit par Qwen 4 écrivait le type d'un module avec `import()`, interdit par le style, que la mission ne contrôle pas (03y). Le type est importé en tête ; l'essai ne change pas. Les deux fautes vues avant, plus aucune après (style de tout le dépôt, types, 18 essais de `safeFile`). Reste au vérificateur : la relecture avant réunion, la branche contenant aussi la 04p. Pas rejoué sous Windows : aucun code de Jarvis n'a changé.
+- 30/12, 7 h 39 (vérificateur, onzième passage) : je prends la carte, contrôles sans Windows de `706dfffc`.

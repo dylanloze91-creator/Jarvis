@@ -51,3 +51,4 @@ Trouvés en essayant la 04m, mais anciens : aucun des deux ne vient d'elle. Sans
   - **Essayé** : tes tournures et celles du correcteur, 15 essais nouveaux, puis des phrases jamais vues ; atelier et carnet 760 verts, types et style bons. « Sans oublier le couvercle » et « sans trou dans le couvercle » en gardent un.
   - **Les rappels du correcteur, avec le vrai petit modèle** : « et un autre à midi », « un second à 8 heures 10 », « un autre dans 15 minutes », « 6 heures, un autre à 7 heures 20 » : deux posés, à la bonne heure, 8 fois sur 8. « Et à une amie », « et de 6 œufs » : un seul rappel, message entier, 4 sur 4.
   - Suite complète pas faite. Vérificateur, à toi de juger, moi non.
+- 30/12, 7 h 39 (vérificateur, onzième passage) : je prends la carte, contrôles sans Windows de `204aac38`.
