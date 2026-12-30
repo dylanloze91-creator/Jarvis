@@ -231,6 +231,12 @@ export interface StructureReviewerOptions {
 }
 
 /** Regroupe la sortie REVIEWER pour l’UI et le blocage d’« Appliquer ». */
+/**
+ * Mesuré le 30 décembre (carte 03w) : le relecteur n'a trouvé aucune des fautes connues. Son silence ne prouve rien, et
+ * ne s'affiche donc jamais comme un contrôle. Un point bloquant, lui, bloque toujours.
+ */
+export const REVIEW_IS_NO_CHECK = 'Ce n’est pas un contrôle : le relecteur laisse passer la plupart des fautes de calcul. Essaie le résultat toi-même.';
+
 export function structureReviewerOutput(
   output: ReviewerOutput,
   model: string,
@@ -256,7 +262,10 @@ export function structureReviewerOutput(
     findings.push({ bucket: 'suggestion', message: text });
   }
   const blocking = blockingIssues(output);
-  const detail = `verdict « ${output.verdict} », ${output.issues.length} remarque(s)${blocking.length ? `, ${blocking.length} bloquante(s)` : ''}`;
+  const others = findings.length - blocking.length;
+  const detail = blocking.length
+    ? `${blocking.length} point(s) à corriger avant d’appliquer${others > 0 ? `, ${others} autre(s) remarque(s)` : ''}.`
+    : `${others > 0 ? `${others} remarque(s), aucune ne bloque.` : output.verdict === 'ok' ? 'Le relecteur n’a rien signalé.' : `Le relecteur dit « ${output.verdict} », sans donner de point précis.`} ${REVIEW_IS_NO_CHECK}`;
   const summary = `${independenceNote} ${detail}`;
   return {
     summary,

@@ -178,6 +178,10 @@ describe('missions sur Jarvis (0.5.2)', () => {
       sameModelAsCoder: false,
     });
     expect(task.review?.independenceNote).toContain('appel distinct');
+    // Carte 03w : la relecture n'est jamais annoncée comme un contrôle.
+    expect(mission.summary).not.toMatch(/revue|relect/i);
+    expect(mission.summary).toContain('ce n’est pas une garantie');
+    expect(task.report?.markdown).not.toMatch(/verdict « ok »|0 remarque/);
     expect(task.report?.markdown).toContain('### Revue (REVIEWER, appel séparé)');
 
     expect(fake.unloaded).toEqual(expect.arrayContaining([CODE, REV]));

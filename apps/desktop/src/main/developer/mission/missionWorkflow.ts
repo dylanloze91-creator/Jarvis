@@ -2882,7 +2882,7 @@ export class MissionWorkflow {
         : fixUnproven
           ? `${FIX_UNPROVEN_VERDICT}. ${task?.diff.length ?? 0} fichier(s) modifié(s), mais ${task?.proof?.note}. Essaie-la avant d’appliquer.`
         : verdict === 'success'
-          ? `Réussie : ${task?.diff.length ?? 0} fichier(s) modifié(s), tests et aperçu OK${task?.review ? ', revue sans point bloquant' : ''}.${task?.cases?.length ? ' Les essais passent, ce n’est pas une garantie « sans faute » : essaie avant d’appliquer.' : ''}`
+          ? `Réussie : ${task?.diff.length ?? 0} fichier(s) modifié(s), tests et aperçu OK.${task?.cases?.length || task?.review ? ' Les essais passent, ce n’est pas une garantie « sans faute » : essaie avant d’appliquer.' : ''}`
           : evidence.status === 'success_partial' || evidence.status === 'unverified' || evidence.status === 'failed' || evidence.status === 'blocked'
             ? `${EVIDENCE_STATUS_LABELS[evidence.status]} : ${evidence.statusReason}`
           : failedNew
