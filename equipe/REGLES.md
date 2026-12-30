@@ -38,6 +38,17 @@ L'abonnement de Dylan sera sans doute épuisé dans la nuit de jeudi à vendredi
    - **30 décembre, 14 h 21** : le testeur garde ce qui demande Qwen 4 ; 04n, 04q et 09e passent au testeur Windows, avec le petit modèle.
 4. Une carte pas prête à ce moment-là ne retarde pas les autres : elle reste sur sa branche.
 
+## Le travail à côté (demande de Dylan, 30 décembre, 18 h 05)
+
+Le développeur du bureau construit d'avance les cartes de la version d'après, pendant que les autres finissent la 5.0.86. **Les deux ne se mélangent pas.**
+
+- Ses cartes, dans cet ordre : 11a (elle, dans la 5.0.86), puis 15b, 15e, 15a, 11b, 11d, 15f, 15c. La 14 et la 15g attendent la publication : la 14 change une vingtaine de fichiers où les autres travaillent, la 15g attend un choix de Dylan.
+- **Finie, une carte à côté se range** : `statut: a-faire`, `quand: apres-5086` et `code: pret` en tête, avec la branche et le commit dans le journal. Personne ne la contrôle, ne la réunit ni ne la corrige avant que le responsable retire `quand:`. Elle devient alors `a-verifier`.
+- Elle peut s'appuyer sur une carte `code: pret` pas encore validée : la nouvelle branche part de celle-là, et le journal le dit.
+- Rien de ce travail n'entre dans `claude/equipe` avant la publication, sauf la carte et le rapport.
+- Un défaut de la 5.0.86 à son nom passe toujours devant.
+- L'abonnement est le même pour tous : la ligne « **ARRÊT : plus rien de neuf** » écrite ici par le responsable l'arrête aussi, tout de suite après avoir poussé.
+
 ## Les tâches
 
 - Un fichier par tâche dans `equipe/taches/`, dans l'ordre des numéros. En tête : `statut` et `pour` (senior, testeur, bureau ou correcteur). Une carte rendue par le senior (`a-verifier`) est regardée **en même temps** par le vérificateur (sans Windows) et par le testeur (Windows et vrai modèle). Elle n'est validée que si les deux parts sont bonnes ; une part qui n'a pas lieu d'être est dite telle. **Une part faite sur un commit plus ancien reste valable si le code changé depuis ne touche pas à ce qu'elle a essayé** : celui qui valide regarde ce qui a changé et l'écrit en une ligne. Sinon, seul ce qui a changé est réessayé, pas tout.

@@ -1,6 +1,6 @@
 ---
 statut: a-faire
-pour: senior
+pour: bureau
 depend-de: 15d
 ---
 
@@ -19,3 +19,4 @@ Un client envoie la photo de sa voiture. Dylan donne le texte et la couleur ; Ja
 
 ## Journal
 - 29/12, 17 h 40 (responsable) : écrite, d'après ses choix dans le rapport d'idées.
+- 30/12, 18 h 10 (responsable) : **au développeur du bureau, à côté de la 5.0.86** (demande de Dylan ; `REGLES.md`, « Le travail à côté »). **La façon simple seulement** : quatre coins placés à la main, perspective et reflets par du code. Pas de SAM 3, aucun modèle à télécharger. Essais sur des images libres de droits ou dessinées.

@@ -1,6 +1,6 @@
 ---
 statut: a-faire
-pour: senior
+pour: bureau
 depend-de: 15b
 ---
 
@@ -20,3 +20,4 @@ Une photo depuis le téléphone : Jarvis lit le fournisseur, la date, le total e
 
 ## Journal
 - 29/12, 17 h 40 (responsable) : écrite, d'après ses choix dans le rapport d'idées.
+- 30/12, 18 h 10 (responsable) : **au développeur du bureau, à côté de la 5.0.86** (demande de Dylan ; `REGLES.md`, « Le travail à côté »). Construis le rangement, les additions, le doublon, la question quand un montant est douteux, et la lecture par « Les yeux » derrière une prise. La comparaison avec PaddleOCR-VL demande un téléchargement : pas faite, note-la.

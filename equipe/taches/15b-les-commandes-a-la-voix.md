@@ -1,7 +1,7 @@
 ---
 statut: a-faire
-pour: senior
-depend-de: 11d
+pour: bureau
+depend-de: 
 ---
 
 # 15b — Les commandes de Driver's Ink à la voix
@@ -19,3 +19,4 @@ Oui de Dylan le 29 décembre à 12 h 52, **à son tour, en fin de liste**.
 **Réussi si** : vingt phrases inventées, dont dix floues, donnent les bonnes commandes ou une question, et des totaux justes.
 
 ## Journal
+- 30/12, 18 h 10 (responsable) : **au développeur du bureau, à côté de la 5.0.86** (demande de Dylan ; `REGLES.md`, « Le travail à côté »). N'attend plus la 11d : ce n'était qu'un ordre de passage.
