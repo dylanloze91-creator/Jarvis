@@ -6,9 +6,9 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Senior
 
-- **État** : au travail, 30/12 22 h 55 (04l)
+- **État** : terminé, 30/12 23 h 17
+- **04l** (se souvenir) : nouvelle méthode faite, au testeur. Jarvis cite tes phrases mot pour mot, ou dit « je ne retrouve pas ». Pas encore essayée avec le vrai modèle.
 - **09j** (« Annuler » dans VX) : validée dans la vraie fenêtre. La suite attend la publication.
-- **04l** (se souvenir) : nouvelle méthode en cours. Jarvis citera tes phrases mot pour mot au lieu de les raconter, et dira « je ne retrouve pas » sinon.
 
 ## Testeur
 
