@@ -37,6 +37,31 @@ function errno(code: string): NodeJS.ErrnoException {
 /** Ce que la coupure du 13 novembre 2026 a laissé : `speakers.json` = 413 octets nuls. */
 const ZEROS = Buffer.alloc(413, 0);
 
+/** Vrai setTimeout, capturé au chargement du module avant l'installation des faux timers. */
+const vraiSetTimeout = globalThis.setTimeout;
+
+/**
+ * Avance le temps simulé jusqu'à ce que `promesse` se règle (succès ou échec). Chaque tour rend
+ * la main à la boucle d'événements avec le vrai `setTimeout`, pour que les écritures réelles
+ * (ouverture, renommage, nettoyage du temporaire) puissent se terminer entre deux avancées.
+ * Borné : si la promesse ne se règle jamais, les assertions échouent au lieu de figer le test.
+ */
+async function vider(promesse: Promise<unknown>): Promise<void> {
+  let finie = false;
+  void promesse.then(
+    () => {
+      finie = true;
+    },
+    () => {
+      finie = true;
+    },
+  );
+  for (let tours = 0; !finie && tours < 400; tours += 1) {
+    await new Promise((resoudre) => vraiSetTimeout(resoudre, 0));
+    await vi.advanceTimersByTimeAsync(100);
+  }
+}
+
 let dir: string;
 
 beforeEach(async () => {
@@ -259,15 +284,18 @@ describe('réessais sur fichier tenu (Windows : EPERM, EACCES, EBUSY)', () => {
     expect(await readFile(cible, 'utf8')).toBe('{"v":1}');
     expect((await readdir(dir)).filter((nom) => nom.endsWith('.tmp'))).toEqual([]);
 
-    // EPERM à chaque essai jusqu'à épuisement du budget : l'erreur d'origine sort,
-    // attente cumulée ≤ 2000 ms et nombre d'essais borné.
+    // EPERM à chaque essai jusqu'à épuisement du budget : temps simulé, pour mesurer
+    // l'attente cumulée (≤ 2000 ms) et le nombre d'essais (borné). L'erreur d'origine sort.
     renameMock.mockClear();
     renameMock.mockImplementation(() => Promise.reject(errno('EPERM')));
+    vi.useFakeTimers();
     const timers = vi.spyOn(globalThis, 'setTimeout');
-    const erreur = await writeStateFile(join(dir, 'toujours-tenu.json'), '{"v":2}', json).then(
+    const promesse = writeStateFile(join(dir, 'toujours-tenu.json'), '{"v":2}', json).then(
       () => null,
       (motif: unknown) => motif as NodeJS.ErrnoException,
     );
+    await vider(promesse);
+    const erreur = await promesse;
     expect(erreur?.code).toBe('EPERM');
     const attentes = timers.mock.calls.map((appel) => Number((appel as unknown[])[1] ?? 0));
     expect(attentes.reduce((total, ms) => total + ms, 0)).toBeLessThanOrEqual(2000);
@@ -281,21 +309,25 @@ describe('réessais sur fichier tenu (Windows : EPERM, EACCES, EBUSY)', () => {
     await writeStateFile(cible, '{"v":1}', json);
     renameMock.mockClear();
     renameMock.mockImplementation(() => Promise.reject(errno('EBUSY')));
-    const erreur = await writeStateFile(cible, '{"v":2}', json).then(
+    vi.useFakeTimers();
+    const premiere = writeStateFile(cible, '{"v":2}', json).then(
       () => null,
       (motif: unknown) => motif as NodeJS.ErrnoException,
     );
+    await vider(premiere);
+    const erreur = await premiere;
     expect(erreur?.code).toBe('EBUSY');
     expect(await readFile(cible, 'utf8')).toBe('{"v":1}');
     expect((await readdir(dir)).filter((nom) => nom.endsWith('.tmp'))).toEqual([]);
 
     // Verrouillage persistant sur un chemin jamais encore écrit : aucun fichier créé
     // dans le dossier (ni la cible, ni aucun temporaire).
-    const seconde = await writeStateFile(join(dir, 'jamais-ecrit.json'), '{"v":1}', json).then(
+    const seconde = writeStateFile(join(dir, 'jamais-ecrit.json'), '{"v":1}', json).then(
       () => null,
       (motif: unknown) => motif as NodeJS.ErrnoException,
     );
-    expect(seconde?.code).toBe('EBUSY');
+    await vider(seconde);
+    expect((await seconde)?.code).toBe('EBUSY');
     expect((await readdir(dir)).filter((nom) => nom.startsWith('jamais-ecrit'))).toEqual([]);
   });
 
@@ -342,10 +374,15 @@ describe('réessais sur fichier tenu (Windows : EPERM, EACCES, EBUSY)', () => {
       }
       return fsReel.rename(from, to);
     });
+    vi.useFakeTimers();
     const premiere = writeStateFile(cible, '{"v":1}', json);
     const seconde = writeStateFile(cible, '{"v":2}', json); // arrive pendant les réessais
-    await expect(premiere).rejects.toMatchObject({ code: 'EBUSY' });
-    await seconde;
+    const ensemble = Promise.allSettled([premiere, seconde]);
+    await vider(ensemble);
+    const [resultatPremier, resultatSecond] = await ensemble;
+    expect(resultatPremier?.status).toBe('rejected');
+    expect((resultatPremier as PromiseRejectedResult).reason).toMatchObject({ code: 'EBUSY' });
+    expect(resultatSecond?.status).toBe('fulfilled');
     expect(await readFile(cible, 'utf8')).toBe('{"v":2}');
     expect((await readdir(dir)).filter((nom) => nom.endsWith('.tmp'))).toEqual([]);
 
