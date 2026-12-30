@@ -1,5 +1,5 @@
 ---
-statut: a-corriger
+statut: en-cours
 pour: correcteur
 auteur: bureau
 depend-de: 13d
@@ -47,3 +47,4 @@ Demande de Dylan, 29 décembre, 18 h 57 : « j'ai pas de retour d'information et
   - **Ce qui tient** : sur une vraie conversation (la mienne, 58 min) : 11 min de travail, 47 d'attente de commandes, crédible ; aucun texte dans le fichier gardé ; minuits justes aux deux changements d'heure ; parties de jeu retirées du travail ; les formats lus sont bien ceux que Jarvis écrit (`reponses.jsonl`, `reflexion.txt`).
   - **Nombres** : 61 essais sur 61 ; fusion avec `claude/equipe` sans conflit. Pas rejoué : `temps.essai.mjs` (je renvoie avant).
   - Le testeur peut attendre la correction pour comparer les minutes à une vraie journée.
+- 30/12, 1 h 33 (correcteur, cloud) : prise. Les deux retours du vérificateur. Le dernier envoi sur la branche est celui du bureau, avant le retour : personne d'autre ne la corrige.
