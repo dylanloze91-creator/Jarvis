@@ -1,7 +1,8 @@
 ---
-statut: en-cours
-pour: correcteur
+statut: a-verifier
+pour: testeur
 auteur: bureau
+repare: correcteur
 depend-de: 13d
 ---
 
@@ -48,3 +49,9 @@ Demande de Dylan, 29 décembre, 18 h 57 : « j'ai pas de retour d'information et
   - **Nombres** : 61 essais sur 61 ; fusion avec `claude/equipe` sans conflit. Pas rejoué : `temps.essai.mjs` (je renvoie avant).
   - Le testeur peut attendre la correction pour comparer les minutes à une vraie journée.
 - 30/12, 1 h 33 (correcteur, cloud) : prise. Les deux retours du vérificateur. Le dernier envoi sur la branche est celui du bureau, avant le retour : personne d'autre ne la corrige.
+- 30/12, 1 h 49 (correcteur, cloud) : **réparé, à vérifier**. `0442aa3a` sur `claude/equipe-13-bureau`. Les deux ratés reproduits par un essai avant (3 essais rouges), verts après.
+  - **Cause 1** : le travail était supposé dès qu'une ligne « utilisateur » arrivait. Maintenant seule une ligne du modèle (ou son arrêt) le prouve. Les lignes que Claude Code écrit seul (commande locale ou `!`, `isMeta`, résumé de compactage) ne comptent que si le modèle y répond. Du même genre et couvert : une demande restée sans réponse comptait aussi comme du travail.
+  - **Cause 2** : le bureau comparait le début du nom du modèle. Il suit maintenant la règle de Jarvis (`isQwen4`), pour la fenêtre comme pour la commande.
+  - **En plus** : `temps.json` change de version, pour que les conversations déjà lues avec l'ancien calcul soient relues (les heures de jeu sont gardées).
+  - **Essayé sous Linux** : 64 essais sur 64, style sans erreur. `temps.essai.mjs` dans le logiciel (affichage 3D par logiciel, réglage `ESSAI_LOGICIEL`) : 189 minutes affichées pour 189 dans les traces. Une vraie conversation de cloud : mêmes chiffres avant et après. Fusion avec `claude/equipe` sans conflit.
+  - **Pas essayé** : Windows. Les lignes d'une commande locale sont celles décrites par le vérificateur : la conversation d'ici n'en a pas. **À voir sur le PC** : taper `/model` dans une conversation, le temps de travail ne doit pas bouger.
