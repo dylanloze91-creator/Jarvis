@@ -271,8 +271,10 @@ export function completerVente(brouillon: Brouillon, question: QuestionCommande,
     }
     case 'quantite': {
       const nombre = new RegExp(`^(?:(?:il y en a|j en ai (?:vendu|fait)|environ) )?(${NOMBRE})(?: .*)?$`).exec(dit);
+      // « Une douzaine », « une dizaine » : encore flou.
+      if (/^(?:une|environ|a peu pres|entre) /.test(dit) && !/^une(?: seule)?$/.test(dit)) return null;
       const quantite = nombre && lireMontants(phrase.plain).length === 0 && dit.split(' ').length <= 6 ? entier(lireNombre(nombre[1]!)) : null;
-      if (quantite === null || /^environ/.test(dit)) return null;
+      if (quantite === null) return null;
       lignes[question.ligne]!.quantite = quantite;
       return { ...brouillon, lignes };
     }
@@ -337,8 +339,8 @@ const LISTE = seul(
 );
 const EXPORTER = seul('(?:exporte|exporter|sors|sortir|fais|faire|prepare)(?: moi)? (?:(?:un|le) (?:tableau|export|fichier)(?: excel| csv)? (?:de|des|avec) )?(?:mes|les|toutes mes) (?:commandes|ventes)(?: (?:en|dans un|sur) (?:tableau|excel|csv|fichier)(?: excel)?)?|(?:fais|fait|exporte|prepare)(?: moi)? (?:un|le) (?:tableau|export) (?:de mes|des|de toutes mes|avec mes) (?:commandes|ventes)');
 
-function lireChangement(phrase: Phrase, depuis: number, now: Date): Changement | null {
-  const lu = lireContenu(phrase, depuis, now, depuis);
+function lireChangement(phrase: Phrase, depuis: number, now: Date, clientApres = depuis): Changement | null {
+  const lu = lireContenu(phrase, depuis, now, clientApres);
   const change: Changement = {};
   const [montant] = lu.montants;
   if (lu.montants.length > 1) return null;
@@ -391,7 +393,7 @@ export function lireCommande(text: string, now: Date, juste = false): OrdreComma
   if (juste) {
     if (/^(?:non )?(?:annule|efface|supprime|retire)(?: la| le| ca| tout)?$/.test(net)) return { sorte: 'annuler', cible: '' };
     const reprise = REPRISE.exec(`${dit} `);
-    const change = reprise && dit.split(' ').length <= 16 ? lireChangement(phrase, offset + Math.min(reprise[0].length, dit.length), now) : null;
+    const change = reprise && dit.split(' ').length <= 16 ? lireChangement(phrase, offset + Math.min(reprise[0].length, dit.length), now, 0) : null;
     if (change) return { sorte: 'corriger', cible: '', change };
   }
 

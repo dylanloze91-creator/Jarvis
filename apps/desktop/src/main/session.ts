@@ -2154,8 +2154,7 @@ export class ChatSession {
       else if (repair) reply = REPRISE_A_REDIRE;
       // « … et mets du jazz » : l'autre ordre se perdrait dans la vente.
       const ordered = (piece: string): boolean => directOrder(piece) !== null || looksLikePenseBeteIntent(piece);
-      const split = splitRequest(input.text, { known: ordered });
-      if (split && 'steps' in split && split.steps.slice(1).some(ordered)) reply = 'Une chose à la fois, pour ne rien noter de travers : redis-moi la vente seule, puis le reste.';
+      if ([...input.text.matchAll(/(?:[,.;]|\bet|\bpuis|\bensuite)\s+/giu)].some((cut) => ordered(input.text.slice(cut.index + cut[0].length)))) reply = 'Une chose à la fois, pour ne rien noter de travers : redis-moi la vente seule, puis le reste.';
     }
     reply ??= await commandes.repond(phrase, key, conversation.id);
     // Il parle d'autre chose : une demande en plusieurs étapes laissée en pause s'arrête, un « oui » ne la relance pas.

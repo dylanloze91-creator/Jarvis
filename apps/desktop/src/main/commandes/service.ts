@@ -67,6 +67,9 @@ interface Suite {
 
 export type PhraseCommande = { sorte: 'suite'; brouillon: Brouillon | 'laisse' } | { sorte: 'ordre'; ordre: OrdreCommande };
 
+/** Ce que dit le rappel : un prix corrigé ne le change pas. */
+const sansPrix = ({ lignes, client }: ContenuCommande): string => JSON.stringify([lignes.map(({ quantite, quoi }) => [quantite, quoi]), client]);
+
 export class CommandesService {
   private carnet: CarnetCommandes | null = null;
   private file: Promise<unknown> = Promise.resolve();
@@ -259,7 +262,7 @@ export class CommandesService {
       dit = ordre.sorte === 'annuler' ? `C’est annulé : ${quoi}. Elle reste dans le carnet : dis « remets la commande » pour la reprendre.` : ordre.sorte === 'reprendre' ? `Elle est de retour : ${quoi}.` : `Livrée : ${quoi}.`;
     }
     await this.garder(neuve);
-    const memeJour = neuve.livraison?.at === commande.livraison?.at && neuve.etat === commande.etat && JSON.stringify([neuve.lignes, neuve.client]) === JSON.stringify([commande.lignes, commande.client]);
+    const memeJour = neuve.livraison?.at === commande.livraison?.at && neuve.etat === commande.etat && sansPrix(neuve) === sansPrix(commande);
     const rappel = memeJour ? '' : await this.rappel(neuve);
     if (ordre.sorte !== 'annuler') this.juste(appareil, conversation, commande.id);
     return `${dit}${rappel}${ordre.sorte === 'livree' || totalCommande(neuve) === totalCommande(commande) && neuve.etat === commande.etat ? '' : ` ${await this.ceMois()}`}`;
