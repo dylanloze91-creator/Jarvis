@@ -211,6 +211,15 @@ const PIEGES = [
   'fichue idée : partir sous la pluie',
   'redémarre, idée : un hamac',
   'verrouille le PC, j’ai une idée : un hamac',
+  // Relecture : une demande d'idée après son contexte, une idée pas encore dite, des phrases ordinaires.
+  'Il neige, une idée : on fait quoi',
+  'On s’ennuie, une idée, vite',
+  'une idée, vite !',
+  'Je crois que j’ai une idée, mais je sais plus',
+  'il fait quel temps, j’ai une idée',
+  'Pour te donner une idée, ça pèse un kilo',
+  'Chaque fois que j’ai une idée, tu l’oublies',
+  'je voudrais une idée : un truc sympa',
   // Un compliment, ou un ordre qui serait avalé avec l'idée.
   'bonne idée : fais-le',
   'super idée, merci',
@@ -230,6 +239,12 @@ const DOUTES = [
   'Paul dit que j’ai une idée : une patère',
   'tu vois j’ai une idée : un hamac',
   'barbote, idée : un hamac',
+  // Relecture : ce que Jarvis ne connaît pas devant l'annonce n'est ni avalé, ni perdu.
+  'je file, j’ai une idée : un hamac',
+  'du rock, j’ai une idée : un hamac',
+  'repasse à la précédente version, j’ai une idée : un hamac',
+  'il fait quel temps, j’ai une idée : un hamac',
+  'Mamie, j’ai une idée : un hamac',
   'demain matin idée : un hamac',
 ];
 
@@ -242,7 +257,7 @@ describe('capter une idée dictée', () => {
     for (const dit of ['oui', 'Oui, garde-la.', 'ouais vas-y', 'ok']) expect(reponseAuDoute(dit), dit).toBe('oui');
     for (const dit of ['non', 'Non, réponds-moi', 'non c’est une question']) expect(reponseAuDoute(dit), dit).toBe('non');
     for (const dit of ['non merci', 'laisse tomber', 'annule']) expect(reponseAuDoute(dit), dit).toBe('rien');
-    for (const dit of ['oui éteins la lumière', 'non, mets du jazz', 'raconte une blague', '']) expect(reponseAuDoute(dit), dit).toBeNull();
+    for (const dit of ['oui éteins la lumière', 'non, mets du jazz', 'raconte une blague', 'stop', '']) expect(reponseAuDoute(dit), dit).toBeNull();
   });
 
   it.each(IDEES)('« %s » est gardée mot pour mot', (dit, texte, projet) => {

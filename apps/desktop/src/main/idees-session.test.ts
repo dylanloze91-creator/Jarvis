@@ -96,7 +96,7 @@ describe('« Jarvis, idée… » dans la discussion', () => {
     it('« oui » : la phrase entière est gardée, sans modèle', async () => {
       const jarvis = await start({ settings: { voice: { addresseeCheck: true } } });
       const question = await jarvis.say(DITE, { source: 'voice' });
-      expect(question.reply).toContain('C’est une idée à garder ?');
+      expect(question.reply).toContain('Je la garde ?');
       expect(await jarvis.idees.toutes()).toEqual([]);
       const oui = await jarvis.say('oui garde-la', { source: 'voice', followUp: true });
       expect(oui.reply).toBe('C’est gardé dans tes idées.');
@@ -120,6 +120,26 @@ describe('« Jarvis, idée… » dans la discussion', () => {
       expect((await jarvis.say('oui')).reply).not.toContain('gardé');
       expect(await jarvis.idees.toutes()).toEqual([]);
     });
+  });
+
+  it('la question ne vaut que deux minutes, et un tour annulé l’efface', async () => {
+    const jarvis = await start({ brain: ['conversation', 'conversation'], scripts: { CONVERSATION: [{ say: 'Oui ?' }, { say: 'Oui ?' }] } });
+    const phrase = 'idée de nom pour le bateau : Mistral';
+    await jarvis.say(phrase);
+    const plusTard = vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 5 * 60_000);
+    const tard = await jarvis.say('ok');
+    plusTard.mockRestore();
+    expect(tard.reply).not.toContain('gardé');
+    await jarvis.say(phrase);
+    jarvis.session.cancel();
+    expect((await jarvis.say('ok')).reply).not.toContain('gardé');
+    expect(await jarvis.idees.toutes()).toEqual([]);
+  });
+
+  it('à la voix, une phrase douteuse dite à quelqu’un d’autre est d’abord jugée : pas de question', async () => {
+    const jarvis = await start({ settings: { voice: { addresseeCheck: true } } });
+    const out = await jarvis.say('Paul dit que j’ai une idée : un hamac', { source: 'voice', followUp: true });
+    expect(out.who[0]).toBe('chat');
   });
 
   it('une phrase piège suit son chemin d’avant, et ne garde rien', async () => {

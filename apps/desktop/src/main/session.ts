@@ -773,6 +773,7 @@ export class ChatSession {
   }
 
   cancel(): void {
+    this.ideaAsked = null;
     this.controller?.abort();
     this.controller = null;
     for (const resolve of this.pendingConfirmations.values()) resolve(false);
@@ -797,8 +798,9 @@ export class ChatSession {
     const seq = (this.sendSeq += 1);
     if (input.source === 'voice' && input.followUp) {
       const checkSettings = this.deps.getSettings();
-      // Carte 09e — « idée… » s'adresse à Jarvis : aucun modèle ne la lit pour en juger.
-      const idea = Boolean(this.deps.idees) && activeOrchestra(checkSettings) !== null && (lireIdeeDictee(input.text) !== null || (this.ideaAsked !== null && reponseAuDoute(input.text) !== null));
+      // Carte 09e — « idée… » s'adresse à Jarvis : aucun modèle ne la lit pour en juger. Dans le doute, elle est jugée comme une autre.
+      const dictee = lireIdeeDictee(input.text);
+      const idea = Boolean(this.deps.idees) && activeOrchestra(checkSettings) !== null && ((dictee !== null && !dictee.doute) || (this.ideaPending() !== null && reponseAuDoute(input.text) !== null));
       if (!idea && addresseeCheckEnabled(checkSettings.voice)) {
         // Discussion commune : la phrase se juge avec la discussion en cours, sans en ouvrir une neuve.
         const heard =
@@ -821,7 +823,7 @@ export class ChatSession {
     }
     this.heldForGame = null;
     // Carte 09e — « C'est une idée à garder ? » : la question ne vaut que pour la phrase d'après, dans la même discussion.
-    const asked = this.ideaAsked;
+    const asked = this.ideaPending();
     this.ideaAsked = null;
     const here = asked && (!input.conversationId || input.conversationId === asked.conversation) && !input.attachments?.length;
     const kept = here ? reponseAuDoute(input.text) : null;
@@ -835,7 +837,7 @@ export class ChatSession {
     // Lot 5a (25 décembre 2026) — « mets du jazz et monte le volume à 70 » : une étape à la fois.
     const plan =
       (await this.missionStop(input)) ??
-      (await this.newsReply(input).catch(() => null)) ??
+      (this.ideaReply ? null : await this.newsReply(input).catch(() => null)) ??
       (await this.readOn(input)) ??
       (await this.readPlan(input, controller.signal).catch((error: unknown) => {
         console.error('[jarvis] demande en plusieurs étapes non lue :', error);
@@ -3380,7 +3382,13 @@ export class ChatSession {
   /** La demande laissée de côté pour un jeu : « réponds quand même » la reprend. */
   private heldForGame: string | null = null;
   /** Carte 09e — la phrase dont Jarvis vient de demander si c'est une idée. */
-  private ideaAsked: { said: string; conversation: string } | null = null;
+  private ideaAsked: { said: string; conversation: string; until: number } | null = null;
+
+  /** La question ne vaut que deux minutes : un « ok » dit une heure après parle d'autre chose. */
+  private ideaPending(): { said: string; conversation: string } | null {
+    return this.ideaAsked && Date.now() < this.ideaAsked.until ? this.ideaAsked : null;
+  }
+
   /** Ce tour répond à cette question. */
   private ideaReply: { said: string; kept: 'oui' | 'non' | 'rien' } | null = null;
 
@@ -3394,7 +3402,7 @@ export class ChatSession {
     if (reply?.kept === 'rien') return 'D’accord, je ne garde rien.';
     if (reply) return idees.answer(reply.said, true).catch(() => null);
     const answered = await idees.answer(said).catch(() => null);
-    if (answered && lireIdeeDictee(said)?.doute) this.ideaAsked = { said, conversation };
+    if (answered && lireIdeeDictee(said)?.doute) this.ideaAsked = { said, conversation, until: Date.now() + 120_000 };
     return answered;
   }
   private askedNow: string | null = null;
