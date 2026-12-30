@@ -8,14 +8,28 @@ import { foldRequest } from './teamIntents.js';
  */
 const START = "^(?:(?:et|bon|dis|jarvis|sinon|au fait|alors|euh),? )*(?:est[- ]ce que )?";
 const REMEMBERS = new RegExp(`${START}(?:tu te (?:souviens|rappelles)|te souviens[- ]tu|te rappelles[- ]tu|tu t'en (?:souviens|rappelles)|rappelle[- ]moi (?:ce qu(?:e |')(?:on|j'|tu)|de quoi))(?![a-z])`);
-const SAID = '(?:dit|parle|discute|decide|choisi|convenu|evoque|raconte|conseille|propose|explique|prevu)';
-const WHO_SAID = `(?:(?:on|nous|tu|je|j')(?: ?(?:s'|t'|m'|en|l'|te l'|me l'))* ?(?:avait|avais|avions|etait|a|as|ai|avons) (?:deja |bien |encore )?${SAID}|(?:avons|avions)[- ]nous ${SAID}|as[- ]tu ${SAID})(?![a-z])`;
+const SAID = '(?:dit|parle|discute|decide|choisi|convenu|evoque|raconte|conseille|propose|explique|demande)(?:e?s?)';
+const DONE = '(?:deja |bien |encore )?';
+/** « Qu'est-ce que j'ai prévu samedi ? » demande l'agenda ; « qu'est-ce qu'on avait prévu », ce qu'on s'est dit (relecture, 30/12). */
+const WHO_SAID = `(?:(?:on|nous|tu|je|j'|t')(?: ?(?:s'|t'|m'|en|l'|te l'|me l'))* ?(?:(?:avait|avais|avions|etait|a|as|ai|avons) ${DONE}${SAID}|(?:avait|avais|avions) ${DONE}prevu(?:e?s?)|(?:se |te |me )?(?:parlait|parlais|parlions|disait|disais|disions))|(?:avons|avions)[- ]nous ${SAID}|as[- ]tu ${SAID})(?![a-z])`;
 const WHICH = "(?:de quoi|quoi|combien|qui|quand|ou|comment|lequel|laquelle|quel(?:le)?s?(?: [a-z]+)?|a quelle [a-z]+)";
 /**
  * La question porte sur ce qu'on s'est dit : le mot qui interroge touche « on avait dit ». Pas « le resto dont on a parlé, il
  * ouvre quand ? » ni « pourquoi tu as dit que… » (relecture, 30/12) : ce sont d'autres demandes, une autre voie y répond.
  */
-const OUR_TALKS = new RegExp(`${START}(?:(?:qu'est[- ]ce qu(?:e |')|qu'|${WHICH} (?:est[- ]ce qu(?:e |'))?)(?:hier |ce matin |deja )?${WHO_SAID}|(?:[a-z0-9' -]{1,40},? )?${WHO_SAID} (?:deja |de |pour |hier |a )?${WHICH}(?![a-z]))`);
+const OUR_TALKS = new RegExp(
+  `${START}(?:(?:qu'est[- ]ce qu(?:e |')|qu'|${WHICH} (?:est[- ]ce qu(?:e |'))?)(?:hier |ce matin |deja )?${WHO_SAID}` +
+    `|(?:[a-z0-9' -]{1,40},? )?${WHO_SAID} (?:deja |de |pour |hier |a )?${WHICH}(?![a-z])` +
+    // « C'était quoi le resto que tu m'as conseillé ? »
+    `|(?:c'etait|c'est) ${WHICH} (?:deja )?[a-z0-9' -]{2,60} (?:que |qu'|dont )${WHO_SAID}(?: deja)?$` +
+    `|(?:re)?(?:trouve|cherche)(?:[- ]moi)? ce (?:que |qu'|dont )${WHO_SAID})`,
+);
+/** « On a déjà parlé de la chaudière ? » : une question, jamais un reproche. */
+const EVER = new RegExp(`${START}(?:on|nous) (?:en )?(?:a|avait|avons|avions) deja (?:parle|discute)(?![a-z])`);
+/** « Qu'est-ce que j'ai prévu samedi ? » : l'agenda, quel que soit le mot en commun. */
+const PLANNED = /(?<![a-z])(?:ai|as|a|avons|est) (?:deja |de )?prevu/;
+/** « De quoi on a parlé aux infos hier ? » : pas nos discussions. */
+const ON_AIR = /(?<![a-z])(?:aux (?:infos?|informations|nouvelles|actualites)|(?:a|dans) l(?:a |')(?:radio|tele|television|actualite)|au (?:journal|jt)|dans les (?:infos|journaux))(?![a-z])/;
 
 export interface RecallAsked {
   /** Ce dont la question parle, en débuts de mots. Vide : « de quoi on a parlé hier ? ». */
@@ -88,7 +102,7 @@ const NOT_SUBJECTS = new Set(
   ('quoi quel quelle quels quelles qui que quand comment combien lequel laquelle ou est ce qu qu on nous vous tu te toi je me moi il elle ils elles en se le la les un une des du de au aux et ou a as ai ' +
     'avait avais avions avons etait ete est sont suis dit dis parle parler discute discuter decide choisi convenu evoque raconte conseille propose explique prevu souviens rappelles rappelle deja bien encore ' +
     'pour sur dans par avec sans chez vers mon ma mes ton ta tes son sa ses notre nos votre vos leur leurs cette cet ces ca cela truc chose machin histoire jarvis bon alors sinon fait faire mettre mis tout tous toute plus moins pas ne ni si oui non ' +
-    'fois jour jours heure heures euh dont')
+    'fois jour jours heure heures euh dont demain week end weekend prochain prochaine trouve retrouve cherche demande')
     .split(' ')
     .map((word) => word.slice(0, 5)),
 );
@@ -103,8 +117,8 @@ const wordsOf = (text: string): string[] => [
 /** La phrase demande-t-elle de se souvenir d'une discussion ? `null` : elle suit son chemin. */
 export function recallAsked(text: string, now: Date): RecallAsked | null {
   const plain = foldRequest(text).replace(/[ .!?…]+$/u, '');
-  if (!plain || plain.length > 200) return null;
-  const kind = OUR_TALKS.test(plain) || (REMEMBERS.test(plain) && new RegExp(WHO_SAID).test(plain)) ? 'ours' : REMEMBERS.test(plain) ? 'souviens' : asksAboutEarlier(text) && !new RegExp(WHO_SAID).test(plain) ? 'deja' : null;
+  if (!plain || plain.length > 200 || ON_AIR.test(plain) || PLANNED.test(plain)) return null;
+  const kind = OUR_TALKS.test(plain) || (EVER.test(plain) && /\?\s*$/u.test(text)) || (REMEMBERS.test(plain) && new RegExp(WHO_SAID).test(plain)) ? 'ours' : REMEMBERS.test(plain) ? 'souviens' : asksAboutEarlier(text) && !new RegExp(WHO_SAID).test(plain) ? 'deja' : null;
   if (!kind) return null;
   const moment = kind === 'deja' ? null : pastMoment(text, now);
   const subjects = wordsOf(text).filter((word) => !moment || !(MOMENT_WORDS.has(word) || /^\d+$/.test(word)));

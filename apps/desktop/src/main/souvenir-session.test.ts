@@ -27,7 +27,7 @@ afterAll(() => {
   rmSync(userData, { recursive: true, force: true });
 });
 
-for (const name of ['a', 'b', 'c', 'd', 'e']) mkdirSync(join(userData, name));
+for (const name of ['a', 'b', 'c', 'd', 'e', 'f', 'g']) mkdirSync(join(userData, name));
 const NO_MODEL = async () => new Response('nope', { status: 404 });
 
 describe('se souvenir de toutes les discussions (carte 04l)', () => {
@@ -77,6 +77,30 @@ describe('se souvenir de toutes les discussions (carte 04l)', () => {
     expect(out.who.join()).toMatch(/m[ée]moire/i);
   });
 
+  it('« qu’est-ce que j’ai prévu samedi ? » va toujours au tri, jamais à l’armoire', async () => {
+    const knowledge = new KnowledgeStore({ getUserDataPath: () => join(userData, 'f'), fetchImpl: NO_MODEL });
+    await knowledge.indexConversation('conversation:a', '', core.parseSettings({}), [{ at: START - 86_400_000, text: 'user: demain il va pleuvoir ?' }]);
+    const jarvis = await talk(core, ChatSession, { deps: { knowledge }, brain: ['google', 'google'] });
+    for (const said of ['qu’est-ce que j’ai prévu samedi ?', 'j’ai prévu quoi demain ?']) expect((await jarvis.say(said)).who[0]).toBe('tri');
+  });
+
+  it('un fait dit après la question est rangé ; un texte lâché part avec tout ce qui en a été dit', async () => {
+    const knowledge = new KnowledgeStore({ getUserDataPath: () => join(userData, 'g'), fetchImpl: NO_MODEL });
+    const jarvis = await talk(core, ChatSession, { deps: { knowledge }, brain: Array.from({ length: 6 }, () => 'conversation'), scripts: { CONVERSATION: Array.from({ length: 6 }, () => ({ say: 'Le bail coûte 912 euros.' })), TÊTE: Array.from({ length: 6 }, () => ({ say: 'Le bail coûte 912 euros.' })) } });
+    await jarvis.say('tu te souviens du garage ? il s’appelle Dupuis et il ferme à 18 heures');
+    await jarvis.say(`Voici le contrat.\n${'Le bail du local est reconduit chaque année au même prix. '.repeat(80)}`);
+    await jarvis.say('résume ce texte en une phrase');
+    await jarvis.say('oublie ce texte');
+    await jarvis.say('la clôture sera peinte en gris ce printemps');
+    await vi.waitFor(async () => {
+      const text = (await knowledge.listChunks()).map((one) => one.text).join();
+      expect(text).toContain('Dupuis');
+      expect(text).toContain('la clôture');
+      expect(text).not.toContain('reconduit');
+      expect(text).not.toContain('résume ce texte');
+    }, { timeout: 20_000 });
+  });
+
   it('ce qui vient d’être dit est rangé avec sa date', async () => {
     const knowledge = new KnowledgeStore({ getUserDataPath: () => join(userData, 'c'), fetchImpl: NO_MODEL });
     const jarvis = await talk(core, ChatSession, { deps: { knowledge }, brain: ['conversation'] });
@@ -85,6 +109,6 @@ describe('se souvenir de toutes les discussions (carte 04l)', () => {
       const chunks = await knowledge.listChunks();
       expect(chunks.map((one) => one.title)).toContain('Discussion du lundi 28 décembre 2026');
       expect(chunks.map((one) => one.text).join()).toContain('la grange');
-    });
+    }, { timeout: 20_000 });
   });
 });

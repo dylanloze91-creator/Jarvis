@@ -19,8 +19,9 @@ describe('la phrase demande de se souvenir', () => {
 
 it.each([
   'le resto dont on a parlé, il ouvre à quelle heure ?', 'pourquoi tu as dit que la Terre est plate ?', 'où en est la mission dont on a parlé ?', 'j’ai dit non, comment ça s’arrête ?',
+  'qu’est-ce que j’ai prévu samedi ?', 'j’ai prévu quoi demain ?', 'on a prévu quoi ce week-end ?', 'de quoi on a parlé aux infos hier ?', 'on a déjà parlé de la chaudière, arrête',
 ])('une autre demande : « %s »', (said) => expect(recallAsked(said, NOW)).toBeNull());
-it.each(['on avait dit quoi pour le vin ?', 'qu’est-ce qu’on avait dit pour la VMC', 'qu’avions-nous décidé pour le toit ?', 'de quoi avons-nous parlé hier ?', 'il y a trois jours on a parlé de quoi ?'])('une question de souvenir : « %s »', (said) => expect(recallAsked(said, NOW)?.kind).toBe('ours'));
+it.each(['on avait dit quoi pour le vin ?', 'qu’est-ce qu’on avait dit pour la VMC', 'qu’avions-nous décidé pour le toit ?', 'de quoi avons-nous parlé hier ?', 'il y a trois jours on a parlé de quoi ?', 'de quoi on parlait hier ?', 'on parlait de quoi ce matin ?', 'quelle couleur on avait choisie pour la chambre ?', 'c’était quoi le resto que tu m’as conseillé ?', 'on a déjà parlé de la chaudière ?', 'qu’est-ce que je t’ai demandé hier ?', 't’avais dit quoi pour le vélo ?', 'retrouve ce qu’on a dit sur la chaudière', 'qu’est-ce qu’on avait prévu pour le jardin ?'])('une question de souvenir : « %s »', (said) => expect(recallAsked(said, NOW)?.kind).toBe('ours'));
 
 describe('le moment dit', () => {
   it.each([

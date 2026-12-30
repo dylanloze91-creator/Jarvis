@@ -178,6 +178,33 @@ describe('KnowledgeStore', () => {
       expect(await store.listChunks()).toEqual([]);
     });
 
+    it('deux tours rapprochés : le plus ancien, fini en dernier, n’écrase pas le plus récent', async () => {
+      const dir = await mkdtemp(join(tmpdir(), 'jarvis-course-'));
+      dirs.push(dir);
+      let release = (): void => undefined;
+      let started = (): void => undefined;
+      const waiting = new Promise<void>((done) => (started = done));
+      const gate = new Promise<void>((done) => (release = done));
+      let calls = 0;
+      const store = new KnowledgeStore({
+        getUserDataPath: () => dir,
+        fetchImpl: async () => {
+          if ((calls += 1) === 1) {
+            started();
+            await gate;
+          }
+          return new Response('nope', { status: 404 });
+        },
+      });
+      const first = { at: NOW, text: 'user: le début' };
+      const old = store.indexConversation('conversation:a', '', defaultSettings, [first]);
+      await waiting;
+      await store.indexConversation('conversation:a', '', defaultSettings, [first, { at: NOW + 60_000, text: 'user: la suite' }]);
+      release();
+      await old;
+      expect((await store.listChunks()).map((one) => one.text).join()).toContain('la suite');
+    });
+
     it('ménage au démarrage : seules les discussions qui n’existent plus partent', async () => {
       const { store } = await open(false);
       await store.remember('Le portillon grince.', defaultSettings);

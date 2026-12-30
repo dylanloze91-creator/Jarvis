@@ -206,6 +206,8 @@ export class KnowledgeStore {
   /** Ce qui a été effacé pendant qu'un rangement attendait ses vecteurs : il ne doit pas le remettre. */
   private readonly forgotten = new Map<string, number>();
   private forgottenAll = 0;
+  private lastTurn = 0;
+  private readonly storedTurn = new Map<string, number>();
   private era(source: string): number {
     return this.forgottenAll + (this.forgotten.get(source) ?? 0);
   }
@@ -332,6 +334,7 @@ export class KnowledgeStore {
     const parts = exchanges.length ? groupExchanges(exchanges) : splitText(text).map((part): { text: string; at?: number; title?: string } => ({ text: part }));
     if (!parts.length) return 0;
     const era = this.era(source);
+    const turn = (this.lastTurn += 1);
     const all = (await this.load()).chunks;
     // Par le texte : un échange retiré au début ne fait pas tout recalculer.
     const known = new Map(all.filter((item) => item.source === source).map((item) => [item.text, item]));
@@ -364,6 +367,9 @@ export class KnowledgeStore {
     await this.mutate((index) => {
       // Supprimée pendant l'attente : elle ne revient pas.
       if (this.era(source) !== era) return;
+      // Deux tours rapprochés : le plus ancien, fini après, n'écrase pas le plus récent.
+      if ((this.storedTurn.get(source) ?? 0) > turn) return;
+      this.storedTurn.set(source, turn);
       // Modèle indisponible (jeu en cours, Ollama arrêté) : le vecteur déjà calculé pour ce passage est gardé.
       const before = new Map(index.chunks.filter((item) => item.source === source && item.embedding).map((item) => [item.text, item.embedding]));
       for (const chunk of built) chunk.embedding ??= before.get(chunk.text);

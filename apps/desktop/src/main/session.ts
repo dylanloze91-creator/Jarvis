@@ -1950,13 +1950,23 @@ export class ChatSession {
     const exchanges: ExchangeToKeep[] = [];
     /** Laissé de côté, avec ses réponses : un texte lâché, ou une question de souvenir (elle se retrouverait elle-même). */
     let aside = false;
+    /** Un texte lâché, et tout ce qui en a été dit jusqu'à « oublie ce texte ». */
+    let given: string | null = null;
     for (const message of kept) {
-      const line = `${message.role}: ${message.content}`;
       if (message.role === 'user') {
-        aside = dropped.has(message.id) || recallAsked(message.content, new Date(message.createdAt)) !== null;
-        if (!aside) exchanges.push({ text: line, at: message.createdAt, ...(message.from && message.from.kind !== 'fenetre' ? { from: deviceLabel(message.from) } : {}) });
+        const ends = given !== null && droppedTexts(updated.messages.slice(0, updated.messages.findIndex((one) => one.id === message.id) + 1)).has(given);
+        if (dropped.has(message.id)) given = message.id;
+        // « Tu te souviens du garage ? Il s'appelle… » : la question part, le fait reste.
+        const [question = '', ...facts] = message.content.split(/(?<=\?)\s+/u);
+        const asks = recallAsked(question, new Date(message.createdAt)) !== null;
+        const fact = facts.join(' ').trim();
+        aside = given !== null || asks;
+        const said = given !== null ? '' : !asks ? message.content : fact.split(/\s+/u).length >= 3 ? fact : '';
+        if (said) exchanges.push({ text: `user: ${said}`, at: message.createdAt, ...(message.from && message.from.kind !== 'fenetre' ? { from: deviceLabel(message.from) } : {}) });
+        if (ends && !dropped.has(message.id)) given = null;
       } else if (!aside) {
         const last = exchanges.at(-1);
+        const line = `${message.role}: ${message.content}`;
         if (last) last.text += `\n${line}`;
         else exchanges.push({ text: line, at: message.createdAt });
       }
