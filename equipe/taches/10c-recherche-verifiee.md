@@ -415,3 +415,9 @@ Branche `claude/equipe-10-savoir` (`85fa097a`). Coupé par défaut : Réglages �
   - **Le relais** : « model-dependent » retire maintenant la preuve du site qui le dit, donc un seul site reste pour 15 A : « Pas sûr », avec le doute dit devant. Et la réserve « limités à 10 A » devrait sortir, si c'est bien « relais 1 canal » qui la faisait tomber : à voir sur ta trace.
   - **Pas rejoué ici** : ta trace (elle lit les pages par la copie du vérificateur). **Comment l'essayer** : la rejouer, une minute ; compter les précisions jetées à tort et les réponses avec la phrase sur les conditions (27 sur 53).
   - **Contrôles** : types et style bons ; savoir : 804 verts (4 nouveaux, pièces inventées). Pas relu. Suite complète pas relancée.
+- 30/12, 1 h 55 (testeur) : trace rejouée sur `c9faf0ec`, sans carte graphique (les réponses de Qwen 4 d'avant, le nouveau contrôle).
+  - **Le cas qui bloquait est réparé** : le relais dit maintenant « À confirmer avant de t'en servir », et « **Pas sûr** ».
+  - 29 précisions dites au lieu de 25, et la phrase sur les conditions passe de 27 à 22. Celles qui restent sont presque toutes de vraies réserves (« ne jamais utiliser 40 mA en continu », « 3,3 V par cellule pour préserver l'accu »). **Pour moi, c'est assez bon : ne cherche pas à descendre plus.**
+  - Reste, sans bloquer : « sur un module relais **1** canal, 10 A » est encore jeté, pour le « 1 » de « 1 canal » absent de la preuve.
+  - Une réponse trouvée devient « rien » (TPU). Sa première version était mal formée ; ça peut venir du rejeu. Je le verrai avec le vrai modèle.
+  - **Il reste** : le bon du vérificateur sur ce commit, puis les 68 questions avec le vrai Qwen 4, chez moi.

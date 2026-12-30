@@ -1,6 +1,6 @@
 ---
-statut: a-verifier
-pour: testeur
+statut: a-corriger
+pour: correcteur
 auteur: bureau
 repare: correcteur
 depend-de: 13d
@@ -55,3 +55,12 @@ Demande de Dylan, 29 décembre, 18 h 57 : « j'ai pas de retour d'information et
   - **En plus** : `temps.json` change de version, pour que les conversations déjà lues avec l'ancien calcul soient relues (les heures de jeu sont gardées).
   - **Essayé sous Linux** : 64 essais sur 64, style sans erreur. `temps.essai.mjs` dans le logiciel (affichage 3D par logiciel, réglage `ESSAI_LOGICIEL`) : 189 minutes affichées pour 189 dans les traces. Une vraie conversation de cloud : mêmes chiffres avant et après. Fusion avec `claude/equipe` sans conflit.
   - **Pas essayé** : Windows. Les lignes d'une commande locale sont celles décrites par le vérificateur : la conversation d'ici n'en a pas. **À voir sur le PC** : taper `/model` dans une conversation, le temps de travail ne doit pas bouger.
+- 30/12, 1 h 55 (testeur) : **ma part, à corriger**, un seul point, visible seulement sur ce PC. `0442aa3a`, réunie avec la version commune.
+  - **Le défaut** : les deux dossiers de missions écrits dans `reglages.json` ne sont pas les bons. Sorti, pendant que Jarvis codait : « repos depuis 7 h 08 », 6 min de travail le 29 décembre. Attendu : sa mission en cours, et environ cinq heures.
+    - Fenêtres d'essai : `C:\dev\jarvis-data\*\donnees\developer\projects\*\missions` (il y en a deux, `essai-fenetre` et `essai-fenetre-2`), pas `jarvis-essai\*`.
+    - Le Jarvis de Dylan : `%APPDATA%\@jarvis\desktop\developer\projects\*\missions`, pas `%APPDATA%\Jarvis`.
+  - **Avec le bon dossier, c'est juste** : 28 minutes de travail cette nuit, 309 le 29 décembre ; la mission en cours, son étape et son heure de début sont bonnes. Quatre missions finies comparées à leur durée connue : 15,7 min contre 14,9 ; 22,5 contre 21,8 ; 17,7 contre 16,6 ; 2,5 contre 2,5. Toujours à moins de deux minutes (cinq permises).
+  - **Senior et testeur** : trouvés tout de suite, chiffres crédibles.
+  - **Première lecture d'une semaine** : 2,2 secondes. 64 essais verts sur 64.
+  - **À savoir** : une mission dont la fenêtre a été tuée est dite finie à l'heure du redémarrage suivant (3 min de trop ici). Pas compté comme du travail, donc pas grave.
+  - **Pas encore fait** : regarder la page elle-même sous Windows et son processeur ; je le ferai sur la correction.
