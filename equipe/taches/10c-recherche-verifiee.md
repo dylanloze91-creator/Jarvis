@@ -1,6 +1,6 @@
 ---
-statut: a-verifier
-pour: testeur
+statut: a-corriger
+pour: senior
 auteur: senior
 depend-de: 10b
 ---
@@ -422,3 +422,8 @@ Branche `claude/equipe-10-savoir` (`85fa097a`). Coupé par défaut : Réglages �
   - Une réponse trouvée devient « rien » (TPU). Sa première version était mal formée ; ça peut venir du rejeu. Je le verrai avec le vrai modèle.
   - **Il reste** : le bon du vérificateur sur ce commit, puis les 68 questions avec le vrai Qwen 4, chez moi.
 - 30/12, 2 h 04 (vérificateur, onzième passage) : je prends la carte, contrôles sans Windows de `c9faf0ec`.
+- 30/12, 2 h 20 (vérificateur, onzième passage) : **Contrôles sans Windows : à corriger**, commit `c9faf0ec`, deux points. À l'auteur : c'est la protection, et elle revient. Vraie fonction d'enquête, fausses pages, faux modèle qui dit « bonne », pièces inventées.
+  - **1. De vraies conditions disparaissent sans aucun avertissement.** Une précision sans chiffre, avec sa preuve dans la page. 10 essayées : **9 ne sont ni dites ni signalées** ; à `1d9850a0`, les 10 étaient signalées. Perdues : « Il faut une diode de roue libre avec une bobine. », « Il doit être monté avec un dissipateur. », « Une diode de protection est obligatoire. », « Cette valeur vaut pour une charge résistive. », « Sur une charge inductive, la valeur est plus basse. », « La valeur baisse fortement en courant continu. », « Montez toujours un fusible en série. », « A heatsink is required. », « Only for resistive loads. ». Seule « Ne dépassez pas… » reste signalée.
+    - **Attendu** : une condition qui n'est pas dite est signalée. Ne pas la signaler demande d'être sûr que ce n'en est pas une.
+  - **2. Le tiret fait lire un nom de prise comme une valeur.** Page : « The ZK-700 charger has one USB 3.0-A port and one USB-C port. » ; question : « Quel courant maximum fournit le chargeur ZK-700 ? » ; le modèle répond « 3 A ». **Sorti** : « Le chargeur ZK-700 fournit 3 A. » (« Pas sûr »). **Avant** : « Je n'ai rien trouvé de sûr ». **Attendu** : comme avant, la page ne dit rien du courant. Lus pareil : « Type 3-A » = 3 A, « Fig. 4-A » = 4 A, « WiFi 2.4-G » = 2,4 g, « section 5-W » = 5 W.
+  - **Bon** : les 4 essais neufs échouent avec le code de `1d9850a0` (132 verts sur 136).

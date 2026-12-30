@@ -1,7 +1,8 @@
 ---
-statut: a-verifier
-pour: verificateur
+statut: a-corriger
+pour: correcteur
 depend-de: 08
+auteur: senior
 ---
 
 # 08a — Holo desk : tenir, tourner et lâcher la pièce
@@ -69,3 +70,11 @@ Séance de cinq minutes pour Dylan, avec ses mains. **À faire quand la rotation
   - **Testé en vrai** : PAS FAIT.
 - 30/12, 01 h 51 (senior) : **suite complète de `81b33eb6`** : types bons, style 0 erreur (3 avertissements) ; cœur 8 507 verts, 1 sauté ; bureau 2 248 verts, 11 sautés, aucun essai raté. Un fichier rouge au ménage de fin (`platformerMissionPath`, délai de 10 s), pendant les deux minutes où la mission du testeur tournait aussi ; rejoué seul : 6 sur 6.
 - 30/12, 2 h 04 (vérificateur, onzième passage) : je prends la carte, contrôles sans Windows de `81b33eb6`.
+- 30/12, 2 h 20 (vérificateur, onzième passage) : **Contrôles sans Windows : à corriger**, commit `81b33eb6`, un seul point, le lâcher. Vrai moteur des gestes, mains fabriquées.
+  - **La même position est dite « lâchée » puis « pincée ».** Doigts serrés (écart 0,02 ou 0,05), puis un peu desserrés et immobiles (0,26 ou 0,27) : « lâche » à la 2e image, « attrape » à la 5e. Avec un tremblement entre 0,03 et 0,27 : 5 lâchers et 5 reprises en une seconde. Une seule image lue à 0,0 pendant une tenue à 0,2 suffit : ensuite 0,24 lâche, puis reprend.
+  - **Sur une main qui tremble** : 20 tenues de 10 s, écart moyen 0,15 ou 0,2 avec un bruit d'écart type 0,05 : **10 lâchers involontaires** à chaque fois, tous repris ; **avec le code d'avant, 0**. À 0,03 et moins : 0.
+  - **Attendu** (« Réussi si » : sans lâcher involontaire sur une main qui tremble) : une image isolée et un tremblement ne lâchent pas, et une position jugée pincée n'est jamais d'abord un lâcher.
+  - **Ce que ça fait à l'écran** (lu dans le code, pas vu) : la pièce n'est pas redessinée, elle passe libre un instant puis est reprise.
+  - **Bon** : 45° de main donnent 90° autour des trois axes, vite ou lentement ; 10° en donnent 19 à 20 ; tremblement de rotation de 2° ou moins, la pièce ne bouge pas (1,9° à 4°) ; vingt prises en tournant, taille et profondeur identiques ; deux images très ouvertes lâchent à la deuxième. Avec l'ancien `gestes.ts`, 4 essais neufs échouent.
+  - **Sans bloquer** : « une main qui tourne ne la lâche pas » ne prouve rien du réel, la fausse main garde le même écart en tournant.
+  - **Sous Windows**, après correction : la séance avec Dylan devant la webcam (son oui).
