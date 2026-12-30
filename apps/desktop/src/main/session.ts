@@ -137,7 +137,11 @@ import {
   addsWhatWasSaid,
   deviceLabel,
   earlierTalkNote,
+  NOTHING_RECALLED_NOTE,
   nothingRecalled,
+  withoutMoment,
+  type RecallAsked,
+  type RecalledPassage,
   recallAsked,
   recallNote,
   HEAD_CALLED_NOTE,
@@ -384,6 +388,8 @@ interface TurnRoute {
    * politiques et journal habituels) et répond avec sa phrase, sans appel au modèle.
    */
   order?: DirectOrder;
+  /** La question porte sur ce qu'on s'est dit (carte 04l) : « hier » n'y lance pas une recherche web. */
+  recall?: true;
   /** Jarvis pose une question au lieu d'agir (doute sur la musique) : à retenir pour la réponse. */
   clarify?: PendingClarification;
   /** Modèle lent (la tête, Qwen 4) : nouvelles régulières pendant l'attente, sous ce nom. */
@@ -1451,7 +1457,7 @@ export class ChatSession {
               .join('\n\n')}`
           : '';
         const agent = new Agent(provider, turnTools, {
-          ...(repaired || narrated ? { noForced: true } : {}),
+          ...(repaired || narrated || (first && route.recall) ? { noForced: true } : {}),
           // Atelier 3D : les équipes savent qu'il existe (elles ne dessinent rien elles-mêmes).
           systemPrompt: longText
             ? `${turn.base}\n\n${teamPrompt(team)}${noteAtelier}`
@@ -1937,21 +1943,28 @@ export class ChatSession {
 
   /** La mémoire et l'apprentissage lisent la discussion, sans rien de privé. */
   private learnFrom(updated: Conversation, settings: Settings): void {
-    // « Oublie ce texte » : ce qui a été lâché ne va pas non plus dans l'armoire (carte 04l).
+    // « Oublie ce texte » : ce qui a été lâché ne va pas dans l'armoire, ni la réponse qui le résumait (carte 04l).
     const dropped = droppedTexts(updated.messages);
-    const open = withoutHandoffNotices(withoutPrivateTurns(settledMessages(updated.messages))).filter((message) => !dropped.has(message.id));
+    const open = withoutHandoffNotices(withoutPrivateTurns(settledMessages(updated.messages)));
     const kept = open.filter((message) => (message.role === 'user' || message.role === 'assistant') && !message.news && !isDirectImageMessage(message) && !hiddenStep(message) && message.content.trim());
     const exchanges: ExchangeToKeep[] = [];
+    /** Laissé de côté, avec ses réponses : un texte lâché, ou une question de souvenir (elle se retrouverait elle-même). */
+    let aside = false;
     for (const message of kept) {
       const line = `${message.role}: ${message.content}`;
-      const last = exchanges.at(-1);
-      if (message.role === 'assistant' && last) last.text += `\n${line}`;
-      else exchanges.push({ text: line, at: message.createdAt, ...(message.from && message.from.kind !== 'fenetre' ? { from: deviceLabel(message.from) } : {}) });
+      if (message.role === 'user') {
+        aside = dropped.has(message.id) || recallAsked(message.content, new Date(message.createdAt)) !== null;
+        if (!aside) exchanges.push({ text: line, at: message.createdAt, ...(message.from && message.from.kind !== 'fenetre' ? { from: deviceLabel(message.from) } : {}) });
+      } else if (!aside) {
+        const last = exchanges.at(-1);
+        if (last) last.text += `\n${line}`;
+        else exchanges.push({ text: line, at: message.createdAt });
+      }
     }
     void this.deps.knowledge
       .indexConversation(
         `conversation:${updated.id}`,
-        kept.map((message) => `${message.role}: ${message.content}`).join('\n'),
+        exchanges.map((one) => one.text).join('\n'),
         settings,
         exchanges,
       )
@@ -3153,17 +3166,26 @@ export class ChatSession {
     }
     // « Camille passe quel jour déjà ? » : dit plus haut dans cette discussion, pas à chercher en mémoire.
     const earlier = !forced && !kept && (!team || team === 'memoire') && available.has('conversation') ? earlierTalkNote(text, messages.slice(0, -1)) : null;
-    // Carte 04l — « tu te souviens du truc de… ? » : dans toutes les discussions rangées. Rien : c'est dit, sans modèle.
-    const wanted = !forced && !kept && !earlier && !withPhoto && !noRules && (!team || team === 'memoire') && available.has('conversation') ? recallAsked(text, new Date()) : null;
-    const passages = wanted ? ((await this.deps.knowledge.recallTalk?.(text, wanted, settings).catch(() => null)) ?? null) : null;
-    if (wanted?.ours && passages?.length === 0) return fixed(nothingRecalled(wanted));
-    const recalled = passages?.length ? recallNote(passages) : null;
+    // Carte 04l — « tu te souviens du truc de… ? », « de quoi on a parlé hier ? » : dans toutes les discussions rangées.
+    // « Hier » faisait partir la question sur Internet : ce qu'on s'est dit n'y est pas.
+    const asksUs = !forced && !kept && !earlier && !withPhoto && !noRules && available.has('conversation') ? recallAsked(text, new Date()) : null;
+    const wanted = asksUs && (!team || team === 'memoire' || (team === 'web' && asksUs.kind === 'ours')) ? asksUs : null;
+    const recall = async (asked: RecallAsked): Promise<RecalledPassage[] | null> => (await this.deps.knowledge.recallTalk?.(text, asked, settings).catch(() => null)) ?? null;
+    let passages = wanted ? await recall(wanted) : null;
+    const wider = wanted && passages?.length === 0 ? withoutMoment(wanted, text) : null;
+    if (wider) passages = await recall(wider);
+    if (wanted && !wanted.subjects.length && passages?.length === 0) return fixed(nothingRecalled(wanted));
+    const recalled = wanted && passages?.length ? recallNote(passages, wanted.kind) : null;
+    const nothing = wanted?.kind === 'ours' && passages?.length === 0 ? NOTHING_RECALLED_NOTE : undefined;
+    // « Tu te souviens de mon anniversaire ? » : la Mémoire peut le savoir aussi, elle reçoit les deux.
+    const toMemory = recalled !== null && wanted?.kind === 'souviens' && available.has('memoire');
+    if (nothing && team === 'web') team = null;
     // « Et le plus profond du monde ? », « je pars sur celle-là » : la discussion continue (tâches 04a et 04d).
     const talk =
       !forced && !earlier && !recalled && !withPhoto && (!team || team === 'tete') && !callsTheHead(text) && available.has('conversation') && TALKED_BEFORE.has(previousTeam ?? 'conversation')
         ? talkFollowUp(text, messages.slice(0, -1))
         : null;
-    if (earlier || recalled || talk) team = 'conversation';
+    if (earlier || recalled || talk) team = toMemory ? 'memoire' : 'conversation';
     // « Et le troisième chapitre ? » : pour la tête, qui a le long texte.
     // Ce qui parle du texte lui revient tout de suite ; le reste passe par les questions de doute et le tri.
     if (textInView && !chats && (team === 'conversation' || (team === 'web' && refersToText(text, textInView)))) team = TETE_TEAM;
@@ -3173,7 +3195,7 @@ export class ChatSession {
     // « Demande à Qwen 4 de me préparer… » : il reçoit « Peux-tu me préparer… », sans personne à joindre.
     const toHead = team === TETE_TEAM && !forced ? headRequest(text) : null;
     if (toHead) request = toHead;
-    let note: string | undefined = earlier ?? recalled ?? talk ?? (team === TETE_TEAM && callsTheHead(text) ? HEAD_CALLED_NOTE : undefined) ?? (team === 'conversation' && tellMeWhenDone(text) ? NO_TEAM_NOTE : undefined);
+    let note: string | undefined = earlier ?? recalled ?? nothing ?? talk ?? (team === TETE_TEAM && callsTheHead(text) ? HEAD_CALLED_NOTE : undefined) ?? (team === 'conversation' && tellMeWhenDone(text) ? NO_TEAM_NOTE : undefined);
     // Règle express à outil (« les informations sur mon PC ») : l'outil de lecture sera appelé
     // sans modèle (`expressToolRun`). S'il manque ou échoue, l'équipe répond comme d'habitude.
     const matched = team && !noRules ? expressToolRule(EXPRESS_RULES, text, available) : null;
@@ -3228,7 +3250,7 @@ export class ChatSession {
         // Demande claire, mais aucune équipe n'a d'outil pour elle : la Conversation le dit, sans prétendre agir.
         if (choice === 'aucune') {
           team = available.has('conversation') ? 'conversation' : null;
-          if (team) note = NO_TEAM_NOTE;
+          if (team) note = nothing ?? NO_TEAM_NOTE;
         } else if (choice === 'suite') {
           // « Celui de l'an dernier » : la demande d'avant repart, complétée, dans la même équipe.
           const suite = past ? genericFollowUp(text, past, teamOfTool(past.tool, previousTeam, available)) : null;
@@ -3279,7 +3301,7 @@ export class ChatSession {
     if (toolRule) {
       return { team, label: TEAM_SPECS[team].label, model: 'sans modèle', how, provider, teams, expressTool: toolRule };
     }
-    return { team, label: TEAM_SPECS[team].label, model, how, provider, teams, ...slow, ...(note ? { note } : {}), ...(request ? { request } : {}) };
+    return { team, label: TEAM_SPECS[team].label, model, how, provider, teams, ...slow, ...(note ? { note } : {}), ...(request ? { request } : {}), ...(recalled || nothing ? { recall: true as const } : {}) };
   }
 
   /** Le dernier refus du moteur de recherche déjà dit. */

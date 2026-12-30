@@ -68,6 +68,8 @@ const MAX_WALK_DEPTH = 8;
 const MAX_CHUNKS = 4_000;
 /** Un passage de discussion : des échanges entiers, jusqu'à cette taille. Un échange plus long est coupé. */
 const EXCHANGE_CHARS = 1_200;
+/** Le titre d'un passage daté. Ceux d'avant la carte 04l portaient la date de leur dernier rangement : jour inconnu. */
+const DATED = 'Discussion du ';
 
 /** Un échange d'une discussion, avec sa date et l'appareil : ce que l'armoire garde (carte 04l). */
 export interface ExchangeToKeep {
@@ -201,14 +203,21 @@ export class KnowledgeStore {
       .map((item) => item.chunk);
   }
 
+  /** Ce qui a été effacé pendant qu'un rangement attendait ses vecteurs : il ne doit pas le remettre. */
+  private readonly forgotten = new Map<string, number>();
+  private forgottenAll = 0;
+  private era(source: string): number {
+    return this.forgottenAll + (this.forgotten.get(source) ?? 0);
+  }
+
   /**
    * Carte 04l — le bon tiroir : les passages de discussion qui parlent du sujet, au moment dit, du plus ancien au plus
    * récent. Un mot rare compte plus qu'un mot courant. Sans sujet (« de quoi on a parlé hier ? ») : ceux du moment.
    */
   async recallTalk(question: string, asked: RecallAsked, settings: Settings, limit = 4): Promise<RecalledPassage[]> {
     const { subjects, moment } = asked;
-    const pool = (await this.load()).chunks.filter((item) => item.kind === 'conversation' && !item.learning && (!moment || (item.updatedAt >= moment.from && item.updatedAt < moment.to)));
-    const inOrder = (chunks: KnowledgeChunk[]): RecalledPassage[] => [...chunks].sort((a, b) => a.updatedAt - b.updatedAt).map(({ title, text }) => ({ title, text }));
+    const pool = (await this.load()).chunks.filter((item) => item.kind === 'conversation' && !item.learning && (!moment || (item.title.startsWith(DATED) && item.updatedAt >= moment.from && item.updatedAt < moment.to)));
+    const inOrder = (chunks: KnowledgeChunk[]): RecalledPassage[] => [...chunks].sort((a, b) => a.updatedAt - b.updatedAt).map(({ title, text }) => ({ title: title.startsWith(DATED) ? title : 'Discussion ancienne, jour inconnu', text }));
     if (!subjects.length) {
       // Une journée peut être longue : des passages répartis sur tout le moment, pas seulement sa fin.
       const sorted = [...pool].sort((a, b) => a.updatedAt - b.updatedAt);
@@ -223,14 +232,28 @@ export class KnowledgeStore {
       const semantic = vector && chunk.embedding ? cosine(vector, chunk.embedding) : 0;
       return { chunk, lexical, score: lexical + semantic * 0.4 };
     });
-    // Au moins un mot du sujet : le sens seul ramènerait n'importe quoi, présenté comme un souvenir.
-    const found = scored.filter((one) => one.lexical > 0).sort((a, b) => b.score - a.score || b.chunk.updatedAt - a.chunk.updatedAt);
+    // Assez de mots du sujet, les plus rares surtout : un mot courant en commun, ou le sens seul, ramènerait n'importe quoi,
+    // présenté comme un souvenir. Une question « … déjà ? » peut être de culture générale : il les faut tous.
+    const enough = asked.kind === 'deja' ? 0.999 : 0.45;
+    const found = scored.filter((one) => one.lexical >= enough).sort((a, b) => b.score - a.score || b.chunk.updatedAt - a.chunk.updatedAt);
     const best = found[0]?.score ?? 0;
     return inOrder(found.filter((one) => one.score >= best * 0.5).slice(0, limit).map((one) => one.chunk));
   }
 
+  /** Au démarrage : les passages de discussions supprimées avant que l'armoire sache les oublier. */
+  async pruneConversations(existing: readonly string[]): Promise<void> {
+    const kept = new Set(existing.map((id) => `conversation:${id}`));
+    const orphan = (item: KnowledgeChunk): boolean => item.kind === 'conversation' && item.source.startsWith('conversation:') && !kept.has(item.source);
+    if (!(await this.load()).chunks.some(orphan)) return;
+    await this.mutate((index) => {
+      index.chunks = index.chunks.filter((item) => !orphan(item));
+    });
+  }
+
   /** Discussion supprimée (ou toutes) : l'armoire l'oublie aussi. */
   async forgetConversation(id?: string): Promise<void> {
+    if (id === undefined) this.forgottenAll += 1;
+    else this.forgotten.set(`conversation:${id}`, (this.forgotten.get(`conversation:${id}`) ?? 0) + 1);
     await this.mutate((index) => {
       index.chunks = index.chunks.filter((item) => item.kind !== 'conversation' || (id !== undefined && item.source !== `conversation:${id}`));
     });
@@ -308,7 +331,12 @@ export class KnowledgeStore {
   async indexConversation(source: string, text: string, settings: Settings, exchanges: readonly ExchangeToKeep[] = []): Promise<number> {
     const parts = exchanges.length ? groupExchanges(exchanges) : splitText(text).map((part): { text: string; at?: number; title?: string } => ({ text: part }));
     if (!parts.length) return 0;
-    const known = new Map((await this.load()).chunks.filter((item) => item.source === source).map((item) => [item.id, item]));
+    const era = this.era(source);
+    const all = (await this.load()).chunks;
+    // Par le texte : un échange retiré au début ne fait pas tout recalculer.
+    const known = new Map(all.filter((item) => item.source === source).map((item) => [item.text, item]));
+    /** Les passages rangés modèle arrêté reçoivent leur vecteur aux tours suivants, quelques-uns à la fois. */
+    let late = all.filter((item) => item.embedding).length < MAX_CHUNKS ? 5 : 0;
     const built: KnowledgeChunk[] = [];
     /** Modèle absent (jeu en cours, Ollama arrêté) : une seule tentative, pas une par passage. */
     let reachable = true;
@@ -321,18 +349,21 @@ export class KnowledgeStore {
         kind: 'conversation',
         updatedAt: part.at ?? Date.now(),
       };
-      const before = known.get(chunk.id);
-      if (before) {
+      const before = known.get(chunk.text);
+      if (before && (before.embedding || !reachable || late <= 0)) {
         // Le même objet de date : un passage rangé ne rajeunit pas à chaque tour.
         chunk.embedding = before.embedding;
         if (part.at === undefined) chunk.updatedAt = before.updatedAt;
       } else if (reachable) {
+        if (before) late -= 1;
         chunk.embedding = (await this.embed(part.text, settings).catch(() => null)) ?? undefined;
         reachable = chunk.embedding !== undefined;
       }
       built.push(chunk);
     }
     await this.mutate((index) => {
+      // Supprimée pendant l'attente : elle ne revient pas.
+      if (this.era(source) !== era) return;
       // Modèle indisponible (jeu en cours, Ollama arrêté) : le vecteur déjà calculé pour ce passage est gardé.
       const before = new Map(index.chunks.filter((item) => item.source === source && item.embedding).map((item) => [item.text, item.embedding]));
       for (const chunk of built) chunk.embedding ??= before.get(chunk.text);
@@ -704,7 +735,8 @@ export class KnowledgeStore {
     if (modern?.ok) {
       const data = (await modern.json()) as { embeddings?: number[][] };
       const vector = data.embeddings?.[0];
-      if (Array.isArray(vector) && vector.length >= 16) return vector;
+      // Quatre décimales suffisent à comparer, et le fichier, réécrit à chaque tour, pèse deux fois moins.
+      if (Array.isArray(vector) && vector.length >= 16) return vector.map((value) => Math.round(value * 1e4) / 1e4);
     }
 
     const legacy = await this.fetch(`${base}/api/embeddings`, {
@@ -1042,9 +1074,10 @@ function groupExchanges(exchanges: readonly ExchangeToKeep[]): Array<{ text: str
   for (const { text, at, from } of exchanges) {
     const clean = text.replace(/\r/g, '').trim();
     if (!clean) continue;
-    const title = `Discussion du ${new Date(at).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}${from ? `, depuis ${from}` : ''}`;
+    const title = `${DATED}${new Date(at).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}${from ? `, depuis ${from}` : ''}`;
     const last = groups.at(-1);
-    if (last && title === day && last.text.length + clean.length < EXCHANGE_CHARS) last.text += `\n${clean}`;
+    // Une heure au plus par passage : « hier soir » ne doit pas manquer ce qui suit une discussion commencée à 17 h 30.
+    if (last && title === day && at - last.at < 3_600_000 && last.text.length + clean.length < EXCHANGE_CHARS) last.text += `\n${clean}`;
     else if (clean.length <= CHUNK_CHARS) groups.push({ text: clean, at, title });
     else for (const piece of splitText(clean)) groups.push({ text: piece, at, title });
     day = title;
@@ -1054,17 +1087,16 @@ function groupExchanges(exchanges: readonly ExchangeToKeep[]): Array<{ text: str
 
 /**
  * Carte 04l — rien ne tombe de l'armoire. Le poids du fichier vient des vecteurs : au-delà du plafond, les plus vieux
- * passages de discussion perdent le leur et gardent leurs mots, encore trouvables. Seuls des morceaux de fichiers,
- * toujours présents sur le disque, peuvent partir.
+ * passages de discussion perdent le leur et gardent leurs mots, encore trouvables. Les documents gardent leur place : une
+ * longue discussion ne les chasse pas (au moins six places sur dix pour eux s'ils en ont besoin).
  */
 function capIndex(index: KnowledgeIndex): void {
   if (index.chunks.length <= MAX_CHUNKS) return;
+  const recent = (kind: KnowledgeChunk['kind']): KnowledgeChunk[] => index.chunks.filter((item) => item.kind === kind).sort((a, b) => b.updatedAt - a.updatedAt);
   const memories = index.chunks.filter((item) => item.kind === 'memory');
-  const rest = index.chunks
-    .filter((item) => item.kind !== 'memory')
-    .sort((a, b) => b.updatedAt - a.updatedAt);
+  const talks = recent('conversation');
   const budget = Math.max(0, MAX_CHUNKS - memories.length);
-  const older = rest.slice(budget).filter((item) => item.kind === 'conversation');
-  for (const item of older) delete item.embedding;
-  index.chunks = [...memories, ...rest.slice(0, budget), ...older];
+  const files = recent('file').slice(0, Math.max(budget - talks.length, Math.floor(budget * 0.6)));
+  for (const item of talks.slice(Math.max(0, budget - files.length))) delete item.embedding;
+  index.chunks = [...memories, ...files, ...talks];
 }

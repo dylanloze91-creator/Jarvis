@@ -1,7 +1,7 @@
 import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it } from 'vitest';
 import { defaultSettings, parseSettings } from '@jarvis/core';
 import { KnowledgeStore, assertIndexableFolder, extractPdfText, isBlockedFolder } from './knowledge.js';
 
@@ -97,8 +97,11 @@ describe('KnowledgeStore', () => {
   describe('l’armoire garde toute la discussion (carte 04l)', () => {
     const NOW = new Date(2026, 11, 10, 9, 0).getTime();
     const long = (count: number) => Array.from({ length: count }, (_, i) => ({ at: NOW + i * 600_000, text: `user: question ${i} sur le jardin et les outils\nassistant: réponse ${i}, ${'on en parle un peu '.repeat(12)}`, ...(i % 40 > 30 ? { from: 'le téléphone' } : {}) }));
+    const dirs: string[] = [];
+    afterAll(() => Promise.all(dirs.map((dir) => rm(dir, { recursive: true, force: true }))));
     const open = async (vector: boolean) => {
       const dir = await mkdtemp(join(tmpdir(), 'jarvis-armoire-'));
+      dirs.push(dir);
       const asked: string[] = [];
       const store = new KnowledgeStore({
         getUserDataPath: () => dir,
@@ -157,6 +160,41 @@ describe('KnowledgeStore', () => {
       const some = await store.recallTalk(friday, recallAsked(friday, now)!, defaultSettings);
       expect(some.length).toBeGreaterThan(1);
       expect(some.every((one) => one.title.includes('vendredi'))).toBe(true);
+    });
+
+    it('supprimée pendant que ses vecteurs se calculent : elle ne revient pas', async () => {
+      const dir = await mkdtemp(join(tmpdir(), 'jarvis-oubli-'));
+      dirs.push(dir);
+      let started = (): void => undefined;
+      let release = (): void => undefined;
+      const waiting = new Promise<void>((done) => (started = done));
+      const gate = new Promise<void>((done) => (release = done));
+      const store = new KnowledgeStore({ getUserDataPath: () => dir, fetchImpl: async () => (started(), await gate, new Response('nope', { status: 404 })) });
+      const putting = store.indexConversation('conversation:a', '', defaultSettings, [{ at: NOW, text: 'user: secret du grenier' }]);
+      await waiting;
+      await store.forgetConversation('a');
+      release();
+      await putting;
+      expect(await store.listChunks()).toEqual([]);
+    });
+
+    it('ménage au démarrage : seules les discussions qui n’existent plus partent', async () => {
+      const { store } = await open(false);
+      await store.remember('Le portillon grince.', defaultSettings);
+      for (const id of ['a', 'b']) await store.indexConversation(`conversation:${id}`, '', defaultSettings, [{ at: NOW, text: `user: sujet ${id}` }]);
+      await store.pruneConversations(['b']);
+      expect((await store.listChunks()).map((one) => one.source).filter((one) => one.startsWith('conversation:'))).toEqual(['conversation:b']);
+      expect(await store.listChunks()).toHaveLength(2);
+    });
+
+    it('culture générale : un mot en commun ne fait pas un souvenir', async () => {
+      const { recallAsked } = await import('@jarvis/core');
+      const { store } = await open(false);
+      await store.indexConversation('conversation:a', '', defaultSettings, [{ at: NOW, text: 'user: tout le monde vient dimanche, on prend la Capitale comme journal' }]);
+      for (const said of ['qui a gagné la coupe du monde 1998 déjà ?', 'c’est quoi déjà la capitale du Pérou ?']) {
+        const asked = recallAsked(said, new Date(NOW + 86_400_000));
+        expect(asked ? await store.recallTalk(said, asked, defaultSettings) : []).toEqual([]);
+      }
     });
 
     it('discussion supprimée : ses passages partent, les autres et les souvenirs restent', async () => {

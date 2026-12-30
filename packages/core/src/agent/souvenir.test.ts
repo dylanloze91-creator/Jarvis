@@ -17,6 +17,11 @@ describe('la phrase demande de se souvenir', () => {
   it.each(['rappelle-moi demain de sortir le chien', 'mets du jazz', 'souviens-toi que je préfère le thé', 'on a mangé des crêpes hier', 'tu te souviens ?', 'j’ai dit à Paul de venir', 'c’est quoi la capitale du Pérou'])('pas : « %s »', (said) => expect(recallAsked(said, NOW)).toBeNull());
 });
 
+it.each([
+  'le resto dont on a parlé, il ouvre à quelle heure ?', 'pourquoi tu as dit que la Terre est plate ?', 'où en est la mission dont on a parlé ?', 'j’ai dit non, comment ça s’arrête ?',
+])('une autre demande : « %s »', (said) => expect(recallAsked(said, NOW)).toBeNull());
+it.each(['on avait dit quoi pour le vin ?', 'qu’est-ce qu’on avait dit pour la VMC', 'qu’avions-nous décidé pour le toit ?', 'de quoi avons-nous parlé hier ?', 'il y a trois jours on a parlé de quoi ?'])('une question de souvenir : « %s »', (said) => expect(recallAsked(said, NOW)?.kind).toBe('ours'));
+
 describe('le moment dit', () => {
   it.each([
     ['hier', at(12, 15), at(12, 16)],
@@ -28,9 +33,15 @@ describe('le moment dit', () => {
     ['mercredi', at(12, 9), at(12, 10)],
     ['le mois dernier', at(11, 1), at(12, 1)],
     ['il y a trois jours', at(12, 13), at(12, 14)],
+    ['le 12 décembre', at(12, 12), at(12, 13)],
+    ['en novembre', at(11, 1), at(12, 1)],
   ])('« %s »', (said, from, to) => expect(pastMoment(`de quoi on a parlé ${said}`, NOW)).toMatchObject({ from, to }));
+  it('le jour du changement d’heure (25 octobre 2026) est entier', () => {
+    expect(pastMoment('hier', new Date(2026, 9, 26, 9))).toMatchObject({ from: at(10, 25), to: at(10, 26) });
+  });
   it('aucun moment, ou un moment à venir', () => {
     expect(pastMoment('le devis du toit', NOW)).toBeNull();
+    expect(pastMoment('on avait dit quoi pour samedi', NOW)).toBeNull();
     expect(pastMoment('lundi prochain', NOW)).toBeNull();
   });
 });
