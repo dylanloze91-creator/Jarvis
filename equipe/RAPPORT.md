@@ -19,8 +19,8 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 Écrit le 29/12, 23 h 58.
 
 - **Entrés dans la version commune cette nuit** : le topo sur le téléphone, le Holo desk (« dégage ça », couleurs), les bons réglages de Qwen 4, Qwen 4 par Strata, et le bureau 3D. Rien n'est publié, et Strata reste coupé tant que son réglage n'est pas allumé.
-- **Qwen 4 qui code : la réflexion allumée change tout.** Sans aide, deux essais par mission : « couleurs » 7 et 6 cas sur 9 (1 avant), « supports » 10 et 9 sur 10 (4 sur 9 avant), « tourner la pièce », toute neuve, 9 et 10 sur 10. Quatre missions réussies sur neuf.
-- **Le point faible maintenant** : Jarvis a dit « Réussie » à ces six essais, même quand il restait une erreur, et son relecteur n'a rien vu. Une correction qui aide un peu est en essai cette nuit.
+- **Qwen 4 qui code : la réflexion allumée change tout.** Sans aide, deux essais par mission : « couleurs » 7 et 6 cas sur 9 (1 avant), « supports » 10 et 9 sur 10 (4 sur 9 avant), « tourner la pièce », toute neuve, 9 et 10 sur 10. « Lâcher la pièce », neuve aussi : 9 et 10 sur 10. Cinq missions réussies sur dix.
+- **Le point faible maintenant** : Jarvis peut encore dire « Réussie » à tort, car son relecteur ne voit pas les fautes. Mesuré cette nuit sur quatre codes faux : il n'en trouve aucun, même mieux réglé. Qwen 4 en trouve parfois une, mais il refuse aussi un code juste. Une carte est ouverte.
 - **Strata : on le garde, avec sa plus grande taille (131 072 jetons).** Trente demandes de suite sans faute, une annulation propre, 0,6 s après quinze minutes de repos. Avec un très long texte sous les yeux, il suit encore les consignes et choisit le bon outil, mais il écrit environ deux fois moins vite.
 - **Avec un jeu** : la carte graphique est rendue en 1,4 s au repos, 3,2 s en pleine réponse, sans couper la réponse. Essayé avec un faux jeu, pas encore un vrai.
 - **La recherche vérifiée** : rejouée sur 68 questions déjà posées, je n'ai pas vu de valeur fausse dite « sûre » ou « probable ». Trois retours cette nuit pour des détails ; elle est chez le vérificateur. La vraie note sur 20 demande ton oui pour la clé Tavily.
