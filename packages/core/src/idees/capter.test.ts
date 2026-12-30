@@ -49,6 +49,36 @@ const IDEES: Array<[string, string, string | null]> = [
   ['Jarvis, j’ai une idée', '', null],
   ['J’ai une idée pour Zéphyr', '', 'Zéphyr'],
   ['idée', '', null],
+  // Retour du vérificateur (30/12) : petits mots avant ou dans l'annonce, projet suivi d'un point ou de rien.
+  ['J’ai une idée pour Zéphyr. On pourrait couper les silences.', 'On pourrait couper les silences.', 'Zéphyr'],
+  ['J’ai une idée pour Zéphyr on pourrait couper les silences', 'on pourrait couper les silences', 'Zéphyr'],
+  ['j’ai une idée pour le drone c’est de mettre une pince', 'c’est de mettre une pince', 'drone'],
+  ['j’ai une idée pour le rover c’est de mettre une pince', 'c’est de mettre une pince', 'rover'],
+  ['j’ai une idée pour ranger les vis. On pourrait aimanter le tiroir', 'pour ranger les vis. On pourrait aimanter le tiroir', null],
+  ['j’ai, euh, une idée : un tiroir', 'un tiroir', null],
+  ['j’ai euh une idée : un tiroir', 'un tiroir', null],
+  ['j’ai une idée euh on pourrait mettre un crochet', 'euh on pourrait mettre un crochet', null],
+  ['ben idée : un tiroir', 'un tiroir', null],
+  ['bah idée : un tiroir', 'un tiroir', null],
+  ['en fait idée : un tiroir', 'un tiroir', null],
+  ['voilà, idée : un tiroir', 'un tiroir', null],
+  ['du coup j’ai une idée : ajouter un minuteur de dix minutes sur le rover', 'ajouter un minuteur de dix minutes sur le rover', null],
+  ['alors voilà j’ai une idée : un tiroir', 'un tiroir', null],
+  ['donc, euh, j’ai une super idée : un tiroir', 'un tiroir', null],
+  ['j’ai une bonne idée : un tiroir', 'un tiroir', null],
+  ['idée de stickers avec des pistons', 'de stickers avec des pistons', null],
+  ['idée de rangement : des bacs empilables', 'de rangement : des bacs empilables', null],
+  ['idée d’application pour compter les pas', 'd’application pour compter les pas', null],
+  ['Zéphyr, idée : un bouton', 'un bouton', 'Zéphyr'],
+  ['pour Zéphyr, idée : un bouton', 'un bouton', 'Zéphyr'],
+  ['note l’idée suivante : un bouton', 'un bouton', null],
+  ['voici une idée : un bouton', 'un bouton', null],
+  ['mon idée : un bouton', 'un bouton', null],
+  ['euh, du coup j’ai, comment dire, une idée : un porte-outils', 'un porte-outils', null],
+  ['écoute, idée : un porte-outils', 'un porte-outils', null],
+  // Pas encore dite : Jarvis demandera de la dire.
+  ['j’ai, euh, une idée', '', null],
+  ['j’ai une idée euh', '', null],
 ];
 
 const PIEGES = [
@@ -104,6 +134,25 @@ const PIEGES = [
   'prends une idée au hasard',
   'prends cette idée et cherche si ça existe',
   'note cette idée de génie',
+  // Des questions posées aux autres, pas des idées (retour du vérificateur, 30/12).
+  'une idée, quelqu’un ?',
+  'idée, tu en as ?',
+  'une idée : laquelle choisir ?',
+  'idée : t’as des propositions ?',
+  // Les petits mots ne transforment pas une phrase ordinaire en idée.
+  'ben aucune idée',
+  'du coup tu as une idée ?',
+  'voilà une bonne idée',
+  'en fait j’ai une idée fixe',
+  'alors voilà, idée de recette avec des courgettes',
+  'idée d’activité pour les enfants',
+  'idée de nom pour le chat',
+  'idée du prix ?',
+  'idée de ce que ça coûte',
+  'idée de l’heure qu’il est',
+  'idée du siècle !',
+  'j’ai une idée pour ce soir. On regarde quoi',
+  'j’ai une idée pour toi. Il faut que tu m’écoutes',
 ];
 
 describe('capter une idée dictée', () => {

@@ -79,6 +79,18 @@ describe('« Jarvis, idée… » dans la discussion', () => {
     expect(await jarvis.idees.toutes()).toEqual([]);
   });
 
+  it.each([
+    'du coup j’ai une idée : ajouter un minuteur de dix minutes sur le drone',
+    'j’ai, euh, une idée : ajouter un minuteur de dix minutes sur le drone',
+  ])('annoncée avec des petits mots, l’idée est gardée et aucun minuteur n’est posé : « %s »', async (dit) => {
+    const jarvis = await start();
+    const out = await jarvis.say(dit, { source: 'voice' });
+    expect(out.reply).toBe('C’est gardé dans tes idées.');
+    expect(out.who).toEqual([]);
+    expect(out.calls).toEqual([]);
+    expect((await jarvis.idees.toutes()).map((one) => one.texte)).toEqual(['ajouter un minuteur de dix minutes sur le drone']);
+  });
+
   it('une phrase piège suit son chemin d’avant, et ne garde rien', async () => {
     const jarvis = await start({ brain: ['conversation'], scripts: { CONVERSATION: [{ say: 'Un livre, peut-être.' }] } });
     const out = await jarvis.say('t’as une idée de cadeau ?');
