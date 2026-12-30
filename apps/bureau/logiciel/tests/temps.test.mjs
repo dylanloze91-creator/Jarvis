@@ -173,3 +173,46 @@ test('ce que ses cartes ont donné : bonnes du premier coup, renvoyées', () => 
   assert.deepEqual(e.personnes[0].bilan, { rendues: 3, jugees: 2, premierCoup: 1, renvoyees: 1, aJuge: 0 });
   assert.deepEqual(e.personnes[1].bilan, { rendues: 0, jugees: 0, premierCoup: 0, renvoyees: 0, aJuge: 2 });
 });
+
+const ligne = (min, content, plus = {}) => ({ type: 'user', timestamp: iso(min), message: { content }, ...plus });
+const locales = [
+  ['une commande locale', ligne(3, '<command-name>/model</command-name>\n<command-message>model</command-message>')],
+  ['sa sortie', ligne(3, '<local-command-stdout>Set model</local-command-stdout>')],
+  ['une ligne isMeta', ligne(3, [{ type: 'text', text: 'Caveat: …' }], { isMeta: true })],
+  ['un résumé de compactage', ligne(3, 'This session is being continued…', { isCompactSummary: true })],
+  ['une commande tapée avec « ! »', ligne(3, '<bash-input>dir</bash-input>')],
+];
+
+test('une ligne que Claude Code écrit seul n’est pas du travail', () => {
+  for (const [quoi, l] of locales) {
+    const s = session(demande(0), fin(2), l);
+    assert.equal(sessionMaintenant(s, a(4)).genre, 'repos', quoi);
+    avancer(s, reperer(demande(17)));
+    avancer(s, reperer(fin(18)));
+    assert.deepEqual(minutes(s.morceaux), { travail: 3 }, quoi);
+  }
+  // le modèle répond à l'une d'elles (commande maison, relance automatique) : ce temps-là est à lui
+  assert.deepEqual(minutes(session(demande(0), fin(2), locales[0][1], locales[2][1], fin(8)).morceaux), { travail: 7 });
+  // ajoutée au milieu d'une réponse : rien n'est perdu
+  assert.deepEqual(minutes(session(demande(0), ligne(0.1, 'rappel', { isMeta: true }), fin(5)).morceaux), { travail: 5 });
+});
+
+test('une demande restée sans réponse ne compte pas : seule une ligne du modèle prouve qu’il travaillait', () => {
+  const s = session(demande(0), demande(10));
+  assert.deepEqual(sessionMaintenant(s, a(12)), { genre: 'travail', depuis: a(10) });
+  avancer(s, reperer(fin(12)));
+  assert.deepEqual(minutes(s.morceaux), { travail: 2 });
+});
+
+test('Qwen 4 sous tous ses noms, et lui seul', () => {
+  const dix = (nom) => minutes(lire(mission([etape('edit-1', 0, 10, { model: nom })])).morceaux);
+  const parCommande = (nom) => minutes(lireReponses([{ t: a(0), ms: 10 * MIN, modele: nom }], 'qwen4'));
+  for (const nom of ['qwen4:35b-a3b', 'qwen4-code:latest', 'Qwen/Qwen4-35B-A3B', 'hf.co/unsloth/Qwen4-35B-A3B-GGUF:Q4_K_M', 'qwen-4:35b']) {
+    assert.deepEqual(dix(nom), { travail: 10 }, nom);
+    assert.deepEqual(parCommande(nom), { travail: 10 }, nom);
+  }
+  for (const nom of ['qwen2.5:7b', 'qwen4.5:9b', 'qwen40:1b', 'ornith:9b']) {
+    assert.deepEqual(dix(nom), { attente: 10 }, nom);
+    assert.deepEqual(parCommande(nom), { attente: 10 }, nom);
+  }
+});

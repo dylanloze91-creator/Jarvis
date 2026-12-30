@@ -11,6 +11,8 @@ export const MISSION_MUETTE = 25 * MIN;
 const JOURNEE = 24 * 60 * MIN;
 const RANG = ['travail', 'accord', 'jeu', 'quota', 'panne', 'attente']; // si deux choses à la fois : la première
 const DEMANDES = new Set(['AskUserQuestion', 'ExitPlanMode']);
+const LOCALE = /^\s*<(?:command-(?:name|message)|local-command-|bash-(?:input|stdout|stderr))/;
+const REPONSE = new Set(['pense', 'outils', 'fini', 'coupe', 'quota', 'panne']); // seul le modèle, ou son arrêt, prouve qu'il travaillait
 
 /** Sans recouvrement, dans l'ordre : deux sessions en même temps ne comptent qu'une fois. */
 export function aplatir(morceaux) {
@@ -68,9 +70,11 @@ export function reperer(ligne) {
   if (ligne.type === 'user') {
     const rendus = blocs.filter((b) => b?.type === 'tool_result');
     if (rendus.length) return { t, quoi: 'rendus', ids: rendus.map((b) => b.tool_use_id) };
-    // la seule phrase regardée : la marque que Claude Code pose lui-même quand on l'arrête
-    const debut = blocs.length ? blocs[0]?.text : ligne.message?.content;
-    return { t, quoi: String(debut ?? '').startsWith('[Request interrupted') ? 'coupe' : 'demande' };
+    // on ne regarde que les marques que Claude Code pose lui-même en tête de ligne
+    const debut = String((blocs.length ? blocs[0]?.text : ligne.message?.content) ?? '');
+    if (debut.startsWith('[Request interrupted')) return { t, quoi: 'coupe' };
+    // écrite par le logiciel (commande locale, rappel, résumé) : rien ne dit que le modèle va répondre
+    return { t, quoi: ligne.isMeta || ligne.isCompactSummary || LOCALE.test(debut) ? 'note' : 'demande' };
   }
   if (ligne.type === 'system' && /^(?:turn_duration|stop_hook_summary)$/.test(ligne.subtype ?? '')) return { t, quoi: 'fini' };
   return null;
@@ -82,7 +86,15 @@ export const debutDeSession = () => ({ etat: 'fini', t: 0, depuis: 0, outils: []
 export function avancer(s, r) {
   if (!r) return;
   const t = Math.max(r.t, s.t);
-  if (s.etat === 'pense' && t - s.t <= SILENCE) ajouter(s, s.t, t, 'travail');
+  // Une ligne du logiciel ne change rien. Elle n'est retenue que si le modèle y répond (commande maison, relance).
+  if (r.quoi === 'note') {
+    if (s.etat === 'fini') s.note = t;
+    return;
+  }
+  const depuisNote = s.note && REPONSE.has(r.quoi) && t - s.note <= SILENCE ? s.note : null;
+  delete s.note;
+  if (s.etat === 'fini' && depuisNote) ajouter(s, depuisNote, t, 'travail');
+  if (s.etat === 'pense' && REPONSE.has(r.quoi) && t - s.t <= SILENCE) ajouter(s, s.t, t, 'travail');
   if (s.etat === 'quota' || s.etat === 'panne') ajouter(s, s.t, t, s.etat);
   if (s.etat === 'outils') {
     if (r.quoi === 'rendus') s.outils = s.outils.filter((id) => !r.ids.includes(id));
@@ -100,7 +112,8 @@ export function avancer(s, r) {
     s.outils = [];
   }
   const suite = { outils: 'outils', rendus: 'pense', demande: 'pense', pense: 'pense', fini: 'fini', coupe: 'fini', quota: 'quota', panne: 'panne' }[r.quoi];
-  if (suite !== s.etat || suite === 'outils') s.depuis = t;
+  // une nouvelle demande efface celle qui n'a pas eu de réponse
+  if (suite !== s.etat || suite === 'outils' || r.quoi === 'demande') s.depuis = depuisNote && suite === 'pense' ? depuisNote : t;
   s.etat = suite;
   if (suite === 'outils') {
     s.outils = [...r.ids];
@@ -148,8 +161,19 @@ const phrase = (t, max = 160) => {
 const ACTIVES = new Set(['running', 'task', 'waiting-answers']);
 
 /**
+ * Le modèle suivi, sous tous ses noms (« qwen4:35b », « hf.co/unsloth/Qwen4-35B… », « qwen-4 »), et pas ses voisins
+ * (« qwen4.5 »). La même règle que Jarvis : `isQwen4`, `packages/core/src/providers/modelManual.ts`.
+ */
+function modeleSuivi(modele) {
+  if (!modele) return () => true;
+  const nom = modele.replace(/-/g, '').replace(/[^a-z0-9]/gi, '\\$&').replace(/([a-z])(?=\d)/gi, '$1-?');
+  const regle = new RegExp(`(?:^|/)${nom}(?![\\d.])`, 'i');
+  return (autre) => regle.test(autre.trim());
+}
+
+/**
  * Une mission faite par la fenêtre de Jarvis. `reponses` : l'heure de chaque réponse du modèle (`reflexion.txt`) ;
- * `ecrit` : la dernière écriture de ses fichiers ; `modele` : le début du nom du modèle suivi.
+ * `ecrit` : la dernière écriture de ses fichiers ; `modele` : le modèle suivi.
  */
 export function lireMission(m, { reponses = [], ecrit, modele, maintenant, derniere = true }) {
   const active = ACTIVES.has(m.status);
@@ -157,13 +181,14 @@ export function lireMission(m, { reponses = [], ecrit, modele, maintenant, derni
   // Fermé d'un coup, Jarvis laisse une mission « en cours » : sans trace récente, elle ne l'est plus.
   const vivante = active && derniere && (attend ? maintenant - ecrit < JOURNEE : maintenant - ecrit < MISSION_MUETTE);
   const morceaux = [];
+  const suivi = modeleSuivi(modele);
   let maintenantLa = null;
   for (const e of m.steps) {
     if (!Number.isFinite(e.startedAt)) continue;
     const ouverte = !Number.isFinite(e.finishedAt);
     const fin = ouverte ? (vivante ? maintenant : ecrit) : e.finishedAt;
     const humain = e.actor === 'USER' || e.status === 'waiting';
-    const lui = Boolean(e.model) && e.model.toLowerCase().startsWith(modele.toLowerCase());
+    const lui = Boolean(e.model) && suivi(e.model);
     const genre = humain ? 'accord' : lui ? 'travail' : 'attente';
     const dernier = lui ? reponses.filter((t) => t >= e.startedAt && t <= fin + 1000).at(-1) : null;
     if (e.status === 'skipped') {
@@ -191,10 +216,11 @@ export function lireMission(m, { reponses = [], ecrit, modele, maintenant, derni
 /** Une mission faite par la commande : chaque réponse, son début et sa durée. Entre deux, les essais tournent. */
 export function lireReponses(lignes, modele) {
   const suite = [];
+  const suivi = modeleSuivi(modele);
   for (const { t, ms, modele: nom } of [...lignes].sort((a, b) => a.t - b.t)) {
     const avant = suite.at(-1);
     if (avant && t > avant.a && t - avant.a < 60 * MIN) suite.push({ de: avant.a, a: t, genre: 'attente' });
-    suite.push({ de: t, a: t + ms, genre: nom.toLowerCase().startsWith(modele.toLowerCase()) ? 'travail' : 'attente' });
+    suite.push({ de: t, a: t + ms, genre: suivi(nom) ? 'travail' : 'attente' });
   }
   return suite;
 }

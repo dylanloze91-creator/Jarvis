@@ -9,6 +9,7 @@ import { aplatir, avancer, debutDeSession, enCours, lireMission, lireReponses, r
 const GARDER = 8 * 24 * 60 * MIN;
 const MORCEAU = 4 << 20;
 const PERIODE = 20_000;
+const VERSION = 2;
 
 /** `C:\…\*\missions` : chaque `*` est un dossier. Un dossier absent n'est pas une erreur. */
 async function dossiers(motif) {
@@ -37,8 +38,9 @@ export class Temps {
     } catch {
       // Première fois, ou fichier abîmé : on relit les traces.
     }
-    const bon = lu?.version === 1 && Array.isArray(lu.jeux) && lu.sessions && typeof lu.sessions === 'object';
-    this.jeux ??= bon ? lu.jeux : [];
+    // les parties de jeu ne se retrouvent nulle part ailleurs ; les conversations, elles, se relisent quand le calcul change
+    const bon = lu?.version === VERSION && lu.sessions && typeof lu.sessions === 'object';
+    this.jeux ??= Array.isArray(lu?.jeux) ? lu.jeux : [];
     this.sessions ??= new Map(bon ? Object.entries(lu.sessions) : []);
   }
 
@@ -50,7 +52,7 @@ export class Temps {
       if (s.s.t < limite) this.sessions.delete(f);
     }
     try {
-      await writeFile(`${this.fichier}.tmp`, JSON.stringify({ version: 1, jeux: this.jeux, sessions: Object.fromEntries(this.sessions) }));
+      await writeFile(`${this.fichier}.tmp`, JSON.stringify({ version: VERSION, jeux: this.jeux, sessions: Object.fromEntries(this.sessions) }));
       await rename(`${this.fichier}.tmp`, this.fichier);
     } catch {
       // Disque plein ou fichier tenu : les traces seront relues.
