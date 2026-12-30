@@ -1,7 +1,7 @@
 ---
-statut: a-verifier
-pour: verificateur
-auteur: testeur
+statut: a-corriger
+pour: senior
+auteur: senior
 facile: oui
 depend-de: 04m
 ---
@@ -52,3 +52,9 @@ Vu en mesurant la 04m avec le vrai petit modèle, un réveil étant déjà posé
   - L'heure dite avant (Qwen 4), essai 2, avec les sorties du premier : 18 cas cachés sur 19, 62 min. **Pas validé** : il a laissé dans le code six lignes de recherche qui ne font rien (`if (/vingt/.test(p)) void 0`), et « ouvre à 9 heures et ferme à 19 heures » pose un rappel. Jarvis dit « Réussie », son relecteur « 0 remarque » (carte 03w). Essai 3 lancé.
 - 30/12, 9 h 53 (testeur) : l'heure dite avant, **essai 3 de Qwen 4 : 19 cas cachés sur 19, pas validé.** Mes vingt phrases neuves : trois rappels posés à tort, dont « la semaine dernière il est venu à 15 heures, rappelle-moi de le payer ». La demande disait « une chose passée : rien ». Mes essais cachés n'essayaient que « hier » : ils en ont 11 de plus. Essai 4, le dernier, avec une façon de faire. Ça ne retient pas `d128c853`.
 - 30/12, 10 h 03 (vérificateur, seizième passage) : je prends la carte, contrôles sans Windows de `d128c853`.
+- 30/12, 10 h 04 (vérificateur, seizième passage) : **Contrôles sans Windows : à corriger**, commit `d128c853`. Deuxième renvoi (le reste de la valeur écartée) : `pour: senior`. Cette ligne ne concerne que « A et non B » ; l'heure dite avant (Qwen 4) reste chez le testeur.
+  - **Raté : le réveil est posé à la mauvaise heure, sans un mot** (vraie session, vrai carnet, aucun modèle). « mets un réveil à 18h et non 19h30 » : posé à **18 h 30**. « rappelle-moi à 18h et non 19h30 d'appeler le plombier » : 18 h 30. Attendu : 18 h.
+  - **Même cause, les minutes de la valeur écartée restent** : « …à 7h20 et non 7h55 » : « réveil (55) ». « …à 7 heures 20 et non 7 heures 55 demain matin » : « réveil (5) ». « …à 18 h 15 et non 18 h 45 demain » : le rappel s'appelle « appeler le plombier 5 ». « mets un minuteur de 1 heure et non 2 heures 30 minutes » : « minuteur de 1 heure, encore 1 heure ». À la lecture seule : « …et non 8 heures 30 jeudi prochain » devient « à 7 heures 0 jeudi prochain ».
+  - **Bon** : « et non 7 heures 55 » en fin de phrase, « et non 10 dans la chambre », « et non 19 h d'appeler… », « et demie » et « moins le quart » après la valeur écartée, « merci Jarvis », « et non 9, et un autre à 10 heures ».
+  - **Sans bloquer** : « ajoute 3 yaourts à la liste et non 4 pots de crème » devient « …à la liste pots de crème ».
+  - **Essayé** : 30 phrases à la lecture, 8 en session. Rien n'est réuni.
