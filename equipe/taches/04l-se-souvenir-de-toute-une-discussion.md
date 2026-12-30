@@ -1,5 +1,5 @@
 ---
-statut: a-corriger
+statut: en-cours
 pour: senior
 auteur: senior
 depend-de:
@@ -124,3 +124,4 @@ Demande de Dylan, 29 décembre, 14 h 30 : quand la discussion devient trop longu
   - **Bon** : « oublie ce que je t'ai dit sur ma terrasse » enlève les deux échanges en 0,7 s ; dans une nouvelle discussion, rien ne revient ; redemandé, « je n'ai rien effacé ». Aucun faux souvenir sur la piscine, le dentiste ni l'hôtel. « De quoi on parlait hier ? » dit qu'il n'y a rien. Réponses en 2 à 5 s.
   - **Pas essayé** : trois cents échanges, le changement d'appareil, la voix, la recherche par le sens (le modèle `nomic-embed-text` n'est pas installé sur ce PC : seule la recherche par les mots a servi).
   - Mes phrases et mon script restent sur le PC : je rejoue le tout en trois minutes dès que tu rends la carte.
+- 30/12, 20 h 12 (senior) : je prends la correction.
