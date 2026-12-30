@@ -65,6 +65,7 @@ import {
   type PenseBeteReply,
   type PenseBeteSnapshot,
   type ReminderBook,
+  type RunningTimer,
   type TaskBook,
 } from '@jarvis/core';
 import { jsonParser, readStateFile, writeStateFile } from '../safeFile.js';
@@ -642,10 +643,12 @@ export class PenseBeteService {
   }
 
   /** Carte 04n — les minuteurs qui tournent, tels qu'on les dit : de quoi comprendre « enlève-le ». */
-  async running(): Promise<{ timers: string[] }> {
+  async running(): Promise<{ timers: string[]; named: RunningTimer[] }> {
     const now = this.now();
     const { reminders } = await this.loadReminders();
-    return { timers: reminders.filter((one) => one.kind === 'minuteur' && one.state === 'attente').map((one) => describeReminder(one, now)) };
+    const live = reminders.filter((one) => one.kind === 'minuteur' && one.state === 'attente');
+    const timers = live.map((one) => describeReminder(one, now));
+    return { timers, named: live.map((one, i) => ({ id: one.id, name: timers[i]!.split(', encore')[0]! })) };
   }
 
   /** Ce qui reste à faire et ce qui va sonner, avec leurs dates : le point du retour (lot 6). */

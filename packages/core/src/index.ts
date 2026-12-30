@@ -710,6 +710,8 @@ export * from './maison/index.js';
 export { applianceReply, type ApplianceReply } from './agent/appareils.js';
 // Prendre les devants : les nouvelles, le point du retour, maison ou dehors (lot 6).
 export * from './bourse/index.js';
+// Carte 09d / 09e — la boîte à idées.
+export * from './idees/index.js';
 export * from './savoir/index.js';
 export * from './initiative/index.js';
 // Le topo de l'équipe, envoyé sur le téléphone (carte 11c).

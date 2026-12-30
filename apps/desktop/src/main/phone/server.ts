@@ -106,6 +106,23 @@ export interface PhoneMemoryBridge {
   latest: () => Promise<{ id: string; content: string }[]>;
 }
 
+/** Carte 09e — la boîte à idées : ce qui reste à trier, et le choix pour une idée. */
+export interface PhoneIdeasBridge {
+  fresh: () => Promise<readonly { id: string; texte: string; date: string; projet: string | null; propose?: { titre: string; projet: string | null; commeTexte: string | null } }[]>;
+  decide: (id: string, choix: 'garder' | 'ecarter' | 'donner') => Promise<{ ok: boolean; text: string }>;
+}
+const IDEA_CHOICES = ['garder', 'ecarter', 'donner'] as const;
+/** Rien d'autre qu'un numéro d'idée et un des trois choix : pas de texte, pas de chemin. */
+function readIdeaChoice(body: unknown): { id: string; choix: (typeof IDEA_CHOICES)[number] } | null {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) return null;
+  const { id, choix, ...rest } = body as Record<string, unknown>;
+  if (Object.keys(rest).length > 0 || typeof id !== 'string' || !id || id.length > 80) return null;
+  const chosen = IDEA_CHOICES.find((one) => one === choix);
+  return chosen ? { id, choix: chosen } : null;
+}
+/** Seulement ce que la page montre : ni l'état, ni rien d'autre du carnet. */
+const ideasView = async (bridge: PhoneIdeasBridge) => ({ idees: (await bridge.fresh()).map(({ id, texte, date, projet, propose }) => ({ id, texte, date, projet, ...(propose ? { propose: { titre: propose.titre, projet: propose.projet, commeTexte: propose.commeTexte } } : {}) })) });
+
 export type PhoneInitiativeBridge = Pick<InitiativeService, 'on' | 'view' | 'setMode' | 'pending' | 'answered' | 'take' | 'claim'>;
 
 export interface PhoneServerDeps {
@@ -138,6 +155,8 @@ export interface PhoneServerDeps {
   pensebete?: PhonePenseBeteBridge;
   /** Lot 5b — ce que Jarvis a retenu. Absent : `/api/memoire` répond 404 et l'entrée reste cachée. */
   memory?: PhoneMemoryBridge;
+  /** Carte 09e — la boîte à idées. Absent : `/api/idees` répond 404. */
+  ideas?: PhoneIdeasBridge;
   /**
    * Lot 6 — maison ou dehors, et la question d'une nouvelle (« je lance la suivante ? »). Absent, ou sans
    * chef d'orchestre : `/api/mode` répond 404 et la page est celle d'avant.
@@ -627,6 +646,15 @@ export class PhoneServer {
       if (!parsed.success) throw new HttpError(400, 'Action illisible.');
       const result = await bridge.act(parsed.data);
       return sendJson(res, 200, { ...result, view: await bridge.view() });
+    }
+    if (path === '/api/idees' && this.deps.ideas) {
+      const bridge = this.deps.ideas;
+      if (method === 'GET') return sendJson(res, 200, await ideasView(bridge));
+      if (method !== 'POST') throw new HttpError(405, 'Méthode refusée.');
+      const chosen = readIdeaChoice(await readJson(req));
+      if (!chosen) throw new HttpError(400, 'Choix illisible.');
+      const result = await bridge.decide(chosen.id, chosen.choix);
+      return sendJson(res, 200, { ...result, ...(await ideasView(bridge)) });
     }
     if (path === '/api/quotidien' && this.deps.pensebete) {
       const bridge = this.deps.pensebete;

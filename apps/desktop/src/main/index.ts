@@ -127,6 +127,8 @@ import { nextPrintWaits, sayInHisRoom, waitingForHim } from './initiative/branch
 import { readPrinterNtfyAddress, sendNtfy } from './initiative/ntfy.js';
 import { homeOnly, phoneReminder } from './initiative/rappels.js';
 import { BourseService } from './bourse/service.js';
+import { dossierEquipe, IdeesService } from './idees/service.js';
+import { TriDuSoir } from './idees/triDuSoir.js';
 import { InitiativeService, NEWS_AFTER_TALK_MS } from './initiative/service.js';
 import { readTeam } from './topo/lire.js';
 import { TopoFolder } from './topo/relecture.js';
@@ -402,6 +404,7 @@ const gameWatch = new GameWatch({
     chatActivity.hold(true);
     recaps.cancel();
     selfMemory.cancel();
+    triDuSoir.cancel();
     topo.cancel();
     void images.releaseForGame().catch(() => undefined);
     void freeForGame();
@@ -418,6 +421,7 @@ const gameWatch = new GameWatch({
     chatActivity.hold(false);
     recaps.resume();
     selfMemory.resume();
+    triDuSoir.resume();
   },
   log: (line) => console.log(line),
 });
@@ -819,7 +823,7 @@ const selfMemory: SelfMemory = new SelfMemory({
   knowledge,
   on: () => autoMemoryOn(settings),
   model: talkingModel,
-  busy: () => gpuInUse() || images.working || recaps.working || topo.working,
+  busy: () => gpuInUse() || images.working || recaps.working || topo.working || triDuSoir.working,
   onRetained: (records) => {
     const contents = overlay?.browserWindow.webContents;
     if (contents && !contents.isDestroyed()) contents.send(IpcChannel.memoryRetained, records.filter((item) => !item.retained?.toConfirm).map(({ id, content }) => ({ id, content })));
@@ -855,6 +859,21 @@ const initiativePort: InitiativePort = {
   after: (turn) => initiative.after(turn),
   workDone: (work) => initiative.workDone(work),
 };
+/** Cartes 09d et 09e — la boîte à idées : `userData/idees/idees.json`, jamais dans les réglages. */
+const ideesService = new IdeesService({
+  dir: () => join(app.getPath('userData'), 'idees'),
+  log: (line) => console.warn(line),
+  // Le dossier de l'équipe, hors du dépôt : seulement s'il est déjà là, Jarvis ne le crée jamais.
+  teamDir: dossierEquipe,
+});
+// Carte 09e — le tri du soir : le modèle qui parle, déjà chargé, quand rien d'autre ne tourne. Il propose seulement.
+const triDuSoir: TriDuSoir = new TriDuSoir({
+  idees: ideesService,
+  model: talkingModel,
+  busy: () => gpuInUse() || images.working || recaps.working || selfMemory.working || topo.working,
+  log: (line) => console.log(`[jarvis] ${line}`),
+});
+const ideesPort = { answer: (said: string, confirmee?: boolean) => ideesService.answer(said, confirmee) };
 const boursePort = { answer: (text: string, device?: string, signal?: AbortSignal) => bourse.answer(text, device, signal) };
 
 const session = new ChatSession({
@@ -900,6 +919,7 @@ const session = new ChatSession({
   recipes,
   initiative: initiativePort,
   bourse: boursePort,
+  idees: ideesPort,
   savoir: internetDuSavoir,
   savoirNotes,
 });
@@ -953,6 +973,7 @@ function newPhoneSession(): ChatSession {
     recipes,
     initiative: initiativePort,
     bourse: boursePort,
+    idees: ideesPort,
     savoir: internetDuSavoir,
     savoirNotes,
   });
@@ -1048,6 +1069,8 @@ const phone = new PhoneService({
     act: (action) => selfMemory.act(action),
     latest: () => selfMemory.latest(),
   },
+  // Carte 09e — la boîte à idées : trier depuis le téléphone.
+  ideas: { fresh: () => ideesService.aTrier(), decide: (id, choix) => ideesService.decider(id, choix) },
   // Maison ou dehors, et la réponse à la question d'une notification.
   initiative: {
     on: () => initiative.on(),
@@ -1120,17 +1143,19 @@ chatActivity.onActivity = () => {
   modelIdle.noteUse();
   if (chatActivity.busy) topo.cancel();
   if (gameWaitsForTurn && !chatActivity.busy) void freeForGame();
-  for (const work of [recaps, selfMemory]) {
+  for (const work of [recaps, selfMemory, triDuSoir]) {
     if (chatActivity.busy) work.cancel();
     else work.resume();
   }
+  // Un tour vient de finir : le soir, les idées neuves attendent leur tri.
+  if (!chatActivity.busy) triDuSoir.turnEnded();
 };
 
 async function warmSpeakerSide(): Promise<void> {
   // Un réveil d'enceinte (ou le démarrage) charge le modèle : c'est un usage, le repos repart de là.
   modelIdle.noteUse();
   // Une phrase arrive : elle ne doit pas attendre la fin d'un résumé.
-  for (const work of [recaps, selfMemory]) {
+  for (const work of [recaps, selfMemory, triDuSoir]) {
     work.cancel();
     work.resume(20_000);
   }
@@ -1223,6 +1248,7 @@ const speakers = new SpeakerService({
       recipes,
       initiative: initiativePort,
       bourse: boursePort,
+      idees: ideesPort,
       savoir: internetDuSavoir,
       savoirNotes,
     });
@@ -1381,7 +1407,7 @@ const topo: TopoService = new TopoService({
     if (!(await installedModels.has(baseUrl, model))) return null;
     return { name: model, provider: registry.createOrFallback({ ...orchestraProviderConfig({ ...settings, baseUrl }, model, place, false, headContext.ramBytes()), fetch: qwen4Fetch }).provider };
   },
-  busy: () => gameWatch.holds() || gpuInUse() || images.working || recaps.working || selfMemory.working,
+  busy: () => gameWatch.holds() || gpuInUse() || images.working || recaps.working || selfMemory.working || triDuSoir.working,
   folder: new TopoFolder(),
   send: (title, text) => initiative.teamBrief(title, text),
   log: (line) => console.info(line),
