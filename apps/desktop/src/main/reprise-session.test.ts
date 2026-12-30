@@ -251,7 +251,7 @@ describe('« A et non B » (carte 04q) : le réveil est posé à A, sans modèle
   });
   // Deuxième renvoi : les minutes de l'heure écartée se collaient à l'heure gardée, ou devenaient le nom du réveil.
   // Troisième renvoi : en lettres, elles étaient posées sans un mot. Maintenant le modèle lit la phrase, rien n'est posé d'office.
-  it.each(['mets un réveil à 6 heures et non 9 heures vingt lundi', 'rappelle-moi à 6 heures et non 9 heures dix de vider la machine', 'mets un minuteur de 4 minutes et non 5 minutes vingt'])('« %s » : aucune règle ne pose rien', async (dit) => {
+  it.each(['mets un réveil à 6 heures et non 9 heures vingt lundi', 'rappelle-moi à 6 heures et non 9 heures dix de vider la machine', 'mets un minuteur de 4 minutes et non 5 minutes vingt', 'mets un réveil à 9 heures et non 4 heures de l’après-midi'])('« %s » : aucune règle ne pose rien', async (dit) => {
     const service = daily();
     const jarvis = await talk(core, ChatSession, { deps: { pensebete: service }, scripts: { QUOTIDIEN: [{ say: 'À quelle heure ?' }] } });
     expect((await jarvis.say(dit)).who).toContain('QUOTIDIEN');

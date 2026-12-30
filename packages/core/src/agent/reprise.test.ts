@@ -224,6 +224,9 @@ describe('« A et non B » : c’est A qui est voulu (carte 04q, décision du te
   it.each([
     'mets un réveil à 6 heures et non 9 heures vingt lundi', 'mets un réveil à 6 heures et non 9 heures quarante', 'mets un réveil à 6 heures et non 9 heures cinquante-cinq',
     'rappelle-moi à 6 heures et non 9 heures dix de vider la machine', 'mets un minuteur de 4 minutes et non 5 minutes vingt', 'mets un réveil à 6 heures et non 9 heures pile',
+    // Relecture : le moment de la journée de l'heure écartée décalait l'heure gardée de douze heures.
+    'mets un réveil à 9 heures et non 4 heures de l’après-midi', 'rappelle-moi à 8 heures et non 5 heures cet après-midi de rentrer le linge', 'mets un réveil à 6 heures et non 18 heures ce soir',
+    'mets un réveil à 9 heures et non 1 heure de la nuit', 'rappelle-moi à 9 heures et non 4 heures de rentrer le linge cet aprem',
     'mets un réveil à 6 heures et non 9 heures et des poussières', 'mets un réveil à 6 heures et non 9 heures pétantes demain', 'rappelle-moi à 6 heures et non 9 heures de prendre les deux clés',
   ])('« %s » : un mot du reste n’est pas sûr, au modèle', (phrase) => {
     expect(lireReprise(phrase)).toEqual({ kind: 'reprise' });

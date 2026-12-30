@@ -56,6 +56,12 @@ const NOMBRE_SEUL = /^(\d+(?:[.,]\d+)?)(?: ?([a-z%°]{1,12}))?$/;
 const RESTE_COMPRIS =
   /^(?:(?:apres demain|demain|aujourd hui|ce|cet|cette|matin|midi|soir|apres midi|nuit|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|prochain|tous les jours|toute la semaine|chaque jour)(?: |$))*(?:(?:de|d|pour|a|au|aux|sur|dans|avec|chez) .+)?(?:(?:s il te plait|stp|merci|jarvis)(?: |$))*$/;
 
+/**
+ * Relecture, 30/12 : « à 10 heures et non 2 heures de l'après-midi » rendait « 10 heures de l'après-midi », posé à 22 h.
+ * Un moment de la journée change l'heure de douze heures, et rien ne dit à laquelle des deux il va : au modèle.
+ */
+const MOMENT = /(?:^| )(?:apres midi|aprem|soir|soiree|nuit|matinee)(?= |$)/;
+
 /** La phrase contient-elle peut-être une reprise ? `null` : non, elle ne change pas. */
 const ET_NON_COLLES = /(?<![\p{L}\p{N}])et non(?: pas)?(?: (?:à|a|de|pour|dans|vers))? \d/iu;
 const DICTE = /^(?:[ée]cris|note[rz]?|retiens|r[ée]ponds|dis|envoie|ajoute (?:une note|dans)|souviens|rappelle[- ]toi|combien|cherche|traduis|calcule)(?![\p{L}])/iu;
@@ -138,7 +144,7 @@ export function lireReprise(said: string): Reprise | null {
     const valeur = new RegExp(`^(?:${fraction}|${duree}|\\d+(?:[.,]\\d+)?(?!\\d)(?: ?(?:h|heures?|minutes?|min|secondes?|%|pour cent${meme ? `|${meme}` : ''})(?![a-z]))?)`).exec(apres);
     if (valeur) {
       const reste = apres.slice(valeur[0].length).trim();
-      if (/\d/.test(reste) || EN_LETTRES.test(reste.replace(/(^| )midi(?= |$)/g, ' ')) || !RESTE_COMPRIS.test(reste)) return { kind: 'reprise' };
+      if (/\d/.test(reste) || EN_LETTRES.test(reste.replace(/(^| )midi(?= |$)/g, ' ')) || MOMENT.test(reste) || !RESTE_COMPRIS.test(reste)) return { kind: 'reprise' };
       const gardee = phrase.original.slice(0, (phrase.map[fin - 1] ?? 0) + 1).replace(/[\s,;:]+$/, '').trim();
       // La fin de la phrase dite, telle quelle (la forme pliée n'a ni accents ni traits d'union) : `reste` en est la fin.
       const debut = phrase.plain.trimEnd().endsWith(reste) ? phrase.map[phrase.plain.trimEnd().length - reste.length] : undefined;
