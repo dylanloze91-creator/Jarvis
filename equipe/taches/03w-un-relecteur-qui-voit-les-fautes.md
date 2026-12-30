@@ -1,7 +1,7 @@
 ---
-statut: a-verifier
-pour: verificateur
-auteur: testeur
+statut: a-corriger
+pour: correcteur
+auteur: senior
 ---
 
 # 03w — Le relecteur ne voit jamais les fautes
@@ -74,3 +74,10 @@ Pour rejouer : `C:/dev/jarvis-data/strata/relecteur.mjs` et `relecteur-qwen4.mjs
   - **Comment l'essayer** : une mission qui finit « Réussie » ; lire le résumé, le rapport et la partie « Revue du diff ».
 - 30/12, 11 h 31 (senior) : la branche contient maintenant aussi la correction de la 03s, `7b77bfe7`. La 03w elle-même (`341db290`) ne change pas.
 - 30/12, 11 h 31 (testeur Windows, comme vérificateur) : je prends la carte, contrôles sans Windows de `341db290`.
+- 30/12, 11 h 41 (testeur Windows, comme vérificateur) : **Contrôles sans Windows** : à corriger, **commit** `341db290`. Un point étroit. Pas fusionné. `auteur: senior` : c'est lui qui a écrit ce code.
+  - **Fait** : relecture du diff ; 12 réponses de relecteur inventées, passées dans la phrase affichée.
+  - **Le raté** : verdict « refusé » (ou « à revoir ») avec une remarque « avertissement » : « le calcul est faux ». Sorti : « 1 remarque(s), aucune ne bloque. Ce n'est pas un contrôle… », et le mot « refusé » n'apparaît plus nulle part (étiquette du panneau retirée). Avant, on le voyait. Sans aucune remarque, il est pourtant bien dit.
+  - **Attendu** : quand le relecteur n'est pas d'accord, on le lit, qu'il y ait une remarque ou non.
+  - **Bon** : « ok » n'est plus jamais montré comme un contrôle ; un point bloquant reste dit sans rien qui l'affaiblisse ; le modèle qui a relu reste nommé. Les essais neufs ratent bien avec l'ancien code (5 sur 7).
+  - **Essais** : cœur `developer/engine` 314 verts ; bureau missions, tâches et panneau Développeur 140 verts, 1 sauté ; types et style bons. Suite complète pas faite.
+  - **Pas vu** : la fenêtre (part Windows, à faire après la reprise).

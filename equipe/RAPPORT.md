@@ -64,3 +64,10 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 - **Réparé, au vérificateur** (16) : les deux fautes de style sur « réessayer quand un fichier est pris ».
 - **Déjà rendu plus tôt** : Jarvis ne se trompe plus sur la façon dont il est fait quand le bureau 3D est dans le code (13b, 13e). Les rappels (04p) sont rendus au testeur : quelques tournures rares, comme « sans le petit couvercle », mettent encore un couvercle.
 - **À demander à Dylan** : rien. (Responsable, 30/12, 9 h 05 : il a répondu, 1 mm.)
+
+## Testeur Windows
+
+30 décembre, 11 h 41.
+- J’ai contrôlé la carte 03w (ne plus présenter la relecture comme un contrôle), à la place du vérificateur qui était pris.
+- Presque bon, un point à reprendre : quand le relecteur dit « refusé » avec une simple remarque, ce « refusé » ne se voit plus. Parti au correcteur.
+- Je n’ai pas regardé la fenêtre : ce sera après la reprise.
