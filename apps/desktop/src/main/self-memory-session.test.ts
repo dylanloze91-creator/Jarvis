@@ -453,6 +453,19 @@ describe('ce qui est oublié ne revient jamais', () => {
     expect(await cupboard(made)).toBe('');
   }, 20_000);
 
+  it('« la réunion de lundi » : celle de lundi part, les autres réunions restent', async () => {
+    const made = await setup([], { brain: Array.from({ length: 6 }, () => 'conversation'), scripts: { CONVERSATION: plain(6) } });
+    await made.say('je pensais que la réunion de lundi serait pénible, tu vois');
+    await made.say('je crois que la réunion de chantier de jeudi va durer');
+    await made.say('souviens-toi que la réunion des parents est le 14');
+    await vi.waitFor(async () => expect(await cupboard(made)).toContain('chantier'));
+    expect((await made.say('oublie ce que je t’ai dit sur la réunion de lundi')).reply).toContain('C’est oublié');
+    const left = await cupboard(made);
+    expect(left).not.toContain('pénible');
+    expect(left).toContain('chantier');
+    expect(JSON.stringify(made.learning.list())).toContain('parents');
+  }, 20_000);
+
   it('une fiche et d’autres échanges sur le même sujet : tout part', async () => {
     const made = await setup([], { brain: Array.from({ length: 9 }, () => 'conversation'), scripts: { CONVERSATION: plain(9) } });
     await made.say(TOLD);

@@ -398,11 +398,30 @@ describe('ce qui est oublié (carte 04l)', () => {
     ['oublie qu’on a parlé de la terrasse', 'la terrasse'], ['oublie notre discussion sur la terrasse', 'la terrasse'], ['je veux que tu oublies tout ce que tu sais sur mon travail', 'mon travail'],
   ])('« %s »', (said, about) => expect(readMemoryOrder(said)).toMatchObject({ kind: 'forgetAbout', about, talks: true }));
   it.each([
-    'tout de suite', 'maintenant', 'définitivement', 'pour de bon', 'en fait', 'aussi', 'à partir de maintenant', 'tout à l’heure', 'hier soir', 'la semaine dernière', 'il y a deux jours', 'mardi dernier', 'complètement', 'une bonne fois pour toutes', 'du coup',
+    'tout de suite', 'maintenant', 'définitivement', 'pour de bon', 'en fait', 'aussi', 'à partir de maintenant', 'tout à l’heure', 'hier soir', 'la semaine dernière', 'il y a deux jours', 'complètement', 'une bonne fois pour toutes', 'du coup',
     'tout à l’heure, s’il te plaît', 'maintenant stp', 'pour toujours, merci', 'de ta mémoire', 'plutôt', 'si tu veux',
   ])('« … sur la terrasse %s » : le sujet reste la terrasse, et ce n’est pas un accord', (end) => {
     expect(readMemoryOrder(`oublie ce que je t’ai dit sur la terrasse ${end}`)).toEqual({ kind: 'forgetAbout', about: 'la terrasse', talks: true });
     expect(readMemoryOrder(`oublie tout ce que je t’ai dit sur la terrasse ${end}`)).toMatchObject({ about: 'la terrasse', all: true });
+  });
+  it.each([
+    ['la réunion de lundi', 'la réunion des parents est le 14', 'la réunion lundi à 9 h'],
+    ['la réunion de lundi dernier', 'la réunion de chantier de jeudi', 'la réunion de lundi dernier'],
+    ['la réunion lundi', 'la réunion de chantier de jeudi', 'la réunion lundi à 9 h'],
+    ['mon rendez-vous de vendredi', 'mon rendez-vous de mardi', 'mon rendez-vous vendredi'],
+    ['la soirée d’hier', 'la soirée de samedi', 'la soirée hier'],
+    ['la soirée de la semaine dernière', 'la soirée de samedi', 'la soirée la semaine dernière'],
+    ['mon rendez-vous de demain', 'mon rendez-vous de mardi', 'demain mon rendez-vous'],
+    ['mon rendez-vous demain', 'mon rendez-vous de mardi', 'demain mon rendez-vous'],
+    ['le dîner de ce soir', 'le dîner de Noël', 'le dîner ce soir'],
+    ['la liste pour ce week-end', 'la liste pour Noël', 'la liste pour ce week-end'],
+  ])('« … sur %s » : le moment nomme la chose, « %s » n’est pas visé', (subject, other, same) => {
+    for (const end of ['', ' tout de suite', ', s’il te plaît']) {
+      const order = readMemoryOrder(`oublie ce que je t’ai dit sur ${subject}${end}`);
+      expect(order).toMatchObject({ kind: 'forgetAbout', talks: true });
+      const { about } = order as { about: string };
+      expect([talksOf(other, about), talksOf(same, about)]).toEqual([false, true]);
+    }
   });
   it.each(['oublie ce que je t’ai dit tout à l’heure sur la terrasse', 'oublie ce que je t’ai dit hier soir sur la terrasse', 'efface ce que je t’ai dit sur la terrasse', 'oublie tout ce qui concerne la terrasse', 'tu peux effacer ce que tu sais sur la terrasse ?', 'supprime ce que je t’ai dit sur la terrasse'])('« %s »', (said) =>
     expect(readMemoryOrder(said)).toMatchObject({ kind: 'forgetAbout', about: 'la terrasse', talks: true }));

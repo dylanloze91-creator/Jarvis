@@ -362,11 +362,13 @@ const VAGUE = new Set('projet histoire truc chose sujet question affaire propos 
 /**
  * Ce qui finit la phrase sans nommer le sujet : quand ça a été dit, à quel point, une politesse. Ôté avant de lire le sujet :
  * « la terrasse tout de suite » ne se cherche pas, et le « tout » de « tout à l'heure » n'est pas « oublie tout ».
+ * Un moment n'est ôté que s'il est passé et posé seul : « la réunion de lundi », « la soirée d'hier », « mon rendez-vous demain »
+ * nomment la chose. Dans le doute il reste dans le sujet : oublier trop peu se voit et se redit, oublier trop est perdu.
  */
 const TAIL = new RegExp(
-  "[ ,]+(?:(?:avant[- ])?hier(?: soir| matin)?|demain|aujourd'hui|ce (?:matin|soir|midi|week[- ]end)|cet(?:te)? (?:apres[- ]midi|semaine|nuit)|tout a l'heure|(?:la semaine|l'annee) (?:derniere|passee)|le mois (?:dernier|passe)|" +
-    "l'autre (?:jour|fois|soir)|la derniere fois|(?:lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)(?: dernier)?|il y a [a-z\\d]+ (?:minutes?|heures?|jours?|semaines?|mois)|a l'instant|(?:juste )?avant|plus tot|recemment|depuis (?:le debut|hier)|" +
-    "tout de suite|(?:des |a partir de )?maintenant|immediatement|desormais|dorenavant|(?:une bonne fois )?pour (?:toutes|de bon|toujours|l'instant|le moment)|a jamais|(?:definitive|complete|entiere|totale|vrai)ment|d'un coup|une fois|" +
+  "[ ,]+(?:(?<!(?:^|[ '])(?:de|du|des|d'|d|pour|a|en|avant|depuis|apres|jusqu'a|jusqu'au|que|et|ou)[ ,]+)" +
+    "(?:(?:avant[- ])?hier(?: soir| matin)?|ce matin|tout a l'heure|la semaine (?:derniere|passee)|l'autre (?:jour|fois|soir)|la derniere fois|il y a [a-z\\d]+ (?:minutes?|heures?|jours?|semaines?|mois)|a l'instant|recemment|depuis (?:le debut|hier))|" +
+    "tout de suite|(?:des |a partir de )?maintenant|immediatement|desormais|dorenavant|(?:une bonne fois )?pour (?:toutes|de bon|toujours|l'instant|le moment)|a jamais|(?:definitive|complete|entiere|totale|vrai)ment|d'un coup|" +
     "en fait|finalement|du coup|alors|aussi|egalement|non plus|plutot|hein|quoi|ok|d'accord|vite|veux[- ]tu|tu veux bien|si tu (?:peux|veux)|je te prie|s'il te plait|s'il vous plait|stp|steuplait|merci|jarvis|de ta (?:memoire|tete))[ .!?]*$",
   'u',
 );
