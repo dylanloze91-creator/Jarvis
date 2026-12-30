@@ -1,6 +1,6 @@
 ---
-statut: a-verifier
-pour: testeur windows
+statut: a-corriger
+pour: senior
 depend-de: 11c
 ---
 
@@ -66,3 +66,10 @@ Avant, « Annuler » remettait tout le montage dans l'état d'avant la demande, 
   - **Moins d'essais sautés** : j'ai fabriqué les vidéos d'essai (`pnpm fixtures`, 11 Mo, hors Git) et lancé les fichiers concernés : 27 des 44 passent maintenant, tous verts. Deux essais de rendu ont d'abord dépassé leur temps, six groupes tournant ensemble ; seuls : 1 s et 8 s, verts.
   - **Restent sautés, 17** : 11 demandent un vrai modèle (`VX_AI_IT=1`, au testeur) ; 6 demandent des outils Python, Whisper ou des fichiers de voix absents de cette copie.
 - 30/12, 20 h 42 (testeur Windows) : je prends la carte, les deux parts (relecture et fenêtre), sur ma propre copie de VX.
+- 30/12, 20 h 50 (testeur Windows) : **contrôle de l'étape 1 : pas validée, à corriger (senior)**. Dépôt VX, `28595fe`. Changement relu ; essais du domaine et de la discussion : 251 verts, types bons. Essai dans la vraie fenêtre de VX : 3 clips inventés, montage de 5 plans (A B C D E), données à part, faux modèle local (aucun vrai modèle), retouches faites par glisser-déposer et par « Supprimer ce clip ».
+  - **Défaut** : on demande « supprime le plan 2 » (A C D E), on glisse A à la fin (C D E A), « Annuler » : **rien n'est annulé**. VX dit « tu as retouché le montage à la main depuis, et annuler cette demande ferait perdre ta retouche ». Glisser un plan ne devrait rien faire perdre. Vu aussi avec « supprime le plan 3 » puis B glissé au début : même refus. 3 fois sur 3 essais de ce genre.
+  - **Cause** (lue avec une ligne ajoutée le temps d'un essai, puis retirée) : `SECTION_NOT_CONTIGUOUS`. `revertSpine` replace le plan remis à côté de son voisin d'avant **même si ce voisin a été déplacé à la main** ; le plan suit le voisin et casse la partie du montage. Sur un montage sans ce contrôle, pas de refus mais le plan atterrit au mauvais endroit : « retire b, puis a à la fin » rend c d a b (fonction appelée seule). Piste : ne pas prendre pour repère les plans de `byHand`.
+  - **Le scénario de la carte** (trois demandes, retouches au milieu) : supprimer E, retirer A à la main, supprimer C, glisser D avant B, supprimer B. « Annuler » : B revient, puis C revient, puis le troisième est refusé : E ne revient pas. Les retouches, elles, restent.
+  - **Ce qui marche** : glisser un plan loin du voisin puis « Annuler » (le plan revient à sa place, la retouche reste), « Rétablir » ; plan supprimé à la main qui reste supprimé ; « annule la dernière » écrit dans la discussion.
+  - **À voir, d'après le code, pas essayé** : après un premier « Annuler » réussi, un refus dit « Ctrl+Z défait d'abord ta retouche », alors que Ctrl+Z déferait l'annulation, pas la retouche.
+  - Après correction : ajouter un essai « le voisin du plan retiré est déplacé à la main » sur un montage à plusieurs parties, et redemander le contrôle.

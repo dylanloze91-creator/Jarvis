@@ -60,3 +60,4 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 - 18 h 28 : correction, d’après toi : 2 idées sur 2 gardées à la voix.
 - 18 h 55 : les couleurs à la voix sur le Holo desk (08c) sont contrôlées, essayées dans la fenêtre et réunies. À essayer un jour avec ta voix et tes mains.
 - 20 h 04 : « demander du code à Jarvis » (03g) essayé dans la fenêtre et validé. Deux petits défauts notés : un refus qui ne s’affiche pas, et le bouton « Envoyer » qui sort de la petite fenêtre.
+- 20 h 50 : « Annuler » dans VX (09j) n’est **pas validé** : si tu glisses un plan après une demande, il peut refuser d’annuler. Renvoyé au senior. Tes vrais projets n’ont pas été touchés.
