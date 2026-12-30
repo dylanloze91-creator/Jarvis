@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { garderIdee, relireIdees, type Idee } from './idees.js';
+import { garderIdee, relireIdees, changerIdee, reprendreIdee, type Idee } from './idees.js';
 
 describe('garderIdee', () => {
   it('garde le texte mot pour mot (avec trim)', () => {
@@ -211,4 +211,123 @@ it('relire : un projet écrit sans accent est retrouvé, et l’inverse', () => 
   const idee: Idee = { id: 'a', texte: 'x', date: '2026-01-05T00:00:00Z', projet: 'Étagère', etat: 'neuve' };
   expect(relireIdees([idee], { projet: 'etagere' })).toHaveLength(1);
   expect(relireIdees([{ ...idee, projet: 'etagere' }], { projet: ' ÉTAGÈRE ' })).toHaveLength(1);
+});
+
+describe('changerIdee', () => {
+  const idee1: Idee = { id: '1', texte: 'A', date: '2023-01-01T00:00:00Z', projet: 'Projet X', etat: 'gardee' };
+  const idee2: Idee = { id: '2', texte: 'B', date: '2023-01-02T00:00:00Z', projet: null, etat: 'neuve' };
+
+  it('rend une nouvelle liste sans muter la liste ni ses idées', () => {
+    const liste: readonly Idee[] = [idee1, idee2];
+    const copieListe = [...liste];
+
+    const resultat = changerIdee(liste, '1', { projet: 'Projet Y' });
+
+    expect(resultat).not.toBe(liste);
+    expect(liste).toEqual(copieListe);
+    expect(resultat[0]).not.toBe(idee1);
+    expect(resultat[1]).toBe(idee2);
+  });
+
+  it('ce qui est omis ne change pas : projet et état conservés, texte et date égaux à l’original', () => {
+    const liste: readonly Idee[] = [idee1];
+    const resultat = changerIdee(liste, '1', {});
+
+    expect(resultat[0].projet).toBe('Projet X');
+    expect(resultat[0].etat).toBe('gardee');
+    expect(resultat[0].texte).toBe(idee1.texte);
+    expect(resultat[0].date).toBe(idee1.date);
+    expect(resultat[0].id).toBe('1');
+  });
+
+  it('projet null, vide ou plein d’espaces enlève le projet ; sinon on enlève les espaces autour', () => {
+    const liste: readonly Idee[] = [idee1];
+
+    expect(changerIdee(liste, '1', { projet: null })[0].projet).toBeNull();
+    expect(changerIdee(liste, '1', { projet: '' })[0].projet).toBeNull();
+    expect(changerIdee(liste, '1', { projet: '   ' })[0].projet).toBeNull();
+    expect(changerIdee(liste, '1', { projet: ' x ' })[0].projet).toBe('x');
+    expect(changerIdee(liste, '1', { projet: '  Projet Y  ' })[0].projet).toBe('Projet Y');
+  });
+
+  it('change l’état demandé', () => {
+    const liste: readonly Idee[] = [idee2];
+    expect(changerIdee(liste, '2', { etat: 'ecartee' })[0].etat).toBe('ecartee');
+  });
+
+  it('l’ordre de la liste ne change pas', () => {
+    const liste: readonly Idee[] = [idee1, idee2];
+    const resultat = changerIdee(liste, '2', { etat: 'passee' });
+
+    expect(resultat.map(i => i.id)).toEqual(['1', '2']);
+  });
+
+  it('lève une erreur en français citant l’identifiant inconnu', () => {
+    const liste: readonly Idee[] = [idee1];
+    expect(() => changerIdee(liste, 'inconnu', { etat: 'gardee' })).toThrow(
+      "Aucune idée ne porte l'identifiant « inconnu »."
+    );
+  });
+});
+
+describe('reprendreIdee', () => {
+  it('rend l’état d’avant après un écartement', () => {
+    const idee: Idee = { id: '1', texte: 'A', date: '2023-01-01T00:00:00Z', projet: 'Projet X', etat: 'gardee' };
+    const ecartee = changerIdee([idee], '1', { etat: 'ecartee' });
+    const reprise = reprendreIdee(ecartee, '1');
+
+    expect(reprise[0].etat).toBe('gardee');
+  });
+
+  it('rend l’état d’avant même après deux écartements de suite', () => {
+    const idee: Idee = { id: '1', texte: 'A', date: '2023-01-01T00:00:00Z', projet: null, etat: 'neuve' };
+    const ecartee1 = changerIdee([idee], '1', { etat: 'ecartee' });
+    const ecartee2 = changerIdee(ecartee1, '1', { etat: 'ecartee' });
+    const reprise = reprendreIdee(ecartee2, '1');
+
+    expect(reprise[0].etat).toBe('neuve');
+  });
+
+  it('une vieille idée écartée dont on ne connaît pas l’état d’avant redevient « neuve »', () => {
+    const idee: Idee = { id: '1', texte: 'A', date: '2023-01-01T00:00:00Z', projet: null, etat: 'ecartee' };
+    const reprise = reprendreIdee([idee], '1');
+
+    expect(reprise[0].etat).toBe('neuve');
+  });
+
+  it('la clé etatAvant est absente après la reprise', () => {
+    const idee: Idee = { id: '1', texte: 'A', date: '2023-01-01T00:00:00Z', projet: null, etat: 'gardee' };
+    const ecartee = changerIdee([idee], '1', { etat: 'ecartee' });
+    const reprise = reprendreIdee(ecartee, '1');
+
+    expect('etatAvant' in reprise[0]).toBe(false);
+    expect(reprise[0].etatAvant).toBeUndefined();
+  });
+
+  it('reprendre une idée qui n’est pas écartée ne change rien', () => {
+    const idee: Idee = { id: '1', texte: 'A', date: '2023-01-01T00:00:00Z', projet: null, etat: 'gardee' };
+    const liste: readonly Idee[] = [idee];
+    const resultat = reprendreIdee(liste, '1');
+
+    expect(resultat[0]).toEqual(idee);
+  });
+
+  it('préserve le texte, la date, le projet et l’ordre', () => {
+    const idee1: Idee = { id: '1', texte: 'A', date: '2023-01-01T00:00:00Z', projet: 'Projet X', etat: 'gardee' };
+    const idee2: Idee = { id: '2', texte: 'B', date: '2023-01-02T00:00:00Z', projet: null, etat: 'neuve' };
+    const ecartee = changerIdee([idee1, idee2], '1', { etat: 'ecartee' });
+    const reprise = reprendreIdee(ecartee, '1');
+
+    expect(reprise.map(i => i.id)).toEqual(['1', '2']);
+    expect(reprise[0].texte).toBe('A');
+    expect(reprise[0].date).toBe('2023-01-01T00:00:00Z');
+    expect(reprise[0].projet).toBe('Projet X');
+  });
+
+  it('lève une erreur en français citant l’identifiant inconnu', () => {
+    const idee: Idee = { id: '1', texte: 'A', date: '2023-01-01T00:00:00Z', projet: null, etat: 'gardee' };
+    expect(() => reprendreIdee([idee], 'inconnu')).toThrow(
+      "Aucune idée ne porte l'identifiant « inconnu »."
+    );
+  });
 });
