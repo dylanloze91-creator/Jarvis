@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: validee
 pour: testeur
 auteur: senior
 repare: correcteur
@@ -114,3 +114,6 @@ Pour rejouer : `C:/dev/jarvis-data/strata/relecteur.mjs` et `relecteur-qwen4.mjs
   - **Fenêtre** : le rapport affiche « À relire : d'après le relecteur, le code contredit la demande », avec la phrase et la ligne.
   - Le résumé dit « Pas « Réussie », un essai rouge à regarder » : un essai rouge avant la mission passe devant la remarque du relecteur. Normal ou non, à regarder.
   - **Reste avant de valider** : un code juste (il ne doit pas dire « oui »), et « Appliquer ». Deuxième essai de la même mission à suivre.
+- 30/12, 19 h 00 (testeur) : **validée**, déjà dans `claude/equipe`. Avec le vrai Qwen 4 (carte louée), deuxième partie : un code **juste** (9 cas cachés sur 9), 11 remarques, celles que j'ai lues portent toutes « non » ; la mission est « Réussie », sans « À relire ».
+  - **Fenêtre** : « Appliquer à ta copie » montre sa carte, « Autoriser » fusionne, le rapport devient « Appliquée dans … » avec « Annuler l'application » (copie d'essai).
+  - Un passage de chaque sorte : ça montre que ça marche, pas à quelle fréquence le relecteur se trompe.

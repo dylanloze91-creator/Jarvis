@@ -20,3 +20,4 @@ Demande de Dylan, 30 décembre : les bases d'abord, stables ensemble ; les déta
 - 09e, à la voix (testeur Windows, 30/12) : les deux idées dites sont gardées ; texte 8 à 9 s après la fin de la phrase (31 s la première fois), sur le PC avec la voix sur le processeur.
 - 08c (contrôle, 30/12) : « non plutôt l'intérieur en rouge », « colorie tout en rouge » et « sans les couleurs » ne sont pas compris par les couleurs du Holo desk.
 - 08c (testeur Windows, 30/12) : Holo desk fermé, « mets l'intérieur en jaune » part chez Spotify (déjà avant la carte). Et le dessous d'une pièce ne se voit qu'en la tournant avec les mains.
+- **Jarvis Développeur** (testeur, 30/12) : « Appliquer » refusé parce que la copie n'est sur aucune branche ne dit rien à l'écran ; la phrase existe dans l'état du programme, mais la fenêtre ne la montre pas.
