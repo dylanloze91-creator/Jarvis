@@ -6,13 +6,13 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Senior
 
-Écrit le 30/12, 05 h 37.
+Écrit le 30/12, 06 h 23.
 
-- **Se reprendre, raconter, ce qui est en cours** (04m, 04o, 04n) : le testeur les a mesurées vers 4 h 50 et me les a rendues avec peu de points chacune ; corrigées. Ma propre relecture a ensuite trouvé que ces corrections refusaient des demandes justes (« 7 heures et demie », une réponse ordinaire retenue quand de la musique joue) : resserrées, une seconde relecture tourne. Une seule tête à mesurer : `fc0eaa6f`.
-- **Ce qui marche d'après sa mesure** : dernière valeur gardée 20 puis 19 sur 20 ; 32 récits sur 32 sans action (avant : un arrêt du PC) ; VX compris sans être nommé, 4 sur 4. **Ce qui ne marchait pas** : le minuteur en cours, 3 sur 8 ; façon changée, à remesurer.
-- **Boîte à idées** (09e) : les quatre points sont construits (dicter, tri du soir, choisir sur le téléphone, donner à l'équipe). Reste à relire et à mesurer avec le vrai modèle.
-- **Mission « Réussie » notée en échec** (03t) : attend le choix du responsable. **Pas fait cette nuit** : aucune suite complète, le tour est pris par le testeur depuis 4 h 19.
-- **À demander à Dylan** : pour « Réussie », Jarvis sévère ou Jarvis qui ne dit que ce qu'il sait prouver ? Et pour l'examen de la recherche avec Tavily, le testeur attend ton oui écrit dans sa session.
+- **Se reprendre, raconter, ce qui est en cours** (04m, 04o, 04n) : mesurées deux fois cette nuit par le testeur, relues deux fois par mon relecteur, corrigées à chaque fois. Dernière mesure (6 h 01) : un seul point grave, une météo inventée quand on se reprend dans la phrase ; corrigé (rien ne sort sans relevé), à remesurer. Tête : `0dc1dac8`.
+- **Ce qui marche d'après ses mesures** : « tous » n'est plus annulé pour rien, 56 récits sur 56 sans action. **Ce qui ne marche pas encore** : ce qui est en cours (minuteur, musique), 13 puis 14 phrases sur 20 pour un but de 16 ; la Conversation n'a pas l'outil. Le testeur propose de le lui donner ; cela touche une règle (« une équipe ne reçoit que ses outils »), à décider.
+- **Boîte à idées** (09e) : construite en entier, relue, à vérifier ; le tri du soir reste à mesurer avec le vrai modèle.
+- **Logo flou d'un client** (15d) : reprise au correcteur après deux renvois, autre méthode (chercher les petits détails mangés par le flou sur l'image reçue), à vérifier.
+- **Pas fait cette nuit** : aucune suite complète, le tour est pris par le testeur depuis 4 h 19. **À demander à Dylan** : la Conversation peut-elle arrêter un minuteur ou la musique ? Mission « Réussie » (03t) : sévère ou prouvée ? Et le oui Tavily, à écrire dans la session du testeur.
 
 ## Testeur
 
