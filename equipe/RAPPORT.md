@@ -13,11 +13,11 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Testeur
 
-- **État** : 31/12 0 h 07, rien en cours. La 3080 est libre.
-- **Version commune, vérifiée sur Windows** : 12 348 essais bons ; deux ont raté parce que le PC était chargé, rejoués seuls ils passent.
-- **Mémoire des discussions** : ça marche. 19 souvenirs sur 20 dans une discussion de 300 échanges, et plus de faux souvenir. Dernier contrôle chez le vérificateur, puis je réunis.
+- **État** : terminé, 31/12 0 h 59. La 3080 est libre.
+- **Version commune, vérifiée sur Windows** : 12 805 essais bons, aucun raté, mémoire des discussions comprise.
+- **Mémoire des discussions** : réunie. 19 souvenirs sur 20 dans une discussion de 300 échanges, aucun faux souvenir.
 - **Qwen 4** : ses dix missions sont faites. La dernière, une page pour partager les frais, est allée de la demande au résultat par la fenêtre seule : 12 sur 15, puis 15 sur 15.
-- **Deux défauts de Jarvis Développeur réparés et essayés en vrai** : la page blanche et la deuxième modification refusée. Au vérificateur de juger.
+- **Page blanche et deuxième modification refusée** : réparées et essayées en vrai, mais renvoyées : la page vérifiée en cachette pouvait allumer la caméra. Chez le senior ; je revérifie sous Windows ensuite.
 - **À demander à Dylan** : rien.
 
 ## Vérificateur

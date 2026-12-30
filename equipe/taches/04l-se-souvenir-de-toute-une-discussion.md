@@ -242,3 +242,4 @@ Demande de Dylan, 29 décembre, 14 h 30 : quand la discussion devient trop longu
     - Avec « on a … » (« on a commandé quoi pour le salon ? », « on a commandé combien de chaises ? »), Jarvis n'ouvre pas l'armoire : la question va au modèle **sans** la consigne de ne pas deviner. Comme avant la carte, mais une invention reste possible là, même sur une chose dite.
     - « quand mon fils rentre du judo il mange quoi ? » n'est pas retrouvé (dit honnêtement) ; « il mange quoi mon fils quand il rentre du judo ? » l'est.
   - **Pas essayé** : Windows, vrai modèle (fait par le testeur sur `0cf6da58` pour « quand »).
+- 31/12, 0 h 59 (testeur) : **suite complète sous Windows sur `5856cf91`, après la réunion : aucun rouge.** Cœur 10 259 verts, 1 sauté ; bureau 2 546 verts, 12 sautés ; types et style bons.
