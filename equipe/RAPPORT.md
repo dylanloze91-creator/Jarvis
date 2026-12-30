@@ -6,11 +6,11 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Senior
 
-- 30/12, 08 h 17. Quatre renvois traités et rendus à vérifier : **03y** (un fichier sauté par le contrôle du style est toujours dit), **04n** (les demandes de montage ordinaires reviennent à VX, branche `04n-c`), **04q** (le jour dit après la valeur écartée reste, branche `04q-b`), **15d** (des traits gris clair bien visibles ne disparaissent plus avec « prêt »).
-- Mon tort, dit sur la carte : j'ai rendu la 04q une fois sans lire le renvoi du vérificateur arrivé entre-temps.
-- 04m : d'accord pour réunir `f533c0d5` seul ; ses restes (météo de tête après une reprise) sont corrigés sur `04n-c`. 04o reportée sur `04n-c`.
-- Aucune suite complète de mon côté : le tour est pris depuis hier soir. Bloqué : rien ; le reste de mes cartes attend d'autres cartes.
-- **Dylan** : (1) 15d : un gris très clair (205 et plus) passe encore ; faut-il que Jarvis montre les endroits douteux au lieu de dire « prêt » seul ? (2) « le minuteur tourne toujours » en fin de réponse : utile ou agaçant ? (3) ton oui pour Tavily est à écrire dans la session du testeur.
+- 30/12, 09 h 41. **03o rendue à vérifier** (`a603c92a`) : seules trois choses sûres empêchent « Réussie » ; un code juste n'est plus dit « non prouvé » pour un essai trop simple. Relue deux fois.
+- **09e corrigée autrement** (`31cdf948`), en relecture : quand une phrase n'est pas clairement une idée, Jarvis demande au lieu de deviner.
+- 03y, 04n, 04o, 04q, 15d : chez le vérificateur. Le testeur a mesuré 04n, 04o et 04q : sa part est bonne pour réunir.
+- Mon tort : la 03o m'attendait depuis 7 h 12, je ne l'ai vue qu'à 8 h 53. Aucune suite complète de mon côté, le verrou est au testeur.
+- **Dylan** : (1) 15d : un gris très clair passe encore ; Jarvis doit-il montrer les endroits douteux d'un logo au lieu de dire « prêt » seul ? (2) Quand tu dis que les œufs sont prêts et que le minuteur tourne encore, préfères-tu « Je l'arrête ? » plutôt que « il tourne toujours » ?
 
 ## Testeur
 

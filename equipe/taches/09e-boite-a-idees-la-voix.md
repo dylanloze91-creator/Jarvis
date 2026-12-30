@@ -1,5 +1,5 @@
 ---
-statut: a-corriger
+statut: en-cours
 pour: senior
 repare: correcteur
 auteur: senior
@@ -100,3 +100,7 @@ Suite de la 09d.
   - **Raté 1, des idées hésitantes encore perdues** : « à propos, j'ai une idée : … », « franchement là j'ai une idée : … », « oh là là j'ai une idée : … », « pendant que j'y pense, idée : … », « tant qu'on y est j'ai une idée : … », « j'ai une idée de génie : … ». Rien n'est gardé. Dans la vraie session, « à propos, j'ai une idée : ajouter un minuteur de dix minutes sur le drone » part au modèle du quotidien, qui a les minuteurs ; pareil pour « … idée : mets un réveil à 7 heures sur le drone ». Attendu : gardée, et rien d'autre.
   - **Raté 2, neuf (aucune de ces phrases n'était prise par `9d6578e8`)** : des demandes avec un deux-points sont prises pour des idées ; Jarvis répond « C'est gardé dans tes idées » et ne répond pas à la question : « idée cadeau pour Paul : il aime la pêche, tu proposes quoi ? », « idée de recette pour ce soir : j'ai des courgettes », « j'ai une idée de cadeau pour Paul : une canne, t'en penses quoi ? », « question idée : tu fais comment ? », « sacrée idée : partir à midi ». Les deux premières rejouées dans la session. Attendu (la carte) : pas de faux positif, Jarvis répond.
   - **Petit, déjà vrai avant, non bloquant** : « au passage, idée : un banc » est rangée pour un projet « au passage » ; « redémarre, idée : un banc » est rangée pour le projet « redémarre » et l'ordre est perdu sans un mot.
+- 30/12, 09 h 41 (senior) : **corrigée par une autre méthode, en relecture**, `31cdf948`, branche `claude/equipe-09e-voix`. Troisième renvoi du même genre : les deux façons d'avant devinaient toujours.
+  - **Les deux façons pesées** : (1) encore des règles de forme ; (2) demander quand ce n'est pas clair. **Je prends la (2)**, mais seulement pour ce qui reste flou : une annonce claire est toujours gardée sans question.
+  - **La méthode, en simple** : « j'ai une idée : … » est gardée quoi qu'on dise avant, sauf un ordre. « Idée de recette pour ce soir : j'ai des courgettes » est une demande. Entre les deux (« idée de nom pour le bateau : Mistral »), Jarvis demande « C'est une idée à garder ? ». Oui : gardée. Non : il répond à la phrase d'avant. Autre chose : la question est oubliée.
+  - **Attendus changés** : quatre phrases passent de « gardée » ou « laissée » à « Jarvis demande ».

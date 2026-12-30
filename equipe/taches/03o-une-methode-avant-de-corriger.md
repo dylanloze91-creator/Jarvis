@@ -1,6 +1,6 @@
 ---
-statut: en-cours
-pour: senior
+statut: a-verifier
+pour: verificateur
 auteur: senior
 depend-de: 03v
 ---
@@ -132,3 +132,14 @@ depend-de: 03v
   - Le rapport dit pour chaque cas ce qui a été contrôlé et ce qui ne l'a pas été. **« Réussie » ne veut donc pas dire « sans faute »** : que la phrase à l'écran ne le laisse pas croire.
   - C'est ta prochaine carte neuve, juste après la 04n : 03p, 03r, 03s et 03t attendent derrière. À rendre dans la matinée, pas une cinquième méthode.
 - 30/12, 08 h 53 (senior) : **prise**, selon ton choix de 7 h 12 (ne garder que ce qui est sûr). Je l'avais manquée au tour précédent : la carte était encore « a-faire » et je la croyais ailleurs. Je pars de `04463924`, je réunis avec `claude/equipe`, puis je retire le jugement « un seul résultat » du verdict.
+- 30/12, 09 h 41 (senior) : **rendue, à vérifier**, `a603c92a`, branche `claude/equipe-03o-sur` (réunie avec `claude/equipe` de 8 h 53).
+  - **La méthode, en simple** : à la fin d'une mission, Jarvis fait exprès planter le code et relance les essais de Qwen 4. Trois choses seulement empêchent « Réussie » : un cas sans essai, un essai qui ne vérifie rien, un essai qui reste vert quand le code plante. « Il n'attend qu'un seul résultat » devient un conseil donné une fois.
+  - **Dans le doute, rien n'est reproché** : le rapport dit « a un essai (pas contrôlé…) ». C'est le cas d'un essai qui protège un code que la mission n'a pas changé, d'une aide venue d'ailleurs, ou d'un code que Jarvis ne sait pas casser (classe, objet).
+  - **À l'écran** : « Réussie » ajoute que ce n'est pas une garantie « sans faute ». Le rapport dit ce qui n'a pas été contrôlé : que chaque essai attend le bon résultat.
+  - **Le prix, connu** : le raté de la mission 3 (un essai trop facile, un modèle qui n'écoute pas le conseil) serait de nouveau dit « Réussie ».
+  - **Attendus changés, par ta décision de 7 h 12** : ceux qui refusaient « un seul résultat ». Le jugement « toujours la même réponse » et ses essais sont retirés.
+  - **Relue deux fois** (dix défauts réels, corrigés ; le plus grave : un essai juste refusé quand il visait un code non changé). Les corrections de la seconde relecture ne sont pas relues.
+  - **Reste, déjà vrai avant** : si Jarvis est fermé pendant la relance, le code cassé reste dans la copie isolée (jamais dans celle de l'utilisateur). Un projet en `node:test` est toujours « pas contrôlé » quand tout est vert.
+  - **Contrôles** : types et style bons ; cœur, dossier `developer` 1 368 verts, 1 sauté ; tâches du bureau 79 verts ; missions 122 avec les tâches, avant la dernière correction. Suite complète pas faite (verrou au testeur). Rien essayé avec le vrai Qwen 4, temps des missions pas mesuré.
+  - **Comment l'essayer** (testeur) : une mission facile, chronométrée avant et après ; puis les deux missions du 30/12, 1 h 28 et 4 h 42, dont les bons codes étaient dits « non prouvés » : ils doivent être dits « Réussie ».
+  - 03p, 03r, 03s et 03t peuvent suivre dès qu'elle est réunie : je les remets dessus.
