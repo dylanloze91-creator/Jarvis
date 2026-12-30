@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { compareRuns, parseTestOutput, testExcerpt, type TestRunSummary } from './testOutput.js';
+import { compareRuns, parseTestOutput, sameFailure, testExcerpt, withoutFailures, type TestRunSummary } from './testOutput.js';
 import { parseUnifiedDiff, trimDiffFiles } from './unifiedDiff.js';
 
 const run = (suite: string, failures: string[], timedOut = false): TestRunSummary => ({
@@ -204,5 +204,72 @@ describe('essais arrêtés par leur délai (tâche 03l)', () => {
       expect(parseTestOutput(`${output}\n${autre}`, { exitCode: 1 })).not.toHaveProperty('timeouts');
     expect(parsed.timeouts).toEqual(['test src/lent.test.ts > deux', 'test src/lent.test.ts > un']);
     expect(parseTestOutput(' FAIL  src/faux.test.ts > trois\nAssertionError: x', { exitCode: 1 })).not.toHaveProperty('timeouts');
+  });
+});
+
+describe('un essai trop lent ne cache pas les vrais échecs (tâche 03t)', () => {
+  const lents = [1, 2, 3, 4, 5].map((n) => ` FAIL  src/a${n}.test.ts > lent ${n}\nError: Test timed out in 5000ms.\n ❯ src/a${n}.test.ts:3:1\n`).join('\n');
+  const sortie = `${lents}\n FAIL  src/z.test.ts > couleurs\nAssertionError: expected 'rouge' to be 'bleu'\n\n      Tests  6 failed | 1 passed (7)\n`;
+
+  it('le détail montre le vrai échec, même écrit après cinq essais trop lents', () => {
+    const extrait = testExcerpt(sortie);
+    expect(extrait).toContain("expected 'rouge' to be 'bleu'");
+    expect(extrait.indexOf('src/z.test.ts')).toBeLessThan(extrait.includes('src/a1.test.ts') ? extrait.indexOf('src/a1.test.ts') : Infinity);
+  });
+
+  it('withoutFailures retire l’échec et son détail, rien d’autre', () => {
+    const reste = withoutFailures(sortie, [1, 2, 3, 4, 5].map((n) => `test src/a${n}.test.ts > lent ${n}`));
+    expect(reste).not.toMatch(/src\/a\d|timed out/);
+    expect(reste).toContain("expected 'rouge' to be 'bleu'");
+    expect(reste).toContain('6 failed | 1 passed (7)');
+  });
+
+  it('les lignes pareilles d’un résultat restent toutes, avec ou sans essai trop lent', () => {
+    const faux = " FAIL  src/z.test.ts > trois\nAssertionError: expected [ 1, 1, 1 ] to deeply equal [ 1, 1 ]\n  [\n    1,\n    1,\n+   1,\n  ]\n ❯ src/z.test.ts:3:1\n FAIL  src/z.test.ts > encore\nAssertionError: même message\n FAIL  src/z.test.ts > toujours\nAssertionError: même message\n\n      Tests  3 failed (3)\n";
+    for (const extrait of [testExcerpt(faux), testExcerpt(`${lents}\n${faux.replace('3 failed (3)', '8 failed (8)')}`)]) {
+      expect(extrait).toContain('    1,\n    1,\n+   1,');
+      expect(extrait.split('\n').filter((line) => line.includes('même message'))).toHaveLength(2);
+    }
+  });
+});
+
+describe('le même échec avant et après la mission (tâche 03t)', () => {
+  const nom = 'test src/a.test.ts > prix';
+  const serie = (erreur: string, ligne = 4): TestRunSummary => {
+    const sortie = ` FAIL  src/a.test.ts > prix\n${erreur}\n ❯ src/a.test.ts:${ligne}:9\n      ${ligne}|  code\n⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯\n\n Test Files  1 failed (1)\n      Tests  1 failed | 2 passed (3)\n   Duration  1.24s\n`;
+    return { suite: 'test', command: '', exitCode: 1, excerpt: '', durationMs: 0, timedOut: false, ...parseTestOutput(sortie, { exitCode: 1 }) };
+  };
+  const valeurs = (recu: number, ms = 12): string => `AssertionError: expected ${recu} to be 5 (${ms}ms)\n\n- Expected\n+ Received\n\n- 5\n+ ${recu}\n`;
+
+  it('la durée et le dossier provisoire ne comptent pas', () => {
+    expect(sameFailure(serie(valeurs(4, 12)), serie(valeurs(4, 340)), nom)).toBe(true);
+    expect(sameFailure(serie('Error: ENOENT C:\\tmp\\a1\\x.json'), serie('Error: ENOENT C:\\tmp\\b2\\x.json'), nom)).toBe(true);
+  });
+  it('une autre valeur ou une autre erreur : l’échec a changé, il compte comme nouveau', () => {
+    expect(sameFailure(serie(valeurs(4)), serie(valeurs(9)), nom)).toBe(false);
+    expect(sameFailure(serie(valeurs(4)), serie('TypeError: prix is not a function'), nom)).toBe(false);
+    // Le codeur n'est pas renvoyé dessus pour autant : il n'est pas « nouveau ». La mission, elle, n'est pas « Réussie ».
+    expect(compareRuns([serie(valeurs(4))], [serie('TypeError: prix is not a function')])).toMatchObject({ ok: true, newFailures: [], preexisting: [`test: ${nom}`] });
+  });
+  it.each([
+    ['une autre vérification du même essai', serie('AssertionError: expected false to be true', 40), serie('AssertionError: expected false to be true', 12)],
+    ['la deuxième ligne du message', serie('Error: refusé\nchamp: nom'), serie('Error: refusé\nchamp: prix')],
+    ['une adresse', serie("Error: expected 'http://localhost/a/x'"), serie("Error: expected 'http://localhost/b/x'")],
+    ['un dossier qui n’est pas provisoire', serie("Error: open 'C:\\p\\a.json'"), serie("Error: open 'C:\\p\\b.json'")],
+    ['la fin de longues valeurs', serie(`Error: x\n${'- a\n'.repeat(900)}+ 1`), serie(`Error: x\n${'- a\n'.repeat(900)}+ 2`)],
+  ])('%s a changé : ce n’est pas le même échec', (_nom, avant, apres) => {
+    expect(sameFailure(avant, apres, nom)).toBe(false);
+  });
+  it('sans message d’erreur, on ne sait pas : le bilan de la série n’est pas pris pour une raison', () => {
+    expect(serie('').reasons).toBeUndefined();
+    expect(sameFailure(serie(''), serie(''), nom)).toBeNull();
+    expect(compareRuns([serie('')], [serie('')])).toMatchObject({ ok: true, preexisting: [`test: ${nom}`] });
+  });
+  it('trop lent au départ et vert ensuite : pas « corrigé »', () => {
+    const lent = serie('Error: Test timed out in 5000ms.');
+    expect(lent.timeouts).toEqual([nom]);
+    // Deux délais dépassés se ressemblent toujours : on ne sait pas.
+    expect(sameFailure(lent, lent, nom)).toBeNull();
+    expect(compareRuns([lent], [{ ...lent, exitCode: 0, failures: [], timeouts: undefined, reasons: undefined }]).fixed).toEqual([]);
   });
 });

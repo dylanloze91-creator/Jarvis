@@ -51,7 +51,7 @@ process.exit(bad.length ? 2 : 0);
   write(
     'scripts/test.mjs',
     `import { existsSync } from 'node:fs';
-console.log(' FAIL  src/old.test.ts > ancien > échoue déjà');
+console.log(' FAIL  src/old.test.ts > ancien > échoue déjà\\nAssertionError: expected 1 to be 2');
 const ok = existsSync('src/version.ts');
 console.log('      Tests  1 failed | ' + (ok ? 2 : 1) + ' passed (' + (ok ? 3 : 2) + ')');
 process.exit(1);

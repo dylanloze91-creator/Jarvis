@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { copyFile, mkdir } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -21,7 +21,8 @@ import {
   designSystem,
   diagnosePrompt,
   diagnoseSystem,
-  diagnosisText,
+  checkDiagnosis,
+  normalizeRepoRelative,
   documentationSchema,
   factoryPrompt,
   factorySchema,
@@ -79,6 +80,7 @@ import {
   missionVerdictFromEvidence,
   EVIDENCE_STATUS_LABELS,
   FIX_UNPROVEN_VERDICT,
+  UNSURE_VERDICT,
   REVIEW_SKIPPED_VERDICT,
   memoryRetrievalEnabled,
   skillLibraryEnabled,
@@ -2642,6 +2644,7 @@ export class MissionWorkflow {
       autoApprovePlan: kind === 'new-project' || kind === 'modify' || kind === 'fix',
       docsOnly: this.current?.kind === 'document',
       proveFix: kind === 'fix',
+      method: kind === 'fix' || kind === 'modify',
       runtimeLaunchCheck:
         template === 'web-game' && this.deps.verifyWebGameRuntime
           ? (root, signal) =>
@@ -2697,7 +2700,7 @@ export class MissionWorkflow {
           structured,
         };
       },
-      diagnose: async (failures, excerpts, signal, tools) => {
+      diagnose: async (failures, excerpts, signal, tools, tried) => {
         const model = this.modelFor('DEBUGGER');
         const id = this.open.get('diagnose')!;
         const run = await this.specialist(
@@ -2705,7 +2708,7 @@ export class MissionWorkflow {
           'DEBUGGER',
           {
             system: diagnoseSystem(this.profile),
-            prompt: diagnosePrompt(failures, excerpts, brief),
+            prompt: diagnosePrompt(failures, excerpts, brief, tried),
             schema: debuggerSchema,
             tools,
             maxRounds: 6,
@@ -2714,7 +2717,19 @@ export class MissionWorkflow {
           signal,
           root,
         ).finally(() => (model !== coder ? this.switchModel(coder) : undefined));
-        return diagnosisText(run.output);
+        const copy = this.host.currentTask()?.worktreePath;
+        const { text, rejected } = checkDiagnosis(run.output, excerpts.length ? [...failures, ...excerpts] : [], (path) => {
+          const rel = normalizeRepoRelative(path);
+          if (!copy || !rel) return null;
+          try {
+            return readFileSync(join(copy, rel), 'utf8');
+          } catch {
+            return null;
+          }
+          // Un projet neuf peut être corrigé fichier par fichier, sans outil : la formule de la piste y reste montrée.
+        }, this.current?.kind !== 'new-project');
+        // Écrit dans l'étape de la mission et donné au codeur : une piste écartée ne se retrouve pas plus loin.
+        return [text || 'Aucune piste gardée : pars de la sortie de l’essai.', ...rejected.map((why) => `Piste écartée : ${why}`)].join('\n');
       },
     };
   }
@@ -2800,6 +2815,7 @@ export class MissionWorkflow {
               exitCode: result.exitCode,
               summary: result.summary,
               failures: result.failures,
+              ...(result.setAside?.length ? { setAside: result.setAside } : {}),
               excerpt: result.excerpt,
             })),
           })),
@@ -2859,12 +2875,14 @@ export class MissionWorkflow {
         ? `Pas commencée : ${refusal}`
         : task?.status === 'refused'
         ? 'Plan refusé : rien n’a été écrit.'
+        : task?.nothingWritten
+          ? `Échec : ${task.nothingWritten.said}`
         : reviewSkipped
           ? `${REVIEW_SKIPPED_VERDICT}. ${task?.diff.length ?? 0} fichier(s) modifié(s), tests OK, mais le relecteur n’a pas pu relire le diff (${task?.review?.skipReason ?? 'revue non faite'}).${task?.proof && !task.proof.proven ? ` De plus, la correction n’est pas prouvée : ${task.proof.note}.` : ''} Relis-le avant d’appliquer.`
         : fixUnproven
           ? `${FIX_UNPROVEN_VERDICT}. ${task?.diff.length ?? 0} fichier(s) modifié(s), mais ${task?.proof?.note}. Essaie-la avant d’appliquer.`
         : verdict === 'success'
-          ? `Réussie : ${task?.diff.length ?? 0} fichier(s) modifié(s), tests et aperçu OK${task?.review ? ', revue sans point bloquant' : ''}.`
+          ? `Réussie : ${task?.diff.length ?? 0} fichier(s) modifié(s), tests et aperçu OK.${task?.cases?.length || task?.review ? ' Les essais passent, ce n’est pas une garantie « sans faute » : essaie avant d’appliquer.' : ''}`
           : evidence.status === 'success_partial' || evidence.status === 'unverified' || evidence.status === 'failed' || evidence.status === 'blocked'
             ? `${EVIDENCE_STATUS_LABELS[evidence.status]} : ${evidence.statusReason}`
           : failedNew
@@ -2874,6 +2892,11 @@ export class MissionWorkflow {
             : lastFail
               ? `Échec : ${lastFail}`
               : 'Pas réussie : vois le rapport de la tâche.';
+    // Un essai resté rouge sans rapport avec la mission ne se cache pas derrière « Réussie » (tâche 03t).
+    const aside = task?.runs.at(-1)?.ok ? (task.runs.at(-1)?.aside ?? []) : [];
+    const unsure = task?.runs.at(-1)?.ok && !stopped && task.status !== 'cancelled' && task.report?.verdict === 'success' ? task.runs.at(-1)?.unsure : undefined;
+    if (unsure) mission.summary = `${UNSURE_VERDICT} : ${unsure.join(' ; ')}. ${task?.diff.length ?? 0} fichier(s) modifié(s), aucun autre échec.${task?.review?.skipped ? ' Le relecteur n’a pas pu relire le diff.' : ''} Regarde ces essais avant d’appliquer.`;
+    if (aside.length && !stopped) mission.summary += ` À savoir : ${aside.join(' ; ')}.`;
     // Preuve non mesurée : ni une réussite, ni un échec du modèle.
     if (task && !stopped && !(fixUnproven && task.proof?.proven === null)) {
       this.deps

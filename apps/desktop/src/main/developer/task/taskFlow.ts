@@ -3,6 +3,7 @@ import {
   SCAN_LABELS,
   approvalFromPlan,
   compareRuns,
+  withoutFailures,
   createCodeAIProvider,
   editPrompt,
   editSystemPrompt,
@@ -64,10 +65,39 @@ import {
   enforceConstraints,
   checkConstraints,
   type LearningRecord,
+  WRITE_NOW,
 } from '@jarvis/core';
 import {
+  CASES_PLAN_RULE,
+  CASES_TOKENS,
+  fixCasesRule,
+  casesEditRule,
+  casesWithoutTest,
+  changedSince,
+  FIX_METHOD,
+  missingTestsNudge,
+  quickResultNudge,
+  redResults,
+  diffCode,
+  withoutProbes,
+  breakSource,
+  keepsAValue,
+  emptyTest,
+  sameFailure,
+  checksForTests,
+  onlyTheseTests,
+  type Breakage,
+  survived,
+  testsOfCase,
+  emptyTestsNudge,
+  weakTest,
+  weakTestsAdvice,
+  readCases,
+  sameFailureRule,
+  uncoveredParts,
   fixProofFailure,
   FIX_UNPROVEN_VERDICT,
+  UNSURE_VERDICT,
   isSourceFile,
   isTestFile,
   judgeFixProof,
@@ -76,9 +106,9 @@ import {
   suiteExpectsTestCounts,
 } from '@jarvis/core';
 import { invalidateProjectInventory } from './projectInventoryCache.js';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { readFile, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { join, posix } from 'node:path';
 import type { CodeTaskRun, CodeTaskState } from '../../../shared/developerIpc.js';
 import { PROJECT_MODEL_TOOLS, TASK_MODEL_TOOLS } from '../tools/taskTools.js';
 import { headContext } from '../../headContext.js';
@@ -120,6 +150,11 @@ const SANDBOX_MUTATION_TOOLS = new Set([...WRITE_TOOLS, 'dev_delete_file']);
 /** Échecs d'une série de tests, sans ordre : deux séries au même ensemble ont la même signature. */
 export function failureSignature(failures: readonly string[]): string {
   return [...new Set(failures)].sort().join('\n');
+}
+
+/** Le nom que l'utilisateur connaît. */
+function modelSaid(model: string): string {
+  return /qwen-?4/i.test(model) ? 'Qwen 4' : `Le modèle ${model}`;
 }
 
 export class TaskStopped extends Error {
@@ -313,13 +348,196 @@ export class TaskRun extends TaskRunBase {
     return this.state.manualBlock?.trim() || undefined;
   }
 
-  private planRequest(): string {
+  private planRequest(withCases = this.byMethod): string {
     const prompt = planPrompt(this.state.request);
     // La consigne générale dit de ne pas prévoir d'essai : sans lui, une correction ne se prouve pas (tâche 03k).
     const proof = this.hooks.proveFix
       ? 'C’est la correction d’un bug : prévois aussi le fichier de tests (existant, ou nouveau s’il n’y en a pas) où un essai montrera la panne, rouge avec le code actuel et vert après. Dans « tests », mets la suite qui le lance.'
       : null;
-    return [prompt, proof, this.hooks.planContext].filter(Boolean).join('\n\n');
+    return [prompt, proof, withCases ? CASES_PLAN_RULE : null, this.hooks.planContext].filter(Boolean).join('\n\n');
+  }
+
+  /** La méthode n'a de sens que si le projet a des essais, et si le modèle ne rend pas des fichiers entiers d'un gabarit. */
+  private get byMethod(): boolean {
+    return this.hooks.method === true && !this.hooks.fileByFile && Object.keys(this.profile.testSuites).some(suiteExpectsTestCounts);
+  }
+
+  /** Les cas du plan, gardés avec la tâche. Rien de lisible : la mission continue comme avant. */
+  private keepCases(raw: unknown): void {
+    if (!this.byMethod) return;
+    const { cases, invented } = readCases(raw, this.state.request);
+    for (const asked of invented) this.host.log(`Cas écarté, ses mots ne viennent pas de la demande : ${asked}`);
+    if (!cases.length) {
+      this.host.log('La demande n’a pas été découpée en cas par le modèle : la mission continue sans.');
+      return;
+    }
+    this.state.cases = cases.map((item) => ({ ...item, tested: item.check ? false : null }));
+  }
+
+  private get testFiles(): string[] {
+    const planned = (this.reviewed?.files ?? []).filter((file) => file.action !== 'delete' && !file.problem).map((file) => file.path);
+    return [...new Set([...planned, ...this.state.diff.map((file) => file.path)])].filter(isTestFile);
+  }
+
+  /** Quels cas ont leur essai, et lesquels sont vides, relus dans la copie isolée. Rend ceux qui posent problème. */
+  private checkCases(): NonNullable<CodeTaskState['cases']> {
+    const cases = this.state.cases ?? [];
+    if (!cases.length || !this.sandbox) return [];
+    const sources = this.caseSources().map(({ source }) => source);
+    const missing = new Set(casesWithoutTest(cases, sources).map((item) => item.asked));
+    for (const item of cases) {
+      if (!item.check) continue;
+      item.tested = !missing.has(item.asked);
+      // Un essai changé depuis son contrôle n'est plus contrôlé.
+      const seen = item.tested ? this.controlled.get(item.asked) : undefined;
+      delete item.weak;
+      delete item.usesCode;
+      if (seen) item.weak = seen;
+      else if (seen === null) item.usesCode = true;
+    }
+    return cases.filter((item) => item.tested === false || item.weak);
+  }
+
+  /** Par cas : pourquoi son essai est vide, ou `null` s'il se sert du code. Absent : pas contrôlé. */
+  private controlled = new Map<string, string | null>();
+
+  /**
+   * Casse le code exprès, le temps de relancer les essais de chaque cas (tâche 03o). Un essai resté vert ne se sert pas du
+   * code. Dans le doute, rien n'est reproché : le rapport dit « pas contrôlé ».
+   */
+  private async breakOnPurpose(signal: AbortSignal): Promise<void> {
+    this.controlled.clear();
+    const cases = (this.state.cases ?? []).filter((item) => item.check);
+    if (!cases.length || !this.sandbox || signal.aborted) return;
+    // La revue du diff passe avant tout essai.
+    if (scanDiff(await this.refreshDiff(signal)).some((finding) => !this.acknowledged.has(findingKey(finding)))) return;
+    const suites = (this.state.baseline ?? []).map((run) => run.suite).filter(suiteExpectsTestCounts);
+    const files = this.caseSources();
+    const changed = this.state.diff.map(({ path }) => path).filter((path) => !isTestFile(path) && !path.endsWith('.md'));
+    const code = changed
+      .filter((path) => /\.[cm]?[jt]sx?$/.test(path))
+      .flatMap((path) => {
+        try {
+          return [{ path, source: readFileSync(join(this.sandbox!.path, path), 'utf8') }];
+        } catch {
+          return [];
+        }
+      });
+    const sources = files.map(({ source }) => source);
+    for (const item of cases) {
+      const own = testsOfCase(item, sources, cases);
+      const at = own[0]?.file;
+      // Sans essai : dit ailleurs (« sans essai »). Python, .NET : pas lu.
+      if (at === undefined) continue;
+      const { path, source } = files[at]!;
+      const place = /^(packages\/core|apps\/desktop)\/(.+)$/.exec(path);
+      const wanted = place ? ['test', place[1] === 'packages/core' ? 'test-core' : 'test-desktop'] : suites;
+      const suite = suites.find((one) => wanted.includes(one));
+      const tests = own.map(({ test }) => test);
+      const bareName = (one: string): string => one.replace(/\.[cm]?[jt]sx?$/, '');
+      const comesFromChange = (from: string): boolean | 'verifie' => {
+        if (!from.startsWith('.')) return false;
+        const target = bareName(posix.join(posix.dirname(path), from));
+        const hit = changed.find((one) => [bareName(one), bareName(one).replace(/\/index$/, '')].includes(target));
+        if (!hit) return false;
+        const text = code.find((file) => file.path === hit)?.source;
+        return text === undefined || checksForTests(text) ? 'verifie' : true;
+      };
+      const run = async (how: Breakage): Promise<boolean | null> => {
+        if (!suite || own.some(({ file }) => file !== at) || signal.aborted) return null;
+        // L'application lit le cœur construit : le casser ici ne se verrait pas dans ses essais.
+        const seen = code.filter((file) => !place || file.path.startsWith(`${place[1]}/`));
+        const broken = seen.flatMap((file) => {
+          const text = breakSource(file.source, how);
+          return text ? [{ path: file.path, text }] : [];
+        });
+        if (!broken.length) return null;
+        // Une chose changée que Jarvis ne sait pas casser : l'essai peut la viser, et rester vert à raison.
+        const partial = broken.length !== changed.length || broken.some(({ text }) => keepsAValue(text));
+        try {
+          for (const file of broken) writeFileSync(join(this.sandbox!.path, file.path), file.text);
+          writeFileSync(join(this.sandbox!.path, path), onlyTheseTests(source, tests));
+          const outcome = await this.call('dev_run_tests', { suite, file: place ? place[2]! : path }, signal);
+          const stayed = outcome.status === 'ok' && !signal.aborted ? survived(outcome.data as TestRunSummary, tests) : null;
+          return stayed && partial ? null : stayed;
+        } finally {
+          await this.putBack([...code, { path, source }]);
+        }
+      };
+      const why = await emptyTest(tests, run, comesFromChange);
+      if (signal.aborted) return;
+      if (why === undefined) continue;
+      this.controlled.set(item.asked, why);
+      if (why) this.host.log(`Essai vide pour « ${item.asked.slice(0, 80)} » : ${why}.`);
+    }
+  }
+
+  /** Remet le vrai code, un fichier après l'autre, même si l'un résiste un moment (antivirus). */
+  private async putBack(files: readonly { path: string; source: string }[]): Promise<void> {
+    const stuck: string[] = [];
+    for (const { path, source } of files) {
+      for (let attempt = 1; ; attempt++) {
+        try {
+          writeFileSync(join(this.sandbox!.path, path), source);
+          break;
+        } catch {
+          if (attempt === 5) {
+            stuck.push(path);
+            break;
+          }
+          await new Promise((done) => setTimeout(done, 200 * attempt));
+        }
+      }
+    }
+    if (stuck.length) throw new SandboxNotRestored(`Le vrai code n’a pas pu être remis dans ${stuck.join(', ')}.`);
+  }
+
+  /** Les essais de la mission, relus dans la copie isolée. */
+  private caseSources(): { path: string; source: string }[] {
+    // Un essai qui existait déjà à côté du code changé compte aussi, même si le plan ne le cite pas.
+    const beside = this.state.diff.map((file) => file.path).filter((path) => !isTestFile(path)).flatMap((path) => ['test', 'spec'].map((kind) => path.replace(/(\.[cm]?[jt]sx?)$/, `.${kind}$1`))).filter(isTestFile);
+    return [...new Set([...this.testFiles, ...beside])].flatMap((path) => {
+      try {
+        return [{ path, source: readFileSync(join(this.sandbox!.path, path), 'utf8') }];
+      } catch {
+        return [];
+      }
+    });
+  }
+
+  /** Le modèle dit avoir fini : un cas sans essai lui est rappelé une fois, avant de lancer les tests. */
+  private caseNudge(before: ToolLoopInput['nudge'], signal: AbortSignal): ToolLoopInput['nudge'] {
+    if (!this.state.cases?.length) return before;
+    let asked = false;
+    return async (answer, calls) => {
+      const first = await before?.(answer, calls);
+      if (first) return first;
+      if (asked || !calls.some((call) => call.status === 'ok' && WRITE_TOOLS.has(call.name))) return null;
+      asked = true;
+      await this.breakOnPurpose(signal);
+      const doubts = this.checkCases();
+      // Le code va encore changer : ce résultat ne vaut que pour le rappel.
+      this.controlled.clear();
+      // Sans fichier d'essai au plan, le lui demander ne ferait que buter sur « hors du plan ».
+      if (!this.testFiles.length) return null;
+      const sources = this.caseSources().map(({ source }) => source);
+      const missing = doubts.filter((item) => item.tested === false);
+      const empty = doubts.flatMap((item) => (item.weak ? [{ asked: item.asked, why: item.weak }] : []));
+      // La lecture de l'essai peut se tromper : elle ne donne qu'un conseil, une fois, jamais un verdict.
+      const weak = this.state.cases!.filter((item) => item.tested && !item.weak).flatMap((item) => {
+        const why = weakTest(item, sources, this.state.cases);
+        return why ? [{ asked: item.asked, why }] : [];
+      });
+      return [missing.length ? missingTestsNudge(missing, this.testFiles) : '', empty.length ? emptyTestsNudge(empty, this.testFiles) : '', weak.length ? weakTestsAdvice(weak, this.testFiles) : ''].filter(Boolean).join('\n\n') || null;
+    };
+  }
+
+  /** Les essais du plan déjà rouges avant toute modification, avec leur sortie. */
+  private redBefore(): string {
+    if (!this.byMethod) return '';
+    const names = this.testFiles.map((path) => path.split('/').at(-1)!);
+    const red = (this.state.baseline ?? []).filter((run) => suiteExpectsTestCounts(run.suite) && run.failures.some((failure) => names.some((name) => failure.includes(name))));
+    return red.length ? `Déjà rouge avant ta modification, sortie de l’essai :\n${red.map((run) => run.excerpt).join('\n').slice(0, 3_000)}` : '';
   }
 
   get awaitingApproval(): boolean {
@@ -392,6 +610,40 @@ export class TaskRun extends TaskRunBase {
     return plan;
   }
 
+  /** Ce que le modèle a fait à chaque passage de l'écriture : gardé quand il n'écrit rien (tâche 03p). */
+  private editTrace: string[] = [];
+  /** Une écriture proposée n'a pas été acceptée : le modèle a bien écrit, pas de seconde chance contre un refus. */
+  private writeRefused = false;
+
+  /** Rien d'écrit : une seconde chance, une seule, avant de perdre le plan et les tests déjà faits (tâche 03p). */
+  private async writeTwice(
+    write: (prompt: string) => Promise<Awaited<ReturnType<CodeAIProvider['runTools']>> & { expired: boolean }>,
+    prompt: string,
+    signal: AbortSignal,
+  ): Promise<Awaited<ReturnType<CodeAIProvider['runTools']>> & { expired: boolean }> {
+    this.editTrace = [];
+    this.writeRefused = false;
+    for (let pass = 1; ; pass += 1) {
+      this.pendingWrite = null;
+      const run = await write(pass === 1 ? prompt : `${prompt}\n\n${this.nothingYet()}`);
+      const names = run.calls.map((call) => call.name.replace(/^dev_/, ''));
+      const counts = [...new Set(names)].map((name) => `${name} × ${names.filter((one) => one === name).length}`).join(', ');
+      const why = run.expired ? `délai atteint (${limitText(STEP_LIMITS.edit)})` : run.stoppedBy === 'max-rounds' && run.calls.at(-1)?.content === WRITE_NOW ? 'arrêté : il refaisait la même demande sans écrire' : run.stoppedBy === 'max-rounds' ? 'nombre de tours atteint' : run.stoppedBy === 'error' ? `erreur : ${run.error ?? 'inconnue'}` : 'il s’est arrêté de lui-même';
+      this.writeRefused ||= run.calls.some((call) => call.status === 'denied');
+      const end = run.finalText.trim().slice(-400);
+      this.editTrace.push(`Passage ${pass} : ${run.calls.length} action(s)${counts ? ` (${counts})` : ''}, ${why}. ${end ? `Fin de sa réponse : « ${end} »` : 'Pas de réponse finale.'}`);
+      if (pass === 2 || this.writeRefused || signal.aborted || (run.stoppedBy === 'error' && !run.expired) || (await this.sandbox!.diff(signal)).trim()) return run;
+      this.host.log(`Aucun fichier écrit : une seconde chance. ${this.editTrace[0]}`);
+      this.hooks.onPhase?.('edit', 'running', 'rien d’écrit au premier passage, une seconde chance');
+    }
+  }
+
+  private nothingYet(): string {
+    const files = this.reviewed!.files.filter((file) => file.action !== 'delete' && !file.problem);
+    const list = files.map((file) => `- ${file.path}${file.action === 'create' ? ' (n’existe pas encore)' : ' (pas encore modifié)'}`).join('\n');
+    return `Tu as déjà eu un passage et tu n’as écrit aucun fichier :\n${list}\nLis au plus un ou deux fichiers, puis écris avec un outil : dev_create_file pour un fichier neuf, dev_edit_file pour un fichier qui existe. Expliquer sans écrire ne compte pas.`;
+  }
+
   private async makePlan(
     code: CodeAIProvider,
     signal: AbortSignal,
@@ -410,7 +662,7 @@ export class TaskRun extends TaskRunBase {
           conclude: true,
           beforeRound: pause,
         },
-        STEP_LIMITS.plan,
+        this.byMethod ? { ...STEP_LIMITS.plan, maxTokens: STEP_LIMITS.plan.maxTokens + CASES_TOKENS } : STEP_LIMITS.plan,
         signal,
       );
     } catch (error) {
@@ -455,7 +707,8 @@ export class TaskRun extends TaskRunBase {
       {
         tools: toolView(tools, []),
         system: planSystemPrompt(this.profile, this.manualText()),
-        prompt: `${this.planRequest()}\n\nDéjà consulté :\n${read || '—'}\n\nTa réponse précédente n’était pas un plan valide (${problem}). Réponds seulement par le bloc JSON du plan, court.`,
+        // La relance est courte : le plan d'abord, sans les cas.
+        prompt: `${this.planRequest(false)}\n\nDéjà consulté :\n${read || '—'}\n\nTa réponse précédente n’était pas un plan valide (${problem}). Réponds seulement par le bloc JSON du plan, court.`,
         maxRounds: 1,
         beforeRound: pause,
       },
@@ -1159,38 +1412,196 @@ export class TaskRun extends TaskRunBase {
     return results;
   }
 
+  /** Les lignes « VOIR » ont servi pendant la correction : elles ne restent jamais dans le code rendu. */
+  private async removeProbes(signal: AbortSignal): Promise<void> {
+    if (!this.byMethod) return;
+    await this.refreshDiff(signal);
+    for (const { path } of this.state.diff) {
+      const content = await this.readSandbox(path);
+      const clean = content === null ? null : withoutProbes(content);
+      if (clean !== null && clean !== content) await this.call('dev_write_file', { path, content: clean }, signal);
+    }
+  }
+
+  /** Le code essayé seul qui n'a changé aucun résultat ; `null` : pas essayé, ou autre chose est sorti. */
+  private quickSame: string | null = null;
+
+  /**
+   * La correction est essayée tout de suite, sur le seul fichier rouge, et le codeur reçoit ses vraies valeurs dans la même
+   * discussion (tâche 03s). Avant, il fallait une série complète pour apprendre que rien n'avait changé.
+   */
+  private quickCheck(red: CodeTaskRun, before: ToolLoopInput['nudge'], signal: AbortSignal): ToolLoopInput['nudge'] {
+    if (!this.byMethod) return before;
+    // Plusieurs fichiers, ou un seul échec d'ailleurs (types, revue, preuve) : la série complète décide.
+    const files = new Set(red.newFailures.map((failure) => /^[\w-]+: test (\S+\.test\.[cm]?[jt]sx?) > /.exec(failure)?.[1] ?? null));
+    const [file] = files;
+    const known = file ? red.results.find((result) => result.failures.some((failure) => failure.startsWith(`test ${file} > `))) : undefined;
+    if (files.size !== 1 || !file || !known || !this.state.diff.some(({ path }) => path === file || path.endsWith(`/${file}`))) return before;
+    const { suite } = known;
+    const start = redResults(known.failures.filter((failure) => failure.includes(file)), known.excerpt);
+    let last = start;
+    let left = 5;
+    let tried: string | null = null;
+    return async (answer, calls) => {
+      const first = await before?.(answer, calls);
+      if (first) return first;
+      if (left <= 0 || signal.aborted || !calls.some((call) => call.status === 'ok' && WRITE_TOOLS.has(call.name))) return null;
+      const code = await this.sandbox!.diff(signal);
+      // Rien d'écrit depuis le dernier passage : le résultat serait le même.
+      if (code === tried) return null;
+      tried = code;
+      // La revue du diff passe avant tout essai : un point sensible, et c'est la série complète, après la carte.
+      if (scanDiff(await this.refreshDiff(signal)).some((finding) => !this.acknowledged.has(findingKey(finding)))) return null;
+      left -= 1;
+      const outcome = await this.call('dev_run_tests', { suite, file }, signal);
+      if (outcome.status !== 'ok') return null;
+      const alone = outcome.data as TestRunSummary;
+      const failures = alone.failures.filter((failure) => failure.includes(file));
+      this.quickSame = null;
+      if (!failures.length) return null;
+      const results = redResults(failures, alone.excerpt);
+      // La sortie ne montre que les quatre premiers essais rouges : au-delà, on ne peut pas dire que rien n'a changé.
+      const readable = failures.length <= 4;
+      const same = readable && results === last;
+      last = results;
+      if (readable && results === start) this.quickSame = diffCode(code);
+      this.host.log(`Essai relancé seul après la correction : ${failures.length} échec(s)${same ? ', aucun résultat n’a changé' : ''}.`);
+      return quickResultNudge(file, failures, alone.excerpt, same, alone.seen);
+    };
+  }
+
   /**
    * Un essai arrêté par son délai, vert au départ, dans un fichier que la tâche ne touche pas : le PC était
-   * peut-être chargé. Il est rejoué seul ; encore rouge, c'est un vrai échec (tâche 03l).
+   * peut-être chargé (tâche 03l). Tant qu'un autre échec est là, il attend : le codeur l'étudierait au lieu de réparer
+   * son code (tâche 03t). Ensuite il est rejoué seul, puis avec l'ancien code : rouge aussi sans la mission, elle n'y
+   * est pour rien. Rend ce qui est mis à part, comme on le dit.
    */
-  private async replayLate(results: TestRunSummary[], stepId: string, step: StepFn, signal: AbortSignal): Promise<void> {
-    const before = new Set((this.state.baseline ?? []).flatMap((run) => run.failures.map((f) => `${run.suite}: ${f}`)));
-    for (const result of results) {
-      const late = new Map<string, string[]>();
+  private async replayLate(results: TestRunSummary[], stepId: string, step: StepFn, signal: AbortSignal): Promise<string[]> {
+    // Trop lent au départ aussi : il est rejoué comme les autres, son délai ne dit pas d'où il vient.
+    const before = new Set((this.state.baseline ?? []).flatMap((run) => run.failures.filter((f) => !run.timeouts?.includes(f)).map((f) => `${run.suite}: ${f}`)));
+    const late = results.flatMap((result) => {
+      const files = new Map<string, string[]>();
       for (const failure of result.timeouts ?? []) {
         const file = /^test (\S+\.test\.[cm]?[jt]sx?)(?= > )/.exec(failure)?.[1];
         if (!file || before.has(`${result.suite}: ${failure}`)) continue;
         if (this.state.diff.some(({ path }) => path === file || path.endsWith(`/${file}`))) continue;
-        late.set(file, [...(late.get(file) ?? []), failure]);
+        files.set(file, [...(files.get(file) ?? []), failure]);
       }
-      // Beaucoup de fichiers en retard : ce n'est plus un hasard.
-      if (!late.size || late.size > 3) continue;
-      for (const [file, failures] of late) {
-        step(stepId, 'running', `${file} a dépassé son délai : rejoué seul`);
-        const outcome = await this.call('dev_run_tests', { suite: result.suite, file }, signal);
-        if (signal.aborted) throw new Error('Annulé.');
-        const alone = outcome.status === 'ok' ? (outcome.data as TestRunSummary) : null;
-        if (!alone || alone.exitCode !== 0 || alone.failures.length) {
-          this.host.log(`${file} a dépassé son délai, et encore une fois rejoué seul : c’est un vrai échec.`);
-          continue;
-        }
-        result.failures = result.failures.filter((failure) => !failures.includes(failure));
-        result.timeouts = result.timeouts?.filter((failure) => !failures.includes(failure));
+      return [...files].map(([file, failures]) => ({ result, file, failures }));
+    });
+    if (!late.length) return [];
+    const drop = ({ result, failures }: (typeof late)[number], as?: 'setAside' | 'waiting'): void => {
+      if (as) result[as] = [...(result[as] ?? []), ...failures];
+      result.failures = result.failures.filter((failure) => !failures.includes(failure));
+      result.timeouts = result.timeouts?.filter((failure) => !failures.includes(failure));
+      result.excerpt = withoutFailures(result.excerpt, failures);
+    };
+    const lateOnes = new Set(late.flatMap(({ result, failures }) => failures.map((failure) => `${result.suite}: ${failure}`)));
+    if (results.some((result) => result.timedOut || result.failures.some((failure) => !before.has(`${result.suite}: ${failure}`) && !lateOnes.has(`${result.suite}: ${failure}`)))) {
+      late.forEach((one) => drop(one, 'waiting'));
+      this.host.log(`Trop lent, dans un fichier que la tâche ne touche pas, regardé quand le reste sera vert : ${late.map(({ file }) => file).join(', ')}.`);
+      return late.map(({ file }) => `${file} : délai dépassé, pas rejoué, les autres échecs passaient avant ; rien ne dit encore s’il vient de la mission`);
+    }
+    // Autant de fichiers en retard : ce n'est plus un hasard, et les rejouer un par un serait trop long.
+    if (late.length > 8) return [];
+    const replay = async (suite: string, file: string): Promise<TestRunSummary | null> => {
+      const outcome = await this.call('dev_run_tests', { suite, file }, signal);
+      if (signal.aborted) throw new Error('Annulé.');
+      return outcome.status === 'ok' ? (outcome.data as TestRunSummary) : null;
+    };
+    /** Ce qui y rate et ne ratait pas à la référence : un essai déjà rouge au départ n'est ni un tort, ni une réparation. */
+    const fresh = (run: TestRunSummary, suite: string): string[] => run.failures.filter((failure) => !before.has(`${suite}: ${failure}`));
+    const green = (run: TestRunSummary | null, suite: string): boolean => run !== null && !run.timedOut && (run.failures.length ? !fresh(run, suite).length : run.exitCode === 0);
+    /** Encore rouge, et tout ce qui ne ratait pas à la référence ne rate que par le délai. */
+    const onlyLate = (run: TestRunSummary | null, suite: string): boolean => run !== null && !run.timedOut && fresh(run, suite).length > 0 && fresh(run, suite).every((failure) => run.timeouts?.includes(failure));
+    const stillLate: ((typeof late)[number] & { needed: string[] })[] = [];
+    for (const one of late) {
+      const { result, file } = one;
+      step(stepId, 'running', `${file} a dépassé son délai : rejoué seul`);
+      const alone = await replay(result.suite, file);
+      if (green(alone, result.suite)) {
+        drop(one);
         result.summary += `, ${file} rejoué seul après un délai dépassé : vert`;
         this.host.log(`${file} a dépassé son délai, sans rapport avec la tâche : rejoué seul, il est vert.`);
-      }
-      if (!result.failures.length && !result.timedOut) result.exitCode = 0;
+      } else if (onlyLate(alone, result.suite)) stillLate.push({ ...one, failures: [...new Set([...one.failures, ...fresh(alone!, result.suite)])], needed: fresh(alone!, result.suite) });
+      else this.host.log(`${file} a dépassé son délai, et rate encore rejoué seul : c’est un vrai échec.`);
     }
+    const aside: string[] = [];
+    if (stillLate.length && this.sandbox) {
+      step(stepId, 'running', `${stillLate.map(({ file }) => file).join(', ')} : rejoué avec l’ancien code`);
+      // Les tests de l'application lisent le cœur construit : sans lui refait avec l'ancien code, ils ne disent rien.
+      const coreChanged = this.state.diff.some(({ path }) => /^packages\//.test(path));
+      const readsCore = ({ result }: (typeof stillLate)[number]): boolean => coreChanged && (result.suite === 'test' || result.suite === 'test-desktop');
+      const rebuild = this.reviewed!.tests.includes('typecheck') && stillLate.some(readsCore);
+      const old = new Map<(typeof stillLate)[number], TestRunSummary | null>();
+      try {
+        await this.sandbox.withOldCode(
+          () => false,
+          async () => {
+            const built = rebuild ? await this.call('dev_run_tests', { suite: 'typecheck' }, signal) : null;
+            const rebuilt = built?.status === 'ok' && (built.data as TestRunSummary).exitCode === 0;
+            for (const one of stillLate.filter((item) => rebuilt || !readsCore(item))) old.set(one, await replay(one.result.suite, one.file));
+          },
+          signal,
+        );
+      } catch (error) {
+        if (signal.aborted || error instanceof SandboxNotRestored) throw error;
+        this.host.log(`Ancien code impossible à essayer : ${error instanceof Error ? error.message : String(error)}`);
+      }
+      if (rebuild) await this.call('dev_run_tests', { suite: 'typecheck' }, signal);
+      if (signal.aborted) throw new Error('Annulé.');
+      for (const one of stillLate) {
+        const { result, file } = one;
+        const without = old.get(one)?.timeouts ?? [];
+        // Essai par essai : un autre, lent dans le même fichier, n'excuse pas celui que la mission a bloqué.
+        if (one.needed.every((failure) => without.includes(failure))) {
+          drop(one, 'setAside');
+          result.summary += `, ${file} trop lent aussi avec l’ancien code`;
+          aside.push(`${file} : toujours rouge, il dépasse son délai avec ou sans le code de la mission`);
+          this.host.log(`${file} dépasse son délai aussi avec l’ancien code : la tâche n’y est pour rien, il reste rouge.`);
+        } else this.host.log(`${file} a dépassé son délai, et encore une fois rejoué seul${green(old.get(one) ?? null, result.suite) ? ', mais pas avec l’ancien code' : ''} : c’est un vrai échec.`);
+      }
+    }
+    for (const result of new Set(late.map((one) => one.result))) if (!result.failures.length && !result.timedOut && !result.setAside?.length) result.exitCode = 0;
+    return aside;
+  }
+
+  /**
+   * Tâche 03t — un essai déjà rouge à la mesure de départ, dans un fichier que la mission n'a pas touché : elle n'y
+   * est pour rien. Il est mis à part comme un essai trop lent (`setAside`), et nommé au rapport. Sans ça, le rapport
+   * disait « Réussie : aucun nouvel échec » pendant que la mission était enregistrée en échec pour cet essai.
+   * Il faut le **même échec** avant et après (`sameFailure`) ; au moindre doute, il reste rouge (choix du 30 décembre).
+   * Le code de sortie reste le vrai. Un essai de la mission, ou dans un fichier qu'elle a changé, reste rouge.
+   */
+  private alreadyRed(results: TestRunSummary[]): { aside: string[]; unsure: string[] } {
+    const aside: string[] = [];
+    const doubts: string[] = [];
+    for (const result of results) {
+      if (result.timedOut) continue;
+      const start = (this.state.baseline ?? []).find((run) => run.suite === result.suite);
+      const before = new Set(start?.failures);
+      const same = result.failures.filter((failure) => {
+        if (!before.has(failure) || sameFailure(start, result, failure) !== true) return false;
+        const file = /^test (\S+\.(?:test|spec)\.[cm]?[jt]sx?)(?= > )/.exec(failure)?.[1];
+        return file !== undefined && !this.state.diff.some(({ path }) => path === file || path.endsWith(`/${file}`));
+      });
+      // Déjà rouge, sans preuve que ce soit le même échec : la mission n'est pas « Réussie », et on dit pourquoi.
+      const unsure = result.failures.filter((failure) => before.has(failure) && !same.includes(failure));
+      if (unsure.length && unsure.length + same.length === result.failures.length) {
+        const why = (failure: string): string => (sameFailure(start, result, failure) === false ? 'mais son échec a changé' : 'rien ne prouve que la mission n’y est pour rien');
+        doubts.push(...unsure.slice(0, 5).map((failure) => `${failure.replace(/^test /, '')} : déjà rouge avant la mission, ${why(failure)}`));
+        if (unsure.length > 5) doubts.push(`et ${unsure.length - 5} autre(s)`);
+      }
+      // Avec un échec de la mission dans la même suite, rien n'est mis à part : la suite est rouge de toute façon.
+      if (!same.length || same.length !== result.failures.length) continue;
+      result.setAside = [...(result.setAside ?? []), ...same];
+      result.failures = [];
+      result.excerpt = withoutFailures(result.excerpt, same);
+      result.summary += `, ${same.length} essai(s) déjà rouge(s) avant la mission`;
+      aside.push(...same.map((failure) => `${failure.replace(/^test /, '')} : déjà rouge avant la mission, qui n’y a pas touché`));
+      this.host.log(`${same.length} essai(s) déjà rouge(s) à la mesure de départ : la tâche n’y est pour rien, ils restent rouges.`);
+    }
+    return { aside, unsure: doubts };
   }
 
   private async testRun(
@@ -1201,14 +1612,19 @@ export class TaskRun extends TaskRunBase {
     pause: () => Promise<void>,
   ): Promise<CodeTaskRun> {
     const results = await this.testSeries(stepId, step, signal, pause);
-    await this.replayLate(results, stepId, step, signal);
+    const aside = await this.replayLate(results, stepId, step, signal);
     const comparison = compareRuns(this.state.baseline ?? [], results);
+    // Après la comparaison : un essai mis à part ne doit pas passer pour « corrigé ».
+    const red = this.alreadyRed(results);
+    aside.push(...red.aside);
     const unmet = await this.unmetConstraints();
     const run: CodeTaskRun = {
       label,
       at: Date.now(),
       results,
       newFailures: [...comparison.newFailures, ...unmet],
+      ...(aside.length ? { aside } : {}),
+      ...(red.unsure.length ? { unsure: red.unsure } : {}),
       fixed: comparison.fixed,
       ok: comparison.ok && unmet.length === 0,
     };
@@ -1333,7 +1749,7 @@ export class TaskRun extends TaskRunBase {
           this.host.log(`Preuve de la correction impossible à mesurer : ${error instanceof Error ? error.message : String(error)}`);
         }
         if (rebuild) await this.call('dev_run_tests', { suite: 'typecheck' }, signal);
-        state.proof = oldCode ? judgeFixProof({ current: run.results, oldCode, baseline: state.baseline ?? [], changedTests: tests, addedLines: addedTo(state.diff, tests) }) : { proven: null, note: 'les essais n’ont pas pu être relancés avec l’ancien code' };
+        state.proof = oldCode ? judgeFixProof({ current: run.results, oldCode: oldCode.map((one) => ({ ...one, failures: one.failures.filter((failure) => !run.results.some((now) => now.suite === one.suite && now.setAside?.includes(failure))) })), baseline: state.baseline ?? [], changedTests: tests, addedLines: addedTo(state.diff, tests) }) : { proven: null, note: 'les essais n’ont pas pu être relancés avec l’ancien code' };
         this.proofFor = seen;
         this.hooks.onPhase?.('test', 'done', `avec l’ancien code : ${state.proof.note}`);
       }
@@ -1431,6 +1847,15 @@ export class TaskRun extends TaskRunBase {
   }
 
   private finish(step: StepFn, verdict: 'success' | 'failed' | 'stopped', reason?: string): string {
+    // Toutes les fins passent ici : un arrêt net ou une annulation ne doit pas dire « sans essai » d'un essai écrit.
+    const doubts = this.checkCases();
+    // Tests verts, mais un cas sans essai ou un essai vide : ce n'est pas « Réussie » (mission 3, 29 décembre).
+    if (verdict === 'success' && doubts.length && !(this.state.proof && !this.state.proof.proven)) {
+      const said = doubts.slice(0, 3).map((item) => `« ${item.asked} » (${item.weak ?? 'sans essai'})`).join(' ; ');
+      // Ce qui a été mesuré avec l'ancien code reste dit.
+      const measured = this.state.proof?.proven ? ` (mesuré par ailleurs : ${this.state.proof.note.replace(/\.$/, '')})` : '';
+      this.state.proof = { proven: null, note: `${doubts.length === 1 ? 'un cas de la demande n’est pas vérifié' : `${doubts.length} cas de la demande ne sont pas vérifiés`} : ${said}${doubts.length > 3 ? ' ; et d’autres, dans le rapport' : ''}${measured}` };
+    }
     this.state.finishedAt = Date.now();
     if (this.state.status !== 'cancelled' && this.state.status !== 'refused')
       this.state.status = verdict === 'success' ? 'finished' : 'failed';
@@ -1449,9 +1874,13 @@ export class TaskRun extends TaskRunBase {
     }
     step('report', 'done');
     this.host.emit();
-    if (unproven) return `${FIX_UNPROVEN_VERDICT} (${unproven.note}). Vois le rapport. Ta copie de travail n’a pas été touchée.`;
+    const aside = verdict === 'success' ? (this.state.runs.at(-1)?.aside ?? []) : [];
+    const said = aside.length ? ` À savoir : ${aside.join(' ; ')}.` : '';
+    if (unproven) return `${FIX_UNPROVEN_VERDICT} (${unproven.note}).${said} Vois le rapport. Ta copie de travail n’a pas été touchée.`;
+    const unsure = this.state.runs.at(-1)?.unsure;
+    if (verdict === 'success' && unsure) return `${UNSURE_VERDICT} : ${unsure.join(' ; ')}.${said} Vois le rapport. Ta copie de travail n’a pas été touchée.`;
     if (verdict === 'success')
-      return 'Tâche réussie : vois le rapport. Ta copie de travail n’a pas été touchée.';
+      return `Tâche réussie : vois le rapport.${said} Ta copie de travail n’a pas été touchée.`;
     if (verdict === 'failed' && reason)
       return `${reason} Vois le rapport. Ta copie de travail n’a pas été touchée.`;
     if (verdict === 'failed')
@@ -1500,6 +1929,7 @@ export class TaskRun extends TaskRunBase {
       checked = this.hooks.presetPlan;
     } else {
       const plan = this.withAskedTest(await this.makePlan(code, signal, pause));
+      this.keepCases(plan.cases);
       checked = review(plan);
     }
     const entry = this.hooks.fallbackPlan;
@@ -1618,6 +2048,24 @@ export class TaskRun extends TaskRunBase {
     const byFile = this.hooks.fileByFile
       ? await this.writeFiles(code, 'edit', signal, pause)
       : null;
+    const editPromptText = [editPrompt(state.request), casesEditRule(state.cases ?? [], state.cases?.length ? uncoveredParts(state.request, state.cases) : []), this.redBefore()].filter(Boolean).join('\n\n');
+    const writeOnce = (prompt: string) =>
+      this.limitedRun(
+        code,
+        {
+          tools,
+          system: editSystemPrompt(reviewed, this.profile, editManual),
+          prompt,
+          maxRounds: 24,
+          writeTools: SANDBOX_MUTATION_TOOLS,
+          requestConfirmation: (request) => this.decide(request, signal),
+          beforeRound: pause,
+          nudge: this.caseNudge(this.writeNudge('edit'), signal),
+          adoptPlainAnswer: (answer) => this.adoptPlainAnswer(tools, answer, signal),
+        },
+        STEP_LIMITS.edit,
+        signal,
+      );
     const edit = byFile
       ? {
           stoppedBy: 'answer' as const,
@@ -1626,21 +2074,7 @@ export class TaskRun extends TaskRunBase {
           usage: byFile.usage,
           rounds: byFile.written.length,
         }
-      : await this.limitedRun(
-          code,
-          {
-            tools,
-            system: editSystemPrompt(reviewed, this.profile, editManual),
-            prompt: editPrompt(state.request),
-            maxRounds: 24,
-            requestConfirmation: (request) => this.decide(request, signal),
-            beforeRound: pause,
-            nudge: this.writeNudge('edit'),
-            adoptPlainAnswer: (answer) => this.adoptPlainAnswer(tools, answer, signal),
-          },
-          STEP_LIMITS.edit,
-          signal,
-        );
+      : await this.writeTwice(writeOnce, editPromptText, signal);
     if (signal.aborted) throw new Error('Annulé.');
     if (edit.stoppedBy === 'error' && !edit.expired)
       throw new TaskStopped(`Le modèle de code a échoué : ${edit.error}`);
@@ -1662,9 +2096,14 @@ export class TaskRun extends TaskRunBase {
         this.hooks.onPhase?.('edit', 'failed', reason);
         throw new TaskStopped(this.finish(step, 'failed', `Échec : ${reason}`));
       } else {
-        step('edit', 'failed', 'aucune modification');
-        this.hooks.onPhase?.('edit', 'failed', 'aucune modification');
-        throw new TaskStopped(this.finish(step, 'stopped', 'Le modèle n’a rien modifié.'));
+        const said = this.writeRefused
+          ? `rien n’est écrit, la carte de confirmation n’a pas été acceptée. Ta copie n’a pas changé.`
+          : `${modelSaid(state.model)} n’a écrit aucun fichier, même relancé. Ta copie n’a pas changé.`;
+        const done = this.editTrace.join('\n') || 'aucune trace de son travail';
+        state.nothingWritten = { said, done };
+        step('edit', 'failed', said);
+        this.hooks.onPhase?.('edit', 'failed', `${said}\n${done}`);
+        throw new TaskStopped(this.finish(step, 'failed', said));
       }
     } else {
       step('edit', 'done', `${state.diff.length} fichier(s) modifié(s)`);
@@ -1697,6 +2136,11 @@ export class TaskRun extends TaskRunBase {
     }
     let previous = failureSignature(run.newFailures);
     let wroteNothing = false;
+    /** Ce que la dernière correction a changé, et si une autre cause a déjà été demandée pour le même échec (tâche 03o). */
+    let lastFix: { failures: string[]; late: string[]; changed: string[] } | null = null;
+    /** Déjà trop lents avant la correction : elle ne les a pas cassés. */
+    const lateIn = (one: CodeTaskRun): string[] => one.results.flatMap((result) => [...(result.setAside ?? []), ...(result.waiting ?? [])].map((failure) => `${result.suite}: ${failure}`));
+    let otherCauseAsked = false;
     try {
       while (!run.ok && state.attempts < state.maxAttempts) {
         const n = (state.attempts += 1);
@@ -1707,6 +2151,9 @@ export class TaskRun extends TaskRunBase {
         if (this.hooks.refreshManual) {
           await this.hooks.refreshManual(run.newFailures);
         }
+        const resisted = this.byMethod && lastFix ? run.newFailures.filter((failure) => lastFix!.failures.includes(failure)) : [];
+        const broken = lastFix ? run.newFailures.filter((failure) => !lastFix!.failures.includes(failure) && !lastFix!.late.includes(failure) && !failure.startsWith('revue') && !failure.startsWith('Preuve')) : [];
+        const tried = sameFailureRule(resisted, lastFix?.changed ?? []);
         let diagnosis = '';
         if (this.hooks.diagnose) {
           this.hooks.onPhase?.('diagnose', 'running', `${run.newFailures.length} échec(s)`);
@@ -1716,11 +2163,14 @@ export class TaskRun extends TaskRunBase {
               excerpts,
               signal,
               this.modelTools(
-                toolView(this.manager, ['dev_read_file', 'dev_search_code', 'dev_search_files']),
+                toolView(this.manager, ['dev_read_file', 'dev_search_code', 'dev_search_files', 'dev_calcul']),
                 signal,
               ),
+              tried,
             );
-            this.hooks.onPhase?.('diagnose', 'done', diagnosis.split('\n')[0]);
+            const rejected = diagnosis.split('\n').filter((line) => line.startsWith('Piste écartée'));
+            for (const line of rejected) this.host.log(line);
+            this.hooks.onPhase?.('diagnose', 'done', [diagnosis.split('\n')[0], ...rejected].join(' · '));
           } catch (error) {
             if (signal.aborted) throw error;
             this.hooks.onPhase?.(
@@ -1732,6 +2182,7 @@ export class TaskRun extends TaskRunBase {
         }
         this.hooks.onPhase?.('fix', 'running', `correction ${n} sur ${state.maxAttempts}`);
         const beforeFix = await this.sandbox.diff(signal);
+        this.quickSame = null;
         symbolCtx = await this.resolveEditSymbolContext(reviewed, state.request, signal);
         reviewed = this.applySymbolPlan(reviewed, symbolCtx);
         this.reviewed = reviewed;
@@ -1761,17 +2212,20 @@ export class TaskRun extends TaskRunBase {
               {
                 tools,
                 system: fixSystemPrompt(reviewed, n, state.maxAttempts, this.profile, fixManual),
-                prompt: `Demande d’origine, qui passe avant l’avis de la revue :\n${state.request.trim()}\n\n${wroteNothing ? 'À la correction d’avant, tu n’as modifié aucun fichier. Lis ce qu’il faut en peu d’appels, puis écris la correction avec un outil d’écriture.\n\n' : ''}${fixPrompt(run.newFailures, excerpts, fixManual)}${diagnosis ? `\n\nDiagnostic du débogueur :\n${diagnosis}` : ''}`,
-                maxRounds: 16,
+                prompt: `Demande d’origine, qui passe avant l’avis de la revue :\n${state.request.trim()}\n\n${wroteNothing ? 'À la correction d’avant, tu n’as modifié aucun fichier. Lis ce qu’il faut en peu d’appels, puis écris la correction avec un outil d’écriture.\n\n' : ''}${fixPrompt(run.newFailures, excerpts, fixManual)}${diagnosis ? `\n\nPiste du débogueur (à vérifier, elle peut se tromper) :\n${diagnosis}` : ''}${tried ? `\n\n${tried}` : ''}${this.byMethod ? `\n\n${[fixCasesRule(state.cases ?? [], broken), FIX_METHOD].filter(Boolean).join('\n\n')}` : ''}`,
+                // Les essais immédiats et les calculs prennent des tours de plus.
+                maxRounds: this.byMethod ? 24 : 16,
+                writeTools: SANDBOX_MUTATION_TOOLS,
                 requestConfirmation: (request) => this.decide(request, signal),
                 beforeRound: pause,
-                nudge: this.writeNudge('fix'),
+                nudge: this.quickCheck(run, this.writeNudge('fix'), signal),
                 adoptPlainAnswer: (answer) => this.adoptPlainAnswer(tools, answer, signal),
               },
               STEP_LIMITS.fix,
               signal,
             );
         if (signal.aborted) throw new Error('Annulé.');
+        await this.removeProbes(signal);
         if (fix.stoppedBy === 'error' && !fix.expired) {
           this.hooks.onPhase?.('fix', 'failed', fix.error ?? 'erreur du modèle');
           if (this.green) break;
@@ -1799,6 +2253,22 @@ export class TaskRun extends TaskRunBase {
           continue;
         }
         wroteNothing = false;
+        // L'essai relancé seul donne les mêmes valeurs qu'avant : ce n'est pas une correction, la série complète le redirait (tâche 03s).
+        if (this.quickSame !== null && this.quickSame === diffCode(await this.sandbox.diff(signal))) {
+          const nothing = 'aucun résultat n’a changé, vu en relançant l’essai seul';
+          this.hooks.onPhase?.('fix', 'failed', nothing);
+          step(`fix-${n}`, 'failed', nothing);
+          step(`retest-${n}`, 'skipped');
+          this.host.log(`Correction ${n} : ${nothing}.`);
+          if (otherCauseAsked || n >= state.maxAttempts) {
+            state.repeatedFailure = { attempt: n, failures: run.newFailures.slice(0, 20), unused: state.maxAttempts - n };
+            throw new TaskStopped(this.finish(step, 'failed', `Arrêt net : la correction ${n} n’a changé aucun résultat. Reste à corriger : ${run.newFailures.slice(0, 2).join(' ; ')}.`));
+          }
+          otherCauseAsked = true;
+          lastFix = { failures: run.newFailures, late: lateIn(run), changed: changedSince(beforeFix, await this.sandbox.diff(signal)) };
+          continue;
+        }
+        lastFix = { failures: run.newFailures, late: lateIn(run), changed: changedSince(beforeFix, await this.sandbox.diff(signal)) };
         this.hooks.onPhase?.('fix', 'done', `${fix.calls.length} action(s)`, {
           files: state.diff.map((f) => f.path),
           tokPerSec: speed(fix.usage),
@@ -1831,6 +2301,12 @@ export class TaskRun extends TaskRunBase {
         const current = failureSignature(run.newFailures);
         if (!run.ok && current === previous && n < state.maxAttempts) {
           if (this.green) break;
+          // Le même échec deux fois : une seule fois, on demande une autre cause. Ensuite, arrêt net comme avant.
+          if (this.byMethod && !otherCauseAsked) {
+            otherCauseAsked = true;
+            this.host.log(`Correction ${n} : même échec qu’avant, une autre cause est demandée.`);
+            continue;
+          }
           const launchFailure = run.newFailures.some((failure) =>
             failure.startsWith('Lancement réel du projet :'),
           );
@@ -1861,6 +2337,17 @@ export class TaskRun extends TaskRunBase {
     }
     if (!run.ok && this.green) run = await this.backToGreen(step, signal);
     if (run.ok) await this.checkpoint('Livraison', signal);
+    this.controlled.clear();
+    if (run.ok) {
+      try {
+        await this.breakOnPurpose(signal);
+      } catch (error) {
+        // Un contrôle de plus qui rate ne change pas une série verte ; du code cassé resté en place, si.
+        if (error instanceof SandboxNotRestored) throw error;
+        this.host.log(`Contrôle des essais non fait : ${error instanceof Error ? error.message : String(error)}`);
+      }
+      if (signal.aborted) throw new Error('Annulé.');
+    }
     const message = this.finish(step, run.ok ? 'success' : 'failed');
     if (!run.ok) throw new TaskStopped(message);
     return message;

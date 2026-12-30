@@ -141,3 +141,7 @@ export {
   type CommandSafetyLevel,
 } from './commandSafetyTypes.js';
 export * from './fixProof.js';
+export * from './casseExpres.js';
+export { checksForTests } from './testAsserts.js';
+export * from './formule.js';
+export * from './taskMethod.js';

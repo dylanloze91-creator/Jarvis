@@ -129,9 +129,13 @@ describe('missions sur Jarvis (0.5.2)', () => {
     const done = await h.instance.answerMission(['1.0.0']);
     const mission = done.mission!;
     expect(done.codeTask?.report?.verdict).toBe('success');
-    expect(mission.evidence?.status).not.toBe('success_verified');
-    expect(mission.verdict).not.toBe('success');
-    expect(mission.status, mission.summary ?? '').toBe('failed');
+    // Choix du responsable, 30/12, 7 h 12 (carte 03t) : cet attendu était l'inverse depuis octobre (0d89a981). Il visait un
+    // succès déclaré sans preuve. Ici l'essai était rouge avant la mission, du même échec, dans un fichier qu'elle n'a pas
+    // touché : l'ancien code prouve qu'elle n'y est pour rien. La mission est réussie, et l'essai est nommé.
+    expect(mission.evidence?.status).toBe('success_verified');
+    expect(mission.verdict).toBe('success');
+    expect(mission.status, mission.summary ?? '').toBe('finished');
+    expect(mission.summary).toContain('déjà rouge avant la mission');
     expect(mission.evidence?.declaredSuccess).toBe(true);
     expect(mission.answers).toEqual([
       { question: 'Quelle valeur pour VERSION ?', answer: '1.0.0' },
@@ -174,6 +178,10 @@ describe('missions sur Jarvis (0.5.2)', () => {
       sameModelAsCoder: false,
     });
     expect(task.review?.independenceNote).toContain('appel distinct');
+    // Carte 03w : la relecture n'est jamais annoncée comme un contrôle.
+    expect(mission.summary).not.toMatch(/revue|relect/i);
+    expect(mission.summary).toContain('ce n’est pas une garantie');
+    expect(task.report?.markdown).not.toMatch(/verdict « ok »|0 remarque/);
     expect(task.report?.markdown).toContain('### Revue (REVIEWER, appel séparé)');
 
     expect(fake.unloaded).toEqual(expect.arrayContaining([CODE, REV]));
@@ -198,8 +206,8 @@ describe('missions sur Jarvis (0.5.2)', () => {
     const listed = await restarted.instance.listMissions();
     expect(listed.missions?.[0]).toMatchObject({
       id: mission.id,
-      verdict: 'failed',
-      status: 'failed',
+      verdict: 'success',
+      status: 'finished',
       evidenceStatus: mission.evidence?.status,
     });
     const reopened = await restarted.instance.openMission(mission.id);

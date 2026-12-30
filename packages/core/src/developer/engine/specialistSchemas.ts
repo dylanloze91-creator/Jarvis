@@ -79,7 +79,19 @@ export type ReviewerOutput = z.infer<typeof reviewerSchema>;
 export const debuggerSchema = z.object({
   hypotheses: z
     .array(
-      z.object({ cause: z.string().min(1), file: z.string().optional(), fix: z.string().min(1) }),
+      z.object({
+        cause: z.string().min(1),
+        file: z.string().optional(),
+        fix: z.string().min(1),
+        /** Tâche 03o : mots de la sortie et ligne de code cités, vérifiés par `checkDiagnosis`. */
+        preuve: z.string().optional().catch(undefined),
+        ligne: z.string().optional().catch(undefined),
+        /** Tâche 03s : la formule proposée, essayée sur des nombres. Jarvis refait le calcul. */
+        calculs: z
+          .array(z.object({ formule: z.string(), valeurs: z.record(z.string(), z.number()).default({}), attendu: z.union([z.number(), z.boolean()]) }))
+          .optional()
+          .catch(undefined),
+      }),
     )
     .min(1),
   chosen: z.number().int().min(0).default(0),
