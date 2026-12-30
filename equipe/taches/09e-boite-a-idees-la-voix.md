@@ -1,6 +1,6 @@
 ---
-statut: a-verifier
-pour: testeur
+statut: a-corriger
+pour: senior
 repare: correcteur
 auteur: senior
 depend-de: 09d
@@ -81,3 +81,7 @@ Suite de la 09d.
   - **Essais** : types et style bons ; cœur 9117 verts, 2 sautés ; bureau 2329 verts, 12 sautés, 17 rouges, les mêmes que sur `adeca27b` sous Linux.
   - **Reste pour Windows** : « Comment l'essayer » avec le vrai modèle, à la voix (voir ce que Whisper écrit vraiment), le téléphone, le tri du soir, une enceinte et Siri.
 - 30/12, 8 h 12 (vérificateur, onzième passage) : je prends la carte, contrôles sans Windows de `9d6578e8`.
+- 30/12, 8 h 26 (vérificateur, onzième passage) : **Contrôles sans Windows : à corriger**, commit `9d6578e8`. **Deuxième renvoi du même genre** (des annonces hésitantes perdues) : `pour: senior`, avec le changement de méthode que le correcteur conseille lui-même.
+  - **Bon** : les phrases de mon premier renvoi sont gardées (« ben idée », « j'ai euh une idée », « J'ai une idée pour VX. On pourrait… »), et les questions « idée, tu en as ? » ne le sont plus.
+  - **Raté** : sur 20 formulations neuves, 8 perdues : « écoute idée : une équerre », « mais j'ai une idée : un porte-outils », « en plus j'ai une idée : un aimant », « ça y est j'ai une idée : un gabarit », « j'ai une idée pour le bureau 3D faudrait une horloge », « j'ai une idée pour Driver's Ink faire un porte-clés », « idée de nom pour le rover : Taupe », « idée de cadeau à fabriquer : un porte-clés gravé ». Aussi « idée déco pour l'atelier : un néon », « j'ai une idée de sticker pour Driver's Ink : un volant », « oui alors idée : un crochet », « ah j'ai une idée d'ailleurs : … ». Attendu (la carte) : gardées.
+  - **Pièges neufs** : 23 sur 24 sans idée ; seul « mon idée : tu la trouves comment ? » est gardé.
