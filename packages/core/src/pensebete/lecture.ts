@@ -718,9 +718,13 @@ const YES = /^(?:oui|ouais|ouep|yes|ok|okay|d accord|vas y|va y|fais le|c est ca
 const NO = /^(?:(?:non|nan|no)(?: .*)?|pas du tout|surtout pas|annule|laisse|laisse tomber|rien|rien du tout|oublie|oublie ca|stop|arrete|finalement (?:non|rien))$/;
 
 /** « Je l'arrête ? » : la question demande d'arrêter, « arrête-le » vaut donc oui, et « laisse » vaut non. */
-const STOP_IT = /^(?:(?:oui|ok|d accord|ouais) )?(?:(?:tu peux )?(?:l |le |la |les )?(?:arreter?|stoppe[rz]?|coupe[rz]?|annule[rz]?|enleve[rz]?|retire[rz]?|supprime[rz]?|stop)(?: (?:le|la|les|ca|tout|tous))?|c est bon)$/;
-const LEAVE_IT = /^(?:(?:non|nan) )?(?:(?:laisse|garde)(?: (?:le|la|les|tomber|tourner|courir))*|aucun(?: des (?:deux|trois))?|pas encore|pas maintenant|attends)$/;
-const ALL_OF_THEM = /^(?:oui )?(?:arrete )?(?:(?:tous )?les (?:deux|trois|quatre)|tous|toutes|tout)$/;
+const STOP_IT = /^(?:(?:oui|ok|d accord|ouais) )?(?:(?:tu peux )?(?:l |le |la |les )?(?:arreter?|stoppe[rz]?|coupe[rz]?|annule[rz]?|enleve[rz]?|retire[rz]?|supprime[rz]?|stop)(?: (?:le|la|les|ca|tous))?)$/;
+/** Et les oui courants à cette question-là. */
+const YES_STOP = /^(?:oui|ouais|ok|d accord)(?: (?:oui|merci|vas y|va y|tu peux|c est bon|s il te plait|stp|bien sur))+$/;
+/** « C'est bon » tout seul : dans le doute, rien n'est arrêté, et c'est dit. */
+const LEAVE_IT = /^(?:(?:non|nan) )?(?:(?:c est bon|ca ira|ca va|merci)(?: (?:merci|ca ira|comme ca))*|(?:laisse|garde)(?: (?:le|la|les|tomber|tourner|courir))*|aucun(?: des (?:deux|trois))?|pas encore|pas maintenant|attends)$/;
+const ALL_OF_THEM = /^(?:oui )?(?:arrete )?(?:(?:tous )?les (deux|trois|quatre)|tous|toutes|tout)$/;
+const COUNTS = ['deux', 'trois', 'quatre'];
 const RANKS = ['premier', 'deuxieme', 'troisieme', 'quatrieme'];
 /** Les mots qui désignent sans rien distinguer. */
 const POINTING = /^(?:oui|arrete|coupe|annule|enleve|retire|stoppe|juste|seulement|celui|le|la|les|l|un|du|des|de|d|a|au|pour|minuteur|chrono)$/;
@@ -732,8 +736,11 @@ function resolveTimerStop(pending: Extract<PenseBetePending, { kind: 'timer-stop
   const { timers } = pending;
   const stop = (id: string): PenseBeteDecision => ({ kind: 'act', action: { type: 'reminder-cancel', id } });
   if (LEAVE_IT.test(p) || NO_TIMER.test(p)) return { kind: 'say', text: timers.length === 1 ? "D'accord, je le laisse tourner." : "D'accord, je les laisse tourner." };
-  if (ALL_OF_THEM.test(p) && timers.length > 1) return { kind: 'act', action: { type: 'reminder-cancel', kind: 'minuteur', all: true } };
-  if (YES.test(p) || STOP_IT.test(p)) return timers.length === 1 ? stop(timers[0]!.id) : { kind: 'ask', question: whichTimer(timers), pending: { ...pending, askedAt: now } };
+  const which: PenseBeteDecision = { kind: 'ask', question: whichTimer(timers), pending: { ...pending, askedAt: now } };
+  const all = timers.length > 1 ? ALL_OF_THEM.exec(p) : null;
+  // « Les deux » quand il y en a trois : lesquels ? On redemande.
+  if (all) return all[1] && COUNTS.indexOf(all[1]) + 2 !== timers.length ? which : { kind: 'act', action: { type: 'reminder-cancel', kind: 'minuteur', all: true } };
+  if (YES.test(p) || STOP_IT.test(p) || YES_STOP.test(p)) return timers.length === 1 ? stop(timers[0]!.id) : which;
   if (timers.length === 1) return null;
   // « Celui de 10 minutes », « les pâtes », « le premier » : chaque mot qui compte est dans le nom d'un seul minuteur.
   const words = digits(p).split(' ').filter((word) => !POINTING.test(word));
@@ -746,7 +753,7 @@ function resolveTimerStop(pending: Extract<PenseBetePending, { kind: 'timer-stop
   });
   return named.length === 1 ? stop(named[0]!.id) : null;
 }
-const NO_TIMER = /^(?:non(?: merci| pas (?:encore|maintenant))?|nan|no|pas du tout|surtout pas|rien|finalement non)$/;
+const NO_TIMER = /^(?:non(?: merci| c est bon| ca ira| pas (?:encore|maintenant))*|nan|no|pas du tout|surtout pas|rien|finalement non)$/;
 
 export function whichTimer(timers: readonly RunningTimer[]): string {
   return `Lequel j’arrête : ${timers.slice(0, 5).map((timer) => timer.name).join(', ')} ?`;
@@ -771,7 +778,8 @@ export function resolvePending(pending: PenseBetePending, text: string, context:
     if (NO.test(p)) return { kind: 'say', text: "D'accord, je ne touche à rien." };
     return null;
   }
-  if (pending.kind === 'timer-stop') return resolveTimerStop(pending, p, now);
+  // « Ok merci » est lu « merci » (la politesse est retirée) : à cette question, le « ok » compte.
+  if (pending.kind === 'timer-stop') return resolveTimerStop(pending, /^\s*(?:ok|okay|d['’ ]accord|oui|ouais)[\s,]+merci\W*$/iu.test(text) ? 'oui' : p, now);
   if (NO.test(p)) return { kind: 'say', text: "D'accord, je laisse." };
   // Une nouvelle demande claire (« mets un minuteur… ») passe avant la réponse attendue, sauf pour une note :
   // « qu'est-ce que je note ? » prend la phrase telle quelle.

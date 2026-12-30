@@ -326,6 +326,18 @@ describe('« Je l’arrête ? » : la réponse (carte 04n)', () => {
     expect(resolvePending(deux, 'aucun', context)).toMatchObject({ kind: 'say' });
     for (const phrase of ['mets un minuteur de 10 minutes de plus', 'il reste dix minutes de film', 'les pâtes sont trop salées', 'le troisième', 'minuteur']) expect(resolvePending(deux, phrase, context), phrase).toBeNull();
   });
+  const un: PenseBetePending = { ...deux, timers: [deux.timers[0]!] };
+  it.each(['oui', 'oui tu peux', 'ouais vas-y', 'oui c’est bon', 'oui s’il te plaît', 'ok merci', 'arrête-le', 'stop'])('oui : « %s »', (phrase) => {
+    expect(resolvePending(un, phrase, context)).toEqual({ kind: 'act', action: { type: 'reminder-cancel', id: 'a' } });
+  });
+  it.each(['non', 'non c’est bon', 'non merci ça ira', 'c’est bon', 'ça ira', 'non laisse tourner', 'pas encore'])('non : « %s »', (phrase) => {
+    expect(resolvePending(un, phrase, context)).toMatchObject({ kind: 'say' });
+  });
+  it('« les deux » quand il y en a trois : il redemande ; « tous » les arrête', () => {
+    const trois: PenseBetePending = { ...deux, timers: [...deux.timers, { id: 'c', name: 'minuteur de 3 minutes' }] };
+    expect(resolvePending(trois, 'les deux', context)).toMatchObject({ kind: 'ask' });
+    expect(resolvePending(trois, 'tous', context)).toMatchObject({ kind: 'act', action: { all: true } });
+  });
   it('trop tard : la question ne vaut plus', () => {
     expect(resolvePending({ ...deux, askedAt: deux.askedAt - 3 * 60_000 }, 'les deux', context)).toBeNull();
   });

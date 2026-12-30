@@ -70,16 +70,33 @@ export function demandeArret(timers: readonly RunningTimer[]): string {
   return timers.length === 1 ? 'Je l’arrête ?' : whichTimer(timers);
 }
 const DIT_DEJA = /tourne(?:nt)? (?:toujours|encore)|toujours en cours/iu;
-/** L'équipe a déjà demandé elle-même d'arrêter le minuteur : « oui » y répond. « Je l'arrête ou je le relance ? » n'est pas un oui ou non. */
-const DEMANDE_DEJA = /(?:arr[êe]t|coup|annul|stopp|enl[èe]v|retir|supprim)[^.?!]*minuteur[^.?!]*\?\s*$/iu;
-/** Quelque chose qu'on minute est fini, sans aucun doute : même une réponse à côté ne fait pas oublier le minuteur. */
-const FINI = /(?:^|[^\p{L}])(?:cuite?s?|pr[êe]te?s?|(?:plus|pas) la peine|plus besoin|sert plus)(?!\p{L})/iu;
-export const ditFini = (said: string): boolean => FINI.test(said.replace(/[’]/g, "'"));
+/**
+ * L'équipe a demandé elle-même, à la fin, si elle arrête le minuteur : « oui » y répond. Pas « je ne l'arrête pas,
+ * c'est ça ? » ni « je l'arrête ou je le prolonge ? », où un « oui » veut dire autre chose.
+ */
+function demandeDeja(said: string): boolean {
+  const last = /[^.?!]*\?\s*$/u.exec(said.replace(/[’]/g, "'"))?.[0] ?? '';
+  return (
+    /(?<!\p{L})(?:arr[êe]te|arr[êe]ter|coupe|couper|annule|annuler|stoppe|stopper|enl[èe]ve|enlever|retire|retirer|supprime|supprimer)(?!\p{L})[^,;:]*minuteur/iu.test(last) &&
+    !/(?<!\p{L})(?:ou|pas|jamais|n'|ne)(?!\p{L})|(?<!\p{L})n'/iu.test(last)
+  );
+}
+/**
+ * La phrase dit que ce qu'on minute est fini. C'est la seule façon de faire poser « Je l'arrête ? » : une question
+ * posée à tort ferait d'un « ok » dit pour autre chose l'arrêt du minuteur. Ailleurs, Jarvis dit seulement ce qui est vrai.
+ */
+const FINI = /(?<!\p{L})(?:cuite?s?|pr[êe]te?s?(?! (?:à|a|pour) )|(?:plus|pas) la peine|plus besoin|sert plus|sortie?s? du four|c'est (?:fini|termin[ée]|trop tard))(?!\p{L})/iu;
+/** « Pas encore cuit », « presque prêt », « je suis prêt » : rien n'est fini. */
+const PAS_FINI = /(?<!\p{L})(?:(?:pas|presque|bient[ôo]t|jamais)(?: \p{L}+)? (?:cuit|pr[êe]t)|(?:je suis|j'[ée]tais|tu es|t'es|on est|nous sommes|vous [êe]tes|soyez|sois) (?:\p{L}+ )?pr[êe]t|quand|d[èe]s que|si|avant que|sera|seront|serait)/iu;
+export function ditFini(said: string): boolean {
+  const text = said.replace(/[’]/g, "'");
+  return FINI.test(text) && !PAS_FINI.test(text);
+}
 /** Peut laisser croire que c'est réglé : nomme le minuteur, ou a un mot de fin ou d'accord. */
 const PEUT_TROMPER =
   /minuteur|chrono|compte à rebours|décompte|sonner|annul|arr[êe]t|stopp|coup[ée]|supprim|retir|enlev|termin|fini|fait|pos[ée]|r[ée]gl[ée]|effac|plus (?:de|d'|aucun|rien|besoin)|tout (?:bon|est|de suite)|c'est (?:bon|parti)|ça y est|voilà|parfait|entendu|d'accord|compris|noté|occupe|charge|très bien|bien sûr|ok(?!\p{L})/iu;
 /** La phrase de l'utilisateur peut dire que c'est fini : second filet, pour une réponse qu'aucun mot ne trahit. */
-const DIT_PEUT_ETRE_FINI = /cuit|pr[êe]t|(?:plus|pas) la peine|plus besoin|fini|termin|sorti|c'est bon|laisse|tant pis|trop tard|inutile|sert plus|arr[êe]t|stop|assez|ça suffit/iu;
+const DIT_PEUT_ETRE_FINI = /(?<!\p{L})(?:cuite?s?|pr[êe]te?s?|(?:plus|pas) la peine|plus besoin|finie?s?|termin[ée]e?s?|sortie?s?|c'est bon|laisse|tant pis|trop tard|inutile|sert plus|arr[êe]te[rz]?|stop|assez|ça suffit)(?!\p{L})/iu;
 export const peutDireFini = (said: string): boolean => DIT_PEUT_ETRE_FINI.test(said.replace(/[’]/g, "'"));
 export function peutLaisserCroire(reply: string): boolean {
   const text = reply.replace(/[’]/g, "'").trim();
@@ -93,14 +110,17 @@ export interface Suite {
   demande: (timers: readonly RunningTimer[]) => void;
   /** La phrase de l'utilisateur peut dire que c'est fini : la réponse n'a pas à le laisser croire. */
   peutEtreFini: boolean;
-  /** Elle le dit sans aucun doute : même une réponse à côté, avec sa propre question, ne suffit pas. */
+  /** Elle le dit clairement : Jarvis demande s'il arrête le minuteur, au lieu de dire seulement qu'il tourne. */
   fini: boolean;
 }
 
-function ceQuiManque(said: string, timers: readonly RunningTimer[]): string {
-  // L'équipe l'a dit elle-même : il ne manque que la question.
-  if (DIT_DEJA.test(said)) return demandeArret(timers);
-  return `${tourneToujours(timers.map((timer) => timer.name))} ${demandeArret(timers)}`;
+/** Ce qui s'ajoute à la réponse, et si la prochaine phrase peut y répondre. */
+function ceQuiManque(said: string, fini: boolean, timers: readonly RunningTimer[]): { tail: string; asks: boolean } {
+  const vrai = tourneToujours(timers.map((timer) => timer.name));
+  // Une seule question à la fois : si l'équipe vient d'en poser une, « oui » est pour elle, jamais pour le minuteur.
+  if (/\?/u.test(said)) return { tail: `${vrai} Dis « arrête le minuteur » pour l’arrêter.`, asks: false };
+  if (!fini) return { tail: vrai, asks: false };
+  return { tail: DIT_DEJA.test(said) ? demandeArret(timers) : `${vrai} ${demandeArret(timers)}`, asks: true };
 }
 
 export async function* direCeQuiTourne(run: AsyncGenerator<AgentEvent>, suite: Suite): AsyncGenerator<AgentEvent> {
@@ -108,13 +128,13 @@ export async function* direCeQuiTourne(run: AsyncGenerator<AgentEvent>, suite: S
   for await (const event of run) {
     if (held && event.type === 'done') {
       const said = held.message.content;
-      const already = DEMANDE_DEJA.test(said);
-      const says = already || (/\?/u.test(said) ? suite.fini && !/minuteur|lequel/iu.test(said) : suite.peutEtreFini || (!DIT_DEJA.test(said) && peutLaisserCroire(said)));
+      const already = demandeDeja(said);
+      const says = already || (/\?/u.test(said) ? suite.fini && !/minuteur|lequel/iu.test(said) : suite.fini || (!DIT_DEJA.test(said) && (suite.peutEtreFini || peutLaisserCroire(said))));
       const timers = says ? await suite.encore().catch(() => null) : null;
       if (timers?.length) {
-        if (!already || timers.length === 1) suite.demande(timers);
+        const { tail, asks } = ceQuiManque(said, suite.fini, timers);
+        if (already ? timers.length === 1 : asks) suite.demande(timers);
         if (!already) {
-          const tail = ceQuiManque(said, timers);
           yield { type: 'assistant_delta', delta: `${said.trim() ? ' ' : ''}${tail}` };
           held = { ...held, message: { ...held.message, content: `${said.trimEnd()}${said.trim() ? ' ' : ''}${tail}` } };
         }

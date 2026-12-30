@@ -172,7 +172,30 @@ describe('ce qui est en cours, dans la discussion (carte 04n)', () => {
     });
     it('le modèle répond à côté par une autre question : le minuteur n’est pas oublié', async () => {
       const { out } = await demande(['mets un minuteur de 10 minutes'], 'Tu veux une idée de dessert ?', 'le gratin est cuit');
-      expect(out.reply).toBe('Tu veux une idée de dessert ? Le minuteur de 10 minutes tourne toujours. Je l’arrête ?');
+      expect(out.reply).toBe('Tu veux une idée de dessert ? Le minuteur de 10 minutes tourne toujours. Dis « arrête le minuteur » pour l’arrêter.');
+    });
+    it('« oui » à la question du modèle ne touche pas au minuteur', async () => {
+      const { jarvis, restent } = await demande(['mets un minuteur de 10 minutes'], 'Tu veux une idée de dessert ?', 'le gratin est cuit');
+      await jarvis.say('oui');
+      expect(await restent()).toHaveLength(1);
+    });
+    // Relecture, 30/12 : une question posée à tort faisait d'un « ok » dit pour autre chose l'arrêt du minuteur.
+    it.each([
+      ['on a mangé des biscuits', 'Miam.', 'exactement'],
+      ['le circuit est tout neuf', 'Il doit être rapide.', 'ok'],
+      ['je suis prêt pour la réunion', 'Parfait.', 'ok'],
+      ['le rôti n’est pas encore cuit', 'D’accord.', 'oui'],
+      ['il neige depuis hier', 'Oui, il fait froid.', 'carrément'],
+    ])('« %s » ne dit pas que c’est fini : rien n’est demandé, « %s », puis « %s » n’arrête rien', async (phrase, reponse, suite) => {
+      const { jarvis, out, restent } = await demande(['mets un minuteur de 10 minutes'], reponse, phrase);
+      expect(out.reply).not.toContain('Je l’arrête ?');
+      await jarvis.say(suite);
+      expect(await restent()).toHaveLength(1);
+    });
+    it.each(['Il reste beaucoup de temps au minuteur, autre chose ?', 'Je n’arrête pas le minuteur, c’est ça ?', 'J’arrête le minuteur ou je le prolonge ?'])('le modèle demande « %s » : « oui » n’arrête rien', async (reponse) => {
+      const { jarvis, restent } = await demande(['mets un minuteur de 10 minutes'], reponse, 'le gratin est cuit');
+      await jarvis.say('oui');
+      expect(await restent()).toHaveLength(1);
     });
     it('une question du modèle qui n’a rien à voir, sans rien de fini : elle sort seule', async () => {
       const { out } = await demande(['mets un minuteur de 10 minutes'], 'Et toi, tu préfères la mer ?', 'j’aime la montagne');
