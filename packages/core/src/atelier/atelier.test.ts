@@ -167,6 +167,33 @@ describe('comprendre la demande, sans modèle', () => {
     expect(b.valeurs).toEqual({ longueur: 50, largeur: 50, hauteur: 20 });
   });
 
+  it('« sans son couvercle »', () => {
+    const a = comprendre('fais une boîte de 50 par 50 par 30 sans son couvercle');
+    expect(a.gabarit?.id).toBe('boite');
+    expect(a.valeurs).toEqual({ longueur: 50, largeur: 50, hauteur: 30 });
+    const b = comprendre('une boîte de 60 par 40 par 30 pas son couvercle');
+    expect(b.gabarit?.id).toBe('boite');
+    expect(b.valeurs).toEqual({ longueur: 60, largeur: 40, hauteur: 30 });
+  });
+
+  it('« sans rien changer pour « avec son couvercle » ni pour « avec couvercle, sans vis » »', () => {
+    const a = comprendre('une boîte avec son couvercle de 50 par 50 par 20');
+    expect(a.gabarit?.id).toBe('boite_couvercle');
+    expect(a.valeurs).toEqual({ longueur: 50, largeur: 50, hauteur: 20 });
+    const b = comprendre('une boîte avec son couvercle de 60 par 40 par 30');
+    expect(b.gabarit?.id).toBe('boite_couvercle');
+    expect(b.valeurs).toEqual({ longueur: 60, largeur: 40, hauteur: 30 });
+  });
+
+  it('« sans le couvercle »', () => {
+    const a = comprendre('une boîte de 50 par 50 par 20 sans le couvercle');
+    expect(a.gabarit?.id).toBe('boite');
+    expect(a.valeurs).toEqual({ longueur: 50, largeur: 50, hauteur: 20 });
+    const b = comprendre('une boîte de 50 par 50 par 20 sans son couvercle à vis');
+    expect(b.gabarit?.id).toBe('boite');
+    expect(b.valeurs).toEqual({ longueur: 50, largeur: 50, hauteur: 20 });
+  });
+
   it('« un « sans » qui ne porte pas sur le couvercle »', () => {
     const a = comprendre('boîte avec couvercle de 50 par 50 par 20, sans vis');
     expect(a.gabarit?.id).toBe('boite_couvercle');
