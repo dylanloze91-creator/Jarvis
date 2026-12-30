@@ -40,10 +40,8 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Correcteur
 
-- **État** : terminé, 30/12 17 h 13
-- **Renvoyé au senior** (04l) : « oublie ce que je t'ai dit sur la réunion de lundi » efface aussi les autres réunions, sans demander.
-- **Renvoyé au testeur** (03g) : « Pour la mission de tout à l'heure, je voudrais la lancer » propose cette phrase comme travail à faire.
-- **Fait, à vérifier** (03w) : si le relecteur dit que le code contredit la demande, Jarvis répond « À relire » au lieu de « Réussie ».
+- **État** : terminé, 30/12 19 h 08
+- **03t (faux « essai rouge »)** : le correctif du testeur marche, mais il touche un fichier protégé : au senior de le relire avant qu'il entre dans la version commune.
 - **À demander à Dylan** : rien
 
 ## Testeur Windows
