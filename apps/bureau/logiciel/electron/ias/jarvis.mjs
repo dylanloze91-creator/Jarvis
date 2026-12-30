@@ -13,7 +13,7 @@ export function jarvis(_reglages, r) {
   const FERMEE = `${nom} ne répond pas. Ouvre-le, et regarde que l’accès du téléphone est allumé : Réglages, puis « Téléphone ».`;
   const aller = async (chemin, secret, corps, signal = AbortSignal.timeout(15_000)) =>
     fetch(`${adresse}${chemin}`, { signal, redirect: 'error', headers: { ...(secret ? { authorization: `Bearer ${secret}` } : {}), ...(corps ? { 'content-type': 'application/json' } : {}) }, ...(corps ? { method: 'POST', body: JSON.stringify(corps) } : {}) });
-  const PERDU = `${nom} ne reconnaît plus le bureau. Rebranche-le : c’est un nouveau code à six chiffres.`;
+  const PERDU = `${nom} ne reconnaît plus le bureau. Rebranche-le\u00a0: c’est un nouveau code à six chiffres.`;
 
   return {
     sorte: 'jarvis', nom, messageMax: MESSAGE_MAX,

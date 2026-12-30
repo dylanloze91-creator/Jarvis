@@ -244,7 +244,7 @@ export function bureauVivant({ reglages, postes, photo, surEtat = () => {}, surA
         return li;
       }),
       ...etat.enAttente.map((c) => {
-        const li = el('li', '', el('div', 'entete', el('b', '', `Carte ${c.id}`), el('span', 'fait', 'attend un oui'), c.depuis ? el('time', '', heure(c.depuis)) : null), el('p', '', lien(c.titre, source.lienCarte(c.fichier))), el('div', 'petits', boutonRepondu(c)));
+        const li = el('li', '', el('div', 'entete', el('b', '', `Carte ${c.id}`), el('span', 'fait', 'attend un oui'), c.depuis ? el('time', '', heure(c.depuis)) : null), el('p', '', lien(c.titre, source.lienCarte(c.fichier))), c.demande ? el('p', '', c.demande) : null, el('div', 'petits', boutonRepondu(c)));
         li.style.setProperty('--teinte', '#f0b84a');
         return li;
       }),

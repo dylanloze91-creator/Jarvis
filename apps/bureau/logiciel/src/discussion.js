@@ -71,11 +71,10 @@ export function discussion({ el, heure, agents, ias, changerIA, stockage, postes
     rappel.hidden = !l.length;
     rappel.replaceChildren(...(l.length ? [
       el('p', '', el('b', '', 'Tu viens de répondre à ça ?')),
-      ...l.map((q) => el('div', '', el('p', '', court(q.texte, 220)), bouton('J’ai répondu', () => repondu(q), 'petit'))),
-      bouton('Non, je parlais d’autre chose', () => {
+      ...l.map((q, i) => el('div', '', el('p', '', court(q.texte, 220)), el('div', 'petits', bouton('J’ai répondu', () => repondu(q), 'petit'), i === l.length - 1 ? bouton('Non, je parlais d’autre chose', () => {
         aProposer.delete(cle);
         dessinerRappel();
-      }, 'petit'),
+      }, 'petit') : null))),
     ] : []));
   }
 

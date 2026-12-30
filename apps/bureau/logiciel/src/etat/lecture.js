@@ -425,7 +425,10 @@ export function calculer({ cartes: lues, rapport, commits = [], envois = [] }, r
     cle: personnes.find((p) => p.questions.length && equipe.find((e) => e.cle === p.cle).signatures.some((s) => sansAccent(r.titre).startsWith(sansAccent(s))))?.cle ?? null,
     qui: r.titre, texte: nommer(texte), ecrit: r.ecrit,
   })));
-  const enAttente = cartes.filter((c) => c.statut.startsWith('attend')).map((c) => ({ id: c.id, titre: nommer(c.titre), fichier: c.fichier, depuis: Math.max(0, ...c.journal.filter((l) => l.genre === 'question').map((l) => l.t)) }));
+  const enAttente = cartes.filter((c) => c.statut.startsWith('attend')).map((c) => {
+    const posee = c.journal.filter((l) => l.genre === 'question').sort(parDate)[0];
+    return { id: c.id, titre: nommer(c.titre), fichier: c.fichier, depuis: posee?.t ?? 0, demande: posee ? nommer(posee.texte) : null };
+  });
 
   // Leurs échanges : seulement ce qui est écrit dans les journaux, à l'heure écrite. Une même phrase sur plusieurs cartes ne compte qu'une fois.
   const echanges = [];
