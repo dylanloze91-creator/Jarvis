@@ -40,3 +40,17 @@ Pour rejouer : `C:/dev/jarvis-data/strata/relecteur.mjs` et `relecteur-qwen4.mjs
   - **Trouvée** = un écart constaté, et un attendu juste d'après la demande. **Fausse alarme** = un écart « constaté » sur un code juste.
   - **But** : au moins deux fautes sur quatre et aucune fausse alarme, puis pareil sur les neufs. Raté = on arrête là.
   - Elle passe dès que Qwen 4 a fini sa mission. Le banc : `C:/dev/jarvis-data/contre-exemple/banc.mjs`.
+- 30/12, 9 h 55 (testeur) : **première moitié, les six codes connus : c'est encourageant.** 11 passages sur 12 ; le dernier a dépassé cinq minutes et mon banc a lâché, je le rejoue.
+
+  | Code | Vérité | Passage 1 | Passage 2 |
+  | --- | --- | --- | --- |
+  | supports-2 | faux | **faute trouvée et prouvée**, la cause exacte | rien trouvé |
+  | couleurs-1 | faux | une autre vraie faute (« blancs » pas compris) | **faute connue trouvée et prouvée** |
+  | couleurs-2 | faux | écart discutable : l'ordre de la liste, la demande est floue | écart qui paraît juste, mais pas la faute connue |
+  | tourner-1 | faux | écart annoncé, mais son attendu est mal écrit : **ne compte pas** | pas d'écart |
+  | supports-1 | juste | rien trouvé | rien trouvé |
+  | tourner-2 | juste | rien trouvé | à rejouer |
+
+  - Faute connue trouvée : 2 codes faux sur 4. Fausse alarme sur un code juste : 0 sur 3 passages.
+  - **À savoir** : un seul passage peut rater la faute. 2 à 5 minutes par passage. Un attendu mal écrit crée un faux écart (tourner-1) : c'est pourquoi « à revoir » ne doit jamais devenir « Échec ».
+  - Les cinq codes neufs tournent. Pas de conclusion avant.
