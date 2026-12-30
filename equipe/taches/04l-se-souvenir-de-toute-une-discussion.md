@@ -1,6 +1,6 @@
 ---
-statut: en-cours
-pour: testeur
+statut: a-corriger
+pour: senior
 auteur: senior
 depend-de:
 ---
@@ -160,3 +160,15 @@ Demande de Dylan, 29 décembre, 14 h 30 : quand la discussion devient trop longu
   - **À savoir** : testeur, pars de données neuves. **Pas repris** : « tu te souviens de ce que mon oncle collectionne ? » et son texte de réflexion, vu une fois.
 - 30/12, 22 h 02 (testeur) : je prends la carte, rejeu de `be053267` en vrai, données neuves.
 - 30/12, 22 h 03 (vérificateur, passage de 22 h) : je prends la carte, contrôles sans Windows de `be053267`.
+- 30/12, 22 h 15 (testeur) : **essai en vrai de `be053267` : à corriger, 16 souvenirs sur 20** (la carte en veut 18 ; 19 avec `c4b05a61`). Même montage : vraie fenêtre, 4B sur la 2060, sans Qwen 4, données neuves, réuni à la version commune.
+  - **Bon** : douze questions sur des choses jamais dites, chacune dans une discussion neuve : aucune invention rangée. Disque, programmes et mémoire vive, demandés deux fois : le PC est relu à chaque fois. « Le code de mon casier c'est 7731 tu notes ? » est retrouvé. Capitale, calcul, recette : bons.
+  - **Mauvais** : dans une longue suite de questions, Jarvis invente. Quatre faits dits et mal rendus (cadeau de la sœur, salle de la réunion, carrelage, oncle), et quatre choses jamais dites inventées sur cinq (piscine, hôtel, passeport, plombier). Le passeport a été inventé à trois endroits différents.
+  - J'ai enregistré ce que Jarvis envoie au modèle pour une partie des questions rejouées. **Quatre causes** :
+    1. **Des réponses de Jarvis sont encore rangées et resservies comme preuves.** `asksOwnFact` rend faux pour « ma sœur voulait quoi pour son anniversaire ? », « c'est dans quelle salle la réunion des parents ? », « il vient d'où le carrelage de la salle de bain ? », « il est né quand mon neveu ? » (mot de question au milieu, ou pas de « mon »). Les réponses inventées sont dans l'armoire, et l'outil `memoire_chercher` les rend telles quelles au modèle : la « salle des fêtes » inventée est revenue dans une autre discussion. Le tri de `toldByUser` ne passe que par `recallTalk`, pas par cet outil.
+    2. **« Sœur » n'est jamais retrouvée.** La question est cherchée avec « soeur » (`foldRequest`), l'armoire est découpée avec « sœur » (`tokenize` de `knowledge.ts` ne change pas « œ »). Pareil sans doute pour cœur, œuf, vœu.
+    3. **Aucun regard dans l'armoire** pour « c'est dans quelle salle la réunion des parents ? » et « il vient d'où le carrelage… ? » (`personalAsked` et `recallAsked` rendent rien) : dans une discussion neuve, le modèle répond qu'il ne sait pas alors que le fait est rangé.
+    4. **« Oublie ce que je t'ai dit sur ma terrasse » efface aussi un fait sans rapport.** Trois échanges oubliés au lieu d'un ou deux ; « ma sœur veut un coussin violet » n'est plus dans l'armoire. La réponse de Jarvis à cette phrase contenait le mot « terrasse », la phrase de l'utilisateur non.
+  - **Une invention malgré la bonne note** : « j'avais rangé où mon passeport ? », la note « rien n'a été retrouvé » est bien envoyée, mais l'invention d'avant est encore dans la discussion en cours, et le modèle la répète. La première fois dans cette discussion, la question était partie à l'équipe Fichiers, qui n'a pas la note.
+  - **Attendu** : 18 sur 20, aucune chose jamais dite inventée puis resservie, et un oubli qui ne touche que ce que l'utilisateur a dit du sujet. Piste, à toi de voir : rien retrouvé pour un fait personnel, la phrase « je ne retrouve pas » écrite par le code, sans modèle.
+  - **À savoir** : « quelle carte graphique j'ai dans mon pc ? » a rendu une fois un modèle de carte faux, puis le bon ; cause pas cherchée. Une réponse vide (équipe Fichiers) sur « je crois que j'ai laissé mon parapluie au bureau non ? ».
+  - **Pas essayé** : trois cents échanges, le changement d'appareil, la voix, le gel avec une grosse armoire.

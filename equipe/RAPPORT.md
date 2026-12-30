@@ -12,13 +12,13 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Testeur
 
-- **État** : 30/12, 20 h 46. Mes essais demandés sont faits ; la mémoire des discussions attend une correction du senior.
-- **Réparé** : une demande de code qui contenait « aujourd'hui » partait chercher sur Internet, c'est entré dans la version commune. Le faux « un essai rouge » est réparé aussi, sa réunion est en cours.
+- **État** : 30/12, 22 h 15. La mémoire des discussions attend une nouvelle correction du senior.
+- **Version commune, tout vérifié sur Windows** : 12 348 essais bons. Deux ont raté parce que le PC était chargé ; rejoués seuls, ils passent. Le faux « un essai rouge » de Jarvis Développeur est réparé et réuni.
 - **Machine louée** : supprimée à 20 h 39, vérifié. Dépense totale : 3,17 $ sur 5.
 - **Entré dans la version commune** : la boîte à idées à la voix, le minuteur qui demande « je l'arrête ? », et six réparations de Jarvis Développeur.
 - **Holo desk** : la version que tu as essayée (« ça va ») entre aussi. Avec la Facecam en face, « Régler la profondeur » est à refaire.
 - **Qwen 4** : cinq missions réussies aujourd'hui, une ratée, et une pas gardée (« ajoute un onglet dans Jarvis » : il prenait aussi des rappels pour des missions). « Mets du jaune à l'intérieur » est réussi.
-- **Mémoire des discussions** : Jarvis retrouve 19 souvenirs sur 20, et « oublie ma terrasse » marche. Un défaut reste : il a inventé où est rangé un passeport, puis l'a retenu comme si c'était vrai. Rendu au senior.
+- **Mémoire des discussions** : pas encore bonne. 16 souvenirs sur 20 au dernier essai, et Jarvis invente encore quand on enchaîne les questions. Quatre causes trouvées et données au senior.
 - **Ton disque C:** : mes dossiers sont passés sur F:, il a 54 Go libres au lieu de 8.
 - **À demander à Dylan** : rien.
 
