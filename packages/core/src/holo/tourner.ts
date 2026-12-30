@@ -1,76 +1,76 @@
 /**
- * Holo desk — faire tourner la pièce avec la main : le calcul, pur, deux fois plus que la main.
+ * Holo desk — faire tourner la pièce avec la main : une fois et demie ce que tourne la main (choix de Dylan).
  *
- * On compare la position de main du jour au repère (la dernière position de la main qui a
- * compté). En dessous du seuil, la main tremble : ni la pièce ni le repère ne changent, et
- * une rotation très lente finit quand même par compter. Au-delà de 60° d'un coup, c'est une
- * erreur de lecture : la pièce ne bouge pas, mais on repart de la nouvelle position de main.
- * Sinon, la pièce tourne autour du même axe que la main, dans le même sens, d'un angle
- * multiplié par le gain ; la rotation est ré-orthonormalisée (redresser) pour ne jamais se
- * déformer, et le repère devient la position de main.
+ * Tout se calcule depuis la prise, comme dans la 5.0.85 : une erreur de lecture ne s'ajoute pas aux suivantes, et la
+ * main revenue à sa place rend la pièce comme elle était, par n'importe quel chemin. Calculée d'une image à l'autre,
+ * une seule erreur laissait la pièce tournée de plus de 100° pour de bon (essai à quinze images par seconde).
  *
- * Pur : aucune écriture dans l'état reçu, toujours un objet distinct en retour.
+ * Pur : aucune écriture dans l'état reçu.
  */
 import type { Vec3 } from '../atelier/stl.js';
-import { angleEntre, produit3, redresser, transposee, unitaire, type Mat3 } from './vecteurs.js';
+import { angleEntre, distance, fois, norme, produit3, redresser, transposee, unitaire, type Mat3 } from './vecteurs.js';
 
-/** L'état du calcul d'image en image. */
-export interface EtatTourner {
-  /** Dernière position de la main qui a compté. */
-  repere: Mat3;
-  /** Rotation actuelle de la pièce. */
-  rotation: Mat3;
-}
+/** Ce que tourne la pièce quand la main tourne de 1. */
+export const GAIN_ROTATION = 1.5;
+/** Le jeu entre la main et la pièce, en degrés : une main qui tremble reste dedans, et la pièce ne bouge pas. */
+export const JEU_ROTATION = 1.5;
 
-/** Réglages du calcul. */
-export interface OptionsTourner {
-  /** Combien de fois plus que la main la pièce tourne (défaut 2). */
-  gain?: number;
-  /** Angle minimal depuis le repère pour compter, en degrés (défaut 0,5). */
-  seuil?: number;
-}
-
-/** Au-delà de ce saut d'une image à l'autre, c'est une erreur de lecture. */
+/** D'une image à l'autre, une main ne tourne pas de plus de 60° : c'est une paume mal lue. La pièce attend… */
 const SAUT_DEGRES = 60;
-/** Tolérance pour traiter « pile à 60° » comme une rotation normale, en degrés. */
-const TOLERANCE_SAUT = 1e-9;
+/** …sauf si la lecture reste la même autant d'images de suite. */
+const SAUT_IMAGES = 3;
 
-/**
- * Rend le nouvel état sans modifier celui reçu : la pièce tourne de `gain × angle` autour de
- * l'axe et dans le sens du mouvement de la main depuis le repère, ou reste telle quelle sous
- * le seuil ou après un saut de plus de 60°.
- */
-export function tournerAvecLaMain(etat: EtatTourner, main: Mat3, options: OptionsTourner = {}): EtatTourner {
-  const gain = options.gain ?? 2;
-  const seuil = options.seuil ?? 0.5;
-  const angle = angleEntre(etat.repere, main);
-  if (angle > SAUT_DEGRES + TOLERANCE_SAUT) {
-    // Erreur de lecture : la pièce ne bouge pas, la nouvelle position de main devient le repère.
-    return { repere: [...main] as Mat3, rotation: [...etat.rotation] as Mat3 };
-  }
-  if (angle < seuil) {
-    // Main presque immobile : ni la pièce ni le repère ne changent.
-    return { repere: [...etat.repere] as Mat3, rotation: [...etat.rotation] as Mat3 };
-  }
-  // Rotation relative du repère vers la main, et son axe : la partie antisymétrique (R - Rᵀ)
-  // vaut deux fois l'axe fois le sinus de l'angle. L'angle est au plus de 60° et au moins le
-  // seuil, donc le sinus ne s'annule pas et l'axe est sans ambiguïté.
-  const relative = produit3(main, transposee(etat.repere));
-  const axe = unitaire([relative[7]! - relative[5]!, relative[2]! - relative[6]!, relative[3]! - relative[1]!]);
-  if (!axe) {
-    // Rotation dégénérée (angle nul) : on prend la nouvelle position de main comme repère.
-    return { repere: [...main] as Mat3, rotation: [...etat.rotation] as Mat3 };
-  }
-  const rotation = redresser(produit3(rotateur(axe, angle * gain), etat.rotation));
-  return { repere: [...main] as Mat3, rotation };
+export interface PriseTournante {
+  /** Rotation de la main et de la pièce au moment de la prise. */
+  main0: Mat3;
+  piece0: Mat3;
+  /** La main sans son tremblement : elle la suit de près, comme au bout d'un fil court. */
+  calme: Mat3;
+  /** Ce qu'elle a tourné depuis la prise : la direction est l'axe, la longueur est l'angle en degrés. */
+  tour: Vec3;
+  /** Combien d'images de suite la main a été lue ailleurs, trop loin pour être vraie. */
+  sauts: number;
 }
 
-/** Rotation de `degres` autour de l'axe unitaire `axe` (formule de Rodrigues). */
-function rotateur(axe: Vec3, degres: number): Mat3 {
-  const a = (degres * Math.PI) / 180;
+export function commencerTour(main: Mat3, piece: Mat3): PriseTournante {
+  return { main0: main, piece0: piece, calme: main, tour: [0, 0, 0], sauts: 0 };
+}
+
+export function tournerTenue(prise: PriseTournante, main: Mat3): { prise: PriseTournante; rotation: Mat3 } {
+  const reste = tourEntre(prise.calme, main);
+  const angle = norme(reste);
+  if (angle > SAUT_DEGRES && prise.sauts < SAUT_IMAGES) return { prise: { ...prise, sauts: prise.sauts + 1 }, rotation: piece(prise.piece0, prise.tour) };
+  const calme = angle <= JEU_ROTATION ? prise.calme : redresser(produit3(rotateur(fois(reste, 1 - JEU_ROTATION / angle)), prise.calme));
+  // 200° dans un sens ou 160° dans l'autre, c'est la même main : on garde le sens d'où elle vient, sinon la pièce
+  // sauterait au passage du demi-tour.
+  const court = tourEntre(prise.main0, calme);
+  const axe = unitaire(court);
+  const long = axe ? fois(axe, norme(court) - 360) : court;
+  const tour = distance(court, prise.tour) <= distance(long, prise.tour) ? court : long;
+  return { prise: { ...prise, calme, tour, sauts: 0 }, rotation: piece(prise.piece0, tour) };
+}
+
+const piece = (depart: Mat3, tour: Vec3): Mat3 => redresser(produit3(rotateur(fois(tour, GAIN_ROTATION)), depart));
+
+/** Le tour le plus court de `a` à `b`. */
+function tourEntre(a: Mat3, b: Mat3): Vec3 {
+  const angle = angleEntre(a, b);
+  const r = produit3(b, transposee(a));
+  // R − Rᵀ vaut deux fois l'axe fois le sinus de l'angle ; au demi-tour exact, l'axe se lit sur R + 1.
+  const axe =
+    angle < 179.9
+      ? unitaire([r[7]! - r[5]!, r[2]! - r[6]!, r[3]! - r[1]!])
+      : ([[r[0]! + 1, r[1]!, r[2]!], [r[3]!, r[4]! + 1, r[5]!], [r[6]!, r[7]!, r[8]! + 1]] as Vec3[]).map(unitaire).find((v, i) => v && r[i * 4]! > -0.4);
+  return axe ? fois(axe, angle) : [0, 0, 0];
+}
+
+/** La rotation d'un tour (axe × angle en degrés), par la formule de Rodrigues. */
+function rotateur(tour: Vec3): Mat3 {
+  const axe = unitaire(tour);
+  const a = (norme(tour) * Math.PI) / 180;
   const c = Math.cos(a);
   const s = Math.sin(a);
-  const [ux, uy, uz] = axe;
+  const [ux, uy, uz] = axe ?? [0, 0, 1];
   const unMoinsC = 1 - c;
   return [
     c + unMoinsC * ux * ux, unMoinsC * ux * uy - s * uz, unMoinsC * ux * uz + s * uy,

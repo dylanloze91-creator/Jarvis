@@ -88,7 +88,10 @@ let refus = false;
 let dernierTemps = -1;
 /** Quand la dernière image de la webcam a été lue. */
 let derniereImage = 0;
-let image = 0;
+/** La dernière image de la webcam de gauche, et quand elle est arrivée. */
+let imageCote = { temps: -1, t: 0 };
+/** Plus d'image neuve à gauche depuis ce temps : ses mains ne sont plus vraies, la taille prend le relais. */
+const COTE_FIGE_MS = 250;
 let ferme = false;
 /** Mesure du coût, affichée en bas : durée moyenne du suivi et images par seconde. */
 const mesure = { suiviMs: 0, images: 0, depuis: performance.now(), parSeconde: 0 };
@@ -381,6 +384,15 @@ async function allumer(): Promise<void> {
       videoCote.srcObject = fluxCote;
       await videoCote.play().catch(() => undefined);
       suiviCote ??= await SuiviMains.creer();
+      const flux = fluxCote;
+      // Débranchée : c'est dit, et la taille de la main prend le relais.
+      flux.getVideoTracks()[0]?.addEventListener('ended', () => {
+        if (fluxCote !== flux) return;
+        fluxCote = null;
+        mainsCote = [];
+        dire('La webcam de gauche ne répond plus : je continue avec celle d’en face seule (profondeur moins précise).', { erreur: true, duree: 9000 });
+        void remplirListes();
+      });
     } catch {
       arreter(fluxCote);
       fluxCote = null;
@@ -580,6 +592,18 @@ function afficherEtat(): void {
   $('revenir').style.width = `${Math.round((sortie?.revenir ?? 0) * 100)}%`;
 }
 
+/** La webcam de gauche, lue à chaque image de celle d'en face : les deux voient la main au même moment. */
+function lireCote(t: number): void {
+  if (suiviCote && fluxCote && videoCote.readyState >= 2 && videoCote.currentTime !== imageCote.temps) {
+    imageCote = { temps: videoCote.currentTime, t };
+    try {
+      mainsCote = suiviCote.detecter(videoCote, t);
+    } catch {
+      mainsCote = [];
+    }
+  } else if (t - imageCote.t > COTE_FIGE_MS) mainsCote = [];
+}
+
 function boucle(): void {
   if (ferme) return;
   requestAnimationFrame(boucle);
@@ -587,21 +611,19 @@ function boucle(): void {
   if (suivi && fluxFace && video.readyState >= 2 && video.currentTime !== dernierTemps) {
     dernierTemps = video.currentTime;
     derniereImage = t;
-    image += 1;
     const debut = performance.now();
     try {
       mainsFace = suivi.detecter(video, t);
-      // La webcam de gauche : une image sur deux suffit pour la profondeur.
-      if (suiviCote && fluxCote && videoCote.readyState >= 2 && image % 2 === 0) mainsCote = suiviCote.detecter(videoCote, t);
     } catch {
       mainsFace = [];
     }
+    lireCote(t);
     mesure.suiviMs = mesure.suiviMs * 0.9 + (performance.now() - debut) * 0.1;
     mesure.images += 1;
     if (etalonnage) {
       avancerReglage(t);
     } else {
-      const vues = profondeur.mains(mainsFace, fluxCote ? mainsCote : null, fluxCote ? reglage : null);
+      const vues = profondeur.mains(mainsFace, fluxCote ? mainsCote : null, fluxCote ? reglage : null, t);
       sortie = moteur.etape({ t, mains: vues.mains });
       suivreDoigt(t);
       for (const evenement of sortie.evenements) {

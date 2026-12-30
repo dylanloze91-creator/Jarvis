@@ -1,136 +1,70 @@
-/**
- * Holo desk — faire tourner la pièce avec la main, deux fois plus que la main.
- * Un essai par cas de la demande ; les titres reprennent ses mots entre « ».
- */
+/** Holo desk — faire tourner la pièce avec la main, une fois et demie plus qu'elle (choix de Dylan). */
 import { describe, expect, it } from 'vitest';
-import { angleEntre, colonne, IDENTITE3, norme, produit3, rotationX, rotationY, rotationZ, transposee, type Mat3 } from './vecteurs.js';
-import { tournerAvecLaMain } from './tourner.js';
+import { commencerTour, JEU_ROTATION, tournerTenue } from './tourner.js';
+import { angleEntre, IDENTITE3, produit3, rotationX, rotationY, rotationZ, type Mat3 } from './vecteurs.js';
 
-/** Angle, en degrés, d'une rotation autour de l'axe z, ramené dans [0, 360) : le sens compte. */
-function angleAutourDeZ(m: Mat3): number {
-  const degres = (Math.atan2(m[3]!, m[0]!) * 180) / Math.PI;
-  return degres < 0 ? degres + 360 : degres;
-}
-
-/** Déterminant d'une matrice 3 × 3 rangée ligne par ligne. */
-function determinant(m: Mat3): number {
-  return (
-    m[0]! * (m[4]! * m[8]! - m[5]! * m[7]!) -
-    m[1]! * (m[3]! * m[8]! - m[5]! * m[6]!) +
-    m[2]! * (m[3]! * m[7]! - m[4]! * m[6]!)
-  );
-}
+const suivre = (mains: readonly Mat3[], piece: Mat3 = IDENTITE3): Mat3[] => {
+  let prise = commencerTour(IDENTITE3, piece);
+  return mains.map((main) => {
+    const suite = tournerTenue(prise, main);
+    prise = suite.prise;
+    return suite.rotation;
+  });
+};
+const pas = (de: number, a: number, n = 30) => Array.from({ length: n }, (_, i) => de + ((a - de) * (i + 1)) / n);
 
 describe('Holo desk — la pièce tourne avec la main', () => {
-  it('« la pièce tourne deux fois plus que ma main »', () => {
-    const etat = { repere: IDENTITE3, rotation: IDENTITE3 };
-    // La main tourne 120° autour de z petit à petit : trois images à 40°, 80° puis 120°.
-    // Chaque pas mesure 40° (sous 60°, donc pas un saut) : la pièce compte à chaque image et
-    // tourne au total de 2 × 120° = 240° autour du même axe, sans jamais repartir à l'envers.
-    const gain2 = tournerAvecLaMain(
-      tournerAvecLaMain(tournerAvecLaMain(etat, rotationZ(40)), rotationZ(80)),
-      rotationZ(120),
-    );
-    const axe = colonne(gain2.rotation, 2);
-    expect(axe[2]).toBeCloseTo(1, 9);
-    expect(Math.hypot(axe[0]!, axe[1]!)).toBeLessThan(1e-9);
-    expect(angleAutourDeZ(gain2.rotation)).toBeCloseTo(240, 6);
-    // Même montée en douceur, mais gain personnalisé à 1,5 : 120° × 1,5 = 180°, pas 240°.
-    const gain15 = tournerAvecLaMain(
-      tournerAvecLaMain(tournerAvecLaMain(etat, rotationZ(40), { gain: 1.5 }), rotationZ(80), { gain: 1.5 }),
-      rotationZ(120),
-      { gain: 1.5 },
-    );
-    expect(angleAutourDeZ(gain15.rotation)).toBeCloseTo(180, 6);
-    expect(angleAutourDeZ(gain15.rotation)).not.toBeCloseTo(240, 3);
+  it.each([rotationX, rotationY, rotationZ])('même axe, même sens, une fois et demie (%#)', (rotation) => {
+    const fin = suivre(pas(0, 60).map(rotation)).at(-1)!;
+    expect(angleEntre(fin, rotation(90))).toBeLessThan(JEU_ROTATION * 1.5 + 0.01);
   });
 
-  it("« on compte d'une image à l'autre, sans jamais repartir à l'envers »", () => {
-    const etat = { repere: IDENTITE3, rotation: IDENTITE3 };
-    // La main avance par petits pas de 0,4°, chacun sous le seuil de 0,5° : le cumul depuis le repère grandit.
-    const un = tournerAvecLaMain(etat, rotationZ(0.4)); // cumul 0,4° < seuil : rien ne change, repère inchangé
-    const deux = tournerAvecLaMain(un, rotationZ(0.8)); // cumul 0,8° > seuil : un seul comptage
-    const trois = tournerAvecLaMain(deux, rotationZ(1.2)); // pas suivant de 0,4° < seuil : plus rien
-    // La pièce a compté une seule fois : angle = gain × cumul au comptage, dans le même sens que la main.
-    expect(angleAutourDeZ(trois.rotation)).toBeCloseTo(2 * 0.8, 6);
-    expect(trois.repere).toEqual(rotationZ(0.8));
-    // Deux appels seulement, la main reste à 0,4° du repère (sous le seuil) : rien ne bouge.
-    const deuxAppels = tournerAvecLaMain(tournerAvecLaMain(etat, rotationZ(0.4)), rotationZ(0.4));
-    expect(deuxAppels.rotation).toEqual(IDENTITE3);
-    expect(deuxAppels.repere).toEqual(IDENTITE3);
+  it('une main qui tremble dans son jeu : la pièce ne bouge pas du tout', () => {
+    for (const piece of suivre(Array.from({ length: 60 }, (_, i) => rotationX(1.4 * Math.sin(i))))) expect(angleEntre(IDENTITE3, piece)).toBeLessThan(1e-6);
   });
 
-  it('« une main presque immobile ne fait pas trembler la pièce »', () => {
-    const rotation = rotationY(30);
-    const etat = { repere: IDENTITE3, rotation };
-    // Écart de 0,2° depuis le repère, sous le seuil de 0,5° : ni la pièce ni le repère ne changent.
-    const immobile = tournerAvecLaMain(etat, rotationZ(0.2));
-    expect(immobile.rotation).toEqual(rotation);
-    expect(immobile.repere).toEqual(IDENTITE3);
-    expect(immobile).not.toBe(etat);
-    // Même écart mais seuil abaissé à 0,1° : l'écart le dépasse, la pièce tourne de 2 × 0,2° = 0,4°.
-    const sensible = tournerAvecLaMain(etat, rotationZ(0.2), { seuil: 0.1 });
-    expect(angleEntre(rotation, sensible.rotation)).toBeCloseTo(0.4, 6);
-    expect(sensible.repere).toEqual(rotationZ(0.2));
-  });
-
-  it('« si la main saute de plus de 60 degrés, la pièce ne bouge pas mais on repart de la nouvelle position »', () => {
-    const rotation = rotationY(40);
-    const etat = { repere: IDENTITE3, rotation };
-    // Saut de 90° depuis le repère : erreur de lecture, la pièce ne bouge pas, nouveau repère.
-    const saut = tournerAvecLaMain(etat, rotationZ(90));
-    expect(saut.rotation).toEqual(rotation);
-    expect(saut.rotation).not.toBe(rotation);
-    expect(saut.repere).toEqual(rotationZ(90));
-    // 60° exactement : ce n'est pas un saut, la pièce tourne de 2 × 60° = 120° autour de l'axe z.
-    const pile = tournerAvecLaMain(etat, rotationZ(60));
-    const increment = produit3(pile.rotation, transposee(rotation));
-    expect(angleAutourDeZ(increment)).toBeCloseTo(120, 6);
-    expect(pile.repere).toEqual(rotationZ(60));
-  });
-
-  it("« après des milliers d'images, la rotation reste une vraie rotation »", () => {
-    // 3000 petites rotations autour d'axes variés : la rotation finale reste orthonormée.
-    let courant = { repere: IDENTITE3, rotation: IDENTITE3 };
-    let main = IDENTITE3;
-    const axes = [rotationX(1), rotationY(1.3), rotationZ(0.9)];
-    for (let i = 0; i < 3000; i += 1) {
-      main = produit3(main, axes[i % 3]!);
-      courant = tournerAvecLaMain(courant, main);
+  it('au-delà du jeu, un tremblement n’est jamais agrandi', () => {
+    for (const force of [2, 3, 4]) {
+      const angles = suivre(Array.from({ length: 90 }, (_, i) => rotationX(force * Math.sin(i / 2)))).map((m) => Math.atan2(m[7]!, m[8]!) * (180 / Math.PI));
+      expect(Math.max(...angles) - Math.min(...angles)).toBeLessThan(2 * force);
     }
-    expect(determinant(courant.rotation)).toBeCloseTo(1, 9);
-    for (const i of [0, 1, 2] as const) {
-      expect(norme(colonne(courant.rotation, i))).toBeCloseTo(1, 9);
-    }
-    // 3000 images avec des sauts de plus de 60° entrecoupés de petits pas : toujours orthonormée,
-    // et le repère suit la dernière main.
-    let sautant = { repere: IDENTITE3, rotation: IDENTITE3 };
-    let derniereMain = IDENTITE3;
-    for (let i = 0; i < 3000; i += 1) {
-      const saut = rotationZ(i % 2 === 0 ? 65 : -65); // toujours à plus de 60° du repère courant
-      sautant = tournerAvecLaMain(sautant, saut);
-      const petitPas = produit3(saut, rotationX(1)); // pas de 1°, compté après chaque saut
-      sautant = tournerAvecLaMain(sautant, petitPas);
-      derniereMain = petitPas;
-    }
-    expect(determinant(sautant.rotation)).toBeCloseTo(1, 9);
-    expect(sautant.repere).toEqual(derniereMain);
   });
 
-  it('« elle rend le nouvel etat, sans modifier celui que je donne »', () => {
-    const etat = { repere: rotationZ(20), rotation: rotationY(35) };
-    // Appel qui compte (30° depuis le repère, sous 60°), avec un gain personnalisé.
-    const nouveau = tournerAvecLaMain(etat, rotationZ(50), { gain: 1 });
-    // L'état reçu est profondément inchangé ; l'objet renvoyé est distinct.
-    expect(etat).toEqual({ repere: rotationZ(20), rotation: rotationY(35) });
-    expect(nouveau).not.toBe(etat);
-    expect(nouveau.rotation).not.toBe(etat.rotation);
-    expect(nouveau.repere).not.toBe(etat.repere);
-    // En dessous du seuil : renvoi distinct aux mêmes valeurs, entrée toujours intacte.
-    const immobile = tournerAvecLaMain(etat, rotationZ(20.2));
-    expect(etat).toEqual({ repere: rotationZ(20), rotation: rotationY(35) });
-    expect(immobile).not.toBe(etat);
-    expect(immobile.rotation).toEqual(etat.rotation);
-    expect(immobile.repere).toEqual(etat.repere);
+  it('des images mal lues : la pièce revient à sa place dès que la main est relue', () => {
+    for (const faux of [90, 120, 150, 179]) {
+      const fin = suivre([rotationY(faux / 2), rotationY(faux), rotationY(faux), rotationY(faux / 3), IDENTITE3]).at(-1)!;
+      expect(angleEntre(IDENTITE3, fin), String(faux)).toBeLessThan(JEU_ROTATION * 1.5 + 0.01);
+    }
+  });
+
+  it('la main a déjà beaucoup tourné, une ou deux images sont mal lues : la pièce ne bouge pas', () => {
+    for (const deja of [60, 120, 150, 170])
+      for (const faux of [produit3(rotationZ(-40), rotationX(40)), rotationX(180), rotationY(90)]) {
+        const avant = pas(0, deja, 40).map(rotationZ);
+        const rotations = suivre([...avant, faux, faux, rotationZ(deja), rotationZ(deja)]);
+        for (const m of rotations.slice(40)) expect(angleEntre(rotations[39]!, m), String(deja)).toBeLessThan(1);
+      }
+  });
+
+  it('la lecture reste ailleurs : ce n’était pas une erreur, la pièce y va', () => {
+    const fin = suivre(Array.from({ length: 6 }, () => rotationZ(80))).at(-1)!;
+    expect(angleEntre(fin, rotationZ(120))).toBeLessThan(JEU_ROTATION * 1.5 + 0.01);
+  });
+
+  it('la main revient par un autre chemin : la pièce est comme avant', () => {
+    const chemin = [...pas(0, 40).map(rotationX), ...pas(0, 40).map((a) => produit3(rotationY(a), rotationX(40))), ...pas(40, 0).map((a) => produit3(rotationY(40), rotationX(a))), ...pas(40, 0).map(rotationY)];
+    expect(angleEntre(IDENTITE3, suivre(chemin).at(-1)!)).toBeLessThan(JEU_ROTATION * 1.5 + 0.01);
+  });
+
+  it('au-delà du demi-tour : jamais de saut', () => {
+    const rotations = suivre(pas(0, 230, 115).map(rotationZ));
+    rotations.slice(1).forEach((m, i) => expect(angleEntre(rotations[i]!, m), `image ${i}`).toBeLessThan(4));
+    expect(angleEntre(rotations.at(-1)!, rotationZ(345))).toBeLessThan(JEU_ROTATION * 1.5 + 0.01);
+  });
+
+  it('la pièce repart d’où elle en était, et reste une vraie rotation', () => {
+    const fin = suivre(pas(0, 30).map(rotationX), rotationZ(50)).at(-1)!;
+    expect(angleEntre(fin, produit3(rotationX(45), rotationZ(50)))).toBeLessThan(JEU_ROTATION * 1.5 + 0.01);
+    expect(angleEntre(produit3(fin, [fin[0], fin[3], fin[6], fin[1], fin[4], fin[7], fin[2], fin[5], fin[8]] as unknown as Mat3), IDENTITE3)).toBeLessThan(1e-3);
   });
 });
