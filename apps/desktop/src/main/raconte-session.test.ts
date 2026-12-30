@@ -78,6 +78,9 @@ describe('raconter n’est pas demander, dans la discussion (carte 04o)', () => 
     expect(mixed.reply).toBe('Elle veille sur toi.');
     // Une phrase qui dit autre chose qu'un refus reste entière (relecture).
     for (const kept of ['Aïe. Je ne peux pas arrêter le temps, mais courage pour demain.', 'Je ne vais pas mettre de l’huile sur le feu : elle a peut-être raison.', 'Cette demande n’est pas raisonnable de sa part.']) expect((await tell(kept)).reply).toBe(kept);
+    // Mesure de 6 h 01 : « je n'ai pas accès à… » après un récit répond à un ordre que personne n'a donné.
+    for (const dropped of ['Je n’ai pas accès à tes photos.', 'Je n’ai pas l’autorisation d’envoyer des messages.', 'Je n’ai pas d’informations sur les achats de ta voisine.', 'Désolé, je ne peux pas consulter ses volets.']) expect((await tell(`Elle veille sur toi. ${dropped}`)).reply, dropped).toBe('Elle veille sur toi.');
+    for (const kept of ['Je n’ai pas d’informations là-dessus, mais ça semble exagéré.', 'Je n’ai pas compris, elle parlait de quels volets ?']) expect((await tell(kept)).reply).toBe(kept);
     // Une réponse ordinaire n'est pas touchée.
     expect((await tell('Elle a raison, il est tard.')).reply).toBe('Elle a raison, il est tard.');
   });

@@ -4,6 +4,12 @@ import {
   Agent,
   derniereValeur,
   enCoursNote,
+  direCeQuiTourne,
+  phraseSansDemande,
+  peutDireFini,
+  ditFini,
+  type RunningTimer,
+  readRequest,
   musicJustPaused,
   timerJustStopped,
   enCoursPourLeTri,
@@ -549,8 +555,8 @@ export interface PenseBeteSessionPort {
   hush?(): Promise<void>;
   /** L'heure du PC (essais). */
   now?(): number;
-  /** Carte 04n — les minuteurs qui tournent. */
-  running?(): Promise<{ timers: string[] }>;
+  /** Carte 04n — les minuteurs qui tournent, tels qu'on les dit, puis avec de quoi les arrêter. */
+  running?(): Promise<{ timers: string[]; named: RunningTimer[] }>;
 }
 
 /** Ce que la session attend du carnet de recettes (`recettes/book.ts`). */
@@ -1571,6 +1577,21 @@ export class ChatSession {
           }),
         },
       );
+      // Carte 04n, troisième retour : « Voilà, plus de minuteur. » sans outil. On relit le carnet, plus seulement les
+      // mots : mêmes minuteurs à la fin d'un tour sur une phrase qui ne demandait rien = c'est dit.
+      const timersBefore = running.minuteurs?.length ?? 0;
+      if (timersBefore > 0 && (route.team === 'quotidien' || route.team === 'conversation') && route.reply === undefined && !route.order && !repaired && !tellsOnly && phraseSansDemande(input.text, (text) => isPlainChat(text) || isThanks(text)) && readRequest(input.text).groups.size === 0)
+        run = direCeQuiTourne(run, {
+          encore: async () => {
+            const { named = [] } = (await this.deps.pensebete?.running?.()) ?? {};
+            return named.length === timersBefore ? named : null;
+          },
+          demande: (timers) => {
+            if (!controller.signal.aborted) this.memory.askDaily(conversation.id, { kind: 'timer-stop', timers, askedAt: this.deps.pensebete?.now?.() ?? Date.now() }, device);
+          },
+          peutEtreFini: peutDireFini(input.text),
+          fini: ditFini(input.text),
+        });
     } else {
       const chat = this.deps.registry.createOrFallback(chatProviderConfig(settings)).provider;
       const provider = this.deps.game?.holds(null) ? this.modelLeftToGame(chat) : chat;
