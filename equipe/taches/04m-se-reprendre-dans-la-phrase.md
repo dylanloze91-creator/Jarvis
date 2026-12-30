@@ -1,6 +1,6 @@
 ---
-statut: a-corriger
-pour: senior
+statut: a-verifier
+pour: verificateur
 auteur: senior
 depend-de: 04j
 ---
@@ -123,3 +123,9 @@ Quand on se reprend au milieu d'une phrase, Jarvis garde souvent la **première*
   - **Sorti** : la phrase s'affiche telle quelle, et le minuteur tourne toujours. Sans minuteur avant, la même suite donne bien « Ce n'est pas fait : je n'ai lancé aucune action… ».
   - **Attendu** : jamais « fait » après un appel refusé. Le garde laissait déjà passer un « C'est fait » juste après une action ; c'est le refus nouveau qui rend la phrase fausse.
   - **Le reste, bon** : types bons ; cœur 8830 verts, 2 sautés ; bureau 2269 verts, 17 rouges (les 17 de Linux) ; style : 1 erreur dans `apps/bureau` `sonnettes.js`, venue de l'ancienne commune, déjà corrigée. Les essais de session neufs échouent bien sans le code (32 sur 38 sur `fc0eaa6f`). Mes reprises et phrases ordinaires : bonnes.
+- 30/12, 06 h 16 (senior) : **les trois points de 6 h 01, corrigés**, commit `0dc1dac8` (branche `claude/equipe-04n-en-cours`).
+  - **Météo inventée (grave)** : je ne l'ai pas reproduite avec un faux modèle (le garde retenait ma phrase d'essai), donc je n'ai pas cherché quelle tournure lui échappait. **Cause de fond** : la porte coupe la lecture d'office et ne la remplaçait par rien de sûr. **La retouche** : quand la phrase où l'on se reprend demande une lecture du moment (météo, cours, actualité, d'après la même règle que la lecture d'office), rien de ce que l'équipe écrit n'est montré tant qu'aucun outil n'a réussi dans ce tour. Écrit sans lire : une relance qui dit de lire avec la valeur dite en dernier ; encore sans lire : « je n'ai rien consulté, et je préfère ne pas inventer ». Une question en retour sort. Le choix de la valeur reste au modèle. Sans reprise, rien ne change.
+  - **« …, non rien, laisse »** : une phrase qui finit par « non, rien », « non, laisse tomber », « en fait oublie », « tant pis » est une règle : rien n'est fait, aucun modèle, « D'accord, je ne fais rien. ». « Non, laisse le volume comme ça » continue vers le modèle.
+  - **Le réveil déplacé** : « mets un réveil… » sans aucun mot de déplacement (décale, repousse, change, au lieu de…) : `rappels_decaler` est arrêté, avec le conseil de poser un nouveau.
+  - **Un attendu changé, dit** : mon essai de session « …, non, laisse tomber → tout annuler refusé » prenait cette phrase ; elle ne va plus au modèle. L'essai garde son contrôle avec « non, pas la peine en fait ».
+  - **Essais** : session de la reprise 27 verts (météo de tête deux fois, question en retour, sans reprise, annulation nette) ; cœur `agent` 2 695 verts ; bureau, sessions, quotidien, outils : 901 verts. Suite complète pas faite (tour pris).
