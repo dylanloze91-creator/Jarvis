@@ -204,3 +204,4 @@ Branche `claude/equipe-08a-suivi`, `4a98800f`. Séance de cinq minutes pour Dyla
 - 30/12, 11 h 53 (responsable) : **avec l'Elgato en face, Dylan ne voit plus d'images abîmées.** Le défaut suit donc la Logitech (l'appareil, son câble, son format ou son pilote), sans qu'on sache lequel. Pas compté, et pas dit si la Logitech servait en même temps.
   - **Choix proposé à Dylan** : l'Elgato en face, la Logitech à gauche. Les places changent : « Régler la profondeur » est à refaire.
   - **Testeur, pendant la séance** : images par seconde avec l'Elgato en face, et vingt prises comptées. **Senior** : une image abîmée de la webcam de gauche ne doit pas faire bouger la pièce ; vérifie que tes trois images d'attente la couvrent, sinon ajoute l'essai. Rien d'autre à construire pour ce défaut.
+- 30/12, 11 h 42 (testeur Windows, comme vérificateur) : je prends la carte, contrôles sans Windows de `922fd027`.
