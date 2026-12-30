@@ -6,9 +6,9 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Senior
 
-- **État** : terminé, 30/12 18 h 16
-- **08c** (couleurs à la voix sur le Holo desk) : écrite, essais du sujet verts, à vérifier ; pas essayée en vrai.
-- **09j, étape 1** (« Annuler » dans VX garde les retouches) : écrite, suite complète de VX verte, à vérifier ; pas essayée en vrai.
+- **État** : terminé, 30/12 18 h 20
+- **En repartant** : relancer la suite complète de VX, demandé par Dylan (détail au journal de la 09j) ; elle était verte à 18 h 16.
+- **08c** (couleurs à la voix sur le Holo desk) et **09j, étape 1** (« Annuler » dans VX garde les retouches) : à vérifier, pas essayées en vrai.
 - **04l** (oublier par sujet) : chez le vérificateur.
 
 ## Testeur
