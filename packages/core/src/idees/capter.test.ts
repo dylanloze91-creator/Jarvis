@@ -76,8 +76,32 @@ const IDEES: Array<[string, string, string | null]> = [
   ['mon idée : un bouton', 'un bouton', null],
   ['euh, du coup j’ai, comment dire, une idée : un porte-outils', 'un porte-outils', null],
   ['écoute, idée : un porte-outils', 'un porte-outils', null],
+  // Deuxième renvoi (30/12) : des mots libres avant l'annonce ; un deux-points après une annonce qualifiée.
+  ['écoute idée : une cale', 'une cale', null],
+  ['mais j’ai une idée : une patère', 'une patère', null],
+  ['en plus j’ai une idée : un crochet', 'un crochet', null],
+  ['ça y est j’ai une idée : une équerre', 'une équerre', null],
+  ['oui alors idée : une patère', 'une patère', null],
+  ['ah d’accord, eh bien j’ai une idée : une patère', 'une patère', null],
+  ['bref, petite idée : une patère', 'une patère', null],
+  ['figure-toi, j’ai une idée : une patère', 'une patère', null],
+  ['ah j’ai une idée d’ailleurs : une patère', 'd’ailleurs : une patère', null],
+  ['avant d’oublier, idée : une patère', 'une patère', null],
+  ['dis donc j’ai une idée : une patère', 'une patère', null],
+  ['j’ai une idée de couleur pour le portail : gris bleu', 'de couleur pour le portail : gris bleu', null],
+  ['j’ai eu comme une idée : une patère', 'une patère', null],
+  ['une idée qui me vient : une patère', 'qui me vient : une patère', null],
+  ['j’ai une idée pour le garage 2B faudrait une horloge', 'faudrait une horloge', 'garage 2B'],
+  ['j’ai une idée pour Zéphyr Nord faire une affiche', 'faire une affiche', 'Zéphyr Nord'],
+  ['j’ai une idée pour Zéphyr couper les silences', 'couper les silences', 'Zéphyr'],
+  ['idée de nom pour le bateau : Mistral', 'de nom pour le bateau : Mistral', null],
+  ['idée de cadeau à coudre : une trousse brodée', 'de cadeau à coudre : une trousse brodée', null],
+  ['idée déco pour le garage : une guirlande', 'déco pour le garage : une guirlande', null],
+  ['j’ai une idée de logo pour Zéphyr Nord : une voile', 'de logo pour Zéphyr Nord : une voile', null],
   // Pas encore dite : Jarvis demandera de la dire.
   ['j’ai, euh, une idée', '', null],
+  // Un nom en « -er » n'est pas un verbe : rien n'est gardé, Jarvis demande la suite.
+  ['j’ai une idée pour le clavier', '', 'clavier'],
   ['j’ai une idée euh', '', null],
 ];
 
@@ -153,6 +177,29 @@ const PIEGES = [
   'idée du siècle !',
   'j’ai une idée pour ce soir. On regarde quoi',
   'j’ai une idée pour toi. Il faut que tu m’écoutes',
+  // Deuxième renvoi : ce qui précède l'annonce ou la qualifie change le sens.
+  'mon idée : tu la trouves comment ?',
+  'idée de recette avec des courgettes : tu proposes quoi ?',
+  'éteins tout, j’ai une idée : une patère',
+  'mets du jazz, j’ai une idée : une patère',
+  'stop, j’ai une idée : une patère',
+  'Paul dit que j’ai une idée : une patère',
+  'quand j’ai une idée : je la note',
+  'elle a une idée : une patère',
+  'pas mal comme idée : bravo',
+  'idée reçue : le café déshydrate',
+  'j’ai une idée du budget : 300 euros',
+  'note une idée de repas dans ma liste : lasagnes',
+  'réveil à 7 heures, idée fixe',
+  // Un compliment, ou un ordre qui serait avalé avec l'idée.
+  'bonne idée : fais-le',
+  'super idée, merci',
+  'très bonne idée : lance',
+  'merci bonne idée : on fait ça',
+  'rappelle-moi demain, idée : acheter du pain',
+  'minuteur dix minutes, j’ai une idée : un banc',
+  'volume à 30, idée : un banc',
+  'ajoute du lait, idée : un banc',
 ];
 
 describe('capter une idée dictée', () => {
