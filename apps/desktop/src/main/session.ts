@@ -142,7 +142,9 @@ import {
   withoutMoment,
   type RecallAsked,
   type RecalledPassage,
+  asksOwnFact,
   isRecallQuestion,
+  NOTHING_ABOUT_USER_NOTE,
   personalAsked,
   recallAsked,
   recallNote,
@@ -1956,6 +1958,8 @@ export class ChatSession {
     const exchanges: ExchangeToKeep[] = [];
     /** Laissé de côté, avec ses réponses : un texte lâché, ou une question de souvenir (elle se retrouverait elle-même). */
     let aside = false;
+    /** « J'avais rangé où mon passeport ? » : la question est rangée, pas la réponse, qui n'est pas une preuve. */
+    let unproven = false;
     /** Un texte lâché, et tout ce qui en a été dit jusqu'à « oublie ce texte ». */
     let given: string | null = null;
     for (const message of kept) {
@@ -1967,10 +1971,11 @@ export class ChatSession {
         const asks = isRecallQuestion(question, new Date(message.createdAt));
         const fact = facts.join(' ').trim();
         aside = given !== null || asks;
+        unproven = asksOwnFact(message.content, new Date(message.createdAt));
         const said = given !== null ? '' : !asks ? message.content : fact.split(/\s+/u).length >= 3 ? fact : '';
         if (said) exchanges.push({ text: `user: ${said}`, at: message.createdAt, ...(message.from && message.from.kind !== 'fenetre' ? { from: deviceLabel(message.from) } : {}) });
         if (ends && !dropped.has(message.id)) given = null;
-      } else if (!aside) {
+      } else if (!aside && !unproven) {
         const last = exchanges.at(-1);
         const line = `${message.role}: ${message.content}`;
         if (last) last.text += `\n${line}`;
@@ -3317,12 +3322,11 @@ export class ChatSession {
     }
     if (!toolRule && team === TETE_TEAM && this.gameHolds(settings, team)) return this.heldRoute();
     // « C'est quoi le code de mon portail ? » : l'équipe qui répond sans outil d'action reçoit aussi ce que l'armoire en sait.
-    if (personal && !wanted && !toolRule && (team === 'conversation' || team === 'memoire')) {
-      const found = await recall(personal.asked);
-      if (found?.length) {
-        recalled = recallNote(found, 'perso');
-        note = [note, recalled].filter(Boolean).join('\n\n');
-      }
+    if (personal && !recalled && !toolRule && (team === 'conversation' || team === 'memoire')) {
+      const found = wanted ? passages : await recall(personal.asked);
+      if (found?.length) recalled = recallNote(found, 'perso');
+      const extra = found?.length ? recalled : found && asksOwnFact(text, new Date()) ? NOTHING_ABOUT_USER_NOTE : null;
+      note = [note, extra].filter(Boolean).join('\n\n') || undefined;
     }
     if (lost && !chats && !textInView && LOST_TEXT_TEAMS.has(team)) note = [note, LOST_TEXT_NOTE].filter(Boolean).join('\n\n');
     const { provider, model, place, heavy } = this.teamProvider(settings, orchestra, team);

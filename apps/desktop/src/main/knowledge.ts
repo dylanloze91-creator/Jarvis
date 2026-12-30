@@ -27,7 +27,7 @@ import {
   type KnowledgeStats,
   type RecallAsked,
   daysAgo,
-  taughtNothing,
+  toldByUser,
   type RecalledPassage,
   type LearningRecord,
   type Preview,
@@ -231,8 +231,8 @@ export class KnowledgeStore {
     }
     const now = new Date();
     const perso = asked.kind === 'perso';
-    // Une question restée sans réponse sur le même sujet a tous ses mots, et n'apprend rien.
-    const told = (text: string): string => (perso ? text.split(/^(?=user: )/mu).filter((one) => !taughtNothing(one.trim(), now)).join('') : text);
+    // Une question sur l'utilisateur : seul ce qu'il a dit compte, jamais ses questions ni ce que Jarvis a répondu.
+    const told = (text: string): string => (perso ? toldByUser(text, now) : text);
     // « La clé », « les clés » : le même mot.
     const short = (word: string): string => (perso ? word.slice(0, 5).replace(/[sx]$/u, '') : word.slice(0, 5));
     const words = pool.map((item) => new Set(tokenize(told(item.text)).map(short)));
@@ -250,7 +250,7 @@ export class KnowledgeStore {
     const enough = asked.kind === 'deja' ? 0.999 : asked.kind === 'perso' ? 0.6 : 0.45;
     const found = scored.filter((one) => one.lexical >= enough).sort((a, b) => b.score - a.score || b.chunk.updatedAt - a.chunk.updatedAt);
     const best = found[0]?.score ?? 0;
-    return inOrder(found.filter((one) => one.score >= best * 0.5).slice(0, limit).map((one) => one.chunk));
+    return inOrder(found.filter((one) => one.score >= best * 0.5).slice(0, limit).map((one) => ({ ...one.chunk, text: told(one.chunk.text) })));
   }
 
   /** Au démarrage : les passages de discussions supprimées avant que l'armoire sache les oublier. */

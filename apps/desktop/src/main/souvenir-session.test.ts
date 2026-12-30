@@ -27,7 +27,7 @@ afterAll(() => {
   rmSync(userData, { recursive: true, force: true });
 });
 
-for (const name of ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k']) mkdirSync(join(userData, name));
+for (const name of ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l']) mkdirSync(join(userData, name));
 const NO_MODEL = async () => new Response('nope', { status: 404 });
 
 describe('se souvenir de toutes les discussions (carte 04l)', () => {
@@ -166,6 +166,22 @@ describe('se souvenir de toutes les discussions (carte 04l)', () => {
     for (const said of ['tu peux ouvrir le dossier où j’ai rangé mes factures ?', 'je pensais acheter une Clio, combien elle coûte ?']) {
       const jarvis = await talk(core, ChatSession, { deps: { knowledge }, brain: ['fichiers'] });
       expect((await jarvis.say(said)).who.join(), said).not.toMatch(/m[ée]moire/i);
+    }
+  });
+
+  it('une invention de Jarvis ne revient jamais comme souvenir ; le PC est relu à chaque fois (essais du 30/12)', async () => {
+    const knowledge = new KnowledgeStore({ getUserDataPath: () => join(userData, 'l'), fetchImpl: NO_MODEL });
+    for (let turn = 0; turn < 3; turn += 1) {
+      const jarvis = await talk(core, ChatSession, { deps: { knowledge }, brain: ['conversation', 'pc'], scripts: { CONVERSATION: [{ say: 'Ton passeport est dans le tiroir du bureau.' }], PC: [{ say: 'Il reste 54 Go sur ton disque.' }] } });
+      const out = await jarvis.say('j’avais rangé où mon passeport ?');
+      expect(out.who).toEqual(['tri', 'CONVERSATION']);
+      expect(JSON.stringify(out.requests)).toContain('Ne devine jamais un fait');
+      expect(JSON.stringify(out.requests)).not.toContain('tiroir');
+      const disk = await jarvis.say('combien de place j’ai sur mon disque ?');
+      expect(disk.who[0]).toBe('tri');
+      expect(disk.who.join()).toContain('PC');
+      await vi.waitFor(async () => expect((await knowledge.listChunks()).map((one) => one.text).join()).toContain('disque'), { timeout: 20_000 });
+      expect((await knowledge.listChunks()).map((one) => one.text).join()).not.toMatch(/tiroir|54 Go/);
     }
   });
 

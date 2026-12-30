@@ -142,7 +142,7 @@ export function recallAsked(text: string, now: Date, talking = false): RecallAsk
 const ABOUT_ME = /(?<![a-z])(?:j'|je |moi(?![a-z])|m[aeo]n? |mes |not?re |nos |nous )/;
 const ASKS = new RegExp(`^(?:(?:et|bon|dis|jarvis|au fait|alors|euh|deja),? )*(?:qu'est[- ]ce|est[- ]ce|${WHICH}(?![a-z]))`);
 const TELLS_WHEN = /(?<![a-z])(?:j'(?:ai|avais)|on (?:a|avait)|tu (?:as|avais)|t'(?:as|avais)) [a-z' ]{2,20} (?:quand|comment|ou) (?:il|elle|ils|elles|on|je|j'|c'|ca|les?|la|l')(?![a-z])/;
-const MY_PAST = "(?:j'avais|je (?:voulais|devais|pensais|comptais|cherchais|preferais)(?! (?:savoir|connaitre|voir|(?:te |t')?(?:demander|dire|parler)))|j'ai (?!vu|lu|entendu|besoin|envie|une? |quel|rien|faim|soif|peur|mal ))(?: ?(?:deja|bien) )?";
+const MY_PAST = "(?:j'avais|je (?:voulais|devais|pensais|comptais|preferais)(?! (?:savoir|connaitre|voir|(?:te |t')?(?:demander|dire|parler)))|j'ai (?!vu|lu|entendu|besoin|envie|une? |quel|rien|faim|soif|peur|mal )(?= ?(?:(?:deja|bien) )?(?:[a-z]{2,}[eiu]|mis|pris|promis|appris|dit|ecrit|fait|offert|ouvert|peint|eu)e?s?(?![a-z])))(?: ?(?:deja|bien) )?";
 const PLEASE = "(?:(?:et|bon|dis|jarvis|au fait|alors|euh|deja|sinon),? )*(?:(?:tu (?:sais|peux me dire|te (?:souviens|rappelles))|dis[- ]moi) )?";
 /**
  * Ce que l'utilisateur a fait ou voulait, et la question porte dessus : Internet ne peut pas le savoir. Pas « je pensais acheter
@@ -150,8 +150,10 @@ const PLEASE = "(?:(?:et|bon|dis|jarvis|au fait|alors|euh|deja|sinon),? )*(?:(?:
  */
 const PAST_ASKED = new RegExp(
   `^${PLEASE}(?:(?:qu'est[- ]ce (?:que |qu')|(?:${WHICH}|a qui|chez qui|avec qui)(?: est[- ]ce (?:que |qu')| (?:(?!que )[a-z]+ ){0,3}))${MY_PAST}(?![a-z]*,)` +
-    `|(?:${WHICH}|a qui|chez qui|avec qui) ai[- ]je |${MY_PAST} ?[a-z' -]{2,50} (?<! la )(?:a qui|chez qui|avec qui|${WHICH})(?! (?:je|il|elle|ils|elles|on|ca|est|sont|y) | (?:j'|c'))(?![a-z]))`,
+    `|(?:${WHICH}|a qui|chez qui|avec qui) ai[- ]je |${MY_PAST} ?[a-z' -]{2,50} (?<! la )(?:a qui|chez qui|avec qui|${WHICH})(?! (?:je|il|elle|ils|elles|on|ca|est|sont|y|[a-z]+(?:er|ir)) | (?:j'|c'))(?![a-z]))`,
 );
+/** Ce qu'un outil relit maintenant : une vieille réponse n'en dit rien (contrôle du 30/12, « combien de place j'ai sur mon disque ? »). */
+const READ_NOW = /(?<![a-z])(?:pc|ordi(?:nateur)?|disques?|ram|memoire vive|processeur|carte graphique|programmes?|applis?|applications?|logiciels?|fenetres?|onglets?|fichiers?|dossiers?|telechargements?|imprimante|plateau|spotify|chansons?|musiques?|playlists?|mails?|agenda|rendez-vous|rappels?|minuteurs?|reveils?|listes?|courses|notes?)(?![a-z])/;
 /** « Comment s'appelle le chat de ma voisine ? » */
 const NAME_OF = new RegExp(`^${PLEASE}(?:comment (?:elle |il )?(?:s'appel|se nomm)|(?:c'est quoi le|quel est le|quel etait le) (?:pre)?nom d)`);
 /** Le verbe de la question : « rangé », « prêté ». Le fait a pu être dit avec un autre : il départage, il n'exige rien. */
@@ -173,7 +175,7 @@ export interface PersonalAsked {
 export function personalAsked(text: string, now: Date): PersonalAsked | null {
   const plain = foldRequest(text).replace(/[ .!?…]+$/u, '');
   if (!plain || plain.length > 200 || ON_AIR.test(plain) || PLANNED.test(plain) || !ABOUT_ME.test(plain) || recallAsked(text, now)) return null;
-  const first = PAST_ASKED.test(plain) || NAME_OF.test(plain);
+  const first = !READ_NOW.test(plain) && (PAST_ASKED.test(plain) || NAME_OF.test(plain));
   if (!first && !/\?\s*$/u.test(text) && !ASKS.test(plain)) return null;
   const verb = first ? PAST_VERB.exec(plain)?.[1]?.slice(0, 5) : undefined;
   const dated = pastMoment(text, now) !== null;
@@ -191,13 +193,36 @@ export function isRecallQuestion(text: string, now: Date): boolean {
   return recallAsked(text, now) !== null && (/\?\s*$/u.test(text) || !TELLS_WHEN.test(foldRequest(text)));
 }
 
-const NOT_KNOWN = /(?<![a-z])(?:je ne (?:sais|retrouve|trouve|me (?:souviens|rappelle)|m'en souviens|connais)|je n'ai (?:pas|aucune?|rien)|pas (?:cette|d')information|rien (?:trouve|retrouve))/;
-/** « C'est quoi le code de mon portail ? — Je ne sais pas. » : tous les mots de la question, et rien à apprendre. */
-export function taughtNothing(exchange: string, now: Date): boolean {
-  const [, said = '', reply = ''] = /^user: ([^\n]*)\n?([^]*)$/u.exec(exchange) ?? [];
-  // Un fait dit avant ou après la question reste un fait : « … c'est tulipe bleue, tu notes ? ».
-  return NOT_KNOWN.test(foldRequest(reply)) && !said.includes(',') && personalAsked(said, now) !== null;
+const FACT_ASKED = new RegExp(`^${PLEASE}(?:(?:c'est|c'etait) (?:quoi|quand|qui|ou|quel)|qui est|${WHICH})(?![a-z])`);
+const ADVICE = /(?<![a-z])(?:comment (?:je|on|faire)|pourquoi|je (?:peux|pourrais|dois|devrais|fais|vais|prends?|mets|choisis)|puis[- ]je|me conseilles?)(?![a-z])/;
+/**
+ * « J'avais rangé où mon passeport ? » : ce que Jarvis y répond n'est jamais une preuve. Le modèle avait inventé « dans le tiroir
+ * du bureau », et l'a resservi deux fois comme un souvenir (essai en vrai du 30/12). Un conseil demandé, lui, se retrouve ; et un
+ * fait dit dans la même phrase (« …, c'est 4512, ok ? ») reste un fait.
+ */
+export function asksOwnFact(text: string, now: Date): boolean {
+  const plain = foldRequest(text);
+  if (text.includes(',') || ADVICE.test(plain)) return false;
+  const personal = personalAsked(text, now);
+  return personal !== null && (personal.first || FACT_ASKED.test(plain));
 }
+
+/** Ce que l'utilisateur a dit de lui-même dans ces échanges : ni ses questions, ni les réponses de Jarvis. */
+export function toldByUser(passage: string, now: Date): string {
+  return passage
+    .split(/^(?=(?:user|assistant): )/mu)
+    .filter((part) => part.startsWith('user: '))
+    .filter((part) => {
+      const said = part.slice(6).trim();
+      return said.includes(',') || !(asksOwnFact(said, now) || ASKS.test(foldRequest(said)));
+    })
+    .join('')
+    .trim();
+}
+
+/** Rien dans l'armoire pour une question sur l'utilisateur : l'équipe le sait, sinon le petit modèle devine. */
+export const NOTHING_ABOUT_USER_NOTE =
+  'SOUVENIR : Jarvis a cherché dans vos discussions passées et n’a rien retrouvé là-dessus. Si la réponse n’est ni dans cette discussion, ni dans ta mémoire, dis simplement que tu ne le sais pas. Ne devine jamais un fait sur l’utilisateur, même probable.';
 
 /** Rien au moment dit : « samedi » était peut-être le sujet. La même question, sans le moment ; `null` s'il ne reste rien. */
 export function withoutMoment(asked: RecallAsked, text: string): RecallAsked | null {

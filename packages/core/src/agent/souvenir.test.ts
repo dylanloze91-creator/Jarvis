@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isRecallQuestion, daysAgo, nothingRecalled, pastMoment, personalAsked, recallAsked, recallNote, taughtNothing } from './souvenir.js';
+import { asksOwnFact, isRecallQuestion, daysAgo, nothingRecalled, pastMoment, personalAsked, recallAsked, recallNote, toldByUser } from './souvenir.js';
 
 /** Carte 04l. Phrases inventées. Mercredi 16 décembre 2026, 15 h. */
 const NOW = new Date(2026, 11, 16, 15, 0);
@@ -103,9 +103,13 @@ describe('une question sur l’utilisateur, quelle que soit sa tournure (essai e
     expect(isRecallQuestion('on avait dit quoi pour le vin ?', NOW)).toBe(true);
     for (const said of ['j’ai changé le code du portail, c’est 4512, ok ?', 'j’ai déménagé à Nantes, tu connais ?', 'j’ai rangé les clés dans le tiroir, d’accord ?', 'j’avais demandé quand il venait, il a dit mardi', 'j’avais rangé où les clés ?']) expect(isRecallQuestion(said, NOW), said).toBe(false);
   });
-  it('une question restée sans réponse n’apprend rien ; un fait ou une réponse, si', () => {
-    for (const one of ['user: j’avais rangé où les clés de la cave\nassistant: Je ne sais pas.', 'user: où sont mes skis ?\nassistant: Je n’ai pas cette information.']) expect(taughtNothing(one, NOW), one).toBe(true);
-    for (const one of ['user: le code de mon portail c’est tulipe bleue, tu notes ?\nassistant: C’est noté.', 'user: où sont mes skis ?\nassistant: Dans le garage.', 'user: mes skis sont au grenier\nassistant: Je ne sais pas skier.']) expect(taughtNothing(one, NOW), one).toBe(false);
+  it.each(['combien de place j’ai sur mon disque ?', 'quels programmes j’ai ouverts ?', 'quelle carte graphique j’ai dans mon pc ?', 'combien j’ai de ram ?', 'quelle température j’ai sur mon imprimante ?', 'je cherchais un restaurant où aller ce soir'])(
+    'ce qui se relit maintenant passe par le tri (contrôle du 30/12) : « %s »', (said) => expect(personalAsked(said, NOW)?.first ?? false).toBe(false));
+  it('une réponse de Jarvis n’est jamais une preuve ; un fait dit par l’utilisateur, si', () => {
+    for (const said of ['j’avais rangé où mon passeport ?', 'où sont mes skis ?', 'c’est quoi le code de mon portail ?', 'combien de place j’ai sur mon disque ?']) expect(asksOwnFact(said, NOW), said).toBe(true);
+    for (const said of ['qu’est-ce que je peux offrir à ma mère ?', 'comment je change la roue de ma voiture ?', 'j’ai changé le code du portail, c’est 4512, ok ?', 'le code de mon portail c’est 4512 tu notes ?', 'mes skis sont au grenier']) expect(asksOwnFact(said, NOW), said).toBe(false);
+    const passage = 'user: où sont mes skis ?\nassistant: Dans le tiroir du bureau.\nuser: mes skis sont au grenier\nassistant: Je ne peux pas noter.\nuser: le code de mon portail c’est 4512 tu notes ?\nassistant: Je n’ai pas d’outil.';
+    expect(toldByUser(passage, NOW)).toBe('user: mes skis sont au grenier\nuser: le code de mon portail c’est 4512 tu notes ?');
   });
   it('le jour est calculé par le calendrier, et donné tout prêt au modèle', () => {
     expect([at(12, 16, 9), at(12, 15, 23), at(12, 14, 23), at(12, 6, 1)].map((one) => daysAgo(one, NOW))).toEqual(['aujourd’hui', 'hier', 'avant-hier', 'il y a 10 jours']);
