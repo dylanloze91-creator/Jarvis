@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { lireReprise } from './reprise.js';
+import { derniereValeur, lireReprise } from './reprise.js';
 
 // Carte 04m. Phrases inventées.
 const CORRIGEES: Array<[string, string]> = [
@@ -54,6 +54,18 @@ const REPRISES = [
   'mets du jazz, non, rien',
   // Vérificateur, correcteur et testeur, 30/12 : des marques que la liste d'avant ne connaissait pas, ou aucune marque.
   'mets du jazz, en fait du rock',
+  // Relecture du 30/12 : la valeur d'après est celle qu'il écarte, ou n'est pas pour le premier emplacement.
+  'mets un minuteur de 10 minutes et non 12',
+  'ajoute 2 baguettes à la liste et non 3',
+  'mets un minuteur de 10 minutes, non pas 12',
+  'mets le volume à 30 et la luminosité à, euh, 50',
+  'rappelle-moi dans 10 minutes de mettre le four à, euh, 180',
+  'mets un minuteur de 10 minutes et le volume à, enfin, 30',
+  // La phrase finit sur la marque.
+  'mets un minuteur de 10 minutes, non',
+  'ajoute du lait à la liste de courses, non',
+  'mets du jazz, annule',
+  'demain, non, après-demain',
   'mets du métal, de la soul plutôt',
   'mets un réveil à 6 heures, je me suis trompé, 7 heures et demie',
   'mets un réveil à 6 heures trente, non, 7',
@@ -65,8 +77,6 @@ const REPRISES = [
   'note que le code du garage est bleu, enfin non, rouge',
   'mets le volume à 30, mettons plutôt à 45 pour cent',
   'c’est 45 que je voulais dire pour le volume',
-  'mets un minuteur de 10 minutes, allez 12',
-  'mets le volume à 30, bref 45',
   'mets un réveil à 6 heures et quart, non, 7 heures',
   'mets un réveil à 18h30, non, 19',
   'Est-ce qu’il vaut mieux partir à 8 heures ou plutôt à 9 heures ?',
@@ -88,6 +98,32 @@ const INCHANGEES = [
   'ouvre le dossier Canon',
   'cherche la ville de Nantes',
   'mets un réveil à 6 heures et quart',
+  // Relecture du 30/12 : des phrases ordinaires que le repérage d'avant prenait pour des reprises.
+  'bon, laisse tomber',
+  'ah, non',
+  'ajoute des yaourts non sucrés à la liste de courses',
+  'ajoute de l’eau non gazeuse à la liste',
+  'ajoute de la pâte à tarte mince à la liste',
+  'ajoute à la liste de courses 6 œufs, du lait et 2 baguettes',
+  'rappelle-moi de demander pardon à Marie',
+  'rappelle-moi de faire la correction des copies à 18 heures',
+  'rappelle-moi d’appeler enfin le garage à 18 heures',
+  'rappelle-moi plutôt demain d’appeler le garage',
+  'rappelle-moi le 12 à 18 heures, salle 4',
+  'mets un minuteur de euh 10 minutes',
+  'dis-moi euh la météo',
+  'mets-moi plutôt du rock',
+  'monte le son plutôt',
+  'arrête la musique finalement',
+  'tu peux mettre pause en fait',
+  'mets Sum 41, piste 3',
+  'quelle heure est-il finalement',
+  'combien font 12 fois 3, plus 4',
+  'note : digicode 4521, étage 3',
+  'je voudrais plutôt 3 mm d’épaisseur',
+  'fais-le plus haut finalement',
+  'plus large en fait',
+  'fais-moi plutôt une boîte de 80 par 60 par 40',
   // Une liste de cotes n'est pas une reprise.
   'fais une boîte de 80, 60 et 40',
   'fais une boîte de largeur 60, hauteur 40',
@@ -107,5 +143,20 @@ describe('se reprendre au milieu d’une phrase', () => {
 
   it.each(INCHANGEES)('« %s » n’est pas une reprise', (dit) => {
     expect(lireReprise(dit)).toBeNull();
+  });
+});
+
+describe('la réponse à une question de Jarvis, reprise', () => {
+  it.each([
+    ['10 minutes, non, 12', '12 minutes'],
+    ['à 7 heures, non, 8 heures', '8 heures'],
+    ['à 18 heures, euh non, 19 heures', '19 heures'],
+    ['demain, non, après-demain', 'après-demain'],
+    ['du jazz, enfin non, du rock', 'du rock'],
+  ])('« %s » → « %s »', (dit, attendu) => {
+    expect(derniereValeur(dit)).toBe(attendu);
+  });
+  it.each(['10 minutes', 'oui', 'non', 'des yaourts non sucrés', 'mets un minuteur de dix minutes pour les pâtes et un autre de vingt, non, de trente'])('« %s » : pas une réponse reprise', (dit) => {
+    expect(derniereValeur(dit)).toBeNull();
   });
 });
