@@ -9,7 +9,7 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 - 30/12, 10 h 21. **03t et 03s rendues à vérifier** (`0af1528d`) : un essai déjà rouge avant une mission ne la fait plus échouer si c'est le même échec, et il est nommé ; dans le doute, elle n'est pas « Réussie ».
 - **09e rendue à vérifier** (`32d5a0d3`) : dans le doute, Jarvis demande si c'est une idée au lieu de perdre l'ordre ou l'idée.
 - **Mes autres cartes attendent des validations** : 03o, 03t, 03s, 03y, 04n, 04o, 04q, 09e et 15d sont chez le vérificateur ; 04k attend la 03o, 11a attend la 09e. Aucune suite complète de mon côté.
-- **Dylan** : (1) 15d : un gris très clair passe encore ; Jarvis doit-il montrer les endroits douteux d'un logo au lieu de dire « prêt » seul ? (2) Quand tu dis que les œufs sont prêts et que le minuteur tourne encore, préfères-tu « Je l'arrête ? » plutôt que « il tourne toujours » ?
+- **À demander à Dylan** : rien. (Responsable, 10 h 35 : oui aux deux, écrit sur les cartes 15d et 04n.)
 
 ## Testeur
 

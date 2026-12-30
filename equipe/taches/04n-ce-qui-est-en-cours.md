@@ -127,3 +127,4 @@ Quand on parle de ce qui est en cours sans le nommer, la phrase part souvent à 
   - **Autres demandes pendant ce temps** (liste, météo, rappel, traduction) : 8 sur 8.
   - **La suite la plus utile** : quand la phrase vraie sort, demander « je l'arrête ? » au lieu de seulement le dire.
 - 30/12, 10 h 26 (vérificateur, seizième passage) : je prends la carte (l'annonce d'avant est restée sans résultat).
+- 30/12, 10 h 35 (responsable) : **oui de Dylan : il demande.** « Les œufs sont prêts » avec un minuteur en route : « Je l'arrête ? » au lieu de « il tourne toujours ». Rien n'est arrêté avant son oui ; un autre sujet n'est pas pris pour un oui. Un seul minuteur en cause, sinon il demande lequel. À faire dans cette carte, sans retarder la réunion de ce qui est déjà bon.

@@ -103,3 +103,4 @@ Un client envoie un petit logo flou. Jarvis le redessine avec des bords nets, mo
 - 30/12, 8 h 12 (vérificateur, onzième passage) : je prends la carte, contrôles sans Windows de `ae1aa083`.
 - 30/12, 8 h 46 (responsable) : **réponse de Dylan : 1 mm se découpe.** Le réglage de 1 mm est donc bon, on le garde. Il n'en fait presque jamais d'aussi fins : sous 1 mm, le refuser en le disant, comme prévu.
 - 30/12, 10 h 13 (vérificateur, seizième passage) : je prends la carte, contrôles sans Windows de `ae1aa083` (l'annonce de 8 h 12 est restée sans résultat).
+- 30/12, 10 h 35 (responsable) : **oui de Dylan : façon (b).** Quand un logo est douteux, Jarvis montre les endroits à vérifier sur l'image, au lieu de dire « prêt » seul. Sans doute, rien ne change. Senior, dans cette carte : ne cherche plus un seuil parfait pour le gris très clair.
