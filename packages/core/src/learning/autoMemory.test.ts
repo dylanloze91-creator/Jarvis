@@ -397,6 +397,15 @@ describe('ce qui est oublié (carte 04l)', () => {
     ['ok oublie ce que je t’ai dit sur la terrasse', 'la terrasse'], ['est-ce que tu peux oublier ce que je t’ai dit sur la terrasse ?', 'la terrasse'], ['oublie ce que je viens de te dire sur la terrasse', 'la terrasse'],
     ['oublie qu’on a parlé de la terrasse', 'la terrasse'], ['oublie notre discussion sur la terrasse', 'la terrasse'], ['je veux que tu oublies tout ce que tu sais sur mon travail', 'mon travail'],
   ])('« %s »', (said, about) => expect(readMemoryOrder(said)).toMatchObject({ kind: 'forgetAbout', about, talks: true }));
+  it.each([
+    'tout de suite', 'maintenant', 'définitivement', 'pour de bon', 'en fait', 'aussi', 'à partir de maintenant', 'tout à l’heure', 'hier soir', 'la semaine dernière', 'il y a deux jours', 'mardi dernier', 'complètement', 'une bonne fois pour toutes', 'du coup',
+    'tout à l’heure, s’il te plaît', 'maintenant stp', 'pour toujours, merci', 'de ta mémoire', 'plutôt', 'si tu veux',
+  ])('« … sur la terrasse %s » : le sujet reste la terrasse, et ce n’est pas un accord', (end) => {
+    expect(readMemoryOrder(`oublie ce que je t’ai dit sur la terrasse ${end}`)).toEqual({ kind: 'forgetAbout', about: 'la terrasse', talks: true });
+    expect(readMemoryOrder(`oublie tout ce que je t’ai dit sur la terrasse ${end}`)).toMatchObject({ about: 'la terrasse', all: true });
+  });
+  it.each(['oublie ce que je t’ai dit tout à l’heure sur la terrasse', 'oublie ce que je t’ai dit hier soir sur la terrasse', 'efface ce que je t’ai dit sur la terrasse', 'oublie tout ce qui concerne la terrasse', 'tu peux effacer ce que tu sais sur la terrasse ?', 'supprime ce que je t’ai dit sur la terrasse'])('« %s »', (said) =>
+    expect(readMemoryOrder(said)).toMatchObject({ kind: 'forgetAbout', about: 'la terrasse', talks: true }));
   it('la fiche du sujet, jamais une voisine', () => {
     const told = (id: string, subject: string, value: string) => ({ id, content: `${subject} : ${value}`, status: 'validated', retained: { subject, value } }) as unknown as LearningRecord;
     const all = [told('nom', 'Chien', 'Rex'), told('age', 'Âge de mon chien', '8 ans'), told('job', 'Travail', 'chez Renault'), told('lieu', 'Lieu de vie', 'Lyon')];

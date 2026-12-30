@@ -350,21 +350,34 @@ const FORGETS_ABOUT =
  */
 const FORGETS_TALK = new RegExp(
   "^(?:(?:non|jarvis|euh|bon|ok|finalement|en fait|s'il te plait),? )*" +
-    "(?:oublies?|(?:est[- ]ce que )?(?:tu (?:peux|pourrais)|peux[- ]tu|pourrais[- ]tu|il faut|je veux que tu|je voudrais que tu|j'aimerais que tu) (?:oublier|oublies?))(?<all> tout)? " +
-    "(?:ce qu(?:e |')(?:tu sais|tu as retenu|t'as retenu|tu connais|je t'(?:ai|avais) (?:dit|raconte|explique)|je viens de (?:te )?(?:dire|raconter)|j'(?:ai|avais) dit|on (?:a|avait|s'est|s'etait) (?:dit|raconte)) |ce dont on a parle |qu'on a parle |(?:la|notre|cette) (?:discussion|conversation) )?" +
-    "(?:sur |concernant |(?:a propos|au sujet) (?:de |du |des |d')|par rapport (?:a |au |aux )|du |des |de (?=(?:la|l'|mon|ma|mes|notre|nos) ?))(?<about>[^,;:.!?]{2,60}?)" +
+    "(?:oublies?|effaces?|supprimes?|(?:est[- ]ce que )?(?:tu (?:peux|pourrais)|peux[- ]tu|pourrais[- ]tu|il faut|je veux que tu|je voudrais que tu|j'aimerais que tu) (?:oublier|effacer|oublies?|effaces?))(?<all> tout)? " +
+    "(?:ce qu(?:e |')(?:tu sais|tu as retenu|t'as retenu|tu connais|je t'(?:ai|avais) (?:dit|raconte|explique)|je viens de (?:te )?(?:dire|raconter)|j'(?:ai|avais) dit|on (?:a|avait|s'est|s'etait) (?:dit|raconte)) |ce dont on a parle |ce qui |qu'on a parle |(?:la|notre|cette) (?:discussion|conversation) )?" +
+    "(?:sur |concernant |concerne |(?:a propos|au sujet) (?:de |du |des |d')|par rapport (?:a |au |aux )|du |des |de (?=(?:la|l'|mon|ma|mes|notre|nos) ?))(?<about>[^,;:.!?]{2,60}?)" +
     "(?:,? (?:s'il te plait|stp|merci|jarvis))*[ .!?]*$" +
     "|^(?:oublie|efface|retire|enleve|supprime) (?:de|dans) ta memoire (?:tout )?(?:ce que tu (?:sais|as retenu) (?:sur|de) )?(?<other>[^,;:.!?]{2,60}?)[ .!]*$",
   'u',
 );
 /** Ce qui ne nomme pas le sujet : « le projet Lilas » se cherche par « lilas ». */
 const VAGUE = new Set('projet histoire truc chose sujet question affaire propos idee envie discussion conversation'.split(' '));
-/** « … sur la terrasse hier » : quand ça a été dit, pas de quoi. */
-const WHEN = /(?:^| )(?:hier(?: soir| matin)?|avant[- ]hier|demain|aujourd'hui|ce (?:matin|soir)|tout a l'heure|la semaine derniere|l'autre jour|la derniere fois)$/u;
+/**
+ * Ce qui finit la phrase sans nommer le sujet : quand ça a été dit, à quel point, une politesse. Ôté avant de lire le sujet :
+ * « la terrasse tout de suite » ne se cherche pas, et le « tout » de « tout à l'heure » n'est pas « oublie tout ».
+ */
+const TAIL = new RegExp(
+  "[ ,]+(?:(?:avant[- ])?hier(?: soir| matin)?|demain|aujourd'hui|ce (?:matin|soir|midi|week[- ]end)|cet(?:te)? (?:apres[- ]midi|semaine|nuit)|tout a l'heure|(?:la semaine|l'annee) (?:derniere|passee)|le mois (?:dernier|passe)|" +
+    "l'autre (?:jour|fois|soir)|la derniere fois|(?:lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)(?: dernier)?|il y a [a-z\\d]+ (?:minutes?|heures?|jours?|semaines?|mois)|a l'instant|(?:juste )?avant|plus tot|recemment|depuis (?:le debut|hier)|" +
+    "tout de suite|(?:des |a partir de )?maintenant|immediatement|desormais|dorenavant|(?:une bonne fois )?pour (?:toutes|de bon|toujours|l'instant|le moment)|a jamais|(?:definitive|complete|entiere|totale|vrai)ment|d'un coup|une fois|" +
+    "en fait|finalement|du coup|alors|aussi|egalement|non plus|plutot|hein|quoi|ok|d'accord|vite|veux[- ]tu|tu veux bien|si tu (?:peux|veux)|je te prie|s'il te plait|s'il vous plait|stp|steuplait|merci|jarvis|de ta (?:memoire|tete))[ .!?]*$",
+  'u',
+);
+function withoutTail(plain: string): string {
+  const shorter = plain.replace(TAIL, '');
+  return shorter === plain || !shorter ? plain : withoutTail(shorter);
+}
 const NOBODY = /^(?:moi|toi|lui|elle|eux|nous|cela|ca|tout|dessus|faire|dire)$/u;
 /** Les sujets à oublier, chacun en mots tels que dits : « la boîte » n'est pas ici « le travail ». Vide : rien à chercher. */
 function topicsOf(about: string): string[][] {
-  return foldRequest(about).replace(WHEN, '').split(/ (?:et|ou) /u).flatMap((part) => {
+  return withoutTail(foldRequest(about)).split(/ (?:et|ou) /u).flatMap((part) => {
     const words = wordList(part).filter((word) => !LINKS.has(word) && !NOBODY.test(word));
     const named = words.filter((word) => !VAGUE.has(word));
     return named.length ? [named] : words.length ? [words] : [];
@@ -401,11 +414,16 @@ export function readMemoryOrder(text: string): MemoryOrder | null {
     return { kind: 'list', since: /aujourd'hui|ce matin|ce soir/u.test(when) ? 'jour' : when ? 'semaine' : 'tout' };
   }
   if (FORGETS.test(plain)) return { kind: 'forget' };
-  const talk = FORGETS_TALK.exec(plain);
+  // « Ce que je t'ai dit hier sur la terrasse » : le moment ne change rien non plus.
+  const asked = withoutTail(plain).replace(/ (?:hier(?: soir| matin)?|avant[- ]hier|tout a l'heure|ce matin|l'autre jour|la semaine derniere|la derniere fois)(?= (?:sur|concernant|a propos|au sujet) )/u, '');
+  const talk = FORGETS_TALK.exec(asked);
+  // « Efface ce que je t'ai dit sur… » vise la mémoire ; « efface tout sur le bureau », des fichiers.
+  const memory = /^(?:\S+,? )*?oubli/u.test(asked) || /ce que (?:tu (?:sais|as retenu)|je t'(?:ai|avais) dit) (?:sur|a propos|concernant) /u.test(asked);
   const topic = (talk?.groups?.about ?? talk?.groups?.other)?.trim();
   // « Oublie du pain », « oublie tout du début » : sans « ce que… », il faut « sur » ou « à propos de ».
-  if (talk && topic && topicsOf(topic).length && (talk.groups?.other || /(?:ce qu|ce dont|qu'on a parle|(?:discussion|conversation) )/u.test(plain) || / tout (?:sur|a propos|au sujet|concernant)/u.test(plain))) {
-    return { kind: 'forgetAbout', about: topic, talks: true, ...(/(?<![a-z])tout(?![a-z])/u.test(plain) ? { all: true as const } : {}) };
+  if (talk && topic && topicsOf(topic).length && (talk.groups?.other || (memory && (/(?:ce qu|ce dont|qu'on a parle|(?:discussion|conversation) )/u.test(asked) || / tout (?:sur|a propos|au sujet|concernant)/u.test(asked))))) {
+    // Le « tout » qui vaut accord suit le verbe, nulle part ailleurs.
+    return { kind: 'forgetAbout', about: topic, talks: true, ...(talk.groups?.all || / memoire tout /u.test(asked) ? { all: true as const } : {}) };
   }
   const about = FORGETS_ABOUT.exec(plain)?.groups?.about;
   if (about) return { kind: 'forgetAbout', about };

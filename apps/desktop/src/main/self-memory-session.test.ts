@@ -438,7 +438,7 @@ describe('ce qui est oublié ne revient jamais', () => {
     made.use(null);
     expect(JSON.stringify((await made.say('on avait dit quoi pour la terrasse ?')).requests)).not.toContain('mélèze');
     // Une seconde fois : plus rien, et il le dit au lieu de laisser un modèle répondre « c'est oublié ».
-    expect((await made.say(order)).reply).toContain('je n’avais rien à oublier');
+    expect((await made.say(order)).reply).toContain('je n’ai rien effacé');
   }, 20_000);
 
   it('un mot courant, beaucoup d’échanges : il donne le nombre et n’efface rien ; « tout » vaut accord', async () => {
@@ -447,7 +447,9 @@ describe('ce qui est oublié ne revient jamais', () => {
     await vi.waitFor(async () => expect(await cupboard(made)).toContain('douglas'));
     expect((await made.say('oublie ce que je t’ai dit sur la terrasse')).reply).toBe('J’ai 4 échanges qui en parlent. Pour que je les oublie tous, dis : « oublie tout ce que je t’ai dit sur la terrasse ».');
     expect(await cupboard(made)).toContain('mélèze');
-    expect((await made.say('oublie tout ce que je t’ai dit sur la terrasse')).reply).toContain('C’est oublié : 4 échanges');
+    expect((await made.say('oublie ce que je t’ai dit sur la terrasse tout à l’heure')).reply).toContain('J’ai 4 échanges');
+    expect(await cupboard(made)).toContain('mélèze');
+    expect((await made.say('oublie tout ce que je t’ai dit sur la terrasse tout de suite')).reply).toContain('C’est oublié : 4 échanges');
     expect(await cupboard(made)).toBe('');
   }, 20_000);
 

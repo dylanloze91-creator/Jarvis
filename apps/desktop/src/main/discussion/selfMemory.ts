@@ -187,7 +187,7 @@ export class SelfMemory extends IdleWork<SelfMemoryDeps> {
     const told = (await this.deps.knowledge.forgetTold?.((text) => talksOf(text, about))) ?? [];
     const talks = await this.forgetWhere((text) => talksOf(text, about));
     const kept = [...gone.map((item) => item.content), ...told].map((text) => `« ${text} »`);
-    if (!kept.length && !talks) return 'Je n’ai rien retrouvé là-dessus : je n’avais rien à oublier.';
+    if (!kept.length && !talks) return `Je n’ai rien retrouvé sur « ${about} » : je n’ai rien effacé.`;
     const said = talks === 0 ? '' : talks === 1 ? 'un échange qui en parlait' : `${talks} échanges qui en parlaient`;
     if (!kept.length) return `C’est oublié : ${said}. ${talks === 1 ? 'Il reste lisible' : 'Ils restent lisibles'} dans l’historique, mais je ne m’en servirai plus.`;
     return `C’est oublié : ${kept.join(', ')}${said ? `, et ${said}` : ''}.`;
