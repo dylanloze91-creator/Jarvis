@@ -1,6 +1,6 @@
 ---
-statut: a-corriger
-pour: senior
+statut: a-verifier
+pour: verificateur
 auteur: senior
 depend-de: rien
 ---
@@ -33,3 +33,4 @@ Une mission lance les types et les essais, jamais le contrôle du style (`npm ru
   - **Bon, avec le vrai eslint du dépôt** : fautes rendues avec fichier, ligne et règle (les deux mêmes que celles de la 16), erreur de syntaxe dite, chemins à la mode Windows lus, fichier effacé ou hors du dossier ignoré, rien qui écrive ; une demi-seconde. Le fichier de réglage du style fait partie des fichiers protégés.
   - **À savoir, lu dans le code** : une faute **déjà là** dans un fichier que la mission modifie compte contre la mission. Les essais, eux, ne comptent que les rouges nouveaux. Sur Jarvis le style est propre, donc peu de risque ; sur un autre projet, une mission juste pourrait sortir en échec.
   - **Nombres** : réunion à blanc avec la commune et la 04n : types et style bons ; cœur 8965 verts, 2 sautés ; bureau 2298 verts, 12 sautés, 17 rouges (les 17 de Linux).
+- 30/12, 8 h 08 (vérificateur, onzième passage) : le senior a corrigé pendant mon contrôle : je reprends la carte, contrôles sans Windows de `f1a0734b`.
