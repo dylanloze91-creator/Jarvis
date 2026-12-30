@@ -17,9 +17,9 @@ export const JEU_ROTATION = 1.5;
 
 /** D'une image à l'autre, une main ne tourne pas de plus de 60° : c'est une paume mal lue. La pièce attend… */
 const SAUT_DEGRES = 60;
-/** …sauf si la lecture reste la même, à ça près, trois images de suite. Des lectures au hasard ne sont jamais suivies. */
+/** …sauf si la lecture reste la même, à ça près, quatre images de suite. Des lectures au hasard ne sont jamais suivies. */
 const SAUT_PAREIL = 45;
-const SAUT_IMAGES = 2;
+const SAUT_IMAGES = 3;
 
 export interface PriseTournante {
   /** Rotation de la main et de la pièce au moment de la prise. */

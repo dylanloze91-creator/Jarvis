@@ -160,6 +160,8 @@ interface MainConnue {
   /** Ce qui reste à rattraper, image par image. `doucement` : retrouvé après une absence. */
   reste: number;
   doucement: boolean;
+  /** Une mesure qu'aucun mouvement n'explique : le repère ne change que si la suivante est au même endroit. */
+  doute: number | null;
   /** Où la webcam de gauche voit une main posée, qui n'est pas celle-ci. */
   posee: number | null;
 }
@@ -173,7 +175,7 @@ interface MainConnue {
  *
  * Celle de gauche peut aussi voir l'autre main. Trois retours sur ce point (30 décembre) : refuser une mesure « trop
  * loin » finissait toujours par refuser la bonne. Ici rien n'est refusé : un écart que le mouvement vu en face explique
- * corrige la pièce ; un écart qu'il n'explique pas change seulement le repère, et la pièce ne bouge pas.
+ * corrige la pièce ; un écart qu'il n'explique pas, vu deux fois, change seulement le repère, et la pièce ne bouge pas.
  * Sans réglage : la taille de la main seule (moins précis).
  */
 export class SuiviProfondeur {
@@ -191,7 +193,7 @@ export class SuiviProfondeur {
     if (reglage !== this.reglage) {
       // Une autre échelle : la profondeur donnée continue d'où elle en était.
       this.reglage = reglage;
-      for (const m of this.connues) Object.assign(m, { mesuree: null, depart: null, posee: null, reste: 0 });
+      for (const m of this.connues) Object.assign(m, { mesuree: null, depart: null, posee: null, doute: null, reste: 0 });
     }
     const vues = face.filter(mainValide).slice(0, 2);
     const restantes = this.connues.filter((m) => t - m.t <= OUBLI_MS);
@@ -204,7 +206,7 @@ export class SuiviProfondeur {
       const taille = profondeurParTaille(main, this.rapport);
       const avance = avant ? taille - avant.taille : 0;
       const mesuree = avant && avant.mesuree !== null ? avant.mesuree + avance : null;
-      return { x, y, t, taille, z: avant ? avant.z + avance : taille, mesuree, mesureeA: avant?.mesureeA ?? t, tailleMesuree: avant?.tailleMesuree ?? taille, depart: avant?.depart ?? null, reste: avant?.reste ?? 0, doucement: avant?.doucement ?? false, posee: avant?.posee ?? null, neuve: !avant };
+      return { x, y, t, taille, z: avant ? avant.z + avance : taille, mesuree, mesureeA: avant?.mesureeA ?? t, tailleMesuree: avant?.tailleMesuree ?? taille, depart: avant?.depart ?? null, reste: avant?.reste ?? 0, doucement: avant?.doucement ?? false, doute: avant?.doute ?? null, posee: avant?.posee ?? null, neuve: !avant };
     });
     if (reglage && cote) {
       const mesures = this.apparier(suivies, cote, reglage);
@@ -214,11 +216,18 @@ export class SuiviProfondeur {
         const depuis = Math.max(0, t - m.mesureeA);
         const ecart = m.mesuree === null ? 0 : mesure - m.mesuree;
         const explique = ECART_GESTE + MARGE_TAILLE * Math.abs(m.taille - m.tailleMesuree) + ECART_PAR_SECONDE * Math.min(1, depuis / 1000);
+        const inexplique = Math.abs(ecart) > explique;
+        if (inexplique && (m.doute === null || Math.abs(mesure - m.doute) > ECART_GESTE)) {
+          // Une image abîmée de temps en temps (vu sur une vraie webcam) : elle ne compte pas du tout.
+          m.doute = mesure;
+          return;
+        }
+        m.doute = null;
         m.mesuree = mesure;
         m.mesureeA = t;
         m.tailleMesuree = m.taille;
         m.posee = null;
-        if (!m.depart || Math.abs(ecart) > explique) {
+        if (!m.depart || inexplique) {
           m.depart = { mesure, taille: m.taille, corrige: 0 };
           if (m.neuve) m.z = mesure;
           return;

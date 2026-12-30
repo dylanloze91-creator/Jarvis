@@ -215,6 +215,29 @@ describe('Holo desk — les deux webcams ensemble (tâche 08a)', () => {
     expect(b.moteur.poseCourante().position[2]).toBeCloseTo(1, 1);
   });
 
+  // Séance du 30/12 : une webcam rend parfois une image coupée, tout le bas décalé sur le côté.
+  it.each([0.08, 0.2, 0.4, -0.12, -0.3])('une image de gauche abîmée de temps en temps (main vue à %f de sa place) : la pièce ne bouge pas, et avance pareil', (decalage) => {
+    for (const cadence of CADENCES.slice(0, 2)) {
+      const joue = (abime: boolean) => {
+        const b = banc(REGLAGE, cadence);
+        let i = 0;
+        const gauche = (vraie: number) => ((i += 1) % 7 === 0 && abime ? [cote(vraie + decalage)] : i % 11 === 0 && abime ? [] : [cote(vraie)]);
+        b.jouer(500, () => ({ face: [poing({})], cote: [cote(0.65)] }));
+        b.jouer(800, () => ({ face: [poing({ pince: true })], cote: [cote(0.65)] }));
+        const z: number[] = [];
+        for (let n = 0; n < 20; n += 1) {
+          b.jouer(100, () => ({ face: [poing({ pince: true })], cote: gauche(0.65) }));
+          z.push(b.moteur.poseCourante().position[2]);
+        }
+        b.jouer(1600, (avance) => ({ face: [poing({ pince: true, taille: 0.18 * (1 + 0.43 * avance) })], cote: gauche(0.65 - 0.2 * avance) }));
+        return { remue: Math.max(...z) - Math.min(...z), fin: b.moteur.poseCourante().position[2] };
+      };
+      const abimee = joue(true);
+      expect(abimee.remue).toBeLessThan(0.08);
+      expect(Math.abs(abimee.fin - joue(false).fin)).toBeLessThan(0.06);
+    }
+  });
+
   it('les deux mains vues tour à tour à gauche : la pièce avance avec celle qui la tient, sans sauter', () => {
     const b = banc(REGLAGE, CADENCES[1]);
     let i = 0;
