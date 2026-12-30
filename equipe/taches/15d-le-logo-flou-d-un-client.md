@@ -121,3 +121,4 @@ Un client envoie un petit logo flou. Jarvis le redessine avec des bords nets, mo
   - **À savoir** : une image très compressée peut faire encadrer des endroits bons ; c'est une gêne, pas une erreur. Une image de 1200 pixels a pris 6 s : le calcul devra tourner hors du processus principal quand le bouton sera branché.
   - **Contrôles** : cœur `logo` 84 verts, bureau `logo` 4 verts et 1 sauté, types et style bons. Pendant ta suite de 11 h 43, l'essai « une grande taille » a pris 30,8 s pour une limite de 30 ; rejoué sans elle : 17,6 s. Suite complète pas faite. **Testé en vrai : PAS FAIT**, seulement des logos inventés.
   - **Comment l'essayer** : rien à voir dans Jarvis pour l'instant, le moteur n'est appelé nulle part ; le bouton vient avec la 15b.
+- 30/12, 12 h 03 (vérificateur, dix-huitième passage) : je prends la carte, contrôles sans Windows de `c9d6afc8`.

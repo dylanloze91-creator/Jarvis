@@ -78,3 +78,4 @@ Vu en mesurant la 04m avec le vrai petit modèle, un réveil étant déjà posé
   - **Contrôles** : cœur `agent`, `quotidien` et `pensebete` 2 931 verts ; session de la reprise 36 verts, dont 4 phrases où rien n'est posé d'office ; types et style bons. La correction trouvée en relecture n'a pas été relue. Suite complète pas faite. **Testé en vrai : PAS FAIT**, aucun modèle n'a tourné : ce qu'il répond à ces phrases n'est pas mesuré.
   - **À savoir, sans bloquer** : « et non 8 heures du matin » ou « … tous les matins » passe maintenant par le modèle, donc plus lentement. « Lundi à 7 heures et non 8 heures mardi » : l'heure et le jour sont justes, mais le réveil s'appelle « mardi ».
   - **Comment l'essayer** : « mets un réveil à 7 heures et non 8 heures demain » (posé à 7 h), puis la même phrase avec « 8 heures trente » (jamais 7 h 30).
+- 30/12, 12 h 03 (vérificateur, dix-huitième passage) : je prends la carte, contrôles sans Windows de `8d6957e3`.
