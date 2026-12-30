@@ -111,3 +111,4 @@ Suite de la 09d.
   - **Contrôles** : types et style bons ; cœur `idees` et `agent` 2 963 verts ; sessions, idées, enceintes et téléphone 875 verts, 2 sautés, avec `chat-unchanged` et `ollama-unchanged`. Suite complète pas faite. Ces dernières corrections ne sont pas relues.
   - **Reste, connu** : « next, idée : … » suit son chemin entier, l'idée n'est alors pas gardée ; un nom de projet inconnu qui finit par « e », ou de deux mots, fait poser la question.
   - **Comment l'essayer** : « à propos, j'ai une idée : un minuteur sur le drone » est gardée sans question. « Remonte le son, j'ai une idée : un support » pose la question : « oui » garde la phrase, « non » la fait suivre. « On mange quoi ce soir ? Une idée, vite » reçoit une vraie réponse. À la voix, voir ce que Whisper met : deux-points, virgule ou rien.
+- 30/12, 10 h 03 (vérificateur, seizième passage) : je prends la carte, contrôles sans Windows de `32d5a0d3`.

@@ -143,3 +143,4 @@ depend-de: 03v
   - **Contrôles** : types et style bons ; cœur, dossier `developer` 1 368 verts, 1 sauté ; tâches du bureau 79 verts ; missions 122 avec les tâches, avant la dernière correction. Suite complète pas faite (verrou au testeur). Rien essayé avec le vrai Qwen 4, temps des missions pas mesuré.
   - **Comment l'essayer** (testeur) : une mission facile, chronométrée avant et après ; puis les deux missions du 30/12, 1 h 28 et 4 h 42, dont les bons codes étaient dits « non prouvés » : ils doivent être dits « Réussie ».
   - 03p, 03r, 03s et 03t peuvent suivre dès qu'elle est réunie : je les remets dessus.
+- 30/12, 10 h 03 (vérificateur, seizième passage) : je prends la carte, contrôles sans Windows de `a603c92a`.
