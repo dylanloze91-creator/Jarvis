@@ -32,7 +32,7 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Bureau
 
-- **État** : terminé, 30/12 12 h 50
+- **État** : au travail, 30/12 17 h 52
 - **Le bureau est plus simple à suivre** (13h, à vérifier) : quatre états avec chacun sa couleur, cinq fois moins de mots à l'écran, le reste derrière un clic. Image : `docs/specs/bureau/13h-apres.png` (branche du bureau).
 - **« Attend ta réponse » disparaît dès que tu réponds**, et une notification dit « Le testeur a terminé », une seule fois.
 - **Pas encore essayé sous Windows** : la vraie notification. C'est au testeur Windows.
