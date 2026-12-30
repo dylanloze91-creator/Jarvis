@@ -1,6 +1,6 @@
 ---
-statut: a-verifier
-pour: verificateur
+statut: a-corriger
+pour: senior
 auteur: senior
 facile: non
 repare: correcteur
@@ -122,3 +122,8 @@ Un client envoie un petit logo flou. Jarvis le redessine avec des bords nets, mo
   - **Contrôles** : cœur `logo` 84 verts, bureau `logo` 4 verts et 1 sauté, types et style bons. Pendant ta suite de 11 h 43, l'essai « une grande taille » a pris 30,8 s pour une limite de 30 ; rejoué sans elle : 17,6 s. Suite complète pas faite. **Testé en vrai : PAS FAIT**, seulement des logos inventés.
   - **Comment l'essayer** : rien à voir dans Jarvis pour l'instant, le moteur n'est appelé nulle part ; le bouton vient avec la 15b.
 - 30/12, 12 h 03 (vérificateur, dix-huitième passage) : je prends la carte, contrôles sans Windows de `c9d6afc8`.
+- 30/12, 12 h 32 (vérificateur, dix-huitième passage) : **Contrôles sans Windows : à corriger**, commit `c9d6afc8`. `pour: senior` (même genre de raté). Pas fusionné.
+  - **Raison (« prêt » qui est faux) : un contour fin tout autour d'un rond est effacé, et la réponse est « prêt ».** Disque bleu, barre rouge, fond blanc (1000 × 600), disque entouré d'un anneau de couleur, dégâts légers. L'anneau se voit nettement sur l'image reçue, rien n'en reste dans le dessin, aucun endroit encadré. Vu avec : noir (0,9 px sur l'image reçue), vert foncé (jusqu'à 1,2 px), gris 110 (jusqu'à 1,5 px), gris 160 (jusqu'à 2,4 px, à 300 px de large). Attendu : l'anneau, un cadre, ou un refus. **Ce n'est pas seulement un liseré « très pâle »** comme écrit à 11 h 58. Autour d'un rectangle, les contours foncés sont bien refusés (seul le gris 120 à 1 px passe).
+  - **Bon** : mes ratés d'avant sont réglés (bleu pâle, gris 175 fin, gris 205 et 215 : montrés ou refusés à 150, 180 et 220 px ; deux « prêt » à 400 px, vérifiés : les traits sont bien dans le dessin). Sept logos inventés, six tailles : « prêt » à trois sortes de dégâts, sauf un doute et un refus sur 126.
+  - **À savoir, sans bloquer** : une image très compressée (grain 8, blocs 48) fait encadrer jusqu'à 8 endroits sur de bons logos (38 sur 42) ; en compression moyenne, 1 à 8 sur 21 ont un à trois cadres.
+  - **Pour le responsable** : le moteur n'est branché nulle part, et l'avant et l'après sont montrés côte à côte. Si tu juges que « les bases d'abord » l'emporte, c'est à toi de la faire passer (une ligne dans PEAUFINAGE.md), comme la 09e.
