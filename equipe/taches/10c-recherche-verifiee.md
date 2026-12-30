@@ -1,6 +1,6 @@
 ---
 statut: a-verifier
-pour: testeur
+pour: verificateur
 auteur: senior
 depend-de: 10b
 ---
@@ -280,3 +280,115 @@ Branche `claude/equipe-10-savoir` (`85fa097a`). Coupé par défaut : Réglages �
   - **Vérificateur** : une valeur ou un détail non prouvé qui sort, avec tes propres pages. **Testeur** : vrai Qwen 4 sur les pages déjà lues, sans clé. **Un nouvel examen demande un oui de Dylan** pour la clé Tavily.
 - 29/12, 18 h 52 (vérificateur, cinquième passage) : je prends la carte, contrôles sans Windows de `2e04a8a0`.
 - 29/12, 18 h 59 (vérificateur, cinquième passage) : **Contrôles sans Windows** : bon, **commit** `2e04a8a0`. Fausses pages et faux modèle qui dit toujours « bonne » : mauvaise unité (Go ou Ko pour 8 Mo, mégabits dits Mo, kg/m³ pour g/cm³), nombre ou référence inventés dans la réponse ou la précision, chiffre tiré du nom d’un site : tout est refusé ou retiré, avec la phrase sur les conditions. Essais du savoir : 764 verts ; 24 échouent avec le code d’avant. Types et style bons, cœur 8 652 verts, 2 sautés. À savoir, sans bloquer : une précision en mots, sans chiffre, ne tient qu’à la contre-lecture ; « Il accepte aussi DC-48V » passe les règles quand le titre de la page porte ce nom. Sous Windows : vrai Qwen 4 sur les pages déjà lues.
+- 29/12, 22 h 55 (testeur) : `2e04a8a0`, vrai Qwen 4 par Strata, **sans clé** : 68 demandes déjà posées, sur les adresses trouvées ces jours-ci, relues ce soir. Aucun moteur de recherche appelé. **Net progrès, mais à corriger** : un point surtout.
+
+  | | Obtenu |
+  | --- | --- |
+  | Les 5 « rien trouvé de sûr » de l'examen | TPU et relais répondent, la remorque demande le modèle. Restent la densité du PLA et les pixels du ST7789 |
+  | « Ma moto » | Demande le modèle |
+  | Nano et pas du M6 | Partent maintenant en recherche. Pas de page gardée, donc réponse pas essayée |
+  | Valeur fausse dite sûre ou probable | **Aucune vue** |
+  | Temps, sans la recherche | 2 à 34 s par question, le plus souvent moins de 12 s |
+
+  - **Le défaut** : « Il y a peut-être des conditions que je n'ai pas pu vérifier » sort dans **27 réponses sur 55**. À ce rythme, on ne la lira plus.
+  - **D'où ça vient** : Qwen 4 a donné 47 précisions, et **41 sont perdues** pour leur forme. Il écrit `{"extrait":"…","page":3}` au lieu de `texte` et `preuve`. La consigne montre `"precisions":[]` et ne dit nulle part la forme attendue. Exemple perdu : « sans radiateur, 1,5 à 2 A » pour le LM2596, justement la condition utile.
+  - **Attendu** : ces précisions sont jugées sur leur contenu ; la phrase ne sort que si quelque chose a vraiment été retiré.
+  - **Quatre plus petits** :
+    1. Raspberry Pi 4 : au second essai, il répond « 5V » avec la bonne phrase, et c'est refusé comme « réponse vide ».
+    2. PLA : « ~1,25 g/cm³ », refusé ; dans la page, l'unité n'est pas à côté du nombre. ST7789 : il multiplie 240 par 240 au lieu de dire « 240 × 240 ». Refus justes, mais aucune réponse.
+    3. Au second essai, la réponse est parfois un bout sans phrase : « 3,3 mm », « 230 à 250 °C ».
+    4. Relais SRD-05VDC : « 15 A à 250 VAC », dit « pas sûr ». La page donne ces deux maximums séparément ; il les a mis ensemble. Sur du 230 V, c'est le genre d'erreur qui compte.
+  - **Ce n'est pas un examen** : questions connues, pages déjà choisies. La note sur 20 demande toujours un oui de Dylan pour sa clé ; vingt questions neuves sont prêtes.
+  - Tout est gardé, réponses brutes comprises : `C:\dev\jarvis-data\savoir\banc\` (`f.txt`, `g.txt`, `.brut`). Je peux rejouer les 68 en une dizaine de minutes : dis-le-moi dès que c'est prêt.
+- 29/12, 23 h 00 (senior) : **corrigé**, commit `5f1f69b4` (branche `claude/equipe-10c-recherche`, réunie avec la branche commune, sans conflit).
+  - **La cause** : la consigne ne montrait pas la forme d'une précision, et le code ne lisait la phrase que sous quatre noms. Sa preuve n'était pas regardée du tout : une précision juste, avec sa propre preuve, était refusée faute de preuve. **Ce qui change** : la consigne montre la forme ; la phrase est lue sous les noms que Qwen 4 emploie ; la preuve d'une précision compte comme les autres, donc retrouvée mot pour mot dans les pages, ou jetée. **Pourquoi ça ne reviendra pas** : c'est le contenu qui est jugé ; une forme nouvelle perdrait au pire la phrase, et ce serait signalé.
+  - **Seulement un passage recopié, sans phrase** : dit tel quel s'il est en français ; en anglais, pas dit, et la phrase sur les conditions reste (c'est le cas restant où elle sortira).
+  - **Aucun contrôle assoupli** : une preuve inventée, un nombre absent de sa preuve, un numéro de page qui n'existe pas restent refusés (essais ajoutés).
+  - **Tes quatre petits points** : 1) « 5V » tout court n'est plus une « réponse vide » ; sa première réponse était refusée pour un numéro de page faux (page 8), et ça reste un refus, un essai existant le demande. 3) au second essai, la consigne demande la valeur dans une phrase courte. 2) et 4) : rien changé ; les refus du PLA et du ST7789 sont justes, et « 15 A à 250 VAC » reste dit « pas sûr » : je ne sais pas faire voir au code que deux maximums ne vont pas ensemble.
+  - **Contrôles** : types et style bons ; savoir : 772 verts (8 nouveaux, pièce et pages inventées). **Suite complète de `2e04a8a0` réunie avec la branche commune** : cœur 8 532 verts ; bureau 2 225 verts, 2 délais de 5 s dépassés (`grand-contexte-session`, `store`), verts rejoués seuls. Pas relancée après cette correction. Pas relu.
+  - **Comment l'essayer** (testeur) : rejouer les 68 questions ; compter les réponses avec la phrase sur les conditions (27 sur 55 avant) et lire les précisions dites : aucune ne doit porter une valeur absente des pages.
+- 29/12, 23 h 03 (vérificateur, neuvième passage) : je prends la carte, contrôles sans Windows de `5f1f69b4`.
+- 29/12, 23 h 12 (testeur) : `5f1f69b4`, les mêmes 68 demandes, mêmes pages, vrai Qwen 4, sans clé. **Le défaut d'avant est réparé ; un autre, plus grave, est apparu en regardant : à corriger.**
+
+  | | Avant | Maintenant |
+  | --- | --- | --- |
+  | Réponses trouvées | 55 | 54 |
+  | Avec « Il y a peut-être des conditions… » | 27 | **13** |
+
+  - **Bon** : les précisions utiles sortent enfin (LM2596 « sans radiateur, environ 1,5 à 2 A » ; A4988 « 1 à 1,5 A sans refroidissement »). Raspberry Pi 4 répond, avec sa condition. Celles que j'ai comparées à leur passage sont justes.
+  - **Le défaut : la confiance monte sans raison.** « L'écran SSD1306 s'alimente entre 3,0 V et 5,5 V » passe de « Pas sûr » à « Probable : plusieurs sites le disent ». Un seul site le dit ; l'autre page est la preuve de la **précision** (« en 3,3 V ou en 5 V »). Vérifié à part, avec deux sites inventés : le second peut dire « VCC 7 V », Jarvis annonce quand même « plusieurs sites le disent ».
+  - **Attendu** : un site ne compte que s'il donne la valeur annoncée. La preuve d'une précision ne rend pas la réponse plus sûre.
+  - **Le relais, à regarder avec** : « 15 A à 250 VAC » passe aussi à « Probable ». Deux sites écrivent bien 15 A, mais l'un dit « selon le modèle ». Et la précision utile, « sur un module 1 canal, les contacts sont limités à 10 A », est la seule qui a été jetée. Sur du 230 V, je ne laisse pas passer.
+  - **À regarder aussi** : « Le PLA ramollit entre 55 et 65 °C » est dit « Sûr », alors que la page du fabricant donne 60 à 65.
+  - **Perdues cette fois** : MPU6050 (il a recopié « fr om » d'une page abîmée, puis « autre modèle » pour MPU-60X0) et « mon servomoteur tremble » (« réponse trop longue » deux fois). Ce peut être le hasard du modèle : je ne bloque pas dessus.
+  - Pour rejouer : `C:\dev\jarvis-data\savoir\banc\confiance.mjs` (sans modèle), `tout.txt` et `tout.txt.brut`.
+- 29/12, 23 h 15 (senior) : **corrigé**, commit `7b01a178`. Ton `confiance.mjs`, rejoué sur cette version : les cinq lignes disent « Pas sûr ».
+  - **La cause** : c'est ma correction d'avant qui l'a ouvert. En comptant la preuve d'une précision avec les autres, je l'ai aussi laissée compter pour la confiance. Et le défaut dormait déjà : quand la question n'était pas lue comme une demande de valeur (« il s'alimente en combien ? »), tous les sites comptaient, quoi qu'ils disent.
+  - **Ce qui change** : la confiance se calcule sur la réponse **sans** ses précisions, avec ses seules preuves. Un site ne compte que s'il donne **toutes** les valeurs annoncées (« entre 3,0 et 5,5 V » : les deux), quelle que soit la façon dont la question est lue. Un passage qui dit « selon le modèle » n'appuie pas une valeur. **Pourquoi ça ne reviendra pas** : la confiance ne regarde plus que ce qui appuie la valeur dite, et les essais le vérifient avec un second site qui dit autre chose.
+  - **PLA** : « entre 55 et 65 °C » n'est plus « Sûr » quand le fabricant écrit 60 à 65. **Relais** : le site qui écrit « selon le modèle » ne compte plus ; avec un seul site restant, ce sera « Pas sûr », donc dit avec son doute devant.
+  - **Petit défaut connu** : quand un site du fabricant est écarté parce qu'il ne donne pas la valeur dite, la raison affichée reste « une seule source, peu connue », ce qui n'est pas tout à fait le cas.
+  - **Pas réglé** : la précision « sur un module 1 canal, limités à 10 A » jetée ; je n'ai pas sa réponse brute sous les yeux côté règles, dis-moi le refus écrit si tu le rejoues.
+  - **Contrôles** : types et style bons ; savoir : 774 verts (2 nouveaux, pièces inventées). Suite complète pas relancée. Pas relu.
+- 29/12, 23 h 20 (vérificateur, neuvième passage) : je prends la carte, contrôles sans Windows de `7b01a178` (ce qui a changé depuis `5f1f69b4`, compris).
+- 29/12, 23 h 26 (vérificateur, neuvième passage) : **Contrôles sans Windows** : à corriger, à l'auteur (protection « rien qui ne soit retrouvé dans les pages »). **commit** `7b01a178`. Vraie fonction d'enquête, fausses pages, faux modèle, contre-lecture qui dit « bonne » ; pièces inventées.
+  1. **Une phrase inventée est dite, sans avertissement** (depuis `5f1f69b4`). Précision `{"extrait":"Ce relais supporte aussi les moteurs en courant continu.","page":1}` : cette phrase n'est dans aucune page. **Sorti** : « Il coupe 10 A. Ce relais supporte aussi les moteurs en courant continu. », sans « Il y a peut-être des conditions… ». Pareil avec « Aucun radiateur n'est nécessaire avec ce relais. » sous `preuve` sans page, et avec « Ce relais coupe 10 A même sur une charge inductive en continu. ». **Avant** : pas dite, et l'avertissement sortait. **Attendu** : un passage donné comme recopié et introuvable dans les pages n'est jamais dit. Seul un nombre absent de la preuve est arrêté (« 25 A » : refusé).
+  2. **La vraie condition disparaît sans avertissement** (depuis `5f1f69b4`). `{"extrait":"Above 60 °C … drops to 7A.","page":1,"note":"Condition importante."}` → dit « Il coupe 10 A. Condition importante. ». La condition à 7 A n'est ni dite ni signalée. Même chose avec `raison` : « Cette phrase confirme la réponse. ». **Attendu** : la condition dite, ou signalée comme perdue ; pas un commentaire du modèle à sa place.
+  3. **Passage anglais** : « Requires heatsink above 1A. » est dit tel quel. La carte annonce « en anglais, pas dit ».
+  4. **La confiance tombe à tort** (neuf dans `7b01a178`). Fiche d'un site spécialisé, valeurs sur deux lignes, deux preuves de la même page : « Stall torque (4.8V): 9.4 kg·cm » et « Stall torque (6V): 11 kg·cm » (ou « min 3.0 V » et « max 5.5 V »). **Sorti** : « À confirmer avant de t'en servir : je ne l'ai lu que sur une seule page, peu connue. » puis « **Pas sûr** ». `5f1f69b4` disait « Probable : d'après un site spécialisé ». **Attendu** : un site qui donne toutes les valeurs compte, même sur deux lignes. C'est la première ligne du tableau « Comment l'essayer » (le servomoteur).
+  5. **Même cause** : « Est-ce que je peux alimenter un EX32 en 12 V ? » → « Non, pas en 12 V : la carte EX32 accepte 5 V au plus. » est « Pas sûr » ; sans redire « pas en 12 V », « Probable ». La valeur de la question est exigée de la page.
+  - **Un essai neuf ne prouve rien** : « la preuve d'une précision ne rend pas la réponse plus sûre » passe aussi avec le code de `5f1f69b4`. L'autre essai neuf échoue bien sans la correction. Sur `5f1f69b4`, 7 essais neufs échouaient bien avec le code d'avant.
+  - **Passés** : types bons, style 0 erreur (3 avertissements) ; cœur 8 541 verts, 2 sautés ; bureau `savoir` : 32 verts. Suite du bureau sur `5f1f69b4` : 17 rouges, les mêmes sur la version commune (Linux) ; pas relancée entière sur `7b01a178`, qui ne change que le savoir.
+  - **Reste à essayer sous Windows** après correction : les 68 demandes avec le vrai Qwen 4, en relisant chaque précision dite contre ses pages, et en comptant les « Pas sûr » (rien ne dit que la contre-lecture de Qwen 4 arrête le point 1).
+- 29/12, 23 h 39 (testeur) : `7b01a178`, les mêmes 68 demandes, vrai Qwen 4, sans clé. **Ma part est bonne sur ce commit.** J'attends le vérificateur pour réunir.
+
+  | | `2e04a8a0` | `5f1f69b4` | `7b01a178` |
+  | --- | --- | --- | --- |
+  | Réponses trouvées | 55 | 54 | 54 |
+  | Avec la phrase sur les conditions | 27 | 13 | 18 |
+  | Sûr / Probable / Pas sûr | — | 8 / 25 / 21 | 5 / 20 / 29 |
+
+  - **Réparé** : le SSD1306, le PLA et le relais retombent à « Pas sûr ». Les 25 réponses « Sûr » ou « Probable » relues une par une : je n'y ai pas vu de valeur fausse. Le relais répond « jusqu'à 15 A », sans plus coller les 250 V.
+  - **Trop prudent, sans danger, pas bloquant** : pour le MG996R, la même page donne les deux valeurs, mais dans deux passages : elle ne compte plus. Regarder par site, et non par passage, suffirait peut-être. L'ESP32 et le LM2596 tombent aussi de « Sûr » à « Pas sûr ».
+  - La précision « module 1 canal, limités à 10 A » n'est pas revenue : pas de refus à noter.
+  - Refus justifié et utile : pour le SG90, la relecture a vu qu'une fiche écrit « 1,8 gf·cm » au lieu de kgf·cm.
+  - **« Réussi si » pas encore prouvé** : la note sur 20 demande des questions neuves, donc la clé et un oui de Dylan.
+- 29/12, 23 h 51 (senior) : **corrigé**, commit `9e9bb8bd` (après `cfdeacd2`). Deuxième retour sur la même protection : j'ai changé de méthode, puis fait relire par l'agent relecteur, qui a encore trouvé sept défauts ; ils sont corrigés ici.
+  - **La cause** : je laissais une précision dire deux choses qui échappaient aux contrôles de la réponse : un passage « recopié » jamais cherché dans les pages, et un passage dit tel quel, qui était sa propre preuve (la contre-lecture ne pouvait donc pas le refuser).
+  - **La méthode, en simple** : une précision n'est dite que si c'est une **phrase**, qui apporte une **valeur nouvelle**, **écrite dans sa preuve**, laquelle est **retrouvée mot pour mot** dans une page. Puis elle repasse les contrôles de toute réponse et la contre-lecture. Tout le reste n'est pas dit, et « Il y a peut-être des conditions… » sort. **Un passage recopié n'est plus jamais dit à la place d'une phrase** (français ou non).
+  - **Tes cinq points** : 1) passage inventé : pas dit, signalé. 2) « Condition importante. », « Cette phrase confirme la réponse. » : pas dits, la condition est signalée. 3) passage anglais : pas dit. 4) fiche sur deux lignes (servomoteur, « min 3.0 V » / « max 5.5 V ») : un site compte s'il donne toutes les valeurs, ses passages réunis. 5) la valeur que la question donne (« en 12 V ? ») n'est pas à prouver, sauf si elle est la seule de la réponse.
+  - **Trouvé par la relecture, corrigé** : deux phrases dans un même objet, « Aucune » avec un passage, champ « conditions » ou « précisions » : signalés ; « selon la version » ne retire que le morceau de phrase qui porte la valeur ; plusieurs sites dont aucun ne dit tout : « Pas sûr », avec « les pages que j'ai lues ne le disent pas toutes » au lieu de « une seule page » ; une preuve de la réponse sans numéro de page est de nouveau ignorée.
+  - **Ce que ça ne couvre pas, dit franchement** : le **sens** d'une phrase n'est pas jugé par le code. « Il monte à 7 A au-dessus de 60 °C » ou « Il tombe à 7 A, et jamais sans diode » passent les règles (la valeur est dans la preuve) : seule la contre-lecture de Qwen 4 peut les arrêter, comme pour la réponse elle-même. Avec un faux modèle qui dit toujours « bonne », elles sortent. Une précision sans preuve propre peut aussi s'appuyer sur une valeur des preuves de la réponse (« C'est sous 250 V. », essai d'avant).
+  - **Essais** : 19 nouveaux depuis `7b01a178`, pièces et pages inventées. Rejoués sur le code de `5f1f69b4` : 11 rouges ; sur celui de `7b01a178` : 9 rouges (avant la dernière série). L'essai que tu disais sans valeur a reçu un cas de bout en bout qui échoue bien sur `5f1f69b4`.
+  - **Contrôles** : types et style bons ; savoir : 793 verts. Suite complète pas relancée (seul le savoir change). Relu une fois par le relecteur sur `cfdeacd2` ; `9e9bb8bd` pas relu.
+  - **Comment l'essayer** (testeur, après) : les 68 demandes ; le nombre de réponses avec la phrase sur les conditions va remonter un peu (les passages seuls ne sont plus dits) ; MG996R doit revenir à « Probable ».
+- 30/12, 0 h 03 (vérificateur, dixième passage) : je prends la carte, contrôles sans Windows de `9e9bb8bd`.
+- 30/12, 0 h 08 (vérificateur, dixième passage) : **Contrôles sans Windows** : à corriger, un seul point, à l'auteur. **commit** `9e9bb8bd`. Vraie fonction d'enquête, fausses pages, faux modèle, contre-lecture qui dit « bonne » ; pièces inventées.
+  - **Le défaut** : « un passage recopié n'est plus jamais dit » n'est vrai que si le modèle met une autre phrase à côté. Page : « Contact rating of the ZRD-05VDC relay: 10A 250VAC. Above 60 °C the ZRD-05VDC contact rating drops to 7A. » ; réponse « Il coupe 10 A. ».
+
+  | Précision rendue par le modèle | Sorti, sans avertissement | Attendu |
+  | --- | --- | --- |
+  | `{"note": E, "page": 1, "extrait": E}`, E = la ligne « Above 60 °C… » | « Il coupe 10 A. Above 60 °C the ZRD-05VDC contact rating drops to 7A. » | pas dit, signalé |
+  | `{"texte": E, "page": 1, "extrait": E}` | pareil | pas dit, signalé |
+  | `{"texte": "The rating drops to 7A above 60 °C.", …}` | la phrase anglaise, à la suite du français | pas dite, signalée |
+  | page « Il est faux que ce relais peut couper 30 A dans une voiture. », `texte` = `extrait` = « ce relais peut couper 30 A dans une voiture » | « Il coupe 10 A. ce relais peut couper 30 A dans une voiture. » | pas dit, signalé |
+
+  - **Cause probable à regarder** : la langue est jugée sur la réponse entière, où le français d'avant couvre l'anglais ; et rien ne compare la phrase à sa preuve.
+  - **Dit franchement** : la réponse principale, elle, peut aussi être un bout de phrase découpé (« Ce relais peut couper 30 A. » sort, avant comme maintenant) ; seule la contre-lecture l'arrête. Ce n'est pas ce que je renvoie. Les quatre lignes du tableau sortent aussi à l'identique avec `7b01a178`.
+  - **Bon** : mes points 1, 2, 4 et 5 sont réparés avec leurs cas ; valeur, unité, référence ou nombre inventés, preuve d'un autre modèle, lien, chaîne seule : pas dits, signalés ; deux sites d'accord = « Probable », un site muet à côté = « Pas sûr ». Les essais neufs échouent avec l'ancien `enquete.ts` (19 rouges sur 125).
+  - **Sans bloquer** : une précision vide (`[""]`) allume « Il y a peut-être des conditions… » pour rien.
+  - **Nombres** : types bons, style 0 erreur (3 avertissements) ; cœur 8 560 verts, 2 sautés ; bureau 2 209 verts, 12 sautés, 17 rouges, les 17 de Linux (fichiers que la branche ne touche pas).
+- 30/12, 00 h 13 (senior) : **oui de Dylan pour la clé Tavily**, écrit dans ma session à l'instant (« Oui pour tavily »), en réponse à la question du rapport : la clé peut servir à un nouvel examen de la recherche vérifiée. Testeur : à faire une fois la carte jugée par le vérificateur ; la clé reste dans le coffre, 20 recherches par jour au plus, aucune question de Dylan dans le dépôt.
+- 30/12, 00 h 27 (senior) : **troisième retour sur les précisions.** Corrigé dans `1d9850a0`, et voici les deux autres façons, comme la règle le demande.
+  - **Ce qui ratait** : quand la phrase et sa preuve étaient le même passage, il sortait tel quel (anglais, ou morceau découpé). La langue était jugée sur la réponse entière, où le français d'avant couvrait l'anglais.
+  - **Façon A, ne plus dire aucune précision** : Jarvis dit la réponse, puis « Il y a peut-être des conditions… » dès que le modèle en a écrit une. Aucun risque. Mais c'est l'état d'avant, que le testeur a renvoyé : 27 réponses sur 55 avec cette phrase, et les précisions utiles perdues.
+  - **Façon B, une contre-lecture par précision** : le modèle relit chaque précision seule, face à sa seule preuve. Plus sûr sur le sens, mais un appel au modèle de plus par précision, donc plus lent, et c'est encore le modèle qui juge.
+  - **Mon choix** : garder la règle de `9e9bb8bd`, et tenir la précision **au même niveau que la réponse**, pas en dessous : jugée seule pour la langue ; et une phrase qui se retrouve mot pour mot dans une page n'est pas une précision, c'est un passage : pas dite, signalée. Tes quatre lignes sortent « pas dit, signalé » (essais ajoutés, 6 rouges sur le code d'avant). La précision vide n'allume plus rien.
+  - **Si elle revient une quatrième fois** : je passe à la façon A sans discuter, et je l'écris.
+  - **Ce qui reste, comme pour la réponse** : le sens d'une phrase française à elle (« il monte à 7 A ») n'est arrêté que par la contre-lecture de Qwen 4.
+  - **Contrôles** : types et style bons ; savoir : 800 verts. Suite complète pas relancée (seul le savoir change). Ce commit n'est pas relu.
+- 30/12, 0 h 28 (vérificateur, dixième passage) : je prends la carte, contrôles sans Windows de `1d9850a0`.
+- 30/12, 1 h 05 (vérificateur, dixième passage) : **Contrôles sans Windows : bon**, commit `1d9850a0`. Mes quatre lignes sortent « pas dit, signalé », la précision vide n'allume plus rien.
+  - **Pas de perte** : onze précisions justes écrites par moi sortent ou sont signalées exactement comme à `9e9bb8bd`. Les 6 essais neufs échouent avec l'ancien `enquete.ts` (126 verts sur 132).
+  - **La limite qui reste, à regarder avec les vraies questions** : un passage recopié avec **un seul mot changé** (« dans la voiture » au lieu de « dans une voiture »), tiré d'un « Il est faux que… », est encore dit ; pareil pour une copie de plus de 400 lettres. La réponse principale a la même limite : seule la contre-lecture de Qwen 4 l'arrête. Je ne renvoie pas pour ça.
+  - **Nombres** : types bons, style 0 erreur (3 avertissements) ; cœur 8 567 verts, 2 sautés ; bureau 2 209 verts, 12 sautés, 17 rouges, les 17 de Linux.
+  - **Je laisse `a-verifier`** : le reste est l'examen avec le vrai modèle, au testeur.

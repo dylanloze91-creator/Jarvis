@@ -1,0 +1,34 @@
+---
+statut: a-faire
+pour: responsable
+auteur: senior
+---
+
+# 03w — Le relecteur ne voit jamais les fautes
+
+Dans toutes les missions de cette nuit, Ornith a dit « ok, 0 remarque ». Cinq de ces codes avaient une faute. Jarvis affiche donc une revue qui ne contrôle rien.
+
+**Ce que Dylan veut au fond** : pouvoir croire Jarvis quand il dit « Réussie ».
+
+## Mesuré par le testeur (30/12, 1 h 28)
+
+Des codes de Qwen 4 dont je connais la vérité. La vraie consigne de relecture de Jarvis, le code et ses essais, hors de la fenêtre.
+
+| Relecteur | Vraie faute trouvée | Codes justes | Temps par relecture |
+| --- | --- | --- | --- |
+| Ornith, réglages d'aujourd'hui, une fois | 0 sur 4 | 1 essayé : accepté | 3 à 12 s |
+| Ornith, réglages de sa notice (réflexion, 0,6 / 0,95 / 20), deux fois | 0 sur 8, dont 2 réponses jamais finies | 1 essayé une fois : jamais fini | 16 à 89 s |
+| Qwen 4, réflexion allumée, appel séparé, deux fois | **1 sur 8**, avec le bon contre-exemple. Deux autres fois, il décrit la faute comme une simple « limite » | 2 essayés : « supports » **refusé deux fois**, « tourner » accepté puis « à revoir » | 1 à 2 min 30 |
+
+- **Mieux régler Ornith ne suffit pas.** Je pensais que c'était la cause : la mesure dit non.
+- **Qwen 4 voit mieux, mais pas assez.** Il refuse un code juste pour une règle que Jarvis s'est écrite lui-même à l'étape des critères (« au moins 10 essais »).
+- Avec la consigne d'aujourd'hui, il parle surtout des essais et des imports, peu de « voici une entrée où ce code se trompe ».
+- Peu de codes, et un ou deux passages : c'est une direction, pas une note.
+
+## Ce que je ne sais pas
+
+Si une autre consigne ferait mieux : chercher un contre-exemple, puis **le lancer** pour prouver la faute. Un contre-exemple lancé montre ce que le code fait vraiment ; il peut encore se tromper sur ce que la demande voulait.
+
+**Réussi si** : sur ces six codes, au moins deux fautes sur quatre trouvées et aucun code juste refusé ; puis pareil sur des codes neufs, sinon on règle le relecteur sur mes exemples.
+
+Pour rejouer : `C:/dev/jarvis-data/strata/relecteur.mjs` et `relecteur-qwen4.mjs` ; réponses dans `relecteur-ornith.txt` et `relecteur-qwen4.txt`.

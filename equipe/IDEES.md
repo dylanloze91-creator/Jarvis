@@ -12,3 +12,4 @@
 - 29/12, 17 h 38 (Dylan, **de côté pour bien plus tard**, « ce sera du peaufinage ») :
   - **Jarvis qui clique lui-même** dans un logiciel qui n'a aucune autre prise, comme le logiciel de découpe. Une seule appli au début, son accord avant chaque découpe. Pistes : Holo3.1, Fara1.5.
   - **Fabriquer sa musique** sur le PC pour les vidéos. Piste : ACE-Step 1.5.
+- **Qwen 4 fait les petites retouches d'interface** (Dylan, 30 décembre, 0 h 08) : une page à la fois, il range ou ajoute des boutons, sans toucher aux fonctions. Jarvis prend la capture avant et après, Qwen 4 la relit, Dylan valide d'un coup d'œil. Existe déjà : l'aperçu d'un projet et « envoyer avec capture ». Manque : la même chose pour les pages de Jarvis, dans une mission. À vérifier : Qwen 4 lit les images d'après sa fiche, jamais essayé par Strata.

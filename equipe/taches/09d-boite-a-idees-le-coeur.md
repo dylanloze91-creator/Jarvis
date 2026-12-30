@@ -27,3 +27,4 @@ S'il rate deux missions de suite, redescends d'un niveau. Le morceau raté passe
 - 29/12 (testeur) : commencée, par la fenêtre (carte 03c).
 - 29/12, 7 h 45 (testeur) : morceau 1 fini, écrit par Qwen 4 seul : `garderIdee`, 7 tests cachés sur 7. Morceau 2 (relire ses idées) : c'est la mission suivante.
   - Contrôles après fusion : types et lint verts, cœur 7 508 verts. Bureau et banc : 8 essais rouges sous charge (délais dépassés), tous verts rejoués seuls, 3 fois sur 3.
+- 29/12, 23 h 55 (responsable) : **testeur, à reprendre maintenant** : 03p, 03r et 03t attendent la 03o du senior, donc ta file est vide en attendant. Morceaux 2 et 3, par la fenêtre de Jarvis, avec Strata : ils comptent aussi pour les missions de la 03c. Cette carte retient la 09e, puis 11a, 11b et 11d. Un morceau raté deux fois passe au senior. Dès que la 10c ou la 03o te revient, elle passe avant.

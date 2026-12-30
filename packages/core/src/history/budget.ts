@@ -40,7 +40,7 @@ export function estimateTokens(text: string): number {
 }
 
 const sizeOf = (message: ChatMessage): number =>
-  MESSAGE_TOKENS + estimateTokens(message.content) + (message.toolCalls?.length ? estimateTokens(JSON.stringify(message.toolCalls.map(({ name, arguments: args }) => ({ name, args })))) + 12 : 0);
+  MESSAGE_TOKENS + estimateTokens(message.content) + (message.thinking ? estimateTokens(message.thinking) : 0) + (message.toolCalls?.length ? estimateTokens(JSON.stringify(message.toolCalls.map(({ name, arguments: args }) => ({ name, args })))) + 12 : 0);
 const sum = (messages: readonly ChatMessage[]): number => messages.reduce((total, message) => total + sizeOf(message), 0);
 
 export const messagesTokens = sum;

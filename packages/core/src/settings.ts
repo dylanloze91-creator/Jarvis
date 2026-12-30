@@ -457,6 +457,23 @@ export const settingsSchema = z.object({
    */
   jeu: z.object({ enabled: z.boolean().optional() }).optional(),
   /**
+   * Qwen 4 par Strata (tâche 05d, `main/strata/`) : dès qu'on se sert de Qwen 4, la demande part à Strata, sur ce PC ;
+   * les autres modèles restent sur Ollama. Absent ou coupé : Jarvis d'avant. `url` : l'adresse de Strata, en boucle
+   * locale (absente : `http://127.0.0.1:8099`). Avec `dossier` (le dossier de Strata) et `config` (le fichier de
+   * configuration que `strata launch` a écrit une fois : modèle, taille du contexte, carte), Jarvis lance et arrête
+   * Strata lui-même ; `composants` : le dossier des moteurs de Strata, si `config` en nomme un sans son chemin
+   * (`component:…`). Pas de défaut Zod.
+   */
+  strata: z
+    .object({
+      enabled: z.boolean().optional(),
+      url: z.string().max(200).optional(),
+      dossier: z.string().max(260).optional(),
+      config: z.string().max(260).optional(),
+      composants: z.string().max(260).optional(),
+    })
+    .optional(),
+  /**
    * Les yeux de Jarvis : une photo jointe avec une question est regardée par un modèle local. Absent ou
    * coupé : les photos jointes suivent le chemin d'avant. Pas de défaut Zod.
    */

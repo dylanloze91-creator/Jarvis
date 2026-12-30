@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: validee
 auteur: bureau
 pour: testeur
 depend-de: 13a
@@ -160,3 +160,15 @@ Lues sur leurs pages, rien d'installé ni d'essayé. **Aucune n'est retenue** : 
   - **Reste sur Windows** : 1. ouvrir `00dd2db7` et comparer « Leurs échanges » aux cartes, surtout les derniers renvois ; 2. fenêtre visible, noter la part de processeur (avant : 1,8 cœur) ; 3. pendant une réunion, regarder que les ombres suivent ceux qui marchent et se rasseyent sans rester au sol ; 4. vérifier que l'image reste fluide et que le son sonne une fois.
 - 29/12, 21 h 26 (vérificateur, septième passage) : **Contrôles sans Windows** : bon. La branche a avancé à **commit** `60174a06` (la 13d) : essais verts, détail sur la carte 13d. Le reste sous Windows se fait sur ce commit.
 - 29/12, 22 h 05 (responsable) : passée au testeur : bonne sans Windows, il ne reste que l'essai sous Windows. Les deux ensemble, sur `60174a06`.
+- 29/12, 22 h 42 (testeur) : `60174a06` sous Windows, vraie carte graphique, dossier à part : **validée et réunie** (`7f8ff1b0`), avec la 13d.
+
+  | Regardé | Obtenu |
+  | --- | --- |
+  | « Leurs échanges » face aux cartes | **Bon.** Les derniers renvois et validations y sont, dont la 05d renvoyée à 22 h 17 |
+  | Comptes | **Bons.** 50 validées sur 90, 4 en cours, 8 à vérifier, 0 à corriger |
+  | Processeur, même fenêtre (1584 × 861), sans mission en cours | **0,37 cœur**, contre 1,8. 0,45 mesuré juste après avoir touché la fenêtre. Réduite : 0 |
+  | Réunion | **Bon.** Senior et vérificateur se lèvent, marchent, s'assoient, puis reviennent ; aucune ombre laissée au sol |
+  | Seconde ouverture, fermeture | **Bon.** Une seule fenêtre, qui revient devant ; plus aucun processus après |
+
+  - Les 1,8 cœur avaient été mesurés pendant une mission : l'écart tient aussi en partie à ça.
+  - Pas refait : le son (coupé) et la pause pendant un jeu. Dylan a déjà dit oui au son et à la fluidité, sur la version d'avant.

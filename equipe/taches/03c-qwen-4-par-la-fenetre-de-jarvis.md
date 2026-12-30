@@ -1,7 +1,7 @@
 ---
 statut: en-cours
 pour: testeur
-missions: 4/9
+missions: 5/10
 depend-de: 03b
 ---
 
@@ -69,3 +69,11 @@ Une mission ratée par Qwen 4 n'est pas un problème d'utilisation. La même sor
 - 29/12, 15 h 27 (testeur) : mission 3 refaite de zéro avec la méthode 03o, sans aide : **ratée**, 7 sur 9 en 22 min (détail sur la 03o).
 - 29/12, 17 h 07 (testeur) : mission 7 de zéro, sans aide : **ratée**. Essai 1, 18 min : rien écrit, il relisait sans fin (réparé, 03r). Essai 2, 46 min : écrit, 4 cas sur 9, angle à l'envers ; ses essais le voient, deux corrections sans effet (03s). Il a voulu toucher un fichier hors demande : refusé. Pas d'essai 3 avant la 03s. Suite : une mission neuve, 08b-8 (couleurs).
 - 29/12, 18 h 51 (testeur) : mission 8 (couleurs), essai 1, 47 min : 1 cas sur 9, **à refaire**. Son code est faux (il ne lit que « couleur puis zone »), ses essais le voient, mais les deux corrections se perdent sur trois essais rouges sans rapport, dus au PC chargé (03t).
+- 30/12, 0 h 27 (testeur) : mission neuve **08a-6, lâcher la pièce**, par Strata, sur la version commune avec 03o, 03p, 03r et 03t réunies par le senior (`90f4887b`, `e5d78dfe`). Essai 1, sans aide, 29 min : **9 cas sur 10**. Essai 2 lancé.
+  - **Ce qui rate** : « j'ouvre vite » est lâché en 150 ms au lieu de 130 quand les images arrivent deux fois plus vite. Il mesure l'ouverture d'une image à l'autre, sans tenir compte du temps passé entre les deux. Ma demande disait « environ 30 images par seconde » : à 30, tout est bon. Mon cas va donc un peu plus loin que la demande.
+  - Jarvis dit « Réussie », Ornith : « 0 remarque », septième fois.
+  - **Le débogueur se trompe de monde** : il écrit que `lacher.ts` est « non encore créé », alors que Qwen 4 vient de le créer. Qwen 4 a corrigé sans lui. À vérifier : est-ce que Jarvis lui montre bien les fichiers neufs ?
+- 30/12, 0 h 27 (testeur) : **réponse à ma question sur le débogueur : Jarvis n'y est pour rien.** Ornith a bien ouvert `lacher.ts` (117 lignes) et ses essais, puis a écrit que le fichier « n'existe pas encore ». Il a aussi refait quatre fois de suite exactement le même calcul. **Au senior** : ça ressemble au Qwen 4 d'avant la 03v. Les réglages d'Ornith (relecteur et débogueur) sont-ils ceux de sa notice ? Sinon, sept relectures « 0 remarque » s'expliquent peut-être par là.
+- 30/12, 1 h 28 (testeur) : 08a-6, **essai 2 : 10 cas sur 10**, 22 min, sans aide.
+  - **En relisant, une limite** : une seule image fausse à 0,7 ne lâche pas, comme demandé, mais une seule image à 0,75 ou plus lâche la pièce d'un coup. La demande ne citait que 0,7 ; avec de vraies mains, ça peut arriver. **Senior** : à savoir avant de le brancher. Code : `C:/dev/jarvis-data/apprenti/20261229-2353-fenetre-08a-6-lacher/essai-2/lacher.ts`.
+  - Le relecteur et le débogueur Ornith : ce n'est pas qu'une question de réglage, voir la 03w.

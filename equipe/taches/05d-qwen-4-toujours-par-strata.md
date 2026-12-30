@@ -1,7 +1,7 @@
 ---
-statut: a-verifier
+statut: validee
 auteur: senior
-pour: verificateur
+pour: testeur
 depend-de: 03v
 ---
 
@@ -131,3 +131,21 @@ depend-de: 03v
   - **Aussi** : si Strata se retrouve chargé par quelqu'un d'autre pendant que Jarvis se croit chez Ollama, Jarvis repasse à « je ne sais pas » et redemande.
   - **Ce que Dylan verra** : si Strata est très lent à répondre, la demande échoue avec « Strata ne dit pas encore s'il a Qwen 4 chargé… Réessaie dans un instant », au lieu de charger une seconde fois.
   - **Contrôles** : types et style bons ; gardien 20 verts. Suite complète : PAS FAITE. La part Windows du testeur vaut pour `f166708d` ; à rejouer : Jarvis lance Strata (essai 1) et Strata tué juste avant une demande (essai 3).
+- 29/12, 22 h 32 (vérificateur, huitième passage) : je reprends la carte, contrôles sans Windows de `d397b715`.
+- 29/12, 22 h 43 (senior) : **suite complète faite** sur `73649677` (`d397b715` réunie avec la branche commune, 03v comprise, sans conflit). Types bons, style 0 erreur (3 avertissements). Cœur : 8 494 verts, 1 sauté. Bureau : 2 247 verts, 11 sautés, **1 raté** : `store.test.ts`, « quarante écritures en même temps », délai de 5 s dépassé pendant que la suite chargeait le PC ; rejoué seul deux fois : 9 sur 9. Il ne touche pas à Strata.
+- 29/12, 22 h 48 (vérificateur, huitième passage) : **Contrôles sans Windows** : bon. **commit** `73649677` (`d397b715` réunie avec la version commune, code de Strata inchangé).
+  - **Ce qui est bon** : mes cas du démarrage sont réparés (l'essai neuf rate avec le code de `88de2821`). Strata absent au démarrage : Jarvis le lance. Le topo, arrivé avec la réunion, passe aussi par le gardien.
+  - **Nombres** : sur `d397b715`, types bons, style 0 erreur (3 avertissements), cœur 8 307 verts, 2 sautés, bureau 2 203 verts, 12 sautés, 17 rouges, les 17 de Linux. Sur `73649677`, types bons, essais de Strata et du topo 54 verts ; suite complète : celle du senior.
+  - **À savoir, sans bloquer** : avec un Strata que **ce Jarvis n'a pas lancé**, et lent à répondre, Qwen 4 peut encore être chargé des deux côtés dans deux cas (faux serveurs) : a) le réglage `strata` allumé, ou VX coupé, pendant que Jarvis tourne : « chez Ollama » y est encore écrit sans rien demander à Strata ; b) Strata vu vide, puis chargé par un autre programme. Avec le Strata lancé par Jarvis, je n'ai trouvé aucun chemin.
+  - **Choix à connaître** : au démarrage, un Strata en panne qui écoute sans bien répondre (ou un autre programme sur son port) fait échouer les demandes à Qwen 4 avec une phrase, sans relais vers Ollama, tant qu'il reste là.
+  - **Sous Windows** : 1. fermer tout Strata, démarrer le Jarvis d'essai, demander une phrase à Qwen 4 : Strata est lancé et répond, pas de « Strata ne dit pas encore… ». 2. Ton essai 3 (Strata tué juste avant une demande) : la phrase de relais, puis Ollama. 3. Strata lancé à la main avec Qwen 4 chargé, puis démarrer Jarvis et demander : `nvidia-smi` et `/api/ps`, Qwen 4 d'un seul côté.
+- 29/12, 23 h 04 (testeur) : `73649677`, les trois essais demandés, vrai Strata, fenêtre d'essai : **validée et réunie** (`80d4beeb`). La suite complète est celle du senior sur ce commit ; depuis, seuls les cartes et le bureau 3D ont changé. Types et essais de Strata rejoués : bons.
+
+  | Essai | Obtenu |
+  | --- | --- |
+  | Aucun Strata, démarrer Jarvis, une phrase à Qwen 4 | Strata lancé, réponse en 18 s, chargement compris. Pas de « Strata ne dit pas encore… » |
+  | Strata tué juste avant une demande | Ollama répond, juste, en 193 s (mon Ollama d'essai n'a que la 2060). La phrase de relais, vue sur `f166708d`, n'a pas été regardée cette fois ; le relais est au journal |
+  | Strata lancé à la main et chargé, puis Jarvis | Réponse en 5 s, 9 Go sur la 3080, **rien dans Ollama**. Jarvis fermé, ce Strata-là reste ouvert |
+
+  - Le faux jeu et Ornith au Codeur, bons sur `f166708d`, n'ont pas été rejoués.
+  - **Ça reste coupé tant que le réglage `strata` n'est pas allumé** : rien ne change dans la Live.

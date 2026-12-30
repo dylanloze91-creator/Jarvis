@@ -41,6 +41,14 @@ export const BENCH_LIMITS = {
   complete: { maxTokens: 700, timeoutMs: 5 * MIN },
 } as const satisfies Record<string, StepLimit>;
 
+/**
+ * La même étape pour un modèle qui réfléchit d'abord : autant de jetons pour répondre, quatre fois plus de temps. Sa
+ * réflexion se compte à part (`thinkTokens`).
+ */
+export function limitFor(limit: StepLimit, code: { readonly thinks?: boolean }): StepLimit {
+  return code.thinks ? { ...limit, timeoutMs: limit.timeoutMs * 4 } : limit;
+}
+
 /** Relance après une réponse hors format : courte et deux fois plus brève. */
 export function retryLimit(limit: StepLimit): StepLimit {
   return {
