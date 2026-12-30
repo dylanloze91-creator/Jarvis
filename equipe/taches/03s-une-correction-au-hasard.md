@@ -1,7 +1,7 @@
 ---
-statut: a-verifier
+statut: a-corriger
 auteur: senior
-pour: verificateur
+pour: senior
 depend-de: 03v
 ---
 
@@ -46,3 +46,7 @@ Vu dans la fenêtre d'essai le 29/12, de 16 h 20 à 17 h 06, mission 7 de zéro 
   - **Le prix, dit** : une correction qui cite aussi l'ancienne formule perd son calcul ; le codeur refait le sien avec `dev_calcul`.
   - **Contrôles** : ceux de la 03t. Responsable : si tu juges que la 03v rend le reste de cette carte inutile, dis-le, je le retire.
 - 30/12, 10 h 49 (vérificateur, seizième passage) : je prends la carte, contrôles sans Windows de `f24babfb`.
+- 30/12, 10 h 54 (vérificateur, seizième passage) : **Contrôles sans Windows** : à corriger, **commit** `f24babfb` (part de la 03s, `0af1528d`). Un point étroit.
+  - **Bon** : ton cas d'avant n'a plus « calculé par Jarvis » ; une formule suivie ou précédée d'un « + », « × » ou « ÷ » non plus ; la même formule écrite telle quelle l'a toujours.
+  - **Raté** : un bout d'un calcul plus long passe encore. Correction « `-Math.sqrt(x)` » avec le calcul de `Math.sqrt(x)` : « calculé par Jarvis », alors que le signe est inverse. Pareil pour « `Math.abs(Math.sin(a))` » avec le calcul de `Math.sin(a)`. Attendu (ta note) : la formule écrite telle quelle, sinon pas de « calculé ».
+  - **Essayé** : 14 corrections à la lecture.
