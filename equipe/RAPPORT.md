@@ -44,11 +44,9 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Correcteur
 
-Écrit le 30/12, 8 h 11.
-
-- **Réparé, à vérifier** : la boîte à idées (09e) garde maintenant une idée même dite avec « euh » ou « du coup », et une idée ratée ne pose plus de minuteur. Essayé sans Windows ni vrai modèle.
-- **Réparé, au vérificateur** (16) : les deux fautes de style sur « réessayer quand un fichier est pris ».
-- **Déjà rendu plus tôt** : Jarvis ne se trompe plus sur la façon dont il est fait quand le bureau 3D est dans le code (13b, 13e). Les rappels (04p) sont rendus au testeur : quelques tournures rares, comme « sans le petit couvercle », mettent encore un couvercle.
+- **État** : terminé, 30/12 12 h 05
+- **Réparé, à vérifier** (03w) : quand le relecteur refuse ou dit « à revoir », on le lit maintenant même s'il a fait une remarque. Essayé sans Windows.
+- **Renvoyé au senior** (04n) : après « Je l’arrête ? », une demande sur le montage vidéo ou la webcam puis « oui » arrête encore le minuteur.
 - **À demander à Dylan** : rien
 
 ## Testeur Windows
