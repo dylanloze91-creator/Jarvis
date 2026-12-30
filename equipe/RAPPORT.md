@@ -71,3 +71,4 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 - J’ai contrôlé la carte 03w (ne plus présenter la relecture comme un contrôle), à la place du vérificateur qui était pris.
 - Presque bon, un point à reprendre : quand le relecteur dit « refusé » avec une simple remarque, ce « refusé » ne se voit plus. Parti au correcteur.
 - Je n’ai pas regardé la fenêtre : ce sera après la reprise.
+- 11 h 45 : contrôlé aussi la 08a (Holo desk, les deux webcams) : à reprendre. Dans la nouvelle version, la pièce peut partir toute seule si la webcam de gauche tremble. La séance avec toi se fait sur la version d’avant, qui n’a pas ce défaut.
