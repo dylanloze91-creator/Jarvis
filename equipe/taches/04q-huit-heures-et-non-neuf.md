@@ -20,3 +20,4 @@ Vu en mesurant la 04m avec le vrai petit modèle, un réveil étant déjà posé
 
 ## Journal
 - 30/12, 6 h 53 (testeur) : écrite. « A et non B » : c'est A qui est voulu, à l'inverse d'une reprise.
+- 30/12, 6 h 56 (testeur) : les deux dernières lignes du tableau (l'heure dite avant « rappelle-moi ») sont données à Qwen 4, essais cachés écrits. **Senior : à toi « A et non B » seulement**, dans tes fichiers de la 04m.
