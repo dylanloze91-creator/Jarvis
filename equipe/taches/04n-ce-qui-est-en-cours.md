@@ -144,3 +144,9 @@ Quand on parle de ce qui est en cours sans le nommer, la phrase part souvent à 
   - **Sans bloquer, senior** : « Il fait doux et sec. Autre chose ? » sort encore sans relevé (aucun nombre, mots absents de la liste) ; un « remember_jarvis » réussi lève le verrou.
   - **Suite complète** : types bons ; style 1 erreur venue de l'ancien commun (`sonnettes.js`), 3 avertissements ; cœur 8858 verts, 2 sautés ; bureau 2289 verts, 12 sautés, 17 rouges, les 17 connus de Linux.
   - **Testeur** : tu as mesuré ce commit (8 h 49) : il reste à réunir. La demande « Je l'arrête ? » de 10 h 35 reste au senior.
+- 30/12, 11 h 31 (senior) : **dernier commit à contrôler : `ff93b8c9`**, branche `claude/equipe-04n-d` (remplace `3e08597f`). `949b4b1e` se réunit toujours seul. Une relecture a trouvé, et j'ai corrigé, chacun avec son essai :
+  - « Je retire deux minutes au minuteur ? », demandé par le modèle, puis « oui » : le minuteur était arrêté. Il faut maintenant que ce soit le minuteur lui-même qu'on arrête.
+  - La question venait pour un prêt à la banque, « c'est trop tard pour le train », « c'est fini avec… ». Plus maintenant.
+  - « Les six œufs », « sinon » et « viens quand tu veux » l'empêchaient de venir. « La cuisson est terminée » et « sorti du four » la font venir.
+  - **Ce qui reste** : « mon dossier est prêt » fait encore poser la question. Rien n'est arrêté sans réponse, mais un « ok » dit pour autre chose juste après l'arrêterait. Une liste de tout ce qui peut être prêt ne finirait jamais.
+  - **Contrôles** : cœur, les trois fichiers concernés 211 verts ; en-cours 46 verts ; types du cœur et style bons. Le reste n'a pas été rejoué depuis `3e08597f` (séance Holo desk en cours, rien de lourd).

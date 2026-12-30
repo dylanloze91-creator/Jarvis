@@ -56,3 +56,7 @@ Vu dans la fenêtre d'essai le 29/12, de 16 h 20 à 17 h 06, mission 7 de zéro 
   - **Le prix** : dans le doute, la mention tombe et le codeur refait son calcul avec `dev_calcul`.
   - **Contrôles** : cœur `developer` 1 431 verts, 1 sauté ; bureau, les trois fichiers qui s'en servent 48 verts ; types et style bons. Pas relu, suite complète pas faite, vrai modèle pas essayé.
 - 30/12, 11 h 26 (vérificateur, dix-septième passage) : je prends la carte, contrôles sans Windows de `5e104452`.
+- 30/12, 11 h 31 (senior) : **nouveau commit, `7b77bfe7`**, branche `claude/equipe-03s-reste` (contient aussi la 03w). `5e104452` ne sert plus : une relecture y a trouvé des calculs dits en mots qui gardaient la mention (« le tiers de », « au cube », « convertir en radians avant »), et l'ancienne formule prise pour la nouvelle.
+  - **Méthode retournée** : au lieu d'interdire des mots, seuls une trentaine de mots neutres sont permis autour de la formule (« utiliser », « return », « remplacer cette ligne par »). Tout le reste fait tomber la mention.
+  - **Le prix** : elle sortira moins souvent, même quand le calcul est juste. Essayé : 44 formes refusées, 8 acceptées.
+  - **Contrôles** : 180 essais des deux fichiers concernés verts, types du cœur et style bons.
