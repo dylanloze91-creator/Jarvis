@@ -263,9 +263,13 @@ export function structureReviewerOutput(
   }
   const blocking = blockingIssues(output);
   const others = findings.length - blocking.length;
-  const detail = blocking.length
-    ? `${blocking.length} point(s) à corriger avant d’appliquer${others > 0 ? `, ${others} autre(s) remarque(s)` : ''}.`
-    : `${others > 0 ? `${others} remarque(s), aucune ne bloque.` : output.verdict === 'ok' ? 'Le relecteur n’a rien signalé.' : `Le relecteur dit « ${output.verdict} », sans donner de point précis.`} ${REVIEW_IS_NO_CHECK}`;
+  // Un relecteur qui n'est pas d'accord se lit toujours, avec ou sans remarque (carte 03w). Son « ok » ne s'affiche pas.
+  const said = output.verdict === 'ok' ? '' : `Le relecteur dit « ${output.verdict} »${findings.length ? '' : ', sans donner de point précis'}. `;
+  const detail =
+    said +
+    (blocking.length
+      ? `${blocking.length} point(s) à corriger avant d’appliquer${others > 0 ? `, ${others} autre(s) remarque(s)` : ''}.`
+      : `${others > 0 ? `${others} remarque(s), aucune ne bloque. ` : said ? '' : 'Le relecteur n’a rien signalé. '}${REVIEW_IS_NO_CHECK}`);
   const summary = `${independenceNote} ${detail}`;
   return {
     summary,

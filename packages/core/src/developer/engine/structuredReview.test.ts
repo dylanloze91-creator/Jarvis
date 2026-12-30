@@ -36,6 +36,18 @@ describe('structureReviewerOutput', () => {
     expect(summary).not.toMatch(/verdict/);
   });
 
+  // Un relecteur qui n'est pas d'accord se lit, avec ou sans remarque.
+  it.each([
+    ['refusé, un avertissement', 'refusé' as const, [{ severity: 'avertissement' as const, message: 'Le calcul est faux' }], []],
+    ['à revoir, un avertissement', 'à revoir' as const, [{ severity: 'avertissement' as const, message: 'Le calcul est faux' }], []],
+    ['à revoir, une suggestion seule', 'à revoir' as const, [], ['Vérifier le calcul']],
+    ['refusé, un point bloquant', 'refusé' as const, [{ severity: 'bloquant' as const, message: 'Secret en clair' }], []],
+    ['refusé, sans rien', 'refusé' as const, [], []],
+  ])('%s : le désaccord est dit', (_nom, verdict, issues, recommendations) => {
+    const { summary } = structureReviewerOutput({ verdict, issues, recommendations }, 'modele-a', 1);
+    expect(summary).toContain(`Le relecteur dit « ${verdict} »`);
+  });
+
   it('un point bloquant : à corriger avant d’appliquer, sans phrase qui l’affaiblit', () => {
     const { summary } = structureReviewerOutput({ verdict: 'à revoir', issues: [{ severity: 'bloquant', message: 'Secret en clair', file: 'a.ts' }, { severity: 'info', message: 'Style' }], recommendations: [] }, 'modele-a', 1);
     expect(summary).toContain('1 point(s) à corriger avant d’appliquer, 1 autre(s) remarque(s).');
