@@ -932,7 +932,7 @@ export class ChatSession {
     // texte) : la demande, complétée par la réponse, lui revient telle quelle, sans repasser par les
     // règles ni par le tri. Sauf l'équipe Conversation, qui n'a aucun outil : « ouvre l'appli » s'y était
     // perdu, et la demande complétée (« … (précision : Discord) ») repasse par le tri.
-    const precisionTeam =
+    const askedTeam =
       replayed && asked?.kind === 'precision' && asked.team && asked.team !== 'conversation' && ORCHESTRA_TEAMS.includes(asked.team as OrchestraTeam) &&
         // « Le son du PC ou de la musique ? — la musique » : la demande change d'équipe, les règles la donnent à la Musique.
         !(asked.team === 'pc' && musicSoundOrder(input.text))
@@ -941,16 +941,23 @@ export class ChatSession {
     // Une unité écrite comme la dictée l'entend, avec son chiffre (« 1000 ouates ») : corrigée sans rien demander.
     const quantity = replayed || pasted || attachments.length ? null : misheardQuantity(input.text, conversation.messages);
     if (quantity?.corrected) input = { ...input, text: quantity.corrected };
-    // Carte 04m — « à 18 heures, non, plutôt à 19 heures » : la phrase est récrite comme dite d'un trait, avant les
-    // règles rapides, qui agissaient sur la première valeur. Pas sûr de ce qui est remplacé : les règles rapides
-    // n'agissent pas, Jarvis demande de redire. Le message enregistré reste ce que l'utilisateur a dit.
-    const repair = replayed || pasted || attachments.length || how.instead || !activeOrchestra(settings) ? null : lireReprise(input.text);
+    // Carte 04m — « à 18 heures, non, plutôt à 19 heures » : les règles rapides agissaient sur la première valeur.
+    // Dès qu'une reprise est possible, aucune d'elles n'agit : la phrase entière va au modèle de l'équipe que les
+    // règles auraient choisie, comme la réponse à une question d'équipe. Un seul nombre avant et après : récrite.
+    // L'atelier 3D n'a pas de modèle pour ça : Jarvis demande de redire. Le message enregistré reste ce qui a été dit.
+    const repair =
+      replayed || pasted || attachments.length || how.instead || asked !== undefined || this.memory.dailyQuestions.has(conversation.id) || !activeOrchestra(settings)
+        ? null
+        : lireReprise(input.text);
     if (repair?.kind === 'corrigee') input = { ...input, text: repair.text };
-    const unsureRepair =
-      repair?.kind === 'douteuse' &&
-      (directOrder(input.text) !== null ||
-        looksLikePenseBeteIntent(input.text) ||
-        expressTeam({ text: input.text, history: [], available: new Set(availableTeams(this.deps.tools.teamSchemas().map((tool) => tool.name))) }) !== null);
+    const repaired = repair?.kind === 'reprise';
+    const repairTeam = !repaired
+      ? undefined
+      : looksLikePenseBeteIntent(input.text)
+        ? ('quotidien' as OrchestraTeam)
+        : (expressTeam({ text: input.text, history: [], available: new Set(availableTeams(this.deps.tools.teamSchemas().map((tool) => tool.name))) }) ?? undefined);
+    const unsureRepair = repaired && !repairTeam && (directOrder(input.text) !== null || (Boolean(this.deps.atelier) && pourAtelier(input.text, conversation.messages)));
+    const precisionTeam = askedTeam ?? repairTeam;
     // Mode direct de Jarvis Imager : `/image …` ou une demande repérée par règles part à Imager sans
     // aucun modèle de langage ; le tour est marqué `direct` et jamais renvoyé au modèle ensuite.
     // Atelier 3D : une demande de pièce passe avant (« dessine-moi un boîtier… »).
@@ -1027,10 +1034,10 @@ export class ChatSession {
       dernierAtelier(conversation.messages)?.etape !== 'piece';
     const pieceVersTete =
       pasted || attachments.length || daily || precisionTeam || music || continues ? false : await this.pieceVersTete(settings, input.text, conversation);
-    const atelier = pieceVersTete || pasted || precisionTeam || music || continues ? undefined : this.deps.atelier;
+    const atelier = pieceVersTete || pasted || precisionTeam || repaired || music || continues ? undefined : this.deps.atelier;
     const pourLAtelier = Boolean(atelier) && pourAtelier(input.text, conversation.messages);
     const direct =
-      pasted || attachments.length || pourLAtelier || pieceVersTete || daily || precisionTeam || continues
+      pasted || attachments.length || pourLAtelier || pieceVersTete || daily || precisionTeam || repaired || continues
         ? null
         : await this.directImageRequest(input.text, conversation.messages);
     const userMessage = createMessage('user', said, {
@@ -1161,6 +1168,7 @@ export class ChatSession {
           (turn, elapsedMs) => emit({ type: 'waiting', message: `${turn}… (${waitingDuration(elapsedMs)})`, elapsedMs, ...sayTurn(turn) }),
           source === 'voice' || device?.kind === 'enceinte' || device?.kind === 'siri',
           calcKey,
+          repaired,
         )
       : null;
     if (route && step) route.note = [route.note, step.note].filter(Boolean).join('\n\n');
@@ -1380,6 +1388,7 @@ export class ChatSession {
               .join('\n\n')}`
           : '';
         const agent = new Agent(provider, turnTools, {
+          ...(repaired ? { noForcedPlay: true } : {}),
           // Atelier 3D : les équipes savent qu'il existe (elles ne dessinent rien elles-mêmes).
           systemPrompt: longText
             ? `${turn.base}\n\n${teamPrompt(team)}${noteAtelier}`
@@ -1897,6 +1906,8 @@ export class ChatSession {
     const orchestra = activeOrchestra(settings);
     if (!orchestra || input.attachments?.length || input.video) return null;
     const text = input.text;
+    // Carte 04m — une phrase où l'on se reprend ne se coupe pas en étapes : la première moitié serait faite.
+    if (!isLongText(text) && lireReprise(text)) return null;
     if (isLongText(text)) return (await this.longTextForHead(settings, orchestra, input)) ? { kind: 'tete' } : null;
     const initiative = this.deps.initiative?.on() === true;
     const vx = this.vxOrder(input);
@@ -2941,6 +2952,8 @@ export class ChatSession {
     aloud = false,
     /** L'appareil et la discussion, pour la phrase d'après une recherche. */
     savoirKey = '',
+    /** Carte 04m — la phrase contient peut-être une reprise (« non, plutôt… ») : aucun ordre sans modèle. */
+    repaired = false,
   ): Promise<TurnRoute | null> {
     // Un long texte confié à la tête (`longTextForHead`) : le calcul, l'heure, la bourse et les ordres n'y cherchent rien.
     const pasted = forced === TETE_TEAM && isLongText(text);
@@ -2980,7 +2993,8 @@ export class ChatSession {
     if (cannot) return { team: cannot.team, label: TEAM_SPECS[cannot.team].label, model: 'sans modèle', how: 'express', reply: cannot.reply };
     // « Ouvre la calculatrice », « like cette chanson » : tout est dit, l'outil est appelé sans modèle.
     const redo = ready && available.has(ready.team) && teamViewToolNames(toolNames).includes(ready.tool) ? ready : null;
-    const order = withPhoto || pasted ? null : redo ?? orderForTurn(text, { history: messages, teams, toolNames, place: saidFrom, forced, projectFolder: settings.developer.repoPath });
+    // Carte 04m — une reprise possible : pas d'ordre sans modèle, l'équipe lit la phrase entière.
+    const order = withPhoto || pasted || repaired ? null : redo ?? orderForTurn(text, { history: messages, teams, toolNames, place: saidFrom, forced, projectFolder: settings.developer.repoPath });
     if (order) {
       if (order.explain && this.gameHolds(settings, order.team)) return this.heldRoute();
       const { provider, model, heavy } = this.teamProvider(settings, orchestra, order.team);

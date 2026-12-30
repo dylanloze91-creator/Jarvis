@@ -35,55 +35,45 @@ const daily = () => {
 };
 
 describe('se reprendre au milieu d’une phrase, dans la discussion', () => {
-  it('un rappel et un réveil prennent la dernière heure, avec le bon intitulé', async () => {
+  it('une reprise possible : aucune règle rapide n’agit, le modèle de l’équipe lit la phrase entière', async () => {
     const service = daily();
-    const jarvis = await talk(core, ChatSession, { deps: { pensebete: service } });
-    const dit = 'rappelle-moi à 18 heures d’appeler le garage, non, plutôt à 19 heures';
-    const rappel = await jarvis.say(dit);
-    expect(rappel.who).toEqual([]);
-    await jarvis.say('mets un réveil à 6 heures, euh non, 6 heures et quart');
-    const poses = (await service.snapshot()).reminders;
-    expect(poses.map((one) => [one.kind, one.text, one.label])).toEqual([
-      ['rappel', 'appeler le garage', 'appeler le garage, à 19 h'],
-      ['reveil', '', 'réveil demain à 6 h 15'],
-    ]);
-    // La phrase affichée et enregistrée reste la sienne.
-    expect(rappel.of('started')[0]!.message.content).toBe(dit);
+    const jarvis = await talk(core, ChatSession, { deps: { pensebete: service }, scripts: { QUOTIDIEN: [{ say: 'Rappel à 13 h.' }, { say: 'Réveil à 6 h 15.' }, { say: 'Des poires.' }], MUSIQUE: [{ say: 'De la soul.' }, { say: 'Du rock.' }] } });
+    for (const [dit, equipe] of [
+      ['rappelle-moi ce midi d’appeler le garage, non, à 13 heures', 'QUOTIDIEN'],
+      ['mets un réveil à 6 heures, euh non, 6 heures et quart', 'QUOTIDIEN'],
+      ['ajoute des pommes à ma liste de courses non des poires', 'QUOTIDIEN'],
+      ['mets du métal, euh non, de la soul', 'MUSIQUE'],
+      // Jamais coupée en deux étapes : « mets du jazz, non » aurait été joué.
+      ['mets du jazz, non, mets du rock', 'MUSIQUE'],
+    ] as const) {
+      const out = await jarvis.say(dit);
+      expect(out.who, dit).toEqual([equipe]);
+      expect(out.calls, dit).toEqual([]);
+      expect(out.requests[0]!.messages.at(-1)!.content, dit).toBe(dit);
+      expect(out.of('started')[0]!.message.content).toBe(dit);
+    }
+    const etat = await service.snapshot();
+    expect(etat.reminders).toEqual([]);
+    expect(etat.lists.flatMap((one) => one.open)).toEqual([]);
   });
 
-  it('une liste : la dernière chose, sur la bonne liste', async () => {
+  it('un seul nombre avant, un seul après : la règle rapide agit sur le dernier, sans modèle', async () => {
     const service = daily();
     const jarvis = await talk(core, ChatSession, { deps: { pensebete: service } });
-    await jarvis.say('ajoute des pommes à ma liste de courses, non, des poires');
-    const listes = (await service.snapshot()).lists;
-    expect(listes.map((one) => [one.name, one.open.map((task) => task.text)])).toEqual([
-      ['Perso', []],
-      ['courses', ['des poires']],
-    ]);
-  });
-
-  it('le volume et la musique : la dernière valeur, sans modèle', async () => {
-    const jarvis = await talk(core, ChatSession);
     const volume = await jarvis.say('mets le volume du PC à 30, euh non, 45');
     expect(volume.calls).toEqual([{ name: 'pc_volume', arguments: { action: 'regler', valeur: 45 } }]);
-    const musique = await jarvis.say('mets du métal, euh non, de la soul');
-    expect(musique.calls).toEqual([{ name: 'spotify_play', arguments: { query: 'soul' } }]);
-    expect([...volume.who, ...musique.who]).toEqual([]);
+    const reveil = await jarvis.say('mets un réveil à 6 heures, finalement 7 heures');
+    const rappel = await jarvis.say('rappelle-moi dans 20 minutes de sortir le gâteau, non, dans 25 minutes');
+    const garage = await jarvis.say('rappelle-moi à 18 heures d’appeler le garage, non, plutôt à 19 heures');
+    expect([...volume.who, ...reveil.who, ...rappel.who, ...garage.who]).toEqual([]);
+    expect((await service.snapshot()).reminders.map((one) => [one.kind, one.text, one.label.replace(/ \(.*$/, '')])).toEqual([
+      ['rappel', 'sortir le gâteau', 'sortir le gâteau, à 14 h 25'],
+      ['rappel', 'appeler le garage', 'appeler le garage, à 19 h'],
+      ['reveil', '', 'réveil demain à 7 h'],
+    ]);
   });
 
-  it('pas sûr de ce qui est remplacé : aucune règle rapide n’agit, Jarvis demande de redire', async () => {
-    const service = daily();
-    const jarvis = await talk(core, ChatSession, { deps: { pensebete: service } });
-    for (const said of ['mets du jazz, euh non, rock', 'mets un minuteur de 10 minutes pour les 2 œufs, non, 12', 'mets un réveil à 6 heures, non, laisse tomber']) {
-      const out = await jarvis.say(said);
-      expect(out.reply, said).toBe(core.REPRISE_A_REDIRE);
-      expect(out.calls, said).toEqual([]);
-      expect(out.who, said).toEqual([]);
-    }
-    expect((await service.snapshot()).reminders).toEqual([]);
-  });
-
-  it('une phrase qu’aucune règle rapide ne prend va au modèle telle quelle', async () => {
+  it('une phrase qu’aucune règle ne prend va au tri telle quelle', async () => {
     const jarvis = await talk(core, ChatSession, { brain: ['conversation'], scripts: { CONVERSATION: [{ say: 'Mardi, donc.' }] } });
     const out = await jarvis.say('je pensais y aller lundi, enfin non, mardi');
     expect(out.reply).toContain('Mardi');
@@ -91,8 +81,11 @@ describe('se reprendre au milieu d’une phrase, dans la discussion', () => {
   });
 
   it('sans reprise, rien ne change ; sans chef d’orchestre non plus', async () => {
-    const jarvis = await talk(core, ChatSession);
+    const service = daily();
+    const jarvis = await talk(core, ChatSession, { deps: { pensebete: service } });
     expect((await jarvis.say('mets le volume du PC à 30')).calls).toEqual([{ name: 'pc_volume', arguments: { action: 'regler', valeur: 30 } }]);
+    expect((await jarvis.say('rappelle-moi à 18 heures d’appeler le garage')).who).toEqual([]);
+    expect((await service.snapshot()).reminders.map((one) => one.text)).toEqual(['appeler le garage']);
     const sans = await talk(core, ChatSession, { orchestra: false, scripts: { chat: [{ say: 'Bien.' }] } });
     const out = await sans.say('mets le volume du PC à 30, euh non, 45');
     expect(out.requests.at(-1)!.messages.at(-1)!.content).toBe('mets le volume du PC à 30, euh non, 45');

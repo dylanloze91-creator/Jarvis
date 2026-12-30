@@ -121,6 +121,11 @@ export function temperatureForTurn(text: string, configured = 0.4): number {
 
 export interface AgentOptions {
   systemPrompt: string;
+  /**
+   * Carte 04m — la phrase contient peut-être une reprise (« du métal, euh non, de la soul ») : pas de lecture
+   * lancée avant le modèle, qui lit la phrase entière. Absent : comme avant.
+   */
+  noForcedPlay?: boolean;
   /** Garde-fou contre les boucles d'outils sans fin. */
   maxToolRounds?: number;
   temperature?: number;
@@ -435,7 +440,7 @@ export class Agent {
       }
       const answered =
         deviceFollowUp?.kind === 'play' ? this.forcedPlayAnswer(deviceFollowUp) : null;
-      const forced = answered ?? (round === 0 && musicTurn ? this.forcedSpotify(conversation) : null);
+      const forced = answered ?? (round === 0 && musicTurn && !this.options.noForcedPlay ? this.forcedSpotify(conversation) : null);
       if (forced) {
         yield { type: 'assistant_message', message: forced.assistantMessage };
         conversation.push(forced.assistantMessage);
