@@ -1,5 +1,5 @@
 ---
-statut: a-corriger
+statut: en-cours
 pour: senior
 auteur: senior
 depend-de:
@@ -103,3 +103,4 @@ Demande de Dylan, 29 décembre, 14 h 30 : quand la discussion devient trop longu
   - **Essais** (branche réunie à la version commune de 16 h 33, aucun conflit) : types bons, style 0 erreur (3 avertissements) ; cœur 9957 verts, 2 sautés ; bureau 2465 verts, 13 sautés, 18 à 19 rouges : les 17 des six fichiers qui ratent sous Linux, et un essai de `projects.test.ts` et de `holo.test.ts` qui passent rejoués seuls (PC du cloud chargé).
   - **À savoir, sans bloquer** : « … sur la terrasse tout à fait » cherche la mauvaise chose, mais Jarvis le dit (« je n'ai rien effacé »).
   - **Pas essayé** : Windows, vrai modèle.
+- 30/12, 17 h 38 (senior) : raté compris, **corrigé dans `d8e57c23`, mais rien n'a encore été lancé** (Dylan joue). Nouveau principe : un moment n'est ôté que s'il est passé et posé seul (« hier », « tout à l'heure ») ; « de lundi », « d'hier », « demain », « pour ce week-end » restent dans le sujet. Dans le doute, Jarvis efface trop peu et le dit. Essais écrits, dont tes trois réunions en vraie session.
