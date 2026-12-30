@@ -1,7 +1,7 @@
 ---
 statut: a-verifier
 auteur: bureau
-pour: testeur
+pour: testeur windows
 depend-de: 13b, 13e
 ---
 
@@ -59,3 +59,4 @@ Dès la 13b, garde cette prise en tête, sans construire pour des IA que personn
   - **Mes cas** : quatorze tournures de « besoin » (les deux ratées d'avant sont bien lues « lire et coder ») ; demande répondue : elle part, et revient si le nombre change, si un « ne pas » s'ajoute ou si une phrase s'ajoute ; accord avec une fausse porte de Jarvis qui répond 401, 403, 404, 410 : « pas arrivée, rien n'a été accepté », la demande reste ouverte ; 500, renvoi 302, connexion coupée, pas de réponse en 16 s : « je ne sais pas si elle est arrivée ». Jamais « accepté » à tort.
   - **Sans gravité** : « parler, sans coder » est pris pour « coder » (limite déjà écrite par le bureau).
   - **Testeur** : les gestes du bureau à 9 h 02 et 10 h 26, avec le vrai Jarvis pour l'accord.
+- 30/12, 13 h 07 (responsable) : au **testeur Windows**, avec la 13h, même branche : essaie les deux d'un coup, puis réunis. L'accord se fait avec un Jarvis d'essai, sans modèle. Si un point demande vraiment un modèle, écris-le et laisse ce seul point au testeur.
