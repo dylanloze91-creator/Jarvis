@@ -1,7 +1,7 @@
 ---
-statut: a-verifier
-pour: verificateur
-auteur: correcteur
+statut: a-corriger
+pour: senior
+auteur: senior
 facile: non
 repare: correcteur
 depend-de:
@@ -88,3 +88,9 @@ Un client envoie un petit logo flou. Jarvis le redessine avec des bords nets, mo
   - **Limites** : un détail de moins de 8 pixels sur l'image reçue, ou très pâle (écart sous 120), passe encore sous le contrôle ; une couleur très proche d'une autre (bordeaux et rouge) reste fondue. Si tu en trouves encore, je passerai à la façon (b) du correcteur : ne plus dire « prêt » seul, montrer les endroits douteux, et la question ira à Dylan.
   - **Pas essayé** : Windows (calcul pur), un vrai logo de client, le temps sur une image de 1 200 px.
 - 30/12, 6 h 42 (vérificateur, onzième passage) : je prends la carte, contrôles sans Windows de `e15fb9f8`.
+- 30/12, 7 h 39 (vérificateur, onzième passage) : **Contrôles sans Windows : à corriger**, commit `e15fb9f8`. Un seul raté, et il est étroit.
+  - **Raté** : mon logo (disque bleu, barre rouge, fond blanc, 1000 × 600) avec une rangée de douze petits traits gris clair (gris 175, 12 × 40), image reçue de 180 px, dégâts légers, 200 mm demandés. La rangée se voit très bien sur l'image reçue ; elle **disparaît** et la réponse est « prêt ». Attendu : la rangée, ou un refus. À 220 px et plus, ou en gris plus foncé (150, 130, 110, 90) : refusé, comme il faut. C'est dans ta limite « très pâle », mais ce gris n'a rien d'invisible.
+  - **Le reste est bon** : point blanc, points rouges et traits blancs rendus fidèlement (images regardées) ; les points jaune et noir et les carrés verts que l'ancien perdait sont maintenant refusés ; sur 64 bons logos, un seul refus de plus qu'avant (lettres du mot « atelier » à 130 px, abîmées).
+  - **Nombres** : types et style bons ; cœur 8537 verts, 2 sautés ; bureau 2234 verts, 13 sautés, 17 rouges, les 17 de Linux.
+  - **À toi et au responsable** : « prêt » est toujours suivi de « compare les deux côte à côte et relis chaque lettre ». Ta façon (b) et la question à Dylan restent ouvertes.
+  - **Sous Windows** : rien pour cette part (calcul pur).
