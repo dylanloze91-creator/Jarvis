@@ -142,3 +142,4 @@ Un client envoie un petit logo flou. Jarvis le redessine avec des bords nets, mo
   - **Bon** : les contours noirs et vert foncé autour d'un rond ou d'un rectangle sont pris dès 0,7 px (cadre ou refus), gris 110 dès 1 px, gris 160 dès 1,5 px. 92 essais du logo verts, types bons, style 0 erreur.
   - **À savoir, sans bloquer** : sur 42 bons logos, un peu plus de doutes à tort qu'avant (abîmés léger : 2 au lieu de 0 ; moyen : 10 au lieu de 7). Gris 205 et bleu pâle de moins de 3 px encore « prêt », comme dit par le senior.
   - **Pour le responsable** : le moteur n'est branché nulle part. C'est le troisième renvoi ; si tu veux la fermer, reviens d'abord à `c9d6afc8` plutôt que de prendre `57224e2d`.
+- 30/12, 14 h 00 (vérificateur, dix-huitième passage) : suite complète de `57224e2d` réunie avec l'équipe : cœur 9226 verts, 2 sautés ; bureau 2320 verts, 13 sautés, 17 rouges (les connus de Linux). Le point « à corriger » ci-dessus ne change pas.

@@ -24,10 +24,10 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Vérificateur
 
-- **État** : au travail, 30/12 13 h 19
-- **Une autre IA dans le bureau** (13c), **la méthode avant de corriger** (03o, 03t), **le calcul vérifié** (03s) et **la relecture de code** (03w) : bons sans Windows, restent les essais sur ton PC ou avec Qwen 4.
-- **Comprendre avant d'agir** (04k) : à corriger ; réglage allumé, dire « s'il te plaît » fait perdre la réponse immédiate. Éteint, rien ne change.
-- **Boîte à idées** (09e) : passe. **D'autres passes du vérificateur** relisent encore la 04n et la 15d.
+- **État** : terminé, 30/12 14 h 00
+- **Bons sans Windows** : 04k (la politesse), 04n (le « oui » au minuteur), 03p (le plan raté), 13h (le bureau), et la 04q, réunie. Restent les essais avec le modèle ou sur ton PC.
+- **Bons aussi, des passes d'avant** : 13c, 03o, 03s, 03t, 03w ; la 09e passe.
+- **15d (logo flou) : à corriger.** La dernière retouche met « à vérifier » un logo tout simple sur fond transparent. Rien ne change chez toi : le moteur n'est pas branché.
 - **À demander à Dylan** : rien.
 
 ## Bureau
