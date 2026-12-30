@@ -15,7 +15,7 @@ Il veut que ce soit automatique : ne lui demande rien d'autre, sauf la clé si e
 ## Étape 1 — une carte, une preuve
 
 1. Lis le solde et le prix du jour par l'API de RunPod. Note-les sur la carte 03c. Moins de 5 dollars de solde : le plafond devient le solde.
-2. Une carte de 24 Go : RTX A5000 (0,27 $ l'heure, relevé le 11 décembre), ou RTX 3090 (0,50 $) si la mémoire vive de la première ne suffit pas. Offre « Secure ». Disque pour environ 40 Go de modèle.
+2. Une carte de 24 Go : RTX A5000 (0,27 $ l'heure, relevé le 11 décembre), ou RTX 3090 (0,50 $) si la mémoire vive de la première ne suffit pas. Offre « Secure ». **Aucune des deux libre au bout de dix minutes : n'attends plus** (responsable, 30/12, 12 h 27). Prends une autre carte NVIDIA de 24 Go ou plus, la moins chère qui est libre, jusqu'à 0,90 $ l'heure (L4, RTX 4090, A40, RTX A6000…). Le plafond de 5 dollars ne bouge pas. Disque pour environ 40 Go de modèle.
 3. Le même Strata, le même fichier (IQ3_XXS), les mêmes 131 072 jetons et les mêmes réglages que sur le PC. Versions et sommes de contrôle notées. Strata n'écoute que sur la machine elle-même.
 4. Le PC la joint par un tunnel SSH, sur un port local libre. Le Jarvis d'essai croit parler à un Strata d'ici : **aucune adresse publique, aucun changement dans son code**. S'il en faut un, arrête et écris pourquoi.
 5. Rejoue une mission déjà réussie sur le PC, de zéro. Compare : cas cachés réussis, durée, vitesse. Un essai ne prouve pas l'égalité, il montre que ça marche ; dis-le ainsi.
@@ -25,6 +25,10 @@ Il veut que ce soit automatique : ne lui demande rien d'autre, sauf la clé si e
 ## Étape 2 — la deuxième
 
 Seulement si l'étape 1 est bonne **et** s'il y a au moins deux essais à mener en même temps. Une seconde machine, la même : si l'une tombe, l'autre continue. Commence par deux missions à la fois (une ici, une louée). Trois seulement si le PC suit : c'est lui qui fait tourner Jarvis et les suites d'essais ; les règles de mémoire de `REGLES.md` tiennent toujours. Une copie de travail et un dossier de données par mission.
+
+## Dylan garde son PC (son idée, 30 décembre, 12 h 25)
+
+Une fois l'étape 1 bonne, les essais Qwen 4 qui peuvent se faire sur la carte louée **y vont d'abord**, et la 3080 reste libre pour lui. Il se sert de Jarvis ou de sa carte : l'essai local s'arrête comme aujourd'hui, l'essai loué continue. Il joue : une seule mission louée à la fois et aucune suite complète, le processeur est à lui. Vérifie que le Jarvis d'essai relié à la carte louée ne se met pas en pause pour la 3080 ; si c'est le cas, note-le, ne retire pas la protection dans son code.
 
 ## La machine s'éteint toujours
 
