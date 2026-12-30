@@ -83,7 +83,7 @@ function echapper(s: string): string {
 
 const MOTIF_UNITE = FORMES.map(([f]) => echapper(f)).join('|');
 /** Un nombre (virgule ou point) suivi d'une unité. */
-const MESURE = new RegExp(`(?<![a-z0-9.,])(\\d+(?:[.,]\\d+)?)(\\s?|-)(${MOTIF_UNITE})(?![a-z0-9²])`, 'g');
+const MESURE = new RegExp(`(?<![a-z0-9.,])(\\d+(?:[.,]\\d+)?)(\\s?)(${MOTIF_UNITE})(?![a-z0-9²])`, 'g');
 /** Un prix avec des milliers séparés par une espace (« 1 299 € ») : seulement pour les prix. */
 const PRIX_MILLIERS = /(?<![a-z0-9.,])(\d{1,3}(?:[ \u202f\u00a0]\d{3})+(?:[.,]\d+)?)\s?(?:€|euros?|eur)(?![a-z0-9])/g;
 /** Prix avec le signe devant : « € 249 ». */

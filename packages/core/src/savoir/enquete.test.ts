@@ -261,9 +261,9 @@ describe('quatrième examen (29 décembre) : un détail sans preuve n’emporte 
       expect(enquete.texte).not.toContain(CONDITIONS);
     });
 
-    it('« module relais 1 canal » n’est pas un repère, « 2.5-A » est un courant', async () => {
-      const page = `${PAGE}\nOn a 1-channel ZRD-05VDC module the contacts are limited to 2.5-A.`;
-      const precisions = [{ texte: 'Sur un module relais 1 canal, les contacts sont limités à 2,5 A.', page: 1, extrait: 'On a 1-channel ZRD-05VDC module the contacts are limited to 2.5-A.' }];
+    it('« module relais 1 canal » n’est pas un repère', async () => {
+      const page = `${PAGE}\nOn a 1-channel ZRD-05VDC module the contacts are limited to 2.5 A.`;
+      const precisions = [{ texte: 'Sur un module relais 1 canal, les contacts sont limités à 2,5 A.', page: 1, extrait: 'On a 1-channel ZRD-05VDC module the contacts are limited to 2.5 A.' }];
       const { enquete } = await chercher([{ trouve: true, reponse: 'Il coupe 10 A.', precisions, preuves }], [], RELAIS, { 'https://boutique.test/relais': page });
       expect(enquete.reponse).toBe('Il coupe 10 A. Sur un module relais 1 canal, les contacts sont limités à 2,5 A.');
       // Un vrai repère reste un repère.
@@ -271,15 +271,37 @@ describe('quatrième examen (29 décembre) : un détail sans preuve n’emporte 
       expect(valeursDansTexte('module relais 4 canaux').map((v) => v.cle)).not.toContain('repere:R4');
     });
 
-    it('un simple conseil, sans valeur ni restriction, n’est pas dit et n’allume pas « des conditions »', async () => {
-      const conseil = await avec([{ texte: 'Il est conseillé de le monter sur un support.', page: 1, extrait: 'Module électronique, broche, alimentation.' }, 'Il se trouve facilement en boutique.']);
-      expect(conseil.enquete.reponse).toBe('Il coupe 10 A.');
-      expect(conseil.enquete.texte).not.toContain(CONDITIONS);
-      // Dès qu'il restreint, porte un nombre, ou que sa preuve en porte un : signalé.
-      for (const precision of ['Il ne faut jamais le monter à l’envers.', 'Seulement avec une diode.', 'À éviter sur trois phases.', { texte: 'Il est conseillé de le ventiler.', page: 1, extrait: CHAUD_EN }]) {
-        const { enquete } = await avec([precision]);
-        expect(enquete.texte, JSON.stringify(precision)).toContain(CONDITIONS);
-      }
+    // Vérificateur, 30/12, 2 h 20 : un nom de prise n'est pas une valeur.
+    it.each(['one USB 3.0-A port', 'Type 3-A', 'Fig. 4-A', 'WiFi 2.4-G', 'section 5-W'])('« %s » ne porte aucune mesure', (texte) => {
+      expect(valeursDansTexte(texte).filter((v) => v.genre === 'mesure')).toEqual([]);
+    });
+
+    it('un nom de prise ne prouve pas un courant : rien de sûr', async () => {
+      const question = 'Quel courant maximum fournit le chargeur ZK-700 ?';
+      const page = 'Chargeur ZK-700 (page inventée)\nThe ZK-700 charger has one USB 3.0-A port and one USB-C port.\nAlimentation, module, broche.';
+      const reponse = { trouve: true, reponse: 'Le chargeur ZK-700 fournit 3 A.', preuves: [{ page: 1, extrait: 'The ZK-700 charger has one USB 3.0-A port and one USB-C port.' }] };
+      const { enquete } = await chercher([reponse, reponse], [], question, { 'https://boutique.test/zk700': page });
+      expect(enquete.issue).not.toBe('trouve');
+      expect(enquete.texte).not.toContain('3 A');
+    });
+
+    // Vérificateur, 30/12, 2 h 20 : ne pas signaler demande d'être sûr que ce n'est pas une condition. On ne l'est jamais.
+    it.each([
+      'Il faut une diode de roue libre avec une bobine.',
+      'Il doit être monté avec un dissipateur.',
+      'Une diode de protection est obligatoire.',
+      'Cette valeur vaut pour une charge résistive.',
+      'Sur une charge inductive, la valeur est plus basse.',
+      'La valeur baisse fortement en courant continu.',
+      'Montez toujours un fusible en série.',
+      'A heatsink is required.',
+      'Only for resistive loads.',
+      'Ne dépassez pas la valeur indiquée.',
+      'Il est conseillé de le monter sur un support.',
+    ])('« %s », sans chiffre : pas dite, mais signalée', async (texte) => {
+      const { enquete } = await avec([{ texte, page: 1, extrait: 'Module électronique, broche, alimentation.' }]);
+      expect(enquete.reponse).toBe('Il coupe 10 A.');
+      expect(enquete.texte).toContain(CONDITIONS);
     });
 
     it('« model-dependent » : le site qui le dit n’appuie pas la valeur', () => {

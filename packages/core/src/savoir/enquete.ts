@@ -213,14 +213,12 @@ function reponseProuvee(brut: string, question: string, analyse: QuestionSavoir,
   const precisions: string[] = [];
   let perdue = false;
   const gardees: Array<{ page: number; extrait: string }> = [];
-  let conseils = 0;
   for (const proposee of proposees) {
     if (precisions.length >= 2) break;
     const dite = precisionADire(proposee, nue, socle, analyse, pages);
-    if (!dite) {
-      if (simpleConseil(proposee, analyse)) conseils += 1;
-      continue;
-    }
+    // Une précision qui n'est pas dite est toujours signalée, même un simple conseil : rien ne permet d'être sûr que ce
+    // n'est pas une condition (« Il faut une diode de roue libre », vérificateur, 30/12).
+    if (!dite) continue;
     // Puis les contrôles de toute réponse : chaque nombre, unité et référence dans les preuves, la sorte demandée.
     // Les preuves des précisions déjà dites restent : sans elles, la deuxième était refusée pour une valeur de la première.
     gardees.push(...dite.preuves);
@@ -235,23 +233,7 @@ function reponseProuvee(brut: string, question: string, analyse: QuestionSavoir,
     }
   }
   // Tout ce qui a été proposé et n'est pas dit était peut-être une condition : c'est signalé.
-  return { controle, nue, socle, precisions, condition: precisions.length + conseils < proposees.length || enlevees || perdue };
-}
-
-/** Ce qui restreint : une phrase qui le porte peut cacher une condition, même sans valeur. */
-const RESTREINT = /\b(?:ne|n|pas|jamais|sauf|seulement|uniquement|attention|si|sinon|condition|selon|depend\w*|limit\w*|maxim\w*|minim\w*|au-dela|au dela|au-dessus|au dessus|en dessous|en-dessous|au plus|au moins|hors|sans|interdit\w*|risque\w*|danger\w*|evit\w*)\b/;
-
-/**
- * Une phrase du modèle sans aucune valeur et sans rien qui restreigne (« Il est conseillé de sécher le PETG ») : un simple
- * conseil. Il n'est pas dit, faute de preuve à comparer, mais ce n'est pas une condition perdue (testeur, 30/12 : 14 des
- * 29 précisions jetées, qui allumaient chacune « Il y a peut-être des conditions… »).
- */
-function simpleConseil(ecrite: PrecisionEcrite, analyse: QuestionSavoir): boolean {
-  if (!ecrite.texte || ecrite.autres) return false;
-  // Sa preuve porte un nombre : le passage disait peut-être une condition que la phrase n'a pas reprise.
-  if (ecrite.preuves.some((one) => /\d/.test(one.extrait))) return false;
-  const texte = sansAccents(ecrite.texte).toLowerCase();
-  return !/\d/.test(texte) && valeursDansTexte(enCelsius(ecrite.texte, analyse)).length === 0 && !RESTREINT.test(texte);
+  return { controle, nue, socle, precisions, condition: precisions.length < proposees.length || enlevees || perdue };
 }
 
 /**
