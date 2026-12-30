@@ -62,7 +62,11 @@ export function lireReprise(said: string): Reprise | null {
   const noter = (m: RegExpMatchArray): void => void trouvees.push({ index: m.index!, fin: m.index! + m[0].length, mot: m[0].trim() });
   for (const m of plain.matchAll(MARQUE_SURE)) noter(m);
   for (const m of plain.matchAll(HESITE)) if (!dans(m.index) && /\d/.test(plain.slice(0, m.index))) noter(m);
-  for (const m of plain.matchAll(MARQUE_DETACHEE)) if (!dans(m.index) && detachee(m.index)) noter(m);
+  for (const m of plain.matchAll(MARQUE_DETACHEE)) {
+    // « annule », « oublie », « laisse tomber » ne valent qu'à la fin : « ma mère, elle, annule ses rappels » est une phrase.
+    const fin = plain.slice(m.index + m[0].length).trim() === '';
+    if (!dans(m.index) && detachee(m.index) && (fin || !/^(?:annule|oublie|laisse tomber)$/.test(m[0].trim()))) noter(m);
+  }
   // « …, non, plutôt à 19 heures » : deux marques qui se suivent n'en font qu'une.
   const marques: typeof trouvees = [];
   for (const one of trouvees.sort((x, y) => x.index - y.index)) {

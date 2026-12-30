@@ -100,6 +100,8 @@ const INCHANGEES = [
   'mets un réveil à 6 heures et quart',
   // Relecture du 30/12 : des phrases ordinaires que le repérage d'avant prenait pour des reprises.
   'bon, laisse tomber',
+  'ma mère, elle, annule toujours ses rappels',
+  'le soir, oublie pas la lumière',
   'ah, non',
   'ajoute des yaourts non sucrés à la liste de courses',
   'ajoute de l’eau non gazeuse à la liste',
