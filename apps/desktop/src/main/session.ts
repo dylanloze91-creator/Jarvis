@@ -389,6 +389,8 @@ interface TurnRoute {
   order?: DirectOrder;
   /** Jarvis pose une question au lieu d'agir (doute sur la musique) : à retenir pour la réponse. */
   clarify?: PendingClarification;
+  /** Carte 04k — le modèle qui trie n'a rien répondu : la demande revient aux règles du quotidien. */
+  unread?: true;
   /** Modèle lent (la tête, Qwen 4) : nouvelles régulières pendant l'attente, sous ce nom. */
   heavy?: { label: string; model: string };
   /** Consigne de plus pour l'équipe, ce tour seulement (demande claire qu'aucune équipe ne sait faire, suite). */
@@ -963,12 +965,17 @@ export class ChatSession {
     // texte) : la demande, complétée par la réponse, lui revient telle quelle, sans repasser par les
     // règles ni par le tri. Sauf l'équipe Conversation, qui n'a aucun outil : « ouvre l'appli » s'y était
     // perdu, et la demande complétée (« … (précision : Discord) ») repasse par le tri.
+    /** Carte 04k — « Tu parles de quoi : la musique, ou… ? » : l'équipe choisie reçoit la demande, aucune règle ne la reprend. */
+    const chosenTeam = replayed && answer?.action === 'replay' && ORCHESTRA_TEAMS.includes(answer.team as OrchestraTeam) ? (answer.team as OrchestraTeam) : undefined;
+    /** La réponse n'est aucun des choix : le tri relit la demande complétée, sans reposer de question. */
+    const freeAnswer = replayed && !chosenTeam && asked?.teams !== undefined;
     const askedTeam =
-      replayed && asked?.kind === 'precision' && asked.team && asked.team !== 'conversation' && ORCHESTRA_TEAMS.includes(asked.team as OrchestraTeam) &&
+      chosenTeam ??
+      (replayed && asked?.kind === 'precision' && asked.team && asked.team !== 'conversation' && ORCHESTRA_TEAMS.includes(asked.team as OrchestraTeam) &&
         // « Le son du PC ou de la musique ? — la musique » : la demande change d'équipe, les règles la donnent à la Musique.
         !(asked.team === 'pc' && musicSoundOrder(input.text))
         ? (asked.team as OrchestraTeam)
-        : undefined;
+        : undefined);
     // Une unité écrite comme la dictée l'entend, avec son chiffre (« 1000 ouates ») : corrigée sans rien demander.
     const quantity = replayed || pasted || attachments.length ? null : misheardQuantity(input.text, conversation.messages);
     if (quantity?.corrected) input = { ...input, text: quantity.corrected };
@@ -1001,8 +1008,10 @@ export class ChatSession {
      * auraient choisi n'est qu'un indice. Jamais pour une réponse attendue, un « oui » rejoué ou une photo.
      */
     const thinks =
-      !unsure && !narrated && Boolean(activeOrchestra(settings)) && settings.orchestra?.comprendre === true && !attachments.length && !replayed && !how.instead && !how.team && !how.answered && !step && asked === undefined &&
-      !this.memory.dailyQuestions.has(conversation.id) && !ordreNet(input.text);
+      !unsure && !narrated && Boolean(activeOrchestra(settings)) && settings.orchestra?.comprendre === true && !attachments.length && !how.instead && !how.team && !how.answered && !step &&
+      // Pendant un jeu, aucun modèle ne lirait la phrase : les règles la gardent, comme avant.
+      !this.gameHolds(settings, null) &&
+      (freeAnswer || (!replayed && asked === undefined && !this.memory.dailyQuestions.has(conversation.id) && !ordreNet(input.text)));
     const noRules = unsure || narrated;
     const repairTeam = !repaired
       ? undefined
@@ -1239,8 +1248,17 @@ export class ChatSession {
           repaired || narrated,
           running,
           thinks,
+          !freeAnswer,
         )
       : null;
+    if (route?.unread) {
+      const late = await this.pensebeteRequest(conversation.id, input, askedElsewhere, undefined, { settings, history: conversation.messages, signal: controller.signal });
+      if (late) {
+        await this.pensebeteTurn(emit, conversation, messages, late, controller, superseded, device);
+        void discussion?.note(conversation.id, 'reponse', device);
+        return;
+      }
+    }
     if (route && step) route.note = [route.note, step.note].filter(Boolean).join('\n\n');
     const listens = tellsOnly && route?.team === 'conversation' && route.reply === undefined && !route.order;
     if (route && listens) route.note = narrated ? TOLD_OF_OTHERS_NOTE : TELLING_NOTE;
@@ -3063,6 +3081,7 @@ export class ChatSession {
     running: EnCours = {},
     /** Carte 04k — la phrase n'est pas un ordre net : l'équipe des règles n'est qu'un indice pour le tri. */
     thinks = false,
+    mayAsk = true,
   ): Promise<TurnRoute | null> {
     // Un long texte confié à la tête (`longTextForHead`) : le calcul, l'heure, la bourse et les ordres n'y cherchent rien.
     const pasted = forced === TETE_TEAM && isLongText(text);
@@ -3242,7 +3261,7 @@ export class ChatSession {
           const reply = error instanceof Error ? error.message : String(error);
           return { team: 'conversation', label: TEAM_SPECS.conversation.label, model: 'sans modèle', how: 'express', reply };
         }
-        const choice = await this.askBrain(settings, orchestra, teams, text, messages.slice(0, -1), signal, notice, maybeFollows, enCoursPourLeTri(running), thinks ? comprendreConsigne(hint) : []).finally(giveBack);
+        const choice = await this.askBrain(settings, orchestra, teams, text, messages.slice(0, -1), signal, notice, maybeFollows, enCoursPourLeTri(running), thinks ? comprendreConsigne(hint, mayAsk) : []).finally(giveBack);
         // 22 décembre 2026 : une phrase sans queue ni tête n'est plus envoyée à une équipe.
         if (choice === 'incompris') {
           return { team: 'incompris', label: 'Pas compris', model: orchestra.brain, how: 'cerveau', reply: NOT_UNDERSTOOD_REPLY };
@@ -3250,9 +3269,13 @@ export class ChatSession {
         // Demande claire, mais aucune équipe n'a d'outil pour elle : la Conversation le dit, sans prétendre agir.
         if (choice !== null && typeof choice === 'object') {
           // Carte 04k — il hésite entre deux équipes : une question courte, et la réponse complète la demande.
-          const ask = questionEntre(text, choice);
+          const ask = mayAsk ? questionEntre(text, choice) : null;
           if (ask) return { team: 'conversation', label: TEAM_SPECS.conversation.label, model: orchestra.brain, how: 'cerveau', reply: ask.question, clarify: ask.pending };
           team = choice[0];
+        } else if (choice === 'muet') {
+          // Ollama arrêté ou trop long : personne n'a lu la phrase. Le quotidien revient à ses règles, comme avant.
+          if (hint === 'quotidien') return { team: 'quotidien', label: TEAM_SPECS.quotidien.label, model: 'sans modèle', how: 'express', unread: true };
+          team = hint;
         } else if (choice === 'aucune') {
           team = available.has('conversation') ? 'conversation' : null;
           if (team) note = NO_TEAM_NOTE;
@@ -3553,7 +3576,7 @@ export class ChatSession {
     running: readonly string[] = [],
     /** Carte 04k : la phrase n'est pas un ordre net. */
     think: readonly string[] = [],
-  ): Promise<OrchestraTeam | 'incompris' | 'aucune' | 'suite' | readonly [OrchestraTeam, OrchestraTeam] | null> {
+  ): Promise<OrchestraTeam | 'incompris' | 'aucune' | 'suite' | 'muet' | readonly [OrchestraTeam, OrchestraTeam] | null> {
     const { provider } = this.deps.registry.createOrFallback(
       this.onServer(settings, null, orchestraProviderConfig(settings, orchestra.brain, 'carte', true, this.ramBytes())),
     );
@@ -3575,11 +3598,13 @@ export class ChatSession {
         if (event.type === 'error') break;
       }
     } catch {
-      return null;
+      if (!think.length) return null;
+      reply = '';
     } finally {
       clearTimeout(timer);
       signal.removeEventListener('abort', onAbort);
     }
+    if (think.length && !reply.trim() && !signal.aborted) return 'muet';
     if (maybeFollows && routerSaysFollowUp(reply, teams)) return 'suite';
     const between = think.length ? hesiteEntre(reply, teams) : null;
     if (between) return between;

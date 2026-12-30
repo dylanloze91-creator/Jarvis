@@ -80,7 +80,34 @@ describe('comprendre avant d’agir (carte 04k)', () => {
     expect(next.reply).not.toContain('Tu parles de quoi');
   });
 
-  it('modèle muet : l’équipe des règles, comme avant', async () => {
+  // Relecture, 30/12 : le réveil était posé par les règles alors que « la musique » venait d'être choisie.
+  it.each([['la musique', 'MUSIQUE'], ['le premier', 'MUSIQUE'], ['plutôt celle du salon', 'tri']])('réponse « %s » : aucune règle ne reprend la demande', async (reponse, qui) => {
+    const service = daily();
+    const jarvis = await talk(core, ChatSession, { deps: { pensebete: service }, settings: ON, brain: ['hesite musique quotidien', 'hesite musique quotidien'] });
+    expect((await jarvis.say('programme un réveil plus doux à 7 heures demain mais avec du jazz')).reply).toContain('Tu parles de quoi');
+    const next = await jarvis.say(reponse);
+    expect(next.who[0]).toBe(qui);
+    expect(next.reply).not.toContain('Tu ');
+    expect((await service.snapshot()).reminders).toEqual([]);
+  });
+
+  it('pendant un jeu : les règles gardent la demande, aucun modèle', async () => {
+    const service = daily();
+    const jarvis = await talk(core, ChatSession, { deps: { pensebete: service, game: { holds: () => true, on: () => undefined, off: () => undefined } as never }, settings: ON });
+    const out = await jarvis.say('réveille-moi demain à 7 heures, j’ai un train');
+    expect(out.who).toEqual([]);
+    expect((await service.snapshot()).reminders).toHaveLength(1);
+  });
+
+  it('Ollama ne répond rien : les règles du quotidien, comme avant', async () => {
+    const service = daily();
+    const jarvis = await talk(core, ChatSession, { deps: { pensebete: service }, settings: ON, brain: [''] });
+    const out = await jarvis.say('réveille-moi demain à 7 heures, j’ai un train');
+    expect(out.who).toEqual(['tri']);
+    expect((await service.snapshot()).reminders).toHaveLength(1);
+  });
+
+  it('réponse illisible du modèle : l’équipe que les règles désignaient', async () => {
     const service = daily();
     const jarvis = await talk(core, ChatSession, { deps: { pensebete: service }, settings: ON, brain: ['???'], scripts: { QUOTIDIEN: [{ say: 'À quelle heure ?' }] } });
     expect((await jarvis.say('mets un réveil à 6 heures seulement si Paul vient demain')).who).toEqual(['tri', 'QUOTIDIEN']);

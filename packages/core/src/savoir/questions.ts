@@ -61,9 +61,9 @@ function sansAbsPlastique(t: string): string {
  * (« en pause », « arrêtée ») n'en est pas un.
  */
 const DEFAUT_IMPRESSION =
-  /^(?:.{0,30} )?(?:pourquoi|comment (?:faire pour )?(?:eviter|empecher|corriger|regler)|d'ou (?:vient|viennent)).*\b(?:impressions?|pieces?|couches?|pla|petg|abs|tpu|supports?)\b/;
+  /^(?:.{0,30} )?(?:pourquoi|comment (?:faire pour )?(?:eviter|empecher|corriger|regler)|d'ou (?:vient|viennent)).*(?:\b(?:warping|stringing|sous-extrusion)\b|(?:\b(?:mon|ma|mes|la|les|des|une) |\bl')(?:(?:premieres? )?couches?|impressions?|pieces?)\b(?! (?:que|de|du|des|d'))|\b(?:pla|petg|tpu)\b)/;
 const SYMPTOME =
-  /\b(?:(?:fait|font|laisse|laissent) (?:des|plein de|toujours des) (?:fils?|cheveux|filaments?|bavures?|trous?|bulles?|grumeaux)|des fils? (?:entre|partout)|gondol\w+|warping|stringing|sous-extrusion|(?:se )?(?:decoll\w+|delamin\w+|recourb\w+)|(?:ne|n') ?(?:colle|collent|accroche|accrochent|adhere|adherent) (?:pas|plus|jamais)|(?:couches?) (?:sont )?decalees?)\b/;
+  /\b(?:(?:fait|font|laisse|laissent|a|ont|(?:est|sont) pleines?|eviter|empecher) (?:des|les|de|plein de|toujours des) (?:fils?|cheveux|filaments?|bavures?|trous?|bulles?|grumeaux)|des fils? (?:entre|partout)|gondol\w+|warping|stringing|sous-extrusion|(?:se )?(?:decoll\w+|delamin\w+|recourb\w+)|(?:ne|n') ?(?:colle|collent|accroche|accrochent|adhere|adherent) (?:pas|plus|jamais)|(?:couches?) (?:sont )?decalees?)\b/;
 function defautImpression(t: string): boolean {
   return DEFAUT_IMPRESSION.test(t) && SYMPTOME.test(t);
 }

@@ -37,6 +37,8 @@ export interface PendingClarification {
   /** Genre `precision` : la question posée, et les choix proposés (trois au plus). */
   question?: string;
   choices?: readonly string[];
+  /** Carte 04k — l'équipe de chaque choix : celle qu'il choisit reçoit la demande, aucune règle ne la reprend. */
+  teams?: readonly string[];
   /** Genre `precision` : ce qui complète la demande quand la réponse est « oui » (« oui, remplace « notes.txt » »). */
   yes?: string;
   askedAt: number;
@@ -234,7 +236,7 @@ function foldSentence(text: string): string {
 
 export type ClarificationAnswer =
   /** « oui », ou la valeur donnée : la demande est rejouée avec ce texte. */
-  | { action: 'replay'; text: string }
+  | { action: 'replay'; text: string; team?: string }
   /** « non » : la question est abandonnée, Jarvis le dit. */
   | { action: 'drop'; reply: string }
   /** Autre chose (ou question trop ancienne) : une nouvelle demande, traitée comme d'habitude. */
@@ -282,7 +284,7 @@ export function resolveClarification(
 
 /** La question d'une équipe, gardée en attente de la réponse. */
 export function precisionPending(
-  asked: { team: string; original: string; question: string; choices?: readonly string[]; yes?: string },
+  asked: { team: string; original: string; question: string; choices?: readonly string[]; teams?: readonly string[]; yes?: string },
   now: number = Date.now(),
 ): PendingClarification {
   return {
@@ -292,6 +294,7 @@ export function precisionPending(
     team: asked.team,
     question: asked.question,
     choices: [...(asked.choices ?? [])].slice(0, 3),
+    ...(asked.teams ? { teams: [...asked.teams] } : {}),
     ...(asked.yes ? { yes: asked.yes } : {}),
     askedAt: now,
   };
@@ -338,12 +341,16 @@ function resolvePrecision(pending: PendingClarification, answer: string, folded:
     .replace(/^(?:(?:oui|ok|alors|euh|ben|bah) )+/, '')
     .replace(/(?: (?:s il te plait|stp|merci|jarvis))+$/, '')
     .trim();
+  const replay = (choice: string): ClarificationAnswer => {
+    const team = pending.teams?.[choices.indexOf(choice)];
+    return { action: 'replay', text: completedRequest(pending.original, choice), ...(team ? { team } : {}) };
+  };
   const picked = LAST.test(bare) ? choices.at(-1) : choices[ORDINALS.find(([pattern]) => pattern.test(bare))?.[1] ?? -1];
-  if (picked) return { action: 'replay', text: completedRequest(pending.original, picked) };
+  if (picked) return replay(picked);
   for (const choice of choices) {
     const key = foldSentence(choice);
     if (key && (bare === key || bare.endsWith(` ${key}`) || bare.startsWith(`${key} `))) {
-      return { action: 'replay', text: completedRequest(pending.original, choice) };
+      return replay(choice);
     }
   }
   // « oui » tout seul ne choisit pas entre plusieurs choix ; il répond à une question sans choix, ou à un seul choix.
@@ -364,5 +371,5 @@ function resolvePrecision(pending: PendingClarification, answer: string, folded:
  */
 export function isClarificationQuestion(text: string): boolean {
   const said = text.trim();
-  return said === MUSIC_DOUBT_QUESTION || said === VAGUE_OFF_QUESTION || said === NOT_UNDERSTOOD_REPLY || /^Tu veux dire [^?]{1,60} \?$/.test(said);
+  return /^Tu parles de quoi : [^?]{1,120} \?$/.test(said) || said === MUSIC_DOUBT_QUESTION || said === VAGUE_OFF_QUESTION || said === NOT_UNDERSTOOD_REPLY || /^Tu veux dire [^?]{1,60} \?$/.test(said);
 }
