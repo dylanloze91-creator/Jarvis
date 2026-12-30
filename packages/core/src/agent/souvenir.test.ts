@@ -102,6 +102,9 @@ describe('une question sur l’utilisateur, quelle que soit sa tournure (essai e
     'tu peux ouvrir le dossier où j’ai rangé mes factures ?', 'je pensais acheter une Clio, combien elle coûte ?', 'je voulais regarder le match de ce soir, il est à quelle heure ?', 'j’ai acheté des actions Nvidia, elles sont à combien ?',
     'combien coûte la Clio que je voulais ?', 'je voulais savoir quel temps il fait', 'je voulais savoir combien coûte un vélo', 'je voulais te demander où est la gare', 'j’ai fini mon café, tu fais quoi ?',
   ])('une action ou une recherche garde son chemin (relecture) : « %s »', (said) => expect(personalAsked(said, NOW)?.first ?? false).toBe(false));
+  it.each<[string, string | undefined]>([
+    ['il s’appelait comment mon chien quand j’étais petit ?', undefined], ['quand je pars je laisse où la clé ?', 'lieu'], ['mon frère il est né quand ?', 'moment'], ['quand est-ce que j’ai changé le filtre ?', 'moment'], ['mon cousin il arrive quand ?', 'moment'],
+  ])('« quand » qui raconte n’attend pas une date (essai en vrai du 31/12) : « %s »', (said, shape) => expect(personalAsked(said, NOW)?.asked.shape).toBe(shape));
   it('« j’ai vu que… » ne passe pas devant Internet', () => expect(personalAsked('j’ai vu que le match est fini, quel score pour mon équipe ?', NOW)?.first).toBe(false));
   it('un fait suivi d’une petite question est toujours rangé (relecture)', () => {
     expect(isRecallQuestion('on avait dit quoi pour le vin ?', NOW)).toBe(true);

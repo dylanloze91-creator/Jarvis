@@ -140,8 +140,14 @@ const SHAPE_OF: Array<[AnswerShape, RegExp]> = [
   ['moment', /(?<![a-z])date(?![a-z])/],
 ];
 const traitOf = (plain: string): AnswerShape | null => SHAPE_OF.find(([, asked]) => asked.test(plain))?.[0] ?? null;
-const shapeOf = (plain: string): AnswerShape | null =>
+const shapeIn = (plain: string): AnswerShape | null =>
   traitOf(plain) ?? (/(?<![a-z])combien(?![a-z])/.test(plain) ? 'nombre' : /(?<![a-z])(?:quand|quel jour|quelle date|quelle heure)(?![a-z])/.test(plain) ? 'moment' : /(?<![a-z])(?<!d')ou(?![a-z])/.test(plain) ? 'lieu' : null);
+/** « … quand j'étais petit ? », « quand je pars, je laisse où… ? » : ce « quand » raconte, l'autre mot demande (essai en vrai du 31/12). */
+const TOLD_WHEN = /(?<![a-z])quand (?:j'|(?:je|tu|il|elle|on|nous|vous|ils|elles) )/;
+const shapeOf = (plain: string): AnswerShape | null => {
+  const rest = plain.replace(TOLD_WHEN, '');
+  return shapeIn(rest !== plain && new RegExp(`(?<![a-z])${WHICH}(?![a-z])`).test(rest) ? rest : plain);
+};
 const NUMBER = '\\d|(?<![a-z])(?:deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze|treize|quatorze|quinze|seize|vingt|trente|quarante|cinquante|soixante|cent|mille|un metre|une? euro)';
 const SHAPES: Record<AnswerShape, (said: string, plain: string) => boolean> = {
   lieu: (said, plain) => /(?:^|[\s'’])(?:à|au|chez|dans|sous|sur|en|derrière|devant|près|vers|contre|entre)\s/iu.test(said.normalize('NFC')) || /(?<![a-z])(?:rue|avenue|habit[a-z]+|adresse|la[- ]bas|ici)(?![a-z])/.test(plain),
