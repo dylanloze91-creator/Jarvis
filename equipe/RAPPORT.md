@@ -32,7 +32,7 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Bureau
 
-- **État** : terminé, 30/12 18 h 41
+- **État** : au travail, 30/12 18 h 42
 - **Parler de l'équipe à Jarvis** (11a, à vérifier) : « où en est l'équipe ? », « qu'est-ce qui m'attend ? », répondre, laisser un ordre, ajouter une idée.
 - Un « oui » ne compte que juste après la question posée ; publier, payer ou supprimer te sera toujours redemandé.
 - **Pas encore essayé** sous Windows, à la voix ni au téléphone.
