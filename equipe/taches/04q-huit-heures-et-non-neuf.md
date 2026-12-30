@@ -27,3 +27,4 @@ Vu en mesurant la 04m avec le vrai petit modèle, un réveil étant déjà posé
   - **Deux attendus changés, par ta décision de 6 h 53** : « un minuteur de 10 minutes et non 12 » et « 2 baguettes et non 3 » allaient au modèle ; elles donnent maintenant 10 minutes et 2 baguettes.
   - **Essais** : neuf phrases (cœur, 144 verts) ; un de session avec le vrai carnet : un réveil à 6 h 10 déjà posé, « …à 7 heures 5 et non 7 heures 50 » → deux réveils, 6 h 10 et 7 h 05, aucun modèle. Cœur `agent` 2 705 verts, sessions et quotidien 547 verts. Suite complète pas faite (tour pris).
   - **Comment l'essayer** : chef d'orchestre allumé, « mets un réveil à 6 heures 10 », puis « mets un réveil à 9 heures 5 et non 9 heures 50 » : deux réveils, 6 h 10 et 9 h 05.
+- 30/12, 7 h 33 (vérificateur, treizième passage) : je prends la carte, contrôles sans Windows de `6e220f6f`.
