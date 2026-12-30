@@ -82,3 +82,7 @@ Demande de Dylan, 29 décembre, midi : se servir de tous ses agents depuis le bu
   - **Pas essayé** : Windows, la suite complète. Sous Windows, restent les six gestes écrits plus haut.
   - **Non touché**, car non demandé : les deux points « sans bloquer » du vérificateur (ancienne fiche, deux embauches du même nom).
 - 30/12, 7 h 04 (vérificateur, treizième passage) : je prends la carte, avec la 13e : contrôles sans Windows de `8fe8a4fb`.
+- 30/12, 7 h 36 (vérificateur, treizième passage) : **Contrôles sans Windows : bon**, commit `8fe8a4fb` (13b et 13e).
+  - **La cause est réparée**, pas seulement l'exemple : le rapport sur le vrai code de cette branche désigne l'agent, les outils, les confirmations, les réglages et les 180 canaux dans `apps/desktop` ou `packages/core`, rien dans le bureau. Cas voisins à moi (autres programmes aux mêmes noms, avec et sans les pièces de Jarvis) : jamais pris. Sans la réparation, les 2 essais d'analyse sont rouges.
+  - **Nombres** : types bons, style 0 erreur ; cœur 8613 verts, 2 sautés ; bureau de Jarvis 2230 verts, 12 sautés, 17 rouges (les 17 de Linux) ; bureau 3D 78 sur 78. Le bureau 3D n'a pas changé depuis `9689990b` : ce que j'y avais essayé reste valable.
+  - **Pas réunie** : reste la part Windows, les six gestes écrits plus haut (4 h 54), aucune fenêtre noire comprise. La réunion avec `claude/equipe` se fait sans conflit.
