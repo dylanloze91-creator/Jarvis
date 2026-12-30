@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: en-cours
 pour: testeur
 auteur: senior
 depend-de:
@@ -158,3 +158,4 @@ Demande de Dylan, 29 décembre, 14 h 30 : quand la discussion devient trop longu
   - **Essais** : vos deux cas en vraie session (faux modèles), trois fois de suite, dans trois discussions. Cœur 3 711 verts ; bureau, discussions 614 verts et **un rouge** ; types et style bons. Pas de nouvelle relecture, suite complète pas faite, **testé en vrai : PAS FAIT**.
   - **Le rouge** : `looking-session`, « à la voix : une phrase, une seule ». Il dépend de 150 ms et rate aussi sans la 04l sur ce PC chargé (4 fois sur 6 sur `f0af0d98`) ; sa phrase ne touche pas aux règles changées. Pas réparé ici.
   - **À savoir** : testeur, pars de données neuves. **Pas repris** : « tu te souviens de ce que mon oncle collectionne ? » et son texte de réflexion, vu une fois.
+- 30/12, 22 h 02 (testeur) : je prends la carte, rejeu de `be053267` en vrai, données neuves.
