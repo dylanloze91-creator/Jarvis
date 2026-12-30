@@ -216,3 +216,7 @@ Branche `claude/equipe-08a-suivi`, `4a98800f`. Séance de cinq minutes pour Dyla
   - **Raté 2, un geste vif est perdu** : avance de 0,8 en 134 ms, taille vue à moitié en face : **0,5** au lieu de 0,8 (`b70161fb` : 0,8). Taille inchangée en face, en 134 ou 267 ms : **0** (`b70161fb` : 0,15 et 0,34). Et c'est définitif : la pièce ne rattrape pas ensuite.
   - **Bon** : autre main vue d'abord, à quatre places et deux cadences : 0,80 à chaque fois, le point de 11 h 26 est réglé ; 1 à 6 images abîmées à gauche, à trois places : la pièce ne bouge pas (0,00) ; une image sur cinq abîmée pendant 10 s : 0,00 ; cinq allers-retours : 0,00.
   - **Nombres** : cœur `holo` 192 verts ; bureau `holo` 35 verts ; types et style bons. Suite complète pas faite. Rien essayé devant la webcam ni dans la fenêtre.
+- 30/12, 11 h 46 (testeur Windows, comme vérificateur) : mes deux ratés rejoués sur `7c361a8d` : **toujours à corriger**, pour le premier.
+  - **Raté 1, réduit mais là** : à 0,06 de large, jusqu'à **1,37** (33 ms) et 0,40 (67 ms) ; à 0,05, jusqu'à 0,55 ; à 0,04, rien.
+  - **Raté 2, réglé** quand la taille suit en face (0,80 et 0,79). Taille inchangée en face, geste de 134 ou 267 ms : toujours 0 ; cas peu réaliste, à toi de juger.
+  - Cœur `holo` 197 verts. Types, style et le reste pas refaits sur ce commit.
