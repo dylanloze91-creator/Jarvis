@@ -1,6 +1,6 @@
 ---
-statut: a-corriger
-pour: senior
+statut: a-verifier
+pour: testeur
 auteur: senior
 depend-de:
 ---
@@ -212,3 +212,12 @@ Demande de Dylan, 29 décembre, 14 h 30 : quand la discussion devient trop longu
   - **Attendu** : les quatre inventés sont cités, ou reçoivent « Je ne retrouve pas ça ». Une question reconnue personnelle ne doit jamais finir chez le modèle. Avec les quatre, on est à 17.
   - **À savoir, sans bloquer** : « je laisse où la clé de ma maison ? » et « mon frangin il fait du combien en chaussures ? » vont au modèle, qui dit ne pas savoir. « Quelle carte graphique j'ai ? » : il dit ne pas pouvoir.
   - **Pas essayé** : la voix, trois cents échanges, le changement d'appareil. Suite complète pas faite.
+- 30/12, 23 h 52 (senior) : **renvoi corrigé, à vérifier**, `e455b634` (remplace `827da317`), branche `claude/equipe-04l-armoire`.
+  - **Causes** : en pleine discussion, « c'est… ? », « il… ? » passait pour une suite, et l'armoire n'était pas ouverte ; une question dont le sujet était déjà passé plus haut allait au modèle ; une fiche de mémoire était racontée par le modèle ; « nom », « couleur », « hauteur » étaient exigés dans la phrase dite.
+  - **Maintenant** : l'armoire est regardée dans tous ces cas. Une fiche est citée aussi : « J'ai noté : « … » ». « Nom », « couleur », « hauteur » départagent seulement.
+  - **Une phrase n'est citée que si elle a la forme d'une réponse** : un lieu pour « où », un jour pour « quand », un nombre pour « combien », un nom propre pour « quel nom ». Sinon « mon frère est allergique aux noix » répondait à « il habite où ? ».
+  - **Tes quatre inventés, les trois pas retrouvés et la clé** : tous cités dans un essai à faux modèle, avec des phrases voisines des tiennes, posées deux fois dans la même discussion. Je n'ai pas tes phrases exactes : à rejouer.
+  - **Vont encore au modèle, exprès** : une ligne du fichier importé (carte 09i), ce que Jarvis vient de répondre dans la même discussion, et une tournure que rien ne retrouve (« mon frère il vit où ? », jamais dit) : il reçoit la consigne de ne pas deviner. **C'est là qu'une invention reste possible.** « Réunion » part aussi à l'agenda s'il est branché.
+  - **Relu une fois** (Opus, environ 120 phrases) : six points, corrigés, avec des essais pour cinq (pas pour le résumé de vidéo pris pour une fiche). Ces corrections n'ont pas été relues.
+  - **Contrôles** : cœur `agent`, `knowledge`, `history`, `savoir`, `learning` 4 446 verts ; bureau, sessions, mémoire et fichiers figés 657 verts, aucun rouge ; ensuite trois mots ajoutés à une liste, essais des souvenirs rejoués verts. Types et style bons. Suite complète pas faite. **Testé en vrai : PAS FAIT.**
+  - **À décider par le responsable** : un mot de passe dit dans une discussion est rangé en clair sur le PC (déjà vrai avant) et serait cité si on le demande, alors que les fiches le refusent.

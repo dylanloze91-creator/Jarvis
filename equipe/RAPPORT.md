@@ -6,8 +6,9 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Senior
 
-- **État** : terminé, 30/12 23 h 17
-- **04l** (se souvenir) : nouvelle méthode faite, au testeur. Jarvis cite tes phrases mot pour mot, ou dit « je ne retrouve pas ». Pas encore essayée avec le vrai modèle.
+- **État** : terminé, 30/12 23 h 52
+- **04l** (se souvenir) : les quatre réponses inventées sont corrigées, rendue au testeur. Pas encore réessayée avec le vrai modèle.
+- **À décider (04l)** : un mot de passe dit dans une discussion peut-il être gardé et redit ? Détail sur la carte.
 - **09j** (« Annuler » dans VX) : validée dans la vraie fenêtre. La suite attend la publication.
 
 ## Testeur
