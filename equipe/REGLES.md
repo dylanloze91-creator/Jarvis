@@ -39,6 +39,12 @@ L'abonnement de Dylan sera sans doute épuisé dans la nuit de jeudi à vendredi
   - Dans le cloud, jamais la part Windows. Sur le PC, jamais une suite complète pour un contrôle : lecture et essais du domaine.
   - Le testeur reste sur ce qui demande un vrai modèle ; le senior et le développeur du bureau construisent.
 - **Deux testeurs** (Dylan, 30 décembre) : une carte qui a besoin de Windows **sans** modèle est `pour: testeur windows` ; avec Qwen 4, le petit modèle, une mission ou la carte graphique, `pour: testeur`. Les deux à la fois : `testeur windows` d'abord, il écrit sa part puis passe la carte. Une carte de code écrite par l'un est jugée par l'autre ou par le vérificateur. Le testeur Windows arrêté depuis deux heures : le testeur reprend ses cartes, l'équipe ne s'arrête pas.
+- **On ne renvoie plus une carte pour un cas très rare** (oui de Dylan, 30 décembre, 11 h 46). Une carte revient seulement si :
+  - **il risque de tomber dessus** en se servant de Jarvis normalement : ses phrases de tous les jours, ses fichiers, son PC, un PC chargé compris ;
+  - **ou c'est dangereux, même rare** : données perdues, action non voulue, confirmation ou protection contournée, secret qui sort, argent, « c'est fait » ou « réussi » qui est faux, une chose qui marchait et ne marche plus ;
+  - **ou le but écrit sur la carte n'est pas atteint.**
+  - Le reste : « À savoir, sans bloquer » au journal, une ligne, et la carte passe. Pas de carte neuve. Celui qui renvoie écrit laquelle des trois raisons, et la phrase ou le geste ordinaire qui y mène.
+  - Deux renvois déjà, et seulement du rare qui reste : elle passe. Celui qui construit fait pareil : il ne rouvre pas sa carte pour un cas de laboratoire.
 - **Qui corrige** (oui de Dylan, 29 décembre) : celui qui renvoie écrit `auteur:` (senior, testeur ou bureau : qui a écrit le code) et `pour:` :
   - **premier renvoi** : `pour: correcteur`, et l'auteur continue ses cartes neuves ;
   - **deuxième renvoi pour le même genre de raté**, ou une confirmation, une protection, un fichier protégé, un raté visible seulement sous Windows ou avec un vrai modèle : `pour:` l'auteur, qui change de méthode ou répare ;

@@ -27,7 +27,7 @@ Fais des essais courts et ciblés, sans rien valider à moitié. La lecture du c
 5. Décide :
    - **validée** : tu fusionnes dans `claude/equipe` (`git merge --no-ff`), tu repasses les tests après la fusion, tu pousses ;
    - **à corriger** : la phrase tapée, ce qui est sorti, ce qui était attendu. Pas la solution. Écris `auteur:` et `pour:` selon « Qui corrige » de `REGLES.md` : le correcteur au premier renvoi, l'auteur au deuxième du même genre ou si seul Windows ou un vrai modèle montre le raté ;
-   - Doute = pas validée. Écris combien de fois tu as essayé et combien ont réussi, jamais seulement « ça marche ».
+   - Un doute sur un cas courant ou dangereux = pas validée. Un cas très rare et sans danger : « à savoir », et elle passe (`REGLES.md`). Écris combien de fois tu as essayé et combien ont réussi, jamais seulement « ça marche ».
 
 ## L'apprenti
 

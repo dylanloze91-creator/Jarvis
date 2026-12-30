@@ -33,7 +33,7 @@ Tu n'as ni son PC, ni ses données, ni Qwen 4, ni la carte graphique : seulement
 - **Bon, et rien ne touche à Windows, à la fenêtre ni à un modèle** : tu fusionnes dans `claude/equipe` (`git merge --no-ff`), tu repasses les tests, tu pousses, statut `validee`. Refusé parce que quelqu'un a poussé : `git fetch`, refais la fusion et les tests, jamais de force.
 - **Bon, carte `facile: oui`** : pas de part Windows. Tu valides et tu réunis, comme décrit dans ta fiche.
 - **Bon, le reste est pour Windows** : laisse `a-verifier`, et écris `pour: testeur windows` si aucun modèle n'est nécessaire, `pour: testeur` sinon (« Deux testeurs », `REGLES.md`). C'est lui qui valide et fusionne.
-- Doute = pas bon.
+- Un doute sur un cas courant ou dangereux = pas bon. Un cas très rare et sans danger : « à savoir », et la carte passe (« On ne renvoie plus une carte pour un cas très rare », `REGLES.md`).
 
 ## Rendre compte
 
