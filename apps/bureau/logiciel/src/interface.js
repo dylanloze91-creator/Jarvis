@@ -3,11 +3,14 @@ import { SourceGitHub, verifierReglages } from './etat/github.js';
 import { calculer, commenceParRien, phraseDeNouvelle } from './etat/lecture.js';
 import { Sonnette, faitNuit } from './etat/moments.js';
 import { sonner } from './son.js';
+import { sonnettes } from './sonnettes.js';
 
 const LOGICIEL = location.protocol === 'bureau:';
 const GENRES = {
   prise: 'prend', rendue: 'rend', renvoyee: 'renvoie', bonne: 'trouve bonne', validee: 'valide', question: 'demande',
 };
+// Une sonnette branchée : une carte rendue doit réveiller quelqu'un en moins de six minutes, même fenêtre cachée.
+const MINUTES_SONNETTE = 4;
 
 function el(balise, classe, ...enfants) {
   const e = document.createElement(balise);
@@ -77,8 +80,11 @@ export function bureauVivant({ reglages, postes, photo, surEtat = () => {} }) {
     const f = { timeZone: reglages.fuseau };
     const h = new Date(t).toLocaleTimeString('fr-FR', { ...f, hour: 'numeric', minute: '2-digit' }).replace(':', ' h ');
     const jour = (x) => new Date(x).toLocaleDateString('fr-FR', { ...f, day: 'numeric', month: 'numeric' });
-    return jour(t) === jour(Date.now()) ? h : `le ${jour(t)} à ${h}`;
+    // autour de minuit, l'heure suffit
+    return jour(t) === jour(Date.now()) || Math.abs(t - Date.now()) < 6 * 3600_000 ? h : `le ${jour(t)} à ${h}`;
   };
+
+  const cloches = sonnettes({ reglages, stockage, cle: source?.cleSon ?? 'bureau', el, lien, heure, surChange: () => dessiner() });
 
   function etatGeneral() {
     const s = $('source');
@@ -105,7 +111,8 @@ export function bureauVivant({ reglages, postes, photo, surEtat = () => {} }) {
         : p.missions
           ? `${p.missions.faites} mission${p.missions.faites > 1 ? 's' : ''} réussie${p.missions.faites > 1 ? 's' : ''} sur ${p.missions.prevues}`
           : 'aucune tâche en cours sur les cartes';
-      quand.textContent = phraseDeNouvelle(p, maintenant, heure);
+      const enRoute = cloches.enRoute(p, maintenant);
+      quand.textContent = enRoute ? `réveil envoyé à ${heure(enRoute)}` : phraseDeNouvelle(p, maintenant, heure);
       e.classList.toggle('silence', !p.frais);
       e.classList.toggle('manque', Boolean(p.sommeil?.manque));
       e.classList.toggle('attend', p.questions.length > 0);
@@ -176,10 +183,12 @@ export function bureauVivant({ reglages, postes, photo, surEtat = () => {} }) {
     else if (!p) corps.push(el('p', '', 'Pas encore de nouvelles lues.'));
     else {
       const rang = (nom, ...v) => corps.push(el('h3', '', nom), ...v);
-      const phrase = phraseDeNouvelle(p, maintenant, heure);
+      const enRoute = cloches.enRoute(p, maintenant);
+      const phrase = enRoute ? `réveil envoyé à ${heure(enRoute)}, pas encore de nouvelle` : phraseDeNouvelle(p, maintenant, heure);
       corps.push(el('p', 'premiere', `${phrase.charAt(0).toUpperCase()}${phrase.slice(1)}${p.derniere?.precis ? ` (${p.sommeil ? 'dernière nouvelle ' : ''}${heure(p.derniere.t)})` : ''}`));
       if (p.sommeil?.manque) corps.push(el('p', 'alerte', 'Deux réveils sont passés sans un mot de lui, alors qu’une carte l’attend.'));
-      else if (p.sommeil?.prochain && p.derniere?.precis) corps.push(el('p', 'discret', 'Entre deux réveils : ce n’est pas une panne.'));
+      else if (!enRoute && p.sommeil?.prochain && p.derniere?.precis) corps.push(el('p', 'discret', 'Entre deux réveils : ce n’est pas une panne.'));
+      corps.push(...cloches.partie(m));
       if (p.tache) {
         rang('Sa tâche', el('p', '', lien(`${p.tache.id} · ${p.tache.titre}`, source.lienCarte(p.tache.fichier))));
         if (p.autres.length) corps.push(el('p', 'discret', `Aussi ouvertes à son nom : ${p.autres.map((a) => a.id).join(', ')}`));
@@ -275,9 +284,11 @@ export function bureauVivant({ reglages, postes, photo, surEtat = () => {} }) {
     if (!source || lecture || Date.now() < repriseA) return dessiner();
     derniereTentative = Date.now();
     lecture = source.lire();
+    let reussie = false;
     etatGeneral();
     try {
       await lecture;
+      reussie = true;
       erreur = erreurReglages;
       repriseA = 0;
     } catch (e) {
@@ -288,6 +299,10 @@ export function bureauVivant({ reglages, postes, photo, surEtat = () => {} }) {
     lecture = null;
     dessiner();
     if (etat) surEtat(etat);
+    if (reussie && !photo) {
+      cloches.suivre(source.donnees().cartes, Date.now());
+      cloches.reveiller();
+    }
     peutEtreSonner();
   }
 
@@ -307,9 +322,10 @@ export function bureauVivant({ reglages, postes, photo, surEtat = () => {} }) {
   function battre() {
     if (jeu) return etatGeneral();
     // Fenêtre cachée : rien ne se dessine, mais on lit encore, deux fois moins souvent. Sans ça, le petit son ne servirait à rien.
-    const attente = reglages.minutesEntreLectures * (document.hidden ? 2 : 1) * 60_000;
-    if (Date.now() - derniereTentative >= attente) lire();
-    else if (!document.hidden) {
+    const minutes = cloches.active() ? Math.min(MINUTES_SONNETTE, reglages.minutesEntreLectures) : reglages.minutesEntreLectures * (document.hidden ? 2 : 1);
+    if (Date.now() - derniereTentative >= minutes * 60_000) return void lire();
+    cloches.reveiller(); // celui qui venait de l'être : dix minutes ont passé
+    if (!document.hidden) {
       dessiner();
       peutEtreSonner(); // la nuit ou le jeu sont finis
     }
@@ -346,7 +362,7 @@ export function bureauVivant({ reglages, postes, photo, surEtat = () => {} }) {
   let premiere = Promise.resolve();
   if (source) {
     if (etat && !photo) surEtat(etat);
-    premiere = regarderJeu().then(() => (jeu ? undefined : lire()));
+    premiere = Promise.all([regarderJeu(), cloches.pret]).then(() => (jeu ? undefined : lire()));
     if (!photo) {
       setInterval(battre, 30_000);
       setInterval(regarderJeu, 15_000);
