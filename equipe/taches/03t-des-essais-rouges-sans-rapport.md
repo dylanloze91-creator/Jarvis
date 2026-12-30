@@ -123,3 +123,4 @@ Vu dans la fenêtre d'essai le 29/12, de 18 h 03 à 18 h 50, mission 8 (`couleur
 - 30/12, 19 h 40 (senior) : **fichier protégé relu, à la demande de Dylan : bon, `5f07254f` peut être réuni tel quel.** Rien recodé ; `repare: testeur` reste, c'est lui l'auteur. Vérificateur : il ne reste que la réunion.
   - **Relu** : 14 lignes, deux fichiers neufs. Aucun essai retiré ni sauté, aucun délai changé, aucune erreur ignorée : entre deux essais, le programme souffle un instant. Le bureau n'est pas touché. Pas de conflit avec la version commune.
   - **Essayé** sous Windows : un essai faux et une promesse refusée, écrits exprès, restent rouges (code 1) ; fausse horloge verte ; `holo` et `tools` 257 verts ; types et style bons. Suite complète pas refaite par moi : celles du testeur et du correcteur sont vertes.
+- 30/12, 19 h 49 (vérificateur) : je prends la carte : réunion de `5f07254f` (relu par le senior à 19 h 40), avec la suite complète.
