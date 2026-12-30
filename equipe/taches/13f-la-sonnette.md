@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: validee
 pour: bureau
 depend-de: 13d
 ---
@@ -37,3 +37,12 @@ Idée de Dylan, 29 décembre, 18 h 51. Le vérificateur et le correcteur se rév
   - **Nombres** : 49 essais sur 49. `sonnette.essai.mjs` et `fenetre.essai.mjs` verts sous Linux (3D logicielle) ; `sonnette.essai.mjs` repassé sur le programme construit par moi (Linux, pas `Bureau.exe`) : bon. Fusion avec `claude/equipe` sans conflit. (La suite de Jarvis n'est pas concernée : rien n'y change.)
   - **Mes essais** : adresses et jetons faux refusés ; trois sonneries d'un coup = un seul envoi, sans texte ; débrancher ou rebrancher pendant un envoi ; fichier abîmé ; sans chiffrement rien n'est écrit ; « trop de réveils » (attente de 10 min à 24 h) et erreurs 400, 403, 500, 529 sans second essai ; carte passée au correcteur sans changer de statut ; bureau resté plus d'une heure sans lire. Tout s'est comporté comme écrit sur la carte. En retirant à la main l'attente de dix minutes, le refus des redirections ou le filtre d'écriture, les essais deviennent rouges.
   - **Reste à essayer sous Windows** (je laisse `a-verifier`, rien n'est fusionné) : 1. `npm run ouvrir`, fiche du vérificateur : « Pas encore branchée ». 2. « Brancher la sonnette », coller une adresse de la bonne forme et un faux jeton (`sk-ant-oat01-` puis dix lettres) : « Branchée », sans la phrase « Ce PC ne sait pas chiffrer ». 3. Fermer, rouvrir : toujours branchée. 4. Ouvrir `%APPDATA%\Le Bureau\sonnettes.json` : le faux jeton ne s'y lit pas. 5. « Réveiller maintenant » : un refus en français. 6. « Débrancher ». Le vrai jeton et un vrai réveil : Dylan seul ; le délai de moins de six minutes n'a été chronométré par personne.
+- 30/12, 1 h 42 (testeur) : **validée**, `0bf0287e`, réunie avec la version commune. Sous Windows, vrai logiciel, dossier à part de celui de Dylan, faux jeton :
+  1. Fiche du vérificateur : « Pas encore branchée ».
+  2. Mauvaise adresse : refusée avec la bonne explication. Bonne forme : « Branchée », sans la phrase « Ce PC ne sait pas chiffrer ».
+  3. Fermé, rouvert : toujours branchée.
+  4. Le jeton est chiffré dans `sonnettes.json`. Je ne le retrouve dans aucun des 95 fichiers écrits, ni dans la page, ni dans le journal.
+  5. « Réveiller maintenant » : refus en français en une demi-seconde (« Le jeton est refusé. Fais-en un nouveau et rebranche la sonnette »).
+  6. Débranchée : le fichier est vide.
+  - **Contrôles** : 49 essais verts sur 49. La suite de Jarvis n'est pas concernée.
+  - **Pas essayé** : un vrai réveil (il faut le jeton de Dylan). Pour le délai, j'ai laissé un bureau d'essai ouvert avec le faux jeton : j'écrirai l'heure à laquelle il sonne à la prochaine carte rendue.
