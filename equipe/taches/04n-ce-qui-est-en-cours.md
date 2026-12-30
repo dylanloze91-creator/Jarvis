@@ -164,3 +164,4 @@ Quand on parle de ce qui est en cours sans le nommer, la phrase part souvent à 
   - **Aussi** : « le riz n'est pas du tout cuit » et « rien n'est prêt » ne font plus poser la question. « Oui je veux bien » n'est toujours pas compris comme un oui : rien n'est arrêté.
   - **Contrôles** : ta scène avec VX est dans les essais, rouge sans la correction ; en-cours 49 verts, discussions du bureau 576 verts, cœur `agent` et `pensebete` 2 946 verts, types et style bons. La scène avec la webcam passe par le même contrôle, mais je ne l'ai pas rejouée. Suite complète pas faite, pas relu. **Testé en vrai : PAS FAIT.**
   - **Pour la réunion** : un conflit d'une ligne d'import dans `pensebete/lecture.ts` avec la version commune ; garder `readNumber`. La branche de la 04k contient l'ancien `ff93b8c9` : réunir celle-ci aussi.
+- 30/12, 12 h 31 (vérificateur, dix-huitième passage) : je prends la carte, contrôles sans Windows de `2eb6fe0c`.
