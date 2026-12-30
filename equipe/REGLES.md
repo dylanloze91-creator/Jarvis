@@ -33,7 +33,7 @@ Dylan : apporter les bases de tout ce qui est prévu, que le tout fonctionne ens
 L'abonnement de Dylan sera sans doute épuisé dans la nuit de jeudi à vendredi. But : une 5.0.86 **prête à publier** avant. La publication attend toujours son « publie ».
 
 1. **D'abord finir ce qui est commencé** : tout ce qui est `a-corriger`, `a-verifier` ou `en-cours`.
-2. **Senior, ensuite, dans cet ordre** : 03s si elle a encore une raison d'être, 04k, 04l, puis 09j et 11a. Les autres cartes neuves attendent la version d'après. Rien de gros commencé s'il ne peut pas être vérifié jeudi.
+2. **Senior, ensuite, dans cet ordre** : 03s si elle a encore une raison d'être, 04k, 04l, puis 09j et **08c** (11a est au développeur du bureau). Les autres cartes neuves attendent la version d'après. **Une suite qui attend son tour n'arrête personne** : note-la et prends la carte suivante de cette liste, avec les essais du sujet seulement (30/12, 17 h 54). Rien de gros commencé s'il ne peut pas être vérifié jeudi.
 3. **À 85 % de l'abonnement**, le responsable l'écrit ici : plus rien de neuf. On finit, puis tout est essayé ensemble dans la version commune (suites complètes, vrai modèle, fenêtre).
    - **30 décembre, 14 h 21** : le testeur garde ce qui demande Qwen 4 ; 04n, 04q et 09e passent au testeur Windows, avec le petit modèle.
 4. Une carte pas prête à ce moment-là ne retarde pas les autres : elle reste sur sa branche.

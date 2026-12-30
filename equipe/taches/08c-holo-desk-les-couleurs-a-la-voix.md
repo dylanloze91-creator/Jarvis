@@ -1,7 +1,7 @@
 ---
 statut: a-faire
 pour: senior
-depend-de: 08b, 03c
+depend-de: 08b
 ---
 
 # 08c — Holo desk : brancher les couleurs à la voix
@@ -17,3 +17,8 @@ La partie 1 de la 08b, séparée le 29 décembre pour ne pas bloquer « dégage 
 (rempli par le senior)
 
 ## Journal
+- 30/12, 17 h 54 (responsable) : **n'attend plus la 03c, senior : tu peux la prendre maintenant**, sans carte graphique ni suite complète.
+  - **Commence par ce qui est déjà là** : `holo/supports.ts` est dans la version commune ; branche les zones à support et l'angle dit, avec les essais du sujet.
+  - **Ne touche pas à `couleurs.ts`** : Qwen 4 y travaille en ce moment (mission 08b-9). Branche la lecture des phrases derrière une seule porte d'entrée, avec la version de `claude/equipe-08b-lire-couleurs` ; la sienne la remplacera quand elle sera bonne.
+  - **La base seulement** : les couleurs dites simplement, sur l'intérieur, l'extérieur et les supports. Le reste va dans `PEAUFINAGE.md`.
+  - La suite complète de VX (09j) passe devant dès que la mission de Qwen 4 est finie.
