@@ -16,8 +16,15 @@ export interface Endroit {
 
 /** Flous essayés pour retrouver celui de l'image reçue (écart type, en pixels). */
 const FLOUS = [0, 0.5, 0.8, 1.1, 1.4, 1.8];
-/** Au-delà de cette pente, on est sur un bord du dessin : un bord décalé n'est pas un élément perdu. */
+/** Au-delà de cette pente, on est près d'un bord du dessin : un bord un peu décalé n'est pas un élément perdu. */
 const PENTE_MAX = 8;
+/**
+ * Près d'un bord, l'écart permis grandit avec la pente, et la tache doit être plus grande : un filet pâle collé à une
+ * forme (relecture, 30/12). Mesuré : 16 pixels au plus sur les bons logos, une centaine pour la plupart des filets perdus.
+ * Un liseré pâle qui fait tout le tour d'une forme ressemble à un bord flou : il n'est toujours pas vu.
+ */
+const PENTE_PERMISE = 0.5;
+const TAILLE_BORD = 20;
 /** Écart moyen (sur 255) entre le dessin et l'image reçue, une fois le grain lissé. */
 const ECART = 14;
 /**
@@ -51,11 +58,16 @@ export function endroitsDouteux(recue: Float32Array, dessin: Image): Endroit[] {
   }
   const reste = flouter(Float32Array.from(recue, (v, i) => v - proche[i]!), width, height, 1);
   const marque = new Uint8Array(width * height);
+  const pres = new Uint8Array(width * height);
   for (let p = 0; p < marque.length; p += 1) {
     const i = p * 4;
-    if (Math.hypot(reste[i]!, reste[i + 1]!, reste[i + 2]!, reste[i + 3]!) > ECART && pente(proche, p, width, height) <= PENTE_MAX) marque[p] = 1;
+    const ecart = Math.hypot(reste[i]!, reste[i + 1]!, reste[i + 2]!, reste[i + 3]!);
+    if (ecart <= ECART) continue;
+    const bord = pente(proche, p, width, height);
+    if (bord <= PENTE_MAX) marque[p] = 1;
+    if (ecart > ECART + PENTE_PERMISE * Math.max(0, bord - PENTE_MAX)) pres[p] = 1;
   }
-  return regrouper(taches(marque, width, height), Math.max(6, Math.round(Math.max(width, height) * 0.05))).sort((a, b) => b.largeur * b.hauteur - a.largeur * a.hauteur);
+  return regrouper([...taches(marque, width, height, TAILLE), ...taches(pres, width, height, TAILLE_BORD)], Math.max(6, Math.round(Math.max(width, height) * 0.05))).sort((a, b) => b.largeur * b.hauteur - a.largeur * a.hauteur);
 }
 
 /** L'image reçue agrandie, un cadre autour de chaque endroit. L'image reçue n'est pas modifiée. */
@@ -101,8 +113,8 @@ function pente(pix: Float32Array, p: number, width: number, height: number): num
   return Math.sqrt(somme);
 }
 
-/** Les taches d'au moins `TAILLE` pixels qui se touchent, chacune dans son rectangle. */
-function taches(marque: Uint8Array, width: number, height: number): Endroit[] {
+/** Les taches d'au moins `mini` pixels qui se touchent, chacune dans son rectangle. */
+function taches(marque: Uint8Array, width: number, height: number, mini: number): Endroit[] {
   const out: Endroit[] = [];
   for (let depart = 0; depart < marque.length; depart += 1) {
     if (!marque[depart]) continue;
@@ -124,7 +136,7 @@ function taches(marque: Uint8Array, width: number, height: number): Endroit[] {
           pile.push(q);
         }
     }
-    if (taille >= TAILLE) out.push({ x: x0, y: y0, largeur: x1 - x0 + 1, hauteur: y1 - y0 + 1 });
+    if (taille >= mini) out.push({ x: x0, y: y0, largeur: x1 - x0 + 1, hauteur: y1 - y0 + 1 });
   }
   return out;
 }

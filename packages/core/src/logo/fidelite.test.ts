@@ -165,6 +165,15 @@ describe('un doute : les endroits à vérifier sont montrés', () => {
     expect(resultat.image.width).toBe(400);
   }, 120_000);
 
+  // Relecture, 30/12 : collé à une forme, le trait pâle était pris pour le bord flou de cette forme.
+  it.each([[205, 16, 200], [205, 14, 230], [215, 13, 230], [195, 11, 230]])('un filet gris %i de %i collé sous la bande, image de %i px : montré, là où il est', (gris, epais, px) => {
+    const resultat = redessinerLogo(envoye(avec(forme([gris, gris, gris, 255], rect(500, 260, 400, epais))), { ...LEGER, px }), PETIT);
+    expect(resultat.pret).toBe(false);
+    if (resultat.pret || !resultat.aVerifier) return;
+    const k = px / 1000;
+    expect(resultat.aVerifier.some((e) => e.x > 480 * k && e.y > 240 * k && e.y < 280 * k && e.largeur > 100 * k), JSON.stringify(resultat.aVerifier)).toBe(true);
+  }, 60_000);
+
   it('un seul petit trait pâle : un seul endroit, encadré sur une copie agrandie ; l’image reçue ne change pas', () => {
     const recue = envoye(avec(rangee([215, 215, 215, 255], 14, 42, 1)), LEGER);
     const copie = Uint8Array.from(recue.data);
