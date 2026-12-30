@@ -201,6 +201,16 @@ describe('comprendre la demande, sans modèle', () => {
     'une boîte de 50 par 50 par 20 sans mettre de couvercle',
     'une boîte de 50 par 50 par 20, sans avoir de couvercle',
     'une boîte de 50 par 50 par 20 mais pas le couvercle',
+    'une boîte de 50 par 50 par 20 sans le petit couvercle',
+    'une boîte de 50 par 50 par 20 sans aucune espèce de couvercle',
+    'une boîte de 50 par 50 par 20, inutile de mettre un couvercle',
+    'une boîte de 50 par 50 par 20 avec des trous mais sans vrai couvercle',
+    'une boîte de 50 par 50 par 20, je ne veux surtout pas qu’elle ait un couvercle',
+    'une boîte de 50 par 50 par 20 sans fenêtre ni couvercle',
+    'une boîte de 50 par 50 par 20, le couvercle j’en veux pas',
+    'une boîte de 50 par 50 par 20, couvercle inutile',
+    'une boîte de 50 par 50 par 20, je veux pas du tout de couvercle',
+    'une boîte de 50 par 50 par 20, on se passe du couvercle',
   ])('couvercle refusé : %s', (phrase) => {
     expect(comprendre(phrase).gabarit?.id).toBe('boite');
   });
@@ -211,6 +221,11 @@ describe('comprendre la demande, sans modèle', () => {
     'une boîte de 50 par 50 par 20 sans vis et un couvercle',
     'une boîte pas très haute avec un couvercle de 50 par 50 par 20',
     'une boîte de 50 par 50 par 20, non, un couvercle en plus',
+    'une boîte de 50 par 50 par 20 sans oublier le couvercle',
+    'une boîte de 50 par 50 par 20 sans trou dans le couvercle',
+    'une boîte de 50 par 50 par 20 pas trop haute à couvercle',
+    'une boîte à couvercle de 50 par 50 par 20',
+    'une boîte de 50 par 50 par 20, couvercle pas trop serré',
   ])('couvercle gardé : %s', (phrase) => {
     expect(comprendre(phrase).gabarit?.id).toBe('boite_couvercle');
   });

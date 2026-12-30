@@ -152,18 +152,29 @@ function contient(texte: string, mot: string): boolean {
 }
 
 /**
- * Couvercle nié : une négation, puis seulement des petits mots jusqu'à « couvercle » (« sans le moindre
- * couvercle », « pas besoin d'un couvercle », « sans mettre de couvercle »). Un mot qui parle d'autre
- * chose coupe le lien (« sans vis et un couvercle »). « N'oublie pas le couvercle » le demande.
- * Texte déjà plié : apostrophes changées en espaces, virgules gardées.
+ * Les mots de liaison qui disent si le couvercle est voulu. Le dernier avant « couvercle » décide, quels que
+ * soient les mots entre les deux : « sans le petit couvercle » le refuse, « sans vis et un couvercle » le veut.
+ * « N'oublie pas » et « sans oublier » le demandent ; « sans trou dans le couvercle » suppose qu'il y en a un.
  */
-const COUVERCLE_NIE =
-  /\b(?:sans|aucun|ni|non|(?<!\boubli\w{0,3} (?:\w+ )?)pas)(?: (?:de|d|du|un|une|aucun|moindre|le|la|les|son|sa|ses|mon|ma|mes|ton|ta|tes|ce|cette|besoin|mettre|faire|avoir))* couvercle\b/;
+const LIAISON_COUVERCLE =
+  /\b(?:(?<voulu>oubli\w*(?: \w+)? pas|(?:sans|pas) oublier|avec|et|plus|ajoute\w*|dans|sur|sous|pour|au|a(?= couvercle))|(?<refus>sans|aucune?|ni|non|pas|jamais|inutile|zero|depourvue?|passe))\b/g;
+/** Le refus dit après : « le couvercle, j'en veux pas », « couvercle inutile ». */
+const COUVERCLE_REFUSE_APRES = /^,?(?: (?:est|n est|c est|je|j|on|n))* (?:inutile|pas (?:la peine|besoin|necessaire|utile)|en veux pas|en veut pas)\b/;
+
+/** Texte déjà plié : apostrophes changées en espaces, virgules gardées. */
+function veutCouvercle(t: string): boolean {
+  const mot = /\bcouvercle\b/.exec(t);
+  if (!mot) return false;
+  if (COUVERCLE_REFUSE_APRES.test(t.slice(mot.index + mot[0].length))) return false;
+  // Une virgule coupe le lien : « non, un couvercle en plus » le veut.
+  const avant = t.slice(t.lastIndexOf(',', mot.index) + 1, mot.index + mot[0].length);
+  return [...avant.matchAll(LIAISON_COUVERCLE)].at(-1)?.groups?.refus === undefined;
+}
 
 /** La pièce demandée, ou `null` si aucune règle ne la reconnaît. */
 export function choisirGabarit(text: string): Gabarit | null {
   const t = plier(text);
-  if (/\b(boite|boitier|coffret)\b/.test(t) && /\bcouvercle\b/.test(t) && !COUVERCLE_NIE.test(t)) return gabarit('boite_couvercle') ?? null;
+  if (/\b(boite|boitier|coffret)\b/.test(t) && veutCouvercle(t)) return gabarit('boite_couvercle') ?? null;
   for (const g of GABARITS) {
     if (motsPlies(g.mots).some((mot) => contient(t, mot))) return g;
   }
