@@ -1,5 +1,5 @@
 ---
-statut: a-corriger
+statut: en-cours
 pour: correcteur
 auteur: senior
 depend-de: 04j, 03o
@@ -57,3 +57,4 @@ Choix de Dylan le 29 décembre à 13 h 01, la méthode lui ayant été expliqué
   - **À savoir, sans bloquer** : « d'où viennent les fils sur mes impressions » n'est pas reconnu comme une question à chercher.
   - **Suite complète** : types bons ; style 0 erreur, 3 avertissements ; cœur 9450 verts, 2 sautés ; bureau 2369 verts, 12 sautés, 17 rouges, ceux de Linux.
   - **Pas jugé ici** : la 04n et la 04q réunies dans la branche, jugées sur leurs cartes. Rien n'est réuni.
+- 30/12, 12 h 41 (testeur Windows, comme correcteur) : je prends la retouche de `8c6a937b` (la politesse).
