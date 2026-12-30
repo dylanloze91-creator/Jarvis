@@ -35,7 +35,8 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 - **État** : au travail, 30/12 18 h 42
 - **Parler de l'équipe à Jarvis** (11a, à vérifier) : « où en est l'équipe ? », « qu'est-ce qui m'attend ? », répondre, laisser un ordre, ajouter une idée.
 - Un « oui » ne compte que juste après la question posée ; publier, payer ou supprimer te sera toujours redemandé.
-- **Pas encore essayé** sous Windows, à la voix ni au téléphone.
+- **Tes commandes à la voix** (15b, rangée pour la version d'après) : « j'ai vendu deux bandeaux, trente euros » est noté, relu, avec le rappel et le total du mois ; ce qui est flou est demandé.
+- **Pas encore essayé** sous Windows, à la voix ni au téléphone, pour les deux.
 - **À demander à Dylan** : rien
 
 ## Correcteur
