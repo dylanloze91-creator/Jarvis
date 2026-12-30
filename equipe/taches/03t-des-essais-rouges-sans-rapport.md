@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: validee
 pour: testeur
 repare: correcteur
 depend-de: 03s
@@ -102,3 +102,4 @@ Vu dans la fenêtre d'essai le 29/12, de 18 h 03 à 18 h 50, mission 8 (`couleur
 - 30/12, 14 h 21 (responsable) : à réunir avec la 03o si les essais du domaine sont verts ; la mission 8 de zéro reste à faire, **sur la version commune**, et ne retient pas les autres.
 - 30/12, 15 h 11 (testeur) : mission 8 dans un projet qui a déjà un essai rouge, avec `e057933a` (réunion de la 03o, 03s, 03t, 03p). **L'essai étranger est bien nommé dans le résultat** : « `src/zz/deja-rouge.test.ts` … déjà rouge avant la mission, qui n'y a pas touché », et il n'a lancé aucune correction. **Pas vu** : « Réussie » dans ce cas, parce que la mission a été arrêtée par ma faute à la relecture (03c).
 - 30/12, 15 h 48 (testeur) : **le cas demandé est vu en entier** : mission 8 avec un essai déjà rouge sans rapport, version `e057933a` : « Réussie », et « `src/zz/deja-rouge.test.ts` … déjà rouge avant la mission, qui n'y a pas touché ». Il n'y a pas touché. Bon pour moi ; réunion avec la 03o après la suite complète.
+- 30/12, 15 h 59 (testeur) : **réunie dans `claude/equipe`**, avec la 03o (nombres de la suite sur la 03o).

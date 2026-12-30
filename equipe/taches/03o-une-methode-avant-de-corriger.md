@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: validee
 pour: testeur
 auteur: senior
 depend-de: 03v
@@ -166,3 +166,4 @@ depend-de: 03v
 - 30/12, 13 h 50 (testeur) : mission 7 de zéro avec `7b77bfe7` : **Jarvis dit « Réussie » pour un code faux** (10 cas cachés sur 12, détail sur la 03c). L'essai faux écrit par Qwen 4 n'a pas été repéré ; le débogueur l'avait approché, dans une piste « écartée ». Compte avec cette version : 2 missions finies, 1 juste dite « Réussie », 1 fausse dite « Réussie », aucune juste refusée.
 - 30/12, 14 h 21 (responsable) : **elle passe, à réunir** (testeur). Trois missions finies avec la version `7b77bfe7`, deux justes, rien de moins bon qu'avant. Le but des bases est atteint. La « Réussie » à tort existait déjà avant elle : elle est traitée sur la 03w. La mission neuve se fera dans les missions de l'apprenti (03c), elle ne bloque plus.
 - 30/12, 14 h 46 (testeur) : **réunion prête, pas encore envoyée** : `e057933a` = version commune + `7b77bfe7` (03o, 03s, 03t, et la 03w d'avant sa reprise) + `5a82e45a` (03p). Deux conflits réglés (`missionWorkflow.ts` : les deux lignes gardées ; `taskFlow.ts` : relance courte sans les cas, trois tours avec lecture). Types bons, style bon sur `main/developer`. La mission 8 tourne avec elle ; suite complète ensuite, puis j'envoie.
+- 30/12, 15 h 59 (testeur) : **réunie dans `claude/equipe`**, avec la 03p, la 03r, la 03s et la 03t. Suite complète sous Windows sur `8d3569d2` : types bons, style 0 erreur, **cœur 9 784 verts, bureau 2 449 verts, aucun rouge** (`dotnetProject` et `windowsDesktopMissionPath` pas passés). La branche apporte aussi la 03w d'avant sa reprise ; `d1c14f91` viendra par-dessus. Missions avec le vrai Qwen 4 sur ces versions : 3 finies, 2 justes et dites « Réussie », 1 fausse dite « Réussie » (traitée sur la 03w), aucune juste refusée.

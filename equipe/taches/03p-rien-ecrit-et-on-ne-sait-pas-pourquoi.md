@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: validee
 pour: testeur
 repare: testeur
 depend-de: 03o
@@ -67,3 +67,4 @@ Branche `claude/equipe-03o-methode`, `fb6c88af`.
 - 30/12, 14 h 21 (responsable) : **elle passe, à réunir** avec la 03o, même version essayée.
 - 30/12, 14 h 46 (testeur) : **le défaut est revenu avec la version d'avant** (`7b77bfe7`, sans la réparation) : mission 8, 14 h 37, arrêtée au plan en 1,9 min. À la relance, Qwen 4 écrit « Let me quickly check what exists » et rend un tour sans plan ; Jarvis dit encore « Aucun critère requis n'a été observé ». C'est le cas que répare `5a82e45a`. Relancée à 14 h 46 avec la réparation.
 - 30/12, 15 h 11 (testeur) : mission 8 relancée avec la réparation : plan rendu du premier coup en 23 s. **La relance n'a donc pas servi** : la réparation n'est toujours pas vue avec le vrai Qwen 4, mais elle n'a rien gêné.
+- 30/12, 15 h 59 (testeur) : **réunie dans `claude/equipe`**, avec la 03o (nombres de la suite sur la 03o). À savoir : la relance du plan n'a pas encore été vue avec le vrai Qwen 4 ; les deux missions lancées avec elle ont rendu leur plan du premier coup.

@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: validee
 auteur: senior
 pour: testeur
 depend-de: 03v
@@ -67,3 +67,4 @@ Vu dans la fenêtre d'essai le 29/12, de 16 h 20 à 17 h 06, mission 7 de zéro 
   - **À savoir, sans bloquer** : « Il faut corriger la formule X », où X serait l'ancienne formule, garde la mention.
 - 30/12, 13 h 50 (testeur) : mission 7 de zéro avec `7b77bfe7`. **Le défaut de cette carte ne s'est pas reproduit** : aucune formule d'angle fausse donnée comme « calculée par Jarvis », et l'angle écrit par Qwen 4 est juste. La mission est ratée pour une autre raison (le plateau, voir 03c). Aucune valeur n'a été annoncée calculée dans les étapes que j'ai lues : je n'ai donc pas vu la mention servir. Un seul essai.
 - 30/12, 14 h 21 (responsable) : **elle passe, à réunir** avec la 03o : le défaut ne s'est pas reproduit en mission réelle.
+- 30/12, 15 h 59 (testeur) : **réunie dans `claude/equipe`**, avec la 03o (nombres de la suite sur la 03o).
