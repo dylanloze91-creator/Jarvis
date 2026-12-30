@@ -2567,6 +2567,8 @@ export const PHONE_JS = String.raw`(function () {
   var ideasBody = $('ideas-body');
   var ideasList = null;
   var ideasArmed = '';
+  /* Un choix est parti, sa réponse n'est pas revenue : les autres appuis attendent. */
+  var ideasBusy = false;
 
   function ideasStatus(text, bad) {
     var status = $('ideas-status');
@@ -2575,8 +2577,12 @@ export const PHONE_JS = String.raw`(function () {
   }
 
   function ideaChoose(id, choix) {
+    if (ideasBusy) return Promise.resolve();
+    ideasBusy = true;
+    ideasStatus('Envoi…', false);
     return api('/api/idees', { id: id, choix: choix })
       .then(function (response) {
+        ideasBusy = false;
         if (response.status === 401) {
           forgetDevice('Ce téléphone n’est plus relié. Demande un nouveau code sur le PC.');
           return;
@@ -2590,7 +2596,12 @@ export const PHONE_JS = String.raw`(function () {
         });
       })
       .catch(function () {
-        ideasStatus('PC injoignable : rien n’a été changé.', true);
+        ideasBusy = false;
+        /* La réponse s'est perdue : le PC a peut-être fait le choix. La liste relue dit ce qu'il en est. */
+        ideasArmed = '';
+        loadIdeas().then(function (ok) {
+          ideasStatus(ok ? 'La réponse du PC s’est perdue : regarde si l’idée est encore dans la liste.' : 'PC injoignable : je ne sais pas si ton choix est passé.', true);
+        });
       });
   }
 
@@ -2649,6 +2660,10 @@ export const PHONE_JS = String.raw`(function () {
   function loadIdeas() {
     return api('/api/idees')
       .then(function (response) {
+        if (response.status === 401 && !$('view-ideas').hidden) {
+          forgetDevice('Ce téléphone n’est plus relié. Demande un nouveau code sur le PC.');
+          return false;
+        }
         if (!response.ok) return false;
         return response.json().then(function (view) {
           ideasList = view.idees || [];

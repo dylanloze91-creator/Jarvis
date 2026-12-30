@@ -78,6 +78,7 @@ export const IDEE_PAS_GARDEE = 'Je n’ai pas réussi à garder ton idée : le f
 
 export class IdeesService {
   private carnetOuvert: { dir: string; carnet: CarnetIdees } | null = null;
+  private choix: Promise<unknown> = Promise.resolve();
 
   constructor(private readonly deps: IdeesDeps) {}
 
@@ -161,7 +162,16 @@ export class IdeesService {
    * reste dans le carnet. « Donner » écrit d'abord le fichier de l'équipe, le relit, et seulement alors note l'idée
    * « passée » : jamais « donnée » sans que ce soit vrai. Une idée est un souhait, pas une autorisation.
    */
-  async decider(id: string, choix: ChoixIdee): Promise<{ ok: boolean; text: string }> {
+  decider(id: string, choix: ChoixIdee): Promise<{ ok: boolean; text: string }> {
+    // Un choix à la fois : deux appuis rapprochés (ou deux téléphones) ne se marchent pas dessus, ni sur le fichier
+    // de l'équipe, ni sur l'état de l'idée. Le second relit l'idée après le premier.
+    const suivant = this.choix.then(() => this.deciderUn(id, choix));
+    this.choix = suivant.catch(() => undefined);
+    return suivant;
+  }
+
+  private async deciderUn(id: string, choix: ChoixIdee): Promise<{ ok: boolean; text: string }> {
+    let donnee = false;
     const idee = (await this.carnet().relire({ etat: 'neuve' })).find((one) => one.id === id);
     if (!idee) return { ok: false, text: 'Cette idée n’est plus à trier.' };
     try {
@@ -177,10 +187,13 @@ export class IdeesService {
         const relu = await readStateFile(fichier, lireEquipe);
         if (relu.status !== 'ok' || !relu.value.some((one) => one.id === idee.id && one.texte === idee.texte)) return { ok: false, text: 'Je n’ai pas réussi à donner l’idée à l’équipe : elle reste à trier.' };
       }
+      donnee = choix === 'donner';
       await this.carnet().changer(id, { etat: choix === 'garder' ? 'gardee' : choix === 'ecarter' ? 'ecartee' : 'passee' });
       return { ok: true, text: choix === 'garder' ? 'Gardée.' : choix === 'ecarter' ? 'Écartée. Elle reste dans le carnet.' : 'Donnée à l’équipe.' };
     } catch (error) {
       this.deps.log?.(`[idées] choix non enregistré : ${error instanceof Error ? error.message : String(error)}`);
+      // Le fichier de l'équipe est déjà écrit : le dire, plutôt que « elle reste à trier » tout court.
+      if (donnee) return { ok: false, text: 'L’idée est bien dans le fichier de l’équipe, mais je n’ai pas pu la noter « donnée » : elle reste dans ta liste.' };
       return { ok: false, text: 'Je n’ai pas réussi à enregistrer ton choix : l’idée reste à trier.' };
     }
   }

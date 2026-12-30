@@ -104,6 +104,22 @@ describe('la boîte à idées, sur le disque', () => {
     expect((await service.neuves()).map((one) => one.texte)).toEqual(['une autre, pas donnée']);
   });
 
+  it('deux idées données au même instant : les deux sont dans le fichier de l’équipe ; donner puis écarter la même : un seul choix (relecture)', async () => {
+    const equipe = join(dir, 'equipe');
+    await mkdir(equipe);
+    const { service } = build(join(dir, 'idees'), equipe);
+    await service.answer('idée : une lampe sur l’établi');
+    await service.answer('idée : un crochet pour le casque');
+    await service.answer('idée : un tiroir à câbles');
+    const [lampe, crochet, tiroir] = await service.neuves();
+    const ensemble = await Promise.all([service.decider(lampe!.id, 'donner'), service.decider(crochet!.id, 'donner')]);
+    expect(ensemble.map((one) => one.ok)).toEqual([true, true]);
+    const lu = JSON.parse(await readFile(join(equipe, 'idees-pour-l-equipe.json'), 'utf8')) as Array<{ texte: string }>;
+    expect(lu.map((one) => one.texte).sort()).toEqual(['un crochet pour le casque', 'une lampe sur l’établi']);
+    const [donne, ecarte] = await Promise.all([service.decider(tiroir!.id, 'donner'), service.decider(tiroir!.id, 'ecarter')]);
+    expect([donne.ok, ecarte.ok]).toEqual([true, false]);
+  });
+
   it('pas de dossier de l’équipe : c’est dit, l’idée reste à trier, aucun dossier n’est créé', async () => {
     const { service } = build(join(dir, 'idees'), join(dir, 'absent'));
     await service.answer('idée : repeindre le garage');

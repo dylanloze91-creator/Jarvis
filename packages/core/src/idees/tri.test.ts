@@ -20,7 +20,7 @@ describe('la liste donnée au modèle', () => {
     expect(prompt).toContain('5. sur deux lignes');
     expect(TRI_SYSTEM_PROMPT).toContain('tu ne décides rien');
   });
-  it('quarante idées au plus, chacune coupée à 400 caractères', () => {
+  it('quinze idées au plus par question, chacune coupée à 400 caractères', () => {
     const beaucoup = Array.from({ length: TRI_MAX_IDEES + 5 }, (_, index) => idee(`i${index}`, 'x'.repeat(900), 1));
     const lignes = triUserPrompt(beaucoup).split('\n').filter((line) => /^\d+\. /u.test(line));
     expect(lignes).toHaveLength(TRI_MAX_IDEES);
@@ -49,9 +49,13 @@ describe('la réponse du modèle, relue par le code', () => {
     ['titre trop long', `[{"n":1,"titre":"${'mot '.repeat(30)}","projet":null,"comme":null}]`],
     ['pas un tableau', '{"n":1,"titre":"Rien"}'],
     ['du texte', 'Je ne sais pas trier ces idées.'],
-    ['JSON coupé', '[{"n":1,"titre":"Étag'],
+    ['JSON coupé dès la première ligne', '[{"n":1,"titre":"Étag'],
   ])('%s : rien n’est gardé', (_nom, reply) => {
     expect(lireTri(reply, IDEES)).toBeNull();
+  });
+  it('une réponse coupée avant la fin : les lignes entières sont gardées (relecture)', () => {
+    const lu = lireTri('[\n  {"n":1,"titre":"Étagère","projet":null,"comme":null},\n  {"n":2,"titre":"Minuteur","projet":null,"comme":null},\n  {"n":3,"titre":"Étag', IDEES);
+    expect([...(lu?.keys() ?? [])]).toEqual(['a', 'b']);
   });
   it('une ligne douteuse est ignorée, les autres restent ; un numéro dit deux fois ne compte qu’une fois', () => {
     const lu = lireTri('[{"n":1,"titre":"Étagère","projet":"x".repeat(80),"comme":null},{"n":1,"titre":"Autre"},{"n":7,"titre":"Hors liste"},"bruit",{"n":2,"titre":"Minuteur","projet":"Quotidien","comme":2}]'.replace('"x".repeat(80)', `"${'x'.repeat(80)}"`), IDEES);

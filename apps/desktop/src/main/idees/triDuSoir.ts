@@ -18,7 +18,7 @@ export interface TriDuSoirDeps extends IdleWorkDeps {
 const QUIET_MS = 5 * 60_000;
 /** Après un tri raté (réponse illisible), pas de nouvel essai avant. */
 const RETRY_AFTER_MS = 6 * 60 * 60_000;
-/** Quarante idées, un titre et un projet chacune. */
+/** Quinze idées par question (`TRI_MAX_IDEES`), un titre et un projet chacune, même en JSON aéré. */
 const REPLY_TOKENS = 1_600;
 const KEY = 'idees';
 
@@ -57,6 +57,7 @@ export class TriDuSoir extends IdleWork<TriDuSoirDeps> {
       this.failedAt = now;
       this.deps.log?.('tri des idées : réponse illisible, rien n’est proposé.');
     } else if (done.proposees > 0) this.deps.log?.(`tri des idées : ${done.proposees} proposition(s) pour ${done.lues} idée(s).`);
-    return false;
+    // Un gros arriéré passe par questions de quinze : s'il en reste et que celle-ci a servi, la suivante part au prochain calme.
+    return done.proposees > 0 && (await this.deps.idees.resteATrier());
   }
 }

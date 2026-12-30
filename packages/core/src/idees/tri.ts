@@ -20,8 +20,8 @@ export interface PropositionTri {
   doublonDe: string | null;
 }
 
-/** Au plus tant d'idées par tri : la consigne reste courte, le reste attend le soir suivant. */
-export const TRI_MAX_IDEES = 40;
+/** Au plus tant d'idées par question : la réponse tient largement dans sa limite, le reste passe à la question suivante. */
+export const TRI_MAX_IDEES = 15;
 const TITRE_MAX = 60;
 const PROJET_MAX = 30;
 
@@ -55,14 +55,26 @@ function uneLigne(value: unknown, max: number): string | null {
 /** Le premier tableau JSON de la réponse (un modèle l'entoure parfois de ``` ou d'une phrase). */
 function tableau(reply: string): unknown[] | null {
   const start = reply.indexOf('[');
+  if (start < 0) return null;
   const end = reply.lastIndexOf(']');
-  if (start < 0 || end <= start) return null;
-  try {
-    const data: unknown = JSON.parse(reply.slice(start, end + 1));
-    return Array.isArray(data) ? data : null;
-  } catch {
-    return null;
+  if (end > start) {
+    try {
+      const data: unknown = JSON.parse(reply.slice(start, end + 1));
+      if (Array.isArray(data)) return data;
+    } catch {
+      // Coupée ou abîmée : les lignes entières sont reprises une à une, ci-dessous.
+    }
   }
+  // Une réponse coupée avant la fin : les objets complets valent quand même (aucun n'en contient un autre).
+  const lignes: unknown[] = [];
+  for (const [objet] of reply.slice(start).matchAll(/\{[^{}]*\}/gu)) {
+    try {
+      lignes.push(JSON.parse(objet));
+    } catch {
+      // Une ligne illisible ne fait pas tomber les autres.
+    }
+  }
+  return lignes.length > 0 ? lignes : null;
 }
 
 /**

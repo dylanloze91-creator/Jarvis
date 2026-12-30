@@ -823,7 +823,7 @@ const selfMemory: SelfMemory = new SelfMemory({
   knowledge,
   on: () => autoMemoryOn(settings),
   model: talkingModel,
-  busy: () => gpuInUse() || images.working || recaps.working || topo.working,
+  busy: () => gpuInUse() || images.working || recaps.working || topo.working || triDuSoir.working,
   onRetained: (records) => {
     const contents = overlay?.browserWindow.webContents;
     if (contents && !contents.isDestroyed()) contents.send(IpcChannel.memoryRetained, records.filter((item) => !item.retained?.toConfirm).map(({ id, content }) => ({ id, content })));
@@ -1407,7 +1407,7 @@ const topo: TopoService = new TopoService({
     if (!(await installedModels.has(baseUrl, model))) return null;
     return { name: model, provider: registry.createOrFallback({ ...orchestraProviderConfig({ ...settings, baseUrl }, model, place, false, headContext.ramBytes()), fetch: qwen4Fetch }).provider };
   },
-  busy: () => gameWatch.holds() || gpuInUse() || images.working || recaps.working || selfMemory.working,
+  busy: () => gameWatch.holds() || gpuInUse() || images.working || recaps.working || selfMemory.working || triDuSoir.working,
   folder: new TopoFolder(),
   send: (title, text) => initiative.teamBrief(title, text),
   log: (line) => console.info(line),
