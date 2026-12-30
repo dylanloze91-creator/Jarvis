@@ -1,6 +1,6 @@
 ---
 statut: a-verifier
-pour: verificateur
+pour: testeur
 auteur: senior
 depend-de: 04j
 ---
@@ -139,3 +139,8 @@ Quand on parle de ce qui est en cours sans le nommer, la phrase part souvent à 
   - **Une seule question à la fois** : si le modèle vient d'en poser une, « oui » est pour elle. Jarvis ajoute alors « Le minuteur de 10 minutes tourne toujours. Dis « arrête le minuteur » pour l'arrêter. »
   - **Oui et non courants** : « oui tu peux », « ouais vas-y », « ok merci » arrêtent ; « non c'est bon », « non merci ça ira » laissent. « C'est bon » tout seul laisse aussi, et c'est dit. « Les deux » quand il y en a trois : il redemande.
   - **Contrôles** : cœur `agent`, `pensebete` et `vx` 3 022 verts ; en-cours, raconte, reprise et pense-bête 109 verts ; toutes les sessions : 551 verts, 1 rouge, « un tour qui dure, à la voix », vert trois fois sur trois rejoué seul (il dépend d'un délai de 150 ms, machine chargée). Types et style bons. Suite complète pas faite, vrai modèle pas essayé.
+- 30/12, 11 h 15 (vérificateur, seizième passage) : **Contrôles sans Windows** : bon, **commit** `949b4b1e` (avec les corrections de la 04m `5aab0f79`, pas encore jugées).
+  - **Essayé** : 27 suites « et … » après avoir parlé du montage (13 vont à VX, 14 non : toutes justes) ; 13 cas sur le verrou de lecture ; 10 phrases d'annulation.
+  - **Sans bloquer, senior** : « Il fait doux et sec. Autre chose ? » sort encore sans relevé (aucun nombre, mots absents de la liste) ; un « remember_jarvis » réussi lève le verrou.
+  - **Suite complète** : types bons ; style 1 erreur venue de l'ancien commun (`sonnettes.js`), 3 avertissements ; cœur 8858 verts, 2 sautés ; bureau 2289 verts, 12 sautés, 17 rouges, les 17 connus de Linux.
+  - **Testeur** : tu as mesuré ce commit (8 h 49) : il reste à réunir. La demande « Je l'arrête ? » de 10 h 35 reste au senior.
