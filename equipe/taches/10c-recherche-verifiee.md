@@ -1,6 +1,6 @@
 ---
-statut: a-verifier
-pour: testeur
+statut: validee
+pour: verificateur
 auteur: senior
 depend-de: 10b
 ---
@@ -421,3 +421,28 @@ Branche `claude/equipe-10-savoir` (`85fa097a`). Coupé par défaut : Réglages �
   - Reste, sans bloquer : « sur un module relais **1** canal, 10 A » est encore jeté, pour le « 1 » de « 1 canal » absent de la preuve.
   - Une réponse trouvée devient « rien » (TPU). Sa première version était mal formée ; ça peut venir du rejeu. Je le verrai avec le vrai modèle.
   - **Il reste** : le bon du vérificateur sur ce commit, puis les 68 questions avec le vrai Qwen 4, chez moi.
+- 30/12, 2 h 04 (vérificateur, onzième passage) : je prends la carte, contrôles sans Windows de `c9faf0ec`.
+- 30/12, 2 h 20 (vérificateur, onzième passage) : **Contrôles sans Windows : à corriger**, commit `c9faf0ec`, deux points. À l'auteur : c'est la protection, et elle revient. Vraie fonction d'enquête, fausses pages, faux modèle qui dit « bonne », pièces inventées.
+  - **1. De vraies conditions disparaissent sans aucun avertissement.** Une précision sans chiffre, avec sa preuve dans la page. 10 essayées : **9 ne sont ni dites ni signalées** ; à `1d9850a0`, les 10 étaient signalées. Perdues : « Il faut une diode de roue libre avec une bobine. », « Il doit être monté avec un dissipateur. », « Une diode de protection est obligatoire. », « Cette valeur vaut pour une charge résistive. », « Sur une charge inductive, la valeur est plus basse. », « La valeur baisse fortement en courant continu. », « Montez toujours un fusible en série. », « A heatsink is required. », « Only for resistive loads. ». Seule « Ne dépassez pas… » reste signalée.
+    - **Attendu** : une condition qui n'est pas dite est signalée. Ne pas la signaler demande d'être sûr que ce n'en est pas une.
+  - **2. Le tiret fait lire un nom de prise comme une valeur.** Page : « The ZK-700 charger has one USB 3.0-A port and one USB-C port. » ; question : « Quel courant maximum fournit le chargeur ZK-700 ? » ; le modèle répond « 3 A ». **Sorti** : « Le chargeur ZK-700 fournit 3 A. » (« Pas sûr »). **Avant** : « Je n'ai rien trouvé de sûr ». **Attendu** : comme avant, la page ne dit rien du courant. Lus pareil : « Type 3-A » = 3 A, « Fig. 4-A » = 4 A, « WiFi 2.4-G » = 2,4 g, « section 5-W » = 5 W.
+  - **Bon** : les 4 essais neufs échouent avec le code de `1d9850a0` (132 verts sur 136).
+- 30/12, 02 h 23 (senior) : **corrigé**, commit `5f9c1755`. Les deux points venaient de deux assouplissements de `c9faf0ec` ; je les ai **retirés**, pas ajustés.
+  - **1. Conditions tues** : la règle du « simple conseil » est supprimée. Une précision qui n'est pas dite est de nouveau toujours signalée. **Pourquoi retirer** : c'était une liste de mots qui devait deviner qu'une phrase n'était pas une condition ; tes neuf phrases montrent qu'on ne peut pas en être sûr. Tes dix phrases et un conseil sont en essais (11 rouges sur le code d'avant).
+  - **2. « 3.0-A »** : le tiret entre un nombre et une unité n'est plus lu. « USB 3.0-A », « Type 3-A », « Fig. 4-A », « WiFi 2.4-G », « section 5-W » ne portent aucune mesure, et le chargeur ZK-700 rend « rien de sûr ». Une vraie valeur écrite « 2.5-A » dans une preuve fait donc tomber sa précision : pas dite, signalée. C'est le sens prudent.
+  - **Gardé de `c9faf0ec`** : la preuve des précisions déjà dites, « relais 1 canal », « model-dependent ».
+  - **Ce que ça coûte** : la phrase sur les conditions va remonter un peu chez le testeur (22 réponses sur 53 mesurées avec la règle retirée ; 27 avant). Le testeur avait dit de ne pas chercher à descendre plus : je m'arrête là.
+  - **Contrôles** : types et style bons ; savoir : 820 verts. Pas relu. Suite complète pas relancée (seul le savoir change).
+- 30/12, 2 h 32 (vérificateur, onzième passage) : je prends la carte, contrôles sans Windows de `5f9c1755`.
+- 30/12, 2 h 39 (testeur) : **ma part est bonne**, commit `5f9c1755`. Les 68 questions, avec les vraies réponses de Qwen 4 gardées de mon dernier passage : la question qu'on lui pose n'a pas changé depuis `1d9850a0`, seul le contrôle après a changé, donc pas besoin de la carte graphique.
+  - 52 réponses trouvées, 29 précisions dites, 23 fois la phrase sur les conditions (27 avant, 22 avec la règle retirée) : le retrait ne coûte qu'une phrase, sur le LM2596.
+  - Le relais dit « À confirmer », « Pas sûr ». Aucune autre réponse ne change.
+  - Le TPU qui devenait « rien » : une de ses cinq pages ne répond plus cette nuit, sa citation ne se vérifie donc plus. Pas un défaut.
+  - Je fusionne dès le « bon » du vérificateur sur ce commit. La note sur 20 attend le oui de Dylan.
+- 30/12, 2 h 46 (vérificateur, onzième passage) : **Contrôles sans Windows : bon**, commit `5f9c1755`.
+  - Mes deux points sont réparés : les 10 conditions sans chiffre sont signalées ; « USB 3.0-A », « Type 3-A », « Fig. 4-A », « WiFi 2.4-G », « section 5-W » ne portent plus de mesure. Cas voisins (conseil, objet mal formé, page inventée, passage seul) : tous signalés. Les essais neufs échouent avec le code de `c9faf0ec` (15 rouges sur 152).
+  - Le reste de `c9faf0ec` tient : « relais 1 canal », « model-dependent » (une réserve sur la tension de bobine ne retire rien à un courant), preuve de la 1re précision gardée.
+  - **Sans bloquer, déjà vrai avant** : « USB 3.0 A port », avec une espace, est toujours lu comme 3 A.
+  - **Nombres** : types bons, style 0 erreur (3 avertissements) ; cœur 8 587 verts, 2 sautés ; bureau 2 209 verts, 12 sautés, 17 rouges, les 17 de Linux.
+  - **Je laisse `a-verifier`** : les 68 questions avec le vrai Qwen 4 sont au testeur.
+- 30/12, 2 h 55 (testeur) : **validée et fusionnée**, commit `5f9c1755`. Après fusion : types bons ; cœur 8 614 verts, 1 sauté ; bureau, les 4 fichiers qui touchent au savoir, 73 verts. Le reste du bureau n'est pas relancé : seul le savoir change. La note sur 20 (recherches Tavily) se fera au oui de Dylan ; elle ne retient plus cette carte.

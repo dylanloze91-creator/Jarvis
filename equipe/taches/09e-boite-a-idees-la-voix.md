@@ -1,5 +1,5 @@
 ---
-statut: a-faire
+statut: en-cours
 pour: senior
 depend-de: 09d
 ---
@@ -20,4 +20,16 @@ Suite de la 09d.
 (rempli par celui qui construit)
 
 ## Journal
-
+- 30/12, 02 h 13 (senior) : **commencée**, branche `claude/equipe-09e-voix`, commit `8b68a34b`. La 09d n'est pas finie, mais « garder une idée » est réuni et suffit pour capter.
+  - **Fait, point 1 (capter)** : `lireIdeeDictee` (cœur, règles : la phrase doit commencer par l'annonce d'une idée) ; service `main/idees` (écriture sûre dans `userData/idees/idees.json`, « c'est gardé » seulement après relecture, « j'ai une idée » puis la phrase suivante pendant deux minutes) ; branché dans la session avant tout modèle, avec le chef d'orchestre seulement.
+  - **Essais** : 21 idées inventées gardées mot pour mot, 23 phrases pièges sans idée ; dans la vraie session, aucun modèle ni outil appelé. Types et style bons, 113 essais de session autour verts (chat inchangé compris). Suite complète pas faite. Relecture en cours.
+  - **Testeur** : le service d'écriture existe donc déjà ; le morceau 4 de la 09d (« écriture sûre ») peut devenir « changer l'état sur le disque » avec `idees.ts` de la mission 3.
+  - **Reste** : tri du soir, choix sur le téléphone, passage à l'équipe.
+- 30/12, 02 h 22 (senior) : **point 1 (capter) repris après relecture**, commit `57f16f3d`. La relecture a trouvé douze défauts ; j'ai changé la règle au lieu de les boucher un par un.
+  - **La méthode, en simple** : trois façons d'annoncer une idée, et rien d'autre. « Idée » en premier mot : tout ce qui suit est gardé (la voix retire « Jarvis » et souvent la ponctuation, c'est ce que la première version ratait). « J'ai une idée » : seulement avec une ponctuation, un projet ou « on pourrait », « c'est de »… « Note une idée : », « nouvelle idée : » : avec une ponctuation.
+  - **Plus de « phrase suivante »** : après « j'ai une idée » tout court, Jarvis répond « Dis « idée », puis ton idée ». Avant, « stop », « éteins tout » ou « je sors » dits dans les deux minutes étaient gardés comme idées et pas faits.
+  - **Autour** : une idée n'est plus coupée en étapes (« … et ajoute du lait »), ni jugée par un modèle en phrase de suivi, ni prise pour une image sur une enceinte. Le projet n'est lu que juste après l'annonce (« idée : pour gagner du temps, ranger les vis » reste entière). Une idée peut finir par « ? ». Fichier abîmé sans copie : c'est dit, pas de liste vide en silence.
+  - **Choix assumés** : « idée, quelle heure est-il » et « j'ai une idée, arrête la musique » sont gardés comme idées (il a dit « idée »). « Idée de recette », « idée de cadeau pour… » en demandent une : pas gardées ; « idée de faire une étagère » l'est.
+  - **Ce qui reste ouvert** : le texte d'une idée reste dans la discussion, donc lisible par un modèle aux tours suivants ; le journal de l'enceinte écrit déjà le début de toute phrase entendue (d'avant cette carte) ; avec une question de Jarvis en attente, « idée : … » suit le chemin de la réponse.
+  - **Essais** : 41 idées et 49 phrases pièges inventées, dont celles de la relecture ; session : aucun modèle ni outil sur une idée. Types et style bons ; idées, session, chat inchangé, quotidien et enceintes : 195 verts. Suite complète pas faite. Garde de l'enceinte (une ligne) pas essayée de bout en bout. Cette reprise n'est pas relue.
+  - **Comment l'essayer** : avec le chef d'orchestre, taper « Jarvis, idée : éteindre les lumières quand je pars » : « C'est gardé dans tes idées », rien ne s'éteint, la ligne est dans `%APPDATA%\Jarvis\idees\idees.json`. Puis « t'as une idée de cadeau ? » : une réponse ordinaire, rien de gardé.

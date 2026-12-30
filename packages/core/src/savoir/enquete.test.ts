@@ -1,7 +1,8 @@
 /** La recherche vérifiée, avec de fausses pages et un faux modèle. **Pages, chiffres et adresses inventés.** */
 import { describe, expect, it } from 'vitest';
+import { valeursDansTexte } from './valeurs.js';
 import { stripSourcesFooter } from '../agent/citations.js';
-import { confianceDe, controlerReponse, enqueter, type DepsEnquete, type PageLue } from './enquete.js';
+import { CONDITIONS, confianceDe, consigneEnquete, controlerReponse, enqueter, type DepsEnquete, type PageLue } from './enquete.js';
 import { analyserQuestion } from './questions.js';
 
 const SERVO = 'Quel couple pour un servomoteur EX996R ?';
@@ -180,6 +181,373 @@ describe('ce que le code refuse', () => {
   it('une réponse illisible, sans preuve, ou une preuve d’une page qui n’existe pas', () => {
     const analyse = analyserQuestion(SERVO);
     for (const brut of ['bla', '{"trouve":true,"reponse":"11 kg·cm","preuves":[]}', `{"trouve":true,"reponse":"11 kg·cm","preuves":[{"page":7,"extrait":"${COUPLE}"}]}`]) expect(controlerReponse(brut, SERVO, analyse, pages).ok, brut).toBe(false);
+  });
+});
+
+describe('quatrième examen (29 décembre) : un détail sans preuve n’emporte plus la réponse', () => {
+  const RELAIS = 'Un relais ZRD-05VDC coupe combien d’ampères ?';
+  const PAGE_RELAIS = 'Relais ZRD-05VDC\nContact rating of the ZRD-05VDC relay: 10A 250VAC.\nModule électronique, broche, alimentation.';
+  const preuves = [{ page: 1, extrait: 'Contact rating of the ZRD-05VDC relay: 10A 250VAC.' }];
+  const chercher = (reponses: unknown[], verdicts: unknown[] = [], question = RELAIS, pages: Record<string, string> = { 'https://boutique.test/relais': PAGE_RELAIS }) => {
+    const faux = web(reponses, pages, verdicts);
+    return enqueter(question, faux.deps).then((enquete) => ({ enquete, demandes: faux.demandes }));
+  };
+
+  // Testeur, 29/12 au soir : 41 précisions de Qwen 4 sur 47 perdues pour leur forme (« extrait » au lieu de « texte » et
+  // « preuve »). Pièce et pages inventées ; seules les formes sont celles qu'il écrit.
+  describe('une précision est jugée sur son contenu, pas sur ses noms de champs', () => {
+    const PAGE = `${PAGE_RELAIS}\nAbove 60 °C the ZRD-05VDC contact rating drops to 7A.\nAu-dessus de 60 °C, le relais ZRD-05VDC ne coupe plus que 7 A.`;
+    const CHAUD_EN = 'Above 60 °C the ZRD-05VDC contact rating drops to 7A.';
+    const CHAUD_FR = 'Au-dessus de 60 °C, le relais ZRD-05VDC ne coupe plus que 7 A.';
+    const avec = (precisions: unknown) => chercher([{ trouve: true, reponse: 'Il coupe 10 A.', precisions, preuves }], [], RELAIS, { 'https://boutique.test/relais': PAGE });
+
+    it('la consigne montre la forme attendue', () => {
+      expect(consigneEnquete(analyserQuestion(RELAIS), false)).toContain('"precisions":[{"texte":"…","page":1,"extrait":"…"}]');
+    });
+
+    it.each([
+      ['la forme demandée', [{ texte: 'Il tombe à 7 A au-dessus de 60 °C.', page: 1, extrait: CHAUD_EN }]],
+      ['« texte » et « preuve » en objet', [{ texte: 'Il tombe à 7 A au-dessus de 60 °C.', preuve: { page: 1, extrait: CHAUD_EN } }]],
+      ['« phrase » et « preuve » en texte, sans numéro de page', [{ phrase: 'Il tombe à 7 A au-dessus de 60 °C.', preuve: CHAUD_EN }]],
+      ['« raison » et « preuve »', [{ preuve: { page: 1, extrait: CHAUD_EN }, raison: 'Il tombe à 7 A au-dessus de 60 °C.' }]],
+    ])('dite avec sa propre preuve : %s', async (_forme, precisions) => {
+      const { enquete } = await avec(precisions);
+      expect(enquete.reponse).toBe('Il coupe 10 A. Il tombe à 7 A au-dessus de 60 °C.');
+      expect(enquete.texte).not.toContain(CONDITIONS);
+    });
+
+    // Relecture du 29/12 : un passage dit tel quel était sa propre preuve ; découpé, il changeait de sens.
+    it.each([
+      ['en français', CHAUD_FR],
+      ['en anglais', CHAUD_EN],
+      ['découpé : la condition a disparu', 'le relais ZRD-05VDC ne coupe plus que 7 A'],
+      ['découpé : le sens est inversé', 'ce relais peut couper 30 A dans une voiture'],
+      ['une ligne de tableau', 'Tension de bobine | 5 V | Courant de bobine | 70 mA'],
+      ['en espagnol', 'La tensión de la bobina no debe superar los 6 V en ningún caso.'],
+      ['sans rapport', 'Livraison gratuite pour toute commande de plus de 50 euros en France.'],
+    ])('un passage recopié n’est jamais dit à la place d’une phrase : %s', async (_quoi, extrait) => {
+      const page = `${PAGE}\nIl est faux que ce relais peut couper 30 A dans une voiture.\nTension de bobine | 5 V | Courant de bobine | 70 mA\nLa tensión de la bobina no debe superar los 6 V en ningún caso.\nLivraison gratuite pour toute commande de plus de 50 euros en France.`;
+      for (const precisions of [[{ extrait, page: 1 }], [{ texte: 'Il ne faut jamais le brancher sur le secteur.', extrait, page: 1 }]]) {
+        const { enquete } = await chercher([{ trouve: true, reponse: 'Il coupe 10 A.', precisions, preuves }], [], RELAIS, { 'https://boutique.test/relais': page });
+        expect(enquete.reponse).toBe('Il coupe 10 A.');
+        expect(enquete.texte).toContain(CONDITIONS);
+      }
+    });
+
+    // Vérificateur, 30/12, dixième passage : la phrase et sa preuve étaient le même passage.
+    it.each([
+      ['« note » et « extrait » identiques, en anglais', { note: CHAUD_EN, page: 1, extrait: CHAUD_EN }],
+      ['« texte » et « extrait » identiques, en anglais', { texte: CHAUD_EN, page: 1, extrait: CHAUD_EN }],
+      ['une phrase anglaise à elle', { texte: 'The rating drops to 7A above 60 °C.', page: 1, extrait: CHAUD_EN }],
+      ['un morceau de page découpé, en français', { texte: 'ce relais peut couper 30 A dans une voiture', page: 1, extrait: 'ce relais peut couper 30 A dans une voiture' }],
+      ['le même morceau, sans preuve', 'ce relais peut couper 30 A dans une voiture'],
+      ['une phrase française recopiée en entier', { texte: CHAUD_FR, page: 1, extrait: CHAUD_FR }],
+    ])('une phrase recopiée d’une page, ou dans une autre langue, n’est pas dite : %s', async (_quoi, precision) => {
+      const page = `${PAGE}\nIl est faux que ce relais peut couper 30 A dans une voiture.`;
+      const { enquete } = await chercher([{ trouve: true, reponse: 'Il coupe 10 A.', precisions: [precision], preuves }], [], RELAIS, { 'https://boutique.test/relais': page });
+      expect(enquete.reponse).toBe('Il coupe 10 A.');
+      expect(enquete.texte).toContain(CONDITIONS);
+    });
+
+    // Testeur, 30/12, 1 h 38 : 29 précisions jetées sur 54, dont plusieurs par des lectures fausses.
+    it('la preuve de la première précision reste quand la deuxième est contrôlée', async () => {
+      const page = `${PAGE}\nThe coil of the ZRD-05VDC needs 5 V and draws 70 mA.`;
+      const precisions = [
+        { texte: 'Il tombe à 7 A au-dessus de 60 °C.', page: 1, extrait: CHAUD_EN },
+        { texte: 'Sa bobine demande 70 mA.', page: 1, extrait: 'The coil of the ZRD-05VDC needs 5 V and draws 70 mA.' },
+      ];
+      const { enquete } = await chercher([{ trouve: true, reponse: 'Il coupe 10 A.', precisions, preuves }], [], RELAIS, { 'https://boutique.test/relais': page });
+      expect(enquete.reponse).toBe('Il coupe 10 A. Il tombe à 7 A au-dessus de 60 °C. Sa bobine demande 70 mA.');
+      expect(enquete.texte).not.toContain(CONDITIONS);
+    });
+
+    it('« module relais 1 canal » n’est pas un repère', async () => {
+      const page = `${PAGE}\nOn a 1-channel ZRD-05VDC module the contacts are limited to 2.5 A.`;
+      const precisions = [{ texte: 'Sur un module relais 1 canal, les contacts sont limités à 2,5 A.', page: 1, extrait: 'On a 1-channel ZRD-05VDC module the contacts are limited to 2.5 A.' }];
+      const { enquete } = await chercher([{ trouve: true, reponse: 'Il coupe 10 A.', precisions, preuves }], [], RELAIS, { 'https://boutique.test/relais': page });
+      expect(enquete.reponse).toBe('Il coupe 10 A. Sur un module relais 1 canal, les contacts sont limités à 2,5 A.');
+      // Un vrai repère reste un repère.
+      expect(valeursDansTexte('le relais 3 est celui de la pompe').map((v) => v.cle)).toContain('repere:R3');
+      expect(valeursDansTexte('module relais 4 canaux').map((v) => v.cle)).not.toContain('repere:R4');
+    });
+
+    // Vérificateur, 30/12, 2 h 20 : un nom de prise n'est pas une valeur.
+    it.each(['one USB 3.0-A port', 'Type 3-A', 'Fig. 4-A', 'WiFi 2.4-G', 'section 5-W'])('« %s » ne porte aucune mesure', (texte) => {
+      expect(valeursDansTexte(texte).filter((v) => v.genre === 'mesure')).toEqual([]);
+    });
+
+    it('un nom de prise ne prouve pas un courant : rien de sûr', async () => {
+      const question = 'Quel courant maximum fournit le chargeur ZK-700 ?';
+      const page = 'Chargeur ZK-700 (page inventée)\nThe ZK-700 charger has one USB 3.0-A port and one USB-C port.\nAlimentation, module, broche.';
+      const reponse = { trouve: true, reponse: 'Le chargeur ZK-700 fournit 3 A.', preuves: [{ page: 1, extrait: 'The ZK-700 charger has one USB 3.0-A port and one USB-C port.' }] };
+      const { enquete } = await chercher([reponse, reponse], [], question, { 'https://boutique.test/zk700': page });
+      expect(enquete.issue).not.toBe('trouve');
+      expect(enquete.texte).not.toContain('3 A');
+    });
+
+    // Vérificateur, 30/12, 2 h 20 : ne pas signaler demande d'être sûr que ce n'est pas une condition. On ne l'est jamais.
+    it.each([
+      'Il faut une diode de roue libre avec une bobine.',
+      'Il doit être monté avec un dissipateur.',
+      'Une diode de protection est obligatoire.',
+      'Cette valeur vaut pour une charge résistive.',
+      'Sur une charge inductive, la valeur est plus basse.',
+      'La valeur baisse fortement en courant continu.',
+      'Montez toujours un fusible en série.',
+      'A heatsink is required.',
+      'Only for resistive loads.',
+      'Ne dépassez pas la valeur indiquée.',
+      'Il est conseillé de le monter sur un support.',
+    ])('« %s », sans chiffre : pas dite, mais signalée', async (texte) => {
+      const { enquete } = await avec([{ texte, page: 1, extrait: 'Module électronique, broche, alimentation.' }]);
+      expect(enquete.reponse).toBe('Il coupe 10 A.');
+      expect(enquete.texte).toContain(CONDITIONS);
+    });
+
+    it('« model-dependent » : le site qui le dit n’appuie pas la valeur', () => {
+      const de = (url: string, extrait: string) => ({ page: { url, titre: 't', niveau: 'site' as const, texte: extrait }, extrait });
+      const sites = [de('https://un.test/r', 'Contact rating of the ZRD-05VDC relay: 15A 250VAC.'), de('https://deux.test/r', 'Up to 15 A (series rating; model-dependent)')];
+      expect(confianceDe('Il coupe 15 A.', analyserQuestion(RELAIS), sites, false, RELAIS).mot).toBe('Pas sûr');
+    });
+
+    it('une précision vide n’allume pas la phrase sur les conditions', async () => {
+      const { enquete } = await avec(['', '  ']);
+      expect(enquete.reponse).toBe('Il coupe 10 A.');
+      expect(enquete.texte).not.toContain(CONDITIONS);
+    });
+
+    it('une condition qui n’est pas dite est toujours signalée : deux phrases dans un objet, « Aucune » avec un passage, un autre nom de champ', async () => {
+      const deux = await avec([{ texte: 'Il tombe à 7 A au-dessus de 60 °C.', condition: 'Jamais sur du 400 V.', page: 1, extrait: CHAUD_EN }]);
+      expect(deux.enquete.reponse).toBe('Il coupe 10 A. Il tombe à 7 A au-dessus de 60 °C.');
+      expect(deux.enquete.texte).toContain(CONDITIONS);
+      const aucune = await avec([{ texte: 'Aucune', extrait: CHAUD_EN }]);
+      expect(aucune.enquete.texte).toContain(CONDITIONS);
+      for (const cle of ['précisions', 'conditions']) {
+        const { enquete } = await chercher([{ trouve: true, reponse: 'Il coupe 10 A.', [cle]: ['Jamais sur du 400 V.'], preuves }], [], RELAIS, { 'https://boutique.test/relais': PAGE });
+        expect(enquete.texte, cle).toContain(CONDITIONS);
+      }
+    });
+
+    it('la bonne forme ne fait rien passer : preuve inventée, ou nombre absent de sa preuve, la précision n’est pas dite', async () => {
+      for (const fausse of [
+        [{ texte: 'Il tombe à 5 A au-dessus de 60 °C.', page: 1, extrait: 'Above 60 °C the ZRD-05VDC contact rating drops to 5A.' }],
+        [{ texte: 'Il tombe à 5 A au-dessus de 60 °C.', page: 1, extrait: CHAUD_EN }],
+        [{ texte: 'Il tombe à 7 A au-dessus de 60 °C.', page: 4, extrait: CHAUD_EN }],
+        [{ texte: 'Il tient 400 V.' }],
+      ]) {
+        const { enquete } = await avec(fausse);
+        expect(enquete.reponse, JSON.stringify(fausse)).toBe('Il coupe 10 A.');
+        expect(enquete.texte).toContain(CONDITIONS);
+      }
+    });
+
+    // Testeur, 29/12, 23 h 12 : « plusieurs sites le disent » alors que le second site n'appuyait que la précision.
+    it('la preuve d’une précision ne rend pas la réponse plus sûre', async () => {
+      const pages = { 'https://un.test/relais': PAGE_RELAIS, 'https://deux.test/chaud': `Relais ZRD-05VDC\n${CHAUD_EN}\nModule électronique, broche.` };
+      const precision = [{ texte: 'Il tombe à 7 A au-dessus de 60 °C.', page: 2, extrait: CHAUD_EN }];
+      const avecPrecision = await chercher([{ trouve: true, reponse: 'Il coupe 10 A.', precisions: precision, preuves }], [], RELAIS, pages);
+      const sans = await chercher([{ trouve: true, reponse: 'Il coupe 10 A.', precisions: [], preuves }], [], RELAIS, pages);
+      expect(avecPrecision.enquete.reponse).toContain('7 A');
+      expect(avecPrecision.enquete.confiance).toBe(sans.enquete.confiance);
+      expect(avecPrecision.enquete.texte).not.toContain('plusieurs sites');
+      // Le calcul lui-même : le second site ne dit que la valeur de la précision.
+      const preuve = (url: string, extrait: string) => ({ page: { url, titre: 't', niveau: 'site' as const, texte: extrait }, extrait });
+      const deux = [preuve('https://un.test/relais', 'Contact rating of the ZRD-05VDC relay: 10A 250VAC.'), preuve('https://deux.test/chaud', CHAUD_EN)];
+      expect(confianceDe('Il coupe 10 A.', analyserQuestion(RELAIS), deux, false, RELAIS).mot).toBe('Pas sûr');
+    });
+
+    it('un site ne compte que s’il donne toutes les valeurs annoncées, et sans dire que ça dépend du modèle', () => {
+      const question = 'L’écran ZLED-1306, il s’alimente en combien ?';
+      const analyse = analyserQuestion(question);
+      const preuve = (url: string, extrait: string) => ({ page: { url, titre: 't', niveau: 'site' as const, texte: extrait }, extrait });
+      const premier = preuve('https://un.test/a', 'Operating voltage 3.0V to 5.5V');
+      const reponse = 'L’écran ZLED-1306 s’alimente entre 3,0 V et 5,5 V.';
+      for (const autre of ['It can be powered with 3.3V or 5V from a board', 'Runs at 5.5 V only', 'VCC 7 V', 'From 3.0V to 5.5V depending on the model'])
+        expect(confianceDe(reponse, analyse, [premier, preuve('https://deux.test/b', autre)], false).mot, autre).toBe('Pas sûr');
+      expect(confianceDe(reponse, analyse, [premier, preuve('https://deux.test/b', 'Supply: 3.0 V - 5.5 V')], false).mot).toBe('Probable');
+      // Le fabricant donne 60 à 65 : « entre 55 et 65 » n'est pas « écrit sur le site du fabricant ».
+      const ramollit = 'À quelle température ramollit le plastique ZLA ?';
+      const officiel = { page: { url: 'https://fabricant.test/zla', titre: 't', niveau: 'officiel' as const, texte: '' }, extrait: 'La transition vitreuse du ZLA se situe entre 60 °C et 65 °C' };
+      expect(confianceDe('Le ZLA ramollit entre 55 et 65 °C.', analyserQuestion(ramollit), [officiel], false).mot).not.toBe('Sûr');
+      expect(confianceDe('Le ZLA ramollit entre 60 et 65 °C.', analyserQuestion(ramollit), [officiel], false).mot).toBe('Sûr');
+    });
+
+    // Vérificateur, 29/12, 23 h 26 : une phrase inventée était dite, et un commentaire prenait la place de la condition.
+    it.each([
+      ['un passage « recopié » qui n’est dans aucune page', [{ extrait: 'Ce relais supporte aussi les moteurs en courant continu.', page: 1 }]],
+      ['le même sous « preuve », sans page', [{ preuve: 'Aucun radiateur n’est nécessaire avec ce relais.' }]],
+      ['une phrase qui redit la valeur et ajoute une affirmation', [{ extrait: 'Ce relais coupe 10 A même sur une charge inductive en continu.', page: 1 }]],
+      ['la même, en phrase, sans preuve', ['Il coupe 10 A même sur une charge inductive en continu.']],
+      ['un commentaire à la place de la condition', [{ extrait: CHAUD_EN, page: 1, note: 'Condition importante.' }]],
+      ['une raison qui ne dit rien', [{ preuve: { page: 1, extrait: CHAUD_EN }, raison: 'Cette phrase confirme la réponse.' }]],
+      ['un passage anglais sans petits mots', [{ extrait: 'Requires heatsink above 1A.', page: 1 }]],
+      ['une phrase sans valeur, même avec une vraie preuve', [{ texte: 'Il ne faut jamais le brancher sur le secteur.', page: 1, extrait: CHAUD_EN }]],
+    ])('rien n’est dit que ce qu’une preuve dit : %s', async (_quoi, precisions) => {
+      const { enquete } = await chercher([{ trouve: true, reponse: 'Il coupe 10 A.', precisions, preuves }], [], RELAIS, { 'https://boutique.test/relais': `${PAGE}\nRequires heatsink above 1A.` });
+      expect(enquete.reponse).toBe('Il coupe 10 A.');
+      expect(enquete.texte).toContain(CONDITIONS);
+    });
+
+    it('de bout en bout : le site qui ne prouve que la précision ne fait pas dire « plusieurs sites »', async () => {
+      const question = 'L’écran ZLED-1306, il s’alimente en combien ?';
+      const pages = { 'https://un.test/zled': 'Écran ZLED-1306\nOperating voltage of the ZLED-1306 display: 3.0V to 5.5V.\nModule électronique.', 'https://deux.test/zled': 'Écran ZLED-1306\nThe ZLED-1306 display can be powered with 3.3V or 5V from a board.\nModule électronique.' };
+      const { enquete } = await chercher(
+        [{ trouve: true, reponse: 'L’écran ZLED-1306 s’alimente entre 3,0 V et 5,5 V.', precisions: [{ texte: 'On peut l’alimenter en 3,3 V ou en 5 V.', page: 2, extrait: 'The ZLED-1306 display can be powered with 3.3V or 5V from a board.' }], preuves: [{ page: 1, extrait: 'Operating voltage of the ZLED-1306 display: 3.0V to 5.5V.' }] }],
+        [],
+        question,
+        pages,
+      );
+      expect(enquete.issue).toBe('trouve');
+      expect(enquete.reponse).toContain('3,3 V');
+      expect(enquete.confiance).toBe('Pas sûr');
+      expect(enquete.texte).not.toContain('plusieurs sites');
+    });
+
+    it('une fiche qui donne les valeurs sur deux lignes compte ; la valeur de la question n’est pas à prouver', () => {
+      const fiche = (extrait: string) => ({ page: { url: 'https://servos.test/zs90', titre: 't', niveau: 'specialise' as const, texte: extrait }, extrait });
+      const couple = 'Quel est le couple du servomoteur ZS-90 ?';
+      const deuxLignes = [fiche('Stall torque (4.8V): 9.4 kg·cm'), fiche('Stall torque (6V): 11 kg·cm')];
+      expect(confianceDe('Son couple est de 9,4 kg·cm sous 4,8 V et de 11 kg·cm sous 6 V.', analyserQuestion(couple), deuxLignes, false, couple).mot).toBe('Probable');
+      const bornes = 'L’écran ZLED-1306, il s’alimente en combien ?';
+      expect(confianceDe('Il s’alimente entre 3,0 V et 5,5 V.', analyserQuestion(bornes), [fiche('min 3.0 V'), fiche('max 5.5 V')], false, bornes).mot).toBe('Probable');
+      // Une seule des deux lignes : la fiche ne donne pas tout ce qui est annoncé.
+      expect(confianceDe('Il s’alimente entre 3,0 V et 5,5 V.', analyserQuestion(bornes), [fiche('min 3.0 V')], false, bornes).mot).toBe('Pas sûr');
+      const douze = 'Est-ce que je peux alimenter un ZX32 en 12 V ?';
+      const cinq = [fiche('The ZX32 board accepts 5 V at most.')];
+      expect(confianceDe('Non, pas en 12 V : la carte ZX32 accepte 5 V au plus.', analyserQuestion(douze), cinq, false, douze).mot).toBe('Probable');
+      expect(confianceDe('Non : la carte ZX32 accepte 5 V au plus.', analyserQuestion(douze), cinq, false, douze).mot).toBe('Probable');
+    });
+
+    it('relecture : la valeur de la question, seule dans la réponse, doit être donnée par le site ; « selon la version » d’une autre grandeur ne retire rien', () => {
+      const de = (url: string, niveau: 'specialise' | 'officiel' | 'site', extrait: string) => ({ page: { url, titre: 't', niveau, texte: extrait }, extrait });
+      const choix = 'Quelle tension pour la carte ZX32, 5 V ou 12 V ?';
+      const donne = de('https://un.test/zx32', 'specialise', 'The ZX32 board accepts 5 V at most on its input.');
+      for (const autre of ['The ZX32 board is powered through its USB port.', 'The ZX32 board needs 12 V on VIN.']) {
+        expect(confianceDe('Il lui faut 5 V.', analyserQuestion(choix), [donne, de('https://deux.test/zx32', 'specialise', autre)], false, choix).mot, autre).toBe('Probable');
+        expect(confianceDe('Il lui faut 5 V.', analyserQuestion(choix), [de('https://un.test/zx32', 'site', donne.extrait), de('https://fabricant.test/zx32', 'officiel', autre)], false, choix).mot, autre).toBe('Pas sûr');
+      }
+      const version = de('https://un.test/relais', 'specialise', 'Le relais ZRD-05VDC coupe 10 A ; la tension de bobine varie selon la version.');
+      expect(confianceDe('Il coupe 10 A.', analyserQuestion(RELAIS), [version], false, RELAIS).mot).toBe('Probable');
+      expect(confianceDe('Il coupe 10 A.', analyserQuestion(RELAIS), [de('https://un.test/relais', 'specialise', 'Le relais ZRD coupe 10 A ou 15 A selon le modèle.')], false, RELAIS).mot).toBe('Pas sûr');
+      // Deux valeurs, chacune sur un site : pas sûr, mais sans dire « une seule page ».
+      const partage = [de('https://fabricant.test/relais', 'officiel', 'Contact rating of the ZRD-05VDC relay: 10A.'), de('https://deux.test/relais', 'site', CHAUD_EN)];
+      expect(confianceDe('Il coupe 10 A, et 7 A au-dessus de 60 °C.', analyserQuestion(RELAIS), partage, false, RELAIS)).toEqual({ mot: 'Pas sûr', raison: 'aucun site ne le dit en entier à lui seul' });
+    });
+
+    it('une preuve de la réponse sans numéro de page n’est pas rangée sur une page au hasard', () => {
+      const pages = [{ url: 'https://fabricant.test/zrd', titre: 'Gamme ZRD', texte: 'Gamme ZRD. Modèle 12 V : Rated current: 10A. Autres modèles : voir fiche.' }, { url: 'https://forum.test/zrd', titre: 'ZRD-05VDC', texte: 'ZRD-05VDC relay. Rated current: 10A.' }];
+      const brut = JSON.stringify({ trouve: true, reponse: 'Il coupe 10 A.', preuves: [{ extrait: 'Rated current: 10A' }] });
+      expect(controlerReponse(brut, RELAIS, analyserQuestion(RELAIS), pages as never).ok).toBe(false);
+    });
+
+    it('« 5V » tout court est une réponse, pas une réponse vide', () => {
+      const question = 'Quelle tension d’alimentation pour une carte Zorglub 4 ?';
+      const page = [{ url: 'https://fabricant.test/z4', titre: 'Zorglub 4', texte: 'The Zorglub 4 board requires a good quality supply capable of delivering 5V at 3A.' }];
+      const brut = JSON.stringify({ trouve: true, reponse: '5V', precisions: [], preuves: [{ page: 1, extrait: page[0]!.texte }] });
+      expect(controlerReponse(brut, question, analyserQuestion(question), page as never)).toMatchObject({ ok: true });
+    });
+  });
+
+  it('le nom de la pièce n’est pas une tension à prouver', async () => {
+    const { enquete, demandes } = await chercher([{ trouve: true, reponse: 'Le relais ZRD-05VDC coupe 10 A.', precisions: [], preuves }]);
+    expect([enquete.issue, enquete.reponse, demandes.length]).toEqual(['trouve', 'Le relais ZRD-05VDC coupe 10 A.', 1]);
+  });
+
+  it('mais une vraie tension jamais lue reste refusée', async () => {
+    const faux = { trouve: true, reponse: 'Le relais ZRD-05VDC coupe 10 A avec une bobine de 5 V.', preuves };
+    const { enquete } = await chercher([faux, faux]);
+    expect(enquete.issue).toBe('rien');
+  });
+
+  it('une précision prouvée est dite ; une précision inventée ne l’est pas, et sa condition est signalée', async () => {
+    const { enquete } = await chercher([{ trouve: true, reponse: 'Il coupe 10 A', precisions: ['C’est sous 250 V.', 'Il tombe à 7 A au-dessus de 60 °C.'], preuves }]);
+    expect(enquete.reponse).toBe('Il coupe 10 A. C’est sous 250 V.');
+    expect(enquete.texte).toContain(CONDITIONS);
+    expect(enquete.texte).not.toContain('7 A');
+  });
+
+  it.each([
+    ['en une phrase', 'Attention, seulement en courant continu à 24 V.'],
+    ['en objets', [{ texte: 'Pas à plus de 24 V.', preuve: 'p' }]],
+    ['en trois', ['C’est sous 250 V.', 'C’est écrit pour 250 V.', 'Jamais à chaud.']],
+    ['en objet, la preuve devant', [{ preuve: 'Contact rating', texte: 'Pas à plus de 24 V.' }]],
+    ['illisible', [{ page: 1 }]],
+    ['sans mot connu', ['Hors charge de 3 A.']],
+  ])('une précision perdue est toujours signalée : %s', async (_quoi, precisions) => {
+    const { enquete } = await chercher([{ trouve: true, reponse: 'Il coupe 10 A.', precisions, preuves }]);
+    expect(enquete.issue).toBe('trouve');
+    expect(enquete.texte).toContain(CONDITIONS);
+    expect(enquete.texte).not.toMatch(/24 V|3 A/);
+  });
+
+  it('la précision d’un premier essai refusé est signalée au second', async () => {
+    const { enquete } = await chercher([{ trouve: true, reponse: 'Il coupe 9 A.', precisions: ['Jamais en alternatif.'], preuves }, { trouve: true, reponse: '10 A.', preuves }]);
+    expect(enquete.reponse).toBe('10 A.');
+    expect(enquete.texte).toContain(CONDITIONS);
+  });
+
+  it.each([
+    ['Est-ce que le ventilateur DC-24V marche ?', 'Ce ventilateur fonctionne avec une alimentation USB seulement.', 'Oui, le ventilateur fonctionne en DC-24V.'],
+    ['Est-ce que je peux brancher un module AC-230V sur ce relais ?', 'Le relais commute une charge en courant continu uniquement.', 'Oui, le relais accepte le AC-230V.'],
+  ])('une tension écrite comme une pièce reste à prouver : %s', (question, extrait, reponse) => {
+    expect(controlerReponse(JSON.stringify({ trouve: true, reponse, preuves: [{ page: 1, extrait }] }), question, analyserQuestion(question), [{ url: 'https://12volts.test', titre: 'Page inventée', niveau: 'site', texte: extrait }]).ok).toBe(false);
+  });
+
+  it('« aucune » n’est ni dit, ni signalé', async () => {
+    const { enquete } = await chercher([{ trouve: true, reponse: 'Il coupe 10 A.', precisions: 'Aucune.', preuves }]);
+    expect(enquete.reponse).toBe('Il coupe 10 A.');
+    expect(enquete.texte).not.toContain(CONDITIONS);
+  });
+
+  it('une phrase enlevée de la réponse, par les règles ou la contre-lecture, est signalée', async () => {
+    const parRegles = await chercher([{ trouve: true, reponse: 'Il coupe 10 A. Pas en alternatif 777.', preuves }]);
+    const parLecture = await chercher([{ trouve: true, reponse: 'Il coupe 10 A. Pas en alternatif.', preuves }], [{ bonne: false, raison: 'non écrit' }, { bonne: true }]);
+    for (const { enquete } of [parRegles, parLecture]) {
+      expect(enquete.reponse).toBe('Il coupe 10 A.');
+      expect(enquete.texte).toContain(CONDITIONS);
+    }
+  });
+
+  it('un détail inventé n’est jamais dit', async () => {
+    const { enquete } = await chercher([{ trouve: true, reponse: 'Il coupe 10 A.', precisions: ['Il pèse 12 g.'], preuves }]);
+    expect(enquete.texte).toContain('Il coupe 10 A.');
+    expect(enquete.texte).not.toContain('12 g');
+  });
+
+  it('la contre-lecture refuse la précision : la réponse est relue seule', async () => {
+    const { enquete, demandes } = await chercher([{ trouve: true, reponse: 'Il coupe 10 A.', precisions: ['Il tient 250 V sans limite de durée.'], preuves }], [{ bonne: false, raison: 'durée non écrite' }, { bonne: true }]);
+    expect([enquete.reponse, demandes.length]).toEqual(['Il coupe 10 A.', 1]);
+    expect(enquete.texte).toContain(CONDITIONS);
+  });
+
+  it('au second essai, seule la valeur est demandée ; la condition perdue reste signalée', async () => {
+    const { enquete, demandes } = await chercher([{ trouve: true, reponse: 'Il coupe 10 A, mais 7 A au maximum en continu.', preuves }, { trouve: true, reponse: '10 A.', preuves }]);
+    expect(demandes[1]).toContain('la valeur demandée seule');
+    expect(enquete.reponse).toBe('10 A.');
+    expect(enquete.texte).toContain(CONDITIONS);
+  });
+
+  it('un site nommé dans la réponse n’est ni une pièce ni un nombre', async () => {
+    const page = 'Imprimer du TPU\nPour le TPU, réglez la buse entre 210 et 230 °C.\nFilament, plateau, impression 3D.';
+    const lu = await chercher([{ trouve: true, reponse: 'D’après exemple3dfrance, la buse se règle entre 210 et 230 °C pour du TPU.', preuves: [{ page: 1, extrait: 'Pour le TPU, réglez la buse entre 210 et 230 °C.' }] }], [], 'Quelle température de buse pour du TPU ?', { 'https://www.exemple3dfrance.fr/tpu': page });
+    expect(lu.enquete.issue).toBe('trouve');
+  });
+
+  it.each([
+    ['Quelle densité pour le PLA ?', 'Densité (g/cm³) 1,24', 'La densité du PLA est de 1,24 g/cm³.', 'ok'],
+    ['Quelle densité pour le PLA ?', 'PLA density: 1.24 g/cm3', 'Elle est de 1,24 g/cm³.', 'ok'],
+    ['Quelle densité pour le PLA ?', 'Densité (g/cm³) 1,24', 'Elle est de 1,27 g/cm³.', 'absent'],
+    ['Quelle densité pour le PLA ?', 'Densité du PLA : 1,24 g/cm 3', 'Elle est de 1,24 g/cm³.', 'ok'],
+    ['Quelle densité pour le PLA ?', 'Densité du PLA : 1,24 kg/dm³', 'Elle est de 1,24 kg/dm³.', 'ok'],
+    ['Quelle est la tension de la mémoire DDR4 ?', 'La mémoire DDR4 fonctionne sous 1,2 V.', 'Elle est de 1,2 V.', 'ok'],
+    ['Quelle densité pour le PLA ?', 'Bobine de PLA de 1,24 kg', 'Elle est de 1,24 g/cm³.', 'valeur absente'],
+    ['Un Arduino Nano, ça a combien de mémoire vive ?', 'Arduino Nano : SRAM 2 KB, Flash Memory 32 KB', 'Il a 2 Ko de mémoire vive.', 'ok'],
+    ['Un Arduino Nano, ça a combien de mémoire vive ?', 'Arduino Nano : SRAM 2 KB, Flash Memory 32 KB', 'Il a 2 Mo de mémoire vive.', 'valeur absente'],
+    ['Un Arduino Nano, ça a combien de mémoire vive ?', 'Arduino Nano : SRAM 16 Kb', 'Il a 16 Ko de mémoire vive.', 'valeur absente'],
+    ['Le filetage standard M6, c’est quel pas ?', 'Filetage M6 : pas standard 1 mm, perçage 5 mm', 'Le pas standard est de 1 mm.', 'ok'],
+  ])('%s « %s » → « %s »', (question, extrait, reponse, attendu) => {
+    const lu = controlerReponse(JSON.stringify({ trouve: true, reponse, preuves: [{ page: 1, extrait }] }), question, analyserQuestion(question), [{ url: 'https://a.test', titre: 'Page inventée', niveau: 'site', texte: extrait }]);
+    expect(lu.ok ? 'ok' : lu.refus.join(' ; ')).toContain(attendu);
   });
 });
 

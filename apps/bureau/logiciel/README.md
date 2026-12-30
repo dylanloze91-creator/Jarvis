@@ -17,7 +17,7 @@ Ce dossier a son propre `package-lock.json` : la racine et Jarvis ne changent pa
 ## Ce qu'il montre, et d'où ça vient
 
 - Tout est lu sur un dépôt GitHub **public**, sans compte ni jeton : l'en-tête et le journal des cartes, `RAPPORT.md`, les derniers envois. Aucun modèle, aucune phrase inventée. Rien n'est envoyé.
-- « Dernière nouvelle il y a… » : récente. « Pas de nouvelles depuis… » : au-delà de `minutesSansNouvelles`. Il tape au clavier et ses écrans brillent seulement dans le premier cas. **Jamais « il travaille »** : GitHub ne dit pas si un agent est ouvert.
+- « Dernière nouvelle il y a… » : récente. « Pas de nouvelles depuis… » : au-delà de `minutesSansNouvelles`. Il tape au clavier et ses écrans brillent seulement dans le premier cas. **Jamais « il travaille »** d'après GitHub, qui ne dit pas si un agent est ouvert ; seulement quand une trace du PC le mesure (« Leur temps »).
 - Sa tâche : la carte `en-cours` à son nom qui a bougé en dernier ; pour qui n'a pas de carte à son nom, la dernière qu'il a dit prendre et n'a pas finie.
 - **Qui a rendu, renvoyé ou validé quoi** : le changement du `statut` de la carte fait foi, pas les mots du journal. Le bureau relit la carte juste avant chaque ligne récente (une fois, puis c'est gardé) et compare. Un changement sans un mot dans le journal se montre aussi, sans signature. Les mots ne servent que pour ce qui ne change pas le statut (« bon », « je prends »), et si GitHub refuse ces relectures.
 - Une lecture toutes les 5 minutes, toutes les 10 fenêtre cachée (rien ne se dessine alors, mais une demande peut sonner), aucune pendant un jeu. GitHub permet 60 demandes par heure et par adresse Internet ; à la limite, l'heure du prochain essai est écrite et le dernier état reste, avec son heure.
@@ -39,12 +39,22 @@ Ce dossier a son propre `package-lock.json` : la racine et Jarvis ne changent pa
 - Sonnette branchée : une lecture toutes les 4 minutes, même fenêtre cachée.
 - Le jeton est chiffré (`safeStorage`) dans `%APPDATA%\Le Bureau\sonnettes.json`. La fenêtre l'envoie une fois et ne peut pas le relire. Sans chiffrement, il n'est pas écrit et s'oublie à la fermeture. Seule adresse possible : celle d'Anthropic.
 
+## Leur temps (13g)
+
+- Le bouton « Leur temps » et chaque fiche. Un temps est **mesuré**, sur des traces de ce PC qui portent une heure ; sinon « inconnu ». Jamais déduit de GitHub, jamais de classement aux heures. `src/etat/temps.js` (pur) calcule, `electron/temps.mjs` lit, `src/horaires.js` montre.
+- `traces` dans les réglages dit où (`*` : n'importe quel dossier). `conversations` : un dossier de Claude Code. `missions` : celles faites par la fenêtre de Jarvis Développeur ; `commandes` : celles faites par la commande ; `modele` : le début du nom du modèle suivi, pour ne pas compter le travail d'un autre. `cloud: true` : ses heures ne sont pas lisibles d'ici.
+- **Travail** : le modèle réfléchit, écrit, ou lance une commande de moins d'une minute. **Attente** : une commande plus longue, des essais, un sous-agent, un autre modèle. **Arrêt** : une réponse attendue, un jeu, le quota, une panne. Entre deux demandes : rien. Un silence de plus de 15 minutes au milieu d'une réponse (25 pour une mission) n'est pas compté.
+- D'une conversation, seules l'heure et la sorte de chaque ligne sont gardées (`temps.json`, à côté des réglages de l'utilisateur) ; aucun texte. Rien ne quitte le PC.
+- Personne d'autre n'écrit l'heure des parties de jeu : le bureau les note quand il est ouvert.
+- Pas comptés, faute de trace : les réponses de Jarvis dans la discussion, et ses pauses pour laisser passer une discussion.
+
 ## Le code
 
 - `src/etat/lecture.js` (pur) et `src/etat/github.js` : la seule lecture de l'état. `src/etat/moments.js` (pur) : quand se réunir, quand sonner. `src/plan.js` (pur) : la pièce, les places et les chemins, d'après le nombre de places ; `src/pose.js` (pur) : les articulations ; `src/reunion.js` : se lever, marcher, s'asseoir. `src/interface.js` : ce qui s'écrit par-dessus. `src/main.js` et le reste : la pièce. `electron/principal.mjs` : la fenêtre. `src/fondre.js` : une fois la pièce construite, ce qui ne bouge pas est réuni par matière ; sans lui, le dessin demande dix fois plus au processeur. Un objet qui doit bouger se met dans `mobiles` (`main.js`), et les ombres ne se refont que si quelqu'un quitte son bureau.
 - `npm test` : la lecture, sur un faux GitHub. `node tests/fenetre.essai.mjs [programme]` : le vrai logiciel, ouvert, mis en pause par un faux jeu, puis fermé. Sans carte graphique : `ESSAI_LOGICIEL="--use-angle=swiftshader --enable-unsafe-swiftshader --ignore-gpu-blocklist"`. À lancer sur le programme **construit** : un fichier oublié dans le paquet ne se voit que là.
 - `node tests/vie.essai.mjs` : une réunion et le son dans un vrai navigateur, sur un faux GitHub (cinq minutes sans carte graphique).
 - `node tests/sonnette.essai.mjs [programme]` : la sonnette dans le vrai logiciel, avec un faux GitHub et un faux Anthropic ; le jeton est cherché partout après.
+- `node tests/temps.essai.mjs [programme]` : « Leur temps » dans le vrai logiciel, sur des traces inventées ; les minutes affichées sont comparées aux traces.
 - `npm run photos`, puis `python3 alleger.py` : les images de `docs/specs/bureau`.
 
 Licences : `three`, `electron` et `electron-builder` sont en MIT (Chromium, dans Electron : BSD et autres licences libres, livrées à côté du programme). Dessins et icône faits par nous.
