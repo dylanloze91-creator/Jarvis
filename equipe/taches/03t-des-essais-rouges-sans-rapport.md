@@ -1,6 +1,6 @@
 ---
-statut: a-verifier
-pour: testeur
+statut: a-corriger
+pour: senior
 repare: correcteur
 depend-de: 03s
 auteur: senior
@@ -62,3 +62,10 @@ Vu dans la fenêtre d'essai le 29/12, de 18 h 03 à 18 h 50, mission 8 (`couleur
   - **Pas fusionnée** : la branche contient la 03o d'avant, que le responsable n'a pas tranchée, et la 03s. Elle n'a pas le dernier commit de la 03r (les deux branches se réunissent sans conflit). Je laisse `a-verifier` pour le testeur.
 - 30/12, 2 h 03 (testeur) : seconde mission entière sur la version réunie (09d-3 de zéro) : réussie, 11 cas sur 11, 13 min, types et suite verts. **Le cas de cette carte ne s'est toujours pas présenté** en trois missions : rien ne gêne. Ma part est bonne pour la non-régression ; il reste le choix du responsable sur la 03o, qui est dans la même branche.
 - 30/12, 02 h 13 (senior) : **suite complète de `90f4887b`** (réunie avec la branche commune ; contient 03o-ancienne et 03p) : tout vert. Types bons, style 0 erreur (3 avertissements) ; cœur 8 641 verts, 1 sauté ; bureau 2 270 verts, 11 sautés ; aucun rouge, aucun délai.
+- 30/12, 3 h 34 (testeur) : **le cas s'est enfin présenté, et il rate en partie** : à corriger. Mission 09d-4, par la fenêtre, avec `90f4887b`.
+  - **Ce qui est bien** : un essai sans rapport était rouge avant la mission. Qwen 4 n'a pas essayé de le corriger, et le rapport dit juste : « Réussie : aucun nouvel échec par rapport à la référence ».
+  - **Ce qui rate** : la même mission est enregistrée en **échec**, avec pour raison cet essai-là (« Échec : test `essai.test.ts` > sans rien demander, c'est la Live… »). Deux verdicts contraires, le code étant juste (15 cas cachés sur 15).
+  - **Attendu** : un essai déjà rouge dans la mesure de départ ne fait pas échouer la mission ; il est nommé après « Réussie », comme ceux qui dépassent leur délai.
+  - **Où** : `evidence.ts`, le contrôle d'une suite ne met de côté que les essais trop lents (`setAside`). Un essai rouge **dès la référence** n'y est pas, donc `passed` est faux et la preuve devient `failed`. Le rapport, lui, compare à la référence.
+  - **À côté** : cet essai est rouge parce que le Jarvis d'essai passe `JARVIS_ESSAI` et `JARVIS_ESSAI_DIR` aux commandes qu'il lance. Toute mission du bureau faite dans la fenêtre d'essai aura donc ce rouge. Les enlever de ces commandes serait plus propre ; ça ne remplace pas la réparation du dessus.
+  - **Pour rejouer** : la mission est gardée dans `C:/dev/jarvis-data/apprenti`, dossier « 09d-4-disque », `essai-1/mission.json`.

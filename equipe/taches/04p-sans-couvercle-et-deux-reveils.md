@@ -1,0 +1,21 @@
+---
+statut: a-faire
+pour: senior
+auteur: testeur
+facile: oui
+depend-de: rien
+---
+
+# 04p — « Sans couvercle » en met un, et deux réveils n'en font qu'un
+
+Trouvés en essayant la 04m, mais anciens : aucun des deux ne vient d'elle. Sans modèle, donc pareil à chaque fois.
+
+| Tapé | Sorti | Attendu |
+| --- | --- | --- |
+| « fais une boîte de 50 par 50 par 20 sans couvercle » | « Boîte **avec couvercle** de 50 × 50 × 20 mm » | une boîte simple |
+| « mets un réveil à 7 heures et un autre à 7 heures 30 » | un seul réveil, à 7 h, nommé « un autre à 7 heures 30 » | deux réveils, 7 h et 7 h 30 |
+
+**Réussi si** : ces deux phrases, et d'autres du même genre que je choisirai (« pas de couvercle », « sans fenêtre », « deux minuteurs, 5 et 10 minutes »), font ce qui est dit, ou posent une question. « Une boîte avec couvercle » et « un réveil à 7 heures » ne changent pas.
+
+## Journal
+- 30/12, 3 h 34 (testeur) : écrite, vue deux fois sur deux.

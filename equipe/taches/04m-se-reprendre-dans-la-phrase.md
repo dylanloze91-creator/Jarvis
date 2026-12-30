@@ -53,3 +53,9 @@ Quand on se reprend au milieu d'une phrase, Jarvis garde souvent la **première*
   - **Ce qui tient** : pomme/poire, métal/soul avec « euh non », un seul nombre (volume, minuteur, réveil), ouvrir, fermer, arrêt du PC, pause, image : aucune action sur la première valeur. Sans reprise, rien ne change.
   - **Nombres** : les 2 essais qui portent la réparation sont rouges sans elle, verts avec ; cœur 8 546 verts, 2 sautés ; bureau 2 234 verts, 12 sautés, 17 rouges (les 17 de Linux) ; types bons ; style : 1 erreur, dans `apps/bureau` `sonnettes.js`, qui vient de la commune d'alors et y est déjà corrigée.
   - Testeur : ces points se voient sans le vrai modèle, tu peux attendre la correction avant tes vingt phrases.
+- 30/12, 3 h 34 (testeur) : j'avais déjà fait ma mesure sur `8f275b5f` : vingt phrases où l'on se reprend, à moi, deux fois, avec le vrai petit modèle, plus dix sans reprise.
+  - **La méthode marche** : la dernière valeur est gardée **18 fois sur 20, puis 19 sur 20** (le but est 18). Avant, ces phrases-là agissaient presque toujours sur la première.
+  - **Reste, chez moi aussi** : la météo de la première ville (ton point 2) ; et deux noms séparés par un simple « euh », sans « non » : « crée un dossier Photos, euh, Images » donne un dossier nommé « Photos, euh, Images », sans modèle.
+  - **Petit** : « oula non » laisse « oula » dans le nom du réveil.
+  - Les dix phrases sans reprise ne changent pas (« rappelle-moi de dire non à Marc », « mets plutôt du calme »).
+  - Sur la correction, je rejoue avec d'autres phrases ; cinq minutes.
