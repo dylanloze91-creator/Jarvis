@@ -188,3 +188,20 @@ describe('les fichiers de VX', () => {
     for (const etat of ['question', 'reponse', 'echec', 'refus'] as const) expect(direReponseVx({ etat, texte: 'X.' })).not.toMatch(/c’est fait/i);
   });
 });
+
+describe('VX sans le nommer, juste après en avoir parlé (carte 04n)', () => {
+  it('« demande-lui de… », « dis-lui que… » : « lui », c’est VX', () => {
+    expect(readVx('demande-lui de raccourcir la fin', true)).toEqual({ kind: 'demande', texte: 'raccourcir la fin' });
+    expect(readVx('et dis-lui de baisser la musique', true)).toEqual({ kind: 'demande', texte: 'baisser la musique' });
+    expect(readVx('tu peux lui demander de couper le début ?', true)).toEqual({ kind: 'demande', texte: 'couper le début' });
+    expect(readVx('demande-lui s’il a fini', true)).toEqual({ kind: 'demande', texte: 's’il a fini', question: true });
+  });
+  it('« et mets la voix plus fort » : la suite d’une demande de montage, marquée comme telle', () => {
+    expect(readVx('et mets la voix plus fort', true)).toEqual({ kind: 'demande', texte: 'mets la voix plus fort', suite: true });
+    expect(readVx('et coupe les dix dernières secondes', true)).toEqual({ kind: 'demande', texte: 'coupe les dix dernières secondes', suite: true });
+  });
+  it('sans avoir parlé de VX, ou pour autre chose : rien', () => {
+    for (const phrase of ['demande-lui de raccourcir la fin', 'et mets la voix plus fort', 'dis-lui bonjour']) expect(readVx(phrase), phrase).toBeNull();
+    for (const phrase of ['et mets du jazz', 'mets la voix plus fort', 'et quelle heure est-il ?', 'et sinon ça va ?']) expect(readVx(phrase, true), phrase).toBeNull();
+  });
+});

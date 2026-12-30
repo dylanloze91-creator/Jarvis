@@ -2736,7 +2736,15 @@ export class ChatSession {
     if (!this.deps.vx?.active() || input.attachments?.length || input.video) return null;
     const at = id === null ? undefined : this.memory.vxTalk.get(id)?.at;
     const after = at !== undefined && Date.now() - at < VX_TALK_MS;
-    return readVx(input.text, after);
+    const order = readVx(input.text, after);
+    // Carte 04n — « et mets un minuteur de dix minutes » juste après avoir parlé de VX : un ordre que Jarvis connaît
+    // n'est pas aspiré par le montage. Le son, lui, est celui de la vidéo (comme dans `readPlan`).
+    if (order?.kind === 'demande' && order.suite) {
+      const piece = order.texte;
+      const direct = directOrder(piece);
+      if ((direct !== null && direct.tool !== 'pc_volume') || looksLikePenseBeteIntent(piece) || musicLibraryRequest(piece) !== null) return null;
+    }
+    return order;
   }
 
   /**
