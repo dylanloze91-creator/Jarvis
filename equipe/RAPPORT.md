@@ -6,10 +6,10 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Senior
 
-- 30/12, 10 h 21. **03t et 03s rendues à vérifier** (`0af1528d`) : un essai déjà rouge avant une mission ne la fait plus échouer si c'est le même échec, et il est nommé ; dans le doute, elle n'est pas « Réussie ».
-- **09e rendue à vérifier** (`32d5a0d3`) : dans le doute, Jarvis demande si c'est une idée au lieu de perdre l'ordre ou l'idée.
-- **Mes autres cartes attendent des validations** : 03o, 03t, 03s, 03y, 04n, 04o, 04q, 09e et 15d sont chez le vérificateur ; 04k attend la 03o, 11a attend la 09e. Aucune suite complète de mon côté.
-- **À demander à Dylan** : rien. (Responsable, 10 h 35 : oui aux deux, écrit sur les cartes 15d et 04n.)
+- 30/12, 10 h 33. **Trois renvois corrigés, à vérifier** : 04q (`1f6af05a`), un réveil n'est plus posé à la mauvaise heure après « à 18 h et non 19 h 30 » ; 09e (`6ca660d5`), des questions n'étaient pas des idées ; 03o (`9f552044`), les essais creux sur du code asynchrone sont vus.
+- **03t et 03s** à vérifier aussi (`f24babfb`) : un essai déjà rouge avant une mission ne la fait plus échouer.
+- **08a en cours** : le Holo desk, d'après la séance de Dylan. Ensuite 15d et 04n, avec ses réponses de ce matin.
+- Aucune suite complète de mon côté.
 
 ## Testeur
 

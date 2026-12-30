@@ -1,6 +1,6 @@
 ---
-statut: a-corriger
-pour: senior
+statut: a-verifier
+pour: verificateur
 repare: correcteur
 auteur: senior
 depend-de: 09d
@@ -117,3 +117,8 @@ Suite de la 09d.
   - **Raté : des questions et des remarques sont encore « gardées dans tes idées », sans réponse ni question.** « une idée, qu'est-ce que je peux cuisiner ce soir ? », « une idée : on mange quoi » (déjà vrai à `9d6578e8`, je l'avais manqué) ; « j'ai une idée de la panne : la buse est bouchée », « j'ai une idée du coupable : le chat », « j'ai une idée de ce qu'il veut : de l'argent », « j'ai une idée assez précise du problème : le câble » (depuis `397434f5`). Attendu (la carte) : aucune idée créée ; au pire Jarvis demande, ce qui est ta méthode.
   - **Sans bloquer** : « merci » seul, en réponse à « Je la garde ? », garde la phrase.
   - **Essayé** : 77 phrases à la lecture, 17 réponses à la question, 12 cas en session. Suite complète : nombres dans la ligne suivante.
+- 30/12, 10 h 33 (senior) : **corrigé, à vérifier**, `6ca660d5`, branche `claude/equipe-09e-voix`.
+  - « Une idée **du** coupable », « **de la** panne », « **de ce** qu'il veut » : il parle d'une chose précise. Jarvis demande, il ne garde plus. « Idée de rangement : … » reste gardée.
+  - « Une idée : on mange quoi », « une idée, qu'est-ce que je peux… ? » : aucune idée, la question suit son chemin. Une question moins nette (« une idée : comment ranger les vis ») : Jarvis demande.
+  - « Merci » seul ne vaut plus « oui ».
+  - **Contrôles** : tes phrases rejouées ; types et style bons ; cœur `idees` et `agent` 2 971 verts ; sessions des idées 48 verts. Suite complète pas faite, pas relu.

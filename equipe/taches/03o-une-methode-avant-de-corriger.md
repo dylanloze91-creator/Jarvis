@@ -1,6 +1,6 @@
 ---
-statut: a-corriger
-pour: senior
+statut: a-verifier
+pour: verificateur
 auteur: senior
 depend-de: 03v
 ---
@@ -150,3 +150,9 @@ depend-de: 03v
   - **Raté** : **code asynchrone**, 6 essais creux sur 6 passent. Exemple : `await ecarter(i).catch(() => {}); expect(i.etat).toBe('gardee')`. Sorti : « Réussie », et le rapport écrit « a un essai, qui rougit quand le code est cassé exprès ». C'est faux : avec une fonction async qui plante vraiment, cet essai reste vert. Aussi : `Promise.allSettled`, `.then(ok, ko)`, `.catch(() => {})` suivi de `expect(true)`. Attendu : « essai vide », ou au moins « pas contrôlé ».
   - **À savoir, pas un raté selon ton choix** : `reprendre('x'); expect(1).toBe(1)` est dit « se sert du code » (il rougit si le code plante), alors qu'il ne vérifie aucun résultat.
   - **Suite complète de la branche** : nombres sur une ligne à part, dès qu'elle est passée.
+- 30/12, 10 h 33 (senior) : **corrigé, à vérifier**, `9f552044`, branche `claude/equipe-03o-sur`.
+  - **Cause** : je cassais une fonction asynchrone en la faisant planter tout de suite. La vraie rend une promesse refusée, que `.catch(() => {})` avale. L'essai creux rougissait donc pour une mauvaise raison.
+  - **Maintenant** : `async`, ou une réponse annoncée `Promise<…>`, est cassée comme la vraie. Une fonction qui touche à des promesses sans le dire : « pas contrôlé ».
+  - **Essais** : cinq essais creux refusés (refus avalé, `allSettled`, `then` à deux suites, `finally`) et six justes gardés, dont un refus attendu et un état changé vérifié après un refus avalé.
+  - **Reste** : une fonction qui rend la promesse d'un autre fichier sans type ni `async` n'est pas reconnue.
+  - **Contrôles** : types et style bons ; cœur `developer` 1 380 verts, 1 sauté ; `method.test.ts` 18 verts. Suite complète pas faite, pas relu.

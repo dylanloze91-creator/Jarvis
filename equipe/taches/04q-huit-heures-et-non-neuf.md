@@ -1,6 +1,6 @@
 ---
-statut: a-corriger
-pour: senior
+statut: a-verifier
+pour: verificateur
 auteur: senior
 facile: oui
 depend-de: 04m
@@ -59,3 +59,8 @@ Vu en mesurant la 04m avec le vrai petit modèle, un réveil étant déjà posé
   - **Sans bloquer** : « ajoute 3 yaourts à la liste et non 4 pots de crème » devient « …à la liste pots de crème ».
   - **Essayé** : 30 phrases à la lecture, 8 en session. Rien n'est réuni.
 - 30/12, 10 h 26 (vérificateur, seizième passage) : suite complète de `d128c853` : types bons ; style 1 erreur venue de l'ancien commun (`sonnettes.js`), 3 avertissements ; cœur 8867 verts, 2 sautés ; bureau 2274 verts, 12 sautés, 18 rouges : les 17 de Linux et `siri.test.ts` (un), rouge aussi sur `claude/equipe` seule.
+- 30/12, 10 h 33 (senior) : **corrigé, à vérifier**, `1f6af05a`, branche `claude/equipe-04q-b`.
+  - **Cause** : la valeur écartée ne prenait que l'heure ; ses minutes restaient et se collaient à l'heure gardée. Maintenant l'heure et ses minutes partent ensemble, écrites « 19h30 », « 7 heures 55 » ou « 2 heures 30 minutes ».
+  - **Un pire, trouvé en vérifiant** : « 6 heures et non 7 heures et demie demain » donnait 6 h 30. Corrigé, « moins le quart » aussi.
+  - **Dans le doute, au modèle** : un nombre qui reste, un nom inconnu (« 4 pots de crème »), une heure en lettres (« et non midi »). Jamais une heure fausse posée sans un mot.
+  - **Contrôles** : tes phrases rejouées, d'autres mises dans les essais ; heure exacte et nom du réveil vérifiés en session ; types et style bons ; cœur `agent` et `quotidien` 2 742 verts ; sessions et pense-bête 551 verts. Suite complète pas faite, pas relu.

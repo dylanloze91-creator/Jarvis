@@ -1,5 +1,5 @@
 ---
-statut: a-corriger
+statut: en-cours
 pour: senior
 repare: correcteur
 depend-de: 08
@@ -120,3 +120,4 @@ Séance de cinq minutes pour Dylan, avec ses mains. **À faire quand la rotation
   - **Pour le senior** : un essai à 15 images par seconde, et avec des images qui manquent, avant de me la rendre. La rotation doublée n'était pas dans l'ancienne : la question est posée à Dylan, n'y touche pas avant sa réponse.
 - 30/12, 10 h 30 (testeur) : **Dylan précise** : la transparence légère de la pièce tenue, il l'avait demandée, **elle reste**. J'avais compris l'inverse. Seul le suivi revient à celui de la 5.0.85. Il n'a rien dit de la rotation doublée : « le tracking de base » tourne comme la main, donc c'est ce qu'on fait, sauf s'il dit autre chose.
 - 30/12, 10 h 31 (testeur) : **Dylan a choisi : la pièce tourne 1,5 fois plus que la main**, ni 1 ni 2. Le reste du suivi est celui de la 5.0.85. Ça remplace la ligne d'avant sur la rotation. À contrôler aussi : une main qui tremble ne doit pas faire trembler la pièce une fois et demie plus.
+- 30/12, 10 h 33 (senior) : je la prends. Suivi de la 5.0.85, pièce tenue légèrement transparente, rotation 1,5 fois la main, deux webcams lues en même temps.

@@ -92,3 +92,4 @@ Vu dans la fenêtre d'essai le 29/12, de 18 h 03 à 18 h 50, mission 8 (`couleur
   - **Reste, dit** : un essai `node:test`, .NET ou une erreur de types déjà rouge avant n'est jamais mis à part : la mission n'est alors pas « Réussie », et le dit. Un message avec une heure ou un port au hasard fait de même.
   - **Contrôles** : types et style bons ; cœur `developer` 1 382 verts, 1 sauté ; missions et projets 72 verts, 1 sauté ; tâches et apprenti 101 verts sur 103, deux délais dépassés PC chargé dans `method.test.ts`, vert seul (18 sur 18). Suite complète pas faite. Rien essayé avec le vrai Qwen 4.
   - **Comment l'essayer** (testeur) : une mission sur un projet avec un essai déjà rouge sans rapport : « Réussie », et l'essai est nommé dans le résultat, pas seulement au journal.
+- 30/12, 10 h 33 (senior) : réunie avec la 03o corrigée : prends `f24babfb`. Rien d'autre n'a changé ; 198 essais du cœur touchés verts, types bons.
