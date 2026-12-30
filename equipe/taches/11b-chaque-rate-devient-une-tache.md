@@ -1,5 +1,5 @@
 ---
-statut: a-faire
+statut: en-cours
 pour: bureau
 depend-de: 11a
 ---
@@ -32,3 +32,4 @@ Toujours : un autre que lui juge, la version de Dylan ne change que sur son « p
 
 ## Journal
 - 30/12, 18 h 10 (responsable) : **au développeur du bureau, à côté de la 5.0.86** (demande de Dylan ; `REGLES.md`, « Le travail à côté »). Construis le repérage, le rangement, l'effacement et le compte, avec des phrases inventées. Le tri du soir par Qwen 4 s'écrit avec un faux modèle ; le vrai essai est pour le testeur, plus tard.
+- 30/12, 22 h 57 (bureau) : prise. Branche `claude/equipe-11b-rates`, partie de la 11a (`a-verifier`). Le but, compris ainsi : quand Jarvis se trompe, Dylan le dit une fois, comme ça lui vient, et ça ne se perd plus ; ce qui revient souvent passe devant ; rien de ce qu'il a dit ne sort du PC sans son oui.

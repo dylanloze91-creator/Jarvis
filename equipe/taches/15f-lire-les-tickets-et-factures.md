@@ -1,6 +1,9 @@
 ---
-statut: en-cours
+statut: a-faire
+quand: apres-5086
+code: pret
 pour: bureau
+auteur: bureau
 depend-de: 15b
 ---
 
@@ -22,3 +25,10 @@ Une photo depuis le téléphone : Jarvis lit le fournisseur, la date, le total e
 - 29/12, 17 h 40 (responsable) : écrite, d'après ses choix dans le rapport d'idées.
 - 30/12, 18 h 10 (responsable) : **au développeur du bureau, à côté de la 5.0.86** (demande de Dylan ; `REGLES.md`, « Le travail à côté »). Construis le rangement, les additions, le doublon, la question quand un montant est douteux, et la lecture par « Les yeux » derrière une prise. La comparaison avec PaddleOCR-VL demande un téléchargement : pas faite, note-la.
 - 30/12, 22 h 23 (bureau) : prise. Branche `claude/equipe-15f-tickets`, partie de la 15b (`code: pret`). La 11b et la 11d attendent : la 11a est chez le correcteur. Le but, compris ainsi : une photo de ticket devient une dépense juste, ou une question ; jamais un montant deviné.
+- 30/12, 22 h 57 (bureau) : **rangée, code prêt**. Branche `claude/equipe-15f-tickets`, `f2de7983`, partie de la 15b (`299f6776`) réunie avec `claude/equipe` de 22 h 25. À contrôler après la 15b.
+  - **La méthode, en simple** : les yeux de Jarvis, déjà là, recopient la photo deux fois, la seconde un peu recadrée. Le code compare, cherche le montant sur la bonne ligne et refait le compte (hors taxes plus TVA, somme des articles). Un désaccord, et Jarvis demande. Ce que ça ne sait pas faire : un ticket sans taxe ni détail ne peut pas être vérifié par le calcul ; Jarvis le dit et lui demande de bien regarder. L'autre façon, PaddleOCR-VL, demande un téléchargement : **pas comparée**, la place est prête pour la brancher (`LireTicket`).
+  - **Ce qu'il peut dire** : une photo avec « range ce ticket », « note cette facture » ; puis « oui », « 42,90 », « la date c'est hier », « laisse tomber ». Plus tard : « combien j'ai dépensé ce mois-ci ? », « ce qui rentre et ce qui sort », « annule la dernière dépense », « exporte mes dépenses ». Rien n'est rangé sans son oui.
+  - **Réussi si** : 27 tickets inventés, dont des lectures fausses, dans `depenses.test.ts` : aucun total faux n'est proposé sans question ou sans « regarde-le bien ». La relecture a trouvé onze défauts (un « merci » qui rangeait, une phrase ordinaire qui changeait une dépense, un sous-total pris pour le total…), réparés avec leurs essais.
+  - **Essais** : cœur 10 084 verts ; bureau, tout vert sauf les 17 déjà rouges sous Linux. Types, style et construction bons (sans les fichiers de voix).
+  - **Pas essayé, et c'est le plus important** : la vraie lecture d'une photo. **Pour le testeur, avec Ollama** : vingt tickets dessinés, froissés, sombres ou de travers, sont dans `tests/banc-tickets` avec la commande dans le `README.md`. Bon si « faux » est vide partout. Pas essayé non plus : Windows, le téléphone.
+  - **À savoir** : « Les yeux » doivent être allumés. Les photos vont dans la sauvegarde de Jarvis. Cette branche corrige aussi la 15b : « change la commande de Camille : 40 euros », tapé dans la fenêtre, ouvrait le Développeur.
