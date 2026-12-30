@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { compareRuns, parseTestOutput, testExcerpt, type TestRunSummary } from './testOutput.js';
+import { compareRuns, parseTestOutput, testExcerpt, withoutFailures, type TestRunSummary } from './testOutput.js';
 import { parseUnifiedDiff, trimDiffFiles } from './unifiedDiff.js';
 
 const run = (suite: string, failures: string[], timedOut = false): TestRunSummary => ({
@@ -204,5 +204,31 @@ describe('essais arrêtés par leur délai (tâche 03l)', () => {
       expect(parseTestOutput(`${output}\n${autre}`, { exitCode: 1 })).not.toHaveProperty('timeouts');
     expect(parsed.timeouts).toEqual(['test src/lent.test.ts > deux', 'test src/lent.test.ts > un']);
     expect(parseTestOutput(' FAIL  src/faux.test.ts > trois\nAssertionError: x', { exitCode: 1 })).not.toHaveProperty('timeouts');
+  });
+});
+
+describe('un essai trop lent ne cache pas les vrais échecs (tâche 03t)', () => {
+  const lents = [1, 2, 3, 4, 5].map((n) => ` FAIL  src/a${n}.test.ts > lent ${n}\nError: Test timed out in 5000ms.\n ❯ src/a${n}.test.ts:3:1\n`).join('\n');
+  const sortie = `${lents}\n FAIL  src/z.test.ts > couleurs\nAssertionError: expected 'rouge' to be 'bleu'\n\n      Tests  6 failed | 1 passed (7)\n`;
+
+  it('le détail montre le vrai échec, même écrit après cinq essais trop lents', () => {
+    const extrait = testExcerpt(sortie);
+    expect(extrait).toContain("expected 'rouge' to be 'bleu'");
+    expect(extrait.indexOf('src/z.test.ts')).toBeLessThan(extrait.includes('src/a1.test.ts') ? extrait.indexOf('src/a1.test.ts') : Infinity);
+  });
+
+  it('withoutFailures retire l’échec et son détail, rien d’autre', () => {
+    const reste = withoutFailures(sortie, [1, 2, 3, 4, 5].map((n) => `test src/a${n}.test.ts > lent ${n}`));
+    expect(reste).not.toMatch(/src\/a\d|timed out/);
+    expect(reste).toContain("expected 'rouge' to be 'bleu'");
+    expect(reste).toContain('6 failed | 1 passed (7)');
+  });
+
+  it('les lignes pareilles d’un résultat restent toutes, avec ou sans essai trop lent', () => {
+    const faux = " FAIL  src/z.test.ts > trois\nAssertionError: expected [ 1, 1, 1 ] to deeply equal [ 1, 1 ]\n  [\n    1,\n    1,\n+   1,\n  ]\n ❯ src/z.test.ts:3:1\n FAIL  src/z.test.ts > encore\nAssertionError: même message\n FAIL  src/z.test.ts > toujours\nAssertionError: même message\n\n      Tests  3 failed (3)\n";
+    for (const extrait of [testExcerpt(faux), testExcerpt(`${lents}\n${faux.replace('3 failed (3)', '8 failed (8)')}`)]) {
+      expect(extrait).toContain('    1,\n    1,\n+   1,');
+      expect(extrait.split('\n').filter((line) => line.includes('même message'))).toHaveLength(2);
+    }
   });
 });

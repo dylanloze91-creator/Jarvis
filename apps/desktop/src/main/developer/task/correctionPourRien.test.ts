@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -74,8 +74,11 @@ function script(body: ChatBody): Reply {
   return { content: 'Je ne sais pas.' };
 }
 
-/** `lent` : l'essai sans rapport dépasse son délai dans la série complète ; `toujours` : rejoué seul aussi. */
-function depot(nom: string, lent: 'non' | 'une fois' | 'toujours'): string {
+/**
+ * `lent` : l'essai sans rapport dépasse son délai dans la série complète ; `toujours` : rejoué seul aussi, à cause du code
+ * de la mission ; `sans elle` : partout dès la référence passée, même avec l'ancien code (un PC chargé).
+ */
+function depot(nom: string, lent: 'non' | 'une fois' | 'toujours' | 'sans elle' | 'un des deux' | 'déjà avant' | 'déjà faux avant'): string {
   const path = join(base, nom);
   createFixtureRepo(path);
   const pkg = JSON.parse(readFileSync(join(path, 'package.json'), 'utf8')) as object;
@@ -83,15 +86,25 @@ function depot(nom: string, lent: 'non' | 'une fois' | 'toujours'): string {
   writeFileSync(join(path, 'src/total.mjs'), `${ANCIEN}\n`);
   writeFileSync(
     join(path, 'scripts/test.mjs'),
-    `import { total } from '../src/total.mjs';
+    `import { existsSync, writeFileSync } from 'node:fs';
+import { total } from '../src/total.mjs';
 const seul = process.argv[2];
 const change = total([5, 5]) !== 2;
-const lent = change && (${JSON.stringify(lent)} === 'toujours' || (${JSON.stringify(lent)} === 'une fois' && !seul));
+const passe = ${JSON.stringify(join(base, `${nom}.passe`).replace(/\\/g, '/'))};
+const charge = ${JSON.stringify(lent === 'sans elle' || lent === 'un des deux' || lent === 'déjà avant' || lent === 'déjà faux avant')} && existsSync(passe);
+const casse = ${JSON.stringify(lent === 'déjà faux avant')};
+const deja = ${JSON.stringify(lent === 'déjà avant')};
+const bloque = ${JSON.stringify(lent === 'un des deux')} && change;
+writeFileSync(passe, '');
+const lent = charge || change && (${JSON.stringify(lent)} === 'toujours' || (${JSON.stringify(lent)} === 'une fois' && !seul));
 const faux = !seul && total([1, 1]) !== 2;
 if (lent) console.log(' FAIL  src/lent.test.mjs > sans rapport\\nError: Test timed out in 5000ms.');
+if (deja) console.log(' FAIL  src/lent.test.mjs > déjà lent\\nError: Test timed out in 5000ms.');
+if (casse) console.log(' FAIL  src/lent.test.mjs > déjà faux\\nAssertionError: faux depuis toujours');
+if (bloque) console.log(' FAIL  src/lent.test.mjs > bloqué par la mission\\nError: Test timed out in 5000ms.');
 if (faux) console.log(' FAIL  src/total.test.mjs > somme\\nAssertionError: faux');
-const rates = Number(lent) + Number(faux);
-console.log('      Tests  ' + (rates ? rates + ' failed | ' : '') + (2 - rates) + ' passed (2)');
+const rates = Number(lent) + Number(faux) + Number(bloque) + Number(deja) + Number(casse);
+console.log('      Tests  ' + (rates ? rates + ' failed | ' : '') + (4 - rates) + ' passed (4)');
 process.exit(rates ? 1 : 0);
 `,
   );
@@ -112,7 +125,7 @@ afterAll(async () => {
   rmSync(base, { recursive: true, force: true });
 });
 
-async function mission(nom: string, cas: { ecrit?: string; corrige?: string; remarque?: string; lent?: 'une fois' | 'toujours'; vides?: number; refus?: boolean }) {
+async function mission(nom: string, cas: { ecrit?: string; corrige?: string; remarque?: string; lent?: 'une fois' | 'toujours' | 'sans elle' | 'un des deux' | 'déjà avant' | 'déjà faux avant'; vides?: number; refus?: boolean }) {
   ecrit = cas.ecrit ?? JUSTE;
   corrige = cas.corrige ?? null;
   remarque = cas.remarque ?? null;
@@ -144,6 +157,72 @@ describe('une mission ne corrige pas ce qui n’est pas en panne (tâche 03l)', 
     const { mission: m } = await mission('bloque', { lent: 'toujours' });
     expect(corrections.length).toBeGreaterThan(0);
     expect(m.verdict).toBe('failed');
+  }, 180_000);
+
+  it('trop lent aussi avec l’ancien code : pas à corriger, et le rapport le dit (tâche 03t)', async () => {
+    const { mission: m, task } = await mission('charge', { lent: 'sans elle' });
+    expect(existsSync(join(base, 'charge.passe'))).toBe(true);
+    expect(corrections).toHaveLength(0);
+    expect(m.verdict).toBe('success');
+    expect(task.report?.markdown).toContain('src/lent.test.mjs : toujours rouge');
+    expect(m.summary).toContain('src/lent.test.mjs : toujours rouge');
+    // La vraie sortie reste écrite : la commande n'a pas rendu 0.
+    expect(task.runs.at(-1)!.results.at(-1)!.exitCode).toBe(1);
+    expect(m.evidence?.commands.at(-1)?.exitCode).toBe(1);
+    // La mission est bien livrée avec son code, pas avec l'ancien.
+    expect(JSON.stringify(task.diff)).toContain('reduce');
+  }, 180_000);
+
+  it('deux essais trop lents dans le même fichier, un seul vient de la mission : elle n’est pas « Réussie » (tâche 03t)', async () => {
+    const { mission: m, task } = await mission('melange', { lent: 'un des deux' });
+    expect(task.runs[0]!.newFailures.join()).toContain('bloqué par la mission');
+    expect(m.verdict).toBe('failed');
+  }, 180_000);
+
+  it('un essai déjà trop lent au départ n’est pas dit « corrigé » (tâche 03t)', async () => {
+    const { task } = await mission('deja', { lent: 'déjà avant' });
+    expect(corrections).toHaveLength(0);
+    expect(task.runs[0]!.newFailures).toEqual([]);
+    expect(task.runs[0]!.fixed).toEqual([]);
+    // Depuis le 30/12 (décision du testeur sur la carte), l'essai déjà rouge au départ est mis à part lui aussi.
+    expect(task.runs[0]!.results.at(-1)!.setAside).toEqual(['test src/lent.test.mjs > sans rapport', 'test src/lent.test.mjs > déjà lent']);
+  }, 180_000);
+
+  it('le fichier lent a aussi un essai déjà rouge : il ne compte ni pour ni contre (tâche 03t)', async () => {
+    const { mission: m, task } = await mission('casse', { lent: 'déjà faux avant' });
+    expect(corrections).toHaveLength(0);
+    expect(task.runs[0]!.newFailures).toEqual([]);
+    expect(task.runs[0]!.fixed).toEqual([]);
+    // Testeur, 30/12, 3 h 34 (décision écrite sur la carte) : l'essai rouge dès la mesure de départ ne fait plus échouer
+    // la mission. Avant, l'attendu était « failures: [déjà faux] » et un verdict rouge, pendant que le rapport disait « Réussie ».
+    expect(task.runs[0]!.results.at(-1)!.setAside).toEqual(['test src/lent.test.mjs > sans rapport', 'test src/lent.test.mjs > déjà faux']);
+    expect(task.runs[0]!.results.at(-1)!.failures).toEqual([]);
+    expect(task.runs[0]!.results.at(-1)!.exitCode).toBe(1);
+    expect(task.runs[0]!.aside?.join(' ')).toContain('déjà faux : déjà rouge avant la mission');
+    expect(m.evidence?.status).not.toBe('failed');
+    expect((m.summary ?? '').split('À savoir')[0]).not.toContain('sans rapport');
+    expect((m.summary ?? '').split('À savoir')[0]).not.toContain('déjà faux');
+  }, 180_000);
+
+  it('son essai est rouge, avec un essai déjà rouge dans le fichier lent : il ne voit que le sien (tâche 03t)', async () => {
+    const { task } = await mission('casse-deux', { ecrit: FAUX, corrige: JUSTE, lent: 'déjà faux avant' });
+    expect(corrections).toHaveLength(1);
+    for (const vu of [...corrections, ...diagnostics]) expect(vu).not.toContain('lent.test.mjs > sans rapport');
+    expect(task.runs[0]!.newFailures).toEqual(['test: test src/total.test.mjs > somme']);
+    expect(task.runs.at(-1)!.newFailures).toEqual([]);
+  }, 180_000);
+
+  it('son essai et un essai trop lent sont rouges : il ne voit que le sien (tâche 03t)', async () => {
+    const { mission: m, task } = await mission('deux', { ecrit: FAUX, corrige: JUSTE, lent: 'sans elle' });
+    expect(task.runs[0]!.newFailures).toEqual(['test: test src/total.test.mjs > somme']);
+    expect(corrections).toHaveLength(1);
+    for (const vu of [...corrections, ...diagnostics]) {
+      expect(vu).toContain('src/total.test.mjs');
+      expect(vu).not.toContain('lent.test');
+    }
+    expect(m.verdict).toBe('success');
+    expect(task.runs[0]!.aside).toHaveLength(1);
+    expect(task.runs.at(-1)!.aside?.[0]).toContain('avec ou sans le code de la mission');
   }, 180_000);
 
   it('une contrainte que personne n’a écrite ne bloque pas, et la remarque reste lisible', async () => {

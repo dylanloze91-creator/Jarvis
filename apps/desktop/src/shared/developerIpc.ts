@@ -39,6 +39,8 @@ export interface CodeTaskRun {
   at: number;
   results: TestRunSummary[];
   newFailures: string[];
+  /** Essais trop lents que la mission ne touche pas : dits, jamais donnés à corriger (tâche 03t). */
+  aside?: string[];
   fixed: string[];
   ok: boolean;
 }
