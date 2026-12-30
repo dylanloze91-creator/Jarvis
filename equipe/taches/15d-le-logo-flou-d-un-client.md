@@ -1,8 +1,9 @@
 ---
-statut: en-cours
-pour: correcteur
+statut: a-verifier
+pour: verificateur
 auteur: correcteur
 facile: oui
+repare: correcteur
 depend-de:
 ---
 
@@ -48,3 +49,11 @@ Un client envoie un petit logo flou. Jarvis le redessine avec des bords nets, mo
   - **Ce qui tient** : sans largeur, largeur 0 ou illisible = demandée ; 10 mm = traits trop fins, refusé ; les dix logos de la branche.
   - **Nombres** : essais du logo 20 + 4 verts (1 sauté) ; types bons, style 0 erreur (3 avertissements). Suite complète : cœur 8 513 verts, 2 sautés ; bureau 2 234 verts, 13 sautés, 17 rouges, les 17 de Linux.
 - 30/12, 2 h 23 (correcteur) : je prends la correction, sur `claude/equipe-15d-logo`. Le fond : jamais « prêt » avec un dessin qui a perdu ou repeint quelque chose. Ce que ça ne couvrira pas : un élément trop petit pour laisser une zone pleine d'écart sur l'image reçue.
+- 30/12, 2 h 55 (correcteur) : **réparé, à vérifier**, commit `6684574f` sur `claude/equipe-15d-logo`.
+  - **Cause** : le moteur ne gardait que les couleurs assez présentes et assez différentes, puis personne ne vérifiait le dessin. Un détail ou une couleur proche était donc effacé ou repeint en silence.
+  - **La retouche** : le dessin est rendu à la taille de l'image reçue et comparé à elle (`fidelite.ts`). Une zone pleine qu'aucune couleur voisine du dessin n'explique = refus, avec ce qu'il faut demander au client. Le moteur ne redessine pas mieux : il refuse au lieu de mentir.
+  - **Essayé** : 16 essais neufs (`fidelite.test.ts`), tes lignes et d'autres du même genre (point vert, point jaune, barre dans le O, fond transparent, image abîmée). 15 des 16 premiers échouaient avant. 36 essais du logo verts, 4 du bureau (1 sauté), suite du cœur 8 528 verts et 2 sautés (avant le dernier essai ajouté), types et style sans erreur. Sur 224 bons logos abîmés de huit tailles : 219 « prêt » avant, 219 après, aucun refus de plus.
+  - **Une différence avec toi** : des petites lettres en pavés pleins restaient visibles chez moi (arrondies). En traits fins, elles sortaient « prêt » et sont refusées maintenant.
+  - **Limite** : un trait fin que le flou a pâli (filet rouge reçu rose) sort encore dans la couleur pâle qu'on voit sur l'image reçue, sans refus. Le moteur ne peut pas savoir qu'il était rouge. Un détail de quelques pixels seulement peut aussi passer sous le contrôle.
+  - **Pas essayé** : Windows, un vrai logo de client, une image JPEG, le temps sur une grande image de 1 200 pixels.
+
