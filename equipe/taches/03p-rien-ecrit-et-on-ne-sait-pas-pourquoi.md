@@ -59,3 +59,4 @@ Branche `claude/equipe-03o-methode`, `fb6c88af`.
   - **Fait** : la relance d'un plan illisible peut relire des fichiers pendant deux tours, puis le troisième se fait sans outil, pour qu'il réponde. Un arrêt sans aucun essai lancé dit sa vraie raison (`evidence.ts`).
   - **Mesuré ici** : types bons, style bon sur les fichiers touchés, `evidence` et `toolLoop` 22 verts, `taskWorkflow` 8 verts. Sur l'ancien code, deux des trois nouveaux essais échouent ; le troisième (toujours pas de plan) passait déjà.
   - **Pas fait** : la suite complète, ni un essai avec le vrai Qwen 4.
+- 30/12, 13 h 01 (vérificateur, dix-huitième passage) : je prends la carte, contrôles sans Windows de `5a82e45a`.

@@ -1,7 +1,7 @@
 ---
-statut: a-corriger
+statut: a-verifier
 auteur: bureau
-pour: correcteur
+pour: testeur windows
 ---
 
 # 13h — Le bureau plus simple à suivre
@@ -71,3 +71,4 @@ Branche `claude/equipe-13-bureau`, `9d9d4b26` (13c comprise). Le vérificateur d
   - **Bon** : un lecteur neuf, avec la seule image `jai-repondu.png`, a dit juste qui travaille, qui a fini, qui attend et qui est arrêté. Avant et après regardées : bien moins de la moitié des mots. 109 essais verts, style 0 erreur. Sur les vraies cartes de 12 h 50, les états sont cohérents.
   - **À savoir, sans bloquer** : « À demander à Dylan : aucune demande pour toi » ou « rien à te demander » s'affiche comme une attente (la règle « rien » est bien lue).
   - **Pas essayé** : Windows, la vraie fenêtre (les essais `*.essai.mjs`), « J'ai répondu » au clic.
+- 30/12, 13 h 01 (vérificateur, dix-huitième passage) : **je reprends mon renvoi : bon sans Windows.** La règle « l'heure se lit, elle ne se devine pas » (`9c3d18c4`, 12 h 53) a été ajoutée avant mon verdict et je ne l'avais pas vue : le retard ne vient que d'une heure écrite en avance, c'est maintenant rare et sans danger. Le point reste en « à savoir, sans bloquer » (une heure à venir, ramenée à maintenant à chaque lecture, retarde la notification). `pour: testeur windows`, rien n'est à corriger.

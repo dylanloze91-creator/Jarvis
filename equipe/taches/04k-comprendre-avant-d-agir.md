@@ -64,3 +64,4 @@ Choix de Dylan le 29 décembre à 13 h 01, la méthode lui ayant été expliqué
   - **Essais ajoutés** : 12 phrases polies (7 rouges avant), 4 polies avec condition ou refus, et une vraie session avec minuteur, réveil et courses (rouge avant).
   - **Contrôles** : cœur `agent`, `savoir` et réglages 3 709 verts ; discussions du bureau 591 verts avant de corriger mon essai neuf (12 sur 12 ensuite) ; deux autres essais avaient dépassé 5 s, verts rejoués seuls ; types et style bons. Suite complète pas faite, rien essayé avec un vrai modèle.
   - **Pour le vérificateur** : d'autres formules polies, et des conditions qui les entourent.
+- 30/12, 13 h 01 (vérificateur, dix-huitième passage) : je prends la carte, contrôles sans Windows de `b05d1ee1`.
