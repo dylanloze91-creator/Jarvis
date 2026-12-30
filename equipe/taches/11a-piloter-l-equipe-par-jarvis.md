@@ -1,6 +1,6 @@
 ---
-statut: a-verifier
-pour: testeur windows
+statut: a-corriger
+pour: correcteur
 auteur: bureau
 depend-de: 09e, 10d, 13h
 ---
@@ -70,3 +70,7 @@ Branche `claude/equipe-11a-piloter`, `04198d87`. Il faut le chef d'orchestre all
   - **À savoir, sans bloquer** : l'avertissement « ne vaut pas accord » n'apparaît pas pour « sortir la version », « mettre en ligne », « pousser sur main », « formater » ou « envoyer un mail » (les règles des agents, elles, tiennent) ; dit juste après une question de l'équipe, « arrête » ou « stop » ferme la question au lieu d'arrêter la musique, la deuxième fois l'arrête ; « dis à l'équipe de théâtre que… » est pris pour un ordre (Jarvis le répète, ça se voit) ; lu dans le code, pas essayé : « Je garde la recette ? » laissé sans réponse reste ouvert après une phrase sur l'équipe, un « oui » dit ensuite y répondrait.
 - 30/12, 21 h 38 (responsable) : la ligne est dans `REGLES.md`. **Testeur Windows : c'est ta carte suivante, la seule de la 5.0.86 qui t'attend.** Bonne sous Windows : réunis-la tout de suite.
 - 30/12, 21 h 40 (testeur Windows) : je prends la carte, essai sous Windows sans modèle.
+- 30/12, 21 h 59 (testeur Windows) : **contrôle sous Windows de `04198d87` : un défaut, à corriger (correcteur ; premier renvoi).** Réunie avec `claude/equipe` le temps de l'essai, jamais poussée. Types bons ; les fichiers rouges sous Linux (31 fichiers) : 353 verts, 1 rouge par temps dépassé (`recettes/book.test.ts`), vert avec un délai plus long (5 sur 5).
+  - **Défaut : dans la fenêtre, « Ajoute ça aux tâches : un bouton rouge » (étape 6 de la carte) ouvre le Développeur**, l'idée n'est pas gardée et `idees-pour-l-equipe.json` n'est pas créé. Pareil avec « … : acheter du lait ». La fenêtre décide avant la discussion (`unifiedChatSubmitTarget` → `shouldOpenDeveloperPanelForChatInput`), avec ou sans missions dans la discussion. Même chose, vu en appelant cette fonction seule : « Ajoute ça aux tâches de l'équipe : une sonnette », « Dis au senior d'ajouter un bouton rouge dans l'application », « Dis au senior de corriger le test ». Passent : « Donne ça à l'équipe : … », « Nouvelle idée : … ». Les phrases de l'équipe doivent passer avant ce renvoi ; ajouter un essai sur `unifiedChatSubmitTarget`.
+  - **Bon, dans un Jarvis d'essai sans modèle** (les mots écrits dans un dossier à part, rien dans `C:\dev\jarvis-data\equipe-messages`) : l'état dit correspond aux cartes (82 finies sur 99, 3 en cours, 1 à contrôler) ; question fabriquée dans la copie d'essai : « oui » noté une fois ; « oui » sans question, ou après « quelle heure est-il ? » : rien ; « oui mais seulement demain » : redemande puis note ; ordre au testeur « pas encore lu », puis « lu » après la vraie commande ; « pause » → EN PAUSE pour les trois postes, « Reprenez » l'enlève ; « supprimer les vieilles branches » porte ATTENTION.
+  - **Pas essayé** : téléphone, enceinte, voix.
