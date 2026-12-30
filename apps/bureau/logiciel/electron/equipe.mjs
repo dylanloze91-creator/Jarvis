@@ -1,7 +1,8 @@
 /** Ceux qu'on pilote d'ici : embaucher, réveiller, mettre en pause, retirer. Leur liste et leurs discussions, sur ce PC. */
-import { mkdir, readdir, stat, writeFile, access } from 'node:fs/promises';
+import { mkdir, readFile, readdir, stat, writeFile, access } from 'node:fs/promises';
 import { join } from 'node:path';
 import { arreter, direReveil, etiquetteFichier, nouvelle, prochainReveil } from '../src/etat/conversation.js';
+import { lireRapport } from '../src/etat/lecture.js';
 import { Agent, demanderModeles, lancer, nonPousse, trouverClaude } from './agents.mjs';
 import { conversationsDe, ecrireJson, fichierEquipe, lireJson, lireReglages, variables } from './reglages.mjs';
 
@@ -98,7 +99,13 @@ réveil: aucun
   /** Les réglages dont les consignes ont besoin, relus avant chaque ouverture. */
   async #relire() {
     const r = await this.reglages();
-    this.lus = { patron: r.patron ?? 'le patron', dossier: r.depot?.dossier ?? 'equipe', branche: r.depot?.branche ?? 'main', equipe: [...(r.equipe ?? []).filter((x) => x.allure !== 'vide'), ...[...this.agents.values()].filter((a) => a.p.sorte === 'embauche' && a.p.etape === 'poste').map((a) => a.p)], r };
+    // Son nom n'est pas dans le code : il se lit dans le rapport de l'équipe (« À demander à … »).
+    for (const { p } of this.agents.values()) {
+      if (this.patron) break;
+      const texte = await readFile(join(p.dossier, r.depot?.dossier ?? '', r.depot?.rapport ?? ''), 'utf8').catch(() => null);
+      this.patron = texte && lireRapport(texte, { fuseau: r.fuseau ?? 'UTC', maintenant: this.horloge() }).patron;
+    }
+    this.lus = { patron: r.patron ?? this.patron ?? 'le patron', dossier: r.depot?.dossier ?? 'equipe', branche: r.depot?.branche ?? 'main', equipe: [...(r.equipe ?? []).filter((x) => x.allure !== 'vide'), ...[...this.agents.values()].filter((a) => a.p.sorte === 'embauche' && a.p.etape === 'poste').map((a) => a.p)], r };
     return r;
   }
 
@@ -155,6 +162,7 @@ réveil: aucun
       if (copie.refus) return copie;
       const p = { cle, sorte: 'embauche', nom: net, modele: m.valeur, nomModele: m.nom, auto: m.auto, poste: '', etape: 'entretien', rang: this.rang, dossier: copie.dossier, arrive: this.horloge() };
       const a = this.#ajouter(p, nouvelle());
+      await this.#relire();
       this.noter(`${cle} : embauché`);
       this.signaler(a);
       await this.garder();

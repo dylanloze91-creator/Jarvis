@@ -2,7 +2,7 @@
 const USAGES = [null, 'Use peu ton abonnement', 'Use moyennement ton abonnement', 'Use beaucoup ton abonnement'];
 const ARRIVEE = 'bureau:arrivee';
 
-export function embauche({ reglages, el, heure, agents, stockage, ouvrir }) {
+export function embauche({ reglages, el, heure, agents, ouvrir }) {
   const cadre = document.getElementById('embauche');
   let retour = null;
   let occupe = false;

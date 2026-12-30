@@ -13,7 +13,7 @@ import { preparer } from './faux-depot.mjs';
 const require = createRequire(import.meta.url);
 const { _electron } = require('playwright');
 const programme = process.argv[2];
-const m = await preparer({ reglages: { patron: 'le patron' } });
+const m = await preparer();
 const options = ['--no-sandbox', `--user-data-dir=${m.donnees}`, ...(process.env.ESSAI_LOGICIEL ?? '').split(' ').filter(Boolean)];
 const erreurs = [];
 
@@ -73,13 +73,13 @@ assert.ok((await page.locator('.nom').count()) >= places, 'il reste des places l
 await page.waitForFunction(() => window.images > 2, null, { timeout: 200_000 });
 await image('nouveau-assis');
 
-await ecrire('Écris ta FICHE');
+await ecrire('Relire nos textes et signaler les fautes, sans rien corriger. Écris ta fiche.');
 await lire('Oui, c’est ton poste');
 await lire('Lu · ');
 await image('sa-fiche');
 await presser('Oui, c’est ton poste');
 await lire('première petite tâche');
-await ecrire('COMMANDE');
+await ecrire('Corrige le mot « adresse » dans l’accueil, puis envoie ton travail.');
 await lire('git push origin HEAD:essai.*Accepter cette fois');
 await image('accord');
 

@@ -54,15 +54,16 @@ test('embaucher, discuter, dire oui à sa fiche, le retirer, le faire revenir', 
   assert.equal(debut.args[debut.args.indexOf('--tools') + 1], 'Read,Glob,Grep,AskUserQuestion');
   assert.equal(debut.cwd, join(m.racine, `copie-${cle}`), 'dans sa copie, à lui');
   assert.equal(debut.electron, null);
+  assert.match(debut.args[debut.args.indexOf('--append-system-prompt') + 1], /Tu parles avec Camille/, 'son nom vient du rapport de l’équipe');
 
   // Deuxième serrure : même si un outil qui agit se présentait, le bureau le refuse sans déranger.
-  await m.g({ geste: 'dire', cle, texte: 'COMMANDE' });
+  await m.g({ geste: 'dire', cle, texte: 'Envoie ton travail' });
   await attendre(async () => (await m.appels()).find((x) => x.reponse), 'le refus');
   assert.equal((await m.appels()).findLast((x) => x.reponse).reponse.behavior, 'deny');
   assert.ok(!(await m.fil(cle)).some((e) => e.genre === 'accord'));
   await m.repos(cle);
 
-  await m.g({ geste: 'dire', cle, texte: 'Écris ta FICHE' });
+  await m.g({ geste: 'dire', cle, texte: 'Écris ta fiche' });
   const e = await attendre(async () => (await m.fil(cle)).find((x) => x.fiche), 'sa fiche');
   assert.equal(e.fiche.poste, 'relecteur des textes');
   assert.equal(e.fiche.manque, null);
@@ -98,14 +99,14 @@ test('embaucher, discuter, dire oui à sa fiche, le retirer, le faire revenir', 
 test('un accord se demande avec l’action exacte, et rien ne passe sans un clic', { timeout: 120_000 }, async () => {
   const m = await monde();
   const cle = await m.embaucher();
-  await m.g({ geste: 'dire', cle, texte: 'FICHE' });
+  await m.g({ geste: 'dire', cle, texte: 'Écris ta fiche' });
   const f = await attendre(async () => (await m.fil(cle)).find((x) => x.fiche && !x.encours), 'fiche');
   await m.repos(cle);
   await m.g({ geste: 'accepter', cle, element: f.id });
   await attendre(async () => (await m.fil(cle)).some((x) => /première petite/.test(x.texte ?? '')), 'prêt');
   await m.repos(cle);
   const demande = async (n) => {
-    await m.g({ geste: 'dire', cle, texte: `COMMANDE ${n}` });
+    await m.g({ geste: 'dire', cle, texte: `Envoie ton travail (${n})` });
     return attendre(async () => (await m.fil(cle)).find((x) => x.genre === 'accord' && !x.reponse), 'la demande');
   };
   const reponses = async () => (await m.appels()).filter((x) => x.reponse).map((x) => x.reponse);
@@ -130,7 +131,7 @@ test('un accord se demande avec l’action exacte, et rien ne passe sans un clic
   assert.deepEqual((await reponses())[1], { behavior: 'allow', updatedInput: { command: 'git push origin HEAD:essai', description: 'Push' } });
   await m.repos(cle);
 
-  await m.g({ geste: 'dire', cle, texte: 'CHOIX' });
+  await m.g({ geste: 'dire', cle, texte: 'Occupe-toi des titres' });
   const q = await attendre(async () => (await m.fil(cle)).find((x) => x.genre === 'question' && !x.reponse), 'question');
   await m.g({ geste: 'repondre', cle, element: q.id, choix: { 'Je corrige aussi les titres ?': 'Non' } });
   await attendre(async () => (await m.fil(cle)).some((x) => x.texte === 'Compris : Non.' && !x.encours), 'compris');
@@ -155,7 +156,7 @@ test('un accord se demande avec l’action exacte, et rien ne passe sans un clic
 test('un programme mort, une conversation perdue, une clé payante, une interruption : dit, et rien n’est perdu', { timeout: 120_000 }, async () => {
   const m = await monde();
   const cle = await m.embaucher('Zoé');
-  await m.g({ geste: 'dire', cle, texte: 'MEURS' });
+  await m.g({ geste: 'dire', cle, texte: 'meurs' });
   await attendre(async () => (await m.voir(cle)).gens[cle].maintenant.genre === 'panne', 'panne');
   assert.ok((await m.fil(cle)).some((x) => x.alerte && /arrêté tout seul/.test(x.texte)));
 
@@ -168,7 +169,7 @@ test('un programme mort, une conversation perdue, une clé payante, une interrup
   assert.match((await m.appels()).findLast((x) => x.recu).recu, /Vos derniers échanges[\s\S]*Toi : Bonjour[\s\S]*Tu es là \?$/);
   await m.repos(cle);
 
-  await m.g({ geste: 'dire', cle, texte: 'LONGTEMPS' });
+  await m.g({ geste: 'dire', cle, texte: 'parle longtemps' });
   await attendre(async () => (await m.voir(cle)).gens[cle].maintenant.quoi === 'écrit sa réponse', 'il écrit');
   await m.g({ geste: 'interrompre', cle });
   await m.repos(cle);
@@ -185,7 +186,7 @@ test('un programme mort, une conversation perdue, une clé payante, une interrup
   // Le tuyau ne répond qu'à qui a le mot de passe.
   await writeFile(join(m.donnees, 'agents', 'gardien.cle'), 'x'.repeat(64));
   assert.deepEqual(await joindre(m.donnees, { geste: 'bonjour' }), { refus: 'non' });
-  assert.doesNotMatch(await readFile(join(m.donnees, 'agents', 'gardien.txt'), 'utf8'), /Bonjour|Zoé|MEURS/, 'le journal ne dit pas ce qui s’écrit');
+  assert.doesNotMatch(await readFile(join(m.donnees, 'agents', 'gardien.txt'), 'utf8'), /Bonjour|Zoé|meurs/, 'le journal ne dit pas ce qui s’écrit');
   process.kill(Number(/prêt \((\d+)\)/.exec(await readFile(join(m.donnees, 'agents', 'gardien.txt'), 'utf8'))[1]));
   await rm(m.racine, { recursive: true, force: true });
 });

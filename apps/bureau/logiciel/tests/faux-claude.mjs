@@ -53,20 +53,20 @@ async function tour(m) {
   else if (/ta fiche et a cliqué/.test(mot)) {
     (await outil('Read', { file_path: 'equipe/REGLES.md' }))('…');
     await parler('Je suis prêt. Quelle est ma première petite tâche ?');
-  } else if (/FICHE/.test(mot))
+  } else if (/ta fiche/i.test(mot))
     await parler('Voilà ce que je propose :\n\n```fiche\nposte: relecteur des textes\nréveil: aucun\n# Ton poste : relecteur des textes\n\n- Tu relis les textes que le patron te donne et tu signales les fautes.\n- Tu ne touches jamais au code.\n- Le vérificateur contrôle ce que tu rends.\n```\n\nÇa te va ?');
-  else if (/COMMANDE/.test(mot)) {
+  else if (/envoie ton travail/i.test(mot)) {
     const rendre = await outil('Bash', { command: 'git push origin HEAD:essai', description: 'Push' });
     const r = await demander('Bash', { command: 'git push origin HEAD:essai', description: 'Push' });
     rendre(r.behavior === 'allow' ? 'fait' : r.message, r.behavior !== 'allow');
     noter({ reponse: r });
     await parler(r.behavior === 'allow' ? 'C’est envoyé.' : 'D’accord, je ne le fais pas.');
-  } else if (/CHOIX/.test(mot)) {
+  } else if (/des titres/i.test(mot)) {
     const r = await demander('AskUserQuestion', { questions: [{ question: 'Je corrige aussi les titres ?', header: 'Titres', multiSelect: false, options: [{ label: 'Oui', description: 'Titres et textes' }, { label: 'Non', description: 'Les textes seulement' }] }] });
     noter({ reponse: r });
     await parler(`Compris : ${Object.values(r.updatedInput?.answers ?? {})[0] ?? 'j’explique'}.`);
-  } else if (/MEURS/.test(mot)) process.exit(1);
-  else if (/LONGTEMPS/.test(mot)) await parler('mot '.repeat(800));
+  } else if (/meurs/i.test(mot)) process.exit(1);
+  else if (/longtemps/i.test(mot)) await parler('mot '.repeat(800));
   else await parler(`Bien reçu.`);
   dire({ type: 'result', subtype: coupe ? 'error_during_execution' : 'success', is_error: coupe, result: '' });
 }

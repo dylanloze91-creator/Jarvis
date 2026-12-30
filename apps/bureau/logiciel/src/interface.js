@@ -109,7 +109,7 @@ export function bureauVivant({ reglages, postes, photo, surEtat = () => {}, surA
     surFil: () => parole.maj(cote === 'discussion'),
   });
   const parole = discussion({ el, heure, agents, stockage, postes, fermer: () => ouvrir(null), voirFiche: (cle) => ouvrir(cle, 'fiche') });
-  const embaucher = embauche({ reglages: reglages ?? {}, el, heure, agents, stockage, ouvrir: (cle) => ouvrir(cle, 'discussion') });
+  const embaucher = embauche({ reglages: reglages ?? {}, el, heure, agents, ouvrir: (cle) => ouvrir(cle, 'discussion') });
   function ajouterQuelquun() {
     ouvrir(null);
     embaucher.montrer();
