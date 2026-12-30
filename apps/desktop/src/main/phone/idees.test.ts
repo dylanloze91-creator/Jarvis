@@ -21,6 +21,7 @@ interface Idea {
   date: string;
   projet: string | null;
   etat: string;
+  propose?: { titre: string; projet: string | null; commeTexte: string | null };
 }
 let phones = 0;
 async function setup(start: Idea[] | null) {
@@ -119,7 +120,7 @@ describe('la boîte à idées, sur le téléphone (carte 09e)', () => {
   });
 
   it('sur la page : la liste, garder d’un appui, donner à l’équipe en deux', async () => {
-    const made = await setup([idea('a', 'Un minuteur qui parle'), idea('b', 'Une liste par pièce')]);
+    const made = await setup([{ ...idea('a', 'Un minuteur qui parle'), propose: { titre: 'Minuteur bavard', projet: 'Quotidien', commeTexte: 'Un chrono qui parle' } }, idea('b', 'Une liste par pièce')]);
     const page = runPhonePage({ port: made.port, token: made.token });
     await waitFor(() => !page.byId('open-settings').hidden, 'les réglages');
     page.byId('open-settings').dispatch('click');
@@ -128,6 +129,9 @@ describe('la boîte à idées, sur le téléphone (carte 09e)', () => {
     const body = page.byId('ideas-body');
     await waitFor(() => body.textContent.includes('Un minuteur qui parle'), 'la liste');
     expect(body.textContent).toContain('Le 30 décembre 2026');
+    // Ce que le tri du soir a proposé, à côté du texte dit.
+    expect(body.textContent).toContain('Proposé par le tri : « Minuteur bavard », projet Quotidien.');
+    expect(body.textContent).toContain('Ressemble à : « Un chrono qui parle »');
 
     page.find(body, 'Donner à l’équipe')[0]!.dispatch('click');
     expect(made.choices).toEqual([]);

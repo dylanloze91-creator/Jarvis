@@ -1060,7 +1060,7 @@ const phone = new PhoneService({
     latest: () => selfMemory.latest(),
   },
   // Carte 09e — la boîte à idées : trier depuis le téléphone.
-  ideas: { fresh: () => ideesService.neuves(), decide: (id, choix) => ideesService.decider(id, choix) },
+  ideas: { fresh: () => ideesService.aTrier(), decide: (id, choix) => ideesService.decider(id, choix) },
   // Maison ou dehors, et la réponse à la question d'une notification.
   initiative: {
     on: () => initiative.on(),

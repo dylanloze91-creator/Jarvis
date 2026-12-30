@@ -2599,6 +2599,13 @@ export const PHONE_JS = String.raw`(function () {
     row.appendChild(make('p', 'setting-label', idea.texte));
     var when = new Date(idea.date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
     row.appendChild(make('p', 'setting-help', 'Le ' + when + (idea.projet ? ', pour ' + idea.projet : '')));
+    /* Ce que le tri du soir propose : montré à côté, le texte dit reste au-dessus, tel quel. */
+    if (idea.propose) {
+      row.appendChild(
+        make('p', 'setting-help', 'Proposé par le tri : « ' + idea.propose.titre + ' »' + (idea.propose.projet ? ', projet ' + idea.propose.projet : '') + '.')
+      );
+      if (idea.propose.commeTexte) row.appendChild(make('p', 'setting-help', 'Ressemble à : « ' + idea.propose.commeTexte + ' »'));
+    }
     var actions = make('div', 'device-actions');
     actions.appendChild(
       makeButton('Garder', '', function () {

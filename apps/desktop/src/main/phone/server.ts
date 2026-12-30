@@ -108,7 +108,7 @@ export interface PhoneMemoryBridge {
 
 /** Carte 09e — la boîte à idées : ce qui reste à trier, et le choix pour une idée. */
 export interface PhoneIdeasBridge {
-  fresh: () => Promise<readonly { id: string; texte: string; date: string; projet: string | null }[]>;
+  fresh: () => Promise<readonly { id: string; texte: string; date: string; projet: string | null; propose?: { titre: string; projet: string | null; commeTexte: string | null } }[]>;
   decide: (id: string, choix: 'garder' | 'ecarter' | 'donner') => Promise<{ ok: boolean; text: string }>;
 }
 const IDEA_CHOICES = ['garder', 'ecarter', 'donner'] as const;
@@ -121,7 +121,7 @@ function readIdeaChoice(body: unknown): { id: string; choix: (typeof IDEA_CHOICE
   return chosen ? { id, choix: chosen } : null;
 }
 /** Seulement ce que la page montre : ni l'état, ni rien d'autre du carnet. */
-const ideasView = async (bridge: PhoneIdeasBridge) => ({ idees: (await bridge.fresh()).map(({ id, texte, date, projet }) => ({ id, texte, date, projet })) });
+const ideasView = async (bridge: PhoneIdeasBridge) => ({ idees: (await bridge.fresh()).map(({ id, texte, date, projet, propose }) => ({ id, texte, date, projet, ...(propose ? { propose: { titre: propose.titre, projet: propose.projet, commeTexte: propose.commeTexte } } : {}) })) });
 
 export type PhoneInitiativeBridge = Pick<InitiativeService, 'on' | 'view' | 'setMode' | 'pending' | 'answered' | 'take' | 'claim'>;
 

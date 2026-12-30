@@ -114,4 +114,73 @@ describe('la boîte à idées, sur le disque', () => {
     expect((await service.neuves()).length).toBe(1);
     expect(await readdir(dir)).toEqual(['idees']);
   });
+
+  describe('le tri du soir (point 2) : il propose, il ne change rien', () => {
+    const dicte = async (service: IdeesService, clock: { now: number }, ...phrases: string[]) => {
+      for (const phrase of phrases) {
+        await service.answer(`idée : ${phrase}`);
+        clock.now += 60_000;
+      }
+    };
+
+    it('les propositions vérifiées sont gardées à côté du carnet, le texte dit ne bouge pas', async () => {
+      const { service, clock, file } = build();
+      await dicte(service, clock, 'une étagère pour les bobines sous le bureau', 'que le minuteur dise le temps qui reste', 'ranger les bobines sur une étagère');
+      const avant = await readFile(file, 'utf8');
+      const vus: string[] = [];
+      const fait = await service.trier(async (system, user) => {
+        vus.push(system, user);
+        return '[{"n":1,"titre":"Étagère à bobines","projet":"Atelier","comme":null},{"n":2,"titre":"Minuteur bavard","projet":null,"comme":null},{"n":3,"titre":"Étagère bis","projet":"Atelier","comme":1}]';
+      });
+      expect(fait).toEqual({ lues: 3, proposees: 3 });
+      // Les plus anciennes d'abord, numérotées.
+      expect(vus[1]).toContain('1. une étagère pour les bobines sous le bureau');
+      expect(await readFile(file, 'utf8')).toBe(avant);
+      const vue = await service.aTrier();
+      expect(vue.map((one) => one.texte).sort()).toEqual(['que le minuteur dise le temps qui reste', 'ranger les bobines sur une étagère', 'une étagère pour les bobines sous le bureau']);
+      expect(vue.find((one) => one.texte.startsWith('ranger'))?.propose).toEqual({ titre: 'Étagère bis', projet: 'Atelier', commeTexte: 'une étagère pour les bobines sous le bureau' });
+      expect(vue.every((one) => one.etat === 'neuve')).toBe(true);
+    });
+
+    it('une idée déjà lue par le tri n’est pas redonnée ; sans idée neuve, le modèle n’est pas appelé', async () => {
+      const { service, clock } = build();
+      await dicte(service, clock, 'un tiroir pour les forets');
+      let appels = 0;
+      const ask = async () => {
+        appels += 1;
+        return '[{"n":1,"titre":"Tiroir à forets","projet":null,"comme":null}]';
+      };
+      await service.trier(ask);
+      expect(await service.trier(ask)).toEqual({ lues: 0, proposees: 0 });
+      expect(appels).toBe(1);
+      await dicte(service, clock, 'une lampe au-dessus de l’établi');
+      expect(await service.trier(ask)).toEqual({ lues: 1, proposees: 1 });
+    });
+
+    it.each([
+      ['une réponse illisible', async () => 'Je ne vois pas comment trier.'],
+      ['une panne du modèle', async () => Promise.reject(new Error('modèle absent'))],
+    ])('%s : aucune proposition, le carnet intact, aucun texte d’idée au journal', async (_nom, ask) => {
+      const { service, clock, file, log } = build();
+      await dicte(service, clock, 'un tiroir pour les forets');
+      const avant = await readFile(file, 'utf8');
+      expect(await service.trier(ask)).toEqual({ lues: 1, proposees: 0 });
+      expect(await readFile(file, 'utf8')).toBe(avant);
+      expect((await service.aTrier())[0]!.propose).toBeUndefined();
+      expect(log.join(' ')).not.toContain('forets');
+    });
+
+    it('une idée triée par l’utilisateur sort des propositions', async () => {
+      const { service, clock } = build();
+      await dicte(service, clock, 'un tiroir pour les forets', 'une lampe au-dessus de l’établi');
+      await service.trier(async () => '[{"n":1,"titre":"Tiroir","projet":null,"comme":null},{"n":2,"titre":"Lampe","projet":null,"comme":null}]');
+      const [premiere] = await service.aTrier();
+      await service.decider(premiere!.id, 'ecarter');
+      await dicte(service, clock, 'des crochets au mur');
+      await service.trier(async () => '[{"n":1,"titre":"Crochets","projet":null,"comme":null}]');
+      const fichier = JSON.parse(await readFile(join(dir, 'idees', 'tri.json'), 'utf8')) as Record<string, unknown>;
+      expect(Object.keys(fichier)).toHaveLength(2);
+      expect(fichier[premiere!.id]).toBeUndefined();
+    });
+  });
 });
