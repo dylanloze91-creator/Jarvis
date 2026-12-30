@@ -132,3 +132,20 @@ Branche `claude/equipe-08a-suivi`, `4a98800f`. Séance de cinq minutes pour Dyla
   - **Carte graphique, la demande de 9 h 08** : dans le code de Chromium, toute l'application partage une seule carte ; une fenêtre ne peut pas choisir la sienne. Le processeur ne suffit pas : 46 à 49 ms par image pour une webcam, il en faut deux en 67 ms. Reste un second programme à part, lancé sur la 2060 (option `use-adapter-luid`), **pas essayé**. C'est un autre travail : au responsable de dire s'il en fait une carte.
   - **Toujours pas expliqué** : les 15 images par seconde de la webcam d'en face.
   - **Contrôles** : cœur `holo` 167 verts, bureau `holo` 35 verts, types et style bons. Une relecture, ses défauts corrigés ; les corrections sont en cours de relecture. Suite complète pas faite. **Testé en vrai : PAS FAIT**, aucune webcam allumée.
+- 30/12, 11 h 01 (testeur) : **contrôle sans Dylan : bon**, `4a98800f` réunie avec la version commune. Reste l'essai avec ses mains.
+  - **Mains fabriquées à 15 images par seconde**, les mêmes images données à la 5.0.85 et à la nouvelle, son réglage de profondeur pour la dernière partie du tableau :
+
+  | Essai | 5.0.85 | Nouvelle |
+  | --- | --- | --- |
+  | Pince prise / lâchée après | 134 / 201 ms | 134 / 201 ms |
+  | Doigts qui tremblent, 600 tenues de 10 s : lâchées toutes seules | 0 | 0 |
+  | Une image sur quatre sans main : pièce perdue | 0 | 0 |
+  | Déplacement gauche, droite, haut, bas | | identique |
+  | Main tournée de 45° | 45° | **65°** (1,5 fois, moins le jeu) |
+  | Main immobile qui tremble de 1° / 2° / 4° : la pièce bouge en moyenne, par image, de | 0,7° / 1,4° / 2,7° | **0,01° / 0,4° / 1,9°** |
+  | Dix prises, webcam de gauche aveugle 71 % du temps : taille | 0,90 à 0,94 | **1,00 à 1,07** |
+  | Plus grand saut de profondeur en une image | 0,13 | **0,02** |
+
+  - **Vraie fenêtre, deux caméras simulées à 30 images par seconde** : 30 images par seconde tenues, suivi 22 ms sur la carte graphique. La caméra de gauche est lue 268 fois sur 300 images ; avant, une sur deux. « Débranchée » (événement simulé) : c'est dit, et la fenêtre continue avec une seule webcam. Une webcam absente n'est jamais remplacée par une autre.
+  - **Essais du dépôt** : cœur `holo` 167 verts, bureau `holo` 35 verts.
+  - **Pas vu** : de vraies mains, les 15 images par seconde de la webcam d'en face, « la caméra coupe et revient ».
