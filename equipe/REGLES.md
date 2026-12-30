@@ -123,6 +123,11 @@ Budget : l'abonnement Max. Les crédits en plus sont une réserve : n'active rie
 ## La carte graphique
 
 - **Seul le testeur s'en sert.** Le senior, le vérificateur et le testeur Windows travaillent sans vrai modèle.
+- **Tout ce qu'on construit prend la carte qui a de la place à ce moment-là** (Dylan, 30 décembre, 9 h 05), au lieu d'une carte écrite d'avance ou choisie au hasard par le programme.
+  - Une seule façon de choisir pour tout Jarvis : pars de ce qui existe (`orchestra.cartes`, `gpuSplit.ts`, cartes repérées par leur identifiant), n'en écris pas une seconde. On regarde la mémoire libre au démarrage de l'outil, pas pendant.
+  - Exceptions, à dire sur la carte : Strata ne tient que sur la grosse ; un modèle déjà chargé ne déménage pas en route. Un jeu passe toujours avant.
+  - Aucune des deux n'a la place : le processeur si c'est assez rapide, sinon on attend et on le dit. Jamais un modèle déchargé en silence.
+  - Un programme qui ne permet pas de choisir sa carte : écris-le, avec la notice. Aucun réglage de Windows changé sans le oui de Dylan.
 - Avant chaque usage : `nvidia-smi`. Si un jeu ou un logiciel de Dylan s'en sert, remets à plus tard et fais un travail sans carte. Dylan est souvent sur son PC tard le soir : il passe toujours avant.
 - N'arrête que les programmes que tu as lancés. Libère le modèle quand tu as fini.
 
