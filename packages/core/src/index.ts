@@ -120,6 +120,7 @@ export * from './agent/clarify.js';
 export * from './agent/suites.js';
 export * from './agent/reprise.js';
 export * from './agent/enCours.js';
+export * from './agent/comprendre.js';
 export * from './agent/talk.js';
 export * from './agent/plan.js';
 export * from './agent/teamFacades.js';

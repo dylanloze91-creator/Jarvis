@@ -537,7 +537,7 @@ export const ROUTER_FOLLOW_UP = 'suite';
  * d'envoyer la phrase à une équipe. Absent : la consigne d'avant, mot pour mot (le trieur entraîné
  * ne connaît pas ce mot, il garde la sienne).
  */
-export function routerSystemPrompt(available: readonly OrchestraTeam[], options: { incompris?: boolean; suite?: boolean; /** Carte 04n — ce qui est en cours (`enCoursPourLeTri`). */ enCours?: readonly string[] } = {}): string {
+export function routerSystemPrompt(available: readonly OrchestraTeam[], options: { incompris?: boolean; suite?: boolean; /** Carte 04n — ce qui est en cours (`enCoursPourLeTri`). */ enCours?: readonly string[]; /** Carte 04k — `comprendreConsigne`. */ comprendre?: readonly string[] } = {}): string {
   return [
     'Tu es le chef d’orchestre de Jarvis, l’assistant de l’utilisateur sur son PC.',
     'Tu ne réponds jamais à la demande : tu choisis l’équipe qui va la traiter.',
@@ -555,6 +555,7 @@ export function routerSystemPrompt(available: readonly OrchestraTeam[], options:
       ? [`Si la phrase corrige ou complète seulement ce que Jarvis vient de faire (« celui de l’an dernier », « en plus court »), réponds : ${ROUTER_FOLLOW_UP}`]
       : []),
     ...(options.enCours ?? []),
+    ...(options.comprendre ?? []),
     'Réponds par un seul mot : le nom de l’équipe, sans rien d’autre.',
   ].join('\n');
 }

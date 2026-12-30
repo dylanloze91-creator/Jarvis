@@ -55,6 +55,19 @@ function sansAbsPlastique(t: string): string {
   return /\b(?:buses?|filaments?|bobines?|imprim\w*|impressions?|plateau|extrud\w*|hotend|plastiques?|pla|petg|tpu|3d)\b/.test(t) ? t.replace(/\babs\b/g, ' ') : t;
 }
 
+/**
+ * Carte 04k — « pourquoi mon impression fait des fils entre les pièces » recevait une réponse inventée : le sujet n'était
+ * reconnu qu'avec « 3D » ou « imprimante ». Un défaut de pièce imprimée, demandé en question. Où en est l'impression
+ * (« en pause », « arrêtée ») n'en est pas un.
+ */
+const DEFAUT_IMPRESSION =
+  /^(?:.{0,30} )?(?:pourquoi|comment (?:faire pour )?(?:eviter|empecher|corriger|regler)|d'ou (?:vient|viennent)).*\b(?:impressions?|pieces?|couches?|pla|petg|abs|tpu|supports?)\b/;
+const SYMPTOME =
+  /\b(?:(?:fait|font|laisse|laissent) (?:des|plein de|toujours des) (?:fils?|cheveux|filaments?|bavures?|trous?|bulles?|grumeaux)|des fils? (?:entre|partout)|gondol\w+|warping|stringing|sous-extrusion|(?:se )?(?:decoll\w+|delamin\w+|recourb\w+)|(?:ne|n') ?(?:colle|collent|accroche|accrochent|adhere|adherent) (?:pas|plus|jamais)|(?:couches?) (?:sont )?decalees?)\b/;
+function defautImpression(t: string): boolean {
+  return DEFAUT_IMPRESSION.test(t) && SYMPTOME.test(t);
+}
+
 /** Le sujet d'une question, ou `null` (hors des sujets visés). Le plus précis d'abord. */
 export function domaineSavoir(texte: string): DomaineSavoir | null {
   const t = plier(texte);
@@ -65,6 +78,7 @@ export function domaineSavoir(texte: string): DomaineSavoir | null {
   const electronique = MOTS_DOMAINE.electronique.test(t);
   if (voiture) return 'voiture';
   if (robotique) return 'robotique';
+  if (defautImpression(t)) return 'machines';
   // « machine » seul est faible : l'électronique passe devant si elle est nommée.
   if (machines && !(electronique && /\bmachines?\b/.test(t) && !/\bimprimante|filament|buse|traceur|laser|cnc|decoupe/.test(t))) return 'machines';
   return electronique || pieceElectronique(texte) ? 'electronique' : null;
@@ -296,7 +310,7 @@ export function estQuestionSavoir(texte: string, contexte: ContexteQuestion = {}
   if (ORDRE_EN_TETE.test(t)) return false;
   const sujet = domaineSavoir(brut) !== null || nommeLaFiche(t, contexte.nomsDeLaFiche ?? []);
   const valeur = demandeValeurTechnique(brut, sujet);
-  if (!valeur && !(sujet && FORMES.some((f) => f.test(t)))) return false;
+  if (!valeur && !(sujet && (defautImpression(t) || FORMES.some((f) => f.test(t))))) return false;
   if (PAS_DU_SAVOIR.test(t) || estUnTrajet(t) || AFFAIRE_DU_PC.test(t) || AFFAIRE_DE_JARVIS.test(t)) return false;
 
   // Ce que d'autres règles de Jarvis prennent déjà : elles gardent la main.

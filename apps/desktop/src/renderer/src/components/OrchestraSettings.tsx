@@ -187,6 +187,21 @@ export function OrchestraSettingsSection({ baseUrl, chatModel, value, onChange, 
               }}
             />
           </div>
+          <div data-settings-highlight="orchestra-comprendre">
+            <Toggle
+              label="Comprendre avant d’agir"
+              hint="Un ordre simple part tout de suite. Pour une phrase moins nette, Jarvis la lit en entier avant de choisir quoi faire, et demande s’il hésite. Un peu plus lent sur ces phrases-là. Éteint : comme avant."
+              checked={current.comprendre === true}
+              onChange={(on) => {
+                if (!on) {
+                  const { comprendre: _removed, ...rest } = current;
+                  onChange(rest as Orchestra);
+                  return;
+                }
+                onChange({ ...current, comprendre: true });
+              }}
+            />
+          </div>
           <div data-settings-highlight="orchestra-discussion">
             <Toggle
               label="Même discussion partout"

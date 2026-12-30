@@ -414,6 +414,11 @@ export const settingsSchema = z.object({
        */
       exemples: z.boolean().optional(),
       /**
+       * Carte 04k — comprendre avant d'agir : hors d'un ordre net, les règles ne donnent qu'un indice et
+       * le modèle qui trie décide (`agent/comprendre.ts`). Absent ou `false` : les règles décident, comme avant.
+       */
+      comprendre: z.boolean().optional(),
+      /**
        * Lot 5a — la même discussion sur le PC, le téléphone, Siri et les enceintes. Absent : oui
        * (demande de l'utilisateur, 25 décembre 2026) ; `false` : une discussion par appareil, comme avant.
        */
