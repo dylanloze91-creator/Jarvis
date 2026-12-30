@@ -3,7 +3,9 @@
  *
  * - Rien n'est rangé sans son oui ; un montant douteux est demandé, jamais deviné (`packages/core/src/depenses/controle.ts`).
  * - « C'est rangé » n'est dit qu'après avoir relu le fichier et la photo. Rien n'est effacé pour de bon.
- * - Avant ce oui, la photo n'est qu'en mémoire. Aucun nom ni montant dans un journal ; la session marque le tour privé.
+ * - Avant ce oui, la photo n'est qu'en mémoire, dix minutes au plus. S'il parle d'autre chose, le ticket attend « range le
+ *   ticket » : un « oui » dit plus tard ne le range pas. Une correction après coup est relue avant d'être écrite.
+ * - Aucun nom ni montant dans un journal ; la session marque le tour privé.
  */
 import { createHash, randomBytes } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
@@ -24,6 +26,7 @@ import {
   lireOrdreDepense,
   appliquerDit,
   periodeDepenses,
+  plainOf,
   questionDepense,
   tableauDepenses,
   type BrouillonDepense,
@@ -40,6 +43,7 @@ import type { LireTicket } from './lireTicket.js';
 const lire = jsonParser((data) => carnetDepensesSchema.parse(data));
 const QUESTION_MS = 10 * 60_000;
 const DITES = 5;
+const REPRENDRE = /^(?:(?:jarvis|et|bon|alors|maintenant) )*(?:range|reprends|montre)(?: moi)? (?:le |ce |mon |la |cette )?(?:ticket|facture|recu|depense)(?: (?:maintenant|s il te plait|merci|jarvis))*$/;
 export const DOSSIER_DEPENSES = 'Dépenses de Jarvis';
 const ORIGINAUX = 'Garde bien le papier : ma photo ne le remplace pas.';
 
@@ -65,7 +69,11 @@ interface Suite {
   conversation: string;
   jusqua: number;
   /** Un ticket lu, pas encore rangé. */
-  ticket?: { brouillon: BrouillonDepense; question: QuestionDepense; photo: Photo };
+  ticket?: { brouillon: BrouillonDepense; question: QuestionDepense; photo: Photo; /** La dépense ressemblante déjà montrée. */ vu: string | null };
+  /** Il a parlé d'autre chose : seul « range le ticket » le reprend. */
+  enAttente?: true;
+  /** Une correction de `derniere`, à confirmer. */
+  change?: Correction;
   /** La dépense qu'il vient de ranger : « le total, c'est 40 euros » parle d'elle. */
   derniere?: string;
 }
@@ -73,7 +81,9 @@ interface Suite {
 type Correction = Exclude<ReturnType<typeof lireCorrection>, 'faux' | null>;
 export type PhraseDepense =
   | { sorte: 'suite'; reponse: Exclude<ReturnType<typeof completerDepense>, null> }
-  | { sorte: 'corriger'; change: Correction | 'faux' }
+  | { sorte: 'reprendre' }
+  | { sorte: 'corriger'; change: Correction }
+  | { sorte: 'confirmer'; oui: boolean }
   | { sorte: 'ordre'; ordre: OrdreDepense };
 
 export class DepensesService {
@@ -95,19 +105,34 @@ export class DepensesService {
   /** Cette phrase parle-t-elle des dépenses ? Rien n'est changé. */
   regarde(dit: string, appareil: string, conversation: string | null, estUnOrdre?: (text: string) => boolean): PhraseDepense | null {
     const suite = this.suite(appareil, conversation);
-    if (suite?.ticket) {
+    if (suite?.ticket && REPRENDRE.test(plainOf(dit))) return { sorte: 'reprendre' };
+    if (suite?.ticket && !suite.enAttente) {
       const reponse = completerDepense(suite.ticket.brouillon, suite.ticket.question, dit, this.now(), estUnOrdre);
       if (reponse) return { sorte: 'suite', reponse };
     }
-    const change = suite?.derniere ? lireCorrection(dit, this.now()) : null;
-    if (change) return { sorte: 'corriger', change };
+    if (suite?.change && /^(?:oui|ouais|ok|c est (?:bon|ca)|d accord|vas y|non|nan)(?: (?:merci|jarvis))*$/.test(plainOf(dit))) return { sorte: 'confirmer', oui: !/^(?:non|nan)/.test(plainOf(dit)) };
+    const change = suite?.derniere && !estUnOrdre?.(dit) ? lireCorrection(dit, this.now(), this.carnet?.depenses.find((one) => one.id === suite.derniere)?.total ?? null) : null;
+    if (change && change !== 'faux') return { sorte: 'corriger', change };
     const ordre = lireOrdreDepense(dit);
     return ordre && { sorte: 'ordre', ordre };
   }
 
-  /** Une autre phrase est passée : la question ne vaut plus, et la photo quitte la mémoire. */
+  /** Une autre phrase est passée : la question ne vaut plus. Le ticket lu attend encore un peu « range le ticket ». */
   oublie(appareil: string): void {
+    const suite = this.suites.get(appareil);
+    if (suite?.ticket) suite.enAttente = true;
+    else this.suites.delete(appareil);
+  }
+
+  /** La lecture a été arrêtée : rien ne reste. */
+  jette(appareil: string): void {
     this.suites.delete(appareil);
+  }
+
+  private poser(appareil: string, suite: Suite): void {
+    this.suites.set(appareil, suite);
+    // La photo quitte la mémoire à l'heure, même si plus personne ne parle.
+    setTimeout(() => this.suites.get(appareil) === suite && this.suites.delete(appareil), QUESTION_MS).unref();
   }
 
   /** Une photo de ticket : lue deux fois, contrôlée, montrée. Rien n'est écrit. `signal` coupé : rien n'est demandé. */
@@ -130,8 +155,15 @@ export class DepensesService {
     // Une à la fois : deux appareils ne se marchent pas dessus.
     const suivant = this.file.then(async () => {
       try {
-        if (phrase.sorte === 'ordre') return await this.ordre(phrase.ordre, appareil, conversation);
-        if (phrase.sorte === 'corriger') return avant?.derniere ? await this.corriger(avant.derniere, phrase.change, appareil, conversation) : null;
+        if (phrase.sorte === 'ordre') {
+          const dit = await this.ordre(phrase.ordre, appareil, conversation);
+          if (!avant?.ticket) return dit;
+          this.suites.set(appareil, { ...avant, enAttente: true });
+          return dit && `${dit} Ton ticket n’est pas encore rangé : dis « range le ticket » pour y revenir.`;
+        }
+        if (phrase.sorte === 'reprendre') return avant?.ticket ? await this.demander(avant.ticket, appareil, conversation) : null;
+        if (phrase.sorte === 'confirmer') return avant?.derniere && avant.change ? (phrase.oui ? await this.corriger(avant.derniere, avant.change, appareil, conversation) : 'D’accord, rien n’a changé.') : null;
+        if (phrase.sorte === 'corriger') return avant?.derniere ? await this.proposer(avant.derniere, phrase.change, appareil, conversation) : null;
         return avant?.ticket ? await this.suivre(phrase.reponse, avant.ticket, appareil, conversation) : null;
       } catch (error) {
         this.deps.log?.(`[depenses] ${error instanceof Error ? `${error.name} ${(error as NodeJS.ErrnoException).code ?? ''}`.trim() : 'erreur'}`);
@@ -148,7 +180,7 @@ export class DepensesService {
   private async demander(ticket: { brouillon: BrouillonDepense; photo: Photo }, appareil: string, conversation: string, avant = ''): Promise<string> {
     const pareil = doublonDe((await this.charger()).depenses, ticket.brouillon);
     const { question, dite } = questionDepense(ticket.brouillon, pareil ? direDepense(pareil) : null);
-    this.suites.set(appareil, { conversation, jusqua: this.now() + QUESTION_MS, ticket: { ...ticket, question } });
+    this.poser(appareil, { conversation, jusqua: this.now() + QUESTION_MS, ticket: { brouillon: ticket.brouillon, photo: ticket.photo, question, vu: pareil?.id ?? null } });
     return `${avant}${dite}`;
   }
 
@@ -156,7 +188,7 @@ export class DepensesService {
     if (reponse === 'laisse') return 'D’accord, je n’ai rien rangé et je ne garde pas la photo.';
     if (reponse === 'encore') return this.demander(ticket, appareil, conversation, 'Je n’ai pas compris ta réponse. ');
     if (reponse === 'quoi') {
-      this.suites.set(appareil, { conversation, jusqua: this.now() + QUESTION_MS, ticket: { ...ticket, question: 'quoi' } });
+      this.poser(appareil, { conversation, jusqua: this.now() + QUESTION_MS, ticket: { ...ticket, question: 'quoi' } });
       return 'Qu’est-ce qui est faux ? Dis par exemple « le total, c’est 42,90 », « la date, c’est hier », ou « laisse tomber ».';
     }
     if (reponse === 'ranger') return this.ranger(ticket, appareil, conversation);
@@ -184,11 +216,17 @@ export class DepensesService {
     this.carnet = relu.value;
   }
 
-  private async ranger({ brouillon, photo }: { brouillon: BrouillonDepense; photo: Photo }, appareil: string, conversation: string): Promise<string> {
+  private async ranger({ brouillon, photo, vu }: NonNullable<Suite['ticket']>, appareil: string, conversation: string): Promise<string> {
     const { fournisseur, date, total, tva, prouve, tvaDouteuse } = brouillon;
     if (fournisseur === null || date === null || total === null || tvaDouteuse) return this.demander({ brouillon, photo }, appareil, conversation);
     // Lu avant tout : un carnet illisible n'est jamais remplacé.
-    const premiere = !(await this.charger()).depenses.length;
+    const { depenses } = await this.charger();
+    // Rangé entre-temps depuis un autre appareil.
+    const deja = depenses.find((one) => one.etat === 'rangee' && one.empreinte === photo.empreinte);
+    if (deja) return `Cette photo est déjà rangée : ${direDepense(deja)}. Je n’ai rien ajouté.`;
+    const pareil = doublonDe(depenses, brouillon);
+    if (pareil && pareil.id !== vu) return this.demander({ brouillon, photo }, appareil, conversation);
+    const premiere = !depenses.length;
     const id = randomBytes(6).toString('hex');
     const nom = `${id}.${photo.type === 'image/png' ? 'png' : 'jpg'}`;
     const dossier = join(this.deps.dir(), 'photos');
@@ -197,7 +235,7 @@ export class DepensesService {
     if (createHash('sha256').update(await readFile(join(dossier, nom))).digest('hex') !== photo.empreinte) throw new Error('photo non relue');
     const depense: Depense = { id, fournisseur, date, total, tva, etat: 'rangee', rangeeLe: this.now(), prouve, photo: nom, empreinte: photo.empreinte, avant: [] };
     await this.garder(depense);
-    this.suites.set(appareil, { conversation, jusqua: this.now() + QUESTION_MS, derniere: id });
+    this.poser(appareil, { conversation, jusqua: this.now() + QUESTION_MS, derniere: id });
     return `C’est rangé, avec sa photo : ${direDepense(depense)}. ${await this.duMois(date)}${premiere ? ` ${ORIGINAUX}` : ''}`;
   }
 
@@ -209,17 +247,30 @@ export class DepensesService {
     return direBilanDepenses(bilanDepenses((await this.charger()).depenses, periode), periode.nom);
   }
 
-  private async corriger(id: string, change: Correction | 'faux', appareil: string, conversation: string): Promise<string> {
-    const depense = (await this.charger()).depenses.find((one) => one.id === id && one.etat === 'rangee');
-    if (!depense) return 'Je ne retrouve plus cette dépense : rien n’a changé.';
-    this.suites.set(appareil, { conversation, jusqua: this.now() + QUESTION_MS, derniere: id });
-    if (change === 'faux') return 'Je n’ai pas compris la valeur : rien n’a changé. Dis par exemple « le total, c’est 42,90 ».';
-    const lu = appliquerDit({ ...depense, totauxLus: [], pourquoi: null, tvaDouteuse: false, taxes: null, autreMonnaie: null }, change);
-    // Une TVA qui ne va plus avec le total devient inconnue : c'est dit.
+  /** La dépense telle qu'elle serait, ou ce qu'il faut répondre. */
+  private async corrigee(id: string, change: Correction): Promise<{ avant: Depense; apres: Depense } | string> {
+    const avant = (await this.charger()).depenses.find((one) => one.id === id && one.etat === 'rangee');
+    if (!avant) return 'Je ne retrouve plus cette dépense : rien n’a changé.';
+    const lu = appliquerDit({ ...avant, totauxLus: [], pourquoi: null, tvaDouteuse: false, taxes: null, autreMonnaie: null }, change);
     if (change.tva && lu.tva === null) return 'Cette TVA est trop grande pour ce total : rien n’a changé.';
-    const neuve = changerDepense(depense, { fournisseur: lu.fournisseur!, date: lu.date!, total: lu.total!, tva: lu.tva, prouve: lu.prouve }, this.now());
-    await this.garder(neuve);
-    return `C’est corrigé : ${direDepense(neuve)}.${depense.tva !== null && neuve.tva === null ? ' La TVA d’avant n’allait plus avec ce total : elle est inconnue.' : ''} ${await this.duMois(neuve.date)}`;
+    return { avant, apres: changerDepense(avant, { fournisseur: lu.fournisseur!, date: lu.date!, total: lu.total!, tva: lu.tva, prouve: lu.prouve }, this.now()) };
+  }
+
+  /** Déjà rangée : la phrase parlait peut-être d'autre chose, rien ne change sans son oui. */
+  private async proposer(id: string, change: Correction, appareil: string, conversation: string): Promise<string> {
+    const lu = await this.corrigee(id, change);
+    if (typeof lu === 'string') return lu;
+    this.poser(appareil, { conversation, jusqua: this.now() + QUESTION_MS, derniere: id, change });
+    // Une TVA qui ne va plus avec le total devient inconnue : c'est dit.
+    return `Je corrige la dépense que tu viens de ranger ? Elle devient : ${direDepense(lu.apres)}${lu.avant.tva !== null && lu.apres.tva === null ? ', TVA inconnue (celle d’avant n’irait plus avec ce total)' : ''}.`;
+  }
+
+  private async corriger(id: string, change: Correction, appareil: string, conversation: string): Promise<string> {
+    const lu = await this.corrigee(id, change);
+    if (typeof lu === 'string') return lu;
+    await this.garder(lu.apres);
+    this.poser(appareil, { conversation, jusqua: this.now() + QUESTION_MS, derniere: id });
+    return `C’est corrigé : ${direDepense(lu.apres)}. ${await this.duMois(lu.apres.date)}`;
   }
 
   private async ordre(ordre: OrdreDepense, appareil: string, conversation: string): Promise<string | null> {
@@ -254,7 +305,7 @@ export class DepensesService {
         const visee = annule ? trouvees[0]! : [...trouvees].sort((a, b) => b.avant.at(-1)!.jusqua - a.avant.at(-1)!.jusqua)[0]!;
         const neuve = changerDepense(visee, { etat: annule ? 'annulee' : 'rangee' }, now);
         await this.garder(neuve);
-        if (!annule) this.suites.set(appareil, { conversation, jusqua: now + QUESTION_MS, derniere: neuve.id });
+        if (!annule) this.poser(appareil, { conversation, jusqua: now + QUESTION_MS, derniere: neuve.id });
         return `${annule ? `C’est annulé : ${direDepense(visee)}. Elle reste dans le carnet : dis « remets la dépense » pour la reprendre.` : `Elle est de retour : ${direDepense(visee)}.`} ${await this.duMois(visee.date)}`;
       }
     }

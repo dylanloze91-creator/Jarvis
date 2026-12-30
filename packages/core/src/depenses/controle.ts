@@ -50,7 +50,8 @@ export function confronter(a: TicketLu, b: TicketLu | null, now: number): Brouil
 
   const parTva = total !== null && ht !== null && tva !== null ? proche(ht + tva, total) : null;
   const somme = articles ? articles.reduce((sum, one) => sum + one, 0) : null;
-  const parArticles = total !== null && somme !== null ? somme === total || (ht !== null && somme === ht) : null;
+  // Avec une remise, les articles ne font pas le total : ils ne prouvent rien, ni dans un sens ni dans l'autre.
+  const parArticles = total !== null && somme !== null && !lus.some((one) => one.remise) ? somme === total || (ht !== null && somme === ht) : null;
   const autreMonnaie = a.autreMonnaie ?? b?.autreMonnaie ?? null;
 
   let pourquoi: string | null = null;
@@ -58,6 +59,8 @@ export function confronter(a: TicketLu, b: TicketLu | null, now: number): Brouil
   else if (!totauxLus.length) pourquoi = 'Je n’arrive pas à lire le total.';
   else if (total === null) pourquoi = totauxLus.length > 1 ? `Je lis ${totauxLus.map(direEuros).join(' ou ')} pour le total : je ne suis pas sûr.` : `Je crois lire ${direEuros(totauxLus[0]!)} pour le total, une fois sur deux seulement.`;
   else if (!ecrit(total)) pourquoi = `Je crois lire ${direEuros(total)} pour le total, mais je ne retrouve pas ce montant sur le ticket.`;
+  else if (lus.some((one) => one.autres.has(total))) pourquoi = `Je lis ${direEuros(total)}, mais sur une ligne qui n’est pas le total à payer (espèces, sous-total, hors taxes…).`;
+  else if (lus.some((one) => one.totaux.size > 0 && !one.totaux.has(total))) pourquoi = `Je lis ${direEuros(total)}, mais la ligne du total dit ${[...new Set(lus.flatMap((one) => [...one.totaux]))].map(direEuros).join(' ou ')}.`;
   else if (parTva === false) pourquoi = `Le compte ne tombe pas juste : ${direEuros(ht!)} hors taxes et ${direEuros(tva!)} de TVA font ${direEuros(ht! + tva!)}, mais je lis ${direEuros(total)}.`;
   else if (parArticles === false && !parTva) pourquoi = `Le compte ne tombe pas juste : les articles font ${direEuros(somme!)}, mais je lis ${direEuros(total)}.`;
 
@@ -96,7 +99,7 @@ export function questionDepense(b: BrouillonDepense, doublon: string | null): { 
   const lu = direDepense(b);
   if (b.date === null) return { question: 'date', dite: `Je lis : ${lu}. La date n’est pas sûre : de quel jour est-il ?` };
   if (b.fournisseur === null) return { question: 'fournisseur', dite: `Je lis : ${lu}. Le nom n’est pas sûr : c’est quel fournisseur ?` };
-  if (b.tvaDouteuse) return { question: 'tva', dite: `Je lis : ${lu}. La TVA n’est pas sûre : combien ? Tu peux dire « je ne sais pas ».` };
+  if (b.tvaDouteuse) return { question: 'tva', dite: `Je lis : ${lu}. La TVA n’est pas sûre : combien d’euros ? Tu peux dire « je ne sais pas ».` };
   const compte = b.prouve ? 'Le compte tombe juste.' : 'Rien d’autre sur le ticket ne me permet de vérifier ce total : regarde-le bien.';
   return { question: 'ranger', dite: `Je lis : ${lu}${b.tva === null ? ', TVA inconnue' : ''}. ${compte} ${doublon ? `Tu as déjà rangé ${doublon} : je range celui-ci quand même ?` : 'Je range cette dépense ?'}` };
 }
@@ -108,28 +111,51 @@ export function questionDepense(b: BrouillonDepense, doublon: string | null): { 
 const seul = (corps: string): RegExp => new RegExp(`^(?:${corps})$`, 'u');
 const MOTS_VIDES = /^(?:(?:oui|non|euh|bon|alors|ben|bah|jarvis|en fait|plutot|c est|ca fait|il y a|y a|le|la|du|de|total|montant|prix|tva|est|etait|ttc|en tout|pour) )+/;
 const FIN = /(?: (?:de tva|ttc|en tout|au total|merci|jarvis|s il te plait|exactement|pile))+$/;
-const OUI = seul('(?:(?:oui|ouais|ok|okay|d accord|vas y|c est (?:bon|ca|bien ca|juste|exact)|exact|parfait|range(?: (?:la|le|ca|moi ca|cette depense|quand meme))*|enregistre(?: (?:la|le|ca))?|garde(?: (?:la|le|ca))?|note(?: (?:la|le|ca))?|quand meme|tu peux(?: (?:la |le )?ranger)?|merci|jarvis|s il te plait) ?)+');
-const NON = seul('(?:non|nan|c est (?:faux|pas ca|pas bon)|pas (?:bon|du tout)|ne (?:la |le )?range pas(?: ca)?)(?: (?:merci|jarvis|c est (?:faux|pas ca|pas bon)))*');
-const LAISSE = seul('(?:(?:non )?(?:laisse(?: tomber| ca)?|annule(?: (?:ca|tout))?|oublie(?: (?:ca|la|le))?|stop|arrete|tant pis|rien|abandonne|jette (?:ca|la|le)))(?: (?:merci|jarvis))*');
+const OUI = seul('(?:(?:merci|jarvis|s il te plait) )*(?:(?:oui|ouais|ok|okay|d accord|vas y|allez|ca marche|nickel|carrement|c est (?:bon|ca|bien ca|juste|exact)|exact|parfait|(?:range|enregistre)(?: (?:la|le|ca|moi ca|cette depense|la depense|ce ticket|le ticket|quand meme))*|garde(?: (?:la|le|ca))?|note(?: (?:la|le|ca))?|quand meme|tu peux(?: (?:la |le )?ranger)?) ?)+(?: ?(?:merci|jarvis|s il te plait))*');
+const NON = seul('(?:non|nan|c est (?:faux|pas ca|pas bon|pas (?:le|la) bonn?e? (?:montant|total|date|magasin|nom|prix))|(?:oui |non )?sauf .+|pas (?:bon|du tout)|ne (?:la |le )?range pas(?: ca)?)(?: (?:merci|jarvis|c est (?:faux|pas ca|pas bon)))*');
+const LAISSE = seul('(?:(?:non )?(?:laisse(?: tomber| ca)?|annule(?: (?:ca|tout))?|oublie(?: (?:ca|la|le))?|tant pis|pas la peine|abandonne|jette (?:ca|la|le)|ne (?:la |le )?garde(?: rien)?(?: pas)?))(?: (?:merci|jarvis))*');
 const INCONNU = seul('(?:(?:je|j) (?:ne )?(?:sais|en sais) (?:pas|rien)|aucune idee|(?:c est )?(?:inconnue?|illisible)|passe|on s en fiche|laisse vide)(?: (?:merci|jarvis))*');
 const SANS_TVA = seul('(?:(?:il n y a |y a |il y a )?(?:pas|aucune|sans) (?:de )?tva|zero|0|sans)');
+
+/** Une phrase qui commence ainsi parle d'autre chose : jamais un nom de magasin, ni un montant. */
+const AUTRE = /^(?:quel(?:le)?s?|mets|met|stop|pause|allume|eteins|bonjour|bonsoir|salut|tu|je|j|il|elle|on|peux|ouvre|ferme|lance|joue|rappelle|cherche|dis|donne|fais|qu|que|qui|quoi|comment|pourquoi|ou|combien|est ce|arrete|monte|baisse|coupe|reveille|montre|ajoute|note|envoie|annule|exporte|regarde|explique|raconte|repete|et) /;
+/** Une réponse mal comprise plutôt qu'une autre demande : Jarvis redit sa question. */
+const REPONSE = /^(?:(?:oui|non|nan|ouais|ok|merci|jarvis|attends?|euh|je sais pas|je ne sais pas)(?: |$)|(?:c est|le|la|les) (?:premiere?|deuxieme|second|dernier|bon|bonne|autre)|(?:le |la )?(?:total|montant|tva|date|ticket)(?: |$))/;
+const EN_LETTRES = /^(?:(?:un|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze|treize|quatorze|quinze|seize|vingts?|trente|quarante|cinquante|soixante|cents?|mille|et|virgule)(?: |$)){2,}$/;
+const redire = (dit: string, estUnOrdre: boolean): 'encore' | null =>
+  !estUnOrdre && !AUTRE.test(`${dit} `) && (REPONSE.test(dit) || EN_LETTRES.test(dit) || (/\d/.test(dit) && dit.split(' ').length <= 4)) ? 'encore' : null;
 
 /** Un seul montant, et rien d'autre dans la phrase : « 42,90 », « c'est quarante-deux euros quatre-vingt-dix ». */
 export function lireMontantDit(dit: string): number | null {
   const net = `${dit} `.replace(MOTS_VIDES, '').trim().replace(FIN, '').trim();
   const [montant, ...trop] = lireMontants(net);
   if (montant && !trop.length && montant.debut === 0 && montant.fin === net.length) return montant.centimes > 0 ? montant.centimes : null;
-  const nu = new RegExp(`^${NOMBRE}$`).test(net) ? lireNombre(net) : null;
+  // « 12 50 » : douze euros cinquante. En lettres et sans « euros », « douze cinquante » se lirait 62 : pas deviné.
+  const colle = /^(\d{1,4}) (\d{2})$/.exec(net);
+  if (colle) return Number(colle[1]) * 100 + Number(colle[2]) || null;
+  const nu = new RegExp(`^${NOMBRE}$`).test(net) && !EN_LETTRES.test(net) ? lireNombre(net) : null;
   return nu !== null && nu > 0 ? Math.round(nu * 100) : null;
 }
 
 const MOIS = 'janvier|fevrier|mars|avril|mai|juin|juillet|aout|septembre|octobre|novembre|decembre';
+const SEMAINE = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
 /** « Hier », « le 12 décembre », « 12/12/2026 ». Sans année : la dernière fois que ce jour est passé. */
 export function lireJourPasse(dit: string, original: string, now: number): number | null {
   const net = `${dit} `.replace(/^(?:(?:oui|non|euh|c est|c etait|le ticket|la date|est|du|de|le|un|celui) )+/, '').trim().replace(/ (?:merci|jarvis)$/, '');
   const date = new Date(now);
   const recul = { 'aujourd hui': 0, 'ce matin': 0, hier: 1, 'avant hier': 2 }[net];
-  if (recul !== undefined) return new Date(date.getFullYear(), date.getMonth(), date.getDate() - recul).getTime();
+  const ilYA = /^il y a (\S+) (jours?|semaines?)$/.exec(net);
+  const semaine = SEMAINE.indexOf(net.replace(/ dernier$/, ''));
+  // « Lundi » : le dernier passé, jamais aujourd'hui.
+  const jours = recul ?? (ilYA ? (lireNombre(ilYA[1]!) ?? NaN) * (ilYA[2]!.startsWith('s') ? 7 : 1) : semaine >= 0 ? (date.getDay() - semaine + 6) % 7 + 1 : undefined);
+  if (jours !== undefined) return Number.isFinite(jours) ? new Date(date.getFullYear(), date.getMonth(), date.getDate() - jours).getTime() : null;
+  // « Le douze » : ce mois-ci, ou le mois d'avant.
+  const seulement = /^(?:\d{1,2}|[a-z]+(?: (?:et )?[a-z]+)?)$/.test(net) ? lireNombre(net) : null;
+  if (seulement && seulement <= 31)
+    for (const recule of [0, 1]) {
+      const lu: Date = new Date(date.getFullYear(), date.getMonth() - recule, seulement);
+      if (lu.getDate() === seulement && lu.getTime() <= now) return lu.getTime();
+    }
   const jour = new RegExp(`^(?:(?:lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche) )?(?<j>\\d{1,2}|premier|1er|[a-z]+(?: (?!${MOIS})[a-z]+){0,2}) (?<m>${MOIS})(?: (?<a>\\d{4}))?$`).exec(net)?.groups;
   const court = /(?<!\d)(\d{1,2})\/(\d{1,2})(?!\/|\d)/.exec(original);
   let at: number | null = null;
@@ -148,27 +174,46 @@ export function lireJourPasse(dit: string, original: string, now: number): numbe
   return at !== null && at <= now ? at : null;
 }
 
-const CORRIGE = /^(?:(?:non|euh|en fait|jarvis|si|corrige|change|mets|c est faux) )*(?:pour )?(?:(?<total>(?:le |c est le )?(?:total|montant|prix))|(?<tva>(?:la )?tva)|(?<date>(?:la )?date)|(?<nom>(?:le |c est le )?(?:nom(?: du (?:magasin|fournisseur))?|fournisseur|magasin|vendeur)))(?: (?:c est|est(?: de)?|c etait|a|en|vaut|:|le))* (?<reste>.+)$/;
+const CORRIGE = /^(?:(?:non|euh|en fait|jarvis|si|corrige|change|c est faux) )*(?:pour )?(?:(?<total>(?:le |c est le )?(?:total|montant|prix))|(?<tva>(?:la )?tva)|(?<date>(?:la )?date)|(?<nom>(?:le |c est le )?(?:nom(?: du (?:magasin|fournisseur))?|fournisseur|magasin|vendeur)))(?<lien>(?: (?:c est|est de|est a|est|c etait|vaut|en|a|:))*) (?<reste>.+)$/;
 
-/** « Le total, c'est 42,90 », « la date c'est hier ». `null` : pas une correction ; `faux` : comprise, mais la valeur non. */
-export function lireCorrection(text: string, now: number): Partial<Pick<BrouillonDepense, 'total' | 'tva' | 'date' | 'fournisseur'>> | 'faux' | null {
+/**
+ * « Le total, c'est 42,90 », « la date c'est hier ». `null` : pas une correction (« le magasin ferme à 19 h », « le prix du
+ * billet… ») ; `faux` : comprise, mais la valeur non.
+ */
+export function lireCorrection(text: string, now: number, total: number | null = null): Partial<Pick<BrouillonDepense, 'total' | 'tva' | 'date' | 'fournisseur'>> | 'faux' | null {
+  if (/\?\s*$/.test(text)) return null;
   const trouve = CORRIGE.exec(plainOf(text))?.groups;
   if (!trouve) return null;
-  const reste = trouve.reste!;
+  const { reste, lien } = trouve as { reste: string; lien: string };
+  /** Sans « c'est », seule une valeur bien lue compte. */
+  const sinon = lien ? ('faux' as const) : null;
   if (trouve.total) {
-    const total = lireMontantDit(reste);
-    return total === null ? 'faux' : { total };
+    const lu = lireMontantDit(reste);
+    return lu === null ? sinon : { total: lu };
   }
   if (trouve.tva) {
-    const tva = SANS_TVA.test(reste) ? 0 : lireMontantDit(reste);
-    return tva === null ? 'faux' : { tva };
+    const tva = SANS_TVA.test(reste) ? 0 : lireTvaDite(reste, text, total);
+    return tva === null ? sinon : { tva };
   }
   if (trouve.date) {
     const date = lireJourPasse(reste, text, now);
-    return date === null ? 'faux' : { date };
+    return date === null ? sinon : { date };
   }
-  const nom = nomDit(text.replace(/^.*?(?:nom(?: du (?:magasin|fournisseur))?|fournisseur|magasin|vendeur)\s*(?:[,:]|est\b)?/iu, ''));
+  const dit = /(?:nom(?: du (?:magasin|fournisseur))?|fournisseur|magasin|vendeur)[\s,:]*c['’ ]est\s+(.+)$/iu.exec(text)?.[1];
+  if (!dit) return null;
+  const nom = /^(?:pas|faux|bon|ferm|ouvert|la m[eê]me|mieux|loin|cher)/iu.test(dit) ? null : nomDit(dit);
   return nom ? { fournisseur: nom } : 'faux';
+}
+
+/** En euros, ou un taux (« 20 % ») appliqué au total. « 20 » tout seul peut être l'un ou l'autre : `null`. */
+function lireTvaDite(dit: string, original: string, total: number | null): number | null {
+  const taux = /(\d+(?:[.,]\d+)?|(?<![a-z])(?:vingt|dix|cinq virgule cinq)) ?(?:%|pour ?cents?)/iu.exec(original);
+  if (taux) {
+    const valeur = { vingt: 20, dix: 10, 'cinq virgule cinq': 5.5 }[taux[1]!.toLowerCase()] ?? Number(taux[1]!.replace(',', '.'));
+    return total !== null && TAUX.includes(valeur) ? Math.round(total - total / (1 + valeur / 100)) : null;
+  }
+  const montant = lireMontantDit(dit);
+  return montant !== null && !/euro|€|centime/iu.test(original) && TAUX.some((one) => one * 100 === montant) ? null : montant;
 }
 
 function nomDit(text: string): string | null {
@@ -201,27 +246,34 @@ export function completerDepense(b: BrouillonDepense, question: QuestionDepense,
   const dit = plainOf(text).replace(/^(?:(?:ok|hey|bon|euh) )*jarvis /, '');
   if (!dit) return null;
   if (LAISSE.test(dit)) return 'laisse';
-  const corrige = lireCorrection(text, now);
+  const ordre = estUnOrdre(text);
+  const corrige = ordre ? null : lireCorrection(text, now, b.total);
   if (corrige) return corrige === 'faux' ? 'encore' : appliquerDit(b, corrige);
-  if (question === 'ranger') return OUI.test(dit) ? 'ranger' : NON.test(dit) ? 'quoi' : null;
   if (/\?\s*$/.test(text)) return null;
+  if (question === 'ranger' || question === 'quoi') {
+    if (question === 'ranger' && OUI.test(dit)) return 'ranger';
+    if (NON.test(dit)) return 'quoi';
+    // « Non, c'est 45 euros » : le total, relu avant de ranger.
+    const montant = ordre ? null : lireMontantDit(dit);
+    return montant !== null ? appliquerDit(b, { total: montant }) : redire(dit, ordre);
+  }
   if (question === 'total' || question === 'tva') {
     if (question === 'tva' && INCONNU.test(dit)) return { ...b, tva: null, tvaDouteuse: false };
     if (question === 'tva' && SANS_TVA.test(dit)) return appliquerDit(b, { tva: 0 });
-    const montant = lireMontantDit(dit);
+    const montant = ordre ? null : question === 'total' ? lireMontantDit(dit) : lireTvaDite(dit, text, b.total);
     if (montant !== null) return appliquerDit(b, question === 'total' ? { total: montant } : { tva: montant });
     // « Oui » à « je lis 42,90 ou 47,90 » ne dit pas lequel.
-    return OUI.test(dit) || NON.test(dit) || INCONNU.test(dit) || /\d/.test(dit) ? 'encore' : null;
+    return OUI.test(dit) || NON.test(dit) || INCONNU.test(dit) || /%|pour ?cent/i.test(text) ? 'encore' : redire(dit, ordre);
   }
   if (question === 'date') {
-    const date = lireJourPasse(dit, text, now);
+    const date = ordre ? null : lireJourPasse(dit, text, now);
     if (date !== null) return appliquerDit(b, { date });
-    return OUI.test(dit) || NON.test(dit) || INCONNU.test(dit) || /\d/.test(dit) ? 'encore' : null;
+    return OUI.test(dit) || NON.test(dit) || INCONNU.test(dit) ? 'encore' : redire(dit, ordre);
   }
   if (question === 'fournisseur') {
     if (OUI.test(dit) || NON.test(dit) || INCONNU.test(dit)) return 'encore';
-    const nom = estUnOrdre(text) ? null : nomDit(text);
-    return nom ? appliquerDit(b, { fournisseur: nom }) : null;
+    const nom = ordre || AUTRE.test(`${dit} `) || /^(?:attends?|pause|stop)$/.test(dit) ? null : nomDit(text);
+    return nom ? appliquerDit(b, { fournisseur: nom }) : redire(dit, ordre);
   }
-  return NON.test(dit) ? 'laisse' : null;
+  return null;
 }

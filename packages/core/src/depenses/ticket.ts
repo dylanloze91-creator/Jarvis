@@ -13,6 +13,12 @@ export interface TicketLu {
   articles: number[];
   /** Tous les montants des lignes recopiées. */
   ecrits: ReadonlySet<number>;
+  /** Ceux des lignes « Total », « Net à payer », « TTC ». */
+  totaux: ReadonlySet<number>;
+  /** Ceux qui ne sont que sur une ligne « Espèces », « Rendu », « Sous-total », « HT »… : jamais le total. */
+  autres: ReadonlySet<number>;
+  /** Une remise : les articles ne font plus le total. */
+  remise: boolean;
   /** « USD », « CHF »… ; `null` : des euros, ou rien d'écrit. */
   autreMonnaie: string | null;
 }
@@ -78,6 +84,10 @@ export function lireDateEcrite(valeur: unknown): number | null {
 
 const liste = (valeur: unknown): unknown[] => (Array.isArray(valeur) ? valeur : valeur === undefined || valeur === null || valeur === '' ? [] : [valeur]);
 
+const LIGNE_AUTRE = /espece|rendu|monnaie|sous.?total|(?<![a-z])ht(?![a-z])|hors.?tax|(?<![a-z])tva|remise|reduction|promo|avant/;
+const LIGNE_TOTAL = /total|a payer|ttc|montant du/;
+const LIGNE_REMISE = /remise|reduction|promo|bon d.achat|avantage|-\s?\d+[.,]\d{2}/;
+
 /** `null` : ce n'est pas le JSON demandé. */
 export function lireReponseTicket(brut: string): TicketLu | null {
   let lu: Record<string, unknown>;
@@ -92,6 +102,9 @@ export function lireReponseTicket(brut: string): TicketLu | null {
   const taxes = liste(lu.tva).map((one) => lirePrixEcrit(one && typeof one === 'object' ? (one as { montant?: unknown }).montant : one));
   const prix = liste(lu.articles).map((one) => lirePrixEcrit(one && typeof one === 'object' ? (one as { prix?: unknown }).prix : one));
   const devise = typeof lu.devise === 'string' ? lu.devise.trim().toUpperCase() : '';
+  const ecrits = prixDesLignes(lignes);
+  const autres = lignes.filter((ligne) => LIGNE_AUTRE.test(sansAccent(ligne)));
+  const ordinaires = prixDesLignes(lignes.filter((ligne) => !autres.includes(ligne)));
   const signe = /\$|£|\b(?:USD|GBP|CHF)\b/.exec(`${devise} ${lignes.join(' ')}`)?.[0] ?? null;
   return {
     fournisseur: /[\p{L}\p{N}]{2}/u.test(nom) && !nom.includes('?') ? nom : null,
@@ -101,7 +114,10 @@ export function lireReponseTicket(brut: string): TicketLu | null {
     // Une seule ligne illisible, et la somme serait fausse.
     tva: taxes.length && taxes.every((one) => one !== null) ? taxes.reduce<number>((somme, one) => somme + one!, 0) : null,
     articles: prix.every((one) => one !== null) ? (prix as number[]) : [],
-    ecrits: prixDesLignes(lignes),
-    autreMonnaie: signe ?? (devise && !/^(?:EUR|EUROS?|€)$/.test(devise) ? devise.slice(0, 5) : null),
+    ecrits,
+    totaux: prixDesLignes(lignes.filter((ligne) => !autres.includes(ligne) && LIGNE_TOTAL.test(sansAccent(ligne)))),
+    autres: new Set([...ecrits].filter((prix) => !ordinaires.has(prix))),
+    remise: lignes.some((ligne) => LIGNE_REMISE.test(sansAccent(ligne))),
+    autreMonnaie: signe ?? (devise && !/EUR|€/.test(devise) ? devise.slice(0, 5) : null),
   };
 }

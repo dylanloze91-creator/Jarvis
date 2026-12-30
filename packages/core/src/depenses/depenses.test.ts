@@ -34,6 +34,12 @@ describe('vingt tickets inventés : aucun montant faux n’est rangé sans quest
     ['en dollars', ticket(simple('30,00', { devise: 'USD', lignes: ['TOTAL $30.00'] })), 'total', /pas en euros.*en euros \?/],
     ['en francs suisses, dit seulement sur une ligne', ticket(simple('30,00', { lignes: ['TOTAL CHF 30.00'] })), 'total', /pas en euros/],
     ['avoir de 20 €', ticket(simple('-20,00')), 'total', /Je n’arrive pas à lire/],
+    ['remise oubliée : le sous-total pris pour le total', ticket({ lignes: ['A 30,00', 'B 20,00', 'SOUS TOTAL 50,00', 'REMISE -5,00', 'TOTAL 45,00'], articles: ['30,00', '20,00'], total_ht: '', tva: [], total_ttc: '50,00' }), 'total', /50 €, mais sur une ligne qui n’est pas le total/],
+    ['le hors taxes pris pour le total', ticket({ lignes: ['Total HT 100,00', 'TVA 20% 20,00', 'Total TTC 120,00'], articles: ['100,00'], total_ht: '', tva: [], total_ttc: '100,00' }), 'total', /qui n’est pas le total/],
+    ['l’argent donné pris pour le total', ticket(simple('20,00', { lignes: ['TOTAL 2,19', 'ESPECES 20,00', 'RENDU 17,81'] })), 'total', /qui n’est pas le total/],
+    ['un article pris pour le total', ticket(simple('12,00', { lignes: ['TASSE 12,00', 'TOTAL 15,00'] })), 'total', /la ligne du total dit 15 €/],
+    ['remise bien lue', ticket({ lignes: ['A 30,00', 'B 20,00', 'REMISE -5,00', 'TOTAL 45,00'], articles: ['30,00', '20,00'], total_ht: '', tva: [], total_ttc: '45,00' }), 'ranger', /regarde-le bien/],
+    ['devise écrite « EUR (€) »', ticket({ devise: 'EUR (€)' }), 'ranger', /tombe juste/],
     ['date lue de deux façons', ticket({}, { date: '17/12/2026' }), 'date', /La date n’est pas sûre/],
     ['date impossible', ticket({ date: '31/11/2026' }), 'date', /La date n’est pas sûre/],
     ['date à venir', ticket({ date: '12/12/2027' }), 'date', /La date n’est pas sûre/],
@@ -81,6 +87,31 @@ describe('ses réponses', () => {
     for (const text of ['non', 'c’est faux', 'non, c’est pas ça']) expect(repond(ticket(), 'ranger', text), text).toBe('quoi');
     for (const text of ['laisse tomber', 'annule', 'non laisse']) expect(repond(ticket(), 'ranger', text), text).toBe('laisse');
   });
+  it('des réponses naturelles ne perdent pas le ticket', () => {
+    for (const text of ['ça marche', 'nickel', 'oui enregistre la dépense', 'oui merci']) expect(repond(ticket(), 'ranger', text), text).toBe('ranger');
+    for (const text of ['merci', 'Jarvis', 'attends', 'oui peut-être']) expect(repond(ticket(), 'ranger', text), text).not.toBe('ranger');
+    for (const text of ['oui sauf la date', 'c’est pas le bon montant']) expect(repond(ticket(), 'ranger', text), text).toBe('quoi');
+    for (const text of ['c’est 45 euros', 'Non, c’est 45 euros', '45']) expect(repond(ticket(), 'ranger', text), text).toMatchObject({ total: 4500 });
+    expect(repond(ticket(), 'ranger', 'non, pas la peine')).toBe('laisse');
+    expect(repond(flou, 'total', 'le premier')).toBe('encore');
+  });
+  it('« douze cinquante » n’est pas 62 €, et un taux n’est pas un montant', () => {
+    for (const text of ['douze cinquante', 'quarante-deux quatre-vingt-dix']) expect(repond(flou, 'total', text), text).toBe('encore');
+    expect(repond(flou, 'total', '12 50')).toMatchObject({ total: 1250 });
+    const b = { ...ticket({}, { tva: ['1,15'] }), total: 12_000 };
+    for (const text of ['20 %', 'la TVA c’est 20 %', 'vingt pour cent']) expect(repond(b, 'tva', text), text).toMatchObject({ tva: 2000 });
+    for (const text of ['20', '5,5', '12 %']) expect(repond(b, 'tva', text), text).toBe('encore');
+    expect(repond(b, 'tva', '20 euros')).toMatchObject({ tva: 2000 });
+  });
+  it('un ordre pendant la question n’est ni un magasin ni un montant', () => {
+    for (const text of ['Quelle heure est-il', 'Mets de la musique', 'Stop la musique', 'Pause', 'Bonjour']) expect(repond(ticket(), 'fournisseur', text), text).toBeNull();
+    for (const text of ['Rappelle-moi dans 5 minutes', 'il est 15h', 'J’ai vendu 2 bandeaux à 30 euros']) expect(repond(flou, 'total', text), text).toBeNull();
+    expect(repond(ticket(), 'fournisseur', 'Encres et Cie')).toMatchObject({ fournisseur: 'Encres et Cie' });
+  });
+  it('après coup, une phrase sur autre chose ne corrige rien', () => {
+    for (const text of ['Le magasin ferme à 19h', 'le nom de la rue c’est Victor Hugo', 'change le nom de la playlist en sport', 'le magasin est fermé ?', 'le fournisseur est en retard', 'le prix du billet c’est 90 euros', 'la date de péremption']) expect(lireCorrection(text, NOW), text).toBeNull();
+    for (const text of ['le magasin c’est pas Intermarché', 'le fournisseur c’est faux']) expect(lireCorrection(text, NOW), text).toBe('faux');
+  });
   it('corriger ; une TVA devenue impossible est redemandée', () => {
     expect(repond(ticket(), 'ranger', 'non, le total c’est 45 euros')).toMatchObject({ total: 4500, tva: 715, prouve: false });
     expect(repond(ticket(), 'ranger', 'le total c’est 12 euros')).toMatchObject({ total: 1200, tva: null, tvaDouteuse: true });
@@ -104,6 +135,7 @@ describe('ses réponses', () => {
     expect(dit('hier')).toBe(jour(29));
     expect(dit('le 12 décembre 2027')).toBeNull();
     expect(dit('demain')).toBeNull();
+    expect([dit('lundi'), dit('mercredi dernier'), dit('il y a deux jours'), dit('le douze'), dit('le 31')]).toEqual([jour(28), jour(23), jour(28), jour(12), null]);
   });
   it('un montant, et rien d’autre', () => {
     expect(['trois tickets', 'deux euros et un sticker', 'zero', 'demain'].map(lireMontantDit)).toEqual([null, null, null, null]);
@@ -112,8 +144,8 @@ describe('ses réponses', () => {
 });
 
 describe('les phrases', () => {
-  it.each(['Range ce ticket', 'note cette facture', 'Ajoute cette dépense', 'ticket de caisse', 'une facture', 'Jarvis, enregistre ce ticket s’il te plaît', 'voilà un ticket', 'range ce ticket dans mes dépenses', 'Lis ce ticket', 'facture de l’encre', 'mets ça dans mes dépenses', 'nouvelle dépense', 'tu peux ranger ce reçu', 'j’ai un ticket à ranger'.replace(' à ranger', '')])('avec une photo, à ranger : « %s »', (dit) => expect(demandeTicket(dit)).toBe(true));
-  it.each(['C’est combien sur ce ticket ?', 'pourquoi ma facture est si haute', 'c’est quoi ça ?', 'fais-en un sticker', 'dessine un ticket', 'range cette pièce', 'un ticket de cinéma', 'regarde ce câblage', '/image un ticket', ''])('pas à ranger : « %s »', (dit) => expect(demandeTicket(dit)).toBe(false));
+  it.each(['Range ce ticket', 'note cette facture', 'Ajoute cette dépense', 'ticket de caisse', 'une facture', 'Jarvis, enregistre ce ticket s’il te plaît', 'voilà un ticket', 'range ce ticket dans mes dépenses', 'Lis ce ticket', 'facture de l’encre', 'mets ça dans mes dépenses', 'nouvelle dépense', 'tu peux ranger ce reçu', 'range la facture EDF', 'Range ce ticket Leclerc', 'dépense Leclerc', 'range ce billet de train', 'ajoute la facture pour le logo'])('avec une photo, à ranger : « %s »', (dit) => expect(demandeTicket(dit)).toBe(true));
+  it.each(['C’est combien sur ce ticket ?', 'pourquoi ma facture est si haute', 'c’est quoi ça ?', 'fais-en un sticker', 'dessine un ticket', 'range cette pièce', 'un ticket de cinéma', 'mets la facture en noir et blanc', 'lis ce ticket et dis-moi le total', 'traduis cette facture', 'regarde ce câblage', '/image un ticket', ''])('pas à ranger : « %s »', (dit) => expect(demandeTicket(dit)).toBe(false));
   it.each([
     ['Combien j’ai dépensé ce mois-ci ?', { sorte: 'bilan', periode: { ecart: 0 } }],
     ['combien j’ai dépensé', { sorte: 'bilan', periode: { ecart: 0 } }],

@@ -194,6 +194,7 @@ import {
   callsTheHead,
   headRequest,
   demandeTicket,
+  lireCommande,
   directOrder,
   extendPlan,
   hiddenStep,
@@ -534,7 +535,7 @@ interface SessionDeps {
   /** Carte 15b — « j'ai vendu deux bandeaux… » : noté par règles, sans modèle. Le tour est privé. Absent : rien ne change. */
   commandes?: Pick<CommandesService, 'regarde' | 'oublie' | 'repond'>;
   /** Carte 15f — « range ce ticket », avec une photo : lu par les yeux, contrôlé par du code, rangé après son oui. Privé. Absent : rien ne change. */
-  depenses?: Pick<DepensesService, 'regarde' | 'oublie' | 'repond' | 'photo'>;
+  depenses?: Pick<DepensesService, 'regarde' | 'oublie' | 'jette' | 'repond' | 'photo'>;
   /** Carte 10 — Internet pour la recherche vérifiée ; le modèle est la tête. Absent : comme avant. */
   savoir?: Pick<DepsEnquete, 'chercher' | 'lire' | 'lirePlan'> & { /** Pourquoi le moteur choisi n'a pas répondu à la dernière recherche. */ refusMoteur?(): string | null };
   /** Autour d'elle : la fiche « Mon monde », le carnet de réponses, et la phrase d'après. Absent : la recherche seule. */
@@ -870,10 +871,10 @@ export class ChatSession {
         return null;
       }));
     // Carte 15b — une question (« en tout, ou chacun ? ») ne vaut que pour la phrase d'après.
-    if (!(plan?.kind === 'dit' && plan.reply.private)) {
-      orders?.oublie(deviceKey(chatDevice(input.place)));
-      this.deps.depenses?.oublie(deviceKey(chatDevice(input.place)));
-    }
+    const taken = plan?.kind === 'dit' && plan.reply.private ? plan.reply.label : null;
+    // Une vente ferme la question du ticket, et l'inverse : « le total c'est 40 » parle de la dernière.
+    if (taken !== 'Commandes') orders?.oublie(deviceKey(chatDevice(input.place)));
+    if (taken !== 'Dépenses') this.deps.depenses?.oublie(deviceKey(chatDevice(input.place)));
     const known = plan?.kind === 'tete' || plan?.kind === 'dit' || plan?.kind === 'rendu' ? plan : null;
     if (plan && !known && (await this.planTurn(sender, input, controller, plan as PlanStart))) return;
     await this.turn(sender, input, controller, {
@@ -2161,7 +2162,7 @@ export class ChatSession {
 
   private readExpense(input: SendChatInput): PhraseDepense | null {
     if (!this.deps.depenses || input.attachments?.length || input.video || !activeOrchestra(this.deps.getSettings())) return null;
-    return this.deps.depenses.regarde(input.text, deviceKey(chatDevice(input.place)), input.conversationId, (said) => directOrder(said) !== null || looksLikePenseBeteIntent(said) || musicLibraryRequest(said) !== null);
+    return this.deps.depenses.regarde(input.text, deviceKey(chatDevice(input.place)), input.conversationId, (said) => directOrder(said) !== null || looksLikePenseBeteIntent(said) || musicLibraryRequest(said) !== null || lireCommande(said, new Date())?.sorte === 'vente');
   }
 
   /** Carte 15f — la réponse à « je range cette dépense ? », une correction, un total : par règles, sans modèle. Privé. */
@@ -2212,7 +2213,7 @@ export class ChatSession {
     }
     this.release(controller);
     const stopped = controller.signal.aborted;
-    if (stopped) this.deps.depenses!.oublie(deviceKey(device));
+    if (stopped) this.deps.depenses!.jette(deviceKey(device));
     else {
       // La question du ticket est maintenant la dernière posée.
       this.memory.settle(conversation.id, 'questions');

@@ -121,7 +121,9 @@ describe('« range ce ticket »', () => {
     expect((await jarvis.say('non')).reply).toContain('Qu’est-ce qui est faux ?');
     expect((await jarvis.say('la date c’est hier')).reply).toContain('29 décembre 2026');
     expect((await jarvis.say('range')).reply).toContain('C’est rangé');
-    expect((await jarvis.say('non, le total c’est 50 euros')).reply).toContain('C’est corrigé : Papeterie du Port, 29 décembre 2026, 50 €');
+    expect((await jarvis.say('non, le total c’est 50 euros')).reply).toBe('Je corrige la dépense que tu viens de ranger ? Elle devient : Papeterie du Port, 29 décembre 2026, 50 €, dont 7,15 € de TVA.');
+    expect(jarvis.carnet()).toMatchObject([{ total: 4290 }]);
+    expect((await jarvis.say('oui')).reply).toContain('C’est corrigé : Papeterie du Port, 29 décembre 2026, 50 €');
     expect((await jarvis.say('annule la dernière dépense')).reply).toMatch(/^C’est annulé .*Aucune dépense rangée ce mois-ci\.$/);
     expect((await jarvis.say('remets la dépense')).reply).toContain('Elle est de retour');
     expect(jarvis.carnet()).toMatchObject([{ total: 5000, etat: 'rangee', avant: [{ total: 4290 }, { etat: 'rangee' }, { etat: 'annulee' }] }]);
@@ -137,6 +139,36 @@ describe('« range ce ticket »', () => {
     await jarvis.say('il fait beau aujourd’hui');
     await jarvis.say('oui');
     expect([jarvis.carnet(), jarvis.photos()]).toEqual([[], []]);
+    // Le ticket lu n'est pas perdu : il le redemande.
+    expect((await jarvis.say('range le ticket')).reply).toContain('42,90 €, dont 7,15 € de TVA. Le compte tombe juste. Je range cette dépense ?');
+    expect((await jarvis.say('combien j’ai dépensé ce mois-ci ?')).reply).toContain('dis « range le ticket » pour y revenir');
+    await jarvis.say('oui');
+    expect(jarvis.carnet()).toEqual([]);
+    await jarvis.say('range le ticket');
+    expect((await jarvis.say('oui')).reply).toContain('C’est rangé');
+  });
+
+  it('une vente entre deux : « le total c’est 40 euros » ne touche plus à la dépense', async () => {
+    const ventes = { regarde: (dit: string) => (dit.startsWith('J’ai vendu') ? { sorte: 'ordre', ordre: { sorte: 'vente' } } : null), oublie: () => undefined, repond: async () => 'C’est noté.' };
+    const jarvis = await start({ ...PARLE, deps: { commandes: ventes as never } });
+    await jarvis.say('range ce ticket', photo(1));
+    await jarvis.say('oui');
+    await jarvis.say('J’ai vendu deux bandeaux à 30 euros en tout');
+    await jarvis.say('le total c’est 40 euros');
+    await jarvis.say('oui');
+    expect(jarvis.carnet()).toMatchObject([{ total: 4290 }]);
+  });
+
+  it('deux appareils, le même ticket : rangé une seule fois', async () => {
+    const jarvis = await start();
+    const telephone = { place: { kind: 'telephone', name: 'essai' } as never };
+    await jarvis.say('range ce ticket', photo(1));
+    await jarvis.say('range ce ticket', { ...photo(1), ...telephone });
+    await jarvis.say('oui', telephone);
+    const pc = await jarvis.say('range le ticket');
+    expect(pc.reply).toContain('je range celui-ci quand même ?');
+    expect((await jarvis.say('oui')).reply).toContain('déjà rangée');
+    expect(jarvis.carnet()).toHaveLength(1);
   });
 
   it('un autre appareil ne répond pas à la question', async () => {

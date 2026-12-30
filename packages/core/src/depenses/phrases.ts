@@ -2,16 +2,22 @@
 import { originalSlice, plainOf, toPhrase, trimRequest } from '../pensebete/phrase.js';
 import type { PeriodeDite } from './depenses.js';
 
-const PAPIER = '(?:tickets?(?: de caisse)?|factures?|recus?|facturettes?|notes? de frais|justificatifs?|depenses?|achats?)';
+const PAPIER = '(?:tickets?(?: de caisse)?|billets?|factures?|recus?|facturettes?|notes? de frais|justificatifs?|depenses?|achats?)';
 const DET = '(?:(?:ce|cet|cette|ces|le|la|les|l|un|une|mon|ma|mes|nouveau|nouvelle|petit|petite|derniere?|autre) )*';
 const RANGER = '(?:range|ranger|note|noter|ajoute|ajouter|rajoute|enregistre|enregistrer|garde|garder|mets|mettre|scanne|scanner|compte|compter|classe|classer|prends|prendre|lis|lire|voila|voici|tiens|j ai|c est|encore)';
 /** Une photo jointe avec ce texte : à ranger. Une question (« c'est combien, sur ce ticket ? ») reste aux yeux. */
-const A_RANGER = new RegExp(`^(?:(?:et|bon|alors|tiens|jarvis) )*(?:${RANGER}(?: moi)?(?: (?:ca|encore|aussi|la))* )?(?:(?:dans|avec|comme|en|a|aux) )?${DET}${PAPIER}(?: (?:dans|avec|a|comme|en) ${DET}${PAPIER})?(?: (?:de|du|d|des|chez|pour|a) (?:.{1,60}))?(?: (?:stp|s il te plait|merci|jarvis))*$`, 'u');
+const A_RANGER = new RegExp(`^(?:(?:et|bon|alors|tiens|jarvis) )*(?:${RANGER}(?: moi)?(?: (?:ca|encore|aussi|la))* )?(?:(?:dans|avec|comme|en|a|aux) )?${DET}${PAPIER}(?: .{1,60}?)?(?: (?:stp|s il te plait|merci|jarvis))*$`, 'u');
+
+/** Autre chose à faire de la photo : lui répondre, ou la retoucher. */
+const AUTRE_CHOSE = /(?:^| )(?:combien|quel|quelle|pourquoi|comment|qui|dis|explique|traduis|resume|verifie|dessine|(?:en|sur) (?:noir|couleur|couleurs|anglais|francais|dessin|sticker|logo|(?:un |le )?fond))(?= |$)/;
+const CLAIR = /^(?:(?:et|bon|alors|tiens|jarvis) )*(?:range|ranger|note|noter|ajoute|ajouter|rajoute|enregistre|enregistrer|scanne|scanner|classe|classer|compte|garde|mets) /;
 
 export function demandeTicket(text: string): boolean {
   if (/\?\s*$/.test(text) || text.trimStart().startsWith('/')) return false;
   const dit = trimRequest(toPhrase(text)).text;
-  return dit.length <= 160 && !/(?:^| )(?:combien|quel|quelle|pourquoi|comment|qui|dessine|logo|sticker|image|cinema|concert|train|avion|metro|bus|parking a vie|loterie|loto)(?= |$)/.test(dit) && A_RANGER.test(dit);
+  if (dit.length > 160 || AUTRE_CHOSE.test(dit) || !A_RANGER.test(dit)) return false;
+  // Sans verbe : « ticket de caisse », « dépense Leclerc » ; pas « un ticket de cinéma », ni une phrase.
+  return CLAIR.test(dit) || (dit.split(' ').length <= 8 && !/(?:^| )(?:billets?|cinema|concert|train|avion|metro|bus|loterie|loto|est|sont|a ete|logo|sticker|image)(?= |$)/.test(dit));
 }
 
 export type OrdreDepense =
