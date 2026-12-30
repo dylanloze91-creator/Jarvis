@@ -1382,8 +1382,9 @@ export class TaskRun extends TaskRunBase {
 
   /** REVIEWER d'une mission, une fois les tests verts : un point bloquant compte comme un échec. */
   private async reviewGate(run: CodeTaskRun, signal: AbortSignal): Promise<CodeTaskRun> {
-    await this.proofGate(run, signal);
+    // Le style d'abord : l'état que la preuve garde comme « vert » (carte 03k) a déjà un style propre.
     await this.styleGate(run, signal);
+    await this.proofGate(run, signal);
     if (!run.ok || !this.hooks.review) return run;
     this.hooks.onPhase?.('review', 'running', 'revue du diff testé');
     const result = await this.hooks.review(await this.sandbox!.diff(signal), signal);

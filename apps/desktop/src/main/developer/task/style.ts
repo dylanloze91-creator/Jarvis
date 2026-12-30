@@ -21,28 +21,37 @@ export interface StyleCheck {
 
 const CONFIGS = ['eslint.config.js', 'eslint.config.mjs', 'eslint.config.cjs', 'eslint.config.ts', '.eslintrc.json', '.eslintrc.js', '.eslintrc.cjs', '.eslintrc.yml', '.eslintrc'];
 const CODE = /\.(?:[cm]?[jt]sx?)$/u;
-/** Un chemin relatif simple : c'est aussi ce que le tri de sécurité exige pour ranger la commande avec les essais. */
-const SAFE = /^(?!.*\.\.)[\w@.-]+(?:\/[\w@.-]+)*$/u;
+/**
+ * Un chemin relatif simple : c'est aussi ce que le tri de sécurité exige pour ranger la commande avec les essais.
+ * Aucun morceau ne commence par un tiret : « --fix.js » ou « -o.js » seraient lus par eslint comme des options, et
+ * il écrirait (relecture du 30/12, essayé pour de vrai).
+ */
+const SAFE = /^(?!.*\.\.)(?!-)[\w@.]+[\w@.-]*(?:\/(?!-)[\w@.-]+)*$/u;
 const MAX_FILES = 40;
 const MAX_FAILURES = 12;
 
-/** Les fichiers de code modifiés qui existent encore dans la copie. */
-export function styleTargets(root: string, files: readonly string[]): string[] {
-  return [...new Set(files.map((file) => file.replace(/\\/g, '/')))].filter((file) => CODE.test(file) && SAFE.test(file) && existsSync(join(root, file))).slice(0, MAX_FILES);
+/** Les fichiers de code modifiés qui existent encore dans la copie ; `skipped` : ceux qu'on ne peut pas donner à eslint. */
+export function styleTargets(root: string, files: readonly string[]): { targets: string[]; skipped: string[] } {
+  const code = [...new Set(files.map((file) => file.replace(/\\/g, '/')))].filter((file) => CODE.test(file) && existsSync(join(root, file)));
+  const safe = code.filter((file) => SAFE.test(file));
+  return { targets: safe.slice(0, MAX_FILES), skipped: [...code.filter((file) => !SAFE.test(file)), ...safe.slice(MAX_FILES)] };
 }
 
 /** La sortie ordinaire d'eslint : le chemin du fichier, puis « ligne:colonne  error  message  règle ». Les avertissements ne comptent pas. */
-export function readEslintOutput(output: string, root: string): string[] {
+export function readEslintOutput(output: string, root: string, targets: readonly string[] = []): string[] {
   const failures: string[] = [];
   const base = root.replace(/\\/g, '/').replace(/\/$/, '').toLowerCase();
   let file = '';
   for (const line of output.split(/\r?\n/)) {
     const entry = /^\s+(\d+):\d+\s+error\s+(.*?)(?:\s{2,}(\S+))?\s*$/u.exec(line);
+    // « Parsing error » : eslint ne sait pas lire le fichier avec ce réglage ; le codeur n'y peut rien, ce n'est pas une faute de style.
+    if (entry && /^Parsing error/iu.test(entry[2]!)) continue;
     if (entry && file) {
       failures.push(`style : ${file}, ligne ${entry[1]}${entry[3] ? `, règle ${entry[3]}` : ''} — ${entry[2]!.trim()}`);
     } else if (line.trim() && !/^\s/u.test(line) && !/^✖/u.test(line)) {
       const path = line.trim().replace(/\\/g, '/');
-      file = path.toLowerCase().startsWith(`${base}/`) ? path.slice(base.length + 1) : path;
+      // Chemin raccourci par Windows ou dossier atteint par un lien : on retrouve le fichier par sa fin, jamais un chemin du PC au codeur.
+      file = path.toLowerCase().startsWith(`${base}/`) ? path.slice(base.length + 1) : (targets.find((one) => path.toLowerCase().endsWith(`/${one.toLowerCase()}`)) ?? path.split('/').pop()!);
     }
   }
   return failures;
@@ -58,8 +67,10 @@ export async function checkStyle(
 ): Promise<StyleCheck> {
   const bin = join(root, 'node_modules', 'eslint', 'bin', 'eslint.js');
   if (!existsSync(bin) || !CONFIGS.some((name) => existsSync(join(root, name)))) return { checked: false, failures: [], note: 'ce projet n’a pas de contrôle de style' };
-  const targets = styleTargets(root, files);
-  if (targets.length === 0) return { checked: true, failures: [] };
+  const { targets, skipped } = styleTargets(root, files);
+  // Un fichier qu'on ne peut pas donner à eslint (espace, crochets, plus de quarante) n'est jamais compté propre.
+  const left = skipped.length ? `${skipped.length} fichier(s) non contrôlé(s) (nom que le contrôle ne sait pas passer, ou trop de fichiers) : ${skipped.slice(0, 3).join(', ')}` : undefined;
+  if (targets.length === 0) return left ? { checked: false, failures: [], note: left } : { checked: true, failures: [] };
   const outcome = await run({
     program: nodePath,
     args: [bin, ...targets],
@@ -71,9 +82,10 @@ export async function checkStyle(
     context,
     signal,
   });
+  if (outcome.cancelled || signal?.aborted) throw new Error('Annulé.');
   if (outcome.error || outcome.timedOut) return { checked: false, failures: [], note: outcome.timedOut ? 'le contrôle du style a dépassé son délai' : `eslint n’a pas pu être lancé : ${outcome.error}` };
-  if (outcome.code === 0) return { checked: true, failures: [] };
-  const failures = readEslintOutput(`${outcome.stdout}\n${outcome.stderr}`, root);
+  if (outcome.code === 0) return { checked: true, failures: [], ...(left ? { note: left } : {}) };
+  const failures = readEslintOutput(`${outcome.stdout}\n${outcome.stderr}`, root, targets);
   // Code 1 = des fautes ; autre chose, ou aucune faute lisible = eslint lui-même a échoué (réglage, extension).
   if (outcome.code !== 1 || failures.length === 0) return { checked: false, failures: [], note: 'eslint a échoué sans donner de faute lisible' };
   const more = failures.length - MAX_FAILURES;

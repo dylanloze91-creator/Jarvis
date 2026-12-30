@@ -77,11 +77,38 @@ describe('le style des fichiers modifiés par une mission (carte 03y)', () => {
     }
   });
 
+  it('un nom de fichier n’est jamais lu comme une option d’eslint, et un fichier écarté n’est jamais compté propre', async () => {
+    const dir = project('tirets');
+    for (const name of ['--fix.js', '-o.js', 'avec espace.ts', '[id].tsx']) writeFileSync(join(dir, name), 'export {};\n');
+    mkdirSync(join(dir, 'src', '-x'), { recursive: true });
+    writeFileSync(join(dir, 'src', '-x', 'b.ts'), 'export {};\n');
+    const { run, calls } = runner({ code: 0 });
+    const out = await checkStyle(run, 'node', dir, ['--fix.js', '-o.js', 'avec espace.ts', '[id].tsx', 'src/-x/b.ts', 'src/a.ts'], {});
+    expect(calls[0]!.args.slice(1)).toEqual(['src/a.ts']);
+    expect(calls[0]!.args.slice(1).some((arg) => arg.startsWith('-'))).toBe(false);
+    expect(out.note).toContain('5 fichier(s) non contrôlé(s)');
+    const seul = await checkStyle(runner({ code: 0 }).run, 'node', dir, ['--fix.js'], {});
+    expect(seul.checked).toBe(false);
+  });
+
+  it('une erreur de lecture d’eslint n’est pas une faute de style ; un chemin raccourci par Windows ne part pas au codeur', async () => {
+    const dir = project('lecture');
+    const parsing = `\n${join(dir, 'src', 'a.ts')}\n  0:0  error  Parsing error: ESLint was configured to run on this file\n\n✖ 1 problem (1 error, 0 warnings)\n`;
+    expect((await checkStyle(runner({ code: 1, stdout: parsing }).run, 'node', dir, ['src/a.ts'], {})).checked).toBe(false);
+    expect(readEslintOutput("\nC:\\Users\\QUELQU~1\\copie\\src\\a.ts\n  2:1  error  Unexpected var  no-var\n", 'C:/Users/Quelquun/copie', ['src/a.ts'])).toEqual(['style : src/a.ts, ligne 2, règle no-var — Unexpected var']);
+  });
+
+  it('tour annulé : le contrôle lève, il ne dit pas « non contrôlé »', async () => {
+    const dir = project('annule');
+    const run = (async () => ({ code: null, stdout: '', stderr: '', timedOut: false, cancelled: true })) as unknown as Runner;
+    await expect(checkStyle(run, 'node', dir, ['src/a.ts'], {})).rejects.toThrow('Annulé');
+  });
+
   it('aucun fichier de code modifié : propre, sans rien lancer', async () => {
     const { run, calls } = runner({ code: 0 });
     expect(await checkStyle(run, 'node', project('doc'), ['lisezmoi.md'], {})).toEqual({ checked: true, failures: [] });
     expect(calls).toEqual([]);
-    expect(styleTargets(project('doc2'), ['src/a.ts', 'src/a.ts'])).toEqual(['src/a.ts']);
+    expect(styleTargets(project('doc2'), ['src/a.ts', 'src/a.ts']).targets).toEqual(['src/a.ts']);
     expect(readEslintOutput('', 'C:/x')).toEqual([]);
   });
 });
