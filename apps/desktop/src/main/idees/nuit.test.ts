@@ -187,7 +187,7 @@ describe('la carte graphique se partage', () => {
     await h.service.tick();
     h.world.libre = false;
     await h.jusqua(at(6, 40, 31));
-    expect(await h.dit('montre-moi l’idée de cette nuit')).toContain('pas eu le temps de tout chercher');
+    expect(await h.dit('montre-moi l’idée de cette nuit')).toContain('sans pouvoir tout chercher');
   });
 });
 
@@ -261,6 +261,37 @@ describe('le matin', () => {
     h.world.panne = false;
     await h.jusqua(at(7, 0, 32));
     expect(await h.dit('montre-moi l’idée de cette nuit')).toContain('7,90 €');
+  });
+  it('Internet coupé au milieu : ce qui manque est refait la nuit d’après, rien n’est dit « pas trouvé »', async () => {
+    const h = monde({ idees: [SCENARIOS[1]!.idee] });
+    await h.dit('creuse cette idée cette nuit');
+    // La première question ne trouve rien de sûr, puis plus d'Internet.
+    h.world.avantReponse = () => {
+      if (h.demandes.at(-1)!.includes('Question : Quel est le couple')) h.world.panne = true;
+    };
+    await h.jusqua(at(7, 0, 31));
+    expect((await h.service.pourLeTopo()).texte).toContain('la recherche n’a pas répondu. Je réessaie');
+    h.world.panne = false;
+    h.world.avantReponse = () => undefined;
+    await h.jusqua(at(7, 0, 32));
+    expect(await h.dit('montre-moi l’idée de cette nuit')).toContain('12,50 €');
+  });
+  it('Jarvis fermé toute la journée : la nuit d’après repart quand même', async () => {
+    const h = monde({ now: at(23, 5) });
+    await h.dit('creuse cette idée cette nuit');
+    h.world.panne = true;
+    await h.jusqua(at(5, 0, 31));
+    h.world.panne = false;
+    h.world.now = at(23, 5, 31);
+    await h.make().tick();
+    expect(await h.dit('montre-moi l’idée de cette nuit')).toContain('7,90 €');
+  });
+  it('fini à 23 h 05, premier mot à 13 h 30 : il est encore dit', async () => {
+    const h = monde({ now: at(23, 5) });
+    await h.dit('creuse cette idée cette nuit');
+    await h.service.tick();
+    h.world.now = at(13, 30, 31);
+    expect(await h.service.motDuMatin()).toContain('j’ai creusé ton idée');
   });
   it('un mot trop vieux ne se dit plus ; sans topo, il ne se répète pas dans la journée', async () => {
     const h = monde();

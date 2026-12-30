@@ -17,14 +17,15 @@ describe('« creuse cette idée cette nuit »', () => {
     ['creuse ça cette nuit', null, true],
     ['Étudie l’idée sur les lampes', 'lampes', false],
     ['vas-y, creuse cette idée cette nuit', null, true], ['oui creuse cette idée ce soir', null, true], ['tu me creuses ça pour demain matin ?', null, true], ['creuse-la cette nuit', null, true],
+    ['cette nuit tu creuses mon idée', null, true], ['creusez cette idée cette nuit', null, true], ['il faudrait que tu creuses ça cette nuit', null, true],
     ['creuse cette nuit l’idée du porte-clés', 'porte cles', true], ['je veux que tu creuses cette idée cette nuit', null, true], ['prépare cette idée pour demain matin', null, true],
   ])('« %s »', (dit, sujet, nuit) => expect(lireDemandeNuit(dit)).toEqual({ sorte: 'creuser', sujet, nuit }));
   it.each([
-    ['annule l’idée de cette nuit', 'annuler'], ['ne creuse rien cette nuit', 'annuler'], ['finalement ne la creuse pas', 'annuler'], ['arrête de creuser cette idée', 'annuler'], ['ne creuse pas ça cette nuit', 'annuler'], ['tu creuses quoi cette nuit ?', 'quoi'],
+    ['annule l’idée de cette nuit', 'annuler'], ['ne creuse rien cette nuit', 'annuler'], ['finalement ne la creuse pas', 'annuler'], ['arrête de creuser cette idée', 'annuler'], ['ne creuse pas ça cette nuit', 'annuler'], ['tu ne la creuses pas cette nuit', 'annuler'], ['tu creuses quoi cette nuit ?', 'quoi'],
     ['montre-moi l’idée de cette nuit', 'montrer'], ['qu’est-ce que tu as trouvé cette nuit ?', 'montrer'], ['t’as creusé mon idée ?', 'montrer'],
   ])('« %s » : %s', (dit, sorte) => expect(lireDemandeNuit(dit)?.sorte).toBe(sorte));
   it.each(['creuse un trou pour l’arbre', 'prépare un rappel ce soir', 'mets de la musique cette nuit', 'travaille sur le code cette nuit', 'montre-moi la page', 'annule le rappel de ce soir', 'tu as une idée pour ce soir ?', 'explique cette idée', 'montre-moi la photo de cette nuit', 'idée : creuser une piscine',
-    'prépare ça pour demain', 'prépare ça ce soir', 'travaille sur ça ce soir', 'prépare mon idée de repas pour ce soir', 'prépare cette idée pour demain : appeler le plombier', 'creuse ça', 'travaille sur cette idée', 'arrête', 'laisse tomber'])('pas pour elle : « %s »', (dit) => expect(lireDemandeNuit(dit)).toBeNull());
+    'prépare ça pour demain', 'tu creuses mon idée de porte-clés ?', 'prépare ça ce soir', 'travaille sur ça ce soir', 'prépare mon idée de repas pour ce soir', 'prépare cette idée pour demain : appeler le plombier', 'creuse ça', 'travaille sur cette idée', 'arrête', 'laisse tomber'])('pas pour elle : « %s »', (dit) => expect(lireDemandeNuit(dit)).toBeNull());
 });
 
 const idee = (id: string, texte: string, ilYA: number, etat: Idee['etat'] = 'gardee'): Idee => ({ id, texte, date: new Date(NOW - ilYA).toISOString(), projet: null, etat });
@@ -54,6 +55,9 @@ describe('les questions', () => {
   it.each([
     ['un site pour le garage martin à villeneuve', 'Que fait le garage Martin ?', []],
     ['camille voudrait un nichoir', 'Quel nichoir pour Camille ?', ['camille']],
+    ['un cadeau pour camille', 'Quel cadeau plaît à Camille ?', []],
+    ['Sofiane veut un logo', 'Quel logo pour Sofiane ?', []],
+    ['un stand à villeneuve', 'Où poser un stand à Villeneuve ?', []],
     ['un logo pour la société DURAND', 'Que vend la société Durand ?', []],
     ['un cadeau pour Marie-lou', 'Quel cadeau pour Marie Lou ?', []],
     ['un abri au 12 rue des lilas à saint-jean', 'Peut-on bâtir un abri rue des Lilas ?', []],
@@ -67,7 +71,7 @@ describe('les questions', () => {
   });
   it('ni image, ni lien, ni balise, ni valeur que l’idée ne dit pas', () => {
     const lues = (question: string, dite = 'Une lampe en 12 V') => lirePlanNuit(JSON.stringify({ titre: 'x', noms: [], questions: [{ rubrique: 'comment', question }] }), dite);
-    for (const mauvaise of ['![x](//evil.exemple) Comment souder une LED ?', '<img src=//e.exemple/a> Comment souder ?', 'Que dit www.exemple.fr des lampes ?', 'Pourquoi une lampe coûte 45 € ?', 'Pourquoi une lampe marche en 24 V ?']) expect(lues(mauvaise), mauvaise).toBeNull();
+    for (const mauvaise of ['![x](//evil.exemple) Comment souder une LED ?', '<img src=//e.exemple/a> Comment souder ?', 'Que dit www.exemple.fr des lampes ?', 'Pourquoi une lampe coûte 45 € ?', 'Pourquoi une lampe marche en 24 V ?', 'Pourquoi une lampe marche en cinquante volts ?', 'Que faire au-delà de 10 m² ?']) expect(lues(mauvaise), mauvaise).toBeNull();
     expect(lues('Quelle section de fil pour une lampe en 12 V ?')).not.toBeNull();
   });
   it('triées par rubrique, sans doublon ni question d’ailleurs', () => {
@@ -86,7 +90,7 @@ describe('de mémoire : aucune valeur, aucun lien, rien de « fait »', () => {
     const lu = lireMemoire(JSON.stringify({
       quoi: ['Un porte-clés qui ouvre une page quand on approche un téléphone.', 'Il coûte 3 euros.'],
       comment: ['Dessine le porte-clés avec un creux pour la puce.', 'Imprime pendant deux heures.', 'Chauffe à 230 degrés.', 'Va sur www.exemple.fr pour commander.', 'J’ai déjà commandé les puces.', 'C’est gratuit et rapide à faire.', 'Colle la puce, puis referme la coque.',
-        ...['Il faut seize volts.', 'Compte treize heures en tout.', 'Cela prend une heure.', 'La pièce pèse un kilo.', 'Il faut une douzaine de vis.', 'Le budget est de quelques centaines.', 'Compte vingt balles.', 'On la trouve à moitié prix.', 'La garantie est d’un an.', 'Je viens de commander les pièces.']],
+        ...['Il faut seize volts.', 'Compte treize heures en tout.', 'Cela prend une heure.', 'La pièce pèse un kilo.', 'Il faut une douzaine de vis.', 'Le budget est de quelques centaines.', 'Compte vingt balles.', 'On la trouve à moitié prix.', 'La garantie est d’un an.', 'Compte une bonne semaine de travail.', 'Il faut un petit quart d’heure.', 'J’ai bien commandé les pièces.', 'Les pièces sont commandées.', 'Je viens de commander les pièces.']],
       bloque: 'Une puce posée sur du métal se lit mal.',
     }));
     expect(lu).toEqual({ quoi: ['Un porte-clés qui ouvre une page quand on approche un téléphone.'], comment: ['Dessine le porte-clés avec un creux pour la puce.', 'Colle la puce, puis referme la coque.'], bloque: ['Une puce posée sur du métal se lit mal.'] });

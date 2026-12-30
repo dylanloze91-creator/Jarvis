@@ -47,7 +47,8 @@ const MODELE_MS = 15 * MINUTE;
 const RATES_MAX = 3;
 const PLANS_MAX = 5;
 /** Le mot d'une nuit ne se dit plus le lendemain. */
-const MOT_FRAIS_MS = 14 * 60 * MINUTE;
+/** Une page de plus d'une journée n'est plus « cette nuit ». */
+const PAGE_FRAICHE_MS = 24 * 60 * MINUTE;
 const SERVI_MS = 10 * MINUTE;
 const VEILLE_MS = 3_000;
 
@@ -59,7 +60,6 @@ const faitSchema = z.object({
   confiance: z.enum(['Sûr', 'Probable', 'Pas sûr']).nullable(),
   sources: z.array(z.object({ url: z.string().max(2_000), titre: z.string().max(400) })).max(8),
   le: z.number(),
-  panne: z.literal(true).optional(),
 });
 const memoireSchema = z.object({ quoi: z.array(z.string()), comment: z.array(z.string()), bloque: z.array(z.string()) });
 const pageSchema = z.object({ idee: z.string(), faits: z.array(faitSchema), memoire: memoireSchema, incomplete: z.boolean().optional() });
@@ -76,6 +76,8 @@ const etatSchema = z.object({
       plan: z.object({ titre: z.string(), questions: z.array(z.object({ rubrique, question: z.string() })) }).nullable(),
       faits: z.array(faitSchema),
       rates: z.number().int(),
+      /** La nuit où ces ratés ont été comptés. */
+      nuit: z.string().optional(),
     })
     .nullable(),
   page: pageSchema.extend({ le: z.number() }).nullable(),
@@ -163,7 +165,7 @@ export class NuitService {
         const { page, choisie } = etat;
         await this.dejaDit();
         // Une page d'une autre nuit se dit telle quelle : ce n'est pas « cette nuit ».
-        const vieille = choisie !== null || this.now() - page.le > MOT_FRAIS_MS;
+        const vieille = choisie !== null || this.now() - page.le > PAGE_FRAICHE_MS;
         const date = new Date(page.le);
         const devant = `${choisie ? `« ${court(choisie.texte)} » n’est pas encore creusée. ` : ''}${vieille ? `Voici la page du ${date.getDate()}/${date.getMonth() + 1}. ` : ''}`;
         return how.oral ? `${devant}${direPageNuit(page).replace('Le détail est à l’écran.', 'Demande-la-moi sur le PC ou le téléphone pour la lire.')}` : `${devant}${direPageNuit(page).replace(' Le détail est à l’écran.', '')}\n\n${ecrirePageNuit(page)}`;
@@ -240,6 +242,11 @@ export class NuitService {
     let ici = await encore();
     if (!ici) return;
     const { id } = ici;
+    const nuit = cleDeNuit(this.now());
+    if (ici.nuit !== nuit) {
+      await this.pourElle(id, (one) => ({ ...one, nuit, rates: 0 }));
+      ici = { ...ici, rates: 0 };
+    }
     if (!ici.plan) {
       // Le modèle répond à côté depuis cinq passages : assez pour cette nuit.
       if (ici.rates >= PLANS_MAX) return;
@@ -252,11 +259,13 @@ export class NuitService {
     for (;;) {
       ici = await encore();
       if (!ici?.plan || ici.id !== id) return;
-      const suivante = ici.plan.questions[ici.faits.length];
-      if (!suivante) break;
+      const { plan, faits, rates } = ici;
+      const restent = plan.questions.filter((one) => !faits.some((fait) => fait.question === one.question));
+      if (!restent.length) break;
+      // Trois pannes de suite : assez pour cette nuit. Une question qui rate laisse d'abord passer les autres.
+      if (rates >= RATES_MAX) return;
+      const suivante = restent[rates % restent.length]!;
       if (!(await this.deps.libre())) return;
-      // Trois pannes de suite : assez pour cette nuit, l'idée attend la prochaine.
-      if (ici.rates >= RATES_MAX && ici.faits.every((one) => one.panne)) return;
       let adresses = 0;
       const chercher: DepsEnquete['chercher'] = async (requete, abort) => {
         const trouvees = await internet.chercher(requete, abort);
@@ -266,9 +275,8 @@ export class NuitService {
       const enquete = await enqueter(suivante.question, { ...internet, chercher, modele: demander, maintenant: () => new Date(this.now()) }, { signal }).catch(() => null);
       if (signal.aborted) return;
       // Une panne d'Internet ou du modèle n'est pas « rien trouvé » : à refaire au prochain passage.
-      const panne = !enquete || enquete.issue === 'pas-lu' || (enquete.issue === 'pas-de-page' && !adresses);
-      if (panne && (ici.rates + 1 < RATES_MAX || ici.faits.every((one) => one.panne))) return this.rate(id);
-      const fait: FaitNuit = panne || !enquete ? { ...suivante, texte: null, confiance: null, sources: [], le: this.now(), panne: true } : faitDe(suivante, enquete, this.now());
+      if (!enquete || enquete.issue === 'pas-lu' || (enquete.issue === 'pas-de-page' && !adresses)) return this.rate(id);
+      const fait: FaitNuit = faitDe(suivante, enquete, this.now());
       await this.pourElle(id, (one) => ({ ...one, faits: [...one.faits, fait], rates: 0 }));
     }
     if (!(await this.deps.libre()) || signal.aborted) return;
@@ -290,7 +298,7 @@ export class NuitService {
     const surs = page.faits.filter((one) => one.texte).length;
     const texte = !utile
       ? 'Cette nuit : j’ai creusé ton idée, mais je n’ai rien trouvé d’utile.'
-      : `Cette nuit : j’ai creusé ton idée${surs ? `, avec ${surs > 1 ? `${surs} réponses vérifiées` : 'une réponse vérifiée'}` : ', mais sans rien trouver de sûr'}${page.incomplete ? ', sans avoir eu le temps de finir' : ''}. Dis « montre-moi l’idée de cette nuit ».`;
+      : `Cette nuit : j’ai creusé ton idée${surs ? `, avec ${surs > 1 ? `${surs} réponses vérifiées` : 'une réponse vérifiée'}` : ', mais sans rien trouver de sûr'}${page.incomplete ? ', sans pouvoir tout chercher' : ''}. Dis « montre-moi l’idée de cette nuit ».`;
     // Écrite aussi en clair : elle se retrouve sans Jarvis.
     if (utile) {
       const dossier = join(this.deps.dir(), 'nuits');
@@ -317,7 +325,7 @@ export class NuitService {
     await this.change((lu) => ({
       ...lu,
       matin: cle,
-      choisie: abandon ? null : { ...choisie, nuits, rates: 0, faits: [] },
+      choisie: abandon ? null : { ...choisie, nuits, rates: 0 },
       mot: { texte: `Cette nuit : je n’ai pas pu creuser ton idée, ${raison}. ${abandon ? 'J’arrête d’essayer ; elle reste dans tes idées.' : 'Je réessaie la nuit prochaine.'}`, dit: false, le: this.now() },
     }));
   }
@@ -334,14 +342,14 @@ export class NuitService {
       await this.auMatin();
     }
     const { mot } = await this.etat();
-    return { texte: mot && !mot.dit && this.now() - mot.le < MOT_FRAIS_MS ? mot.texte : '', dit: () => this.dejaDit() };
+    return { texte: mot && !mot.dit && this.now() < finDuMot(mot.le) ? mot.texte : '', dit: () => this.dejaDit() };
   }
 
   /** Sans topo : la même phrase, dans le premier mot de la journée. Dix minutes après l'avoir donnée, elle ne revient plus. */
   async motDuMatin(): Promise<string> {
     const { mot } = await this.etat();
     const now = this.now();
-    if (!mot || mot.dit || now - mot.le > MOT_FRAIS_MS || (mot.servi !== undefined && now - mot.servi > SERVI_MS)) return '';
+    if (!mot || mot.dit || now >= finDuMot(mot.le) || (mot.servi !== undefined && now - mot.servi > SERVI_MS)) return '';
     if (mot.servi === undefined) await this.change((etat) => (etat.mot ? { ...etat, mot: { ...etat.mot, servi: now } } : etat));
     return mot.texte;
   }
@@ -375,6 +383,18 @@ export class NuitService {
 }
 
 const court = (texte: string): string => (texte.length > 110 ? `${texte.slice(0, 109).replace(/\s+\S*$/, '')}…` : texte);
+
+/** « 2026-12-31 » de 7 h à 7 h : une nuit garde la même clé après minuit. */
+function cleDeNuit(now: number): string {
+  const date = new Date(now - 7 * 60 * MINUTE);
+  return `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`;
+}
+
+/** Le mot d'une nuit vaut toute la journée qui suit, jusqu'à 23 h. */
+function finDuMot(le: number): number {
+  const date = new Date(le);
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate() + (date.getHours() >= DEBUT ? 1 : 0), DEBUT).getTime();
+}
 
 /** De 23 h à 6 h 30. */
 export function laNuit(now: number): boolean {

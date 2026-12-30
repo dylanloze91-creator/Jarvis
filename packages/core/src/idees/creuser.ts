@@ -10,7 +10,6 @@ import { plainOf } from '../pensebete/phrase.js';
 import type { Confiance, Enquete } from '../savoir/enquete.js';
 import { sujetDangereux } from '../savoir/questions.js';
 import { SITES_OFFICIELS, SITES_SPECIALISES, siteSavoir } from '../savoir/sources.js';
-import { memeValeur, valeursDansTexte } from '../savoir/valeurs.js';
 import { aEcritureEtrangere, estLangueEtrangere, lireObjetJson, sansAccents } from '../savoir/verification.js';
 import type { Idee } from './idees.js';
 
@@ -22,12 +21,12 @@ export type DemandeNuit =
   | { sorte: 'quoi' }
   | { sorte: 'montrer' };
 
-const TETE = '(?:(?:jarvis|dis|stp|s il te plait|tiens|ok|bon|alors|et|oui|vas y|allez|finalement|tu peux|est ce que tu peux|tu pourrais|(?:je veux|je voudrais|j aimerais) que tu|tu) )*';
+const TETE = '(?:(?:jarvis|dis|stp|s il te plait|tiens|ok|bon|alors|et|oui|vas y|allez|finalement|tu peux|est ce que tu peux|tu pourrais|(?:je veux|je voudrais|j aimerais|il faudrait|il faut) que tu|tu) )*';
 const FIN = '(?: (?:s il te plait|stp|merci|jarvis))*';
 const NUIT = '(?:cette nuit|pendant la nuit|dans la nuit|la nuit prochaine|pour demain matin|d ici demain matin)';
 /** « Prépare ça ce soir » parle d'autre chose ; « creuse cette idée ce soir », non. */
 const NUIT_LARGE = `(?:${NUIT}|ce soir|pour demain|d ici demain)`;
-const CREUSE = '(?:me )?(?:creuse[sr]?|approfondi[srt]*|etudie[srz]?)(?: moi)?(?: un peu)?';
+const CREUSE = '(?:tu )?(?:me )?(?:creuse[srz]?|approfondi[srt]*|etudie[srz]?)(?: moi)?(?: un peu)?';
 const PREPARE = '(?:me )?(?:prepare[srz]?|travaille[srz]? sur|penche[srz]?(?: toi)? sur)(?: moi)?(?: un peu)?';
 const IDEE = '(?:cette idee|cette derniere idee|l idee|mon idee|la derniere idee|ma derniere idee)(?: la)?';
 const SUJET = '(?: (?:de |du |des |d |sur |pour |avec )(?:la |le |les |l |un |une )?(.{2,80}?))??';
@@ -36,8 +35,8 @@ const phraseCreuser = (verbe: string, nuit: string): RegExp => new RegExp(`^${TE
 const CREUSER = phraseCreuser(CREUSE, NUIT_LARGE);
 const PREPARER = phraseCreuser(PREPARE, NUIT);
 const CREUSER_CA = new RegExp(`^${TETE}(?:${NUIT} ${CREUSE} (?:ca|la|la dessus)|${CREUSE} (?:ca|la|la dessus) ${NUIT})${FIN}$`);
-const ANNULER_NUIT = new RegExp(`^${TETE}(?:(?:ne |n )?creuse rien ${NUIT_LARGE}|(?:ne |n )?(?:la |le )?(?:creuse|etudie) (?:pas|plus)(?: (?:ca|${IDEE}))? ${NUIT_LARGE}|(?:annule|oublie|laisse tomber|arrete) (?:l idee|le travail|la recherche) de cette nuit)${FIN}$`);
-const ANNULER = new RegExp(`^${TETE}(?:(?:ne |n )?(?:la |le )?(?:creuse|etudie) (?:pas|plus)(?: (?:ca|${IDEE}))?|arrete de (?:la )?creuser(?: (?:ca|${IDEE}))?)${FIN}$`);
+const ANNULER_NUIT = new RegExp(`^${TETE}(?:(?:ne |n )?creuse rien ${NUIT_LARGE}|(?:ne |n )?(?:la |le )?(?:creuses?|etudies?) (?:pas|plus)(?: (?:ca|${IDEE}))? ${NUIT_LARGE}|(?:annule|oublie|laisse tomber|arrete) (?:l idee|le travail|la recherche) de cette nuit)${FIN}$`);
+const ANNULER = new RegExp(`^${TETE}(?:(?:ne |n )?(?:la |le )?(?:creuses?|etudies?) (?:pas|plus)(?: (?:ca|${IDEE}))?|arrete de (?:la )?creuser(?: (?:ca|${IDEE}))?)${FIN}$`);
 const QUOI = new RegExp(`^${TETE}(?:(?:qu est ce que )?tu (?:creuses|etudies|prepares)(?: quoi| quelle idee)? ${NUIT_LARGE}|(?:creuses|etudies|prepares)(?: quoi| quelle idee) ${NUIT_LARGE}|qu est ce que tu (?:creuses|etudies) ${NUIT_LARGE}|(?:quelle idee|quoi) (?:tu (?:creuses|etudies|prepares)|creuses tu)(?: ${NUIT_LARGE})?|(?:tu )?fais quoi cette nuit|quelle est l idee de cette nuit)${FIN}$`);
 const MONTRER = new RegExp(`^${TETE}(?:(?:montre|affiche|lis|donne|ouvre)(?: moi)? (?:la page|l idee|le travail|le resultat|ce que tu as (?:trouve|prepare|creuse|ecrit))(?: (?:de cette nuit|de la nuit|cette nuit|que tu as creusee?(?: cette nuit)?))|(?:qu est ce que )?(?:tu )?(?:as|t as) (?:trouve|creuse|prepare)(?: quoi)? cette nuit|(?:tu as|t as|as tu|as) (?:creuse|etudie) (?:mon|l) idee(?: cette nuit)?|(?:qu est ce que ca|ca) (?:a )?donne l idee de cette nuit)${FIN}$`);
 
@@ -53,6 +52,8 @@ export function lireDemandeNuit(text: string): DemandeNuit | null {
   const lu = creuser ?? PREPARER.exec(dit);
   if (!lu) return null;
   const nuit = Boolean(lu[1] ?? lu[2] ?? lu[4]);
+  // « Tu creuses mon idée de porte-clés ? » demande où il en est, ou raconte.
+  if (!nuit && /^(?:jarvis |alors |et )*tu (?:creuses|etudies|approfondis)/.test(dit)) return null;
   return creuser || nuit ? { sorte: 'creuser', sujet: lu[3]?.trim() || null, nuit } : null;
 }
 
@@ -126,7 +127,10 @@ const COMMUNS = /^(?:de|du|des|la|le|les|un|une|qui|que|pour|dans|sur|avec|et|ou
 export function nomsPropres(idee: string): string[] {
   const noms = [...idee.matchAll(/(?<![.!?:]\s*|^\s*|\p{L})\p{Lu}[\p{Ll}\p{M}'’-]{1,}/gu)].map((one) => one[0]);
   const apres = [...idee.matchAll(/(?<!\p{L})(?:chez|clients?|clientes?|madame|monsieur|mme|mr|m\.|copains?|copines?|amie?s?|voisine?s?|cousine?s?|frère|sœur|collègues?|société|entreprise|garage|restaurant|boutique|école|mairie|rue|avenue|boulevard|impasse|villa|saint|sainte)[\s-]+(?:(?:de|du|des|la|le|les|à)\s+|[dl]['’])*(\p{L}{2,})/giu)].map((one) => one[1]!);
-  return morceaux([...noms, ...apres]);
+  // « Camille voudrait… », « pour camille », « à villeneuve » : dans le doute, le mot reste ici.
+  const sujets = [...idee.matchAll(/(?<!\p{L})(\p{L}{3,}(?:-\p{L}+)?)\s+(?:veut|voudrait|voulait|aimerait|demande|adore|m['’]a|a besoin)(?!\p{L})/giu)].map((one) => one[1]!);
+  const bouts = [...idee.matchAll(/(?<!\p{L})(?:pour|à|avec)\s+(\p{L}{3,}(?:-\p{L}+)?)(?=\s*(?:$|[,.;!?]|(?:et|qui|pour|avec|à)(?!\p{L})))/giu)].map((one) => one[1]!).filter((one) => !/(?:er|ir|re)$/i.test(one));
+  return morceaux([...noms, ...apres, ...sujets, ...bouts]);
 }
 
 /** « Marie-Lou » : ses deux moitiés comptent aussi, une question les sépare. */
@@ -140,19 +144,21 @@ export function peutSortir(question: string, idee: string, noms: readonly string
   return !prives.some((nom) => mots.has(nom)) && !/@|https?:|www\.|\d(?:[ .-]?\d){6,}|(?<![a-z\d])[a-z]{2}-?\d{3}-?[a-z]{2}(?![a-z\d])|(?<!\p{L})(?:rue|avenue|boulevard|impasse|lieu-dit)(?!\p{L})/iu.test(question);
 }
 
+/** « ESP32 », « NTAG213 » n'en sont pas. */
+const nombresSeuls = (texte: string): string[] => [...texte.matchAll(/(?<![\p{L}\d-])\d+(?:[.,]\d+)?/gu)].map((one) => one[0].replace(',', '.'));
+
 export function lirePlanNuit(reponse: string, idee: string): PlanNuit | null {
   const lu = lireObjetJson(reponse);
   // Sans la liste des noms, rien ne dit qu'une question peut sortir : le modèle recommence.
   if (!lu || !Array.isArray(lu.questions) || !Array.isArray(lu.noms)) return null;
   const noms = lu.noms.filter((one): one is string => typeof one === 'string');
-  const dites = valeursDansTexte(idee);
   const questions: QuestionNuit[] = [];
   for (const one of lu.questions as Array<{ rubrique?: unknown; question?: unknown } | null>) {
     const question = typeof one?.question === 'string' ? one.question.replace(/\s+/g, ' ').trim().replace(/\s*\?*$/, ' ?') : '';
     const rubrique = RUBRIQUES.find((nom) => nom === one?.rubrique);
     if (!rubrique || question.length < 12 || question.length > 170 || /[<>[\]`|*_#\\]|\/\//.test(question) || LIEN.test(question) || estLangueEtrangere(question) || !peutSortir(question, idee, noms)) continue;
     // Une valeur que l'idée ne dit pas serait lue comme vraie, sans source.
-    if (/[€$]/.test(question) || valeursDansTexte(question).some((v) => v.genre === 'mesure' && !dites.some((d) => memeValeur(d, v)))) continue;
+    if (/[€$%]/.test(question) || nombresSeuls(question).some((n) => !nombresSeuls(idee).includes(n)) || (EN_LETTRES.test(question) && !EN_LETTRES.test(idee))) continue;
     if (!questions.some((deja) => plainOf(deja.question) === plainOf(question))) questions.push({ rubrique, question });
   }
   if (!questions.length) return null;
@@ -175,8 +181,6 @@ export interface FaitNuit extends QuestionNuit {
   confiance: Confiance | null;
   sources: { url: string; titre: string }[];
   le: number;
-  /** Internet ou le modèle n'a pas répondu : ce n'est pas « rien trouvé ». */
-  panne?: true;
 }
 
 /** Ce que la recherche vérifiée a rendu. Seules les pages qui prouvent la réponse sont citées ; elles viennent d'être lues. */
@@ -214,11 +218,12 @@ export function demandeMemoire(idee: string, faits: readonly FaitNuit[]): string
 }
 
 /** Une valeur dite de mémoire serait prise pour vraie : en chiffres ou en lettres, tout nombre fait tomber la phrase. */
-const NOMBRE = '(?:deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze|treize|quatorze|quinze|seize|vingt|trente|quarante|cinquante|soixante|septante|huitante|nonante|cent|mille|million|dizaine|douzaine|quinzaine|vingtaine|trentaine|quarantaine|cinquantaine|soixantaine|centaine|millier|moiti[ée]|tiers|double|triple|demi-?|demie)s?';
+const NOMBRE = '(?:deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze|treize|quatorze|quinze|seize|vingt|trente|quarante|cinquante|soixante|septante|huitante|nonante|cent|mille|million|dizaine|douzaine|quinzaine|vingtaine|trentaine|quarantaine|cinquantaine|soixantaine|centaine|millier|quart|moiti[ée]|tiers|double|triple|demi-?|demie)s?';
 const UNITE = '(?:volts?|watts?|amp[èe]res?|milliamp[èe]res?|ohms?|degr[ée]s?|heures?|minutes?|secondes?|jours?|journ[ée]e|semaines?|mois|ans?|ann[ée]es?|m[èe]tres?|centim[èe]tres?|millim[èe]tres?|kilom[èe]tres?|grammes?|kilos?|tonnes?|litres?|euros?|dollars?|centimes?|balles)';
-const VALEUR = new RegExp(`\\d|€|\\$|%|(?<!\\p{L})(?:${NOMBRE}|(?:une?|demi-?|quelques|plusieurs|l['’]|d['’]une?)\\s*${UNITE}|euros?|dollars?|centimes?|gratuite?s?|pas chère?s?|bon marché|moins chère?s?)(?!\\p{L})`, 'iu');
+const VALEUR = new RegExp(`\\d|€|\\$|%|(?<!\\p{L})(?:${NOMBRE}|(?:une?|demi-?|quelques|plusieurs|l['’]|d['’]une?)\\s*(?:(?:bon(?:ne)?|petite?|grande?|gros(?:se)?|long(?:ue)?|courte?|simple)s?\\s+){0,2}${UNITE}|euros?|dollars?|centimes?|gratuite?s?|pas chère?s?|bon marché|moins chère?s?)(?!\\p{L})`, 'iu');
+const EN_LETTRES = new RegExp(`(?<!\\p{L})(?:${NOMBRE}\\s+)+${UNITE}(?!\\p{L})`, 'iu');
 const LIEN = /https?:|www\.|\.(?:com|fr|org|net)\b/i;
-const PRETEND = /(?<!\p{L})j['’]ai (?:déjà )?(?:commandé|acheté|installé|réservé|lancé|imprimé|modifié|envoyé)|(?<!\p{L})(?:je viens de (?:commander|acheter|installer|réserver|lancer|imprimer|modifier|envoyer)|c['’]est (?:commandé|acheté|installé|réservé))(?!\p{L})/iu;
+const PRETEND = /(?<!\p{L})j['’]ai (?:\p{L}+ )?(?:commandé|acheté|installé|réservé|lancé|imprimé|modifié|envoyé)|(?<!\p{L})(?:je viens de (?:commander|acheter|installer|réserver|lancer|imprimer|modifier|envoyer)|(?:c['’]est|est|sont|a été|ont été) (?:déjà |bien )?(?:commandée?s?|achetée?s?|installée?s?|réservée?s?|payée?s?))(?!\p{L})/iu;
 
 export function lireMemoire(reponse: string): MemoireNuit {
   const lu = lireObjetJson(reponse);
@@ -272,17 +277,15 @@ export function ecrirePageNuit(page: PageNuit): string {
     if (!sus.length) return [`**${TITRES[nom]} (${DE_MEMOIRE})**`, ...dits];
     return [`**${TITRES[nom]}**`, ...sus, ...(dits.length ? [`**En plus (${DE_MEMOIRE})**`, ...dits] : [])];
   };
-  const perdues = page.faits.filter((one) => !one.texte && !one.panne && one.rubrique !== 'cout').map((one) => `- ${one.question}`);
-  const pannes = page.faits.filter((one) => one.panne).map((one) => `- ${one.question}`);
+  const perdues = page.faits.filter((one) => !one.texte && one.rubrique !== 'cout').map((one) => `- ${one.question}`);
   return [
     TITRE_PAGE_NUIT,
     `- « ${net(page.idee)} »`,
     ...dangers.map((one) => `- ${one}`),
     ...RUBRIQUES.flatMap(partie),
     ...(perdues.length ? ['**Cherché, sans réponse sûre**', ...perdues] : []),
-    ...(pannes.length ? ['**Pas cherché : la recherche n’a pas répondu**', ...pannes] : []),
     '**À savoir**',
-    ...(page.incomplete ? ['- Je n’ai pas eu le temps de tout chercher : la carte graphique servait à autre chose.'] : []),
+    ...(page.incomplete ? ['- Je n’ai pas pu tout chercher : la recherche ne répondait plus, ou la carte graphique servait à autre chose.'] : []),
     '- J’ai seulement cherché et écrit : rien n’est acheté, installé ni changé.',
   ]
     // Une ligne vide avant chaque titre : sinon il se colle à la puce d'avant.
@@ -296,5 +299,5 @@ export function direPageNuit(page: PageNuit): string {
   const surs = page.faits.filter((one) => one.texte).length;
   const prix = page.faits.find((one) => one.rubrique === 'cout' && one.texte);
   const trouve = surs ? `J’ai vérifié ${surs > 1 ? `${surs} réponses` : 'une réponse'}` : 'Je n’ai rien trouvé de sûr sur Internet : la page est écrite de mémoire';
-  return `J’ai creusé ton idée. ${trouve}${surs ? (prix ? ', dont un prix' : ', mais aucun prix sûr') : ''}. Le détail est à l’écran.`;
+  return `J’ai creusé ton idée. ${trouve}${surs ? (prix ? ', dont un prix' : ', mais aucun prix sûr') : ''}${page.incomplete ? ', sans pouvoir tout chercher' : ''}. Le détail est à l’écran.`;
 }
