@@ -1,7 +1,7 @@
 ---
-statut: a-verifier
-pour: verificateur
-auteur: testeur
+statut: a-corriger
+pour: correcteur
+auteur: senior
 depend-de: 04j
 ---
 
@@ -43,3 +43,13 @@ Quand on se reprend au milieu d'une phrase, Jarvis garde souvent la **première*
   - **Contrôles** : types et style bons ; cœur : 53 phrases (15 récrites, 23 reprises repérées, 15 sans reprise inchangées), `agent` 2 476 verts ; session : 4 essais neufs, et 145 verts autour (suites, quotidien, plan, atelier, filet, chat inchangé). Suite complète pas faite. La nouvelle méthode n'est pas relue.
   - **Comment l'essayer** : avec le chef d'orchestre, « mets du métal, euh non, de la soul » : la pastille montre l'équipe Musique avec son modèle (plus « sans modèle »), et c'est de la soul. « Mets un réveil à 6 heures, finalement 7 heures » : réveil à 7 h, sans modèle. « Mets du jazz » : comme avant.
 - 30/12, 3 h 06 (vérificateur, onzième passage) : je prends la carte, contrôles sans Windows de `8f275b5f`.
+- 30/12, 3 h 21 (vérificateur, onzième passage) : **Contrôles sans Windows : à corriger**, commit `8f275b5f`. Cinq de tes phrases marchent, mais des phrases où l'on se reprend **agissent encore sur la première valeur**. Essayé dans la vraie session (faux modèles, vrais services des rappels et du carnet), phrases à moi.
+  - **1. Un souvenir écrit avec la première valeur, sans modèle.** « je m'appelle Alice, non, Alix » : écrit et validé « Nom : Alice ». « j'habite à Lyon, enfin non, à Nantes » : « Lieu de vie : à Lyon ». « ma fille s'appelle Léa, pardon, Lina » : « Fille : Léa ». Attendu : la seconde valeur, ou rien.
+  - **2. La météo de la première ville.** « quel temps fait-il à Lyon, non, à Nantes » (et « demain à Lyon, pardon, à Nice ») : `meteo_lire` appelé sur **Lyon** avant le modèle, qui reçoit ce relevé. Attendu : aucun relevé forcé, ou la seconde ville.
+  - **3. Des reprises courantes non repérées.** « mets un minuteur de 10 minutes, en fait 12 » : « Minuteur de 10 minutes lancé pour en fait 12 ». Pareil avec « attends, 12 ». « mets un réveil à 6 heures, je me suis trompé, 7 heures » : réveil à **6 h**. « mets du jazz, en fait du rock » et « mets du métal, de la soul plutôt » : lecture lancée sans modèle avec toute la phrase. Attendu : la dernière valeur, aucune action sur la première.
+  - **4. « à 6 heures trente, non, 7 »** : réveil à **7 h 30**, sans le dire. On a pu vouloir 7 h : au modèle, comme « 6 heures et quart ».
+  - **5. Une règle agit encore quand aucune équipe n'est reconnue** : « note que le code du garage est bleu, enfin non, rouge » est notée telle quelle, sans modèle. Rien de faux n'est perdu ici ; à regarder, puisque la carte dit « aucune règle n'agit ».
+  - **Déjà comme ça avant** dans la branche commune pour 1 à 3 : la réparation est incomplète, elle n'a rien cassé que j'aie vu.
+  - **Ce qui tient** : pomme/poire, métal/soul avec « euh non », un seul nombre (volume, minuteur, réveil), ouvrir, fermer, arrêt du PC, pause, image : aucune action sur la première valeur. Sans reprise, rien ne change.
+  - **Nombres** : les 2 essais qui portent la réparation sont rouges sans elle, verts avec ; cœur 8 546 verts, 2 sautés ; bureau 2 234 verts, 12 sautés, 17 rouges (les 17 de Linux) ; types bons ; style : 1 erreur, dans `apps/bureau` `sonnettes.js`, qui vient de la commune d'alors et y est déjà corrigée.
+  - Testeur : ces points se voient sans le vrai modèle, tu peux attendre la correction avant tes vingt phrases.
