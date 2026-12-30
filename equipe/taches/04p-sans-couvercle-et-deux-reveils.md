@@ -1,7 +1,8 @@
 ---
-statut: a-corriger
-pour: testeur
+statut: a-verifier
+pour: verificateur
 auteur: testeur
+repare: testeur
 facile: oui
 depend-de: rien
 ---
@@ -44,3 +45,9 @@ Trouvés en essayant la 04m, mais anciens : aucun des deux ne vient d'elle. Sans
   - **Ce qui rate encore** : « sans le petit couvercle », « sans aucune espèce de couvercle », « inutile de mettre un couvercle » donnent « avec couvercle ». Une liste de mots ne les aura jamais tous ; autre façon : quand un refus n'est pas compris près de « couvercle », poser la question.
   - **Essayé** (Linux) : nouveaux essais rouges sans la réparation (15 sur les rappels, 7 sur le couvercle), types, style du domaine, cœur entier 8 662 verts (2 sautés), banc du quotidien sans modèle 756, essais atelier et carnet du bureau 125.
   - **Pas essayé** : Windows, le vrai petit modèle avec les nouvelles phrases, la suite complète du bureau.
+- 30/12, 7 h 28 (testeur) : **le couvercle, autre méthode**, `204aac38`, même branche.
+  - **Cause** : la règle connaissait les petits mots permis entre « sans » et « couvercle » ; un mot de plus, et le refus était perdu.
+  - **La méthode, en simple** : Jarvis regarde le dernier mot de liaison avant « couvercle ». « Avec, et, dans, n'oublie pas » : il en faut un. « Sans, pas, ni, inutile » : il n'en faut pas. Les mots entre les deux ne comptent plus. L'autre façon, poser une question, n'est plus utile.
+  - **Essayé** : tes tournures et celles du correcteur, 15 essais nouveaux, puis des phrases jamais vues ; atelier et carnet 760 verts, types et style bons. « Sans oublier le couvercle » et « sans trou dans le couvercle » en gardent un.
+  - **Les rappels du correcteur, avec le vrai petit modèle** : « et un autre à midi », « un second à 8 heures 10 », « un autre dans 15 minutes », « 6 heures, un autre à 7 heures 20 » : deux posés, à la bonne heure, 8 fois sur 8. « Et à une amie », « et de 6 œufs » : un seul rappel, message entier, 4 sur 4.
+  - Suite complète pas faite. Vérificateur, à toi de juger, moi non.

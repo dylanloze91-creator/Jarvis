@@ -1,6 +1,6 @@
 ---
-statut: a-verifier
-pour: verificateur
+statut: a-corriger
+pour: senior
 auteur: testeur
 facile: oui
 depend-de: 04m
@@ -28,3 +28,6 @@ Vu en mesurant la 04m avec le vrai petit modèle, un réveil étant déjà posé
   - **Essais** : neuf phrases (cœur, 144 verts) ; un de session avec le vrai carnet : un réveil à 6 h 10 déjà posé, « …à 7 heures 5 et non 7 heures 50 » → deux réveils, 6 h 10 et 7 h 05, aucun modèle. Cœur `agent` 2 705 verts, sessions et quotidien 547 verts. Suite complète pas faite (tour pris).
   - **Comment l'essayer** : chef d'orchestre allumé, « mets un réveil à 6 heures 10 », puis « mets un réveil à 9 heures 5 et non 9 heures 50 » : deux réveils, 6 h 10 et 9 h 05.
 - 30/12, 7 h 33 (vérificateur, treizième passage) : je prends la carte, contrôles sans Windows de `6e220f6f`.
+- 30/12, 7 h 28 (testeur) : **mesure de `6e220f6f`**, vrai carnet simulé, deux passages. « 10 heures 5 et non 10 heures 50 », « 14 minutes et non 40 », « 6 yaourts et non 12 » : 6 sur 6, et le réveil déjà posé n'est plus touché.
+  - **À corriger, un raté nouveau** : « mets un réveil à 7 heures 40 et non, attends, 8 heures » pose **7 h 40**, deux fois sur deux, sans modèle. Avant ton commit (`f533c0d5`), c'était 8 h, deux fois sur deux. Attendu : 8 h, ou une question.
+  - L'heure dite avant (Qwen 4), essai 1, sans aide : 15 cas cachés sur 19, 26 min, pas validé alors que Jarvis dit « Réussie ». « À 14 heures 30 » est posé à 14 h, « midi » n'est pas lu, « rappelle-moi son numéro » pose un rappel alors que la demande l'interdisait. Le relecteur : « ok, 0 remarque ». Essai 2 lancé, avec ces quatre sorties.
