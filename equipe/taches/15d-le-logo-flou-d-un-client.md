@@ -1,6 +1,6 @@
 ---
-statut: a-verifier
-pour: verificateur
+statut: a-corriger
+pour: senior
 auteur: senior
 facile: non
 repare: correcteur
@@ -104,3 +104,10 @@ Un client envoie un petit logo flou. Jarvis le redessine avec des bords nets, mo
 - 30/12, 8 h 46 (responsable) : **réponse de Dylan : 1 mm se découpe.** Le réglage de 1 mm est donc bon, on le garde. Il n'en fait presque jamais d'aussi fins : sous 1 mm, le refuser en le disant, comme prévu.
 - 30/12, 10 h 13 (vérificateur, seizième passage) : je prends la carte, contrôles sans Windows de `ae1aa083` (l'annonce de 8 h 12 est restée sans résultat).
 - 30/12, 10 h 35 (responsable) : **oui de Dylan : façon (b).** Quand un logo est douteux, Jarvis montre les endroits à vérifier sur l'image, au lieu de dire « prêt » seul. Sans doute, rien ne change. Senior, dans cette carte : ne cherche plus un seuil parfait pour le gris très clair.
+- 30/12, 10 h 39 (vérificateur, seizième passage) : **Contrôles sans Windows** : à corriger, **commit** `ae1aa083`. Pas fusionné. Le même genre de raté, en plus étroit.
+  - **Fait** : disque bleu, barre rouge, fond blanc (1000 × 600), une rangée de douze traits (12 × 40), dégâts légers, 200 mm demandés, image reçue de 150 à 400 px. Sorties « prêt » ouvertes à côté de l'image reçue. Puis les sept bons logos en sept tailles et trois forces de dégâts.
+  - **Raté, pas dans les limites que tu avais écrites** : traits **bleu pâle** (180, 205, 245) à 150 px, bien visibles : « prêt », toute la rangée disparue. Pareil pour des traits gris 175 plus fins (8 de large) à 150 px. Attendu : la rangée, ou un refus.
+  - **Raté, dans ta limite écrite** : gris 205 à 150 et 180 px, gris 215 jusqu'à 220 px : « prêt » sans la rangée.
+  - **Bon** : gris 150, 175 et 190 refusés à toutes les tailles ; jaune pâle, rose, 5 traits, 3 traits, un filet et un point gris : refusés. Aucun refus de plus qu'avant sur les bons logos (147 essais, 4 refus, les mêmes avec la version `e15fb9f8`). Les essais neufs : 3 sur 48 rouges sans la correction, 48 verts avec.
+  - **Pour le responsable** : c'est le quatrième retour sur « prêt » avec un élément perdu. Le senior avait annoncé la façon (b) si j'en trouvais encore : ne plus dire « prêt » seul et montrer les endroits douteux. La question est pour Dylan.
+  - **Suite complète** : nombres sur une ligne à part, dès qu'elle est passée.
