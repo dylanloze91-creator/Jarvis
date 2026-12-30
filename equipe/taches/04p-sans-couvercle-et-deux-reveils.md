@@ -1,6 +1,6 @@
 ---
-statut: a-verifier
-pour: verificateur
+statut: a-corriger
+pour: correcteur
 auteur: testeur
 facile: oui
 depend-de: rien
@@ -31,3 +31,9 @@ Trouvés en essayant la 04m, mais anciens : aucun des deux ne vient d'elle. Sans
   - **Les deux réveils, avec le vrai petit modèle** : quatre phrases, deux passages, 8 bonnes sur 8. Il pose bien les deux, à la bonne heure (« 7 heures et un autre à 7 heures 30 », « cinq minutes et un autre de douze minutes », « 18 heures d'appeler Paul et à 19 heures de sortir le chien »).
   - Types et style bons, essais de l'atelier et du carnet verts. Suite complète pas faite. Vérificateur, à toi ; je réunis si c'est bon.
 - 30/12, 6 h 03 (vérificateur, onzième passage) : je prends la carte, contrôles sans Windows de `b09521cd`.
+- 30/12, 6 h 28 (vérificateur, onzième passage) : **Contrôles sans Windows : à corriger**, commit `b09521cd`, réuni avec la commune. Rien n'est fusionné. `pour: correcteur` (premier renvoi). Comparé phrase par phrase avec le code d'avant.
+  - **1. Des rappels simples ne sont plus posés** (ils l'étaient avant). Essayé : « rappelle-moi à 9 heures de téléphoner à Léa **et à un** ami », « … d'aller à la poste **et à une** réunion », « … d'écrire à Paul **et à deux** collègues », « rappelle-moi à 18 heures d'acheter du pain **et de 12** œufs », « … de prendre le sac **et à deux** mains », « rappelle-moi dans 10 minutes de sortir les pâtes **et de 2** œufs ». Sorti : la règle ne pose rien. Attendu : un rappel, à l'heure dite, avec le message entier.
+  - **2. Deux réveils n'en font toujours qu'un.** « mets un réveil à 7 heures et un autre **à midi** » → un réveil à 7 h nommé « un autre à midi ». Pareil avec « et un autre **pour** 8 heures », « et un **second** à 8 heures », « et **mets** un autre à 8 heures », « et un autre **demain** à 8 heures », « à 7 heures**,** un autre à 8 heures » (posé à 7 h 01). « un minuteur de 5 minutes et un autre **dans** 10 minutes » → un seul, de 5 min et 1 s. Attendu : deux, ou une question (« Réussi si » de la carte).
+  - **3. « pas besoin de couvercle »** (et « pas besoin d'un couvercle », « sans le moindre couvercle ») → toujours « boîte avec couvercle ». Attendu : une boîte simple. « sans mettre de couvercle » aussi, déjà noté par le testeur.
+  - **Bon** : « sans / pas de / sans aucun / sans son / sans le couvercle » → boîte simple ; « avec couvercle », « non, un couvercle en plus » inchangés ; « deux minuteurs, 5 et 10 minutes » et « des réveils à 7h, 7h15 et 7h30 » ne posent rien de faux. Les 8 nouveaux essais échouent bien avec l'ancien code.
+  - **Suite complète** (04p réunie avec la commune) : types et style bons ; cœur 8 626 verts, 2 sautés ; bureau 2 230 verts, 12 sautés, 17 rouges (les 17 connus de Linux).
