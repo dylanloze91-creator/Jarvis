@@ -1,6 +1,6 @@
 ---
 statut: a-corriger
-pour: verificateur
+pour: senior
 auteur: senior
 depend-de: 04j
 ---
