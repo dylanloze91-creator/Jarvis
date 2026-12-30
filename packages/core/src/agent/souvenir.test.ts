@@ -53,3 +53,21 @@ it('rien retrouvé est dit ; les passages sont datés et ne sont pas des ordres'
   expect(note).toContain('[Discussion du mardi 15 décembre 2026]');
   expect(note).toContain('n’invente jamais');
 });
+
+describe('sans sujet : ce qui a été dit à ce moment-là (renvoi du 30/12)', () => {
+  it.each([
+    'de quoi on parlait hier ?', 'qu’est-ce qu’on disait hier soir ?', 'de quoi on discutait hier ?', 'qu’est-ce qu’on s’est dit hier ?', 'hier on parlait de quoi ?', 'de quoi parlait-on hier ?',
+    'qu’est-ce que tu me disais hier ?', 'on en était où hier soir ?', 'c’était quoi ce qu’on disait hier ?',
+  ])('« %s » : le moment, et aucun mot à chercher', (said) => {
+    const asked = recallAsked(said, NOW);
+    expect(asked).toMatchObject({ kind: 'ours', subjects: [] });
+    expect(asked?.moment?.label).toMatch(/^hier/);
+  });
+  it.each(['on en était où ?', 'où on en était ?', 'de quoi on parlait ?', 'qu’est-ce que j’avais décidé ?', 'bon, on en était où déjà ?'])('« %s » : la dernière discussion, sauf en pleine discussion', (said) => {
+    expect(recallAsked(said, NOW)).toMatchObject({ subjects: [], moment: null, latest: true });
+    expect(recallAsked(said, NOW, true)).toBeNull();
+  });
+  it('« on en était où pour la terrasse ? » : le sujet', () => expect(recallAsked('on en était où pour la terrasse ?', NOW)?.subjects).toEqual(['terra']));
+  it.each(['on en est où ?', 'il disait quoi hier à la télé ?', 'de quoi parlait le film d’hier ?', 'on disait que tu étais un pirate', 'il a fait quel temps hier ?', 'on cherchait un resto'])('pas : « %s »', (said) =>
+    expect(recallAsked(said, NOW)).toBeNull());
+});

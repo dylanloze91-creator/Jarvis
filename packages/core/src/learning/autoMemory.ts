@@ -236,6 +236,28 @@ const SAID_VERBS = new Set('habite travaille bosse appelle nomme possede aime ad
 export const toldElsewhere = (text: string, { subject, value }: SaidFact): boolean =>
   within([...subjectWords(subject).filter((word) => !SUBJECT_LABELS.has(word)), ...contentTokens(value)], [...subjectWords(text), ...contentTokens(text)]) && negative(text) === negative(`${subject} ${value}`);
 
+/** « J'habite », « je travaille » : le titre de la fiche, dit autrement. */
+const SAID_AS: Readonly<Record<string, string>> = { habite: 'lieu', vis: 'lieu', vit: 'lieu', demenage: 'lieu', travaille: 'travail', bosse: 'travail', ans: 'age', parle: 'langue' };
+const startsOf = (words: readonly string[]): string[] => words.map((word) => word.slice(0, 5));
+
+/**
+ * Cet échange (ou cette ligne de résumé) dit-il ce que l'utilisateur fait oublier (carte 04l) ? Il en porte la réponse et le
+ * sujet, ou la phrase d'origine. `sameTalk` : dans la discussion où ça a été dit, le nom propre seul suffit (« Trabuchon
+ * a rappelé ») ; ailleurs, oublier où j'habite n'efface pas tout ce qui parle de cette ville.
+ */
+export function saysForgotten(text: string, { subject, value, said }: SaidFact & { said?: string }, sameTalk = false): boolean {
+  const plain = foldRequest(text);
+  if (said && foldRequest(said).length >= 8 && plain.includes(foldRequest(said))) return true;
+  const words = plain.match(/[a-z\d]+/gu) ?? [];
+  const wanted = contentTokens(value);
+  if (!within(startsOf(wanted.length ? wanted : valueWords(value)), startsOf(words))) return false;
+  if (sameTalk && /\p{Lu}/u.test(value)) return true;
+  const about = subjectWords(subject);
+  if (!about.length) return /(?<![a-z])(?:appel\w*|nom|prenom|surnom)(?![a-z])/u.test(plain);
+  const topics = startsOf([...subjectWords(text), ...words.flatMap((word) => SAID_AS[word] ?? [])]);
+  return startsOf(about).some((word) => topics.includes(word));
+}
+
 /**
  * Range une fiche retenue. L'ancienne réponse reste lisible, écartée, et reliée à la nouvelle.
  * `known` : ce que l'utilisateur a déjà demandé de retenir ailleurs (« souviens-toi que… »).

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createMessage, type ChatMessage } from '../types.js';
 import {
+  saysForgotten,
   applyRetained,
   confirmRetained,
   correctRetained,
@@ -347,4 +348,23 @@ describe('une question à laquelle une fiche répond', () => {
     ['pas une question sur lui', 'Comment s’appelle la capitale du Pérou ?'],
     ['un jugement', 'C’est quoi mon problème ?'],
   ])('%s : le chemin d’avant', (_what, text) => expect(answer(text)).toBeNull());
+});
+
+describe('ce qui est oublié (carte 04l)', () => {
+  const garage = { subject: 'Garagiste', value: 'Trabuchon', said: 'mon garagiste s’appelle Trabuchon' };
+  it.each([
+    ['user: Mon garagiste s’appelle Trabuchon.\nassistant: C’est noté.', false],
+    ['user: comment s’appelle mon garagiste ?\nassistant: C’est Trabuchon.', false],
+    ['- Garagiste : Trabuchon', false],
+    ['user: Trabuchon a rappelé pour la voiture', true],
+  ])('le dit : « %s »', (text, sameTalk) => expect(saysForgotten(text, garage, sameTalk)).toBe(true));
+  it('ailleurs, le nom seul ne suffit pas ; sans le nom, jamais', () => {
+    expect(saysForgotten('user: Trabuchon a rappelé pour la voiture', garage)).toBe(false);
+    expect(saysForgotten('user: mon garagiste est fermé lundi', garage, true)).toBe(false);
+  });
+  it('oublier où j’habite n’efface pas un voyage dans cette ville', () => {
+    const home = { subject: 'Lieu de vie', value: 'à Bordeaux', said: 'j’habite à Bordeaux' };
+    expect(saysForgotten('user: au fait j’habite à Bordeaux maintenant', home)).toBe(true);
+    expect(saysForgotten('user: un hôtel à Bordeaux pour samedi', home)).toBe(false);
+  });
 });

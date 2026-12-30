@@ -361,3 +361,76 @@ describe('dans la fenêtre et sur le téléphone', () => {
     expect(await selfMemory.act({ type: 'forget', id: 'a' })).toEqual({ ok: false, text: 'Cette fiche n’existe plus.' });
   });
 });
+
+/** Carte 04l : l'armoire, le résumé et le modèle ne ramènent jamais ce qui a été oublié. Nom inventé. */
+describe('ce qui est oublié ne revient jamais', () => {
+  const NAME = 'Trabuchon';
+  const TOLD = `Mon garagiste s’appelle ${NAME}`;
+  const plain = (count: number) => Array.from({ length: count }, () => ({ say: 'Très bien.' }));
+  const cupboard = async (made: Awaited<ReturnType<typeof setup>>): Promise<string> => (await made.knowledge.listChunks()).map((chunk) => chunk.text).join('\n');
+
+  it.each(['oublie ça', 'oublie ce que tu sais sur mon garagiste'])('« %s » : ni dans une autre discussion, ni au tour suivant', async (order) => {
+    const made = await setup([], { brain: Array.from({ length: 9 }, () => 'conversation'), scripts: { CONVERSATION: plain(9) } });
+    await made.say('la clôture sera peinte en gris ce printemps, tu vois');
+    await made.say(TOLD);
+    await vi.waitFor(async () => expect(await cupboard(made)).toContain(NAME));
+    expect((await made.say(order)).reply).toContain('C’est oublié');
+    expect(await cupboard(made)).not.toContain(NAME);
+    expect(await cupboard(made)).toContain('clôture');
+    // Le tour suivant range la discussion de nouveau : rien ne revient, et le modèle ne le voit plus.
+    const next = await made.say('le portail sera refait en bois après les vacances, je crois');
+    expect(JSON.stringify(next.requests)).not.toContain(NAME);
+    await vi.waitFor(async () => expect(await cupboard(made)).toContain('portail'));
+    expect(await cupboard(made)).not.toContain(NAME);
+    made.use(null);
+    const asked = await made.say('on avait dit quoi pour mon garagiste ?');
+    expect(JSON.stringify(asked.requests)).not.toContain(NAME);
+    expect(JSON.stringify(asked.requests)).not.toContain('RETROUVÉ DANS');
+  }, 20_000);
+
+  it('dit aussi dans une autre discussion et dans un résumé : les deux sont nettoyés', async () => {
+    const made = await setup([], { brain: Array.from({ length: 9 }, () => 'conversation'), scripts: { CONVERSATION: plain(9) } });
+    await made.say(TOLD);
+    const first = made.id()!;
+    await made.store.update(first, (stored) => ({ ...stored!, recap: { upTo: stored!.messages.at(-1)!.id, decisions: [], sujets: [], aFaire: [], faits: [`Le garagiste est ${NAME}`, 'La clôture sera grise'], updatedAt: 1 } }));
+    made.use(null);
+    await made.say(`je dois rappeler mon garagiste, ${NAME}, demain matin`);
+    await vi.waitFor(async () => expect((await cupboard(made)).split(NAME).length).toBeGreaterThan(2));
+    await made.say('oublie ce que tu sais sur mon garagiste');
+    expect(await cupboard(made)).not.toContain(NAME);
+    expect((await made.store.get(first))!.recap!.faits).toEqual(['La clôture sera grise']);
+  }, 20_000);
+
+  it('« oublie ça » sans fiche : l’échange d’avant sort de l’armoire, les autres restent', async () => {
+    const made = await setup([], { brain: Array.from({ length: 9 }, () => 'conversation'), scripts: { CONVERSATION: plain(9) } });
+    await made.say('la clôture sera peinte en gris ce printemps, tu vois');
+    await made.say('je crois que la grange coûtera douze mille euros à refaire');
+    await vi.waitFor(async () => expect(await cupboard(made)).toContain('grange'));
+    await made.say('oublie ça');
+    expect(await cupboard(made)).not.toContain('grange');
+    expect(await cupboard(made)).toContain('clôture');
+  }, 20_000);
+
+  it('effacé depuis les réglages : pareil', async () => {
+    const made = await setup([], { scripts: { CONVERSATION: plain(9) } });
+    await made.say(TOLD);
+    await vi.waitFor(async () => expect(await cupboard(made)).toContain(NAME));
+    await made.selfMemory.remove((await made.knowledge.listLearning()).find((item) => item.retained)!.id);
+    expect(await cupboard(made)).not.toContain(NAME);
+    expect(await made.facts()).toEqual([]);
+  });
+
+  it('un rangement commencé avant l’oubli ne remet rien', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'jarvis-retenir-'));
+    cleanups.push(() => rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 }));
+    let free = (): void => undefined;
+    const held = new Promise<void>((resolve) => void (free = resolve));
+    const knowledge = new KnowledgeStore({ getUserDataPath: () => dir, fetchImpl: async () => (await held, new Response('', { status: 503 })) });
+    const storing = knowledge.indexConversation('conversation:a', '', core.parseSettings({}), [{ at: 1, text: `user: ${TOLD}` }, { at: 2, text: 'user: la clôture sera grise' }]);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    await knowledge.forgetTalk((exchange) => exchange.includes(NAME));
+    free();
+    await storing;
+    expect((await knowledge.listChunks()).map((chunk) => chunk.text)).toEqual(['user: la clôture sera grise']);
+  });
+});

@@ -221,6 +221,7 @@ export class KnowledgeStore {
     const pool = (await this.load()).chunks.filter((item) => item.kind === 'conversation' && !item.learning && (!moment || (item.title.startsWith(DATED) && item.updatedAt >= moment.from && item.updatedAt < moment.to)));
     const inOrder = (chunks: KnowledgeChunk[]): RecalledPassage[] => [...chunks].sort((a, b) => a.updatedAt - b.updatedAt).map(({ title, text }) => ({ title: title.startsWith(DATED) ? title : 'Discussion ancienne, jour inconnu', text }));
     if (!subjects.length) {
+      if (asked.latest) return inOrder([...pool].filter((item) => item.title.startsWith(DATED)).sort((a, b) => b.updatedAt - a.updatedAt).slice(0, limit));
       // Une journée peut être longue : des passages répartis sur tout le moment, pas seulement sa fin.
       const sorted = [...pool].sort((a, b) => a.updatedAt - b.updatedAt);
       return inOrder(sorted.length <= limit ? sorted : Array.from({ length: limit }, (_, i) => sorted[Math.round((i * (sorted.length - 1)) / (limit - 1))]!));
@@ -249,6 +250,20 @@ export class KnowledgeStore {
     if (!(await this.load()).chunks.some(orphan)) return;
     await this.mutate((index) => {
       index.chunks = index.chunks.filter((item) => !orphan(item));
+    });
+  }
+
+  /** Les oublis faits depuis le démarrage : un rangement commencé avant ne remet pas ce qu'ils ont ôté. */
+  private readonly forgets: { turn: number; gone: (exchange: string, conversationId: string) => boolean }[] = [];
+
+  /** « Oublie ça » : les échanges visés sortent des passages de discussion ; les autres échanges du passage restent. */
+  async forgetTalk(gone: (exchange: string, conversationId: string) => boolean): Promise<void> {
+    this.forgets.push({ turn: this.lastTurn, gone });
+    const strip = (item: KnowledgeChunk): KnowledgeChunk[] => (item.kind === 'conversation' && !item.learning ? withoutExchanges(item, gone) : [item]);
+    // Rien à ôter (« oublie ça » dit pour « laisse tomber ») : le fichier n'est pas réécrit.
+    if ((await this.load()).chunks.every((item) => strip(item)[0] === item)) return;
+    await this.mutate((index) => {
+      index.chunks = index.chunks.flatMap(strip);
     });
   }
 
@@ -373,7 +388,8 @@ export class KnowledgeStore {
       // Modèle indisponible (jeu en cours, Ollama arrêté) : le vecteur déjà calculé pour ce passage est gardé.
       const before = new Map(index.chunks.filter((item) => item.source === source && item.embedding).map((item) => [item.text, item.embedding]));
       for (const chunk of built) chunk.embedding ??= before.get(chunk.text);
-      index.chunks = [...index.chunks.filter((item) => item.source !== source), ...built];
+      const kept = this.forgets.filter((one) => one.turn >= turn).reduce((chunks, { gone }) => chunks.flatMap((item) => withoutExchanges(item, gone)), built);
+      index.chunks = [...index.chunks.filter((item) => item.source !== source), ...kept];
       capIndex(index);
     });
     return built.length;
@@ -1071,6 +1087,17 @@ async function readJsonArray(path: string): Promise<unknown[]> {
   } catch {
     return [];
   }
+}
+
+/** Un passage sans les échanges oubliés : le même objet si rien n'y est visé, aucun s'il ne reste rien. Son vecteur, calculé avec eux, part aussi. */
+function withoutExchanges(item: KnowledgeChunk, gone: (exchange: string, conversationId: string) => boolean): KnowledgeChunk[] {
+  const parts = item.text.split(/\n(?=user: )/u);
+  const kept = parts.filter((part) => !gone(part, item.source.replace(/^conversation:/u, '')));
+  if (kept.length === parts.length) return [item];
+  if (!kept.length) return [];
+  const { embedding: _embedding, ...rest } = item;
+  const text = kept.join('\n');
+  return [{ ...rest, id: hash(`${item.source}:${item.id}:${text}`), text }];
 }
 
 /** Des échanges entiers mis bout à bout. Le titre dit quand, et depuis quel appareil si ce n'est pas le PC. */

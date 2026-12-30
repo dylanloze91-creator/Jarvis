@@ -164,6 +164,7 @@ import {
   isFreshOrder,
   onlyTells,
   readInitiative,
+  readMemoryOrder,
   readTelling,
   TELLING_NOTE,
   TOLD_OF_OTHERS_NOTE,
@@ -177,6 +178,7 @@ import {
   turnFacts,
   sealPrivateMessages,
   hidePrivateAnswers,
+  withoutForgotten,
   withoutPrivateTurns,
   withoutPhotoTurns,
   PRIVATE_ANSWER_ELSEWHERE,
@@ -601,6 +603,8 @@ interface PenseBeteTurn {
   done?: PenseBeteDone;
   /** « Pas des pâtes, du riz » : le retrait, fait avant l'ajout. */
   before?: PenseBeteDone;
+  /** « Oublie ce que tu sais sur… » : la réponse redit ce qui est oublié, plus rien ne la relit (carte 04l). */
+  forgotten?: true;
 }
 
 interface PenseBeteDone {
@@ -1110,7 +1114,7 @@ export class ChatSession {
     const enLigne = !this.localVoice(settings);
     const forModel = (): ChatMessage[] =>
       withAttachmentNotes(
-        stripDirectTurns([...masquerAtelier(enLigne ? withoutPhotoTurns(messages) : messages)]).map((message) =>
+        stripDirectTurns([...masquerAtelier(withoutForgotten(enLigne ? withoutPhotoTurns(messages) : messages))]).map((message) =>
           // Demande rejouée ou corrigée : le modèle et ses règles voient le texte du tour, pas « oui ». La note
           // d'une photo jointe vient après, sinon elle partait avec les mots remplacés.
           message.id === userMessage.id && input.text !== said ? { ...message, content: input.text } : message,
@@ -1220,7 +1224,7 @@ export class ChatSession {
           settings,
           orchestra,
           input.text,
-          messages,
+          withoutForgotten(messages),
           controller.signal,
           this.memory.lastTeam.get(conversation.id) ?? null,
           // « oui » à « Tu veux que je mette de la musique ? » : l'équipe Musique, sans redemander.
@@ -2682,7 +2686,8 @@ export class ChatSession {
     const aloud = input.source === 'voice' || input.place?.kind === 'enceinte';
     try {
       const reply = await this.deps.selfMemory.answer(input.text, conversationId, aloud);
-      return reply ? { reply, team: 'memoire' } : null;
+      const forgets = readMemoryOrder(input.text)?.kind.startsWith('forget') === true;
+      return reply ? { reply, team: 'memoire', ...(forgets ? { forgotten: true as const } : {}) } : null;
     } catch (error) {
       console.error('[jarvis] ce que Jarvis a retenu :', error);
       return { reply: `Je n’ai pas pu le faire : ${error instanceof Error ? error.message : String(error)}.`, team: 'memoire' };
@@ -2954,6 +2959,7 @@ export class ChatSession {
     }
     this.release(controller);
     messages.push(createMessage('assistant', turn.reply));
+    if (turn.forgotten) for (let at = conversation.messages.length; at < messages.length; at += 1) messages[at] = { ...messages[at]!, forgotten: true };
     if (superseded()) {
       await this.keepTurn(conversation, messages, true).catch(() => undefined);
       return;
@@ -3178,7 +3184,7 @@ export class ChatSession {
     const earlier = !forced && !kept && (!team || team === 'memoire') && available.has('conversation') ? earlierTalkNote(text, messages.slice(0, -1)) : null;
     // Carte 04l — « tu te souviens du truc de… ? », « de quoi on a parlé hier ? » : dans toutes les discussions rangées.
     // « Hier » faisait partir la question sur Internet : ce qu'on s'est dit n'y est pas.
-    const asksUs = !forced && !kept && !earlier && !withPhoto && !noRules && available.has('conversation') ? recallAsked(text, new Date()) : null;
+    const asksUs = !forced && !kept && !earlier && !withPhoto && !noRules && available.has('conversation') ? recallAsked(text, new Date(), messages.length > 1) : null;
     const wanted = asksUs && (!team || team === 'memoire' || (team === 'web' && asksUs.kind === 'ours')) ? asksUs : null;
     const recall = async (asked: RecallAsked): Promise<RecalledPassage[] | null> => (await this.deps.knowledge.recallTalk?.(text, asked, settings).catch(() => null)) ?? null;
     let passages = wanted ? await recall(wanted) : null;
@@ -3190,6 +3196,8 @@ export class ChatSession {
     // « Tu te souviens de mon anniversaire ? » : la Mémoire peut le savoir aussi, elle reçoit les deux.
     const toMemory = recalled !== null && wanted?.kind === 'souviens' && available.has('memoire');
     if (nothing && team === 'web') team = null;
+    // « On en était où ? » en pleine discussion : la réponse est au-dessus, jamais sur Internet.
+    if (!team && !asksUs && !forced && !kept && !noRules && !withPhoto && messages.length > 1 && available.has('conversation') && recallAsked(text, new Date())?.latest) team = 'conversation';
     // « Et le plus profond du monde ? », « je pars sur celle-là » : la discussion continue (tâches 04a et 04d).
     const talk =
       !forced && !earlier && !recalled && !withPhoto && (!team || team === 'tete') && !callsTheHead(text) && available.has('conversation') && TALKED_BEFORE.has(previousTeam ?? 'conversation')

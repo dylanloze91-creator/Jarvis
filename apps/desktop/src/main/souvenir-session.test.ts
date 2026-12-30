@@ -27,7 +27,7 @@ afterAll(() => {
   rmSync(userData, { recursive: true, force: true });
 });
 
-for (const name of ['a', 'b', 'c', 'd', 'e', 'f', 'g']) mkdirSync(join(userData, name));
+for (const name of ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h']) mkdirSync(join(userData, name));
 const NO_MODEL = async () => new Response('nope', { status: 404 });
 
 describe('se souvenir de toutes les discussions (carte 04l)', () => {
@@ -67,6 +67,23 @@ describe('se souvenir de toutes les discussions (carte 04l)', () => {
     const rien = await jarvis.say('de quoi on a parlé avant-hier ?');
     expect(rien.who).toEqual([]);
     expect(rien.reply).toContain('aucune discussion pour ce moment-là (avant-hier)');
+  });
+
+  it('« de quoi on parlait hier ? », « on en était où ? » : les passages ; en pleine discussion, la Conversation sans recherche', async () => {
+    const knowledge = new KnowledgeStore({ getUserDataPath: () => join(userData, 'h'), fetchImpl: NO_MODEL });
+    const say = Array.from({ length: 5 }, () => ({ say: 'D’une raclette.' }));
+    const vide = await talk(core, ChatSession, { deps: { knowledge } });
+    expect((await vide.say('on en était où ?')).reply).toContain('aucune discussion d’avant');
+    await knowledge.indexConversation('conversation:hier', '', core.parseSettings({}), [{ at: START - 18 * 3_600_000, text: 'user: samedi on fait une raclette\nassistant: miam' }]);
+    for (const said of ['de quoi on parlait hier ?', 'qu’est-ce qu’on disait hier soir ?', 'on en était où ?', 'qu’est-ce que j’avais décidé ?']) {
+      const jarvis = await talk(core, ChatSession, { deps: { knowledge }, scripts: { CONVERSATION: [...say] } });
+      const out = await jarvis.say(said);
+      expect(out.who, said).toEqual(['CONVERSATION']);
+      expect(JSON.stringify(out.requests), said).toContain('raclette');
+      const encore = await jarvis.say('de quoi on parlait ?');
+      expect(encore.who).toEqual(['CONVERSATION']);
+      expect(JSON.stringify(encore.requests)).not.toContain('RETROUVÉ DANS');
+    }
   });
 
   it('« tu te souviens de mon anniversaire ? » : la Mémoire répond, avec ce qui a été retrouvé', async () => {

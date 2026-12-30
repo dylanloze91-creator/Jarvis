@@ -15,8 +15,13 @@ import {
   retainedRecord,
   retainedReply,
   retainedView,
+  saysForgotten,
+  turnsOf,
+  RECAP_SECTIONS,
   holdsSecret,
   type ChatDevice,
+  type ChatMessage,
+  type Conversation,
   type ConversationStore,
   type LearningRecord,
   type RetainedAction,
@@ -35,6 +40,8 @@ export interface SelfMemoryDeps extends IdleWorkDeps {
     deleteLearning(id: string): Promise<LearningRecord[]>;
     correctLearning(id: string, content: string): Promise<LearningRecord[]>;
     setLearningStatus(id: string, status: LearningRecord['status']): Promise<LearningRecord[]>;
+    /** L'armoire des discussions (carte 04l) : les échanges oubliés en sortent. Absent : il n'y en a pas. */
+    forgetTalk?(gone: (exchange: string, conversationId: string) => boolean): Promise<void>;
   };
   /** Réglage `orchestra.retenir`, avec le chef d'orchestre. */
   on: () => boolean;
@@ -134,6 +141,8 @@ export class SelfMemory extends IdleWork<SelfMemoryDeps> {
     const now = this.now();
     if (order.kind === 'list') return this.deps.on() || records.some((item) => item.retained) ? retainedReply(records, order.since, now, aloud) : null;
     if (order.kind === 'forget') {
+      // « Oublie ça », c'est d'abord ce qui vient d'être dit, retenu en fiche ou non.
+      await this.forgetSaid([], conversationId);
       if (!this.deps.on()) return null;
       const items = lastRetained(records, conversationId, now);
       // Pas encore relu : « oublie ça » veut dire que ça ne le sera pas.
@@ -175,11 +184,54 @@ export class SelfMemory extends IdleWork<SelfMemoryDeps> {
     return kept?.status === 'validated' ? { ok: true, text: `C’est noté : « ${kept.content} ».` } : { ok: false, text: 'La fiche n’a pas pu être changée.' };
   }
 
+  /** Une fiche effacée depuis les réglages : ce qui a été dit d'elle part aussi. */
+  async remove(id: string): Promise<LearningRecord[]> {
+    const item = (await this.deps.knowledge.listLearning()).find((record) => record.id === id && record.retained);
+    if (!item) return this.deps.knowledge.deleteLearning(id);
+    await this.erase([item]);
+    return this.deps.knowledge.listLearning();
+  }
+
+  /**
+   * Carte 04l — ce qui est oublié ne revient jamais : les échanges qui le disent, dans toutes les discussions, sont marqués
+   * dans leur fichier (plus rien ne les relit), leurs lignes quittent le résumé, puis ils sortent de l'armoire. `lastOf` : le
+   * dernier échange de cette discussion.
+   */
+  private async forgetSaid(items: readonly LearningRecord[], lastOf?: string): Promise<void> {
+    const facts = items.flatMap(({ retained }) => (retained ? [retained] : []));
+    if (!facts.length && lastOf === undefined) return;
+    const says = (text: string, id: string): boolean => facts.some((fact) => saysForgotten(text, fact, fact.conversationId === id));
+    const gone = new Map<string, string[]>();
+    const change = (stored: Conversation | null): Conversation | null => {
+      if (!stored) return null;
+      const turns = turnsOf(stored.messages);
+      const last = stored.id === lastOf ? turns.findLast((turn) => !turn[0]!.pending) : undefined;
+      const marked = turns.filter((turn) => turn === last || says(spokenIn(turn), stored.id));
+      if (marked.length) gone.set(stored.id, marked.map(spokenIn));
+      const ids = new Set(marked.flat().filter((message) => !message.forgotten).map((message) => message.id));
+      const recap = stored.recap && { ...stored.recap, ...Object.fromEntries(RECAP_SECTIONS.map(({ key }) => [key, stored.recap![key].filter((line) => !says(line, stored.id))])) };
+      const shorter = recap !== undefined && RECAP_SECTIONS.some(({ key }) => recap[key].length < stored.recap![key].length);
+      if (!ids.size && !shorter) return null;
+      return { ...stored, ...(recap ? { recap } : {}), messages: stored.messages.map((message) => (ids.has(message.id) ? { ...message, forgotten: true as const } : message)) };
+    };
+    const talks = facts.length ? (await this.deps.store.list()).map(({ id }) => id) : [lastOf!];
+    for (const id of new Set([...talks, ...(lastOf === undefined ? [] : [lastOf])])) await this.deps.store.update(id, change);
+    await this.deps.knowledge.forgetTalk?.((exchange, id) => {
+      const bare = exchange.replace(/^(?:user|assistant): /u, '').trim();
+      return says(exchange, id) || (gone.get(id) ?? []).some((turn) => turn.includes(bare));
+    });
+  }
+
   /** Efface, puis relit : « c'est oublié » n'est dit que de ce qui n'est plus là. */
   private async erase(items: readonly LearningRecord[]): Promise<LearningRecord[]> {
+    await this.forgetSaid(items);
     for (const item of items) await this.deps.knowledge.deleteLearning(item.id);
     const left = new Set((await this.deps.knowledge.listLearning()).map((item) => item.id));
     if (items.some((item) => left.has(item.id))) throw new Error('la fiche est encore dans le fichier');
     return [...items];
   }
 }
+
+/** Un échange, écrit comme dans l'armoire. */
+const spokenIn = (turn: readonly ChatMessage[]): string =>
+  turn.filter((message) => message.role !== 'tool' && message.content.trim()).map((message) => `${message.role}: ${message.content}`).join('\n').replace(/\r/gu, '');
