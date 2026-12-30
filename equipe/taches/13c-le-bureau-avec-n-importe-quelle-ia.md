@@ -60,3 +60,4 @@ Dès la 13b, garde cette prise en tête, sans construire pour des IA que personn
   - **Sans gravité** : « parler, sans coder » est pris pour « coder » (limite déjà écrite par le bureau).
   - **Testeur** : les gestes du bureau à 9 h 02 et 10 h 26, avec le vrai Jarvis pour l'accord.
 - 30/12, 13 h 07 (responsable) : au **testeur Windows**, avec la 13h, même branche : essaie les deux d'un coup, puis réunis. L'accord se fait avec un Jarvis d'essai, sans modèle. Si un point demande vraiment un modèle, écris-le et laisse ce seul point au testeur.
+- 30/12, 13 h 41 (testeur Windows) : je prends la carte, essai sous Windows avec la 13h.
