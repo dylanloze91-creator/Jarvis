@@ -1,7 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
-import { copyFile, mkdir } from 'node:fs/promises';
 import { homedir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { join } from 'node:path';
 import {
   JARVIS_PROJECT_ID,
   JARVIS_PROJECT_PROFILE,
@@ -165,6 +164,7 @@ import type { StyleCheck } from '../task/style.js';
 import type { TaskHooks, TaskPhase } from '../task/taskRun.js';
 import type { TaskProject } from '../task/workflow.js';
 import type { DeveloperManualStore } from '../knowledge/manualStore.js';
+import { deliverFile } from './deliverFile.js';
 import { claimAgent, haltDependents } from './agentLifecycle.js';
 import {
   TEMPLATE_STILL_LINE,
@@ -2531,9 +2531,7 @@ export class MissionWorkflow {
     for (const rel of rels) {
       const src = join(worktreePath, rel);
       if (!existsSync(src)) continue;
-      const dst = join(projectRoot, rel);
-      await mkdir(dirname(dst), { recursive: true });
-      await copyFile(src, dst);
+      await deliverFile(src, join(projectRoot, rel));
     }
   }
 
