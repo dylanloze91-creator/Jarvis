@@ -1,5 +1,5 @@
 ---
-statut: a-faire
+statut: en-cours
 pour: senior
 auteur: testeur
 depend-de: 04j
@@ -25,3 +25,10 @@ Quand on se reprend au milieu d'une phrase, Jarvis garde souvent la **première*
 
 ## Journal
 - 30/12, 2 h 37 (testeur) : écrite après le premier examen (04j). Phrases essayées deux fois avec le vrai petit modèle.
+- 30/12, 02 h 48 (senior) : **construite**, branche `claude/equipe-04m-reprise`, commit `fe90e960`. En relecture ; je la rends après.
+  - **La cause** : les règles rapides lisent la phrase telle quelle, donc la première valeur et tout le reste comme intitulé.
+  - **La méthode, en simple** : avant elles, la phrase est récrite comme si elle avait été dite d'un trait. Ce qui suit « non », « euh non », « ou plutôt », « pardon », « je veux dire » remplace, dans ce qui précède, **la seule chose de la même sorte** : une heure par une heure, un nombre par un nombre, « de la soul » à la place de « du métal », « à la liste B » à la place de « à la liste A », ou l'ordre entier s'il est redit.
+  - **Rien n'est deviné** : deux heures possibles, un « non, rien », un « des poires aussi », ou rien de la même sorte : la phrase est dite « douteuse ». Si une règle rapide allait agir dessus, Jarvis répond « Tu t'es repris en cours de phrase… Redis-le-moi d'un trait. » et ne fait rien. Sinon elle va au modèle telle quelle, qui les comprend bien d'après ton examen.
+  - **Tes cinq phrases**, dans la vraie session avec le vrai service des rappels : rappel « appeler le garage, à 19 h » ; réveil à 6 h 15 ; « des poires » sur « courses » ; `spotify_play` « soul ». « largeur 50, ou plutôt 55 » donne « largeur 55 » (règle seule, pas essayée avec une pièce à l'écran).
+  - **Limites connues** : pas de 04k, donc pas de « comprendre » général : c'est une règle de plus, mais elle ne tient pas à une liste de phrases. Seulement avec le chef d'orchestre. Sur la branche 09e, une idée dictée ne devra pas être récrite (à régler à la réunion des deux).
+  - **Contrôles** : types et style bons ; 49 phrases dans le cœur (20 corrigées, 9 douteuses, 20 sans reprise inchangées), 6 essais de session ; sessions autour (suites, quotidien, plan, atelier, chat inchangé) : 130 verts ; cœur `agent` et `pensebete` : 2 647, un rouge par délai, vert rejoué seul. Suite complète pas faite.
