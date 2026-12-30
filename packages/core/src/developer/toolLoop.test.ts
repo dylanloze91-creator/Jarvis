@@ -196,4 +196,36 @@ describe('la boucle ne perd plus son travail', () => {
     // Sans cette option, rien ne change.
     expect((await run(Array(24).fill('lire'))).ran).toHaveLength(24);
   });
+
+  it('plusieurs lectures d’un coup : il lit le refus et garde des tours pour écrire', async () => {
+    const turn = (...paths: string[]): ChatStreamEvent[] => [
+      ...paths.map((path): ChatStreamEvent => ({ type: 'tool_call', call: { id: path, name: 'lire_fichier', arguments: { path } } })),
+      { type: 'done', finishReason: 'tool_calls' },
+    ];
+    const run = async (turns: ChatStreamEvent[][]) => {
+      const llm = provider(turns);
+      const writer = files((path) => `contenu ${path}`).registerAll([
+        defineTool({ name: 'ecrire', description: 'écrit', risk: 'safe', schema: z.object({}), execute: async () => toolSuccess('écrit') }),
+      ]);
+      const result = await runToolLoop({ provider: llm, tools: writer, system: 's', prompt: 'p', maxRounds: 24, writeTools: new Set(['ecrire']) });
+      return { result, llm };
+    };
+    const write: ChatStreamEvent[] = [
+      { type: 'tool_call', call: { id: 'w', name: 'ecrire', arguments: {} } },
+      { type: 'done', finishReason: 'tool_calls' },
+    ];
+    // Le cas du vérificateur : « a » lu à trois tours, puis quatre demandes d'un coup.
+    const late = await run([turn('a'), turn('a'), turn('a'), turn('a', 'b', 'c', 'd'), write]);
+    expect(late.llm.requests[4]!.tools?.map((tool) => tool.name)).toEqual(['ecrire']);
+    expect(late.result.calls.at(-1)).toMatchObject({ name: 'ecrire', status: 'ok' });
+    // Les fichiers jamais ouverts de ce tour sont lus : rien n'a encore été dit au modèle.
+    expect(late.result.calls.slice(3, 7).map((call) => call.status)).toEqual(['error', 'ok', 'ok', 'ok']);
+    // Les quatre mêmes fichiers à chaque tour : le refus est lu avant tout arrêt.
+    const all = turn('a', 'b', 'c', 'd');
+    const same = await run([all, all, all, all, write]);
+    expect(same.llm.requests[4]!.tools?.map((tool) => tool.name)).toEqual(['ecrire']);
+    expect(same.result.calls.at(-1)).toMatchObject({ name: 'ecrire', status: 'ok' });
+    const stubborn = await run(Array(24).fill(all));
+    expect([stubborn.result.rounds, stubborn.result.stoppedBy]).toEqual([7, 'max-rounds']);
+  });
 });
