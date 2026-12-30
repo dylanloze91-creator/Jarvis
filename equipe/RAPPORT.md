@@ -59,3 +59,4 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 - 13 h 55 : la 13c (le bureau avec d’autres IA) n’est pas encore essayée : ton écran était occupé, je reprends plus tard.
 - **À demander à Dylan** : le Jarvis d’essai ne peut pas être relié au bureau ; pour essayer vraiment, il faudrait relier le nouveau bureau à ton Jarvis de tous les jours (un code à six chiffres que tu tapes, puis une petite demande à accepter ou refuser). Es-tu d’accord pour le faire toi-même avec le testeur Windows ? Réponds-lui.
 - 14 h 42 : la 04q demande un modèle, que ma fiche m'interdit : rendue au testeur. La 13h (et la 13c avec elle) attend ton « vas-y ».
+- 14 h 55 : **le bureau plus simple est validé et réuni** (13h et 13c) : tu as vu la notification, le bureau revient devant. Ton bureau n'est pas encore mis à jour.
