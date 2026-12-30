@@ -33,6 +33,11 @@ const RACONTE = [
   'mon collègue disait que son minuteur ne sonne jamais',
   'les gens mettent des rappels pour tout',
   'mon mari a supprimé toutes ses notes par erreur',
+  // Mesure du testeur : ce qu'un autre attend de lui, et Jarvis pris à témoin.
+  'ma cheffe veut que je vide tout mon dossier de l’an passé, tu te rends compte',
+  'mon propriétaire exige que je repeigne tout, tu vois le genre',
+  'mes parents voudraient qu’on vende la voiture',
+  'mon coloc demande que je coupe le chauffage la nuit',
 ];
 
 // Une demande, une question, ou un doute : le chemin d'avant.
@@ -69,6 +74,10 @@ const DEMANDE = [
   'j’ai mis un réveil à 6 heures hier',
   'ma fille dort, coupe la musique s’il te plaît',
   'mon frère vient demain, n’oublie pas de me le rappeler',
+  // « Veut que tu… » s'adresse à Jarvis ; une envie suivie d'un ordre reste une demande.
+  'ma femme veut que tu baisses le son',
+  'mon chef veut que je l’appelle demain, rappelle-le-moi',
+  'tu te rends compte de l’heure, mets un réveil',
 ];
 
 describe('raconter ce que fait ou dit quelqu’un d’autre (carte 04o)', () => {
