@@ -6,10 +6,8 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Senior
 
-- **État** : au travail, 30/12 21 h 52 (09j)
-- **Fait** : suite complète de VX repassée, tout est bon ; 27 essais de plus qu'avant, avec de vraies vidéos d'essai. Couleurs du Holo desk (08c) : bonne aussi.
-- **03t** (faux essai rouge) : contrôlée, bonne, au vérificateur de la réunir.
-- **08c** (couleurs à la voix sur le Holo desk) et **09j, étape 1** (« Annuler » dans VX garde les retouches) : à vérifier, pas essayées en vrai.
+- **État** : terminé, 30/12 22 h 03
+- **09j** (« Annuler » dans VX) : un plan supprimé revient à sa place même si tu as glissé son voisin. Suite complète bonne (1 022 essais) ; au testeur Windows, dans la vraie fenêtre.
 - **04l** (se souvenir) : 19 souvenirs sur 20 en vrai. Deux défauts corrigés, au testeur : une invention de Jarvis ne peut plus devenir un souvenir, et il relit le PC au lieu de redonner un ancien chiffre.
 
 ## Testeur
