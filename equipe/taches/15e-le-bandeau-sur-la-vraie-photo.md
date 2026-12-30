@@ -1,5 +1,7 @@
 ---
-statut: en-cours
+statut: a-faire
+quand: apres-5086
+code: pret
 pour: bureau
 auteur: bureau
 depend-de: 15d
@@ -22,3 +24,10 @@ Un client envoie la photo de sa voiture. Dylan donne le texte et la couleur ; Ja
 - 29/12, 17 h 40 (responsable) : écrite, d'après ses choix dans le rapport d'idées.
 - 30/12, 18 h 10 (responsable) : **au développeur du bureau, à côté de la 5.0.86** (demande de Dylan ; `REGLES.md`, « Le travail à côté »). **La façon simple seulement** : quatre coins placés à la main, perspective et reflets par du code. Pas de SAM 3, aucun modèle à télécharger. Essais sur des images libres de droits ou dessinées.
 - 30/12, 19 h 19 (bureau) : prise. Branche `claude/equipe-15e-bandeau`. Le but, compris ainsi : envoyer au client une image honnête de sa propre voiture avec son bandeau, en moins de deux minutes. Ce que ça ne couvrira pas : trouver le pare-brise tout seul, et les cotes.
+- 30/12, 20 h 10 (bureau) : code prêt, rangé pour après la 5.0.86. Branche `claude/equipe-15e-bandeau`, commit `3d37def4`. Images : `docs/specs/bandeau/` sur cette branche.
+  - **Ce que ça fait** : bouton « Aperçu bandeau » (la voiture). On dépose la photo, on glisse quatre points (une loupe aide), on écrit le texte, on choisit les couleurs. Perspective, arrondi, reflets et lumière sont calculés ; les essuie-glaces restent devant, et deux pinceaux corrigent. « Aperçu, sans cotes » est toujours écrit. Le fichier va dans Documents, « Aperçus de bandeaux ». Pour publier : accord du client et plaque cachée, deux cases à cocher.
+  - **Plaque cachée sous une couleur unie, pas floutée** : à la relecture, un flou de plaque s'est laissé relire.
+  - **Aucun modèle, rien à télécharger**, code écrit ici.
+  - **Contrôles** : cœur 9 883 verts ; bureau, les 17 échecs déjà connus sous Linux et aucun autre ; types, style et construction bons. Relecture à part : un bandeau qui disparaissait du fichier sur une photo à gros grain, corrigé avec un essai.
+  - **« Réussi si » pas encore prouvé** : dix photos **dessinées** sont passées, 4 à 7 secondes chacune, coins placés par un programme. Aucune vraie photo n'était accessible d'ici. Huit sur dix et les deux minutes restent à mesurer par une personne, sur de vraies photos, sous Windows.
+  - **Limites** : une ombre qui coupe le pare-brise n'est pas suivie ; photo HEIC d'iPhone à passer en JPEG ; les pinceaux et « Cacher » demandent la souris.
