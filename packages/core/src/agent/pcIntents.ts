@@ -66,6 +66,18 @@ export function musicJustPlayed(history: readonly ChatMessage[]): boolean {
   return false;
 }
 
+/**
+ * Carte 04n — le dernier geste sur la musique l'a mise en pause : elle ne « joue » plus. « La musique est coupée »,
+ * dit au tour d'après, est alors vrai.
+ */
+export function musicJustPaused(history: readonly ChatMessage[]): boolean {
+  for (let index = history.length - 1; index >= 0; index -= 1) {
+    const message = history[index]!;
+    if (message.role === 'tool' && message.toolName?.startsWith('spotify_')) return message.toolName === 'spotify_pause' && message.toolStatus !== 'error';
+  }
+  return false;
+}
+
 /* ------------------------------------------------------------------ */
 /* Veille, arrêt, redémarrage                                          */
 /* ------------------------------------------------------------------ */
