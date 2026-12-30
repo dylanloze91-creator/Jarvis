@@ -11,7 +11,9 @@
  *  - lâcher sur écartement net, confirmé sur deux images, par l'une des deux règles :
  *      * montée rapide : hausse par image entre `HAUSSE_MIN` et `HAUSSE_MAX` avec `ecart ≥ ECart_NET` ;
  *      * ouverture lente : `ecart ≥ plancher + MARGE_LENTE`, le plancher étant le plus petit `ecart`
- *        vu depuis la pince ;
+ *        vu depuis la pince, et jamais sous `ECart_NET` ;
+ *  - aucun lâcher sous `ECart_NET`, donc jamais sur un écart qui vaut une pince (`SEUIL_PINCE`) : le plancher
+ *    est une seule image, la plus basse, et un tremblement le faisait descendre ;
  *  - une image où les doigts sont très ouverts (`ECART_TRES_OUVERT`) lâche sans attendre une deuxième
  *    image : c'est un écartement net, pas un pic de suivi ;
  *  - après un lâcher, le plancher est remis à zéro : on peut pincer à nouveau tout de suite.
@@ -23,7 +25,7 @@
 export const SEUIL_PINCE = 0.28;
 /** La pince doit durer ce temps (ms) pour compter. */
 export const DELAI_PINCE_MS = 60;
-/** À partir de cet écart, une montée rapide peut lâcher. */
+/** En dessous de cet écart, rien ne lâche. */
 export const ECart_NET = 0.35;
 /** Hausse par image minimale pour une montée rapide. */
 export const HAUSSE_MIN = 0.05;
@@ -70,7 +72,7 @@ export function suivrePince(etat: EtatPince | null, image: ImagePince): EtatPinc
     plancher = plancher === null ? ecart : Math.min(plancher, ecart);
     const hausse = etat?.precedent ? ecart - etat.precedent.ecart : 0;
     const rapide = ecart >= ECart_NET && hausse >= HAUSSE_MIN && hausse <= HAUSSE_MAX;
-    const lente = plancher !== null && ecart >= plancher + MARGE_LENTE;
+    const lente = plancher !== null && ecart >= Math.max(plancher + MARGE_LENTE, ECart_NET);
     if (ecart >= ECart_TRES_OUVERT) {
       // Doigts très ouverts : l'écartement est net, rien à attendre.
       pincee = false;

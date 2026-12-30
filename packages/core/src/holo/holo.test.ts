@@ -260,6 +260,24 @@ describe('Holo desk — les gestes', () => {
       expect(lacheA(Array.from({ length: 60 }, (_, n) => (n % 2 ? 0.14 : 0.24)))).toBeNull();
       expect(lacheA(Array.from({ length: 60 }, (_, n) => 0.18 + 0.06 * Math.sin(n / 3)))).toBeNull();
     });
+    // Retour du vérificateur : la règle lente comptait depuis le plus petit écart vu, sans plancher absolu. Une position
+    // jugée pincée était lâchée, puis reprise trois images plus tard.
+    it.each([
+      ['serrés puis un peu desserrés', [...Array.from({ length: 12 }, () => 0.02), ...Array.from({ length: 30 }, () => 0.27)]],
+      ['serrés, puis un tremblement large sous le seuil de pince', Array.from({ length: 60 }, (_, n) => (n % 4 < 2 ? 0.27 : 0.03))],
+      ['une seule image lue à zéro pendant la tenue', [0.2, 0, ...Array.from({ length: 30 }, () => 0.27)]],
+    ])('jamais de lâcher sur une position jugée pincée : %s', (_, ecarts) => {
+      expect(lacheA(ecarts)).toBeNull();
+    });
+    it('une main tenue qui tremble au hasard ne lâche pas (vingt tenues de 10 s)', () => {
+      // Hasard à graine fixe : écart moyen 0,15 puis 0,2, écart type 0,05.
+      let graine = 7919;
+      const hasard = () => ((graine = (graine * 1664525 + 1013904223) >>> 0) + 0.5) / 2 ** 32;
+      const bruit = () => Math.sqrt(-2 * Math.log(hasard())) * Math.cos(2 * Math.PI * hasard());
+      for (const moyenne of [0.15, 0.2])
+        for (let tenue = 0; tenue < 10; tenue += 1)
+          expect(lacheA(Array.from({ length: 300 }, () => Math.max(0, moyenne + 0.05 * bruit())))).toBeNull();
+    });
     it('une main qui tourne en tenant la pièce ne la lâche pas', () => {
       const m = moteur();
       const h = { t: 0 };
