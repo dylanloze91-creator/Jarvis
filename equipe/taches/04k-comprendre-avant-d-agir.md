@@ -1,6 +1,7 @@
 ---
-statut: en-cours
-pour: correcteur
+statut: a-verifier
+pour: verificateur
+repare: testeur windows
 auteur: senior
 depend-de: 04j, 03o
 ---
@@ -58,3 +59,8 @@ Choix de Dylan le 29 décembre à 13 h 01, la méthode lui ayant été expliqué
   - **Suite complète** : types bons ; style 0 erreur, 3 avertissements ; cœur 9450 verts, 2 sautés ; bureau 2369 verts, 12 sautés, 17 rouges, ceux de Linux.
   - **Pas jugé ici** : la 04n et la 04q réunies dans la branche, jugées sur leurs cartes. Rien n'est réuni.
 - 30/12, 12 h 41 (testeur Windows, comme correcteur) : je prends la retouche de `8c6a937b` (la politesse).
+- 30/12, 12 h 52 (testeur Windows, comme correcteur) : **corrigé, à vérifier**, `b05d1ee1`, branche `claude/equipe-04k-comprendre`.
+  - **Cause** : « s'il te plaît » commence comme « s'il pleut » : la phrase passait pour une condition. La politesse est maintenant retirée avant de juger l'ordre ; une vraie condition ou un refus restent vus.
+  - **Essais ajoutés** : 12 phrases polies (7 rouges avant), 4 polies avec condition ou refus, et une vraie session avec minuteur, réveil et courses (rouge avant).
+  - **Contrôles** : cœur `agent`, `savoir` et réglages 3 709 verts ; discussions du bureau 591 verts avant de corriger mon essai neuf (12 sur 12 ensuite) ; deux autres essais avaient dépassé 5 s, verts rejoués seuls ; types et style bons. Suite complète pas faite, rien essayé avec un vrai modèle.
+  - **Pour le vérificateur** : d'autres formules polies, et des conditions qui les entourent.
