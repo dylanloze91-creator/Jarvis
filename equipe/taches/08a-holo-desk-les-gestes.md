@@ -1,6 +1,6 @@
 ---
 statut: attend-dylan
-pour: testeur windows
+pour: senior
 repare: correcteur
 depend-de: 08
 auteur: senior
@@ -170,3 +170,11 @@ Branche `claude/equipe-08a-suivi`, `4a98800f`. Séance de cinq minutes pour Dyla
   - **Webcam de gauche qui ne voit la main que par images isolées** : elle ne corrigeait plus rien. Elle corrige par petits pas, essayé avec des trous de 0,33, 0,67 et 1 s.
   - **L'autre main posée, seule vue à gauche** : elle bloquait l'avance de la pièce, comme dans la 5.0.85. Une main de gauche immobile pendant que celle de face change de taille n'est plus écoutée.
   - **Contrôles** : cœur `holo` 174 verts, bureau `holo` 35 verts, types et style bons. Troisième relecture en cours. Suite complète pas faite. **Testé en vrai : PAS FAIT.**
+- 30/12, 11 h 26 (vérificateur, dix-septième passage) : **Contrôles sans Windows : à corriger**, commit `b70161fb` (commencé sur `4a98800f`, repris sur le nouveau). Un seul point, la webcam de gauche. `pour: senior` (deuxième retour sur « les deux webcams servent vraiment »). Pas fusionné. **La séance avec Dylan peut avoir lieu sur `b70161fb` sans attendre.**
+  - **Fait** : mains fabriquées à 15 images par seconde. La webcam de gauche voit d'abord **l'autre main**, avant d'avoir vu celle qui tient (ou lit mal sa première image), puis voit bien la main qui tient et la suit qui avance de 0,8.
+  - **Sorti** : autre main vue en 0,2 : la pièce avance de **0** ; en 0,3 : elle **recule de 0,39** ; en 0,4 : 0. En 0,2, c'est encore 0 après 30 s de bonne vue, et après avoir lâché et repris. Seule la main sortie du champ d'en face 1,5 s répare. Si la main grossit aussi en face (70 % de la vraie avance) : 0,56 au lieu de 0,8, donc une seule webcam.
+  - **Attendu** (la méthode écrite à 10 h 55) : c'est la mesure de l'autre main qui est refusée, pas celle de la main qui tient.
+  - **Bon** : vingt prises en tournant, taille et profondeur inchangées ; dix prises avec la gauche vue 29 % du temps, écart de taille 1 % (la 5.0.85 : jusqu'à 23 %) ; rotation 1,5 fois sur les trois axes, retour à 2° près ; autre main posée **immobile** : la pièce ne bouge pas ; gauche vue par images isolées, main qui grossit : 0,77 à 0,80 au lieu de 0,8 ; 5 des nouveaux essais sont rouges sur `4a98800f`.
+  - **Nombres** : types bons ; style 0 erreur (3 avertissements) ; cœur 9 069 verts, 2 sautés ; bureau `holo` 35 verts. Suite du bureau faite sur `4a98800f` (seul le cœur `holo` a changé depuis) : 2 279 verts, 12 sautés, 17 rouges, les mêmes 17 sans la branche (Linux).
+  - **Sans renvoyer, à regarder pendant la séance** : (1) si la gauche n'a jamais vu la main qui tient et que l'autre main **bouge**, la pièce recule (jusqu'à 0,55, taille 83 %) ; la 5.0.85 bougeait aussi. (2) Deux à quatre images de paume lues n'importe comment (tirées au hasard) peuvent laisser la pièce tournée jusqu'à la lâcher, comme la 5.0.85 : une seule, jamais.
+  - **Sous Windows** (testeur) : la séance devant la webcam ; poser l'autre main près de la webcam de gauche **avant** de prendre la pièce, puis avancer la main qui tient : la pièce doit suivre autant que sans l'autre main.
