@@ -118,7 +118,7 @@ describe('se souvenir de toutes les discussions (carte 04l)', () => {
     }, { timeout: 20_000 });
   });
 
-  it('une question personnelle que rien n’avait prévue : retrouvée sans tri ; la question ne se range pas', async () => {
+  it('une question personnelle que rien n’avait prévue : retrouvée sans tri', async () => {
     const knowledge = new KnowledgeStore({ getUserDataPath: () => join(userData, 'i'), fetchImpl: NO_MODEL });
     await knowledge.indexConversation('conversation:a', '', core.parseSettings({}), [
       { at: START - 3_600_000, text: 'user: j’ai rangé les clés de la cave dans la boîte à biscuits\nassistant: noté' },
@@ -133,7 +133,6 @@ describe('se souvenir de toutes les discussions (carte 04l)', () => {
       expect(JSON.stringify(out.requests), said).toContain(fact);
       expect(JSON.stringify(out.requests), said).toContain('c’était aujourd’hui');
     }
-    expect((await knowledge.listChunks()).map((one) => one.text).join()).not.toContain('j’avais rangé où');
   });
 
   it('rien dans l’armoire : le chemin d’avant, sans note ; « c’est quoi le code de mon portail ? » reçoit ce qui a été dit, après le tri', async () => {
@@ -148,6 +147,26 @@ describe('se souvenir de toutes les discussions (carte 04l)', () => {
     expect(found.who).toEqual(['tri', 'CONVERSATION']);
     expect(JSON.stringify(found.requests)).toContain('tulipe bleue');
     expect(JSON.stringify(found.requests)).toContain('c’était avant-hier');
+  });
+
+  it('une armoire pleine : autre verbe, singulier, chose dont on parle souvent, question restée sans réponse (relecture)', async () => {
+    const knowledge = new KnowledgeStore({ getUserDataPath: () => join(userData, 'k'), fetchImpl: NO_MODEL });
+    const settings = core.parseSettings({});
+    const others = ['il pleut encore', 'le chien a mangé', 'on regarde un film', 'la voisine a sonné', 'la voisine tond sa pelouse', 'ma voisine fait du bruit', 'j’ai croisé la voisine', 'la voisine part en vacances', 'la voisine a un vélo', 'le four chauffe', 'il reste du pain'];
+    const facts = ['la clé de la cave est dans la boîte à biscuits', 'la voiture est au parking Foch, niveau 2', 'j’ai passé ma perceuse à Marc', 'ma voisine s’appelle Odile', 'le code de mon portail c’est tulipe bleue, tu notes ?', 'un jour il faudra changer la Clio', 'je range mes factures dans le dossier maison'];
+    const kept = [...facts.map((one) => `user: ${one}\nassistant: C’est noté.`), ...others.map((one) => `user: ${one}\nassistant: D’accord.`), 'user: j’avais rangé où les clés de la cave\nassistant: Je ne sais pas.', 'user: j’avais rangé où les clés de la cave\nassistant: Je ne sais pas.'];
+    for (const [i, text] of kept.entries()) await knowledge.indexConversation(`conversation:${i}`, '', settings, [{ at: START - (60 - i) * 3_600_000, text }]);
+    const answers = [['j’avais rangé où les clés de la cave ?', 'biscuits'], ['j’ai garé la voiture où ?', 'parking Foch'], ['à qui j’ai prêté ma perceuse ?', 'Marc'], ['comment s’appelle ma voisine ?', 'Odile'], ['c’est quoi le code de mon portail ?', 'tulipe']] as const;
+    for (const [said, fact] of answers) {
+      const found = await knowledge.recallTalk(said, core.personalAsked(said, new Date())!.asked, settings);
+      expect(found.map((one) => one.text).join(), said).toContain(fact);
+      expect(found.map((one) => one.text).join(), said).not.toContain('Je ne sais pas');
+    }
+    // Une action ou une recherche garde son chemin, même avec un passage voisin.
+    for (const said of ['tu peux ouvrir le dossier où j’ai rangé mes factures ?', 'je pensais acheter une Clio, combien elle coûte ?']) {
+      const jarvis = await talk(core, ChatSession, { deps: { knowledge }, brain: ['fichiers'] });
+      expect((await jarvis.say(said)).who.join(), said).not.toMatch(/m[ée]moire/i);
+    }
   });
 
   it('ce qui vient d’être dit est rangé avec sa date', async () => {

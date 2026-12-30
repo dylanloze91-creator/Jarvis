@@ -27,6 +27,7 @@ import {
   type KnowledgeStats,
   type RecallAsked,
   daysAgo,
+  taughtNothing,
   type RecalledPassage,
   type LearningRecord,
   type Preview,
@@ -218,7 +219,8 @@ export class KnowledgeStore {
    * récent. Un mot rare compte plus qu'un mot courant. Sans sujet (« de quoi on a parlé hier ? ») : ceux du moment.
    */
   async recallTalk(question: string, asked: RecallAsked, settings: Settings, limit = 4): Promise<RecalledPassage[]> {
-    const { subjects, moment } = asked;
+    const { moment } = asked;
+    const subjects = asked.kind === 'perso' ? [...new Set(asked.subjects.map((word) => word.replace(/[sx]$/u, '')))] : asked.subjects;
     const pool = (await this.load()).chunks.filter((item) => item.kind === 'conversation' && !item.learning && (!moment || (item.title.startsWith(DATED) && item.updatedAt >= moment.from && item.updatedAt < moment.to)));
     const inOrder = (chunks: KnowledgeChunk[]): RecalledPassage[] => [...chunks].sort((a, b) => a.updatedAt - b.updatedAt).map(({ title, text, updatedAt }) => (title.startsWith(DATED) ? { title, text, when: daysAgo(updatedAt, new Date()) } : { title: 'Discussion ancienne, jour inconnu', text }));
     if (!subjects.length) {
@@ -227,26 +229,26 @@ export class KnowledgeStore {
       const sorted = [...pool].sort((a, b) => a.updatedAt - b.updatedAt);
       return inOrder(sorted.length <= limit ? sorted : Array.from({ length: limit }, (_, i) => sorted[Math.round((i * (sorted.length - 1)) / (limit - 1))]!));
     }
-    // Une question déjà posée sur le même sujet a tous ses mots, et n'apprend rien.
-    const told = (text: string): string => (asked.kind === 'perso' ? text.replace(/^user: .*\?\s*$/gmu, '') : text);
-    const words = pool.map((item) => new Set(tokenize(told(item.text)).map((word) => word.slice(0, 5))));
+    const now = new Date();
+    const perso = asked.kind === 'perso';
+    // Une question restée sans réponse sur le même sujet a tous ses mots, et n'apprend rien.
+    const told = (text: string): string => (perso ? text.split(/^(?=user: )/mu).filter((one) => !taughtNothing(one.trim(), now)).join('') : text);
+    // « La clé », « les clés » : le même mot.
+    const short = (word: string): string => (perso ? word.slice(0, 5).replace(/[sx]$/u, '') : word.slice(0, 5));
+    const words = pool.map((item) => new Set(tokenize(told(item.text)).map(short)));
     const weight = new Map(subjects.map((word) => [word, Math.log(1 + pool.length / (1 + words.filter((set) => set.has(word)).length))]));
     const total = [...weight.values()].reduce((sum, value) => sum + value, 0) || 1;
     const vector = await this.embed(question, settings).catch(() => null);
     const scored = pool.map((chunk, i) => {
       const lexical = subjects.reduce((sum, word) => sum + (words[i]!.has(word) ? weight.get(word)! : 0), 0) / total;
       const semantic = vector && chunk.embedding ? cosine(vector, chunk.embedding) : 0;
-      return { chunk, lexical, score: lexical + semantic * 0.4 };
+      const hinted = asked.hints?.some((word) => words[i]!.has(short(word))) ? 0.5 : 0;
+      return { chunk, lexical, score: lexical + semantic * 0.4 + hinted };
     });
     // Assez de mots du sujet, les plus rares surtout : un mot courant en commun, ou le sens seul, ramènerait n'importe quoi,
     // présenté comme un souvenir. Une question « … déjà ? » peut être de culture générale : il les faut tous.
     const enough = asked.kind === 'deja' ? 0.999 : asked.kind === 'perso' ? 0.6 : 0.45;
-    // Une question personnelle : deux mots du sujet, ou son seul mot s'il est rare. « Je vais », « ma maison » sont partout.
-    const says = (i: number): boolean => {
-      const hit = subjects.filter((word) => words[i]!.has(word));
-      return asked.kind !== 'perso' || hit.length > 1 || (subjects.length === 1 && hit.length === 1 && words.filter((set) => set.has(hit[0]!)).length <= 5);
-    };
-    const found = scored.filter((one, i) => one.lexical >= enough && says(i)).sort((a, b) => b.score - a.score || b.chunk.updatedAt - a.chunk.updatedAt);
+    const found = scored.filter((one) => one.lexical >= enough).sort((a, b) => b.score - a.score || b.chunk.updatedAt - a.chunk.updatedAt);
     const best = found[0]?.score ?? 0;
     return inOrder(found.filter((one) => one.score >= best * 0.5).slice(0, limit).map((one) => one.chunk));
   }

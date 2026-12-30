@@ -48,6 +48,8 @@ export interface RecallAsked {
    * retrouvé qui décide, et rien retrouvé ne change rien.
    */
   kind: 'ours' | 'souviens' | 'deja' | 'perso';
+  /** Départage les passages, sans être exigé : le verbe de la question, « s'appelle ». */
+  hints?: string[];
 }
 
 export interface PastMoment {
@@ -139,16 +141,23 @@ export function recallAsked(text: string, now: Date, talking = false): RecallAsk
 
 const ABOUT_ME = /(?<![a-z])(?:j'|je |moi(?![a-z])|m[aeo]n? |mes |not?re |nos |nous )/;
 const ASKS = new RegExp(`^(?:(?:et|bon|dis|jarvis|au fait|alors|euh|deja),? )*(?:qu'est[- ]ce|est[- ]ce|${WHICH}(?![a-z]))`);
-/** Ce que l'utilisateur a fait ou voulait : Internet ne peut pas le savoir. « J'ai vu, j'ai besoin » n'en disent rien. */
-const MY_PAST = /(?<![a-z])(?:j'avais|je (?:voulais|devais|pensais|comptais|cherchais|preferais)|(?:j'ai|ai[- ]je) (?:deja |bien )?(?!vu|lu|entendu|besoin|envie|une |quelle|rien|faim|soif|peur|mal )[a-z]{2,}(?:e|i|u|is|it)e?s?)(?![a-z])/;
-/** « J'avais rangé où les clés », dicté sans point d'interrogation. */
-const PAST_THEN_ASKS = new RegExp(`(?<![a-z])(?:j'avais|je (?:voulais|devais|pensais|comptais)) [a-z' ]{2,30}? ${WHICH}(?![a-z])`);
-/** « Comment s'appelle le chat de ma voisine ? » */
-const NAME_OF = /(?<![a-z])(?:comment (?:elle |il )?(?:s'appel|se nomm)|(?:le|quel est le) (?:pre)?nom d)/;
-/** Vouloir ou s'appeler n'est pas ce dont la question parle. */
-const HELPERS = new Set(['voula', 'devai', 'pensa', 'compt', 'prefe', 'appel', 'nomme', 'nom', 'preno', 'ai', 'peux', 'peut', 'veux', 'dois', 'faut', 'quest']);
-
 const TELLS_WHEN = /(?<![a-z])(?:j'(?:ai|avais)|on (?:a|avait)|tu (?:as|avais)|t'(?:as|avais)) [a-z' ]{2,20} (?:quand|comment|ou) (?:il|elle|ils|elles|on|je|j'|c'|ca|les?|la|l')(?![a-z])/;
+const MY_PAST = "(?:j'avais|je (?:voulais|devais|pensais|comptais|cherchais|preferais)(?! (?:savoir|connaitre|voir|(?:te |t')?(?:demander|dire|parler)))|j'ai (?!vu|lu|entendu|besoin|envie|une? |quel|rien|faim|soif|peur|mal ))(?: ?(?:deja|bien) )?";
+const PLEASE = "(?:(?:et|bon|dis|jarvis|au fait|alors|euh|deja|sinon),? )*(?:(?:tu (?:sais|peux me dire|te (?:souviens|rappelles))|dis[- ]moi) )?";
+/**
+ * Ce que l'utilisateur a fait ou voulait, et la question porte dessus : Internet ne peut pas le savoir. Pas « je pensais acheter
+ * une Clio, combien elle coûte ? » ni « ouvre le dossier où j'ai rangé mes factures » (relecture, 30/12) : le tri les garde.
+ */
+const PAST_ASKED = new RegExp(
+  `^${PLEASE}(?:(?:qu'est[- ]ce (?:que |qu')|(?:${WHICH}|a qui|chez qui|avec qui)(?: est[- ]ce (?:que |qu')| (?:(?!que )[a-z]+ ){0,3}))${MY_PAST}(?![a-z]*,)` +
+    `|(?:${WHICH}|a qui|chez qui|avec qui) ai[- ]je |${MY_PAST} ?[a-z' -]{2,50} (?<! la )(?:a qui|chez qui|avec qui|${WHICH})(?! (?:je|il|elle|ils|elles|on|ca|est|sont|y) | (?:j'|c'))(?![a-z]))`,
+);
+/** « Comment s'appelle le chat de ma voisine ? » */
+const NAME_OF = new RegExp(`^${PLEASE}(?:comment (?:elle |il )?(?:s'appel|se nomm)|(?:c'est quoi le|quel est le|quel etait le) (?:pre)?nom d)`);
+/** Le verbe de la question : « rangé », « prêté ». Le fait a pu être dit avec un autre : il départage, il n'exige rien. */
+const PAST_VERB = new RegExp(`(?:${MY_PAST}|ai[- ]je ) ?([a-z]+)`);
+/** Vouloir ou s'appeler n'est pas ce dont la question parle. */
+const HELPERS = new Set(['voula', 'devai', 'pensa', 'compt', 'prefe', 'appel', 'nomme', 'nom', 'preno', 'ai', 'peux', 'peut', 'veux', 'dois', 'faut', 'quest', 'sais', 'dire', 'vais', 'va', 'y']);
 
 export interface PersonalAsked {
   asked: RecallAsked;
@@ -164,17 +173,30 @@ export interface PersonalAsked {
 export function personalAsked(text: string, now: Date): PersonalAsked | null {
   const plain = foldRequest(text).replace(/[ .!?…]+$/u, '');
   if (!plain || plain.length > 200 || ON_AIR.test(plain) || PLANNED.test(plain) || !ABOUT_ME.test(plain) || recallAsked(text, now)) return null;
-  if (!/\?\s*$/u.test(text) && !ASKS.test(plain) && !PAST_THEN_ASKS.test(plain)) return null;
-  const subjects = wordsOf(text).filter((word) => !HELPERS.has(word));
+  const first = PAST_ASKED.test(plain) || NAME_OF.test(plain);
+  if (!first && !/\?\s*$/u.test(text) && !ASKS.test(plain)) return null;
+  const verb = first ? PAST_VERB.exec(plain)?.[1]?.slice(0, 5) : undefined;
+  const dated = pastMoment(text, now) !== null;
+  const all = wordsOf(text).filter((word) => !dated || !MOMENT_WORDS.has(word));
+  const nouns = all.filter((word) => !HELPERS.has(word) && word !== verb);
+  const subjects = nouns.length ? nouns : all.filter((word) => word === verb);
   if (!subjects.length) return null;
-  return { asked: { subjects, moment: null, kind: 'perso' }, first: MY_PAST.test(plain) || NAME_OF.test(plain) };
+  const hints = NAME_OF.test(plain) ? ['appel', 'nomme', 'preno'] : verb && !subjects.includes(verb) ? [verb] : [];
+  return { asked: { subjects, moment: null, kind: 'perso', ...(hints.length ? { hints } : {}) }, first };
 }
 
 /** Une question de souvenir ne se range pas : elle se retrouverait elle-même. Dans le doute, la phrase est rangée. */
 export function isRecallQuestion(text: string, now: Date): boolean {
-  if (/\?\s*$/u.test(text)) return recallAsked(text, now) !== null || personalAsked(text, now)?.first === true;
   // « J'avais demandé quand il venait, il a dit mardi » : un récit, et le fait se perdrait.
-  return recallAsked(text, now) !== null && !TELLS_WHEN.test(foldRequest(text));
+  return recallAsked(text, now) !== null && (/\?\s*$/u.test(text) || !TELLS_WHEN.test(foldRequest(text)));
+}
+
+const NOT_KNOWN = /(?<![a-z])(?:je ne (?:sais|retrouve|trouve|me (?:souviens|rappelle)|m'en souviens|connais)|je n'ai (?:pas|aucune?|rien)|pas (?:cette|d')information|rien (?:trouve|retrouve))/;
+/** « C'est quoi le code de mon portail ? — Je ne sais pas. » : tous les mots de la question, et rien à apprendre. */
+export function taughtNothing(exchange: string, now: Date): boolean {
+  const [, said = '', reply = ''] = /^user: ([^\n]*)\n?([^]*)$/u.exec(exchange) ?? [];
+  // Un fait dit avant ou après la question reste un fait : « … c'est tulipe bleue, tu notes ? ».
+  return NOT_KNOWN.test(foldRequest(reply)) && !said.includes(',') && personalAsked(said, now) !== null;
 }
 
 /** Rien au moment dit : « samedi » était peut-être le sujet. La même question, sans le moment ; `null` s'il ne reste rien. */

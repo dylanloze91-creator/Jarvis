@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isRecallQuestion, daysAgo, nothingRecalled, pastMoment, personalAsked, recallAsked, recallNote } from './souvenir.js';
+import { isRecallQuestion, daysAgo, nothingRecalled, pastMoment, personalAsked, recallAsked, recallNote, taughtNothing } from './souvenir.js';
 
 /** Carte 04l. Phrases inventées. Mercredi 16 décembre 2026, 15 h. */
 const NOW = new Date(2026, 11, 16, 15, 0);
@@ -74,14 +74,19 @@ describe('sans sujet : ce qui a été dit à ce moment-là (renvoi du 30/12)', (
 
 describe('une question sur l’utilisateur, quelle que soit sa tournure (essai en vrai du 30/12)', () => {
   it.each([
-    ['j’avais rangé où les clés de la cave ?', ['range', 'cles', 'cave']],
-    ['j’avais rangé où les clés de la cave', ['range', 'cles', 'cave']],
-    ['qu’est-ce que je voulais installer dans l’entrée ?', ['insta', 'entre']],
+    ['j’avais rangé où les clés de la cave ?', ['cles', 'cave']],
+    ['j’avais rangé où les clés de la cave', ['cles', 'cave']],
+    ['qu’est-ce que je voulais installer dans l’entrée ?', ['entre']],
     ['comment s’appelle le chat de ma voisine ?', ['chat', 'voisi']],
-    ['j’avais commandé quoi pour le garage ?', ['comma', 'garag']],
-    ['à qui j’ai prêté ma perceuse ?', ['prete', 'perce']],
+    ['j’avais commandé quoi pour le garage ?', ['garag']],
+    ['à qui j’ai prêté ma perceuse ?', ['perce']],
     ['je devais rappeler qui pour la fuite ?', ['fuite']],
-    ['j’ai acheté combien de sacs de ciment ?', ['achet', 'sacs', 'cimen']],
+    ['j’ai garé la voiture où ?', ['voitu']],
+    ['où est-ce que j’ai garé la voiture ?', ['voitu']],
+    ['avec qui j’ai mangé mardi ?', ['mange']],
+    ['tu sais où j’ai garé la voiture ?', ['voitu']],
+    ['quelle peinture j’avais achetée pour le couloir ?', ['peint', 'coulo']],
+    ['j’ai acheté combien de sacs de ciment ?', ['sacs', 'cimen']],
     ['c’est quoi le prénom du fils de mon plombier ?', ['fils', 'plomb']],
   ])('l’armoire passe d’abord : « %s »', (said, subjects) => expect(personalAsked(said, NOW)).toMatchObject({ first: true, asked: { kind: 'perso', subjects } }));
   it.each(['c’est quoi le code de mon portail ?', 'où sont mes skis ?', 'comment je change la roue de ma voiture ?'])('regardée seulement si l’équipe n’a pas d’outil : « %s »', (said) => expect(personalAsked(said, NOW)?.first).toBe(false));
@@ -89,10 +94,18 @@ describe('une question sur l’utilisateur, quelle que soit sa tournure (essai e
     'mets du jazz', 'c’est quoi la capitale du Pérou ?', 'comment on fait des crêpes ?', 'qu’est-ce que j’ai prévu samedi ?', 'j’ai rangé les clés de la cave dans le tiroir', 'j’ai rangé les clés là où je mets le vélo',
     'je voulais te dire merci', 'mon chat s’appelle Gribouille', 'on avait dit quoi pour le vin ?',
   ])('pas : « %s »', (said) => expect(personalAsked(said, NOW)).toBeNull());
+  it.each([
+    'tu peux ouvrir le dossier où j’ai rangé mes factures ?', 'je pensais acheter une Clio, combien elle coûte ?', 'je voulais regarder le match de ce soir, il est à quelle heure ?', 'j’ai acheté des actions Nvidia, elles sont à combien ?',
+    'combien coûte la Clio que je voulais ?', 'je voulais savoir quel temps il fait', 'je voulais savoir combien coûte un vélo', 'je voulais te demander où est la gare', 'j’ai fini mon café, tu fais quoi ?',
+  ])('une action ou une recherche garde son chemin (relecture) : « %s »', (said) => expect(personalAsked(said, NOW)?.first ?? false).toBe(false));
   it('« j’ai vu que… » ne passe pas devant Internet', () => expect(personalAsked('j’ai vu que le match est fini, quel score pour mon équipe ?', NOW)?.first).toBe(false));
-  it('la question ne se range pas ; un fait et une demande de conseil, si', () => {
-    for (const said of ['j’avais rangé où les clés de la cave ?', 'on avait dit quoi pour le vin ?']) expect(isRecallQuestion(said, NOW), said).toBe(true);
-    for (const said of ['j’avais rangé les clés là où il y a le vélo', 'j’avais demandé quand il venait, il a dit mardi', 'comment je change la roue de ma voiture ?']) expect(isRecallQuestion(said, NOW), said).toBe(false);
+  it('un fait suivi d’une petite question est toujours rangé (relecture)', () => {
+    expect(isRecallQuestion('on avait dit quoi pour le vin ?', NOW)).toBe(true);
+    for (const said of ['j’ai changé le code du portail, c’est 4512, ok ?', 'j’ai déménagé à Nantes, tu connais ?', 'j’ai rangé les clés dans le tiroir, d’accord ?', 'j’avais demandé quand il venait, il a dit mardi', 'j’avais rangé où les clés ?']) expect(isRecallQuestion(said, NOW), said).toBe(false);
+  });
+  it('une question restée sans réponse n’apprend rien ; un fait ou une réponse, si', () => {
+    for (const one of ['user: j’avais rangé où les clés de la cave\nassistant: Je ne sais pas.', 'user: où sont mes skis ?\nassistant: Je n’ai pas cette information.']) expect(taughtNothing(one, NOW), one).toBe(true);
+    for (const one of ['user: le code de mon portail c’est tulipe bleue, tu notes ?\nassistant: C’est noté.', 'user: où sont mes skis ?\nassistant: Dans le garage.', 'user: mes skis sont au grenier\nassistant: Je ne sais pas skier.']) expect(taughtNothing(one, NOW), one).toBe(false);
   });
   it('le jour est calculé par le calendrier, et donné tout prêt au modèle', () => {
     expect([at(12, 16, 9), at(12, 15, 23), at(12, 14, 23), at(12, 6, 1)].map((one) => daysAgo(one, NOW))).toEqual(['aujourd’hui', 'hier', 'avant-hier', 'il y a 10 jours']);
