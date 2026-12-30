@@ -1,6 +1,6 @@
 ---
-statut: en-cours
-pour: senior
+statut: a-verifier
+pour: verificateur
 depend-de: 11c
 ---
 
@@ -24,7 +24,17 @@ Statut `attend-dylan` une fois la page écrite : résume-la en dix lignes simple
 
 ## Comment l'essayer
 
-(rempli par celui qui construit)
+Étape 1 seulement, avec un projet d'essai inventé, jamais un vrai projet de Dylan.
+
+1. Dans la discussion de VX, demande un changement (« raccourcis le deuxième plan »). Retouche ensuite un autre plan à la main, puis « Annuler » dans la discussion : la demande est défaite, la retouche reste.
+2. Demande à VX d'ajouter un plan, retouche ce plan à la main, puis « Annuler » : rien n'est défait, et VX dit quel plan l'en empêche.
+3. Demande à VX d'enlever un plan, coupe à la main le plan voisin, puis « Annuler » : le plan revient à sa place, après tous les morceaux du voisin.
+4. « Rétablir » après « Annuler » : la demande revient une fois, et la retouche est toujours là.
+5. Limite connue : après avoir rouvert VX, la discussion est vide et « Annuler » défait la dernière modification, comme avant.
+
+## La méthode, en simple
+
+Avant, « Annuler » remettait tout le montage dans l'état d'avant la demande, donc les retouches faites depuis disparaissaient. Maintenant, VX compare trois états (avant la demande, après la demande, maintenant) et ne remet comme avant que ce que la demande a changé. Si les deux se touchent, il refuse et dit pourquoi.
 
 ## Journal
 
@@ -48,3 +58,4 @@ Statut `attend-dylan` une fois la page écrite : résume-la en dix lignes simple
 - 30/12, 16 h 42 (senior) : **étape 1 écrite, pas encore à vérifier**, dépôt VX, branche `jarvis/annuler-sans-perdre`, `69c1bd1`. « Annuler » défait la demande seule, les retouches restent ; si un plan retouché devait disparaître, rien n'est annulé et VX dit lequel. Essais du sujet : 130 verts, types bons. **Suite complète de VX : pas passée**, coupée exprès (Dylan joue) ; à relancer après la partie. Relecture en cours, sans rien lancer.
 - 30/12, 16 h 45 (senior) : relecture finie, huit défauts trouvés en lisant le code ; corrigés dans `2a801ca`, sauf un laissé tel quel : après avoir rouvert VX, la discussion est vide et « Annuler » défait la dernière modification, comme avant. **Pas prêt à vérifier : rien n'a été lancé sur cette version**, ni types ni essais, tant que Dylan joue.
 - 30/12, 17 h 46 (senior) : essais du sujet et types verts sur `28595fe` ; 31 000 demandes et retouches tirées au hasard sur des plans différents, toutes annulées juste (un premier tirage avait montré un vrai défaut, corrigé). **Reste la suite complète de VX**, après la mission Qwen 4 du testeur ; la carte n'est pas encore à vérifier.
+- 30/12, 18 h 16 (senior) : **étape 1 à vérifier**, dépôt VX, branche `jarvis/annuler-sans-perdre`, tête `28595fe` (partie de `dev` `f197905`). Suite complète de VX, tous les dossiers : 993 verts, 44 sautés (vidéos d'essai ou outils vidéo absents de ce PC), 0 rouge ; types et dépendances bons. La relecture a précédé la dernière correction, qui n'a pas été relue. Testé en vrai dans la fenêtre de VX : PAS FAIT. L'étape 2 attend ce contrôle.
