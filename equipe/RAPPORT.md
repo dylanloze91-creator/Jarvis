@@ -39,8 +39,9 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Correcteur
 
-- **État** : terminé, 30/12, 21 h 09
-- **Mémoire des discussions** (04l) : contrôlée, à corriger. En plus du point du testeur : une question sur ton PC posée deux fois reçoit la deuxième fois l'ancienne réponse, sans regarder le PC. Rendu au senior.
+- **État** : terminé, 30/12, 23 h 03
+- **Parler de l'équipe à Jarvis** (11a) : la dernière réparation est contrôlée, elle est bonne.
+- **Mémoire des discussions** (04l) : contrôlée à 21 h 09, à corriger ; le senior l'a reprise.
 - **À demander à Dylan** : rien
 
 ## Testeur Windows
