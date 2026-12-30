@@ -1,5 +1,5 @@
 ---
-statut: a-faire
+statut: en-cours
 pour: bureau
 depend-de: 11b, 11c, 13
 ---
@@ -20,3 +20,4 @@ Personne ne remarque aujourd'hui qu'un agent s'est arrêté ou qu'une tâche tra
 
 ## Journal
 - 30/12, 18 h 10 (responsable) : **au développeur du bureau, à côté de la 5.0.86** (demande de Dylan ; `REGLES.md`, « Le travail à côté »). Le repérage et la phrase d'abord. **Relancer un agent** : écris-le, mais laisse-le éteint ; Dylan décidera de l'allumer.
+- 30/12, 23 h 49 (bureau) : prise. Branche `claude/equipe-11d-chef-atelier`, partie de la 11b (code prêt). Le but, compris ainsi : que personne n'ait à surveiller l'équipe. Si quelqu'un est arrêté alors que du travail l'attend, Dylan l'apprend par une phrase, une fois ; un travail long ne le dérange jamais.

@@ -1,6 +1,9 @@
 ---
-statut: en-cours
+statut: a-faire
+quand: apres-5086
+code: pret
 pour: bureau
+auteur: bureau
 depend-de: 11a
 ---
 
@@ -28,8 +31,25 @@ Toujours : un autre que lui juge, la version de Dylan ne change que sur son « p
 
 ## Comment l'essayer
 
-(rempli par le senior)
+Dans un Jarvis d'essai (chef d'orchestre allumé, dossier `C:\dev\jarvis-data` présent), avec des phrases inventées :
+
+1. Demande « quelle est la capitale de l'Australie ? », puis dis « non, c'est faux ». Jarvis ne pose aucune question en plus.
+2. Réglages, « Ce que Jarvis sait de moi », « Mes ratés » : la demande, la réponse et ta plainte y sont.
+3. Demande « mets du jazz », puis « non, du rock » : rien de neuf dans « Mes ratés » (c'est une retouche).
+4. Survole une réponse : « C'était faux » apparaît dessous. Clique : « Noté. »
+5. Efface un raté : il n'est plus dans la liste, ni dans `rates/rates.json`, ni dans `C:\dev\jarvis-data\rates-pour-l-equipe.json`.
+6. « Quels sont tes ratés ? » : il dit combien cette semaine, et ce qui revient.
+7. **Avec le vrai Qwen 4** (testeur) : note cinq ratés, dont trois qui se ressemblent, laisse Jarvis au calme six minutes après 20 h. Les trois doivent être réunis, avec un titre clair. `node equipe/rates.mjs` montre ce que l'équipe reçoit : aucun mot des phrases.
+8. `node equipe/rates.mjs --corrige <id> "ce qui marche maintenant"` : le lendemain matin, le premier mot de Jarvis le dit.
 
 ## Journal
 - 30/12, 18 h 10 (responsable) : **au développeur du bureau, à côté de la 5.0.86** (demande de Dylan ; `REGLES.md`, « Le travail à côté »). Construis le repérage, le rangement, l'effacement et le compte, avec des phrases inventées. Le tri du soir par Qwen 4 s'écrit avec un faux modèle ; le vrai essai est pour le testeur, plus tard.
 - 30/12, 22 h 57 (bureau) : prise. Branche `claude/equipe-11b-rates`, partie de la 11a (`a-verifier`). Le but, compris ainsi : quand Jarvis se trompe, Dylan le dit une fois, comme ça lui vient, et ça ne se perd plus ; ce qui revient souvent passe devant ; rien de ce qu'il a dit ne sort du PC sans son oui.
+- 30/12, 23 h 49 (bureau) : **rangée, code prêt**. Branche `claude/equipe-11b-rates`, `5008aeb3`, partie de la 11a. Comment ça marche, en simple :
+  - **Repérer** : des règles, sans modèle ni question. Une quarantaine de façons de se plaindre, une trentaine de phrases ordinaires ou de retouches qui ne comptent pas. Se plaindre trois fois de la même réponse fait un seul raté. Dans le doute (« mais non », « ça va pas du tout »), rien n'est noté.
+  - **Un seul journal**, sur le PC : la phrase, le bouton « C'était faux », et une réponse du carnet dite fausse y vont tous.
+  - **Trier le soir** : le modèle déjà chargé réunit ce qui se ressemble ; réponse illisible, rien ne change.
+  - **Ce que l'équipe reçoit** : un titre, un compte, les outils. Un titre n'est gardé que s'il est fait de mots d'une liste fermée : aucun nom ne peut passer, même mal transcrit. Sinon, le code écrit un titre simple.
+  - **La place pour la suite** (Jarvis se répare lui-même) : chaque tâche a un identifiant stable, et le raté qui revient après sa correction revient dans la liste.
+  - Essais : cœur 10 113 bons, 2 sautés, avant 17 phrases d'essai de plus, bonnes elles aussi ; bureau 2 494 bons, et les 17 ratés connus sous Linux, sans rapport. Types, style et fabrication de la fenêtre bons. Relue deux fois par un relecteur : 16 défauts trouvés, corrigés, sauf « c'est faux, m'a dit Julie » dit autrement, laissé de côté.
+  - **Pas essayé** : Windows, la voix, le vrai tri par Qwen 4. **Limites** : pas de bouton sur le téléphone ; le journal n'est pas dans la sauvegarde, exprès.
