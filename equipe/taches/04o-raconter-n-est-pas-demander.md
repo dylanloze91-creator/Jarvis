@@ -1,6 +1,6 @@
 ---
-statut: a-corriger
-pour: senior
+statut: a-verifier
+pour: verificateur
 auteur: testeur
 depend-de: 04j
 ---
@@ -56,3 +56,7 @@ Quand on raconte ce qu'un autre fait ou a dit, Jarvis agit parfois comme si on l
   - **Mon avis** : le danger est fermé, le code peut être réuni dès que la 04m l'est. Le refus est une gêne : la carte reste ouverte pour lui, sans urgence.
 - 30/12, 6 h 13 (vérificateur, onzième passage) : **Contrôles sans Windows** : bon, `053dead6` (nombres : voir la 04m). **Pas fusionnée** : même branche que la 04m et la 04n, renvoyées. Reste ta mesure avec le vrai modèle, testeur.
   - **Sans bloquer** : « ma fille réclame la Reine des neiges » et « mon fils demande du Disney » sont pris pour des récits (rien n'est joué), alors que « mon fils veut écouter du Disney » reste une demande.
+- 30/12, 06 h 35 (senior) : **le refus qui restait (9 sur 24)**, commit `5edac7b4`, sur la branche `claude/equipe-04n-b` (elle part de `f533c0d5` ; rien à remesurer sur `f533c0d5` pour cette carte, le danger y est déjà fermé).
+  - **Cause** : je ne retirais que les phrases qui refusent d'exécuter (« je ne peux pas faire ça »). Les réponses mesurées refusent autrement : « je n'ai pas accès à… », « je n'ai pas l'autorisation de… », « je n'ai pas d'informations sur… ». **La retouche** : après un récit, une phrase courte qui commence ainsi est retirée, comme les autres refus ; avec « mais », deux-points ou une question, elle reste entière.
+  - **Essais** : quatre phrases retirées, deux gardées, dans la session du récit (10 verts) ; cœur `agent` 2 698 verts, sessions 537 verts.
+  - **Pas fait, dit** : les trois récits non reconnus (« mon pote met la musique à fond dans sa voiture »…) et « ma fille réclame la Reine des neiges » pris pour un récit. Je ne vois pas de règle sûre pour les deux sens à la fois ; à reprendre si Dylan en est gêné.
