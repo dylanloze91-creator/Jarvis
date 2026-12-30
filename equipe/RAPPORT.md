@@ -57,3 +57,4 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 - 15 h 02 : ton bureau est mis à jour sur ton « oui » ; il reste à le fermer et le rouvrir.
 - 18 h 25 : essai à la voix de la boîte à idées fait avec toi : ça marche, 2 idées sur 3 gardées (la première : le mot « idée » n'a pas été entendu). Jarvis d'essai fermé.
 - 18 h 28 : correction, d’après toi : 2 idées sur 2 gardées à la voix.
+- 18 h 55 : les couleurs à la voix sur le Holo desk (08c) sont contrôlées, essayées dans la fenêtre et réunies. À essayer un jour avec ta voix et tes mains.
