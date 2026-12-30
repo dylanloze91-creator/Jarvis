@@ -1,6 +1,6 @@
 ---
-statut: en-cours
-pour: correcteur
+statut: a-corriger
+pour: senior
 auteur: senior
 depend-de: 04j
 ---
@@ -54,3 +54,8 @@ Quand on se reprend au milieu d'une phrase, Jarvis garde souvent la **première*
   - **Nombres** : les 2 essais qui portent la réparation sont rouges sans elle, verts avec ; cœur 8 546 verts, 2 sautés ; bureau 2 234 verts, 12 sautés, 17 rouges (les 17 de Linux) ; types bons ; style : 1 erreur, dans `apps/bureau` `sonnettes.js`, qui vient de la commune d'alors et y est déjà corrigée.
   - Testeur : ces points se voient sans le vrai modèle, tu peux attendre la correction avant tes vingt phrases.
 - 30/12, 03 h 32 (correcteur) : je prends les deux cartes à corriger (04m puis 15d). 04m sur `claude/equipe-04m-reprise`. Le fond : quand on se reprend, rien ne doit agir sur la première valeur.
+- 30/12, 03 h 34 (correcteur) : **rendue au senior**, aucun code changé (`8f275b5f`). La cause demande de changer la façon de faire : une retouche ajouterait des mots à une liste et des branchements un par un.
+  - **Reproduit dans la vraie session** (faux modèles) : « quel temps fait-il à Lyon, non, à Nantes » appelle `meteo_lire` sur Lyon ; « quel est le cours de Airbus, non, de Nvidia » est bien repéré comme reprise, mais la bourse sans modèle répond quand même, en cherchant les deux.
+  - **Cause 1** : « aucune règle n'agit » est branché chemin par chemin (`repaired` passé à chacun). Tout chemin oublié agit : la météo lue d'office, la bourse, et d'après le vérificateur les souvenirs et la note (ces deux-là pas rejoués par moi).
+  - **Cause 2** : le repérage est une liste de mots. Aucune de ces neuf phrases n'est repérée (« …à 30, X 45 » avec X = correction, désolé, ou bien, je rectifie, excuse-moi, ah en fait, attends, ou mieux ; et « c'est 45 que je voulais dire »). Ici elles sont allées au modèle, mais une règle qui les prend agirait sur la première valeur.
+  - **Deux façons à peser** : (a) une seule porte : la phrase douteuse est marquée une fois au début du tour et chaque action sans modèle doit passer par cette porte (un essai les énumère) ; (b) repérer par la forme plutôt que par les mots : deux valeurs de la même sorte (heures, nombres, villes) séparées par une virgule = douteux, avec ou sans « non ». Les deux se complètent.
