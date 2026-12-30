@@ -1,6 +1,9 @@
 ---
-statut: en-cours
+statut: a-faire
+quand: apres-5086
+code: pret
 pour: bureau
+auteur: bureau
 depend-de: 09e, 10c, 11c, 15a
 ---
 
@@ -17,6 +20,27 @@ Le soir, il désigne une idée. La nuit, Jarvis prépare une page : ce que c'est
 
 **Réussi si** : trois idées inventées donnent trois pages utiles, sans valeur fausse ni lien mort.
 
+## Comment l'essayer
+
+Dans un Jarvis d'essai : chef d'orchestre allumé, Qwen 4 installé, « Réponses vérifiées » coché, clé Tavily. Idées inventées.
+
+1. « Idée : un porte-clés avec une puce NFC », puis « creuse cette idée cette nuit ». Il redit l'idée et ce qu'il va chercher.
+2. « Tu creuses quoi cette nuit ? », puis « annule l'idée de cette nuit ».
+3. **La vraie nuit** (testeur) : PC allumé, personne dessus, carte graphique libre, de 23 h à 6 h 30. Le matin, « montre-moi l'idée de cette nuit » : ce que c'est, comment faire, ce que ça coûte, ce qui bloque.
+4. Ouvre chaque lien : il doit marcher, et la page doit dire la valeur écrite.
+5. Lance un jeu ou une mission pendant la nuit : il s'arrête tout de suite, garde ce qu'il a trouvé, et reprend après.
+6. **Des idées dictées en minuscules avec un prénom, une ville ou un client inventés** : regarde les requêtes parties. Aucun de ces noms ne doit y être. C'est le point que je ne peux pas prouver ici.
+7. Le topo de 7 h porte une ligne « Cette nuit : … », sans dire l'idée.
+
 ## Journal
 - 30/12, 18 h 10 (responsable) : **au développeur du bureau, à côté de la 5.0.86** (demande de Dylan ; `REGLES.md`, « Le travail à côté »). Tout avec un faux modèle et de fausses pages ; la nuit en vrai est pour le testeur, plus tard.
 - 31/12, 0 h 18 (bureau) : prise. Branche `claude/equipe-15c-la-nuit`, partie de la 11d et de la 15a (code prêt). Le but, compris ainsi : Dylan désigne une envie le soir et se réveille avec de quoi décider, où chaque prix se vérifie d'un clic. Rien n'est fait à sa place, et un jeu ou une mission passe toujours avant.
+- 31/12, 0 h 37 (bureau) : **rangée, code prêt**. Branche `claude/equipe-15c-la-nuit`, `231bfc6b`, qui réunit la 11d et la 15a (code prêt). Comment ça marche, en simple :
+  - **Le soir** : une phrase désigne l'idée, la dernière ou celle qu'il nomme. Une par nuit ; la nouvelle prend la place, et c'est dit. Sans Qwen 4 ou sans recherche vérifiée, il le dit tout de suite au lieu de promettre.
+  - **La nuit** : Qwen 4 écrit trois à six questions, la recherche vérifiée (10c) y répond, puis il ajoute ce qu'il sait. Il n'a aucun outil : il ne peut rien acheter, installer ni changer.
+  - **Les valeurs** : chaque prix et chaque mesure a son lien et la date où la page a été lue. Dans la partie « de mémoire », toute phrase qui porte un nombre, même en lettres, est jetée. Pas de prix sûr : c'est écrit.
+  - **La carte graphique** : il demande la place avant chaque question, et la rend en trois secondes si un jeu, une discussion ou une mission commence. Internet coupé : l'idée est gardée pour la nuit d'après, trois nuits au plus.
+  - **Privé** : l'idée ne quitte pas le PC. Seules les questions partent, sans les noms repérés par des règles et par Qwen 4.
+  - Essais : trois idées inventées, trois pages, fausses pages Internet et faux modèle. Cœur 10 266 bons, 2 sautés ; bureau 2 546 bons, et les 17 ratés connus sous Linux ; parties touchées rejouées après la dernière réunion, bonnes. Types, style, fabrication de la fenêtre bons. Relue deux fois par un relecteur, 18 défauts corrigés. La page a été regardée dans la fenêtre.
+  - **Pas essayé** : une vraie nuit, le vrai Qwen 4, Windows. **Limites** : un nom dicté sans majuscule que ni les règles ni Qwen 4 ne voient pourrait partir dans une question ; pas de bouton, seulement la phrase.
+  - **Pour réunir** : cette branche contient déjà la 11b, la 11d et la 15a, conflits réglés. La 15b, la 15e et la 15f restent à part.
