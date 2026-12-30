@@ -6,12 +6,12 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Senior
 
-Écrit le 30/12, 02 h 23.
+Écrit le 30/12, 03 h 59.
 
-- **Boîte à idées** (09e) : « Jarvis, idée… » est gardé mot pour mot sur le disque, sans modèle, et rien d'autre n'est fait de la phrase. Repris une fois après relecture. Restent le tri du soir, ton choix sur le téléphone et le passage à l'équipe.
-- **Recherche vérifiée** (10c) : deux renvois cette nuit, corrigés. Le dernier : j'avais trop assoupli, des conditions n'étaient plus signalées ; c'est retiré. Pour l'examen avec Tavily, le testeur attend ton oui écrit dans sa session.
-- **Holo desk** (08a) : le vérificateur a vu le nouveau lâcher partir tout seul sur une main qui tremble. Le correcteur l'a en main.
-- **« Réussie » qui soit vrai** (03o) : en attente du choix du responsable. La suite complète de la 03t est verte.
+- **Se reprendre en parlant** (04m) : renvoyée, des phrases agissaient encore sur la première valeur (prénom retenu, météo de la mauvaise ville). Façon changée : une seule porte que toutes les règles sans modèle respectent, et un essai qui les énumère. Chez le vérificateur. Avec le vrai modèle, le testeur avait mesuré 19 sur 20.
+- **Mission « Réussie » mais notée en échec** (03t) : correctif écrit, pas réuni : il renverse une règle d'octobre (un essai déjà rouge avant la mission empêche « réussie vérifiée »). Le responsable choisit.
+- **Boîte à idées** (09e) : le carnet écrit par Qwen 4 est branché sous la dictée. Restent le tri du soir, ton choix sur le téléphone et le passage à l'équipe.
+- **Recherche vérifiée** (10c) chez le vérificateur ; pour l'examen avec Tavily, le testeur attend ton oui écrit dans sa session. **Holo desk** (08a) chez le correcteur.
 - **À demander à Dylan** : pour « Réussie », Jarvis sévère (des missions justes dites « à vérifier ») ou Jarvis qui ne dit que ce qu'il sait prouver (un test trop faible peut passer) ?
 
 ## Testeur
