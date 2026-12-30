@@ -11,6 +11,8 @@ export interface FixProof {
   note: string;
 }
 
+/** Un essai déjà rouge avant la mission l'est encore, sans preuve que ce soit le même échec (tâche 03t). */
+export const UNSURE_VERDICT = 'Pas « Réussie », un essai rouge à regarder';
 /** Phrase du verdict quand les tests sont verts mais qu'aucun ne montre la panne corrigée. */
 export const FIX_UNPROVEN_VERDICT = 'Tests verts, correction non prouvée : à vérifier toi-même';
 
@@ -47,7 +49,8 @@ export function testsNotRun(tests: readonly string[], suites: readonly string[])
 
 /** Un essai rouge au départ est vert maintenant : la panne était déjà montrée, inutile de relancer. */
 export function provenByBaseline(baseline: readonly TestRunSummary[], current: readonly TestRunSummary[]): boolean {
-  const now = new Set(testFailures(current));
+  // Mis à part ou en attente : toujours rouge, pas réparé.
+  const now = new Set(testFailures(current.map((run) => ({ ...run, failures: [...run.failures, ...(run.setAside ?? []), ...(run.waiting ?? [])] }))));
   // Trop lent au départ (PC chargé) : le voir vert ne prouve rien.
   const late = new Set(baseline.flatMap((run) => (run.timeouts ?? []).map((failure) => `${run.suite}: ${failure}`)));
   return testFailures(baseline).some((failure) => named(failure) && !now.has(failure) && !late.has(failure));

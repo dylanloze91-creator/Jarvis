@@ -1,4 +1,4 @@
-import { FIX_UNPROVEN_VERDICT, REVIEW_SKIPPED_VERDICT, SCAN_LABELS } from '@jarvis/core';
+import { FIX_UNPROVEN_VERDICT, REVIEW_SKIPPED_VERDICT, SCAN_LABELS, UNSURE_VERDICT } from '@jarvis/core';
 import type { CodeTaskState } from '../../../shared/developerIpc.js';
 
 const VERDICT: Record<NonNullable<CodeTaskState['report']>['verdict'], string> = {
@@ -33,6 +33,8 @@ export function buildTaskReport(
       ? `**Verdict :** ${REVIEW_SKIPPED_VERDICT}. Aucun nouvel échec par rapport à la référence, mais le relecteur n’a pas pu relire le diff (${state.review?.skipReason ?? 'revue non faite'}).${state.proof && !state.proof.proven ? ` De plus, la correction n’est pas prouvée : ${state.proof.note}.` : ''} Relis-le toi-même avant d’appliquer.${reason ? ` ${reason}` : ''}`
       : verdict === 'success' && state.proof && !state.proof.proven
         ? `**Verdict :** ${FIX_UNPROVEN_VERDICT}. Aucun nouvel échec par rapport à la référence, mais ${state.proof.note}. Essaie la correction toi-même avant d’appliquer.${reason ? ` ${reason}` : ''}`
+      : verdict === 'success' && state.runs.at(-1)?.unsure
+        ? `**Verdict :** ${UNSURE_VERDICT}. Aucun autre échec par rapport à la référence : voir « Essais déjà rouges avant » plus bas.${reason ? ` ${reason}` : ''}`
       : `**Verdict :** ${VERDICT[verdict]}${reason ? ` ${reason}` : ''}`,
   );
   add(
@@ -68,8 +70,12 @@ export function buildTaskReport(
       add(...last.newFailures.slice(0, 10).map((failure) => `- ${failure.replace(/\|/g, '/')}`));
     }
     if (last?.aside?.length) {
-      add('Essais trop lents, mis à part :');
+      add('Essais rouges sans rapport avec la mission, mis à part :');
       add(...last.aside.slice(0, 10).map((line) => `- ${line.replace(/\|/g, '/')}`));
+    }
+    if (last?.unsure?.length) {
+      add('Essais déjà rouges avant, à regarder :');
+      add(...last.unsure.map((line) => `- ${line.replace(/\|/g, '/')}`));
     }
     if (last?.fixed.length) add(`Échecs d’avant corrigés au passage : ${last.fixed.length}.`);
   } else add('Pas lancés.');

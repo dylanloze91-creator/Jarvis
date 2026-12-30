@@ -41,6 +41,8 @@ export interface CodeTaskRun {
   newFailures: string[];
   /** Essais trop lents que la mission ne touche pas : dits, jamais donnés à corriger (tâche 03t). */
   aside?: string[];
+  /** Déjà rouges avant la mission, sans preuve que ce soit le même échec : elle n'est pas « Réussie » (tâche 03t). */
+  unsure?: string[];
   fixed: string[];
   ok: boolean;
 }

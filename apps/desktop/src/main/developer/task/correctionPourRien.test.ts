@@ -188,8 +188,8 @@ describe('une mission ne corrige pas ce qui n’est pas en panne (tâche 03l)', 
     expect(corrections).toHaveLength(0);
     expect(task.runs[0]!.newFailures).toEqual([]);
     expect(task.runs[0]!.fixed).toEqual([]);
-    // Depuis le 30/12 (décision du testeur sur la carte), l'essai déjà rouge au départ est mis à part lui aussi.
-    expect(task.runs[0]!.results.at(-1)!.setAside).toEqual(['test src/lent.test.mjs > sans rapport', 'test src/lent.test.mjs > déjà lent']);
+    // Trop lent au départ aussi : rejoué avec l'ancien code comme l'autre, donc mis à part (30/12, carte 03t).
+    expect(task.runs[0]!.results.at(-1)!.setAside).toEqual(['test src/lent.test.mjs > déjà lent', 'test src/lent.test.mjs > sans rapport']);
   }, 180_000);
 
   it('le fichier lent a aussi un essai déjà rouge : il ne compte ni pour ni contre (tâche 03t)', async () => {
@@ -213,7 +213,13 @@ describe('une mission ne corrige pas ce qui n’est pas en panne (tâche 03l)', 
 
   it('déjà rouge au départ, mais plus du même échec : la mission y est pour quelque chose, jamais « Réussie » (tâche 03t)', async () => {
     const { mission: m, task } = await mission('autrement', { lent: 'faux autrement' });
-    expect(task.runs[0]!.newFailures).toEqual(['test: test src/lent.test.mjs > déjà faux']);
+    expect(corrections).toHaveLength(0);
+    expect(task.runs[0]!.unsure).toEqual(['src/lent.test.mjs > déjà faux : déjà rouge avant la mission, mais son échec a changé']);
+    // La tâche et la mission disent la même chose.
+    expect(m.summary).toContain('Pas « Réussie »');
+    expect(m.summary).toContain('son échec a changé');
+    expect(task.report?.markdown).toContain('Pas « Réussie »');
+    expect(task.report?.markdown).toContain('son échec a changé');
     expect(task.runs[0]!.results.at(-1)!.setAside).toBeUndefined();
     expect(m.verdict).toBe('failed');
   }, 180_000);

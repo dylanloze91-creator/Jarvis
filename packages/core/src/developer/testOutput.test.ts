@@ -235,8 +235,8 @@ describe('un essai trop lent ne cache pas les vrais échecs (tâche 03t)', () =>
 
 describe('le même échec avant et après la mission (tâche 03t)', () => {
   const nom = 'test src/a.test.ts > prix';
-  const serie = (erreur: string): TestRunSummary => {
-    const sortie = ` FAIL  src/a.test.ts > prix\n${erreur}\n ❯ src/a.test.ts:4:9\n⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯\n\n Test Files  1 failed (1)\n      Tests  1 failed | 2 passed (3)\n   Duration  1.24s\n`;
+  const serie = (erreur: string, ligne = 4): TestRunSummary => {
+    const sortie = ` FAIL  src/a.test.ts > prix\n${erreur}\n ❯ src/a.test.ts:${ligne}:9\n      ${ligne}|  code\n⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯\n\n Test Files  1 failed (1)\n      Tests  1 failed | 2 passed (3)\n   Duration  1.24s\n`;
     return { suite: 'test', command: '', exitCode: 1, excerpt: '', durationMs: 0, timedOut: false, ...parseTestOutput(sortie, { exitCode: 1 }) };
   };
   const valeurs = (recu: number, ms = 12): string => `AssertionError: expected ${recu} to be 5 (${ms}ms)\n\n- Expected\n+ Received\n\n- 5\n+ ${recu}\n`;
@@ -247,7 +247,18 @@ describe('le même échec avant et après la mission (tâche 03t)', () => {
   });
   it('une autre valeur ou une autre erreur : l’échec a changé, il compte comme nouveau', () => {
     expect(sameFailure(serie(valeurs(4)), serie(valeurs(9)), nom)).toBe(false);
-    expect(compareRuns([serie(valeurs(4))], [serie('TypeError: prix is not a function')])).toMatchObject({ ok: false, newFailures: [`test: ${nom}`], preexisting: [] });
+    expect(sameFailure(serie(valeurs(4)), serie('TypeError: prix is not a function'), nom)).toBe(false);
+    // Le codeur n'est pas renvoyé dessus pour autant : il n'est pas « nouveau ». La mission, elle, n'est pas « Réussie ».
+    expect(compareRuns([serie(valeurs(4))], [serie('TypeError: prix is not a function')])).toMatchObject({ ok: true, newFailures: [], preexisting: [`test: ${nom}`] });
+  });
+  it.each([
+    ['une autre vérification du même essai', serie('AssertionError: expected false to be true', 40), serie('AssertionError: expected false to be true', 12)],
+    ['la deuxième ligne du message', serie('Error: refusé\nchamp: nom'), serie('Error: refusé\nchamp: prix')],
+    ['une adresse', serie("Error: expected 'http://localhost/a/x'"), serie("Error: expected 'http://localhost/b/x'")],
+    ['un dossier qui n’est pas provisoire', serie("Error: open 'C:\\p\\a.json'"), serie("Error: open 'C:\\p\\b.json'")],
+    ['la fin de longues valeurs', serie(`Error: x\n${'- a\n'.repeat(900)}+ 1`), serie(`Error: x\n${'- a\n'.repeat(900)}+ 2`)],
+  ])('%s a changé : ce n’est pas le même échec', (_nom, avant, apres) => {
+    expect(sameFailure(avant, apres, nom)).toBe(false);
   });
   it('sans message d’erreur, on ne sait pas : le bilan de la série n’est pas pris pour une raison', () => {
     expect(serie('').reasons).toBeUndefined();
@@ -257,6 +268,8 @@ describe('le même échec avant et après la mission (tâche 03t)', () => {
   it('trop lent au départ et vert ensuite : pas « corrigé »', () => {
     const lent = serie('Error: Test timed out in 5000ms.');
     expect(lent.timeouts).toEqual([nom]);
+    // Deux délais dépassés se ressemblent toujours : on ne sait pas.
+    expect(sameFailure(lent, lent, nom)).toBeNull();
     expect(compareRuns([lent], [{ ...lent, exitCode: 0, failures: [], timeouts: undefined, reasons: undefined }]).fixed).toEqual([]);
   });
 });

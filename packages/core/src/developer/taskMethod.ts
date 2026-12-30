@@ -303,6 +303,20 @@ const formulasIn = (text: string): string[] =>
 /** Les phrases qui portent une formule sont retirées ; le reste dit où regarder. */
 const withoutFormula = (cause: string): string => cause.split(/(?<=[.!?])\s+/).filter((part) => !FORMULA.test(part)).join(' ') || 'Un calcul est en cause';
 
+/** Cette formule est-elle écrite telle quelle dans la correction ? Seul le passage en degrés peut manquer ; un bout d'un calcul plus long ne compte pas. */
+function writtenIn(fix: string, formula: string): boolean {
+  const degrees = /\*(?:180\/PI|\(180\/PI\))$/;
+  const core = compact(formula).replace(degrees, '');
+  if (!/[-+*/%(<>=?]/.test(core)) return false;
+  const source = fix.replace(/\bMath\./g, '');
+  const spaced = [...core].map((char) => char.replace(/[.*+?^${}()|[\]\\/-]/g, '\\$&')).join('\\s*');
+  return [...source.matchAll(new RegExp(spaced, 'g'))].some((found) => {
+    const after = source.slice(found.index + found[0].length);
+    const rest = compact(after).replace(/^\*(?:180\/PI|\(180\/PI\))/, '');
+    return !/[\w.$)\]]\s*[-+*/%]\s*$|[\w.$]$/.test(source.slice(0, found.index)) && !/^[\w$([]|^\.\d/.test(after) && !/^[-+*/%]/.test(rest);
+  });
+}
+
 /** Les calculs d'une piste, refaits par Jarvis. */
 function checkSums(item: DebuggerOutput['hypotheses'][number]): { wrong?: string; right?: string; unchecked?: boolean } {
   const done = (item.calculs ?? []).slice(0, 6).map((one) => ({ one, result: computeFormula(one.formule, one.valeurs) }));
@@ -313,8 +327,8 @@ function checkSums(item: DebuggerOutput['hypotheses'][number]): { wrong?: string
   const right = done.filter(({ result }) => result.ok);
   // Le calcul montré doit être celui de la correction : « 90 donne 90 » ne prouve rien.
   const calls = formulasIn(item.fix);
-  const shown = right.map(({ one }) => compact(one.formule));
-  if (calls.length ? calls.every((call) => shown.some((formula) => formula.includes(call))) : shown.some((formula) => compact(item.fix).includes(formula))) return { right: right.map(say).join(' ; ') };
+  const same = right.filter(({ one }) => writtenIn(item.fix, one.formule));
+  if (same.length && calls.every((call) => same.some(({ one }) => compact(one.formule).includes(call)))) return { right: same.map(say).join(' ; ') };
   return { unchecked: FORMULA.test(`${item.fix} ${item.cause}`) };
 }
 

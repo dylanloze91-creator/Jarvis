@@ -97,6 +97,7 @@ import {
   uncoveredParts,
   fixProofFailure,
   FIX_UNPROVEN_VERDICT,
+  UNSURE_VERDICT,
   isSourceFile,
   isTestFile,
   judgeFixProof,
@@ -1476,7 +1477,8 @@ export class TaskRun extends TaskRunBase {
    * est pour rien. Rend ce qui est mis à part, comme on le dit.
    */
   private async replayLate(results: TestRunSummary[], stepId: string, step: StepFn, signal: AbortSignal): Promise<string[]> {
-    const before = new Set((this.state.baseline ?? []).flatMap((run) => run.failures.map((f) => `${run.suite}: ${f}`)));
+    // Trop lent au départ aussi : il est rejoué comme les autres, son délai ne dit pas d'où il vient.
+    const before = new Set((this.state.baseline ?? []).flatMap((run) => run.failures.filter((f) => !run.timeouts?.includes(f)).map((f) => `${run.suite}: ${f}`)));
     const late = results.flatMap((result) => {
       const files = new Map<string, string[]>();
       for (const failure of result.timeouts ?? []) {
@@ -1571,21 +1573,25 @@ export class TaskRun extends TaskRunBase {
    * Il faut le **même échec** avant et après (`sameFailure`) ; au moindre doute, il reste rouge (choix du 30 décembre).
    * Le code de sortie reste le vrai. Un essai de la mission, ou dans un fichier qu'elle a changé, reste rouge.
    */
-  private alreadyRed(results: TestRunSummary[]): string[] {
+  private alreadyRed(results: TestRunSummary[]): { aside: string[]; unsure: string[] } {
     const aside: string[] = [];
+    const doubts: string[] = [];
     for (const result of results) {
       if (result.timedOut) continue;
       const start = (this.state.baseline ?? []).find((run) => run.suite === result.suite);
       const before = new Set(start?.failures);
       const same = result.failures.filter((failure) => {
         if (!before.has(failure) || sameFailure(start, result, failure) !== true) return false;
-        const file = /^test (\S+\.test\.[cm]?[jt]sx?)(?= > )/.exec(failure)?.[1];
+        const file = /^test (\S+\.(?:test|spec)\.[cm]?[jt]sx?)(?= > )/.exec(failure)?.[1];
         return file !== undefined && !this.state.diff.some(({ path }) => path === file || path.endsWith(`/${file}`));
       });
       // Déjà rouge, sans preuve que ce soit le même échec : la mission n'est pas « Réussie », et on dit pourquoi.
       const unsure = result.failures.filter((failure) => before.has(failure) && !same.includes(failure));
-      if (unsure.length && unsure.length + same.length === result.failures.length)
-        aside.push(...unsure.slice(0, 5).map((failure) => `${failure.replace(/^test /, '')} : déjà rouge avant la mission, mais rien ne prouve qu’elle n’y est pour rien`));
+      if (unsure.length && unsure.length + same.length === result.failures.length) {
+        const why = (failure: string): string => (sameFailure(start, result, failure) === false ? 'mais son échec a changé' : 'rien ne prouve que la mission n’y est pour rien');
+        doubts.push(...unsure.slice(0, 5).map((failure) => `${failure.replace(/^test /, '')} : déjà rouge avant la mission, ${why(failure)}`));
+        if (unsure.length > 5) doubts.push(`et ${unsure.length - 5} autre(s)`);
+      }
       // Avec un échec de la mission dans la même suite, rien n'est mis à part : la suite est rouge de toute façon.
       if (!same.length || same.length !== result.failures.length) continue;
       result.setAside = [...(result.setAside ?? []), ...same];
@@ -1595,7 +1601,7 @@ export class TaskRun extends TaskRunBase {
       aside.push(...same.map((failure) => `${failure.replace(/^test /, '')} : déjà rouge avant la mission, qui n’y a pas touché`));
       this.host.log(`${same.length} essai(s) déjà rouge(s) à la mesure de départ : la tâche n’y est pour rien, ils restent rouges.`);
     }
-    return aside;
+    return { aside, unsure: doubts };
   }
 
   private async testRun(
@@ -1609,7 +1615,8 @@ export class TaskRun extends TaskRunBase {
     const aside = await this.replayLate(results, stepId, step, signal);
     const comparison = compareRuns(this.state.baseline ?? [], results);
     // Après la comparaison : un essai mis à part ne doit pas passer pour « corrigé ».
-    aside.push(...this.alreadyRed(results));
+    const red = this.alreadyRed(results);
+    aside.push(...red.aside);
     const unmet = await this.unmetConstraints();
     const run: CodeTaskRun = {
       label,
@@ -1617,6 +1624,7 @@ export class TaskRun extends TaskRunBase {
       results,
       newFailures: [...comparison.newFailures, ...unmet],
       ...(aside.length ? { aside } : {}),
+      ...(red.unsure.length ? { unsure: red.unsure } : {}),
       fixed: comparison.fixed,
       ok: comparison.ok && unmet.length === 0,
     };
@@ -1869,6 +1877,8 @@ export class TaskRun extends TaskRunBase {
     const aside = verdict === 'success' ? (this.state.runs.at(-1)?.aside ?? []) : [];
     const said = aside.length ? ` À savoir : ${aside.join(' ; ')}.` : '';
     if (unproven) return `${FIX_UNPROVEN_VERDICT} (${unproven.note}).${said} Vois le rapport. Ta copie de travail n’a pas été touchée.`;
+    const unsure = this.state.runs.at(-1)?.unsure;
+    if (verdict === 'success' && unsure) return `${UNSURE_VERDICT} : ${unsure.join(' ; ')}.${said} Vois le rapport. Ta copie de travail n’a pas été touchée.`;
     if (verdict === 'success')
       return `Tâche réussie : vois le rapport.${said} Ta copie de travail n’a pas été touchée.`;
     if (verdict === 'failed' && reason)

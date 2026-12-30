@@ -202,8 +202,8 @@ describe('missions sur Jarvis (0.5.2)', () => {
     const listed = await restarted.instance.listMissions();
     expect(listed.missions?.[0]).toMatchObject({
       id: mission.id,
-      verdict: 'failed',
-      status: 'failed',
+      verdict: 'success',
+      status: 'finished',
       evidenceStatus: mission.evidence?.status,
     });
     const reopened = await restarted.instance.openMission(mission.id);

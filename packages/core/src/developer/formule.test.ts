@@ -65,6 +65,9 @@ describe('une piste dont la formule est fausse (mission 7, 29 décembre)', () =>
       expect(text).not.toContain('calculé par Jarvis');
       expect(text).toContain('dev_calcul');
     }
+    // Relecture : un bout de la correction, ou la même suivie d'autre chose, n'est pas la correction.
+    for (const [fix, formule, valeurs, attendu] of [['prix * 1.2', '2', {}, 2], ['utiliser liste[i - 1]', 'i', { i: 3 }, 3], ['prix * 1.2 + port', 'prix * 1.2', { prix: 10 }, 12], ['Math.asin(-nz) * 180 / Math.PI', 'Math.asin(-nz) * 0', { nz: 1 }, 0]] as const)
+      expect(avis({ cause: 'mauvais calcul', fix, calculs: [{ formule, valeurs, attendu }] }).text).not.toContain('calculé par Jarvis');
     expect(avis({ cause: 'mauvais prix', fix: 'ajouter la TVA', calculs: [{ formule: '2 * 3', valeurs: {}, attendu: 6 }] }).text).not.toContain('calculé par Jarvis');
     expect(avis({ cause: 'mauvais prix', fix: 'prix * 1.2', calculs: [{ formule: 'prix*1.2', valeurs: { prix: 10 }, attendu: 12 }] }).text).toContain('calculé par Jarvis');
   });

@@ -80,6 +80,7 @@ import {
   missionVerdictFromEvidence,
   EVIDENCE_STATUS_LABELS,
   FIX_UNPROVEN_VERDICT,
+  UNSURE_VERDICT,
   REVIEW_SKIPPED_VERDICT,
   memoryRetrievalEnabled,
   skillLibraryEnabled,
@@ -2893,6 +2894,8 @@ export class MissionWorkflow {
               : 'Pas réussie : vois le rapport de la tâche.';
     // Un essai resté rouge sans rapport avec la mission ne se cache pas derrière « Réussie » (tâche 03t).
     const aside = task?.runs.at(-1)?.ok ? (task.runs.at(-1)?.aside ?? []) : [];
+    const unsure = task?.runs.at(-1)?.ok && !stopped && task.status !== 'cancelled' && task.report?.verdict === 'success' ? task.runs.at(-1)?.unsure : undefined;
+    if (unsure) mission.summary = `${UNSURE_VERDICT} : ${unsure.join(' ; ')}. ${task?.diff.length ?? 0} fichier(s) modifié(s), aucun autre échec.${task?.review?.skipped ? ' Le relecteur n’a pas pu relire le diff.' : ''} Regarde ces essais avant d’appliquer.`;
     if (aside.length && !stopped) mission.summary += ` À savoir : ${aside.join(' ; ')}.`;
     // Preuve non mesurée : ni une réussite, ni un échec du modèle.
     if (task && !stopped && !(fixUnproven && task.proof?.proven === null)) {

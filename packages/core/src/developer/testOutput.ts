@@ -19,7 +19,7 @@ export interface TestRunSummary {
   timedOut: boolean;
   /** Parmi `failures`, les essais arrêtés par leur délai (« Test timed out in 5000ms »). */
   timeouts?: string[];
-  /** Par essai Vitest raté : son erreur et ses valeurs, sans durée ni chemin provisoire. Sert à dire si c'est le même échec (tâche 03t). */
+  /** Par essai Vitest raté : l'empreinte de son erreur (message, valeurs, ligne de l'essai). Sert à dire si c'est le même échec (tâche 03t). */
   reasons?: Record<string, string>;
   /** Essais retirés de `failures` : trop lents aussi avec l'ancien code, ou déjà rouges, du même échec, avant la mission (tâche 03t). */
   setAside?: string[];
@@ -81,11 +81,21 @@ function steady(line: string): string {
     .trim()
     .replace(/\b\d+(?:[.,]\d+)?\s?ms\b/g, '… ms')
     .replace(/\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi, '…')
-    .replace(/(?:[A-Za-z]:|\/tmp|\/var)[\\/][^\s'"`]*/g, '…')
+    .replace(/([\\/](?:te?mp)[\\/]+)[^\\/\s'"`]+/gi, '$1…')
     .replace(/\s+/g, ' ');
 }
 
-/** Raté avant et après, mais plus de la même façon : le code de la mission y est pour quelque chose. `null` : on ne sait pas. */
+/** Empreinte courte d'un texte (FNV-1a, deux fois 32 bits) : seule l'égalité compte. */
+function digest(text: string): string {
+  let [a, b] = [0x811c9dc5, 0x01000193];
+  for (let i = 0; i < text.length; i += 1) {
+    a = Math.imul(a ^ text.charCodeAt(i), 0x01000193);
+    b = Math.imul(b ^ text.charCodeAt(i), 0x5bd1e995) ^ (b >>> 13);
+  }
+  return `${(a >>> 0).toString(36)}-${(b >>> 0).toString(36)}`;
+}
+
+/** Raté avant et après, de la même façon ? `null` : on ne sait pas (pas d'erreur lue, ou un délai dépassé, qui ne dit rien de sa cause). */
 export function sameFailure(before: TestRunSummary | undefined, now: TestRunSummary, failure: string): boolean | null {
   const [old, current] = [before?.reasons?.[failure], now.reasons?.[failure]];
   return old === undefined || current === undefined ? null : old === current;
@@ -110,14 +120,16 @@ export function parseTestOutput(
   const timeouts = new Set<string>();
   let redSummaries = 0;
   const reasons = new Map<string, string>();
+  const unknown = new Set<string>();
   let telling = false;
   for (const line of lines) {
     if (VITEST_TIMEOUT.test(line)) for (const failure of group) timeouts.add(failure);
     if (line.trim() && !VITEST_FAIL.test(line)) {
-      // La première ligne après les « FAIL », puis les valeurs (« - attendu », « + obtenu »).
-      // Un « FAIL » sans erreur dessous n'a pas de raison connue : le bilan de la série n'en est pas une.
+      // Tout le message et ses valeurs, puis la ligne de l'essai. Pas les lignes de code recopiées : la mission a pu les changer.
       if (/⎯{4,}/.test(line) || /^\s*(?:Test Files|Tests|Start at|Duration)\s/.test(line)) telling = false;
-      else if (telling && (grouping || /^\s*[-+] /.test(line))) for (const failure of group) reasons.set(failure, `${reasons.get(failure) ?? ''}${steady(line)}\n`.slice(0, 2_000));
+      else if (telling && VITEST_TIMEOUT.test(line)) for (const failure of group) unknown.add(failure);
+      else if (telling && !/^\s*\d*\s*\|/.test(line) && (!/^\s*❯ /.test(line) || /\.(?:test|spec)\.[cm]?[jt]sx?:\d+/.test(line)))
+        for (const failure of group) if (reasons.has(failure) || !/^\s*❯ /.test(line)) reasons.set(failure, `${reasons.get(failure) ?? ''}${steady(line)}\n`);
       grouping = false;
     }
     const ts = TSC_ERROR.exec(line.trim());
@@ -134,7 +146,6 @@ export function parseTestOutput(
       grouping = true;
       telling = true;
       group.push(id);
-      reasons.delete(id);
       continue;
     }
     const summary = VITEST_SUMMARY.exec(line);
@@ -192,7 +203,8 @@ export function parseTestOutput(
   // Rejouer un essai seul n'a de sens que si les lignes FAIL disent tout ce qui a rougi.
   const crashed = lines.filter((line) => /Lifecycle script .* failed/i.test(line)).length;
   const explained = vitestFailed !== null && vitestFailed === failures.size && crashed <= redSummaries && !OTHER_TROUBLE.test(stripAnsi(output));
-  return { failures: [...failures].sort(), summary: parts.join(', '), ...(timeouts.size && explained ? { timeouts: [...timeouts].sort() } : {}), ...(reasons.size && reasons.size <= 60 ? { reasons: Object.fromEntries(reasons) } : {}) };
+  const known = [...reasons].filter(([failure]) => !unknown.has(failure));
+  return { failures: [...failures].sort(), summary: parts.join(', '), ...(timeouts.size && explained ? { timeouts: [...timeouts].sort() } : {}), ...(known.length ? { reasons: Object.fromEntries(known.map(([failure, text]) => [failure, digest(text)])) } : {}) };
 }
 
 const DOTNET_ERROR = /^(.+?)\((\d+),(\d+)\): error ([A-Z]{2,}\d+): (.+?)(?:\s+\[[^\]]+\])?$/;
@@ -376,8 +388,7 @@ export function compareRuns(baseline: TestRunSummary[], current: TestRunSummary[
   const before = new Set(baseline.flatMap((run) => run.failures.map((f) => `${run.suite}: ${f}`)));
   const now = current.flatMap((run) => run.failures.map((f) => `${run.suite}: ${f}`));
   const nowSet = new Set(now);
-  const changed = new Set(current.flatMap((run) => run.failures.filter((f) => before.has(`${run.suite}: ${f}`) && sameFailure(baseline.find((one) => one.suite === run.suite), run, f) === false).map((f) => `${run.suite}: ${f}`)));
-  const newFailures = now.filter((f) => !before.has(f) || changed.has(f));
+  const newFailures = now.filter((f) => !before.has(f));
   // Trop lent au départ, vert maintenant : le PC était chargé, rien n'a été réparé.
   const late = new Set(baseline.flatMap((run) => (run.timeouts ?? []).map((f) => `${run.suite}: ${f}`)));
   const timedOut = current
@@ -386,7 +397,7 @@ export function compareRuns(baseline: TestRunSummary[], current: TestRunSummary[
   return {
     newFailures: [...newFailures, ...timedOut],
     fixed: [...before].filter((f) => !nowSet.has(f) && !late.has(f)),
-    preexisting: now.filter((f) => before.has(f) && !changed.has(f)),
+    preexisting: now.filter((f) => before.has(f)),
     ok: newFailures.length === 0 && timedOut.length === 0,
   };
 }
