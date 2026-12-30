@@ -1,5 +1,6 @@
 ---
-statut: attend-dylan
+statut: a-faire
+quand: plus-tard
 pour: senior
 depend-de: 10
 ---
@@ -26,3 +27,4 @@ Après la 5.0.86 : piloter l'équipe en parlant à Jarvis (11a), puis chaque rat
 - 28/12, senior. **Attend Dylan** : par quoi veux-tu commencer, chef de projet, la maison ou Driver's Ink ? Une phrase sur ce que tu en attends suffit pour écrire les cartes.
   - Déjà fait ailleurs : la carte graphique libérée pour un jeu (09f, validée) et couper Jarvis en parlant (10a, à vérifier).
   - La surveillance qui agit attend que l'imprimante remarche.
+- 30/12, 11 h 53 (responsable) : n'attend plus rien de Dylan (`quand: plus-tard`). Personne ne la prend tant que cette ligne est en tête.

@@ -1,5 +1,6 @@
 ---
-statut: attend-dylan
+statut: a-faire
+quand: annulee
 pour: testeur
 depend-de:
 ---
@@ -45,3 +46,4 @@ Le responsable donne le résultat à Dylan avec un conseil ; **personne ne chang
 ## Journal
 - 29/12, 19 h 02 (responsable) : écrite.
 - 29/12, 19 h 02 (responsable) : annulée par Dylan.
+- 30/12, 11 h 53 (responsable) : n'attend plus rien de Dylan (`quand: annulee`). Personne ne la prend tant que cette ligne est en tête.

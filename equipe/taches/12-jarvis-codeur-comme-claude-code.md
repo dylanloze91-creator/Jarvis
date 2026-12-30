@@ -1,5 +1,6 @@
 ---
-statut: attend-dylan
+statut: a-faire
+quand: plus-tard
 pour: senior
 depend-de: 03c
 ---
@@ -60,3 +61,4 @@ Dis franchement ce qui rate et si c'est l'outil ou le modèle. Chaque raté de l
 
 ## Journal
 - 29/12 (Claude, le chat) : Dylan le redit, le but est de développer ses applications **à travers Jarvis**, comme avec Claude Code : une utilisation simple, quel que soit le modèle derrière. Jarvis lui-même et VX en font partie.
+- 30/12, 11 h 53 (responsable) : n'attend plus rien de Dylan (`quand: plus-tard`). Personne ne la prend tant que cette ligne est en tête.
