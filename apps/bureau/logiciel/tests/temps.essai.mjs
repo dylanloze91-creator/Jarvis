@@ -85,6 +85,7 @@ await appli.context().route(/^https:\/\/(api\.github|raw\.githubusercontent)\.co
   const url = r.request().url();
   const repondre = (x) => r.fulfill({ headers: { 'access-control-allow-origin': '*' }, body: typeof x === 'string' ? x : JSON.stringify(x) });
   if (url.includes('/activity')) return repondre([{ ref: `refs/heads/${livres.depot.branche}`, after: sha, timestamp: iso(maintenant), activity_type: 'push' }]);
+  if (url.includes('/git/ref/')) return repondre({ object: { sha: sha } });
   if (url.includes('/commits')) return repondre([]);
   if (url.includes('/git/trees')) return repondre({ tree: ['RAPPORT.md', ...Object.keys(cartes).map((c) => `taches/${c}.md`)].map((path) => ({ path, sha: path, type: 'blob', size: 10 })) });
   const c = Object.entries(cartes).find(([nom]) => url.includes(nom));
@@ -99,14 +100,14 @@ page.on('console', (m) => m.type() === 'error' && !m.text().startsWith('Failed t
 await page.reload();
 const image = async (nom) => process.env.IMAGES && page.screenshot({ path: join(process.env.IMAGES, `${nom}.png`), timeout: 200_000 });
 const texte = (s) => page.evaluate((x) => document.querySelector(x).textContent.replace(/\u00a0/g, ' '), s);
-await page.waitForFunction(() => /lues à/.test(document.getElementById('source').textContent) && [...document.querySelectorAll('.nom')].some((e) => e.textContent.includes('travaille depuis')), null, { timeout: 200_000, polling: 250 });
-const etiquette = (poste) => page.evaluate((x) => [...document.querySelectorAll('.nom')].find((e) => e.textContent.includes(x)).textContent.replace(/\u00a0/g, ' '), poste);
-assert.match(await etiquette('apprenti'), /travaille depuis 3[34] min/);
-assert.match(await etiquette('testeur'), /attend depuis 3[67] min/);
+await page.waitForFunction(() => /lues à/.test(document.getElementById('source').textContent) && [...document.querySelectorAll('.nom')].some((e) => e.dataset.etat === 'travaille'), null, { timeout: 200_000, polling: 250 });
+const etiquette = (poste) => page.evaluate((x) => [...document.querySelectorAll('.nom')].find((e) => e.textContent.toLowerCase().includes(x)).textContent.replace(/\u00a0/g, ' '), poste);
+assert.match(await etiquette('apprenti'), /Au travail/);
+assert.match(await etiquette('testeur'), /Attend ta réponse/); // son rapport demande quelque chose
 
 await page.evaluate(() => [...document.querySelectorAll('.nom')].find((e) => e.textContent.includes('apprenti')).click());
-assert.match(await etiquette('apprenti'), /Dire combien de temps/);
 const fiche = await texte('#fiche');
+assert.match(fiche, /Travaille depuis 3[34] min/);
 assert.match(fiche, /En ce moment : Modification · « Dire combien/);
 // 34+4+11+26+4+… : la journée de Jarvis, au départ de minuit dans ce fuseau, à cinq minutes près
 const attendu = (4 + 8 + 26) + (4 + 11 + 34 + 16) + (3 + 11 + 33) + (103 - 64);
@@ -115,6 +116,7 @@ const lu = Number(heures ?? 0) * 60 + Number(min ?? 0);
 assert.ok(Math.abs(lu - attendu) <= 5, `${lu} min affichées, ${attendu} dans les traces`);
 assert.match(fiche, /un jeu \(1 h 04\)/);
 assert.match(fiche, /ratée · Compter les pièces.*comptées une fois\./);
+await page.evaluate(() => [...document.querySelectorAll('#fiche summary')].find((x) => x.textContent === 'Son temps').click());
 await image('temps-fiche');
 await page.evaluate(() => document.getElementById('temps').click());
 await page.waitForFunction(() => document.querySelectorAll('#horaires tbody tr').length === 6);

@@ -720,3 +720,5 @@ export * from './topo/index.js';
 export * from './jeu/jeu.js';
 // VX, le logiciel de montage : où il en est, et ce qu'on lui demande.
 export * from './vx/index.js';
+// Redessiner le logo flou d'un client : le moteur seul (carte 15d).
+export * from './logo/index.js';

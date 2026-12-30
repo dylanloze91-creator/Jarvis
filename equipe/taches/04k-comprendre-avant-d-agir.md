@@ -1,6 +1,6 @@
 ---
 statut: a-verifier
-pour: testeur
+pour: responsable
 repare: testeur windows
 auteur: senior
 depend-de: 04j, 03o
@@ -71,3 +71,16 @@ Choix de Dylan le 29 décembre à 13 h 01, la méthode lui ayant été expliqué
   - **Pour réunir** : un conflit dans `developer/mission/missionWorkflow.ts` (`method` de la 03o et `styleCheck`) : garder les deux lignes.
   - **À savoir, sans bloquer** : « si tu veux bien » et « quand tu peux » comptent comme une condition. Réglage allumé ou éteint, « s'il te plaît, pause », « pause stp » ou « quelle heure est-il stp » passent encore par un modèle : c'est d'avant cette carte.
   - **Pas essayé** : Windows, vrai modèle.
+- 30/12, 15 h 22 (testeur) : **mesuré avec le vrai petit modèle : pas mieux. Le réglage reste éteint.** `b05d1ee1` réuni à la version commune dans une copie (`9c82efe9`, pas envoyée), vraie session, outils simulés, les 30 discussions de la 04j deux fois éteint et deux fois allumé (126 phrases à chaque passage), Qwen 4 coupé dans les deux cas.
+
+  | | Éteint, 1 et 2 | Allumé, 1 et 2 |
+  | --- | --- | --- |
+  | Bonne réponse ou bonne question | 83 et 89 | 91 et 82 |
+  | Mauvaise action | 14 et 14 | 12 et 13 |
+  | Temps médian par phrase | 1,9 s et 1,8 s | 1,9 s et 1,8 s |
+
+  - Au total 172 contre 173 sur 252 : l'écart est plus petit que celui entre deux passages du même réglage.
+  - **Mauvaises actions vues seulement allumé** : un envoi au téléphone (deux fois, sur des phrases qui n'en demandaient pas à cet instant ou pas clairement), une pause de la musique au lieu de la garder, un rappel mal supprimé. Ta règle était : une seule de plus, on laisse éteint.
+  - **Mieux allumé** : une demande de pièce trop floue reçoit une question au lieu d'un refus. **Moins bien** : après, la pièce n'est plus fabriquée ni changée.
+  - **Limite** : notes données par le script ; j'ai relu à la main les phrases où les réglages diffèrent nettement, pas les 504. Les deux premières discussions, déjà connues du développeur, sont comptées des deux côtés. Les missions louées tournaient pendant une partie de la mesure.
+  - **À décider (responsable)** : je conseille de ne pas réunir ce code pour la 5.0.86, puisqu'il ne sert à rien éteint.

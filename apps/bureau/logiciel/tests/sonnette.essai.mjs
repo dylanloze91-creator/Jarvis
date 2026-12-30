@@ -29,6 +29,7 @@ await appli.context().route(/^https:\/\/(api\.github|raw\.githubusercontent)\.co
   const url = r.request().url();
   const repondre = (x) => r.fulfill({ headers: { 'access-control-allow-origin': '*' }, body: typeof x === 'string' ? x : JSON.stringify(x) });
   if (url.includes('/activity')) return repondre([{ ref: `refs/heads/${livres.depot.branche}`, after: sha, timestamp: new Date().toISOString(), activity_type: 'push' }]);
+  if (url.includes('/git/ref/')) return repondre({ object: { sha: sha } });
   if (url.includes('/commits')) return repondre([]);
   if (url.includes('/git/trees')) return repondre({ tree: ['RAPPORT.md', 'taches/10-essai.md'].map((path) => ({ path, sha: path + sha, type: 'blob', size: 10 })) });
   return repondre(url.endsWith('RAPPORT.md') ? '# R\n' : `---\nstatut: ${statut}\npour: senior\n---\n\n# 10 — Une tâche d’essai\n`);
@@ -64,7 +65,7 @@ const fiche = (motif, ms = 60_000) => page.waitForFunction((m) => new RegExp(m).
 const lue = () => page.waitForFunction(() => /lues à/.test(document.getElementById('source').textContent) && !document.getElementById('actualiser').disabled, null, { timeout: 200_000, polling: 250 });
 const image = async (nom) => process.env.IMAGES && page.screenshot({ path: join(process.env.IMAGES, `${nom}.png`), timeout: 200_000 });
 await lue();
-const nom = await page.evaluate(() => [...document.querySelectorAll('.nom')].findIndex((e) => e.textContent.includes('vérificateur')));
+const nom = await page.evaluate(() => [...document.querySelectorAll('.nom')].findIndex((e) => /vérificateur/i.test(e.textContent)));
 await page.evaluate((i) => document.querySelectorAll('.nom')[i].click(), nom);
 await fiche('Pas encore branchée');
 
@@ -87,7 +88,7 @@ await page.waitForTimeout(21_000);
 await cliquer('#actualiser');
 await fiche('Dernier réveil à .*Prochain possible à');
 assert.deepEqual((await appels()).map((a) => [a.url, a.corps]), [[URL_, null]]);
-assert.match(await page.evaluate((i) => document.querySelectorAll('.nom')[i].textContent, nom), /réveil envoyé à/);
+assert.match(await page.evaluate((i) => document.querySelectorAll('.nom')[i].textContent, nom), /Réveil envoyé à/);
 await image('sonnette-branchee');
 sha = 'c'.repeat(40);
 await page.waitForTimeout(21_000);
@@ -96,7 +97,7 @@ await page.waitForTimeout(3000);
 assert.equal((await appels()).length, 1, 'une seule fois');
 
 // L'autre agent, réveillé à la main, avec un jeton refusé.
-await page.evaluate(() => [...document.querySelectorAll('.nom')].find((e) => e.textContent.includes('correcteur')).click());
+await page.evaluate(() => [...document.querySelectorAll('.nom')].find((e) => /correcteur/i.test(e.textContent)).click());
 await fiche('Pas encore branchée');
 await bouton('Brancher la sonnette');
 await page.fill('#brancher input[type=text]', URL_);

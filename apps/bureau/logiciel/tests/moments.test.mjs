@@ -24,9 +24,11 @@ const etat = (maintenant, ...lignes) => calculer({
 const simple = (t) => t.replace(/\u00a0/g, ' ');
 test('ce qui est demandé : tout se voit, en entier', () => {
   for (const d of ['Aucune urgence, mais il me faut ton oui pour la clé.', 'Non bloquant : peux-tu brancher la webcam ?', 'Rien d’urgent. Il manque ton accord.', 'Rien pour l’instant, sauf ta voix.',
-    'Rien. Juste brancher la webcam.', 'Rien, sauf brancher la webcam.', 'Non, mais regarde la photo.', 'rien. Pour le topo, il cochera lui-même la case.', 'Rien ; la photo.', 'Rien (à part la photo)'])
+    'Rien. Juste brancher la webcam.', 'Rien, sauf brancher la webcam.', 'Non, mais regarde la photo.', 'Rien. Brancher la webcam du salon.', 'Rien d’urgent : tu peux ouvrir la porte ?', 'Rien (à part la photo)'])
     assert.deepEqual(demandes(d).map(simple), [d.charAt(0).toUpperCase() + d.slice(1)], d);
-  for (const d of ['rien.', 'Rien', 'Aucune question.', 'Rien pour l’instant.', 'Rien d’urgent.', 'aucune', 'Rien. Aucune question.', '**Rien** de nouveau.', '—', ''])
+  for (const d of ['rien.', 'Rien', 'Aucune question.', 'Rien pour l’instant.', 'Rien d’urgent.', 'aucune', 'Rien. Aucune question.', '**Rien** de nouveau.', '—', '',
+    // une remarque n'attend personne
+    'rien. Pour le topo, il cochera lui-même la case.', 'rien. (Responsable, 30/12, 9 h 05 : il a répondu, 1 mm.)', 'rien. (Holo desk : tu as choisi, la pièce tournera plus que ta main.)'])
     assert.deepEqual(demandes(d), [], d);
   const long = `Regarder le compte${' et encore ceci'.repeat(40)}. Et : ta voix ; et une photo.`;
   assert.equal(simple(demandes(long)[0]), long);

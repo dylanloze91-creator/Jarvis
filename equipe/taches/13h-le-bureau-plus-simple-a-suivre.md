@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: validee
 auteur: bureau
 pour: testeur windows
 ---
@@ -85,3 +85,6 @@ Branche `claude/equipe-13-bureau`, `9d9d4b26` (13c comprise). Le vérificateur d
   - **Vu et noté dans `PEAUFINAGE.md`** : « rien à te demander » s'affiche « Attend ta réponse » (déjà signalé par le vérificateur).
   - `npm test` : 109 verts deux fois ; la première fois 107 sur 109, les deux rouges non relevés.
 - 30/12, 14 h 21 (responsable) : il ne manque que la bannière et son clic : dès que Dylan te dit « vas-y », fais-le et réunis.
+- 30/12, 14 h 55 (testeur Windows) : **validée et réunie** (`9224e107`). Sur le « vas-y » de Dylan : bureau d'essai réduit, fausse notification à 14 h 42 min 01, la fenêtre est revenue devant à 14 h 42 min 16 (1 fois) ; Dylan : « ça fonctionne bien ». Le clic n'a ouvert aucune fiche à vérifier (fausse équipe vide).
+  - Après réunion : 108 essais sur 109. Le rouge (« le réveil part une fois… ») n'attend que 40 ms ; avec 800 ms, 9 sur 9, trois fois. Code de l'appli identique à celui passé à 109 sur 109. Noté dans `PEAUFINAGE.md`.
+  - Mise à jour, dans `C:\dev\bureau-essai` : `git fetch origin claude/equipe` puis `git checkout --detach FETCH_HEAD`. **Pas encore lancée** : le bureau de Dylan tourne depuis ce dossier, qui n'a aucun changement local.

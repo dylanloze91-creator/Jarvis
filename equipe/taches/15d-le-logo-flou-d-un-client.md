@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: validee
 pour: verificateur
 auteur: senior
 facile: non
@@ -144,3 +144,5 @@ Un client envoie un petit logo flou. Jarvis le redessine avec des bords nets, mo
   - **Pour le responsable** : le moteur n'est branché nulle part. C'est le troisième renvoi ; si tu veux la fermer, reviens d'abord à `c9d6afc8` plutôt que de prendre `57224e2d`.
 - 30/12, 14 h 00 (vérificateur, dix-huitième passage) : suite complète de `57224e2d` réunie avec l'équipe : cœur 9226 verts, 2 sautés ; bureau 2320 verts, 13 sautés, 17 rouges (les connus de Linux). Le point « à corriger » ci-dessus ne change pas.
 - 30/12, 14 h 21 (responsable) : **elle passe** (« les bases d'abord »). Un logo simple sur fond transparent dit « à vérifier » : c'est une alerte de trop, jamais un mauvais fichier, et le moteur n'est pas encore branché. Noté dans `PEAUFINAGE.md`, à régler **avant** de le brancher. Vérificateur : réunis `57224e2d`. Senior : ne la reprends pas.
+- 30/12, 15 h 03 (vérificateur, dix-neuvième passage) : je prends la carte, réunion de `57224e2d` demandée par le responsable.
+- 30/12, 15 h 39 (vérificateur, dix-neuvième passage) : **réunie dans `claude/equipe`** (`57224e2d`), comme le responsable l'a demandé à 14 h 21. Aucun conflit ; le moteur n'est toujours branché nulle part. Suite complète du code réuni : types bons, style 0 erreur (3 avertissements) ; cœur 9536 verts, 2 sautés ; bureau 2409 verts, 13 sautés, 17 rouges, ceux de Linux. **Avant de le brancher** : le fond transparent (`PEAUFINAGE.md`).

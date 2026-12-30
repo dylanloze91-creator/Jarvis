@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { auteurDeBranche, calculer, commenceParRien, court, duree, genre, instant, lireCarte, lireRapport, phraseDeNouvelle } from '../src/etat/lecture.js';
+import { auteurDeBranche, calculer, court, duree, genre, instant, lireCarte, lireRapport, phraseDeNouvelle } from '../src/etat/lecture.js';
 
 const fuseau = 'Europe/Paris';
 const maintenant = Date.parse('2026-12-29T12:00:00Z'); // 13 h
@@ -71,8 +71,8 @@ test('le rapport : questions au patron, « rien » n’en est pas une', () => {
   const r = lireRapport('# R\n\n## Senior\n\nÉcrit le 29/12, 12 h 06.\n\n- **Rendu** : le topo.\n- **À demander à Zoé** : rien. Elle cochera la case.\n\n## Testeur\n\nÉcrit le 29/12, 12 h 28.\n\n- **À demander à Zoé** : 1. Une photo ? 2. Le son ?\n', contexte);
   assert.equal(r.patron, 'Zoé');
   assert.equal(r.rubriques[0].ecrit, a(12, 6));
-  assert.deepEqual(r.rubriques.map((x) => x.questions.length), [1, 2], '« rien. Elle cochera la case. » se lit : on ne juge pas la suite');
-  assert.deepEqual(r.rubriques.map((x) => x.questions.every(commenceParRien)), [true, false]);
+  assert.deepEqual(r.rubriques.map((x) => x.questions.length), [0, 2], '« rien. Elle cochera la case. » n’attend personne');
+  assert.deepEqual(r.rubriques[0].points.find((x) => x.etiquette === 'À savoir'), { etiquette: 'À savoir', texte: 'Elle cochera la case.' }, 'et se lit quand même');
 });
 
 test('sans nouvelles, il ne « travaille » jamais', () => {

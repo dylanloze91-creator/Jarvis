@@ -134,6 +134,8 @@ export function lireCarte(fichier, texte, { fuseau, maintenant }) {
     statut: champ('statut'),
     pour: champ('pour'),
     auteur: champ('auteur'),
+    quand: champ('quand'), // « plus-tard », « annulee » : personne ne la prend, elle n'attend personne
+    apres: champ('depend-de').match(/\b\d{1,3}[a-z]?\b/g) ?? [],
     missions: missions ? { faites: +missions[1], prevues: +missions[2] } : null,
     journal,
   };
@@ -176,13 +178,25 @@ export function journalVrai(carte, passe, connu = () => true) {
 }
 
 /**
- * Ce qui est demandé au patron. On ne cherche pas à comprendre : tout se montre, en entier. Seule exception, un texte
- * dont chaque phrase dit « rien » et rien d'autre. Une demande cachée coûte plus cher qu'une ligne en trop.
+ * Ce qui est demandé au patron. Un agent attend une réponse, ou il n'attend rien : pas d'entre-deux. Une demande se montre
+ * en entier. Un texte qui commence par « rien » n'en est une que si la suite lui réclame quelque chose (« sauf », « il
+ * manque », « ton oui », une question, un verbe) ; sinon c'est une remarque : elle se lit dans la fiche, sans attendre personne.
  */
 const VIDE = /^(?:rien|neant|non|aucune?(?: (?:question|demande|urgence))?|pas de (?:question|demande)s?|pas encore rempli)(?: (?:pour (?:l'instant|le moment)|en ce moment|a (?:demander|signaler)|aujourd'hui|de (?:plus|nouveau|neuf|bloquant|presse|special)|d'urgent))*$/;
+const RESERVE = /\b(?:sauf|hormis|excepte|a part|juste|seulement|simplement|mais|sinon|par contre|faut|manque|besoin|attends?|merci de)\b/;
+const A_LUI = /\?|\b(?:tu|te|ton|ta|tes|toi)\b|\bt'|^(?!(?:notre|votre|autre|entre|contre|hier|premier|dernier)\b)[a-z]+(?:er|ir|re)\b/;
 const nu = (t) => sansAccent(t).replace(/’/g, "'").replace(/[*_`]/g, '').replace(/^[\s–—-]+|[\s.!–—-]+$/g, '').replace(/\s+/g, ' ');
+const commenceParRien = (t) => /^(?:rien|neant|non|aucune?)\b(?! bloquant)/.test(nu(t));
+function reclame(dit) {
+  const phrases = dit.split(/(?<=[.!;])\s+/).map(nu).filter((p) => p && !VIDE.test(p));
+  if (!phrases.length) return false;
+  if (!commenceParRien(dit)) return true;
+  if (phrases.some((p) => RESERVE.test(p))) return true;
+  // « rien. (Il a répondu : …) » : ce qui est entre parenthèses raconte
+  return nu(dit).replace(/\([^)]*\)/g, ' ').split(/(?<=[.!;])\s+/).map(nu).some((p) => p && !VIDE.test(p) && A_LUI.test(p));
+}
 export function demandes(dit) {
-  if (dit.split(/(?<=[.!;])\s+/).every((p) => !nu(p) || VIDE.test(nu(p)))) return [];
+  if (!reclame(dit)) return [];
   // « 1. … 2. … » : une ligne chacune, seulement si les numéros se suivent (« la version 5. Et… » n'en est pas un)
   const suite = [];
   let reste = dit.normalize('NFC').trim();
@@ -193,8 +207,20 @@ export function demandes(dit) {
   // rien n'est retiré, pas même un numéro d'envoi (« ton oui pour fusionner … »)
   return [...suite, reste].map((q) => majuscule(propre(q))).filter(Boolean);
 }
-/** « Rien, sauf… », « Rien. Pour le topo, il cochera… » : ça se lit, sans affirmer que quelqu'un attend. */
-export const commenceParRien = (t) => /^(?:rien|neant|non|aucune?)\b(?! bloquant)/.test(nu(t));
+/** Ce qui suit « rien » sans rien demander. */
+const remarque = (dit) => (reclame(dit) ? '' : dit.split(/(?<=[.!;])\s+/).filter((p) => nu(p) && !VIDE.test(nu(p))).map(propre).join(' '));
+
+/** « - **État** : terminé, 30/12 12 h 10 » : ce qu'un agent dit de lui-même (REGLES.md, « J'ai terminé »). */
+const ETAT = /^\s*[-*•]?\s*\**\s*[ée]tat\s*(?::\s*\**|\**\s*:)\s*(.+)$/iu;
+function etatDit(ligne, fuseau, maintenant) {
+  const dit = ETAT.exec(ligne.normalize('NFC'))?.[1].replace(/\*/g, '').trim();
+  if (!dit) return null;
+  const d = /(\d{1,2})\/(\d{1,2}),?\s+(?:à\s+)?(\d{1,2})\s?h(?:\s?(\d{2}))?/.exec(dit);
+  const t = d ? instant(+d[1], +d[2], +d[3], +(d[4] ?? 0), fuseau, maintenant) : null;
+  const mot = sansAccent(dit);
+  const quoi = /^(?:termine|fini)/.test(mot) ? 'fini' : /^(?:au travail|en cours|reprise?)\b/.test(mot) ? 'travaille' : 'arret';
+  return { genre: quoi, t, texte: majuscule(propre(d ? dit.replace(d[0], '') : dit).replace(/[\s,]+$/, '')) };
+}
 
 /** La ligne « À demander à … », avec ou sans tiret, gras ou titre : un détail de mise en forme ne cache pas une demande. */
 const DEMANDE = /^\s*(?:[-*•]\s+|#{3,}\s*)?\**\s*(à demander à\s+([^:*]+?))\s*(?::\s*\**|\*+\s*(?:\([^)]*\)\s*)?:?|$)\s*(.*)$/iu;
@@ -209,8 +235,10 @@ export function lireRapport(texte, { fuseau, maintenant }) {
     const points = [];
     const questions = [];
     const autres = [];
+    let etat = null;
     for (let i = 0; i < lignes.length; i++) {
       const d = DEMANDE.exec(lignes[i]);
+      if (!d && !etat && (etat = etatDit(lignes[i], fuseau, maintenant))) continue;
       if (!d) {
         autres.push(lignes[i]);
         continue;
@@ -220,7 +248,9 @@ export function lireRapport(texte, { fuseau, maintenant }) {
       const fin = /^\s*#/.test(lignes[i]) ? /^#/ : /^(?:#|[-*•] \*\*)/;
       const dit = [d[3]];
       while (i + 1 < lignes.length && !fin.test(lignes[i + 1])) dit.push(lignes[++i]);
-      questions.push(...demandes(dit.join(' ').replace(/\s+/g, ' ').trim()));
+      const tout = dit.join(' ').replace(/\s+/g, ' ').trim();
+      questions.push(...demandes(tout));
+      if (remarque(tout)) points.push({ etiquette: 'À savoir', texte: remarque(tout) });
     }
     for (const p of autres.join('\n').split(/\n(?=- )/)) {
       const l = /^- \*\*([^*]+)\*\*\s*(?:\([^)]*\)\s*)?:?\s*([\s\S]*)$/.exec(p.trim());
@@ -231,7 +261,8 @@ export function lireRapport(texte, { fuseau, maintenant }) {
     }
     return {
       titre: titre.trim(),
-      ecrit: d ? instant(+d[1], +d[2], +d[3], +(d[4] ?? 0), fuseau, maintenant) : null,
+      ecrit: d ? instant(+d[1], +d[2], +d[3], +(d[4] ?? 0), fuseau, maintenant) : etat?.t ?? null,
+      etat,
       points,
       questions,
     };
@@ -270,6 +301,16 @@ function regrouper(nouvelles) {
     else suite.push({ ...n });
   }
   return suite;
+}
+
+/** À qui est cette rubrique ? La signature la plus longue gagne : « Testeur Windows » n'est pas au testeur. */
+function aQui(titre, equipe) {
+  const t = sansAccent(titre);
+  let choix = null;
+  for (const p of equipe)
+    for (const s of (p.signatures ?? []).map(sansAccent))
+      if (t.startsWith(s) && !/^[\p{L}\d]/u.test(t.slice(s.length)) && !(choix?.s.length >= s.length)) choix = { s, cle: p.cle };
+  return choix?.cle ?? null;
 }
 
 const parDate = (a, b) => b.t - a.t || Number(b.precis) - Number(a.precis);
@@ -364,7 +405,7 @@ export function calculer({ cartes: lues, rapport, commits = [], envois = [] }, r
         siennes.push({ t: borne(e.t), precis: true, genre: 'note', texte: `Code envoyé sur ${e.branche}`, source: 'envoi' });
 
     const signe = (t) => p.signatures?.some((s) => sansAccent(t).startsWith(sansAccent(s)));
-    const rubrique = rapport.rubriques.find((r) => signe(r.titre)) ?? null;
+    const rubrique = rapport.rubriques.find((r) => aQui(r.titre, equipe) === p.cle) ?? null;
     let points = rubrique?.points ?? [];
     if (rubrique?.ecrit) siennes.push({ t: borne(rubrique.ecrit), precis: true, genre: 'note', texte: 'Sa partie du rapport', source: 'rapport' });
 
@@ -394,6 +435,9 @@ export function calculer({ cartes: lues, rapport, commits = [], envois = [] }, r
       .map(({ c }) => c);
     const ouvertes = enCours.length ? enCours : prises;
     const tache = ouvertes[0] ?? null;
+    // Ce qui l'attend : les cartes à son nom que quelqu'un peut prendre maintenant.
+    const pretes = cartes.filter((c) => !c.quand && deSignature(c.pour) === p.cle && (['en-cours', 'a-corriger', 'a-verifier'].includes(c.statut) ||
+      (c.statut === 'a-faire' && (c.apres ?? []).every((id) => { const x = cartes.find((y) => y.id === id); return !x || x.statut === 'validee'; }))));
     const missions = p.modele ? (cartes.find((c) => c.missions)?.missions ?? null) : null;
 
     const frais = Boolean(derniere?.precis) && maintenant - derniere.t < limite;
@@ -403,6 +447,11 @@ export function calculer({ cartes: lues, rapport, commits = [], envois = [] }, r
       autres: ouvertes.slice(1).map((c) => ({ id: c.id, titre: nommer(c.titre) })),
       derniere,
       frais,
+      pretes: pretes.map((c) => c.id),
+      dit: rubrique?.etat ? { ...rubrique.etat, t: rubrique.etat.t && borne(rubrique.etat.t) } : null,
+      // sa dernière trace sur une carte : une heure de rapport ne prouve pas un travail
+      prise: Math.max(0, ...siennes.filter((n) => n.precis && n.genre === 'prise').map((n) => n.t)),
+      oeuvre: Math.max(0, ...siennes.filter((n) => n.precis && n.source !== 'rapport').map((n) => n.t)),
       // au milieu d'une tâche, un long silence n'est pas du sommeil
       sommeil: tache || frais ? null : sommeil(p, cartes, deSignature, derniere, maintenant, reglages.fuseau),
       nouvelles: regrouper(siennes)
@@ -422,10 +471,13 @@ export function calculer({ cartes: lues, rapport, commits = [], envois = [] }, r
   // Ce qui attend le patron : les questions du rapport, puis les cartes arrêtées sur lui.
   const patron = rapport.patron;
   const questions = rapport.rubriques.flatMap((r) => r.questions.map((texte) => ({
-    cle: personnes.find((p) => p.questions.length && equipe.find((e) => e.cle === p.cle).signatures.some((s) => sansAccent(r.titre).startsWith(sansAccent(s))))?.cle ?? null,
+    cle: aQui(r.titre, equipe),
     qui: r.titre, texte: nommer(texte), ecrit: r.ecrit,
   })));
-  const enAttente = cartes.filter((c) => c.statut.startsWith('attend')).map((c) => ({ id: c.id, titre: nommer(c.titre), fichier: c.fichier, depuis: Math.max(0, ...c.journal.filter((l) => l.genre === 'question').map((l) => l.t)) }));
+  const enAttente = cartes.filter((c) => c.statut.startsWith('attend') && !c.quand).map((c) => {
+    const posee = c.journal.filter((l) => l.genre === 'question').sort(parDate)[0];
+    return { id: c.id, cle: deSignature(c.pour), titre: nommer(c.titre), fichier: c.fichier, depuis: posee?.t ?? 0, demande: posee ? nommer(posee.texte) : null };
+  });
 
   // Leurs échanges : seulement ce qui est écrit dans les journaux, à l'heure écrite. Une même phrase sur plusieurs cartes ne compte qu'une fois.
   const echanges = [];
@@ -452,7 +504,7 @@ export function calculer({ cartes: lues, rapport, commits = [], envois = [] }, r
   for (const r of rapport.rubriques) Object.assign(inconnu(r.titre) ?? {}, { ecrit: r.ecrit && borne(r.ecrit) });
   for (const c of cartes) if (c.statut !== 'validee') inconnu(c.pour)?.cartes.push(c.id);
 
-  const combien = (s) => cartes.filter((c) => c.statut === s).length;
+  const combien = (s) => cartes.filter((c) => c.statut === s && !c.quand).length;
   return {
     patron, personnes, inconnus: [...inconnus.values()], questions, enAttente, rubriques: rapport.rubriques.map((r) => r.titre), echanges: echanges.slice(0, 30),
     passages: echanges.map((e) => passage(e, cartes, equipe, deSignature)).filter(Boolean).map((p) => ({ ...p, titre: nommer(p.titre) })),

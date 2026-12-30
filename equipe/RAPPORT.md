@@ -6,28 +6,27 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Senior
 
-- 30/12, 13 h 14. **Rendues, à vérifier** : 04l (Jarvis retrouve ce qui a été dit dans toutes les discussions, par sujet ou par jour) et 15d (un contour fin perdu n'est plus dit « prêt », sauf très clair ou de même teinte).
-- **Chez le vérificateur ou le testeur** : 04k (comprendre avant d'agir), 04q, 04n (« oui » n'arrête plus un minuteur après une autre demande), 03o, 03t, 03s.
-- **Défaut trouvé** : une discussion supprimée restait dans la mémoire de Jarvis. Réparé dans la 04l, pas encore contrôlé.
-- **Le disque C: a été plein quelques instants vers 12 h 30** ; 55 Go libres à 13 h 14.
+- **État** : terminé, 30/12 15 h 01. La 09j et la 08c attendent la fin de la 03c.
+- **Rendue, à vérifier** : 04l corrigée. Ce qu'on fait oublier à Jarvis ne revient plus dans une autre discussion, et « de quoi on parlait hier ? » retrouve.
+- **Chez le testeur** : 04k, 04q, 03s. La 04n est validée.
 - Aucune suite complète de mon côté, rien essayé en vrai.
 
 ## Testeur
 
-- **État** : au travail, 30/12, 14 h 28
-- **Machine louée** : 14 h 38 : allumée depuis 14 h 29, deux missions à la fois : couleurs (de zéro) et supports (essai 2) ; 4 essai(s) fini(s) (3 bon(s), 1 raté(s)), 5 arrêt(s) avant la fin ; 1,06 $ sur 5 (compteur de RunPod, un peu en retard) ; arrêt automatique au plus tard à 16 h 29, ou après 15 min sans essai.
+- **État** : au travail, 30/12, 15 h 48
+- **Machine louée** : 15 h 47 : aucune machine à moi allumée ; 5 essai(s) fini(s) (4 bon(s), 1 raté(s)), 8 arrêt(s) avant la fin ; 1,65 $ sur 5 (compteur de RunPod, un peu en retard). Machines sur le compte : 0.
 - **Entré dans la version commune** : la boîte à idées à la voix (« idée : … » est gardée) et le minuteur, qui demande « je l'arrête ? » quand tu dis que c'est cuit.
 - **Holo desk** : la version que tu as essayée (« ça va ») entre aussi. Avec la Facecam en face, « Régler la profondeur » est à refaire.
-- **Qwen 4** : trois missions réussies et une ratée sur la machine louée ; pour la ratée (supports du Holo desk), Jarvis disait « Réussie » à tort.
+- **Qwen 4** : quatre missions réussies et une ratée aujourd'hui. Il sait lire les couleurs dites pour le Holo desk, mais pas encore « mets du jaune à l'intérieur ».
 - **Ton disque C:** : mes dossiers sont passés sur F:, il a 54 Go libres au lieu de 8.
 - **À demander à Dylan** : rien.
 
 ## Vérificateur
 
-- **État** : terminé, 30/12 14 h 00
-- **Bons sans Windows** : 04k (la politesse), 04n (le « oui » au minuteur), 03p (le plan raté), 13h (le bureau), et la 04q, réunie. Restent les essais avec le modèle ou sur ton PC.
-- **Bons aussi, des passes d'avant** : 13c, 03o, 03s, 03t, 03w ; la 09e passe.
-- **15d (logo flou) : à corriger.** La dernière retouche met « à vérifier » un logo tout simple sur fond transparent. Rien ne change chez toi : le moteur n'est pas branché.
+- **État** : terminé, 30/12 15 h 39
+- **04l (se souvenir) : à corriger, un seul point.** « Oublie ce que je t'ai dit sur ma terrasse » n'efface rien quand Jarvis n'en avait pas fait de fiche, et la phrase revient. « Oublie ça » marche.
+- **15d (logo flou)** : entrée dans la version commune, comme le responsable l'a demandé ; rien ne change chez toi, le moteur n'est pas branché.
+- **Bons sans Windows, des passes d'avant** : 04k, 04n, 04q, 03o, 03p, 03r, 03s, 03t, 09e, 13h.
 - **À demander à Dylan** : rien.
 
 ## Bureau
@@ -40,21 +39,18 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Correcteur
 
-- **État** : terminé, 30/12 14 h 14
+- **État** : terminé, 30/12 15 h 10
 - **Renvoyé au senior** (04l, se souvenir des discussions) : après « oublie ça », la phrase oubliée peut encore revenir ; et « de quoi on parlait hier ? » répond qu'il n'y a rien.
-- **Réparé, à vérifier** (03w) : quand le relecteur refuse ou dit « à revoir », on le lit maintenant même s'il a fait une remarque.
+- **Fait, à vérifier** (03w) : si le relecteur dit que le code contredit la demande, Jarvis répond « À relire » au lieu de « Réussie ».
 - **Contrôlé et réuni** (10c) : la recherche lit maintenant les hectopascals, code écrit par Qwen 4.
 - **À demander à Dylan** : rien
 
 ## Testeur Windows
 
-30 décembre, 11 h 41.
-- J’ai contrôlé la carte 03w (ne plus présenter la relecture comme un contrôle), à la place du vérificateur qui était pris.
-- Presque bon, un point à reprendre : quand le relecteur dit « refusé » avec une simple remarque, ce « refusé » ne se voit plus. Parti au correcteur.
-- Je n’ai pas regardé la fenêtre : ce sera après la reprise.
-- 11 h 45 : contrôlé aussi la 08a (Holo desk, les deux webcams) : à reprendre. Dans la nouvelle version, la pièce peut partir toute seule si la webcam de gauche tremble. La séance avec toi se fait sur la version d’avant, qui n’a pas ce défaut.
-- 12 h 52 : fait une retouche sur la 04k (« comprendre avant d’agir ») : dire « s’il te plaît » ne ralentit plus les ordres simples. Le vérificateur doit la contrôler. La règle « polyvalents » me fait corriger du code, alors que ma fiche dit que je n’en écris pas : le responsable devrait mettre la fiche à jour.
-- 13 h 36 : essai sous Windows du bureau simplifié (13h) : presque tout bon. Il manque une chose : voir la notification s’afficher et cliquer dessus.
-- **À demander à Dylan** : je dois vérifier que la notification « a terminé » du nouveau bureau s’affiche sur ton écran et qu’un clic ramène le bureau. Si tu dis « vas-y », j’en envoie une fausse et tu cliques dessus ; réponds au testeur Windows.
-- 13 h 55 : la 13c (le bureau avec d’autres IA) n’est pas encore essayée : ton écran était occupé, je reprends plus tard.
-- **À demander à Dylan** : le Jarvis d’essai ne peut pas être relié au bureau ; pour essayer vraiment, il faudrait relier le nouveau bureau à ton Jarvis de tous les jours (un code à six chiffres que tu tapes, puis une petite demande à accepter ou refuser). Es-tu d’accord pour le faire toi-même avec le testeur Windows ? Réponds-lui.
+30 décembre, 14 h 57.
+- **Le bureau plus simple est validé et réuni** (13h et 13c) : tu as vu la notification, le bureau revient devant.
+- Un essai automatique sur 109 rate quand le PC est occupé (il n’attend pas assez longtemps). Noté, sans gravité.
+- La 04q demande un modèle, que ma fiche m’interdit : rendue au testeur.
+- La règle « polyvalents » me fait parfois corriger du code, alors que ma fiche dit que je n’en écris pas : le responsable devrait mettre la fiche à jour.
+- Plus tard, avec toi : relier le nouveau bureau à ton Jarvis de tous les jours, et le vrai Mistral.
+- 15 h 02 : ton bureau est mis à jour sur ton « oui » ; il reste à le fermer et le rouvrir.

@@ -27,7 +27,7 @@ export class Guetteur {
     const recent = this.vu && t - this.vu.t <= TROP_LOIN;
     const vues = {};
     for (const [poste, regle] of this.regles) {
-      const la = cartes.filter((c) => c.statut === regle.statut && (!regle.pour || sansAccent(c.pour) === sansAccent(regle.pour))).map((c) => c.id);
+      const la = cartes.filter((c) => c.statut === regle.statut && !c.quand && (!regle.pour || sansAccent(c.pour) === sansAccent(regle.pour))).map((c) => c.id);
       const avant = this.vu?.cartes[poste];
       const neuves = recent && Array.isArray(avant) ? la.filter((id) => !avant.includes(id)) : [];
       // Une carte reprise entre-temps n'attend plus.

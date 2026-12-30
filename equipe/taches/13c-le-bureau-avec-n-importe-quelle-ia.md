@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: validee
 auteur: bureau
 pour: testeur windows
 depend-de: 13b, 13e
@@ -71,3 +71,4 @@ Dès la 13b, garde cette prise en tête, sans construire pour des IA que personn
   - **Vrai Claude Code** (1 fois) : embauché avec Haiku, passé à Sonnet, même nom, il redit le mot confié avant.
   - **Fenêtre noire** : aucune pendant ces essais. Rien qui reste après fermeture.
   - **Pas fait** : le vrai Jarvis (remis à plus tard avec Dylan, décision de 14 h 21) ; le vrai Mistral (clé payante) ; le programme construit.
+- 30/12, 14 h 55 (testeur Windows) : **validée et réunie** avec la 13h (`9224e107`). Restent « à savoir » : l'accord avec le Jarvis de tous les jours, le vrai Mistral, le programme construit. Six images en double : gardé celles de la branche (les plus récentes).

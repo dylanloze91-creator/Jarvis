@@ -23,19 +23,27 @@
   <body>
     <header id="haut">
       <h1 id="titre">Le bureau</h1>
-      <div><p id="source" role="status">Ouverture…</p><button id="actualiser" type="button">Relire</button><button id="temps" type="button">Leur temps</button><button id="son" type="button" aria-pressed="true" title="Une petite note quand quelqu'un attend une réponse">Son activé</button></div>
-      <p id="comptes"></p>
-      <div id="sans-place"></div>
+      <ul id="resume" role="status"></ul>
+      <p id="souci" role="status" hidden></p>
+      <button id="plus" type="button" aria-expanded="false" aria-controls="menu">Plus</button>
+      <div id="menu" hidden>
+        <div class="petits"><button id="temps" type="button">Leur temps</button><button id="actualiser" type="button">Relire les cartes</button></div>
+        <p id="source">Ouverture…</p>
+        <p id="comptes"></p>
+        <label><input id="son" type="checkbox" /> Un petit son quand on attend ta réponse</label>
+        <label><input id="prevenir" type="checkbox" /> Une notification quand quelqu’un a terminé</label>
+        <div id="sans-place"></div>
+        <div id="deja-repondu"></div>
+      </div>
     </header>
     <section id="reunion" role="status" aria-label="La réunion en cours" hidden></section>
-    <section id="echanges" class="panneau" aria-label="Leurs échanges" hidden>
-      <button id="plier-echanges" type="button" aria-expanded="true">Leurs échanges</button>
+    <section id="echanges" class="panneau plie" aria-label="Leurs échanges" hidden>
+      <button id="plier-echanges" type="button" aria-expanded="false">Leurs échanges</button>
       <ul id="liste-echanges"></ul>
     </section>
     <section id="attente" class="panneau" aria-label="Ce qui attend une réponse" hidden>
-      <button id="plier-attente" type="button" aria-expanded="true"><span id="titre-attente"></span></button>
+      <button id="plier-attente" type="button" aria-expanded="true">Ta réponse</button>
       <ul id="liste-attente"></ul>
-      <p id="cartes-attente"></p>
     </section>
     <aside id="fiche" aria-label="La fiche de cette personne" hidden></aside>
     <section id="discussion" aria-labelledby="titre-discussion" hidden></section>

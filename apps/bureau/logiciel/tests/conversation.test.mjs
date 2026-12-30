@@ -3,10 +3,12 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
-import { ajouter, arreter, autourDeFiche, demander, direReveil, etiquetteFichier, lireFiche, lireReveil, nouvelle, phraseOutil, prochainReveil, recevoir, repondre, resumer } from '../src/etat/conversation.js';
-import { refusDeCompte, parametres } from '../electron/agents.mjs';
+import { ajouter, arreter, autourDeFiche, demander as poser, direReveil, etiquetteFichier, lireFiche, lireBesoins, lireReveil, nouvelle, prochainReveil, repondre, resumer, suivre } from '../src/etat/conversation.js';
+import { refusDeCompte, parametres, phraseOutil, traduire, traduireDemande } from '../electron/ias/claude.mjs';
 import { Equipe } from '../electron/equipe.mjs';
 
+const recevoir = (c, x, t) => traduire(x).forEach((n) => suivre(c, n, t));
+const demander = (c, id, r, t) => poser(c, traduireDemande(id, r), t);
 const dit = (texte) => ({ type: 'assistant', message: { content: [{ type: 'text', text: texte }] } });
 const lettre = (text) => ({ type: 'stream_event', event: { type: 'content_block_delta', delta: { type: 'text_delta', text } } });
 
@@ -62,10 +64,21 @@ test('la limite de l’abonnement se dit avec son heure', () => {
 test('la fiche se lit, ou dit ce qui lui manque', () => {
   const corps = '# Ton poste\nTu relis les textes et tu signales les fautes, sans jamais les corriger toi-même. Le vérificateur te contrôle.';
   const m = (tete) => `Avant.\n\n\`\`\`fiche\n${tete}\n${corps}\n\`\`\`\nAprès.`;
-  assert.deepEqual(lireFiche(m('poste: relecteur\nréveil: aucun')), { poste: 'relecteur', reveil: null, texte: corps, manque: null });
+  assert.deepEqual(lireFiche(m('poste: relecteur\nréveil: aucun')), { poste: 'relecteur', reveil: null, besoins: ['lire', 'coder'], texte: corps, manque: null });
   assert.deepEqual(lireFiche(m('Poste : relecteur\nReveil : chaque heure à la minute 12')).reveil, { minute: 12 });
   assert.match(lireFiche(m('réveil: aucun')).manque, /nom du poste/);
   assert.match(lireFiche(m('poste: relecteur\nréveil: souvent')).manque, /réveil/);
+  assert.deepEqual(lireFiche(m('poste: relecteur\nréveil: chaque jour à 9 h\nbesoin: discuter')).besoins, ['seul']);
+  assert.deepEqual([lireBesoins('Discuter.'), lireBesoins('lire'), lireBesoins('je ne sais pas')], [[], ['lire'], ['lire', 'coder']]);
+  const TOUT = ['lire', 'coder'];
+  for (const [ligne, besoins] of [
+    ['discuter, lire et écrire du code', TOUT], ['lire et coder', TOUT], ['discuter et lire', ['lire']], ['discuter (parler suffit)', []], ['lire (il faut lire les fichiers du projet)', ['lire']],
+    ['Lire les fichiers, corriger les fautes', TOUT], ['discuter surtout, parfois programmer', TOUT], ['pas seulement discuter : coder', TOUT], ['parler avec toi, rien de plus que discuter', TOUT], ['Discuter seulement', []], ['', TOUT],
+  ]) assert.deepEqual(lireBesoins(ligne), besoins, ligne);
+  const besoinsDe = (tete) => lireFiche(m(`poste: x\nréveil: aucun\n${tete}`)).besoins;
+  assert.deepEqual(besoinsDe('besoin:\n- discuter\n- coder'), TOUT, 'en liste, dessous');
+  assert.deepEqual(besoinsDe('besoin: discuter\nbesoin: coder'), TOUT);
+  assert.deepEqual(besoinsDe('Besoins : lire'), ['lire']);
   assert.equal(lireFiche('Pas de fiche.'), null);
   assert.deepEqual(autourDeFiche(m('poste: x\nréveil: aucun')), ['Avant.', 'Après.']);
   assert.equal(etiquetteFichier('Relecteur d’été'), 'RELECTEUR-D-ETE');

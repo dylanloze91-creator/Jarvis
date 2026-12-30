@@ -17,6 +17,16 @@
   "fichierJeu": "%LOCALAPPDATA%\\Jarvis-VX\\jeu.json",
   "placesLibres": 2,
   "copies": { "depot": "C:\\dev\\Jarvis", "racine": "C:\\dev", "prefixe": "Jarvis-" },
+  "ias": {
+    "claude": { "nom": "Claude Code", "maison": "Anthropic", "phrase": "Il sait tout faire ici : discuter, lire, écrire du code, travailler seul.", "prix": "Compte dans ton abonnement Claude. Rien de plus à payer." },
+    "mistral": { "sorte": "cle", "nom": "Mistral", "maison": "Mistral AI, en France", "adresse": "https://api.mistral.ai/v1", "phrase": "Pour discuter : des idées, un texte à relire, une question.",
+      "prix": "Payant, à part : tu achètes du crédit d’avance chez Mistral, et il s’use à chaque message. À zéro, il s’arrête.",
+      "tarif": "Mistral Large : 0,50 $ le million de « jetons » lus, 1,50 $ le million écrits (relevé le 29 décembre 2026 ; un jeton fait trois ou quatre lettres). Il relit votre discussion à chaque message.",
+      "page": "https://console.mistral.ai/api-keys", "compte": "https://admin.mistral.ai",
+      "donnees": "Tes messages partent chez Mistral. Pour qu’ils ne servent pas à l’améliorer : sur admin.mistral.ai, « Privacy », coupe « Anonymous improvement data ».",
+      "modeles": { "mistral-large-latest": { "nom": "Mistral Large", "phrase": "Le plus fort de la maison." }, "mistral-small-latest": { "nom": "Mistral Small", "phrase": "Plus petit et plus rapide." } } },
+    "jarvis": { "nom": "Jarvis", "maison": "sur ce PC", "adresse": "http://127.0.0.1:53130", "prix": "Gratuit : il tourne sur ton PC." }
+  },
   "modeles": {
     "haiku": { "phrase": "Le plus rapide. Pour les petites choses simples : chercher, trier, résumer.", "usage": 1 },
     "sonnet": { "phrase": "Rapide et sérieux. Pour les tâches claires et bien décrites.", "usage": 2 },
@@ -31,7 +41,7 @@
     { "cle": "verificateur", "cloud": true, "nom": "Claude", "poste": "vérificateur", "allure": "verificateur", "juge": true, "signatures": ["vérificateur"], "branches": [], "reveil": { "minute": 2 }, "sonnette": { "statut": "a-verifier" } },
     { "cle": "correcteur", "cloud": true, "nom": "Claude", "poste": "correcteur", "allure": "correcteur", "signatures": ["correcteur"], "branches": [], "reveil": { "minute": 32 }, "sonnette": { "statut": "a-corriger", "pour": "correcteur" } },
     { "cle": "bureau", "cloud": true, "nom": "Claude", "poste": "bureau 3D", "allure": "batisseur", "signatures": ["bureau"], "branches": ["claude/equipe-13*"] },
-    { "cle": "jarvis", "nom": "Jarvis", "poste": "apprenti", "allure": "robot", "signatures": ["jarvis", "apprenti"], "branches": [], "modele": "Qwen 4",
+    { "cle": "jarvis", "nom": "Jarvis", "poste": "apprenti", "allure": "robot", "signatures": ["jarvis", "apprenti"], "branches": [], "modele": "Qwen 4", "pilote": { "ia": "jarvis" },
       "traces": {
         "modele": "qwen4",
         "missions": ["C:\\dev\\jarvis-data\\*\\donnees\\developer\\projects\\*\\missions", "C:\\dev\\jarvis-data\\jarvis-essai\\*\\donnees\\developer\\projects\\*\\missions", "%APPDATA%\\@jarvis\\desktop\\developer\\projects\\*\\missions", "%APPDATA%\\Jarvis\\developer\\projects\\*\\missions"],
