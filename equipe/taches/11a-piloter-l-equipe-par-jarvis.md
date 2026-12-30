@@ -83,3 +83,4 @@ Branche `claude/equipe-11a-piloter`, `04198d87`. Il faut le chef d'orchestre all
   - **Au correcteur ou au testeur Windows** : contrôle par un autre que moi. Sous Windows, l'étape 6 : « Ajoute ça aux tâches : un bouton rouge », « Dis au senior de corriger le test », « Note une idée : créer une appli », puis « Crée une application avec une fenêtre » (ouvre toujours le Développeur).
   - **À savoir, sans bloquer, plus ancien que la carte** : « ajoute à mes tâches : corriger le code du jeu » ouvre toujours le Développeur au lieu d'aller dans sa liste.
 
+- 30/12, 22 h 32 (testeur Windows) : je prends le nouveau contrôle sous Windows.
