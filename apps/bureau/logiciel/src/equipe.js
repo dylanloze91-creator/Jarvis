@@ -89,7 +89,7 @@ export function equipe(scene, occupants, plan) {
     halo(scene, centre.x, centre.z, 1.5, '#ff9a3c', 0.11);
     const robot = m.allure === 'robot';
     chaise(scene, x, z, ry, robot ? 0.53 : 0.5);
-    const fiche = robot ? { genre: 'code', teinte: '#3aa0ff' } : (ALLURES[m.allure] ?? allureNeuve(m.cle, n));
+    const fiche = robot ? { genre: 'code', teinte: '#3aa0ff' } : (ALLURES[m.allure] ?? allureNeuve(m.cle, m.rang ?? n));
     const p = robot ? jarvis(scene, x, z, ry, true) : humain(scene, { ...fiche, assis: true }, x, z, ry);
     const ecrans = hologrammes(desk, fiche.genre, 5 + n * 31);
     const allumes = ecrans.map((e) => e.material.opacity);

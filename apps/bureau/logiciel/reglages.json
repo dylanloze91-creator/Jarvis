@@ -16,9 +16,18 @@
   "nuit": { "de": 22, "a": 7 },
   "fichierJeu": "%LOCALAPPDATA%\\Jarvis-VX\\jeu.json",
   "placesLibres": 2,
+  "copies": { "depot": "C:\\dev\\Jarvis", "racine": "C:\\dev", "prefixe": "Jarvis-" },
+  "modeles": {
+    "haiku": { "phrase": "Le plus rapide. Pour les petites choses simples : chercher, trier, résumer.", "usage": 1 },
+    "sonnet": { "phrase": "Rapide et sérieux. Pour les tâches claires et bien décrites.", "usage": 2 },
+    "opus": { "phrase": "Pour le travail difficile : construire, chercher une panne, décider.", "usage": 3 },
+    "fable": { "phrase": "Le plus fort. À garder pour ce que les autres ratent.", "usage": 3 }
+  },
   "equipe": [
-    { "cle": "senior", "nom": "Claude", "poste": "senior", "allure": "senior", "signatures": ["senior"], "branches": ["claude/equipe-*"], "traces": { "conversations": "%USERPROFILE%\\.claude\\projects\\C--dev-Jarvis-senior" } },
-    { "cle": "testeur", "nom": "Claude", "poste": "testeur", "allure": "testeur", "juge": true, "signatures": ["testeur"], "branches": [], "traces": { "conversations": "%USERPROFILE%\\.claude\\projects\\C--dev-Jarvis-testeur" } },
+    { "cle": "senior", "nom": "Claude", "poste": "senior", "allure": "senior", "signatures": ["senior"], "branches": ["claude/equipe-*"], "traces": { "conversations": "%USERPROFILE%\\.claude\\projects\\C--dev-Jarvis-senior" },
+      "pilote": { "dossier": "C:\\dev\\Jarvis-senior", "modele": "opus", "verrou": "JarvisEquipe-senior", "reveil": { "minute": 17 }, "consigne": "Tu es le poste senior de l'équipe. Lis equipe/REGLES.md puis equipe/ROLE-SENIOR.md en entier, fais la section Au démarrage, puis continue ta carte en cours." } },
+    { "cle": "testeur", "nom": "Claude", "poste": "testeur", "allure": "testeur", "juge": true, "signatures": ["testeur"], "branches": [], "traces": { "conversations": "%USERPROFILE%\\.claude\\projects\\C--dev-Jarvis-testeur" },
+      "pilote": { "dossier": "C:\\dev\\Jarvis-testeur", "modele": "opus", "verrou": "JarvisEquipe-testeur", "reveil": { "minute": 47 }, "consigne": "Tu es le poste testeur de l'équipe. Lis equipe/REGLES.md puis equipe/ROLE-TESTEUR.md en entier, fais la section Au démarrage, puis continue ta carte en cours." } },
     { "cle": "verificateur", "cloud": true, "nom": "Claude", "poste": "vérificateur", "allure": "verificateur", "juge": true, "signatures": ["vérificateur"], "branches": [], "reveil": { "minute": 2 }, "sonnette": { "statut": "a-verifier" } },
     { "cle": "correcteur", "cloud": true, "nom": "Claude", "poste": "correcteur", "allure": "correcteur", "signatures": ["correcteur"], "branches": [], "reveil": { "minute": 32 }, "sonnette": { "statut": "a-corriger", "pour": "correcteur" } },
     { "cle": "bureau", "cloud": true, "nom": "Claude", "poste": "bureau 3D", "allure": "batisseur", "signatures": ["bureau"], "branches": ["claude/equipe-13*"] },

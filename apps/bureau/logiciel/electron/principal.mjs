@@ -1,38 +1,24 @@
 /**
- * Le logiciel : une fenêtre qui regarde. Fermée, plus rien ne tourne. Il ne lance, n'arrête et ne surveille aucun
- * agent du PC, n'écrit rien dans le dépôt et lit GitHub. Une seule chose part d'ici : la sonnette d'un agent du cloud, quand
- * le patron l'a branchée (`sonnettes.mjs`).
+ * Le logiciel : une fenêtre. Elle lit GitHub sans rien y écrire. Deux choses partent d'ici : la sonnette d'un agent du cloud,
+ * quand le patron l'a branchée (`sonnettes.mjs`), et ce qu'il écrit aux agents de ce PC, par le gardien (`lien.mjs`).
+ * Fermée, plus rien ne tourne, sauf les agents qu'il a lancés et qui travaillent encore : c'est le gardien qui les tient.
  */
 import { app, BrowserWindow, Menu, net, protocol, safeStorage, screen, session, shell } from 'electron';
 import { readFile } from 'node:fs/promises';
 import { extname, join, resolve, sep } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
-import { completer } from '../src/etat/reglages.js';
+import { pathToFileURL } from 'node:url';
+import { Lien } from './lien.mjs';
+import { RACINE, avecEmbauches, lireReglages } from './reglages.mjs';
 import { Sonnettes } from './sonnettes.mjs';
 import { Temps } from './temps.mjs';
 
-const RACINE = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json' };
 const ICI = 'bureau://appli/';
 const json = (x, status = 200) => new Response(JSON.stringify(x), { status, headers: { 'content-type': 'application/json' } });
 
 protocol.registerSchemesAsPrivileged([{ scheme: 'bureau', privileges: { standard: true, secure: true, supportFetchAPI: true } }]);
 
-/** Les réglages de l'utilisateur s'il en a mis, sinon ceux livrés. Un fichier abîmé se dit, il ne bloque pas. */
-async function reglages() {
-  const livres = JSON.parse(await readFile(join(RACINE, 'reglages.json'), 'utf8'));
-  let texte;
-  try {
-    texte = await readFile(join(app.getPath('userData'), 'reglages.json'), 'utf8');
-  } catch {
-    return livres;
-  }
-  try {
-    return completer(livres, JSON.parse(texte.replace(/^\uFEFF/, '')));
-  } catch {
-    return { ...livres, repli: 'Ton fichier de réglages est illisible : je me sers de ceux d’origine.' };
-  }
-}
+const reglages = async () => avecEmbauches(await lireReglages(app.getPath('userData')), app.getPath('userData'));
 
 /** Un jeu tourne-t-il ? Jarvis l'écrit pour une minute dans ce fichier. Absent, vieux ou illisible : non. */
 async function jeu() {
@@ -47,6 +33,7 @@ async function jeu() {
   }
 }
 
+let lien = null;
 let sonnettes = null;
 let temps = null;
 function preparerSonnettes() {
@@ -77,6 +64,13 @@ async function servirSonnettes(demande) {
   return json({ refus, postes: await sonnettes.etat(postes) });
 }
 
+const GESTES = new Set(['attendre', 'modeles', 'embaucher', 'demarrer', 'dire', 'repondre', 'interrompre', 'quitter', 'revenir', 'neuve', 'accepter', 'lu']);
+/** Les agents de ce PC : la fenêtre demande, le gardien fait. */
+async function servirAgents(demande) {
+  const q = demande.method === 'POST' ? await demande.json().catch(() => null) : null;
+  return GESTES.has(q?.geste) ? json(await lien.demander(q)) : json({}, 400);
+}
+
 async function servir(demande) {
   const chemin = decodeURIComponent(new URL(demande.url).pathname);
   if (chemin === '/jeu') {
@@ -85,6 +79,7 @@ async function servir(demande) {
     return json({ jeu: joue });
   }
   if (chemin === '/temps') return json(await temps.lire((await reglages()).equipe ?? []));
+  if (chemin === '/agents') return servirAgents(demande);
   if (chemin === '/sonnettes') return servirSonnettes(demande);
   if (chemin === '/reglages.json') return json(await reglages());
   const fichier = resolve(join(RACINE, chemin === '/' ? 'index.html' : chemin));
@@ -128,10 +123,18 @@ else {
     fenetre?.focus();
   });
   app.on('window-all-closed', () => app.quit());
+  let salue = false;
+  app.on('will-quit', (e) => {
+    if (salue || !lien) return;
+    e.preventDefault();
+    salue = true;
+    lien.partir().finally(() => app.quit());
+  });
   app.whenReady().then(() => {
     app.setAppUserModelId('equipe.bureau');
     Menu.setApplicationMenu(null);
     preparerSonnettes();
+    lien = new Lien(app.getPath('userData'));
     temps = new Temps({ fichier: join(app.getPath('userData'), 'temps.json') });
     protocol.handle('bureau', servir);
     session.defaultSession.setSpellCheckerLanguages([]);

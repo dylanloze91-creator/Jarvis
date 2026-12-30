@@ -177,7 +177,10 @@ const MINUTE_A_TABLE = 40; // secondes passées assis pour une carte
 let reunion = null;
 let finAnnonce = 0;
 
-const vivant = bureauVivant({ reglages, postes, photo, surEtat: (etat) => photo || agenda.suivre(etat, Date.now()) });
+let arrive = null;
+const vivant = bureauVivant({ reglages, postes, photo, surArrivee: (cle) => (arrive = cle), surEtat: (etat) => photo || agenda.suivre(etat, Date.now()) });
+
+if (arrive && !immobile.matches) table.arriver(arrive);
 
 function reunir(r) {
   const secondes = r.genre === 'topo' ? Math.max(20, (r.fin - Date.now()) / 1000 - 12) : MINUTE_A_TABLE;
