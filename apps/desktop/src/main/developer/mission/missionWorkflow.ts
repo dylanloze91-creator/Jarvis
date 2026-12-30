@@ -82,6 +82,7 @@ import {
   FIX_UNPROVEN_VERDICT,
   UNSURE_VERDICT,
   REVIEW_SKIPPED_VERDICT,
+  reviewContradictsVerdict,
   memoryRetrievalEnabled,
   skillLibraryEnabled,
   experienceReplacement,
@@ -458,16 +459,15 @@ export class MissionWorkflow {
   }
 
   /**
-   * 5.0.78 : tests verts mais revue non faite. La mission n'est pas « réussie »
-   * (« à vérifier toi-même »), mais un projet neuf est quand même livré dans son
-   * propre dossier : ce n'est pas la copie de l'utilisateur, et le verdict le dit.
+   * Tests verts, mais revue non faite (5.0.78) ou relecteur qui dit que le code contredit la demande (03w). La mission
+   * n'est pas « réussie », mais un projet neuf est quand même livré dans son propre dossier : ce n'est pas la copie de
+   * l'utilisateur. Rend la phrase de tête du verdict, ou null.
    */
-  private unreviewedGreen(mission: MissionState): boolean {
-    return (
-      mission.verdict === null &&
-      mission.status === 'finished' &&
-      Boolean(this.host.currentTask()?.review?.skipped)
-    );
+  private toReview(mission: MissionState): string | null {
+    const review = this.host.currentTask()?.review;
+    if (mission.verdict !== null || mission.status !== 'finished') return null;
+    if (review?.skipped) return REVIEW_SKIPPED_VERDICT;
+    return review?.contradicts ? reviewContradictsVerdict(review.contradicts) : null;
   }
 
   private levelIsDelivered(): boolean {
@@ -2209,8 +2209,8 @@ export class MissionWorkflow {
         continue;
       }
       merged = false;
-      const unreviewed = this.unreviewedGreen(mission);
-      const deliverable = mission.verdict === 'success' || unreviewed;
+      const flagged = this.toReview(mission);
+      const deliverable = mission.verdict === 'success' || flagged !== null;
       if (deliverable && this.host.applyTaskToProject) {
         const applied = await this.host.applyTaskToProject();
         const task = this.host.currentTask() ?? applied.codeTask;
@@ -2223,9 +2223,11 @@ export class MissionWorkflow {
           );
         }
         if (merged) {
-          mission.summary = unreviewed
-            ? `${REVIEW_SKIPPED_VERDICT}. Livré : ${task?.diff.length ?? 0} fichier(s) fusionnés dans ${project.root}, tests OK, mais le relecteur n’a pas pu relire le diff (${task?.review?.skipReason ?? 'revue non faite'}).`
-            : `Livré : ${task?.diff.length ?? 0} fichier(s) fusionnés dans ${project.root}.`;
+          mission.summary = task?.review?.skipped && flagged
+            ? `${flagged}. Livré : ${task?.diff.length ?? 0} fichier(s) fusionnés dans ${project.root}, tests OK, mais le relecteur n’a pas pu relire le diff (${task?.review?.skipReason ?? 'revue non faite'}).`
+            : flagged
+              ? `${flagged}. Livré : ${task?.diff.length ?? 0} fichier(s) fusionnés dans ${project.root}, tests OK. Relis ce point avant de t’en servir.`
+              : `Livré : ${task?.diff.length ?? 0} fichier(s) fusionnés dans ${project.root}.`;
           for (const agent of codeAgents) {
             this.agent(agent.id, {
               status: 'done',
@@ -2271,9 +2273,9 @@ export class MissionWorkflow {
         const failedAgents = (mission.agents ?? []).filter((agent) => agent.status === 'failed').length;
         const supervisorLine = `Superviseur : ${doneAgents} agent(s) terminés${failedAgents ? `, ${failedAgents} en échec` : ''}.`;
         const previous = mission.summary ?? '';
-        // 5.0.78 : « Tests verts, revue non faite : à vérifier toi-même » reste en tête.
-        mission.summary = previous.startsWith(`${REVIEW_SKIPPED_VERDICT}.`)
-          ? `${REVIEW_SKIPPED_VERDICT}. ${supervisorLine} ${previous.slice(REVIEW_SKIPPED_VERDICT.length + 1).trim()}`.trim()
+        // « Revue non faite » (5.0.78) ou « À relire » (03w) reste en tête.
+        mission.summary = flagged && previous.startsWith(`${flagged}.`)
+          ? `${flagged}. ${supervisorLine} ${previous.slice(flagged.length + 1).trim()}`.trim()
           : `${supervisorLine} ${previous}`.trim();
         this.deps.onMissionChatLine?.(mission.summary);
       }
@@ -2290,7 +2292,7 @@ export class MissionWorkflow {
     } else if (
       project &&
       this.levelIsDelivered() &&
-      (mission.verdict === 'success' || this.unreviewedGreen(mission))
+      (mission.verdict === 'success' || this.toReview(mission) !== null)
     ) {
       try {
         await this.host.openProjectPreview?.(project);
@@ -2830,6 +2832,7 @@ export class MissionWorkflow {
           audit: this.auditLines,
           lastSeriesOk: task.runs.length ? task.runs.at(-1)?.ok === true : undefined,
           reviewSkipped: task.review?.skipped ? task.review.skipReason || 'revue non faite' : undefined,
+          reviewContradicts: task.review?.contradicts,
           stopReason: task.failureReason,
           fixUnproven: declared === 'success' && task.proof && !task.proof.proven ? task.proof.note : undefined,
         })
@@ -2850,9 +2853,11 @@ export class MissionWorkflow {
     // 5.0.78 : tests verts mais revue non faite (erreur, délai, réponse illisible).
     const reviewSkipped =
       Boolean(task?.review?.skipped) && evidence.status === 'unverified' && verdict === null;
+    // 03w : tests verts, mais le relecteur dit que le code contredit la demande.
+    const contradicts = evidence.status === 'unverified' && verdict === null ? task?.review?.contradicts : undefined;
     // 03k : tests verts, mais aucun essai ne montre la panne corrigée.
     const fixUnproven =
-      !reviewSkipped && Boolean(task?.proof) && !task?.proof?.proven && evidence.status === 'unverified' && verdict === null;
+      !reviewSkipped && !contradicts && Boolean(task?.proof) && !task?.proof?.proven && evidence.status === 'unverified' && verdict === null;
     mission.status =
       stopped || task?.status === 'refused' || task?.status === 'cancelled' || evidence.status === 'cancelled'
         ? 'cancelled'
@@ -2879,6 +2884,8 @@ export class MissionWorkflow {
           ? `Échec : ${task.nothingWritten.said}`
         : reviewSkipped
           ? `${REVIEW_SKIPPED_VERDICT}. ${task?.diff.length ?? 0} fichier(s) modifié(s), tests OK, mais le relecteur n’a pas pu relire le diff (${task?.review?.skipReason ?? 'revue non faite'}).${task?.proof && !task.proof.proven ? ` De plus, la correction n’est pas prouvée : ${task.proof.note}.` : ''} Relis-le avant d’appliquer.`
+        : contradicts
+          ? `${reviewContradictsVerdict(contradicts)}. ${task?.diff.length ?? 0} fichier(s) modifié(s), tests OK, mais les essais ne voient pas tout.${task?.proof && !task.proof.proven ? ` De plus, la correction n’est pas prouvée : ${task.proof.note}.` : ''} Relis ce point avant d’appliquer.`
         : fixUnproven
           ? `${FIX_UNPROVEN_VERDICT}. ${task?.diff.length ?? 0} fichier(s) modifié(s), mais ${task?.proof?.note}. Essaie-la avant d’appliquer.`
         : verdict === 'success'
@@ -2895,10 +2902,10 @@ export class MissionWorkflow {
     // Un essai resté rouge sans rapport avec la mission ne se cache pas derrière « Réussie » (tâche 03t).
     const aside = task?.runs.at(-1)?.ok ? (task.runs.at(-1)?.aside ?? []) : [];
     const unsure = task?.runs.at(-1)?.ok && !stopped && task.status !== 'cancelled' && task.report?.verdict === 'success' ? task.runs.at(-1)?.unsure : undefined;
-    if (unsure) mission.summary = `${UNSURE_VERDICT} : ${unsure.join(' ; ')}. ${task?.diff.length ?? 0} fichier(s) modifié(s), aucun autre échec.${task?.review?.skipped ? ' Le relecteur n’a pas pu relire le diff.' : ''} Regarde ces essais avant d’appliquer.`;
+    if (unsure) mission.summary = `${contradicts ? `${reviewContradictsVerdict(contradicts)}. ` : ''}${UNSURE_VERDICT} : ${unsure.join(' ; ')}. ${task?.diff.length ?? 0} fichier(s) modifié(s), aucun autre échec.${task?.review?.skipped ? ' Le relecteur n’a pas pu relire le diff.' : ''} Regarde ces essais avant d’appliquer.`;
     if (aside.length && !stopped) mission.summary += ` À savoir : ${aside.join(' ; ')}.`;
     // Preuve non mesurée : ni une réussite, ni un échec du modèle.
-    if (task && !stopped && !(fixUnproven && task.proof?.proven === null)) {
+    if (task && !stopped && !contradicts && !(fixUnproven && task.proof?.proven === null)) {
       this.deps
         .recordModelRun?.({
           model: task.model,
@@ -2908,7 +2915,7 @@ export class MissionWorkflow {
         })
         ?.catch(() => undefined);
     }
-    if ((reviewSkipped || fixUnproven) && mission.summary) this.deps.onMissionChatLine?.(mission.summary);
+    if ((reviewSkipped || contradicts || fixUnproven) && mission.summary) this.deps.onMissionChatLine?.(mission.summary);
     if (task && this.deps.manualStore) {
       const installed = (await this.deps.ollama().status()).models.map((m) => m.name);
       mission.learning = await this.deps.manualStore.tryLearningFromTask({

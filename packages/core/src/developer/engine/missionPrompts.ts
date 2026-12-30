@@ -2,6 +2,7 @@ import type { ProjectProfile } from './projectProfile.js';
 import type { SpecialistRole } from './roles.js';
 import { CODE_MODEL_DEBUGGER_KNOWLEDGE } from '../codeModelKnowledge.js';
 import {
+  contradictsRequest,
   ROLE_FORMATS,
   type ArchitectOutput,
   type DebuggerOutput,
@@ -9,6 +10,7 @@ import {
   type GoalOutput,
   type ReviewerOutput,
 } from './specialistSchemas.js';
+import { reviewContradictsVerdict } from '../fixProof.js';
 import { DIAGNOSIS_PROOF_RULE } from '../taskMethod.js';
 import { MEMORY_BLOCK_MAX } from './workSheet.js';
 
@@ -134,7 +136,8 @@ export function reviewSystem(project: ProjectProfile): string {
   return `${head('REVIEWER', REVIEW_MARKER, project)}
 Tu relis un diff déjà testé, dans un appel séparé de la boucle qui a modifié les fichiers (tu ne partages pas sa conversation outils). Si tu es le même modèle que le codeur, ne te présente pas comme un relecteur humain indépendant.
 Est « bloquant » : une confirmation retirée ou affaiblie, un secret en clair, une suppression de fichiers ou un lancement de processus non demandé, un envoi réseau non local, un critère de la mission non tenu. Le reste est « avertissement » ou « info ».
-Une contrainte que tu invoques se cite mot pour mot entre « », telle qu'elle est écrite dans la demande, l'objectif ou les règles du projet. Pas écrite : ce n'est pas une contrainte, et cela ne bloque pas.`;
+Une contrainte que tu invoques se cite mot pour mot entre « », telle qu'elle est écrite dans la demande, l'objectif ou les règles du projet. Pas écrite : ce n'est pas une contrainte, et cela ne bloque pas.
+Dans chaque remarque, « contredit_la_demande » : « oui » seulement si le code fait autre chose que ce que la demande dit (résultat faux, règle de la demande non suivie), quelle que soit sa gravité ; sinon « non ».`;
 }
 
 /** Place laissée au travail des essais d'avant : le nouveau diff garde la sienne. */
@@ -217,6 +220,8 @@ export interface StructuredTaskReview {
   /** 5.0.78 : la revue n'a pas pu se faire (erreur, délai, réponse illisible) ; `skipReason` dit pourquoi. */
   skipped?: boolean;
   skipReason?: string;
+  /** Carte 03w : la première remarque qui dit que le code contredit la demande. La mission est alors « à relire ». */
+  contradicts?: string;
 }
 
 function issueBucket(severity: 'info' | 'avertissement' | 'bloquant'): StructuredReviewBucket {
@@ -270,7 +275,11 @@ export function structureReviewerOutput(
     (blocking.length
       ? `${blocking.length} point(s) à corriger avant d’appliquer${others > 0 ? `, ${others} autre(s) remarque(s)` : ''}.`
       : `${others > 0 ? `${others} remarque(s), aucune ne bloque. ` : said ? '' : 'Le relecteur n’a rien signalé. '}${REVIEW_IS_NO_CHECK}`);
-  const summary = `${independenceNote} ${detail}`;
+  const against = output.issues.find(contradictsRequest);
+  const contradicts = against
+    ? `${against.file ? `${against.file}${against.line ? `:${against.line}` : ''} : ` : ''}${against.message}`
+    : undefined;
+  const summary = `${contradicts ? `${reviewContradictsVerdict(contradicts)}. ` : ''}${independenceNote} ${detail}`;
   return {
     summary,
     verdict: output.verdict,
@@ -281,6 +290,7 @@ export function structureReviewerOutput(
     separateCall: true,
     sameModelAsCoder,
     independenceNote,
+    ...(contradicts ? { contradicts } : {}),
   };
 }
 

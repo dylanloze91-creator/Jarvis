@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { structureReviewerOutput } from './missionPrompts.js';
+import { reviewSystem, structureReviewerOutput } from './missionPrompts.js';
+import { JARVIS_PROJECT_PROFILE } from './profiles/jarvis.js';
+import { reviewerSchema } from './specialistSchemas.js';
 
 describe('structureReviewerOutput', () => {
   it('classe bloquant, important, mineur et suggestion', () => {
@@ -63,5 +65,34 @@ describe('structureReviewerOutput', () => {
     );
     expect(structured.sameModelAsCoder).toBe(true);
     expect(structured.independenceNote).toMatch(/même modèle|pas une relecture indépendante/i);
+  });
+
+  // Mission 7 (30/12) : la faute était dite, mais rangée en « avertissement » parmi d'autres, et la mission « Réussie ».
+  describe('une remarque qui contredit la demande', () => {
+    const lue = (contredit: unknown) =>
+      reviewerSchema.parse({
+        verdict: 'ok',
+        issues: [
+          { severity: 'info', message: 'Style', contredit_la_demande: 'non' },
+          { severity: 'avertissement', file: 'src/etagere.ts', line: 3, message: 'La charge est multipliée au lieu d’être divisée', ...(contredit === undefined ? {} : { contredit_la_demande: contredit }) },
+        ],
+      });
+
+    it.each([['oui'], ['Oui'], [' oui.'], [true]])('« %s » : la mission est à relire, la phrase en tête', (value) => {
+      const structured = structureReviewerOutput(lue(value), 'modele-a', 1);
+      expect(structured.contradicts).toBe('src/etagere.ts:3 : La charge est multipliée au lieu d’être divisée');
+      expect(structured.summary).toMatch(/^À relire : d’après le relecteur, le code contredit la demande : « src\/etagere\.ts:3 : La charge/);
+    });
+
+    it.each([['non'], [false], [undefined], [null], ['oui/non'], ['ouille'], [1]])('« %s » : comme avant', (value) => {
+      const structured = structureReviewerOutput(lue(value), 'modele-a', 1);
+      expect(structured.contradicts).toBeUndefined();
+      expect(structured.summary).not.toContain('À relire');
+    });
+
+    it('la consigne du relecteur demande ce champ', () => {
+      expect(reviewSystem(JARVIS_PROJECT_PROFILE)).toContain('"contredit_la_demande": "oui|non"');
+      expect(reviewSystem(JARVIS_PROJECT_PROFILE)).toContain('« contredit_la_demande »');
+    });
   });
 });

@@ -111,6 +111,8 @@ export interface CodeTaskState {
     /** 5.0.78 : revue non faite (erreur, délai, réponse illisible) et sa raison. */
     skipped?: boolean;
     skipReason?: string;
+    /** Carte 03w : la remarque qui dit que le code contredit la demande. */
+    contradicts?: string;
     findings: Array<{
       bucket: 'bloquant' | 'important' | 'mineur' | 'suggestion';
       message: string;

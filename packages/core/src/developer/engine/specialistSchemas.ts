@@ -60,7 +60,15 @@ const issueSchema = z.object({
   file: z.string().optional(),
   line: z.number().int().optional(),
   message: z.string(),
+  /** Carte 03w : « oui » si le code fait autre chose que la demande. Lu par `contradictsRequest`. */
+  contredit_la_demande: z.unknown().optional(),
 });
+
+/** Seul un « oui » net compte : absent ou illisible, la remarque se lit comme avant. */
+export function contradictsRequest(issue: { contredit_la_demande?: unknown }): boolean {
+  const said = issue.contredit_la_demande;
+  return said === true || (typeof said === 'string' && /^\s*oui\s*\.?\s*$/i.test(said));
+}
 
 /** `findings` (forme de la 0.4.24) est accepté comme alias de `issues`. */
 export const reviewerSchema = z.preprocess(
@@ -140,7 +148,7 @@ export const ROLE_FORMATS: Record<SpecialistRole | 'GOAL', string> = {
   REASONER:
     '{"conclusion": "...", "steps": ["..."], "assumptions": ["..."], "alternatives": ["..."], "confidence": "faible|moyenne|haute"}',
   REVIEWER:
-    '{"verdict": "ok|à revoir|refusé", "issues": [{"severity": "info|avertissement|bloquant", "file": "...", "line": 1, "message": "..."}], "recommendations": ["..."]}',
+    '{"verdict": "ok|à revoir|refusé", "issues": [{"severity": "info|avertissement|bloquant", "file": "...", "line": 1, "message": "...", "contredit_la_demande": "oui|non"}], "recommendations": ["..."]}',
   DEBUGGER:
     '{"hypotheses": [{"cause": "...", "file": "chemin/relatif.ts", "fix": "..."}], "chosen": 0, "filesToRead": ["..."]}',
   TESTER: '{"suites": ["test"], "testsToWrite": [{"path": "chemin.test.ts", "cases": ["..."]}]}',

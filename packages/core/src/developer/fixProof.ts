@@ -14,6 +14,14 @@ export interface FixProof {
 /** Un essai déjà rouge avant la mission l'est encore, sans preuve que ce soit le même échec (tâche 03t). */
 export const UNSURE_VERDICT = 'Pas « Réussie », un essai rouge à regarder';
 /** Phrase du verdict quand les tests sont verts mais qu'aucun ne montre la panne corrigée. */
+/** Carte 03w : le relecteur dit que le code contredit la demande. */
+export const REVIEW_CONTRADICTS_VERDICT = 'À relire';
+
+/** La phrase de tête quand le relecteur dit que le code contredit la demande (carte 03w). */
+export function reviewContradictsVerdict(remark: string): string {
+  return `${REVIEW_CONTRADICTS_VERDICT} : d’après le relecteur, le code contredit la demande : « ${remark.replace(/\s+/g, ' ').trim().replace(/[.\s]+$/, '')} »`;
+}
+
 export const FIX_UNPROVEN_VERDICT = 'Tests verts, correction non prouvée : à vérifier toi-même';
 
 const TEST_FILE = /(?:\.(?:test|spec|testkit)\.[cm]?[jt]sx?$)|(?:(?:^|\/)(?:__tests__|__fixtures__|__snapshots__|tests?|fixtures?)\/)|(?:(?:^|\/)test_[^/]+\.py$)|(?:_test\.(?:py|go)$)/i;

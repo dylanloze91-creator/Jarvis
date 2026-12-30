@@ -23,6 +23,7 @@ const REV = 'scripte:relecteur';
 const fake = new FakeOllama();
 let reviews = 0;
 let askQuestions = true;
+let reviewContradicts = false;
 
 const loop = taskScript();
 function script(body: ChatBody): Reply {
@@ -59,6 +60,10 @@ function script(body: ChatBody): Reply {
     };
   }
   if (system.includes(REVIEW_MARKER)) {
+    if (reviewContradicts)
+      return {
+        content: '{"verdict": "ok", "issues": [{"severity": "avertissement", "file": "src/version.ts", "message": "la version renvoyée n’est pas celle demandée", "contredit_la_demande": "oui"}]}',
+      };
     reviews += 1;
     return {
       content:
@@ -213,6 +218,28 @@ describe('missions sur Jarvis (0.5.2)', () => {
     const reopened = await restarted.instance.openMission(mission.id);
     expect(reopened.mission?.steps).toHaveLength(14);
     await h.instance.discardTask();
+  }, 180_000);
+
+  it('le relecteur dit que le code contredit la demande : à relire, jamais « Réussie » (carte 03w)', async () => {
+    const h = createHarness({ base, repo, fake, developer: { codeModel: CODE, roleModels: { REVIEWER: REV } } });
+    await h.instance.validate(repo);
+    askQuestions = false;
+    reviewContradicts = true;
+    try {
+      const done = await h.instance.startMission('modify', 'Ajoute une constante VERSION et exporte-la.', true);
+      const mission = done.mission!;
+      expect(mission.verdict, mission.summary ?? '').toBeNull();
+      expect(mission.status).toBe('finished');
+      expect(mission.evidence?.status).toBe('unverified');
+      expect(mission.summary).toMatch(/^À relire : d’après le relecteur, le code contredit la demande : « src\/version\.ts : la version renvoyée/);
+      expect(mission.summary).not.toContain('Réussie');
+      expect(done.codeTask!.report?.markdown).toContain('**Verdict :** À relire : d’après le relecteur');
+      expect(done.codeTask!.report?.markdown).not.toContain('Réussie :');
+      await h.instance.discardTask();
+    } finally {
+      reviewContradicts = false;
+      askQuestions = true;
+    }
   }, 180_000);
 
   it('Codeur choisi mais absent d’Ollama : la mission dit qui écrit à sa place (tâche 03b)', async () => {
