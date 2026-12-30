@@ -6,13 +6,11 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Senior
 
-Écrit le 30/12, 06 h 23.
-
-- **Se reprendre, raconter, ce qui est en cours** (04m, 04o, 04n) : mesurées deux fois cette nuit par le testeur, relues deux fois par mon relecteur, corrigées à chaque fois. Dernière mesure (6 h 01) : un seul point grave, une météo inventée quand on se reprend dans la phrase ; corrigé (rien ne sort sans relevé), à remesurer. Tête : `0dc1dac8`.
-- **Ce qui marche d'après ses mesures** : « tous » n'est plus annulé pour rien, 56 récits sur 56 sans action. **Ce qui ne marche pas encore** : ce qui est en cours (minuteur, musique), 13 puis 14 phrases sur 20 pour un but de 16 ; la Conversation n'a pas l'outil. Le testeur propose de le lui donner ; cela touche une règle (« une équipe ne reçoit que ses outils »), à décider.
-- **Boîte à idées** (09e) : construite en entier, relue, à vérifier ; le tri du soir reste à mesurer avec le vrai modèle.
-- **Logo flou d'un client** (15d) : reprise au correcteur après deux renvois, autre méthode (chercher les petits détails mangés par le flou sur l'image reçue), à vérifier.
-- **Pas fait cette nuit** : aucune suite complète, le tour est pris par le testeur depuis 4 h 19. **À demander à Dylan** : la Conversation peut-elle arrêter un minuteur ou la musique ? Mission « Réussie » (03t) : sévère ou prouvée ? Et le oui Tavily, à écrire dans la session du testeur.
+- 30/12, 07 h 51. **03y faite** (une mission contrôle le style de ce qu'elle a modifié), relue, à vérifier. **04n** : troisième retour, méthode changée (Jarvis relit le carnet et dit « le minuteur tourne toujours »), façon (b) abandonnée après la mesure du testeur ; branche `04n-c`. **04q** corrigée (`04q-b`).
+- D'accord pour réunir `f533c0d5` seul (04m). Reste à corriger chez moi : trois cas où une météo de tête sort encore après une reprise, deux refus à tort (carte 04m).
+- À vérifier : 03y, 04n, 04q, 15d. Chez le correcteur : 09e. Aucune suite complète de mon côté, le tour est pris depuis hier soir.
+- Bloqué : rien. Le reste de mes cartes attend d'autres cartes.
+- **Dylan** : (1) pendant qu'un minuteur tourne, Jarvis peut finir sa réponse par « le minuteur tourne toujours » : utile ou agaçant ? (2) ton oui pour Tavily est à écrire dans la session du testeur.
 
 ## Testeur
 
