@@ -6,9 +6,11 @@ import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vite
 import { CarnetIdees } from './carnetIdees.js';
 import { writeStateFile } from '../safeFile.js';
 
+import type * as SafeFile from '../safeFile.js';
+
 // L'écriture est pilotable : la panne du disque se simule sans toucher au reste du module.
 vi.mock('../safeFile.js', async (importOriginal) => {
-  const reel = await importOriginal<typeof import('../safeFile.js')>();
+  const reel = await importOriginal<typeof SafeFile>();
   return { ...reel, writeStateFile: vi.fn(reel.writeStateFile) };
 });
 
@@ -128,7 +130,7 @@ describe('CarnetIdees', () => {
     await writeFile(fichierDe(dir), '{pas du json}');
     expect((await carnet.relire()).map((i) => i.texte)).toEqual(['Première']);
 
-    let deCote = (await readdir(dir)).find((nom) => nom.startsWith('idees.json.illisible'));
+    const deCote = (await readdir(dir)).find((nom) => nom.startsWith('idees.json.illisible'));
     expect(deCote).toBeDefined();
     expect(await readFile(join(dir, deCote!), 'utf8')).toBe('{pas du json}');
     expect(JSON.parse(await readFile(fichierDe(dir), 'utf8'))).toHaveLength(1);

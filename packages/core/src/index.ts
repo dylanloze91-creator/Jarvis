@@ -718,4 +718,3 @@ export * from './topo/index.js';
 export * from './jeu/jeu.js';
 // VX, le logiciel de montage : où il en est, et ce qu'on lui demande.
 export * from './vx/index.js';
-export * from './idees/idees.js';

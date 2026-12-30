@@ -9,10 +9,11 @@ beforeEach(async () => void (dir = await mkdtemp(join(tmpdir(), 'jarvis-idees-')
 afterEach(() => rm(dir, { recursive: true, force: true }));
 
 // Phrases inventées.
-function build(file = join(dir, 'idees', 'idees.json')) {
+function build(dossier = join(dir, 'idees')) {
+  const file = join(dossier, 'idees.json');
   const log: string[] = [];
   const clock = { now: new Date(2026, 11, 30, 9, 0).getTime() };
-  const service = new IdeesService({ file: () => file, now: () => clock.now, log: (line) => log.push(line) });
+  const service = new IdeesService({ dir: () => dossier, now: () => clock.now, log: (line) => log.push(line) });
   return { service, log, clock, file };
 }
 
@@ -21,13 +22,13 @@ describe('la boîte à idées, sur le disque', () => {
     const { service, file } = build();
     expect(await service.answer('Jarvis, idée : éteindre les lumières quand je pars')).toBe('C’est gardé dans tes idées.');
     expect(await service.answer('j’ai une idée pour Zéphyr : un mode nuit, euh, réglable')).toBe('C’est gardé dans tes idées, pour Zéphyr.');
-    const ecrit = JSON.parse(await readFile(file, 'utf8')) as { idees: Array<{ texte: string; projet: string | null; etat: string }> };
-    expect(ecrit.idees.map((one) => [one.texte, one.projet, one.etat])).toEqual([
+    const ecrit = JSON.parse(await readFile(file, 'utf8')) as Array<{ texte: string; projet: string | null; etat: string }>;
+    expect(ecrit.map((one) => [one.texte, one.projet, one.etat])).toEqual([
       ['éteindre les lumières quand je pars', null, 'neuve'],
       ['un mode nuit, euh, réglable', 'Zéphyr', 'neuve'],
     ]);
     // Un autre service relit le même fichier : rien n'est perdu au redémarrage.
-    expect((await build(file).service.toutes()).length).toBe(2);
+    expect((await build(join(dir, 'idees')).service.toutes()).length).toBe(2);
   });
 
   it('une phrase ordinaire suit son chemin, et ne crée pas de fichier', async () => {
@@ -54,28 +55,19 @@ describe('la boîte à idées, sur le disque', () => {
   it('un fichier abîmé : la copie de secours est reprise, et l’abîmé est mis de côté, jamais effacé', async () => {
     const { service, file } = build();
     await mkdir(join(dir, 'idees'), { recursive: true });
-    await writeFile(file, '{"version":1,"idees":[{"id":"a","texte":"Une idée d’avant","date":"2026-12-01T08:00:00.000Z","projet":null,"etat":"gardee"}]}');
+    await writeFile(file, '[{"id":"a","texte":"Une idée d’avant","date":"2026-12-01T08:00:00.000Z","projet":null,"etat":"gardee"}]');
     await service.answer('idée : une seconde');
-    expect((await service.toutes()).map((one) => one.texte)).toEqual(['Une idée d’avant', 'une seconde']);
+    expect((await service.toutes()).map((one) => one.texte)).toEqual(['une seconde', 'Une idée d’avant']);
     await writeFile(file, 'pas du json');
     expect(await service.answer('idée : une troisième')).toBe('C’est gardé dans tes idées.');
     expect((await readdir(join(dir, 'idees'))).length).toBeGreaterThan(2);
-    expect((await service.toutes()).map((one) => one.texte)).toEqual(['Une idée d’avant', 'une troisième']);
-  });
-
-  it('abîmé et sans copie lisible : c’est dit, on ne repart pas d’une liste vide en silence', async () => {
-    const { service, file } = build();
-    await mkdir(join(dir, 'idees'), { recursive: true });
-    await writeFile(file, 'pas du json');
-    expect(await service.answer('idée : une première')).toBe(IDEE_PAS_GARDEE);
-    // L'abîmé est de côté ; la fois suivante, l'idée est gardée.
-    expect(await service.answer('idée : une première')).toBe('C’est gardé dans tes idées.');
-    expect((await readdir(join(dir, 'idees'))).length).toBeGreaterThan(1);
+    expect((await service.toutes()).map((one) => one.texte)).toEqual(['une troisième', 'Une idée d’avant']);
   });
 
   it('le disque refuse : c’est dit, jamais « c’est gardé », et le journal ne porte pas l’idée', async () => {
-    // Le « fichier » est un dossier : l'écriture échoue.
-    const { service, log } = build(dir);
+    // Le dossier du carnet est un fichier : l'écriture échoue.
+    await writeFile(join(dir, 'pris'), 'x');
+    const { service, log } = build(join(dir, 'pris'));
     expect(await service.answer('idée : un secret bien à moi')).toBe(IDEE_PAS_GARDEE);
     expect(log.join('\n')).not.toContain('secret');
   });

@@ -23,8 +23,8 @@ const { IdeesService } = await import('./idees/service.js');
 
 let n = 0;
 async function start(options: TalkOptions = {}) {
-  const idees = new IdeesService({ file: () => join(root, `idees-${n}.json`), log: (line) => console.log('JOURNAL', line) });
-  n += 1;
+  const dossier = (n += 1);
+  const idees = new IdeesService({ dir: () => join(root, `idees-${dossier}`) });
   const jarvis = await talk(core, ChatSession, { ...options, deps: { idees: { answer: (said) => idees.answer(said) }, ...options.deps } });
   return { ...jarvis, idees };
 }
