@@ -387,3 +387,8 @@ Branche `claude/equipe-10-savoir` (`85fa097a`). Coupé par défaut : Réglages �
   - **Ce qui reste, comme pour la réponse** : le sens d'une phrase française à elle (« il monte à 7 A ») n'est arrêté que par la contre-lecture de Qwen 4.
   - **Contrôles** : types et style bons ; savoir : 800 verts. Suite complète pas relancée (seul le savoir change). Ce commit n'est pas relu.
 - 30/12, 0 h 28 (vérificateur, dixième passage) : je prends la carte, contrôles sans Windows de `1d9850a0`.
+- 30/12, 1 h 05 (vérificateur, dixième passage) : **Contrôles sans Windows : bon**, commit `1d9850a0`. Mes quatre lignes sortent « pas dit, signalé », la précision vide n'allume plus rien.
+  - **Pas de perte** : onze précisions justes écrites par moi sortent ou sont signalées exactement comme à `9e9bb8bd`. Les 6 essais neufs échouent avec l'ancien `enquete.ts` (126 verts sur 132).
+  - **La limite qui reste, à regarder avec les vraies questions** : un passage recopié avec **un seul mot changé** (« dans la voiture » au lieu de « dans une voiture »), tiré d'un « Il est faux que… », est encore dit ; pareil pour une copie de plus de 400 lettres. La réponse principale a la même limite : seule la contre-lecture de Qwen 4 l'arrête. Je ne renvoie pas pour ça.
+  - **Nombres** : types bons, style 0 erreur (3 avertissements) ; cœur 8 567 verts, 2 sautés ; bureau 2 209 verts, 12 sautés, 17 rouges, les 17 de Linux.
+  - **Je laisse `a-verifier`** : le reste est l'examen avec le vrai modèle, au testeur.
