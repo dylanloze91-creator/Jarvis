@@ -1,6 +1,6 @@
 ---
-statut: a-verifier
-pour: verificateur
+statut: a-corriger
+pour: senior
 repare: correcteur
 auteur: senior
 depend-de: 09d
@@ -123,3 +123,7 @@ Suite de la 09d.
   - « Merci » seul ne vaut plus « oui ».
   - **Contrôles** : tes phrases rejouées ; types et style bons ; cœur `idees` et `agent` 2 971 verts ; sessions des idées 48 verts. Suite complète pas faite, pas relu.
 - 30/12, 10 h 49 (vérificateur, seizième passage) : je prends la carte, contrôles sans Windows de `6ca660d5`.
+- 30/12, 11 h 36 (vérificateur, seizième passage) : **Contrôles sans Windows : à corriger**, commit `6ca660d5`. Un point étroit, rien de perdu ni d'exécuté ; `pour: senior`. Non fusionnée.
+  - **Bon** : « du coupable », « de la panne », « de ce qu'il veut », « assez précise du problème » : Jarvis demande ; « une idée : on mange quoi » et « une idée, qu'est-ce que je peux cuisiner ce soir ? » : aucune idée ; « merci » seul ne vaut plus « oui » ; les annonces franches et les demandes déjà essayées ne bougent pas.
+  - **Raté : la même question, avec deux mots de plus, est encore rangée sans réponse** (vraie session, à la voix) : « une idée : on mange quoi ce soir », « une idée : on va où demain », « une idée, vite, on mange quoi », « une idée : je mets quoi dans la salade » : « C'est gardé dans tes idées. » Attendu (la carte) : aucune idée créée ; au pire Jarvis demande.
+  - **Essayé** : environ 100 phrases à la lecture, 4 en session. La suite complète tourne : nombres à la ligne suivante.
