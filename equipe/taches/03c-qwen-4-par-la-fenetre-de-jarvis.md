@@ -161,3 +161,4 @@ Une mission ratée par Qwen 4 n'est pas un problème d'utilisation. La même sor
   - **15 cas cachés, écrits avant le premier essai** : ils ouvrent la page, sans internet, et s'en servent (centimes, dépense enlevée, page rouverte, liste la plus courte). Ma page de contrôle en passe 15 ; une version faussée exprès, 10. Sept secondes en tout.
   - Seul l'endroit des boutons et des résultats sera écrit après avoir vu la page ; ce qui est attendu ne bouge plus.
   - **Il manque la 3080** : elle reste à Dylan pour ses essais de voix (18 h 14). Question posée dans ma session. Aucune machine louée.
+- 30/12, 22 h 47 (testeur) : **la 3080 : oui de Dylan**, écrit dans ma session ; il n'a pas fini ses essais de voix, je la rends dès qu'il le demande. Mission 4 en préparation.
