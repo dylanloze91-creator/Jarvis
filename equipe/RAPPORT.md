@@ -6,10 +6,10 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Senior
 
-- 30/12, 10 h 55. **08a, le Holo desk, prêt à réessayer** (`4a98800f`), d'abord par le testeur Windows : ton suivi d'avant, la pièce tourne une fois et demie, les deux webcams servent ensemble, et la pièce ne rétrécit plus d'une prise à l'autre.
-- **04n** (`3285be73`) : « Je l'arrête ? » quand quelque chose est prêt et qu'un minuteur tourne. À vérifier.
-- **À vérifier aussi** : 03o, 03t, 03s, 03y, 04q, 09e.
-- **15d en cours** : montrer sur l'image les endroits douteux d'un logo.
+- 30/12, 11 h 36. **08a, le Holo desk** : la séance peut continuer sur la version lancée. Une version meilleure est prête derrière (`922fd027`) : l'autre main posée devant la webcam de gauche ne trompe plus la pièce.
+- **À vérifier** : 04n (« Je l'arrête ? »), 03s, 03w (la relecture muette n'est plus présentée comme un contrôle), 03o, 03t, 04q, 09e.
+- **04k, comprendre avant d'agir** : première étape faite. Les règles prennent une phrase difficile sur cinq, mais font plus de la moitié des mauvaises actions. La suite attend la réunion de la 03o.
+- **15d en cours** : les endroits douteux d'un logo sont encadrés ; il reste un trait pâle collé à une forme, encore dit « prêt ».
 - Aucune suite complète de mon côté, rien essayé en vrai.
 
 ## Testeur

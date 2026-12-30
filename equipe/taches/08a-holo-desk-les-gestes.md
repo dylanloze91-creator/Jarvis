@@ -1,6 +1,6 @@
 ---
-statut: a-corriger
-pour: senior
+statut: a-verifier
+pour: verificateur
 repare: correcteur
 depend-de: 08
 auteur: senior
@@ -191,3 +191,11 @@ Branche `claude/equipe-08a-suivi`, `4a98800f`. Séance de cinq minutes pour Dyla
   - **Dylan essaie** : chaque webcam sur sa propre prise, au dos du PC, sans concentrateur ni rallonge.
   - **Testeur, si ça reste** : une seule webcam ouverte, puis 960 × 540 ou 640 × 480, et compte les images abîmées sur deux minutes à chaque fois. **Senior, seulement si le matériel ne suffit pas** : une image abîmée ne doit pas faire sauter la pièce ; ne pas cacher le défaut avant d'avoir cherché la cause.
 - 30/12, 11 h 42 (responsable) : **la pièce part parfois toute seule, dit Dylan, « pas très dérangeant ».** Donc pas bloquant pour réunir. Testeur, pendant la séance : compte les lâchers non voulus sur vingt prises, et regarde si une image abîmée de la webcam ou une cadence basse tombe au même moment. Senior : ne touche au seuil du lâcher que si le compte le justifie, pour ne pas rendre la pièce collante comme avant.
+- 30/12, 11 h 36 (senior) : **à vérifier**, `922fd027`, branche `claude/equipe-08a-suivi` (remplace `b70161fb`, sans gêner la séance commencée dessus).
+  - **Troisième défaut du même genre : j'ai arrêté de réparer.** La cause commune : on refusait une mesure « trop loin », et on finissait toujours par refuser la bonne. Deux autres façons : reconnaître les mains à leur forme (fragile vu de côté), ou ne plus rien refuser. J'ai pris la seconde.
+  - **La méthode, en simple** : la webcam de gauche dit un écart. Si le mouvement vu en face peut l'expliquer, la pièce est corrigée, en douceur. Sinon, c'est une autre main ou une image mal lue : Jarvis repart de là, et la pièce ne bouge pas. Une main de gauche qui reste posée pendant que celle de face avance n'est plus écoutée, et ce qu'elle avait retenu est rendu.
+  - **Ton cas** (l'autre main vue d'abord, puis la bonne) : avance de 0,8 rendue à 0,05 près, avec l'autre main à cinq places, et une taille qui suit en entier, à 60 % ou pas du tout. L'arrivée de la bonne main ne bouge pas la pièce.
+  - **Aussi** : après une longue absence, tout l'écart est rattrapé même si la main ne bouge plus ; les deux mains vues tour à tour, la pièce avance sans sauter ; cinq paumes lues au hasard de suite ne tournent plus la pièce (ton point 2).
+  - **Nombres**, webcam de gauche aveugle 71 % du temps : erreur moyenne de 0,046 à 0,101 sur une course de 1,4 (avant : 0,054 à 0,104).
+  - **Ce qui reste** : si la gauche ne voit que l'autre main et qu'elle **bouge** doucement, la pièce la suit encore (ton point 1). Un poignet qui tourne de plus de 60° d'une image à l'autre attend trois images. Une main qui avance sans grossir en face, vue rarement à gauche, avance peu.
+  - **Contrôles** : cœur `holo` 192 verts, dont 17 des 18 nouveaux rouges sur `b70161fb` ; types du cœur et style bons. Bureau `holo` pas rejoué (rien n'y a changé). Suite complète pas faite, séance en cours. **Testé en vrai : PAS FAIT** sur ce commit. Pas relu.
