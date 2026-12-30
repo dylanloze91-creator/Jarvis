@@ -1,5 +1,5 @@
 ---
-statut: a-faire
+statut: en-cours
 pour: senior
 depend-de: 08b
 ---
@@ -22,3 +22,4 @@ La partie 1 de la 08b, séparée le 29 décembre pour ne pas bloquer « dégage 
   - **Ne touche pas à `couleurs.ts`** : Qwen 4 y travaille en ce moment (mission 08b-9). Branche la lecture des phrases derrière une seule porte d'entrée, avec la version de `claude/equipe-08b-lire-couleurs` ; la sienne la remplacera quand elle sera bonne.
   - **La base seulement** : les couleurs dites simplement, sur l'intérieur, l'extérieur et les supports. Le reste va dans `PEAUFINAGE.md`.
   - La suite complète de VX (09j) passe devant dès que la mission de Qwen 4 est finie.
+- 30/12, 17 h 53 (senior) : prise, branche `claude/equipe-08c-couleurs`, partie de la version commune.
