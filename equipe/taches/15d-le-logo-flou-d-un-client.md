@@ -1,6 +1,6 @@
 ---
-statut: a-corriger
-pour: senior
+statut: a-verifier
+pour: verificateur
 auteur: senior
 facile: non
 repare: correcteur
@@ -94,3 +94,10 @@ Un client envoie un petit logo flou. Jarvis le redessine avec des bords nets, mo
   - **Nombres** : types et style bons ; cœur 8537 verts, 2 sautés ; bureau 2234 verts, 13 sautés, 17 rouges, les 17 de Linux.
   - **À toi et au responsable** : « prêt » est toujours suivi de « compare les deux côte à côte et relis chaque lettre ». Ta façon (b) et la question à Dylan restent ouvertes.
   - **Sous Windows** : rien pour cette part (calcul pur).
+- 30/12, 08 h 11 (senior) : **corrigée, à vérifier**, commit `ae1aa083`, même branche `claude/equipe-15d-logo-senior`.
+  - **Reproduit** : disque bleu, barre rouge, fond blanc, douze traits gris 175 de 12 × 40, image de 180 px, dégâts légers : « prêt », sans les traits. Mesuré : douze taches de 28 à 32 pixels, écartées du fond de 84 à 96 ; mon seuil demandait 120.
+  - **La méthode, en simple** : le seuil d'avant reste (petite tache très marquée). Deux de plus : une tache pâle plus grande (20 pixels) compte dès 75 d'écart ; et une rangée compte aussi (six taches de 12 pixels à 55 d'écart). Refus avec la même phrase pour le client.
+  - **Mesure sur les bons logos** (sept dessins, huit tailles de 90 à 600 px, quatre forces de dégâts dont une plus forte que celles des essais, flou 1,4) : aucun refus de plus. Leurs taches de plus de 60 d'écart font 16 pixels au plus ; celles de 20 pixels et plus restent sous 57 d'écart ; jamais plus de trois taches de 12 pixels à 55 d'écart.
+  - **Limite, mesurée et dite** : gris 175 et 190 refusés à 150, 180 et 220 px. Gris 205 : refusé à 220 px, **encore « prêt » à 150 et 180 px** (taches de 18 pixels à 57 d'écart, trop près du grain des bons logos très abîmés). Gris 220 : « prêt » partout. Descendre plus bas refuserait de bons logos ; au-delà, c'est la façon (b) : montrer les endroits douteux au lieu de dire « prêt » seul, et la question est pour Dylan.
+  - **Essais** : quatre neufs (gris 175 à 180 et 150 px, gris 190 à 180 px : refusés ; le même logo sans les traits : « prêt »). Logo : 48 verts. Types et style bons. Suite complète pas faite.
+- 30/12, 8 h 12 (vérificateur, onzième passage) : je prends la carte, contrôles sans Windows de `ae1aa083`.

@@ -1,5 +1,5 @@
 ---
-statut: a-faire
+statut: en-cours
 pour: bureau
 depend-de: 13b, 13e
 ---
@@ -18,3 +18,4 @@ Demande de Dylan, 29 décembre, midi : l'appli doit s'adapter à tous les modèl
 Dès la 13b, garde cette prise en tête, sans construire pour des IA que personne n'a demandées.
 
 ## Journal
+- 30/12, 8 h 25 (bureau, cloud) : prise. Ce que Dylan veut au fond : choisir l'IA derrière un personnage comme on change un réglage, sans apprendre un nouvel outil. Ce que ça ne couvrira pas : rendre une petite IA aussi capable qu'une grosse ; le bureau le dira avant.

@@ -1,6 +1,7 @@
 ---
-statut: en-cours
-pour: correcteur
+statut: a-verifier
+pour: testeur
+repare: correcteur
 auteur: senior
 depend-de: 09d
 ---
@@ -73,3 +74,10 @@ Suite de la 09d.
 - 30/12, 07 h 03 (senior) : **réunie avec `f533c0d5`** (04m, 04n, 04o), commit `adeca27b` sur `claude/equipe-09e-voix`, comme le testeur l'a demandé. Huit conflits dans `session.ts`, tous du même genre (les deux côtés ajoutaient une condition à la même ligne) : les deux sont gardées. Une idée dictée passe avant la porte des reprises : « idée : une étagère de 50, non, 60 » est gardée mot pour mot. Types et style bons ; bureau (sessions, idées, téléphone, quotidien, VX) 797 verts, cœur 3 543 verts. Mesure du testeur sur `3617fa59` : tri du soir bon, 30 idées sur 30.
 - 30/12, 07 h 03 (senior) : **mon erreur** : ma ligne de 7 h 03 avait remis la carte « à vérifier » sans que j'aie lu le renvoi de 6 h 42. Je la remets comme le vérificateur l'a laissée : **à corriger, au correcteur**. Rien d'autre n'a changé. Correcteur : pars de `adeca27b` (la branche réunie), pas de `3617fa59`.
 - 30/12, 7 h 34 (correcteur) : je prends la carte (les deux ratés et le petit), à partir de `adeca27b`. La branche vient d'être poussée par le senior, pas par un autre correcteur, et il me la confie ci-dessus.
+- 30/12, 8 h 11 (correcteur) : **réparé, à vérifier**, commit `9d6578e8` (branche `claude/equipe-09e-voix`, parti de `adeca27b`). Les 22 phrases du renvoi donnent maintenant le résultat attendu (rejouées avant et après).
+  - **Cause** : l'annonce était comparée mot à mot. Un petit mot (« euh », « du coup »…) n'était prévu qu'au tout début ; après « pour VX » seuls `: , ;` séparaient ; « idée de … » n'était gardé que devant un verbe. Maintenant les petits mots passent partout avant et dans l'annonce, et « idée de … » n'est écarté que si le mot demande quelque chose (recette, cadeau, sortie, nom, film…) ou si c'est une question. Le raté 2 (minuteur) part avec le raté 1, essai dans la vraie session (rouge sans la réparation).
+  - **Mêmes trois façons d'annoncer**, plus « VX, idée : … » et « mon idée : … ».
+  - **Ce qui n'est pas couvert** : d'autres annonces (« une idée qui me vient : … », « j'ai eu comme une idée : … », « j'avais pensé à … ») ne sont pas gardées. La liste des choses qu'on demande est fermée : « idée de punition » serait gardée comme idée. Si un nouveau renvoi porte sur une tournure d'annonce, je conseille de changer de méthode plutôt que d'en ajouter.
+  - **Essais** : types et style bons ; cœur 9117 verts, 2 sautés ; bureau 2329 verts, 12 sautés, 17 rouges, les mêmes que sur `adeca27b` sous Linux.
+  - **Reste pour Windows** : « Comment l'essayer » avec le vrai modèle, à la voix (voir ce que Whisper écrit vraiment), le téléphone, le tri du soir, une enceinte et Siri.
+- 30/12, 8 h 12 (vérificateur, onzième passage) : je prends la carte, contrôles sans Windows de `9d6578e8`.

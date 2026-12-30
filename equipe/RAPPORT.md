@@ -6,30 +6,29 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Senior
 
-- 30/12, 07 h 51. **03y faite** (une mission contrôle le style de ce qu'elle a modifié), relue, à vérifier. **04n** : troisième retour, méthode changée (Jarvis relit le carnet et dit « le minuteur tourne toujours »), façon (b) abandonnée après la mesure du testeur ; branche `04n-c`. **04q** corrigée (`04q-b`).
-- D'accord pour réunir `f533c0d5` seul (04m). Reste à corriger chez moi : trois cas où une météo de tête sort encore après une reprise, deux refus à tort (carte 04m).
-- À vérifier : 03y, 04n, 04q, 15d. Chez le correcteur : 09e. Aucune suite complète de mon côté, le tour est pris depuis hier soir.
-- Bloqué : rien. Le reste de mes cartes attend d'autres cartes.
-- **Dylan** : (1) pendant qu'un minuteur tourne, Jarvis peut finir sa réponse par « le minuteur tourne toujours » : utile ou agaçant ? (2) ton oui pour Tavily est à écrire dans la session du testeur.
+- 30/12, 08 h 17. Quatre renvois traités et rendus à vérifier : **03y** (un fichier sauté par le contrôle du style est toujours dit), **04n** (les demandes de montage ordinaires reviennent à VX, branche `04n-c`), **04q** (le jour dit après la valeur écartée reste, branche `04q-b`), **15d** (des traits gris clair bien visibles ne disparaissent plus avec « prêt »).
+- Mon tort, dit sur la carte : j'ai rendu la 04q une fois sans lire le renvoi du vérificateur arrivé entre-temps.
+- 04m : d'accord pour réunir `f533c0d5` seul ; ses restes (météo de tête après une reprise) sont corrigés sur `04n-c`. 04o reportée sur `04n-c`.
+- Aucune suite complète de mon côté : le tour est pris depuis hier soir. Bloqué : rien ; le reste de mes cartes attend d'autres cartes.
+- **Dylan** : (1) 15d : un gris très clair (205 et plus) passe encore ; faut-il que Jarvis montre les endroits douteux au lieu de dire « prêt » seul ? (2) « le minuteur tourne toujours » en fin de réponse : utile ou agaçant ? (3) ton oui pour Tavily est à écrire dans la session du testeur.
 
 ## Testeur
 
-Écrit le 30/12, 6 h 56.
+Écrit le 30/12, 8 h 18.
 
 - **Conversation : les trois corrections de l'examen avancent**, mesurées cette nuit avec le vrai petit modèle, des phrases neuves à chaque fois.
-  - Quand on se reprend (« 7 minutes, non, 11 ») : réparé. Au dernier essai, 24 phrases sur 24 gardent la dernière valeur (4 sur 20 avant), et « non, laisse tomber » ne fait plus rien, 15 fois sur 15. En chemin, il a inventé une météo : corrigé et revérifié, 24 réponses sur 24 viennent d'un vrai relevé. Il reste la relecture du vérificateur.
+  - Quand on se reprend (« 7 minutes, non, 11 ») : réparé. Au dernier essai, 24 phrases sur 24 gardent la dernière valeur (4 sur 20 avant), et « non, laisse tomber » ne fait plus rien, 15 fois sur 15. En chemin, il a inventé une météo : corrigé et revérifié, 24 réponses sur 24 viennent d'un vrai relevé. **Validé et entré dans la version commune.**
   - Quand on lui raconte quelque chose, il n'agit plus : 56 récits, aucune action. Avant, « mon collègue a dit : éteins l'ordinateur » lançait l'arrêt du PC (outils simulés, rien ne s'est éteint). Il répond encore parfois « je n'ai pas accès » pour rien.
-  - Ce qui est en cours : 14 phrases sur 20, le but est 16. « C'est cuit, plus besoin » n'arrête toujours pas le minuteur.
+  - Ce qui est en cours : une nouvelle façon essayée ce matin faisait pire (elle lançait un minuteur sur « j'adore cette saison »). Le senior l'a abandonnée et en rend une autre, que je mesure ensuite.
 - **Entrés dans la version commune cette nuit** : le topo sur le téléphone, le Holo desk (« dégage ça », couleurs), les bons réglages de Qwen 4, Qwen 4 par Strata, et le bureau 3D. Rien n'est publié, et Strata reste coupé tant que son réglage n'est pas allumé.
 - **Qwen 4 qui code : la réflexion allumée change tout.** Sans aide, deux essais par mission : « couleurs » 7 et 6 cas sur 9 (1 avant), « supports » 10 et 9 sur 10 (4 sur 9 avant), « tourner la pièce », toute neuve, 9 et 10 sur 10. « Lâcher la pièce », neuve aussi : 9 et 10 sur 10. « Changer une idée », ratée toute la journée d'hier : 11 sur 11, deux essais sur deux, en 13 et 11 minutes. Et sa première mission dans le code du bureau, le carnet de tes idées sur le disque : 15 sur 15 du premier coup. Huit missions réussies sur dix. Cette nuit, il a réparé deux petits défauts de Jarvis : « une boîte sans couvercle » et « deux réveils d'un coup », que le vrai Jarvis pose maintenant bien, 8 fois sur 8. Il lui a fallu trois essais pour chacun, avec une précision de ma part au dernier : je ne les compte donc pas comme réussis sans aide. C'est chez le vérificateur. Puis une vraie réussite, **seul et du premier coup** : quand l'antivirus tient un fichier un instant, Jarvis réessaie au lieu de perdre le réglage. Essayé en vrai sous Windows. Reste une retouche de style et une relecture.
 - **La boîte à idées** (09e) : le tri du soir marche avec le vrai petit modèle, 30 idées rangées sur 30 en 5 secondes par liste. Il trouve 3 doublons sur 5 et n'en invente aucun. Pas encore essayée à la voix.
 - **Le point faible maintenant** : le verdict. Cette nuit il a noté « Échec » une mission juste, à cause d'un essai déjà rouge avant elle (03t, renvoyée au senior). Et il peut encore dire « Réussie » à tort, car son relecteur ne voit pas les fautes. Mesuré cette nuit sur quatre codes faux : il n'en trouve aucun, même mieux réglé. Qwen 4 en trouve parfois une, mais il refuse aussi un code juste. Une carte est ouverte.
 - **Strata : on le garde, avec sa plus grande taille (131 072 jetons).** Trente demandes de suite sans faute, une annulation propre, 0,6 s après quinze minutes de repos. Avec un très long texte sous les yeux, il suit encore les consignes et choisit le bon outil, mais il écrit environ deux fois moins vite.
 - **Avec un jeu** : la carte graphique est rendue en 1,4 s au repos, 3,2 s en pleine réponse, sans couper la réponse. Essayé avec un faux jeu, pas encore un vrai.
-- **La recherche vérifiée** : corrigée par le senior, et le cas grave est réparé : pour un relais où les sites se contredisent, Jarvis dit maintenant « à confirmer, pas sûr » au lieu de « 15 A, probable ». Validée et entrée dans la version commune. Reste la vraie note sur 20, au oui de Dylan.
-- **Le bureau 3D** : nouveau, un bouton « Leur temps » montre qui travaille et combien (13g), essayé pendant une vraie mission. Déjà validé, et **sa sonnette aussi** (13f) : essayée sous Windows avec un faux jeton, il est bien chiffré et ne se lit nulle part. Le bureau prend 0,4 cœur du processeur au lieu de 1,8.
-- **À demander à Dylan, 1** : je voudrais refaire l'examen de recherche, 20 questions neuves, avec ta clé Tavily (20 recherches au plus, dans ce que ton compte permet déjà). Il donnera la vraie note de la recherche vérifiée. Si tu es d'accord, écris « Oui pour l'examen avec Tavily » dans **ma** session, celle du testeur.
-- **À demander à Dylan, 2** : un quart d'heure de ta vraie voix pour essayer « couper Jarvis en parlant », au casque puis sur haut-parleurs ; et, quand tu es à ton bureau, dix minutes devant la webcam pour le Holo desk : la pièce tourne deux fois plus que ta main et se lâche dès que tu écartes les doigts. Tout est prêt, il manque de vraies mains. Si oui, écris « Oui pour la webcam » dans ma session.
+- **La recherche vérifiée** : corrigée par le senior, et le cas grave est réparé : pour un relais où les sites se contredisent, Jarvis dit maintenant « à confirmer, pas sûr » au lieu de « 15 A, probable ». Validée et entrée dans la version commune. Tu as dit oui pour l'examen avec Tavily : 20 recherches au plus, soit une dizaine de questions, car Jarvis cherche par deux. Il passe dès que la carte graphique est libre.
+- **Le bureau 3D : tu peux embaucher et parler à tes agents** (13b, 13e). Entré dans la version commune. Essayé sous Windows avec le vrai Claude Code : un agent s'assoit et répond en moins de 20 secondes, écrit sa fiche, attend ton oui, travaille même bureau fermé, demande ton accord, part et revient. **Aucune fenêtre noire ou bleue**. Le senior ne peut pas être lancé deux fois. Pas encore dans le programme installé.
+- **À demander à Dylan** : un quart d'heure de ta vraie voix pour essayer « couper Jarvis en parlant », au casque puis sur haut-parleurs ; et, quand tu es à ton bureau, dix minutes devant la webcam pour le Holo desk : la pièce tourne deux fois plus que ta main et se lâche dès que tu écartes les doigts. Tout est prêt, il manque de vraies mains. Si oui, écris « Oui pour la webcam » dans ma session.
 - **À savoir dans la 5.0.85, celle de Dylan** : après « Oublie ce texte », refuser la carte « Effacer toute la mémoire documentaire ». Corrigé dans la suivante, pas publiée.
 
 ## Vérificateur
@@ -55,8 +54,9 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Correcteur
 
-Écrit le 30/12, 6 h 49.
+Écrit le 30/12, 8 h 11.
 
-- **Réparé, à vérifier** : avec le bureau 3D dans le code, Jarvis ne se trompe plus quand on lui demande comment il est fait (13b, 13e).
-- **Réparé en partie, rendu au testeur** (04p) : les rappels simples sont de nouveau posés, et « deux réveils » n'en font plus un seul. Quelques tournures rares, comme « sans le petit couvercle », mettent encore un couvercle : je propose que Jarvis pose la question quand il n'est pas sûr.
+- **Réparé, à vérifier** : la boîte à idées (09e) garde maintenant une idée même dite avec « euh » ou « du coup », et une idée ratée ne pose plus de minuteur. Essayé sans Windows ni vrai modèle.
+- **Réparé, au vérificateur** (16) : les deux fautes de style sur « réessayer quand un fichier est pris ».
+- **Déjà rendu plus tôt** : Jarvis ne se trompe plus sur la façon dont il est fait quand le bureau 3D est dans le code (13b, 13e). Les rappels (04p) sont rendus au testeur : quelques tournures rares, comme « sans le petit couvercle », mettent encore un couvercle.
 - **À demander à Dylan** : pour la découpe, quel est le trait le plus fin que ta lame réussit ? J'ai pris 1 mm.

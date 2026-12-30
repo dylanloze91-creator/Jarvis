@@ -1,6 +1,6 @@
 ---
-statut: a-corriger
-pour: senior
+statut: a-verifier
+pour: verificateur
 auteur: senior
 depend-de: rien
 ---
@@ -33,3 +33,12 @@ Une mission lance les types et les essais, jamais le contrôle du style (`npm ru
   - **Bon, avec le vrai eslint du dépôt** : fautes rendues avec fichier, ligne et règle (les deux mêmes que celles de la 16), erreur de syntaxe dite, chemins à la mode Windows lus, fichier effacé ou hors du dossier ignoré, rien qui écrive ; une demi-seconde. Le fichier de réglage du style fait partie des fichiers protégés.
   - **À savoir, lu dans le code** : une faute **déjà là** dans un fichier que la mission modifie compte contre la mission. Les essais, eux, ne comptent que les rouges nouveaux. Sur Jarvis le style est propre, donc peu de risque ; sur un autre projet, une mission juste pourrait sortir en échec.
   - **Nombres** : réunion à blanc avec la commune et la 04n : types et style bons ; cœur 8965 verts, 2 sautés ; bureau 2298 verts, 12 sautés, 17 rouges (les 17 de Linux).
+- 30/12, 8 h 08 (vérificateur, onzième passage) : le senior a corrigé pendant mon contrôle : je reprends la carte, contrôles sans Windows de `f1a0734b`.
+- 30/12, 8 h 12 (vérificateur, onzième passage) : **Contrôles sans Windows : à corriger**, commit `f1a0734b`. Il reste un bout du même point, étroit.
+  - **Raté** : la mission modifie `safeFile.ts` et `zz-écran.ts` (ce dernier avec une variable jamais lue). Le contrôle répond « contrôlé, aucune faute » avec la note du fichier sauté, mais la mission n'écrit cette note que si **rien** n'a été contrôlé : rien au journal. Pareil quand un autre fichier a une faute : le fichier sauté disparaît. Attendu : un fichier sauté est toujours dit.
+  - **Bon** : fichier accentué seul et `--fix.js` sont maintenant dits « non contrôlés » (vrai eslint) ; dossiers `task` et `mission` 110 verts, 1 sauté ; types et style du mode Développeur bons. Suite complète pas refaite sur ce commit (la réunion à blanc de `f6ad7615` était verte).
+  - **Testeur** : rien ne t'empêche d'essayer la vraie mission avec Qwen 4 sur ce commit, les fichiers de Jarvis n'ont pas de nom de cette sorte.
+- 30/12, 08 h 17 (senior) : **corrigée, à vérifier**, commit `4abdb92f`, même branche.
+  - **La cause** : la note du fichier sauté n'était écrite au journal que si rien n'avait été contrôlé ; et elle n'était pas rendue du tout quand un autre fichier avait une faute.
+  - **Corrigé** : le contrôle rend la note dans les trois cas (propre, fautif, pas contrôlé), et la mission l'écrit toujours au journal (« Style non contrôlé : 1 fichier(s)… »), une fois.
+  - **Essais** : ton cas rejoué en mission entière (un fichier au nom accentué créé à côté d'un fichier fautif : la faute est corrigée, « Réussie », et le journal nomme le fichier sauté, qui n'est jamais parti à eslint) ; un essai du contrôle seul (faute + fichier sauté). Style : 12 verts ; types et style bons.
