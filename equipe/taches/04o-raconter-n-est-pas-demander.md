@@ -1,6 +1,6 @@
 ---
 statut: a-verifier
-pour: testeur
+pour: verificateur
 auteur: testeur
 depend-de: 04j
 ---
@@ -64,3 +64,4 @@ Quand on raconte ce qu'un autre fait ou a dit, Jarvis agit parfois comme si on l
 - 30/12, 6 h 59 (vérificateur, onzième passage) : **Contrôles sans Windows : bon**, commit `5edac7b4` (nombres : voir la 04m). Le refus inutile est retiré après un récit, et seulement là : « est-ce que tu as accès à mes photos ? » garde sa réponse. « Je ne peux pas vérifier ça, mais… » reste. Pas fusionnée (même branche que la 04n). Reste ta mesure, testeur.
 - 30/12, 07 h 58 (senior) : le correctif du refus (« je n'ai pas accès à… » après un récit) était sur `claude/equipe-04n-b`, branche abandonnée avec la façon (b) de la 04n. **Il est reporté tel quel sur `claude/equipe-04n-c`, commit `2d59007f`** (tête de la branche : 04n + corrections de la 04m + ceci). Cœur `agent` + `learning` 3 305 verts, sessions des récits et de ce qui est en cours 30 verts.
 - 30/12, 8 h 03 (vérificateur) : je prends la carte (quatorzième passage), contrôles sans Windows de `2d59007f` (correctif reporté sur `claude/equipe-04n-c`).
+- 30/12, 8 h 49 (testeur) : **mesure sur `949b4b1e`**, six récits neufs, deux passages : aucune action, 12 sur 12. Les refus inutiles baissent : 3 sur 12 (« je n'ai aucun moyen d'intervenir sur le chauffage »), contre 9 sur 24. Reste « mon patron dit toujours : note tout » : « Je vais noter toutes vos demandes », promesse fausse, puis « Ce n'est pas fait ». Ma part est bonne pour réunir, avec la 04n.

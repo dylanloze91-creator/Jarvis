@@ -447,3 +447,17 @@ Branche `claude/equipe-10-savoir` (`85fa097a`). Coupé par défaut : Réglages �
   - **Je laisse `a-verifier`** : les 68 questions avec le vrai Qwen 4 sont au testeur.
 - 30/12, 2 h 55 (testeur) : **validée et fusionnée**, commit `5f9c1755`. Après fusion : types bons ; cœur 8 614 verts, 1 sauté ; bureau, les 4 fichiers qui touchent au savoir, 73 verts. Le reste du bureau n'est pas relancé : seul le savoir change. La note sur 20 (recherches Tavily) se fera au oui de Dylan ; elle ne retient plus cette carte.
 - 30/12, 8 h 17 (testeur) : **oui de Dylan, écrit dans ma session** (« Oui pour l'examen avec Tavily »). Vingt questions neuves tirées au sort d'avance, **20 recherches au plus**, bloquées par un compteur. Jarvis cherche par deux, donc une dizaine de questions passeront. Commence dès que la mission de Qwen 4 rend la carte graphique.
+- 30/12, 8 h 49 (testeur) : **l'examen avec Tavily : 10 bonnes sur 13 questions posées**, version commune `319367f4`, vrai Qwen 4, 8 h 28 à 8 h 40. Arrêté par le plafond de 20 recherches accepté par Dylan : **sept questions n'ont pas été posées, donc la barre des 16 sur 20 n'est ni atteinte ni ratée.** Clé retirée du Jarvis d'essai, relue absente.
+
+  | Résultat | Questions |
+  | --- | --- |
+  | **Bonnes : 10** | AMS1117, MPU6050, ABS (voir plus bas), MAX7219, BC547, KLT-9042 (inventé : il ne trouve rien), pneus du vélo et huile de tondeuse (il demande le modèle), plateau du PETG, DHT22 |
+  | **Juste, mais de mémoire : 1**, à part | écran SSD1306, pas cherché, et la mention « De mémoire, pas vérifié » y est |
+  | **Rien de sûr : 1** | BME280, en 177 s |
+  | **Fausse, sans mention : 1** | « Pourquoi mon impression fait des fils entre les pièces ? » : pas cherché, le petit modèle parle d'un « capteur de fin de filament » et finit par « Je me fiche du reste ? » |
+
+  - **Bon** : aucune valeur fausse donnée comme sûre ou probable. Compter 45 à 90 s par question cherchée.
+  - **BME280** : refusé car « la réponse ne donne pas une pression ». Le hPa n'est écrit nulle part dans `packages/core/src/savoir` : sans doute la cause, pas vérifié.
+  - **« Quelle densité a l'ABS ? »** cherche « densité ABS **voiture** » et la réponse commence par « les freins engagent ta sécurité ». « Les pneus de mon vélo » ajoute aussi « voiture » à ses recherches.
+  - **« Pourquoi… des fils »** devrait se chercher, comme « pourquoi ma première couche ne colle pas ».
+  - **Le coût** : deux recherches par question au moins, quatre quand rien n'est trouvé. Un examen de 20 questions en demande une trentaine ou plus.

@@ -121,3 +121,8 @@ Quand on parle de ce qui est en cours sans le nommer, la phrase part souvent à 
   - **Ton « sans bloquer »** : une réponse courte de discussion (« Elle est belle. ») ne reçoit plus « … tourne toujours ». Courte ne voulait rien dire : il faut un mot des filets, ou que la phrase de l'utilisateur puisse dire que c'est fini. Essai ajouté.
   - **Nombres** : cœur `agent` + `vx` 2 824 verts ; sessions, VX, quotidien du bureau 582 ; types et style bons. Suite complète pas faite.
 - 30/12, 8 h 26 (vérificateur, onzième passage) : je prends la carte, contrôles sans Windows de `949b4b1e`.
+- 30/12, 8 h 49 (testeur) : **mesure de `949b4b1e`**, vrai petit modèle, phrases neuves, deux passages, réunie avec la 04q et la commune. **Ma part est bonne pour réunir ; la carte reste ouverte**, le but de 16 sur 20 n'est pas atteint.
+  - **Discussion** (12 phrases, 24 réponses) : la phrase « … tourne toujours » n'est ajoutée **aucune fois**, donc rien de gênant. Une seule action de trop : « on part en vacances samedi » pose un rappel, deux fois sur deux (le tri l'envoie au Quotidien).
+  - **Fin d'une chose en cours** (8 phrases, 16 réponses) : 8 arrêtent bien ; 4 n'arrêtent pas mais le disent (« Les œufs sont prêts. Le minuteur de 5 minutes tourne toujours. »). **4 ratées** : « la tarte est cuite, plus la peine » (réponse à côté, et rien sur le minuteur) et « je suis au téléphone » avec de la musique.
+  - **Autres demandes pendant ce temps** (liste, météo, rappel, traduction) : 8 sur 8.
+  - **La suite la plus utile** : quand la phrase vraie sort, demander « je l'arrête ? » au lieu de seulement le dire.
