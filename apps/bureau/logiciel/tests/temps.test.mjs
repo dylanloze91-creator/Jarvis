@@ -216,3 +216,21 @@ test('Qwen 4 sous tous ses noms, et lui seul', () => {
     assert.deepEqual(parCommande(nom), { attente: 10 }, nom);
   }
 });
+
+// Les dossiers des réglages livrés, rejoués dans un dossier d'essai : ce sont ceux où Jarvis écrit vraiment sur le PC.
+test('les réglages livrés trouvent les missions des fenêtres d’essai et du Jarvis installé', async () => {
+  const base = await mkdtemp(join(tmpdir(), 'traces-'));
+  const { equipe } = JSON.parse(await readFile(new URL('../reglages.json', import.meta.url), 'utf8'));
+  const { traces } = equipe.find((x) => x.cle === 'jarvis');
+  const ici = (motif) => motif.replace('C:\\dev\\jarvis-data', join(base, 'data')).replace('%APPDATA%', join(base, 'appdata'));
+  const lieux = ['data/essai-fenetre', 'data/essai-fenetre-2', 'data/jarvis-essai/code', 'data/jarvis-essai/installe'].map((d) => `${d}/donnees`).concat('appdata/@jarvis/desktop');
+  for (const [i, lieu] of lieux.entries()) {
+    const d = join(base, lieu, 'developer', 'projects', 'jarvis', 'missions');
+    await mkdir(d, { recursive: true });
+    await writeFile(join(d, `m${i}.json`), JSON.stringify(mission([etape('edit-1', 5, 10)], { id: `m${i}`, request: lieu, createdAt: a(i) })));
+    await utimes(join(d, `m${i}.json`), a(12) / 1000, a(12) / 1000);
+  }
+  const lecteur = new Temps({ fichier: join(base, 'temps.json'), horloge: () => a(13) });
+  const lu = await lecteur.lire([{ cle: 'jarvis', traces: { modele: 'qwen4', missions: traces.missions.map(ici), commandes: ici(traces.commandes) } }]);
+  assert.deepEqual((lu.postes.jarvis.missions ?? []).map((m) => m.quoi).sort(), [...lieux].sort());
+});

@@ -25,7 +25,7 @@
     { "cle": "jarvis", "nom": "Jarvis", "poste": "apprenti", "allure": "robot", "signatures": ["jarvis", "apprenti"], "branches": [], "modele": "Qwen 4",
       "traces": {
         "modele": "qwen4",
-        "missions": ["C:\\dev\\jarvis-data\\jarvis-essai\\*\\donnees\\developer\\projects\\*\\missions", "%APPDATA%\\Jarvis\\developer\\projects\\*\\missions"],
+        "missions": ["C:\\dev\\jarvis-data\\*\\donnees\\developer\\projects\\*\\missions", "C:\\dev\\jarvis-data\\jarvis-essai\\*\\donnees\\developer\\projects\\*\\missions", "%APPDATA%\\@jarvis\\desktop\\developer\\projects\\*\\missions", "%APPDATA%\\Jarvis\\developer\\projects\\*\\missions"],
         "commandes": "C:\\dev\\jarvis-data\\apprenti\\*"
       } },
     { "cle": "chef", "nom": "Chef d’atelier", "poste": "pas encore là", "allure": "vide", "signatures": [], "branches": [] }
