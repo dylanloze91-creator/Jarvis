@@ -283,6 +283,8 @@ export interface MissionDeps {
     outcome: { ok: boolean; uncertain?: boolean; context: string; cause?: string; now: number },
   ) => Promise<void>;
   verifyWebGameRuntime?: (projectRoot: string) => Promise<{ ok: boolean; detail: string }>;
+  /** Page simple : ouverte pour de vrai depuis le disque, comme un double-clic. */
+  verifySimplePage?: (projectRoot: string) => Promise<{ ok: boolean; detail: string }>;
   /** Carte 03y — le style des fichiers modifiés par la mission (`task/style.ts`). */
   checkStyle?: (root: string, files: readonly string[], context: CommandSafetyContext, signal: AbortSignal) => Promise<StyleCheck>;
   /** Personne devant l'écran (apprenti) : pas de mode direct, chaque geste hors du plan redemande. */
@@ -2261,8 +2263,10 @@ export class MissionWorkflow {
         this.deps.onMissionFocusProject?.(project.id);
         this.setAgentRole('package', 'running', 'prépare le livrable et le raccourci Bureau');
         await this.deliverWindowsExeIfRequested(template ?? undefined, mission.request, mission.projectId!);
-        const shortcut = await this.host.deliverDesktopShortcut?.(project, mission.request);
-        if (shortcut) this.deps.onMissionChatLine?.(`Raccourci bureau : ${shortcut}`);
+        const page = template === 'page-simple' ? join(project.root, 'index.html') : null;
+        const shortcut = page ?? (await this.host.deliverDesktopShortcut?.(project, mission.request));
+        const where = page ? `Pour l’ouvrir, double-clique sur ${page}` : `Raccourci Bureau : ${shortcut}`;
+        if (shortcut) this.deps.onMissionChatLine?.(where);
         this.trace('deliverable', shortcut ? 'end' : 'error', {
           agentId: this.agentByRole('package')?.id,
           error: shortcut ? undefined : 'Aucun raccourci n’a pu être créé.',
@@ -2270,7 +2274,7 @@ export class MissionWorkflow {
         this.setAgentRole(
           'package',
           shortcut ? 'done' : 'failed',
-          shortcut ? `Raccourci Bureau : ${shortcut}` : 'Aucun raccourci n’a pu être créé.',
+          shortcut ? where : 'Aucun raccourci n’a pu être créé.',
           shortcut ? {} : { error: 'Le raccourci Bureau n’a pas été créé.' },
         );
         const doneAgents = (mission.agents ?? []).filter((agent) => agent.status === 'done').length;
@@ -2281,6 +2285,7 @@ export class MissionWorkflow {
         mission.summary = flagged && previous.startsWith(`${flagged}.`)
           ? `${flagged}. ${supervisorLine} ${previous.slice(flagged.length + 1).trim()}`.trim()
           : `${supervisorLine} ${previous}`.trim();
+        if (page) mission.summary = `${mission.summary} ${where}.`;
         this.deps.onMissionChatLine?.(mission.summary);
       }
       break;
@@ -2541,7 +2546,14 @@ export class MissionWorkflow {
           this.setAgentRole('test', 'running', detail ?? 'lance les vérifications réelles');
           this.trace('tests', 'start', { agentId: this.agentByRole('test')?.id });
         } else if (status === 'done') {
-          this.setAgentRole('test', 'done', detail ?? 'tests et lancement réussis');
+          // Un agent peut s'appeler « Test de la page dans le navigateur » : dire ce qui n'a pas été fait.
+          const opened = ['web-game', 'page-simple'].includes(this.project?.template ?? '');
+          const claims = /navigateur|\bpage\b|ouvrir|lancement/i.test(this.agentByRole('test')?.name ?? '');
+          this.setAgentRole(
+            'test',
+            'done',
+            `${detail ?? 'essais réussis'}${!opened && claims ? ' · essais du code seulement, la page n’a pas été ouverte' : ''}`,
+          );
           this.trace('tests', 'end', { agentId: this.agentByRole('test')?.id });
         } else {
           this.setAgentRole('test', 'failed', detail ?? 'vérification en échec', {
@@ -2659,7 +2671,12 @@ export class MissionWorkflow {
               signal.aborted
                 ? Promise.resolve({ ok: false, detail: 'Annulé.' })
                 : this.deps.verifyWebGameRuntime!(root)
-          : undefined,
+          : template === 'page-simple' && this.deps.verifySimplePage
+            ? (root, signal) =>
+                signal.aborted
+                  ? Promise.resolve({ ok: false, detail: 'Annulé.' })
+                  : this.deps.verifySimplePage!(root)
+            : undefined,
       onPhase,
       review: async (diff, signal) => {
         const model = this.modelFor('REVIEWER');
