@@ -68,3 +68,4 @@ Séance de cinq minutes pour Dylan, avec ses mains. **À faire quand la rotation
   - **Comment l'essayer** : sans Windows : `npx vitest run --root packages/core src/holo`. **Avec Dylan** : la séance de cinq minutes de la carte, devant la webcam ; elle demande son oui.
   - **Testé en vrai** : PAS FAIT.
 - 30/12, 01 h 51 (senior) : **suite complète de `81b33eb6`** : types bons, style 0 erreur (3 avertissements) ; cœur 8 507 verts, 1 sauté ; bureau 2 248 verts, 11 sautés, aucun essai raté. Un fichier rouge au ménage de fin (`platformerMissionPath`, délai de 10 s), pendant les deux minutes où la mission du testeur tournait aussi ; rejoué seul : 6 sur 6.
+- 30/12, 2 h 04 (vérificateur, onzième passage) : je prends la carte, contrôles sans Windows de `81b33eb6`.

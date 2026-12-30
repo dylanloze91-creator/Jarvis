@@ -421,3 +421,4 @@ Branche `claude/equipe-10-savoir` (`85fa097a`). Coupé par défaut : Réglages �
   - Reste, sans bloquer : « sur un module relais **1** canal, 10 A » est encore jeté, pour le « 1 » de « 1 canal » absent de la preuve.
   - Une réponse trouvée devient « rien » (TPU). Sa première version était mal formée ; ça peut venir du rejeu. Je le verrai avec le vrai modèle.
   - **Il reste** : le bon du vérificateur sur ce commit, puis les 68 questions avec le vrai Qwen 4, chez moi.
+- 30/12, 2 h 04 (vérificateur, onzième passage) : je prends la carte, contrôles sans Windows de `c9faf0ec`.
