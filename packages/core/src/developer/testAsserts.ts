@@ -7,7 +7,7 @@ export interface ReadTest {
   at: number;
   /** Son propre titre, sans les groupes. */
   own: string;
-  /** Ne vérifie rien : ni « expect », ni « assert », ni fonction d'aide qui en a l'air. */
+  /** Ne vérifie rien : ni « expect », ni « assert », ni « throw », ni fonction d'aide qui en contient ou qui en a l'air. */
   bare: boolean;
   /** Titres des groupes, puis le sien. */
   title: string;
@@ -106,6 +106,23 @@ function splitArgs(source: string, masked: string, from: number, to: number): st
   return [...args, source.slice(start, to)].map(tidy).filter(Boolean);
 }
 
+const VERIFIES = /(?:expect|assert|should|verif|check|attend)|\bthrow\b/i;
+
+/** Les noms du fichier d'essai qui vérifient peut-être à la place de l'essai : écrits ici avec une vérification, ou venus d'une aide. */
+function verifiers(source: string, masked: string): string[] {
+  const written = [...masked.matchAll(/(?<![\w$.])(?:function|const|let|var)\s+([A-Za-z_$][\w$]*)/g)].filter((one) => {
+    let i = one.index;
+    for (let depth = 0; i < masked.length; i++) {
+      if ('([{'.includes(masked[i]!)) depth++;
+      else if (')]}'.includes(masked[i]!)) depth--;
+      if (depth < 0 || (depth === 0 && (masked[i] === ';' || (masked[i] === '\n' && /^[^\s)\]}=.?:&|]/.test(masked.slice(i + 1)))))) break;
+    }
+    return VERIFIES.test(masked.slice(one.index + one[0].length, i));
+  });
+  const brought = [...source.matchAll(/^import\s+([^'"]*?)\s+from\s+['"]([^'"]*)['"]/gm)].filter((one) => /test|help|aide|util|fixture/i.test(one[2]!) && !/^(?:vitest|node:test|@jest\/globals)$/.test(one[2]!));
+  return [...written.map((one) => one[1]!), ...brought.flatMap((one) => one[1]!.match(/[A-Za-z_$][\w$]*/g) ?? [])];
+}
+
 export function readTests(source: string): ReadTest[] {
   // Un fichier démesuré n'est pas un essai écrit pour la demande.
   if (source.length > 500_000) return [];
@@ -116,6 +133,7 @@ export function readTests(source: string): ReadTest[] {
     const block = loop[0].startsWith('for') && end >= 0 ? nextIs(masked, end + 1, '{') : -1;
     return { from: loop.index, to: block >= 0 ? closing(masked, block) : end };
   });
+  const helpers = verifiers(source, masked);
   let unclosed = 0;
   const groups: { from: number; to: number; title: string; off: boolean; many: boolean }[] = [];
   const found: ReadTest[] = [];
@@ -144,7 +162,7 @@ export function readTests(source: string): ReadTest[] {
       continue;
     }
     if (off) continue;
-    const test: ReadTest = { at: call.index, own: text ? (text[1] ?? text[2] ?? text[3])! : '', bare: !/\b\w*(?:expect|assert|should|verif|check|attend)\w*/i.test(source.slice(open + 1 + (text ? text.index + text[0].length : 0), close)), title, checks: [], vague: false, throws: false, many: false };
+    const test: ReadTest = { at: call.index, own: text ? (text[1] ?? text[2] ?? text[3])! : '', bare: !VERIFIES.test(masked.slice(open + 1, close)) && !helpers.some((name) => new RegExp(`(?<![\\w$.])${name.replace(/\$/g, '\\$')}(?![\\w$])`).test(masked.slice(open + 1, close))), title, checks: [], vague: false, throws: false, many: false };
     const body = masked.slice(open, close);
     const loops = each || around.some((group) => group.many) || /\bfor\s*\(|\.forEach\s*\(/.test(body) || HELPER.test(body.slice(body.indexOf('{') + 1)) || loopsAround.some((loop) => loop.from < call.index && loop.to > close);
     /** Le texte de l'essai sans son titre : deux essais au même texte partent de la même chose. */

@@ -80,15 +80,14 @@ import {
   diffCode,
   withoutProbes,
   breakSource,
-  judgeCase,
-  readNotes,
-  SURVIVED,
-  UNPROVEN,
+  keepsAValue,
+  emptyTest,
   onlyTheseTests,
   survived,
-  type Breakage,
   testsOfCase,
-  weakTestsNudge,
+  emptyTestsNudge,
+  weakTest,
+  weakTestsAdvice,
   readCases,
   sameFailureRule,
   uncoveredParts,
@@ -102,9 +101,7 @@ import {
   suiteExpectsTestCounts,
 } from '@jarvis/core';
 import { invalidateProjectInventory } from './projectInventoryCache.js';
-import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { randomUUID } from 'node:crypto';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { CodeTaskRun, CodeTaskState } from '../../../shared/developerIpc.js';
@@ -377,7 +374,7 @@ export class TaskRun extends TaskRunBase {
     return [...new Set([...planned, ...this.state.diff.map((file) => file.path)])].filter(isTestFile);
   }
 
-  /** Quels cas ont leur essai, et lesquels ne prouvent rien, relus dans la copie isolée. Rend ceux qui posent problème. */
+  /** Quels cas ont leur essai, et lesquels sont vides, relus dans la copie isolée. Rend ceux qui posent problème. */
   private checkCases(): NonNullable<CodeTaskState['cases']> {
     const cases = this.state.cases ?? [];
     if (!cases.length || !this.sandbox) return [];
@@ -386,33 +383,35 @@ export class TaskRun extends TaskRunBase {
     for (const item of cases) {
       if (!item.check) continue;
       item.tested = !missing.has(item.asked);
-      // Seul ce que l'essai a fait devant du code qui répond faux compte : la lecture de l'essai ne décide rien.
-      const why = item.tested ? (this.brokenRuns.get(item.asked) ?? null) : null;
-      if (why) item.weak = why;
-      else delete item.weak;
+      // Un essai changé depuis son contrôle n'est plus contrôlé.
+      const seen = item.tested ? this.controlled.get(item.asked) : undefined;
+      delete item.weak;
+      delete item.usesCode;
+      if (seen) item.weak = seen;
+      else if (seen === null) item.usesCode = true;
     }
     return cases.filter((item) => item.tested === false || item.weak);
   }
 
-  /** Par cas : pourquoi son essai ne prouve pas grand-chose, ou n'a pas pu être mis à l'épreuve. */
-  private brokenRuns = new Map<string, string>();
+  /** Par cas : pourquoi son essai est vide, ou `null` s'il se sert du code. Absent : pas contrôlé. */
+  private controlled = new Map<string, string | null>();
 
   /**
-   * Change exprès ce que le code répond, le temps de relancer les essais de chaque cas (tâche 03o). Le vrai code tourne,
-   * seule sa réponse est changée ; chaque vraie réponse est notée. Un essai resté vert ne prouve rien. Un essai que Jarvis
-   * ne sait pas mettre à l'épreuve est dit « pas prouvé » : il n'est plus jugé à la lecture.
+   * Casse le code exprès, le temps de relancer les essais de chaque cas (tâche 03o). Un essai resté vert ne se sert pas du
+   * code. Dans le doute, rien n'est reproché : le rapport dit « pas contrôlé ».
    */
   private async breakOnPurpose(signal: AbortSignal): Promise<void> {
-    this.brokenRuns.clear();
+    this.controlled.clear();
     const cases = (this.state.cases ?? []).filter((item) => item.check);
     if (!cases.length || !this.sandbox || signal.aborted) return;
     // La revue du diff passe avant tout essai.
     if (scanDiff(await this.refreshDiff(signal)).some((finding) => !this.acknowledged.has(findingKey(finding)))) return;
     const suites = (this.state.baseline ?? []).map((run) => run.suite).filter(suiteExpectsTestCounts);
     const files = this.caseSources();
-    const code = this.state.diff
-      .filter(({ path }) => /\.[cm]?[jt]sx?$/.test(path) && !isTestFile(path))
-      .flatMap(({ path }) => {
+    const changed = this.state.diff.map(({ path }) => path).filter((path) => !isTestFile(path) && !path.endsWith('.md'));
+    const code = changed
+      .filter((path) => /\.[cm]?[jt]sx?$/.test(path))
+      .flatMap((path) => {
         try {
           return [{ path, source: readFileSync(join(this.sandbox!.path, path), 'utf8') }];
         } catch {
@@ -420,57 +419,41 @@ export class TaskRun extends TaskRunBase {
         }
       });
     const sources = files.map(({ source }) => source);
-    // Hors de la copie isolée : rien de Jarvis n'entre dans le diff.
-    const notesPath = join(tmpdir(), `jarvis-reponses-${randomUUID()}.jsonl`);
-    try {
-      for (const item of cases) {
-        const own = testsOfCase(item, sources, cases);
-        const at = own[0]?.file;
-        // Sans essai : dit ailleurs (« sans essai »).
-        if (at === undefined) continue;
-        const { path, source } = files[at]!;
-        const place = /^(packages\/core|apps\/desktop)\/(.+)$/.exec(path);
-        const wanted = place ? ['test', place[1] === 'packages/core' ? 'test-core' : 'test-desktop'] : suites;
-        const suite = suites.find((one) => wanted.includes(one));
-        // Pas une suite que Jarvis sait relancer essai par essai (Python, .NET) : rien n'est dit, comme avant.
-        if (!suite) continue;
-        // Réparti dans plusieurs fichiers : deux résultats différents s'y verraient un par fichier.
-        if (own.some(({ file }) => file !== at)) {
-          this.brokenRuns.set(item.asked, SURVIVED.pasMesure);
-          continue;
-        }
-        const tests = own.map(({ test }) => test);
-        const green = async (how: Breakage): Promise<boolean | null> => {
-          const broken = code.flatMap((file) => {
-            const text = breakSource(file.source, how, notesPath.replace(/\\/g, '/'));
-            return text ? [{ path: file.path, text }] : [];
-          });
-          if (!broken.length || broken.length !== code.length || signal.aborted) return null;
-          try {
-            rmSync(notesPath, { force: true });
-            for (const file of broken) writeFileSync(join(this.sandbox!.path, file.path), file.text);
-            writeFileSync(join(this.sandbox!.path, path), onlyTheseTests(source, tests));
-            const outcome = await this.call('dev_run_tests', { suite, file: place ? place[2]! : path }, signal);
-            return outcome.status === 'ok' && !signal.aborted ? survived(outcome.data as TestRunSummary, tests) : null;
-          } finally {
-            await this.putBack([...code, { path, source }]);
-          }
-        };
-        const why = await judgeCase(item, async (how) => {
-          const stayed = await green(how);
-          try {
-            return { green: stayed, notes: readNotes(readFileSync(notesPath, 'utf8')) };
-          } catch {
-            return { green: stayed, notes: [] };
-          }
+    for (const item of cases) {
+      const own = testsOfCase(item, sources, cases);
+      const at = own[0]?.file;
+      // Sans essai : dit ailleurs (« sans essai »). Python, .NET : pas lu.
+      if (at === undefined) continue;
+      const { path, source } = files[at]!;
+      const place = /^(packages\/core|apps\/desktop)\/(.+)$/.exec(path);
+      const wanted = place ? ['test', place[1] === 'packages/core' ? 'test-core' : 'test-desktop'] : suites;
+      const suite = suites.find((one) => wanted.includes(one));
+      const tests = own.map(({ test }) => test);
+      const why = await emptyTest(tests, async (how) => {
+        if (!suite || own.some(({ file }) => file !== at) || signal.aborted) return null;
+        // L'application lit le cœur construit : le casser ici ne se verrait pas dans ses essais.
+        const seen = code.filter((file) => !place || file.path.startsWith(`${place[1]}/`));
+        const broken = seen.flatMap((file) => {
+          const text = breakSource(file.source, how);
+          return text ? [{ path: file.path, text }] : [];
         });
-        if (signal.aborted) return;
-        if (!why) continue;
-        this.brokenRuns.set(item.asked, why);
-        this.host.log(`Réponses du code changées exprès pour « ${item.asked.slice(0, 80)} » : ${why}.`);
-      }
-    } finally {
-      rmSync(notesPath, { force: true });
+        if (!broken.length) return null;
+        // Une chose changée que Jarvis ne sait pas casser : l'essai peut la viser, et rester vert à raison.
+        const partial = broken.length !== changed.length || broken.some(({ text }) => keepsAValue(text));
+        try {
+          for (const file of broken) writeFileSync(join(this.sandbox!.path, file.path), file.text);
+          writeFileSync(join(this.sandbox!.path, path), onlyTheseTests(source, tests));
+          const outcome = await this.call('dev_run_tests', { suite, file: place ? place[2]! : path }, signal);
+          const stayed = outcome.status === 'ok' && !signal.aborted ? survived(outcome.data as TestRunSummary, tests) : null;
+          return stayed && partial ? null : stayed;
+        } finally {
+          await this.putBack([...code, { path, source }]);
+        }
+      });
+      if (signal.aborted) return;
+      if (why === undefined) continue;
+      this.controlled.set(item.asked, why);
+      if (why) this.host.log(`Essai vide pour « ${item.asked.slice(0, 80)} » : ${why}.`);
     }
   }
 
@@ -519,12 +502,18 @@ export class TaskRun extends TaskRunBase {
       await this.breakOnPurpose(signal);
       const doubts = this.checkCases();
       // Le code va encore changer : ce résultat ne vaut que pour le rappel.
-      this.brokenRuns.clear();
+      this.controlled.clear();
       // Sans fichier d'essai au plan, le lui demander ne ferait que buter sur « hors du plan ».
-      if (!doubts.length || !this.testFiles.length) return null;
-      // « Pas prouvé » n'est pas un défaut de l'essai : le modèle n'a rien à y refaire.
-      const [missing, weak] = [doubts.filter((item) => item.tested === false), doubts.filter((item) => item.weak && !item.weak.startsWith(UNPROVEN))];
-      return [missing.length ? missingTestsNudge(missing, this.testFiles) : '', weak.length ? weakTestsNudge(weak.map((item) => ({ asked: item.asked, why: item.weak! })), this.testFiles) : ''].filter(Boolean).join('\n\n') || null;
+      if (!this.testFiles.length) return null;
+      const sources = this.caseSources().map(({ source }) => source);
+      const missing = doubts.filter((item) => item.tested === false);
+      const empty = doubts.flatMap((item) => (item.weak ? [{ asked: item.asked, why: item.weak }] : []));
+      // La lecture de l'essai peut se tromper : elle ne donne qu'un conseil, une fois, jamais un verdict.
+      const weak = this.state.cases!.filter((item) => item.tested && !item.weak).flatMap((item) => {
+        const why = weakTest(item, sources, this.state.cases);
+        return why ? [{ asked: item.asked, why }] : [];
+      });
+      return [missing.length ? missingTestsNudge(missing, this.testFiles) : '', empty.length ? emptyTestsNudge(empty, this.testFiles) : '', weak.length ? weakTestsAdvice(weak, this.testFiles) : ''].filter(Boolean).join('\n\n') || null;
     };
   }
 
@@ -1740,12 +1729,12 @@ export class TaskRun extends TaskRunBase {
   private finish(step: StepFn, verdict: 'success' | 'failed' | 'stopped', reason?: string): string {
     // Toutes les fins passent ici : un arrêt net ou une annulation ne doit pas dire « sans essai » d'un essai écrit.
     const doubts = this.checkCases();
-    // Tests verts, mais un cas de la demande n'est pas vraiment vérifié : ce n'est pas « Réussie » (mission 3, 29 décembre).
+    // Tests verts, mais un cas sans essai ou un essai vide : ce n'est pas « Réussie » (mission 3, 29 décembre).
     if (verdict === 'success' && doubts.length && !(this.state.proof && !this.state.proof.proven)) {
       const said = doubts.slice(0, 3).map((item) => `« ${item.asked} » (${item.weak ?? 'sans essai'})`).join(' ; ');
       // Ce qui a été mesuré avec l'ancien code reste dit.
       const measured = this.state.proof?.proven ? ` (mesuré par ailleurs : ${this.state.proof.note.replace(/\.$/, '')})` : '';
-      this.state.proof = { proven: null, note: `${doubts.length === 1 ? 'un cas de la demande n’est pas vraiment vérifié' : `${doubts.length} cas de la demande ne sont pas vraiment vérifiés`} : ${said}${doubts.length > 3 ? ' ; et d’autres, dans le rapport' : ''}${measured}` };
+      this.state.proof = { proven: null, note: `${doubts.length === 1 ? 'un cas de la demande n’est pas vérifié' : `${doubts.length} cas de la demande ne sont pas vérifiés`} : ${said}${doubts.length > 3 ? ' ; et d’autres, dans le rapport' : ''}${measured}` };
     }
     this.state.finishedAt = Date.now();
     if (this.state.status !== 'cancelled' && this.state.status !== 'refused')
@@ -2222,7 +2211,7 @@ export class TaskRun extends TaskRunBase {
     }
     if (!run.ok && this.green) run = await this.backToGreen(step, signal);
     if (run.ok) await this.checkpoint('Livraison', signal);
-    this.brokenRuns.clear();
+    this.controlled.clear();
     if (run.ok) {
       try {
         await this.breakOnPurpose(signal);

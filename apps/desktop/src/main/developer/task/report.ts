@@ -72,7 +72,21 @@ export function buildTaskReport(
   if (state.proof) add(`Preuve de la correction : ${state.proof.note.replace(/\.$/, '')}.`);
   if (state.cases?.length) {
     add('### Les cas de la demande');
-    add(...state.cases.map((item) => `- ${item.weak?.startsWith('pas prouvé') ? `**${item.weak}**` : item.weak ? `**essai qui ne prouve pas grand-chose** (${item.weak})` : item.tested ? 'a un essai' : item.tested === null ? 'à vérifier à l’œil, pas d’essai' : '**sans essai**'} : ${item.asked}`));
+    add(
+      ...state.cases.map((item) => {
+        const said = item.weak
+          ? `**essai vide** (${item.weak})`
+          : item.tested
+            ? item.usesCode
+              ? 'a un essai, qui rougit quand le code est cassé exprès'
+              : 'a un essai (pas contrôlé : Jarvis n’a pas pu vérifier qu’il se sert du code)'
+            : item.tested === null
+              ? 'à vérifier à l’œil, pas d’essai'
+              : '**sans essai**';
+        return `- ${said} : ${item.asked}`;
+      }),
+    );
+    add(NOT_FLAWLESS);
   }
   add(`Corrections : ${state.attempts} sur ${state.maxAttempts} au plus.`);
   if (state.review?.skipped) {
@@ -114,6 +128,9 @@ export function buildTaskReport(
   );
   return blocks.join('\n\n');
 }
+
+/** Ce que « Réussie » ne dit pas (choix du 30 décembre). */
+const NOT_FLAWLESS = 'Ce qui n’a pas été contrôlé : que chaque essai attend le bon résultat, et qu’aucun cas ne manque. « Réussie » veut dire que les essais passent, pas que le code est sans faute.';
 
 const NEXT_TITLE = '### Et maintenant';
 const APPLY_TITLE = '### Application';

@@ -164,7 +164,7 @@ describe('la méthode donnée par Jarvis (tâche 03o)', () => {
     expect(corrige[0]).toContain('Suis cette valeur à chaque étape');
     expect(corrige[0]).toContain('Tous les cas de la demande doivent marcher');
     expect(task.cases?.map((c) => c.tested)).toEqual([true, true]);
-    expect(task.report?.markdown).toContain('- a un essai : écartée deux fois de suite');
+    expect(task.report?.markdown).toContain('- a un essai, qui rougit quand le code est cassé exprès : écartée deux fois de suite');
     expect(m.status).toBe('finished');
   }, 90_000);
 
@@ -229,36 +229,53 @@ describe('la méthode donnée par Jarvis (tâche 03o)', () => {
   it('un essai qui attend la valeur par défaut est renvoyé, et le bon essai trouve l’erreur', async () => {
     const { mission: m, task } = await mission('methodesix', { cas: [CAS[0]], premiers: UNE_NEUVE, ecrit: OUBLI, ajout: UNE.replace(UNE_NEUVE, '') });
     expect(rappels).toHaveLength(1);
-    expect(rappels[0]).toMatch(/il n’attend qu’un seul résultat \(le code a toujours répondu .*neuve/);
+    expect(rappels[0]).toMatch(/À relire une fois[\s\S]*il n’attend qu’un seul résultat \('neuve'\)/);
     expect(corrige[0]).toContain('obtenu neuve, attendu gardee');
     expect(m.verdict).toBe('success');
     expect(task.report?.markdown).toContain('Réussie');
   }, 90_000);
 
-  it('le modèle n’écoute pas : tout est vert, mais jamais « Réussie »', async () => {
-    const { mission: m, task } = await mission('methodesept', { cas: [CAS[0]], premiers: UNE_NEUVE, ecrit: OUBLI, ajout: null });
-    expect(m.verdict).toBeNull();
-    expect(m.summary).toContain('à vérifier toi-même');
-    expect(m.summary).toContain('qu’un seul résultat');
-    expect(m.summary).not.toContain('Réussie');
-    expect(task.report?.markdown).not.toContain('Réussie');
-    expect(task.report?.markdown).toContain('**essai qui ne prouve pas grand-chose**');
+  // Choix du 30 décembre : « un seul résultat » n'est plus jugé (il refusait des essais justes). Le conseil est donné une
+  // fois ; le verdict ne change pas, et le rapport dit ce qui n'a pas été contrôlé.
+  it.each([
+    ['un seul résultat', 'methodesept', "it('écarter puis reprendre une idée rend son état', () => { const r = reprendre(ecarter({ etat: 'neuve' })).etat; expect(r).toBe('neuve'); });\n"],
+    ['une erreur attendue', 'methodedouze', "it('écarter puis reprendre une idée rend son état', () => { let dit = ''; try { ecarter(null).etat.x.y; } catch { dit = 'non'; } expect(dit).toBe('non'); expect(reprendre({ avant: 'gardee' }).etat).toBe('gardee'); });\n"],
+  ])('%s : « Réussie », sans dire « sans faute »', async (_nom, depotNom, essai) => {
+    const { mission: m, task } = await mission(depotNom, { cas: [CAS[0]], premiers: essai, ecrit: OUBLI, ajout: null });
+    expect(m.verdict).toBe('success');
+    expect(m.summary).toContain('ce n’est pas une garantie « sans faute »');
+    expect(task.report?.markdown).toContain('Ce qui n’a pas été contrôlé : que chaque essai attend le bon résultat');
+    expect(task.report?.markdown).toContain('rougit quand le code est cassé exprès');
   }, 90_000);
 
   it.each([
-    ['un essai qui ne vérifie rien', 'methodetreize', OUBLI, "it('écarter puis reprendre une idée rend son état', () => { reprendre(ecarter({ etat: 'gardee' })); });\n"],
-    ['le même résultat écrit de deux façons', 'methodedouze', OUBLI, "it('écarter puis reprendre une idée rend son état', () => { const r = reprendre(ecarter({ etat: 'neuve' })).etat; expect(r).toBe('neuve'); expect(r.includes('neu')).toBe(true); });\n"],
-    // Vérificateur, 29/12, 18 h 58 : les mêmes essais creux devant du code asynchrone étaient dits « Réussie ».
-    ['asynchrone, toBeTruthy', 'methodequatorze', OUBLI_ASYNC, "it('écarter puis reprendre une idée rend son état', async () => { expect(reprendre(await ecarter({ etat: 'neuve' })).etat).toBeTruthy(); });\n"],
-    ['asynchrone, toContain', 'methodequinze', OUBLI_ASYNC, "it('écarter puis reprendre une idée rend son état', async () => { expect(reprendre(await ecarter({ etat: 'neuve' })).etat).toContain('neu'); });\n"],
-    ['asynchrone, un seul résultat', 'methodeseize', OUBLI_ASYNC, "it('écarter puis reprendre une idée rend son état', async () => { expect(reprendre(await ecarter({ etat: 'neuve' })).etat).toBe('neuve'); });\n"],
-  ])('%s : le code qui répond faux le laisse vert, jamais « Réussie »', async (_nom, depotNom, ecrit_, essai) => {
+    ['aucune vérification', 'methodetreize', OUBLI, "it('écarter puis reprendre une idée rend son état', () => { reprendre(ecarter({ etat: 'gardee' })); });\n", 'il ne vérifie aucun résultat'],
+    ['vert quand le code plante', 'methodequatorze', OUBLI, "it('écarter puis reprendre une idée rend son état', () => { expect('neuve').toBe('neuve'); });\n", 'il reste vert quand le code plante'],
+    ['asynchrone, aucune vérification', 'methodequinze', OUBLI_ASYNC, "it('écarter puis reprendre une idée rend son état', async () => { reprendre(await ecarter({ etat: 'neuve' })); });\n", 'il ne vérifie aucun résultat'],
+  ])('%s : rappelé une fois, puis jamais « Réussie »', async (_nom, depotNom, ecrit_, essai, why) => {
     const { mission: m, task } = await mission(depotNom, { cas: [CAS[0]], premiers: essai, ecrit: ecrit_, ajout: null });
     expect(rappels).toHaveLength(1);
+    expect(rappels[0]).toContain(why);
     expect(m.verdict).toBeNull();
+    expect(m.summary).toContain(why);
     expect(m.summary).not.toContain('Réussie');
+    expect(task.report?.markdown).toContain('**essai vide**');
     const code = readFileSync(join(task.worktreePath, 'src/idees.mjs'), 'utf8') + readFileSync(join(task.worktreePath, 'src/idees.test.mjs'), 'utf8');
-    expect(code).not.toMatch(/__vrai|__memo|\.skip/);
+    expect(code).not.toMatch(/__vrai|casse par Jarvis|\.skip/);
+  }, 90_000);
+
+  it('le code exporte aussi une valeur que Jarvis ne casse pas : pas contrôlé, dit, jamais reproché', async () => {
+    const { mission: m, task } = await mission('methodedixsept', { cas: [CAS[0]], premiers: "it('écarter puis reprendre une idée rend son état', () => { expect('neuve').toBe('neuve'); });\n", ecrit: `${OUBLI}\nexport const MAX = 3;`, ajout: null });
+    expect(m.verdict).toBe('success');
+    expect(task.report?.markdown).toContain('a un essai (pas contrôlé : Jarvis n’a pas pu vérifier qu’il se sert du code)');
+  }, 90_000);
+
+  it('un cas sans essai, malgré le rappel : jamais « Réussie »', async () => {
+    const { mission: m, task } = await mission('methodeseize', { premiers: UNE, ecrit: JUSTE, ajout: null });
+    expect(rappels).toHaveLength(1);
+    expect(m.verdict).toBeNull();
+    expect(m.summary).toContain('sans essai');
+    expect(task.report?.markdown).toContain('- **sans essai** : écartée deux fois de suite');
   }, 90_000);
 
   it('pas de cas rendus : la mission se déroule sans eux, sans appel de plus', async () => {

@@ -1,4 +1,4 @@
-import type { AnswerNote } from './casseExpres.js';
+import type { Breakage } from './casseExpres.js';
 import type { DebuggerOutput } from './engine/specialistSchemas.js';
 import { computeFormula, sameResult, sayValue } from './formule.js';
 import { closing, mask, onlyResult, readTests, type ReadTest } from './testAsserts.js';
@@ -163,94 +163,31 @@ export function testsOfCase(item: TaskCase, sources: readonly string[], all: rea
   return (own.length ? own : near).map(({ file, test }) => ({ file, test }));
 }
 
-/** Devant la raison : Jarvis n'a pas pu mettre l'essai à l'épreuve. Ce n'est pas un reproche fait à l'essai. */
-export const UNPROVEN = 'pas prouvé';
-
-export const SURVIVED = {
-  fige: 'il reste vert quand Jarvis fait répondre au code toujours la même chose',
-  un: 'il n’attend qu’un seul résultat : un code qui le rendrait toujours passerait',
-  autre: 'il reste vert quand Jarvis change ce que le code répond',
-  sansCode: `${UNPROVEN} : son essai ne se sert pas du code que Jarvis sait changer`,
-  rien: `${UNPROVEN} : le code agit sans rien rendre, Jarvis n’a rien à changer`,
-  pasMesure: `${UNPROVEN} : Jarvis n’a pas pu mettre son essai à l’épreuve`,
+/** Ce qui empêche « Réussie », et rien d'autre (choix du 30 décembre) : dit seulement quand c'est sûr. */
+export const EMPTY_TEST = {
+  sansVerification: CHECKS_NOTHING,
+  sansCode: 'il reste vert quand le code plante : il ne s’en sert pas',
 } as const;
 
-/** Les valeurs simples d'une réponse notée : « neuve » dans `{"etat":"neuve"}`. */
-function leaves(text: string): string[] {
-  let value: unknown;
-  try {
-    value = JSON.parse(text);
-  } catch {
-    return [text];
-  }
-  const out: string[] = [];
-  const walk = (one: unknown, depth: number): void => {
-    if (out.length > 200 || depth > 6) return;
-    if (one === null) out.push('null');
-    else if (typeof one === 'string') out.push(one === '' ? "''" : one);
-    else if (typeof one !== 'object') out.push(String(one));
-    else {
-      const inside = Array.isArray(one) ? one : Object.values(one);
-      if (!inside.length) out.push(Array.isArray(one) ? '[]' : '{}');
-      for (const each of inside) walk(each, depth + 1);
-    }
-  };
-  walk(value, 0);
-  return out;
-}
-
 /**
- * Ce que l'essai d'un cas a vraiment reçu du code, d'après les réponses notées pendant qu'il tournait (jamais d'après la
- * lecture de l'essai). Ne comptent que les fonctions que le cas nomme ; s'il n'en nomme aucune, toutes.
- * - `plusieurs` : une fonction a donné plusieurs réponses ;
- * - `un-demande` : une seule, et la demande n'en veut pas d'autre (« jamais modifiée », une erreur, « redevient neuve ») ;
- * - `un` : une seule, alors que la demande en permet d'autres ;
- * - `rien` : le code n'a rien rendu ; `aucune` : rien n'a été noté.
+ * L'essai d'un cas est-il vide ? `run` relance ses essais devant du code cassé et dit s'ils sont restés verts (`null` : pas
+ * mesurable). Rend la raison, `null` (il se sert du code) ou `undefined` : pas contrôlé, ce qui n'est pas un reproche.
+ * Rien ici ne dit que l'essai attend le bon résultat.
  */
-export function answersSeen(item: TaskCase, notes: readonly AnswerNote[]): 'plusieurs' | 'un-demande' | 'un' | 'rien' | 'aucune' {
-  const named = notes.filter((note) => new RegExp(`(?<![\\w$])${note.name.replace(/\$/g, '\\$')}(?![\\w$])`).test(item.check));
-  const own = named.length ? named : notes;
-  if (!own.length) return 'aucune';
-  if (own.every((note) => note.kind === 'rien')) return 'rien';
-  const byName = new Map<string, Set<string>>();
-  for (const note of own) byName.set(note.name, (byName.get(note.name) ?? new Set()).add(`${note.kind} ${note.text}`));
-  if ([...byName.values()].some((answers) => answers.size > 1)) return 'plusieurs';
-  const wanted = ONE_RESULT.test(flat(item.asked)) || own.some((note) => note.kind === 'erreur' || (note.kind === 'valeur' && leaves(note.text).some((leaf) => resultInDemand(item, leaf))));
-  return wanted ? 'un-demande' : 'un';
-}
-
-/**
- * Le jugement d'un cas (tâche 03o, troisième retour). `run` relance ses essais devant du code qui répond faux et dit s'ils
- * sont restés verts (`null` : pas mesurable), avec les vraies réponses notées. Rend la raison du doute, ou `null` : l'essai
- * a rougi, il prouve quelque chose. Rien ici ne lit l'essai.
- */
-export async function judgeCase(
-  item: TaskCase,
-  run: (how: 'fige' | 'autre' | 'explose') => Promise<{ green: boolean | null; notes: readonly AnswerNote[] }>,
-): Promise<string | null> {
-  const frozen = await run('fige');
-  if (frozen.green === false) return null;
-  if (frozen.green === null) return SURVIVED.pasMesure;
-  // Resté vert. Les réponses notées disent ce que l'essai a reçu ; aucune : il ne s'est pas servi du code, sauf s'il
-  // rougit quand le code explose (alors c'est la note qui a manqué).
-  const seen = answersSeen(item, frozen.notes);
-  if (seen === 'aucune') return (await run('explose')).green === false ? SURVIVED.pasMesure : SURVIVED.sansCode;
-  if (seen === 'rien') return SURVIVED.rien;
-  if (seen === 'plusieurs') return SURVIVED.fige;
-  if (seen === 'un') {
-    // La réponse reçue est montrée telle que le code l'a rendue : c'est elle que l'essai attend à chaque fois.
-    const got = frozen.notes.filter((note) => note.kind === 'valeur').at(-1)?.text;
-    return got ? SURVIVED.un.replace(' : ', ` (le code a toujours répondu ${got.slice(0, 80)}) : `) : SURVIVED.un;
-  }
-  // Un seul résultat possible d'après la demande : c'est la réponse changée qui juge.
-  const changed = (await run('autre')).green;
-  return changed === false ? null : changed === true ? SURVIVED.autre : SURVIVED.pasMesure;
+export async function emptyTest(own: readonly ReadTest[], run: (how: Breakage) => Promise<boolean | null>): Promise<string | null | undefined> {
+  if (own.length && own.every((test) => test.bare)) return (await run('autre')) === false ? null : EMPTY_TEST.sansVerification;
+  const crashed = await run('explose');
+  if (crashed !== true) return crashed === false ? null : undefined;
+  // Vert quand le code plante : il attend peut-être une erreur, et c'est alors la réponse changée qui le fait rougir.
+  const changed = await run('autre');
+  return changed === false ? null : changed ? EMPTY_TEST.sansCode : undefined;
 }
 
 /**
  * Pourquoi l'essai d'un cas ne prouve pas grand-chose ; `null` : rien à redire, ou pas lisible (Python, .NET).
  * Un essai qui n'attend qu'un résultat reste vert sur un code qui le rend toujours : ses vérifications doivent en attendre
  * deux différents pour la même chose regardée. Les mots du plan n'entrent pas en compte.
+ * Une lecture peut se tromper : elle ne sert qu'à un rappel au modèle, une fois, jamais au verdict.
  */
 export function weakTest(item: TaskCase, sources: readonly string[], all: readonly TaskCase[] = [item]): string | null {
   if (!item.check) return null;
@@ -290,9 +227,14 @@ export function missingTestsNudge(missing: readonly TaskCase[], files: readonly 
   return `Il manque l’essai de ${missing.length === 1 ? 'ce cas' : 'ces cas'} :\n${missing.map(caseLine).join('\n')}\nAjoute-le${missing.length === 1 ? '' : 's'} dans ${files.join(' ou ')}, avec les mots du cas dans le titre, puis corrige le code si l’essai montre qu’il se trompe.`;
 }
 
-/** Des essais qui resteraient verts avec un code faux. */
-export function weakTestsNudge(weak: readonly { asked: string; why: string }[], files: readonly string[]): string {
-  return `${weak.length === 1 ? 'Cet essai ne prouve' : 'Ces essais ne prouvent'} pas encore ${weak.length === 1 ? 'son' : 'leur'} cas :\n${weak.map((one) => `- « ${one.asked} » : ${one.why}`).join('\n')}\nDans ${files.join(' ou ')}, vérifie le même appel depuis deux départs qui doivent donner deux résultats différents, d’après la demande et pas d’après ton code. Si l’un des deux rate, c’est le code qu’il faut corriger.`;
+/** Des essais vides : à refaire. */
+export function emptyTestsNudge(empty: readonly { asked: string; why: string }[], files: readonly string[]): string {
+  return `${empty.length === 1 ? 'Cet essai ne prouve rien' : 'Ces essais ne prouvent rien'} :\n${empty.map((one) => `- « ${one.asked} » : ${one.why}`).join('\n')}\nDans ${files.join(' ou ')}, appelle le vrai code et vérifie son résultat, d’après la demande.`;
+}
+
+/** Un conseil, une seule fois : il ne change jamais le verdict. */
+export function weakTestsAdvice(weak: readonly { asked: string; why: string }[], files: readonly string[]): string {
+  return `À relire une fois :\n${weak.map((one) => `- « ${one.asked} » : ${one.why}`).join('\n')}\nSi la demande permet un autre résultat, ajoute dans ${files.join(' ou ')} un second départ qui doit le donner, d’après la demande et pas d’après ton code. Si l’essai le fait déjà, ou si un seul résultat est possible, ne change rien.`;
 }
 
 /** Ajouté à la demande de correction. */
