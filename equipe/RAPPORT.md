@@ -15,7 +15,7 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 ## Testeur
 
 - **État** : au travail, 30/12, 13 h 50
-- **Machine louée** : 13 h 56 : allumée depuis 12 h 14, rien depuis 8 min ; 4 essai(s) fini(s) (3 bon(s), 1 raté(s)), 4 arrêt(s) avant la fin ; 0,87 $ sur 5 (compteur de RunPod, un peu en retard) ; arrêt automatique au plus tard à 15 h 14, ou après 15 min sans essai.
+- **Machine louée** : 14 h 05 : aucune machine à moi allumée ; 4 essai(s) fini(s) (3 bon(s), 1 raté(s)), 5 arrêt(s) avant la fin ; 0,96 $ sur 5 (compteur de RunPod, un peu en retard). Machines sur le compte : 0.
 - **Entré dans la version commune** : Jarvis se souvient mieux du minuteur et de la musique, ne prend plus ce que tu racontes pour un ordre, et ses missions contrôlent le style du code.
 - **Holo desk** : la version que tu as essayée (« ça va ») entre aussi. Avec la Facecam en face, « Régler la profondeur » est à refaire.
 - **Qwen 4** : trois missions réussies et une ratée sur la machine louée ; pour la ratée (supports du Holo desk), Jarvis disait « Réussie » à tort.
