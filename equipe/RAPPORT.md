@@ -15,7 +15,7 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 - **État** : au travail, 30/12, 19 h 00. Ta 3080 est à toi depuis 18 h 11 ; Qwen 4 travaille sur une carte louée.
 - **Réparé, à contrôler** : une demande de code qui contenait « aujourd'hui » partait chercher sur Internet ; et Jarvis annonçait parfois « un essai rouge » quand tout était bon.
-- **Machine louée** : 19 h 14 : allumée depuis 18 h 12, mission « changer Jarvis » (03g, mots oubliés) ; 6 essai(s) fini(s) (5 bon(s), 1 raté(s)), 9 arrêt(s) avant la fin ; 2,31 $ sur 5 (compteur de RunPod, un peu en retard) ; arrêt automatique au plus tard à 21 h 12, ou après 15 min sans essai.
+- **Machine louée** : 19 h 35 : allumée depuis 18 h 12, mission « changer Jarvis » (03g, mots oubliés) ; 6 essai(s) fini(s) (5 bon(s), 1 raté(s)), 9 arrêt(s) avant la fin ; 2,52 $ sur 5 (compteur de RunPod, un peu en retard) ; arrêt automatique au plus tard à 21 h 12, ou après 15 min sans essai.
 - **Entré dans la version commune** : la boîte à idées à la voix, le minuteur qui demande « je l'arrête ? », et six réparations de Jarvis Développeur.
 - **Holo desk** : la version que tu as essayée (« ça va ») entre aussi. Avec la Facecam en face, « Régler la profondeur » est à refaire.
 - **Qwen 4** : cinq missions réussies et une ratée aujourd'hui. « Mets du jaune à l'intérieur » est réussi. Il relit aussi son travail : il a vu une vraie faute, et n'en a pas inventé sur un code juste.
