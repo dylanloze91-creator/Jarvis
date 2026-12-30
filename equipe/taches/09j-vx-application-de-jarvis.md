@@ -65,3 +65,4 @@ Avant, « Annuler » remettait tout le montage dans l'état d'avant la demande, 
 - 30/12, 20 h 12 (senior) : **suite complète repassée, à la demande de Dylan : verte**, `28595fe` : 993 verts, 44 sautés, 0 rouge ; types et dépendances bons.
   - **Moins d'essais sautés** : j'ai fabriqué les vidéos d'essai (`pnpm fixtures`, 11 Mo, hors Git) et lancé les fichiers concernés : 27 des 44 passent maintenant, tous verts. Deux essais de rendu ont d'abord dépassé leur temps, six groupes tournant ensemble ; seuls : 1 s et 8 s, verts.
   - **Restent sautés, 17** : 11 demandent un vrai modèle (`VX_AI_IT=1`, au testeur) ; 6 demandent des outils Python, Whisper ou des fichiers de voix absents de cette copie.
+- 30/12, 20 h 42 (testeur Windows) : je prends la carte, les deux parts (relecture et fenêtre), sur ma propre copie de VX.
