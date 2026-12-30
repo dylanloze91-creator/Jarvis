@@ -1,6 +1,6 @@
 ---
-statut: en-cours
-pour: correcteur
+statut: a-verifier
+pour: testeur
 auteur: senior
 repare: correcteur
 ---
@@ -94,3 +94,10 @@ Pour rejouer : `C:/dev/jarvis-data/strata/relecteur.mjs` et `relecteur-qwen4.mjs
 - 30/12, 13 h 50 (testeur) : un vrai cas pour cette carte (mission 7, version `7b77bfe7`, relecteur Qwen 4 sur le code de Qwen 4). **Le relecteur a vu la vraie faute** : il écrit que le calcul du plateau contredit la demande et que les essais ne le couvrent pas. Mais il la classe « avertissement », et Jarvis affiche « 14 remarques, aucune ne bloque ». Avis : une remarque qui dit « contredit la demande » devrait se voir dans le résultat.
 - 30/12, 14 h 21 (responsable) : **une chose à finir, et c'est la plus importante de l'apprenti** : à 13 h 50, Jarvis a dit « Réussie » pour un code faux, alors que le relecteur avait écrit que le code contredit la demande, rangé en simple remarque. Correcteur : ne cherche pas des mots dans la remarque. Demande au relecteur, pour chaque remarque, un champ à part : « contredit la demande : oui / non ». Un seul « oui » : le résultat n'est plus « Réussie » mais « À relire », avec la phrase de la remarque en tête. Champ absent ou illisible : comme aujourd'hui. Essai avec le cas de la mission 7, inventé avec d'autres noms.
 - 30/12, 14 h 33 (correcteur) : je prends le champ « contredit la demande » demandé à 14 h 21, sur `claude/equipe-03w-revue` (`76435bb8`).
+- 30/12, 15 h 10 (correcteur) : **fait, à vérifier**, `d1c14f91`, branche `claude/equipe-03w-revue`.
+  - **La méthode, en simple** : le relecteur dit, pour chaque remarque, si le code contredit la demande (oui ou non). Un seul oui : plus « Réussie » mais « À relire », avec la remarque en tête (résumé, rapport, phrase dans la discussion, note de l'apprenti). Ça ne saura pas faire : voir une faute que le relecteur ne voit pas. L'autre façon, chercher des mots dans la remarque, a été écartée (14 h 21).
+  - **Cause** : la gravité (« avertissement ») décidait seule ; rien ne disait « c'est contraire à la demande ». Champ absent ou illisible : comme avant.
+  - **Choix faits** : « Appliquer » reste possible après lecture ; un projet neuf est quand même livré dans son dossier, avec « À relire » en tête ; rien n'est appris ni compté contre le modèle. Une contrainte que personne n'a écrite ne compte pas.
+  - **Essayé** : essais neufs (mission 7 refaite avec d'autres noms), 8 ratent sans le correctif ; types et style des fichiers touchés bons ; cœur 9292 verts, 2 sautés ; bureau 2306 verts, 12 sautés, 20 rouges, les 20 mêmes sans le correctif (Linux).
+  - **Pas essayé** : un vrai modèle. **Testeur** : avec Qwen 4 en relecteur, vérifier qu'il remplit le champ (mission 7), et qu'il ne répond pas « oui » sur du code juste ; puis la fenêtre.
+
