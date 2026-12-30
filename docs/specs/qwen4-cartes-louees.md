@@ -34,8 +34,16 @@ Une fois l'étape 1 bonne, les essais Qwen 4 qui peuvent se faire sur la carte l
 
 - Avant tout téléchargement : un arrêt automatique **dans la machine** (sur le modèle de `training/cloud/garde_fou.sh`), 3 heures au plus, essayé une fois avec un délai court. Il ne marche pas : on ne continue pas.
 - Un second arrêt côté PC, qui agit même si ta session est morte.
-- Pas d'essai depuis 20 minutes : supprime-la. À la fin, **supprimée** et pas seulement arrêtée, le disque coûte aussi ; vérifie par la liste des machines qu'il ne reste rien à payer. Ne touche qu'aux machines que tu as créées, jamais à celles ni aux disques de Dylan.
+- Pas d'essai depuis 15 minutes : supprime-la. À la fin, **supprimée** et pas seulement arrêtée, le disque coûte aussi ; vérifie par la liste des machines qu'il ne reste rien à payer. Ne touche qu'aux machines que tu as créées, jamais à celles ni aux disques de Dylan.
 - La dépense réelle sur la carte 03c après chaque location.
+
+## Le dire pendant que ça tourne (demande de Dylan, 30 décembre, 12 h 52)
+
+Il ne veut pas payer une machine qui ne sert à rien, et le responsable doit pouvoir regarder à tout moment. Tant qu'une machine est allumée :
+
+- Une ligne **« Machine louée »** en tête de ta partie de `RAPPORT.md`, réécrite et poussée toutes les 20 minutes, et à chaque location, fin d'essai ou suppression : heure ; allumée depuis ; ce qu'elle fait en ce moment ; essais finis, réussis, ratés ; dépensé sur 5 dollars ; heure d'arrêt automatique. Exemple : « 13 h 10 : allumée depuis 12 h 25, mission 09d-3, 1 essai fini (bon), 0,40 $ sur 5, arrêt à 15 h 25 ». Fais-la écrire par un petit programme si tu peux, pour ne pas te couper dans ton travail.
+- **Deux ratés pour la même raison**, si la raison vient de la machine ou de nos outils : supprime-la, écris la cause, préviens. Un raté de Qwen 4 lui-même est un résultat, pas une panne.
+- Rien ne tourne dessus depuis 15 minutes : supprime-la (au lieu de 20 plus haut).
 
 ## Ce qui part là-bas
 
