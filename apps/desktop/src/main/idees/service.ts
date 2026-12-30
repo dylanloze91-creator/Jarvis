@@ -106,6 +106,22 @@ export class IdeesService {
     return relue && relue.texte === ajoutee.texte ? relue : null;
   }
 
+  /**
+   * Carte 11a — « ajoute ça aux tâches : … » : gardée mot pour mot, puis donnée à l'équipe. Chaque moitié est dite telle
+   * qu'elle s'est passée : une idée gardée mais pas donnée reste à trier.
+   */
+  async pourLEquipe(texte: string): Promise<string> {
+    try {
+      const gardee = await this.garder(texte, 'équipe');
+      if (!gardee) return IDEE_PAS_GARDEE;
+      const donnee = await this.decider(gardee.id, 'donner');
+      return donnee.ok ? 'C’est gardé dans tes idées, et donné à l’équipe.' : `C’est gardé dans tes idées. ${donnee.text}`;
+    } catch (error) {
+      this.deps.log?.(`[idees] idée pour l’équipe non gardée (${error instanceof Error ? error.name : 'erreur'}).`);
+      return IDEE_PAS_GARDEE;
+    }
+  }
+
   /** Les idées que l'utilisateur n'a pas encore triées, la plus récente d'abord. */
   async neuves(): Promise<readonly Idee[]> {
     return this.carnet().relire({ etat: 'neuve' });

@@ -1,8 +1,21 @@
 import type { AtelierEtat, Settings } from '@jarvis/core';
-import { pourAtelier, shouldOpenDeveloperPanelForChatInput } from '@jarvis/core';
+import { activeOrchestra, isLongText, lireIdeeDictee, lirePhraseEquipe, pourAtelier, shouldOpenDeveloperPanelForChatInput } from '@jarvis/core';
 
 /** Ce que la discussion affiche, réduit à ce que l'atelier relit (qui parle, pièce à l'écran). */
 export type MessagesAtelier = readonly { role: string; atelier?: AtelierEtat }[];
+
+/**
+ * Carte 11a : « ajoute ça aux tâches : un bouton rouge », « dis au senior de corriger le test » parlent à l'équipe, et
+ * « note une idée : … » à la boîte à idées (09e).
+ * La discussion les lit (avec le chef d'orchestre seulement) ; « ma réponse… » et « dis-leur que… » y sont aussi, la
+ * fenêtre ne sachant pas si une question de l'équipe est posée.
+ */
+function pourEquipe(text: string, settings: Settings): boolean {
+  if (!activeOrchestra(settings)) return false;
+  if (lirePhraseEquipe(text) || (!isLongText(text) && lireIdeeDictee(text))) return true;
+  const reponse = lirePhraseEquipe(text, { question: true });
+  return (reponse?.sorte === 'reponse' || reponse?.sorte === 'douteuse') && reponse.sens === 'autre';
+}
 
 /**
  * Décision d’envoi depuis la discussion unifiée (5.0.69 point 5).
@@ -17,6 +30,7 @@ export function unifiedChatSubmitTarget(
 ): 'developer' | 'chat' {
   if (!settings) return 'chat';
   if (atelier && pourAtelier(text, atelier)) return 'chat';
+  if (pourEquipe(text, settings)) return 'chat';
   if (shouldOpenDeveloperPanelForChatInput(text, settings)) return 'developer';
   return 'chat';
 }

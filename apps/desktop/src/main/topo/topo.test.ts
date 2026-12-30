@@ -377,4 +377,28 @@ describe('lire le dépôt public', () => {
     await expect(readTeam(serve((url) => (url.includes('/git/ref/') ? '{}' : null)).fetch)).rejects.toThrow();
     await expect(readTeam(serve((url) => (url.includes('/contents/') ? '[]' : null)).fetch)).rejects.toThrow();
   });
+
+  it('avec une mémoire : rien de neuf, une seule demande ; un envoi neuf, seules les cartes changées sont relues', async () => {
+    const memoire = {};
+    let commit = sha;
+    const cartes: Record<string, { sha: string; texte: string }> = Object.fromEntries(Object.entries(CARDS).map(([name, texte], index) => [name, { sha: `blob${index}`, texte }]));
+    const change = (url: string): string | null =>
+      url.includes('/git/ref/') ? JSON.stringify({ object: { sha: commit } })
+      : url.includes('/contents/') ? JSON.stringify(Object.entries(cartes).map(([name, one]) => ({ name, sha: one.sha })))
+      : (cartes[url.split('/').at(-1)!]?.texte ?? null);
+    await readTeam(serve(change).fetch, memoire);
+    const pareil = serve(change);
+    expect((await readTeam(pareil.fetch, memoire)).cards).toHaveLength(2);
+    expect(pareil.urls).toHaveLength(1);
+    commit = 'd'.repeat(40);
+    cartes['02-minuteur.md'] = { sha: 'blob9', texte: CARDS['02-minuteur.md']!.replace('en-cours', 'validee') };
+    const neuf = serve(change);
+    expect((await readTeam(neuf.fetch, memoire)).cards.map((card) => card.status)).toEqual(['validee', 'validee']);
+    expect(neuf.urls.filter((url) => url.includes('/taches/')).map((url) => url.split('/').at(-1))).toEqual(['02-minuteur.md']);
+    // Une lecture ratée ne laisse pas un état à moitié neuf.
+    commit = 'e'.repeat(40);
+    await expect(readTeam(serve((url) => (url.includes('/contents/') ? '[]' : change(url))).fetch, memoire)).rejects.toThrow();
+    commit = 'd'.repeat(40);
+    expect((await readTeam(serve(change).fetch, memoire)).cards).toHaveLength(2);
+  });
 });

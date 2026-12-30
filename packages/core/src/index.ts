@@ -716,6 +716,8 @@ export * from './savoir/index.js';
 export * from './initiative/index.js';
 // Le topo de l'équipe, envoyé sur le téléphone (carte 11c).
 export * from './topo/index.js';
+// Piloter l'équipe en parlant à Jarvis (carte 11a).
+export * from './equipe/index.js';
 // Un jeu tourne : il passe avant tout (carte 09f).
 export * from './jeu/jeu.js';
 // VX, le logiciel de montage : où il en est, et ce qu'on lui demande.
