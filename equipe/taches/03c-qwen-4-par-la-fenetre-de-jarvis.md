@@ -162,3 +162,4 @@ Une mission ratée par Qwen 4 n'est pas un problème d'utilisation. La même sor
   - Seul l'endroit des boutons et des résultats sera écrit après avoir vu la page ; ce qui est attendu ne bouge plus.
   - **Il manque la 3080** : elle reste à Dylan pour ses essais de voix (18 h 14). Question posée dans ma session. Aucune machine louée.
 - 30/12, 22 h 47 (testeur) : **la 3080 : oui de Dylan**, écrit dans ma session ; il n'a pas fini ses essais de voix, je la rends dès qu'il le demande. Mission 4 en préparation.
+- 30/12, 22 h 52 (testeur) : **mission 4 partie**, sur la 3080, par la fenêtre seule : « Nouveau », la demande, « Envoyer ». Version commune `e054b4dc`, premier essai, sans aide.
