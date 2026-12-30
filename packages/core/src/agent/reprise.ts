@@ -47,7 +47,24 @@ const EN_LETTRES = /\b(?:deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douz
 /** La reprise la plus simple : après la marque, un seul nombre en chiffres, avec ou sans son unité. */
 const NOMBRE_SEUL = /^(\d+(?:[.,]\d+)?)(?: ?([a-z%°]{1,12}))?$/;
 
+/**
+ * Ce qui peut rester une fois la valeur écartée retirée : des mots de jour, puis un complément (« de sortir le pain »,
+ * « à la liste »), une politesse. Trois renvois sur la même erreur (« 8 heures trente » laissait « trente », qui se
+ * collait à l'heure gardée) : on ne complète plus une liste de façons d'écrire une heure. Si un seul mot du reste n'est
+ * pas compris, ou s'il y a encore un nombre, aucune règle n'agit : la phrase entière va au modèle.
+ */
+const RESTE_COMPRIS =
+  /^(?:(?:apres demain|demain|aujourd hui|ce|cet|cette|matin|midi|soir|apres midi|nuit|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|prochain|tous les jours|toute la semaine|chaque jour)(?: |$))*(?:(?:de|d|pour|a|au|aux|sur|dans|avec|chez) .+)?(?:(?:s il te plait|stp|merci|jarvis)(?: |$))*$/;
+
+/**
+ * Relecture, 30/12 : « à 10 heures et non 2 heures de l'après-midi » rendait « 10 heures de l'après-midi », posé à 22 h.
+ * Un moment de la journée change l'heure de douze heures, et rien ne dit à laquelle des deux il va : au modèle.
+ */
+const MOMENT = /(?:^| )(?:apres midi|aprem|soir|soiree|nuit|matinee)(?= |$)/;
+
 /** La phrase contient-elle peut-être une reprise ? `null` : non, elle ne change pas. */
+const ET_NON_COLLES = /(?<![\p{L}\p{N}])et non(?: pas)?(?: (?:à|a|de|pour|dans|vers))? \d/iu;
+const DICTE = /^(?:[ée]cris|note[rz]?|retiens|r[ée]ponds|dis|envoie|ajoute (?:une note|dans)|souviens|rappelle[- ]toi|combien|cherche|traduis|calcule)(?![\p{L}])/iu;
 export function lireReprise(said: string): Reprise | null {
   const phrase = toPhrase(said);
   const plain = ` ${phrase.plain} `;
@@ -83,6 +100,9 @@ export function lireReprise(said: string): Reprise | null {
     return (FINIT_SUR.test(derniere.mot) && detachee(derniere.index)) || marques.length > 1 ? { kind: 'reprise' } : null;
   }
   if (marques.length === 0) {
+    // « à 6 heures et non midi », « et non sept heures » : l'heure écartée est en lettres. Au modèle, jamais aux règles.
+    const lettres = /^(.*) et non (?:pas )?(?:(?:a|de|pour|dans|vers) )?(\S+)/.exec(phrase.plain);
+    if (lettres && (/\d/.test(lettres[1]!) || EN_LETTRES.test(lettres[1]!)) && (/^(?:midi|minuit)$/.test(lettres[2]!) || EN_LETTRES.test(lettres[2]!)) && !DICTE.test(said.trim())) return { kind: 'reprise' };
     const mots = phrase.plain.split(' ').length;
     return mots >= 3 && MARQUE_FIN.test(` ${phrase.plain}`) && /[,;…–—]/.test(said.replace(/^\s*jarvis\s*,/i, '')) ? { kind: 'reprise' } : null;
   }
@@ -105,6 +125,36 @@ export function lireReprise(said: string): Reprise | null {
   const seul = NOMBRE_SEUL.exec(memeDevant ? suite.slice(devant.length + 1) : suite);
   // Une question (« à 8 heures ou plutôt à 9 heures ? ») ne se récrit pas.
   // « 10 minutes et non 12 », « non pas 12 » : la valeur d'après est celle qu'il écarte. Au modèle.
+  // Carte 04q (testeur) : « à 9 heures 5 et non 9 heures 50 » — avec « et non », c'est la première valeur qui est
+  // voulue, à l'inverse d'une reprise. Ce qui suit « et non » n'est que la valeur écartée (un nombre, son unité) :
+  // la phrase est rendue sans elle, et les règles agissent comme si elle n'avait pas été dite.
+  // Testeur et relecture, 30/12 : seulement « et non » dits d'un trait. « et non, attends, 8 heures », « mais non,
+  // 12 », « et… non, 10 heures » sont des reprises : la valeur d'après est la bonne. Et jamais dans un texte dicté
+  // (« écris que le rendez-vous est à 14 heures et non 15 heures ») : rien n'y est à retirer.
+  if (ET_NON_COLLES.test(said) && !DICTE.test(said.trim()) && / et$/.test(brut) && /^(?:non|nan)$/.test(m.mot) && nombres.length > 0 && !/\?\s*$/.test(said)) {
+    // Vérificateur, 30/12 : « …à 15 heures et non 16 demain » perdait « demain ». La valeur écartée n'est qu'un
+    // nombre et son unité de temps (ou le mot qui suivait déjà le premier nombre : « 2 baguettes et non 3 baguettes ») ;
+    // ce qui vient après (« demain », « samedi », « pour le train ») appartient à la demande et reste.
+    const apres = apresMarque.replace(/^(?:non |nan )?(?:pas )?(?:(?:a|de|pour|dans|vers) )?/, '');
+    const meme = /\d ?([a-z]{3,})(?![a-z])/.exec(avant)?.[1];
+    // « 19h30 », « 7 heures 55 », « 2 heures 30 minutes » : les minutes font partie de la valeur écartée. Laissées, elles
+    // se collaient à l'heure gardée : « à 18h et non 19h30 » posait le réveil à 18 h 30.
+    const duree = '\\d+ ?(?:h|heures?|minutes?|min)(?![a-z])(?: ?\\d{1,2}(?!\\d)(?: ?(?:minutes?|min|secondes?|sec|s)(?![a-z]))?){1,2}';
+    const fraction = '(?:\\d+ ?(?:h|heures?)|midi|minuit) (?:et (?:demie?|quart|trois quarts)|moins (?:(?:le |un )?quart|\\d{1,2}|cinq|dix|vingt(?: cinq)?))(?![a-z\\d])';
+    const valeur = new RegExp(`^(?:${fraction}|${duree}|\\d+(?:[.,]\\d+)?(?!\\d)(?: ?(?:h|heures?|minutes?|min|secondes?|%|pour cent${meme ? `|${meme}` : ''})(?![a-z]))?)`).exec(apres);
+    if (valeur) {
+      const reste = apres.slice(valeur[0].length).trim();
+      if (/\d/.test(reste) || EN_LETTRES.test(reste.replace(/(^| )midi(?= |$)/g, ' ')) || MOMENT.test(reste) || !RESTE_COMPRIS.test(reste)) return { kind: 'reprise' };
+      const gardee = phrase.original.slice(0, (phrase.map[fin - 1] ?? 0) + 1).replace(/[\s,;:]+$/, '').trim();
+      // La fin de la phrase dite, telle quelle (la forme pliée n'a ni accents ni traits d'union) : `reste` en est la fin.
+      const debut = phrase.plain.trimEnd().endsWith(reste) ? phrase.map[phrase.plain.trimEnd().length - reste.length] : undefined;
+      const fin2 = reste && debut !== undefined ? phrase.original.slice(debut).replace(/[.!\s]+$/, '').trim() : '';
+      // La fin n'a pas pu être retrouvée telle quelle : au modèle, plutôt que de la perdre.
+      if (reste && !fin2) return { kind: 'reprise' };
+      const suite2 = fin2.replace(/^(?:s['’ ]il te pla[iî]t|stp|merci|jarvis)(?: |$)/i, '').trim();
+      return { kind: 'corrigee', text: suite2 && !/^(?:s['’ ]il|te|pla[iî]t|stp|merci|jarvis)(?: |$)/i.test(suite2) ? `${gardee} ${suite2}` : gardee };
+    }
+  }
   if (/ (?:et|mais)$/.test(brut) || /^(?:non )?pas /.test(apresMarque)) return { kind: 'reprise' };
   // « le volume à 30 et la luminosité à, euh, 50 » : le nombre d'après n'est pas pour le premier emplacement.
   if (/ (?:a|au|de|du|le|la|les|un|une|sur|pour|dans|vers|en|et|par)$/.test(avant)) return { kind: 'reprise' };
