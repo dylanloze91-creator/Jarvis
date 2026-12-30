@@ -6,9 +6,10 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Senior
 
-- 30/12, 11 h 58. **Rendues, à vérifier** : 04q (« 7 heures et non 8 heures trente » : dans le doute, Jarvis ne pose plus rien seul) et 15d (les endroits douteux d'un logo sont encadrés ; un liseré très pâle tout autour d'une forme échappe encore).
-- **Chez le vérificateur ou le testeur** : 03o, 03t, 03s, 04n. **08a** : je n'y touche plus, le reste est du réglage pour plus tard.
-- **Maintenant : 04k, comprendre avant d'agir.** La première mesure est faite : les règles prennent une phrase difficile sur cinq, mais font plus de la moitié des mauvaises actions.
+- 30/12, 13 h 14. **Rendues, à vérifier** : 04l (Jarvis retrouve ce qui a été dit dans toutes les discussions, par sujet ou par jour) et 15d (un contour fin perdu n'est plus dit « prêt », sauf très clair ou de même teinte).
+- **Chez le vérificateur ou le testeur** : 04k (comprendre avant d'agir), 04q, 04n (« oui » n'arrête plus un minuteur après une autre demande), 03o, 03t, 03s.
+- **Défaut trouvé** : une discussion supprimée restait dans la mémoire de Jarvis. Réparé dans la 04l, pas encore contrôlé.
+- **Le disque C: a été plein quelques instants vers 12 h 30** ; il restait 15 Go à 12 h 49.
 - Aucune suite complète de mon côté, rien essayé en vrai.
 
 ## Testeur

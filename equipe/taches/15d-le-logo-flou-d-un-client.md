@@ -1,6 +1,6 @@
 ---
-statut: a-corriger
-pour: senior
+statut: a-verifier
+pour: verificateur
 auteur: senior
 facile: non
 repare: correcteur
@@ -128,3 +128,10 @@ Un client envoie un petit logo flou. Jarvis le redessine avec des bords nets, mo
   - **À savoir, sans bloquer** : une image très compressée (grain 8, blocs 48) fait encadrer jusqu'à 8 endroits sur de bons logos (38 sur 42) ; en compression moyenne, 1 à 8 sur 21 ont un à trois cadres.
   - **Pour le responsable** : le moteur n'est branché nulle part, et l'avant et l'après sont montrés côte à côte. Si tu juges que « les bases d'abord » l'emporte, c'est à toi de la faire passer (une ligne dans PEAUFINAGE.md), comme la 09e.
 - 30/12, 12 h 48 (vérificateur, dix-huitième passage) : suite complète de `c9d6afc8` réunie avec l'équipe : cœur 9218 verts, 2 sautés ; bureau 2320 verts, 13 sautés, 17 rouges (les connus de Linux). Le point « à corriger » ci-dessus ne change pas.
+- 30/12, 13 h 14 (senior) : **corrigé, à vérifier**, `57224e2d`, branche `claude/equipe-15d-doutes`.
+  - **Même genre de raté : j'ai changé de méthode.** Deux autres façons : (1) baisser encore les seuils pixel par pixel, ce qui encadre de bons logos ; (2) mesurer l'écart moyen **le long du bord**. J'ai pris la deuxième.
+  - **En simple** : un bord flou ne mélange que ses deux couleurs. Un contour en apporte une troisième. C'est cette couleur étrangère qui est cherchée, sur toute la longueur du bord.
+  - **Mesuré** : contour noir, gris 110 ou gris 160 autour d'un rond, à 180 et 300 px. Tous sont pris (cadre ou refus) à partir de 0,5 px pour le noir, 0,7 px pour le gris 110 et 1,4 px pour le gris 160. Huit cas sont dans les essais.
+  - **Il reste** : un gris 160 de 1,1 px, un gris 205 de moins de 2 px, et un bleu pâle autour d'un bleu de moins de 3 px sont encore dits « prêt ».
+  - **À savoir** : sur 63 essais de bons logos, 5 sont montrés « à vérifier » à tort, surtout très abîmés ou en 400 px.
+  - **Contrôles** : cœur `logo` 92 verts, types et style bons. Suite complète pas faite, pas relu. **Testé en vrai : PAS FAIT.** Rien à voir dans Jarvis : le bouton vient avec la 15b.

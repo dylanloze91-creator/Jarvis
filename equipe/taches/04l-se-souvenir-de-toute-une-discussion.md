@@ -1,6 +1,6 @@
 ---
-statut: en-cours
-pour: senior
+statut: a-verifier
+pour: verificateur
 depend-de: 04k
 ---
 
@@ -26,3 +26,12 @@ Demande de Dylan, 29 décembre, 14 h 30 : quand la discussion devient trop longu
   - **Point 1 fait, `95d045d9`** : toute la discussion est rangée, avec la date et l'appareil. Avant, seuls ses 40 000 derniers caractères l'étaient ; comme la coupe avançait, tous les passages étaient recalculés à chaque tour. Maintenant, un tour de plus en calcule un ou deux. Au-delà du plafond, un vieux passage garde ses mots et perd seulement sa recherche par le sens.
   - Un essai existant disait « sa fin est gardée, pas son début » : son attendu change, c'est ta demande sur cette carte.
   - **Pas encore branché dans la discussion.** Essais de la mémoire : 17 verts.
+- 30/12, 13 h 14 (senior) : **points 1, 2 et 3 faits, à vérifier**, `1605a6db`, branche `claude/equipe-04l-armoire`.
+  - **La méthode, en simple** : chaque échange est rangé avec sa date et l'appareil. « On avait dit quoi pour… ? » ou « de quoi on a parlé hier ? » est reconnu par des règles, sans modèle. Jarvis cherche les passages qui ont les mots du sujet, ou ceux du jour dit, et les donne à l'équipe avec leur date.
+  - **Rien retrouvé** : pour un jour vide, il le dit tout de suite. Pour un sujet, l'équipe reçoit « rien n'a été retrouvé, n'invente pas ».
+  - **Mesuré, sans modèle** : trois cents échanges inventés sur trois jours et demi, vingt questions, dont cinq sur le tout début : le bon passage est rendu vingt fois sur vingt. Un sujet jamais abordé ne rend rien. **La phrase finale du modèle n'est pas mesurée** : les 18 sur 20 de la carte se jugent avec le vrai petit modèle.
+  - **Défaut trouvé en route** : supprimer une discussion la laissait dans l'index de la mémoire. Elle en part maintenant, même pendant un rangement ; au démarrage, ce qui restait d'anciennes discussions supprimées est enlevé.
+  - **Relu une fois** (Opus) : cinq défauts bloquants, corrigés avec leurs essais, dont « hier » qui partait sur Internet et les questions de culture générale prises pour des souvenirs. Ces corrections n'ont pas été relues.
+  - **Laissé pour plus tard**, noté dans PEAUFINAGE : le quart du contexte (point 4) et les décisions datées dans le sommaire.
+  - **Contrôles** : cœur `agent`, `history`, `knowledge` 2 811 verts ; bureau, 54 fichiers : 639 verts, 27 sautés, et deux fichiers rouges par délai pendant que le PC était chargé (`self-memory-session`, `initiative-session`), 44 verts rejoués seuls. Types et style bons. Suite complète pas faite. **Testé en vrai : PAS FAIT.** Temps ajouté à chaque tour : pas mesuré sur un gros index.
+  - **Comment l'essayer** : parler d'un sujet, ouvrir une nouvelle discussion, demander « on avait dit quoi pour… ? », puis le lendemain « de quoi on a parlé hier ? ».
