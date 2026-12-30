@@ -59,6 +59,15 @@ describe('une piste dont la formule est fausse (mission 7, 29 décembre)', () =>
   it('un calcul sans rapport avec la correction ne prouve rien', () => {
     expect(avis({ fix: 'Math.acos(-nz)', calculs: [{ formule: '90', valeurs: {}, attendu: 90 }] }).text).not.toContain('calculé par Jarvis');
   });
+  it('le calcul d’une autre formule, même avec la même fonction, ne prouve rien (vérificateur, 29 décembre)', () => {
+    for (const calcul of [{ formule: 'Math.acos(-nz) * 180 / Math.PI', valeurs: { nz: -1 }, attendu: 0 }, { formule: 'Math.acos(1)', valeurs: {}, attendu: 0 }]) {
+      const { text } = avis({ calculs: [calcul] });
+      expect(text).not.toContain('calculé par Jarvis');
+      expect(text).toContain('dev_calcul');
+    }
+    expect(avis({ cause: 'mauvais prix', fix: 'ajouter la TVA', calculs: [{ formule: '2 * 3', valeurs: {}, attendu: 6 }] }).text).not.toContain('calculé par Jarvis');
+    expect(avis({ cause: 'mauvais prix', fix: 'prix * 1.2', calculs: [{ formule: 'prix*1.2', valeurs: { prix: 10 }, attendu: 12 }] }).text).toContain('calculé par Jarvis');
+  });
   it('« Math.max(0, i - 1) » se lit sans calcul : la piste reste entière', () => {
     expect(avis({ cause: 'on sort de la liste', fix: 'borner avec Math.max(0, i - 1)' }).text).toContain('Math.max(0, i - 1)');
   });

@@ -293,7 +293,13 @@ Si ta correction change un calcul, ajoute "calculs" : [{"formule": "la nouvelle 
 
 /** Ce qui ne se vérifie pas de tête. « Math.max(0, i - 1) » se lit : il ne cache rien. */
 const FORMULA = /\b(?:acos|asin|atan2?|cos|sin|tan|sqrt|hypot|cbrt|pow|exp|log(?:2|10)?)\s*\(/;
-const formulasIn = (text: string): string[] => [...text.matchAll(new RegExp(FORMULA, 'g'))].map((found) => found[0].replace(/\W/g, ''));
+const compact = (text: string): string => text.replace(/\s+|\bMath\./g, '');
+/** Chaque appel entier, avec ce qu'il y a dans sa parenthèse : « acos(abs(nz)) » n'est pas « acos(-nz) ». */
+const formulasIn = (text: string): string[] =>
+  [...text.matchAll(new RegExp(FORMULA, 'g'))].map((found) => {
+    const end = closing(text, found.index + found[0].length - 1);
+    return compact(text.slice(found.index, end < 0 ? undefined : end + 1));
+  });
 /** Les phrases qui portent une formule sont retirées ; le reste dit où regarder. */
 const withoutFormula = (cause: string): string => cause.split(/(?<=[.!?])\s+/).filter((part) => !FORMULA.test(part)).join(' ') || 'Un calcul est en cause';
 
@@ -306,8 +312,9 @@ function checkSums(item: DebuggerOutput['hypotheses'][number]): { wrong?: string
   if (wrong) return { wrong: `calcul refait par Jarvis, ${say(wrong)}, pas ${sayValue(wrong.one.attendu)}` };
   const right = done.filter(({ result }) => result.ok);
   // Le calcul montré doit être celui de la correction : « 90 donne 90 » ne prouve rien.
-  const shown = new Set(right.flatMap(({ one }) => formulasIn(one.formule)));
-  if (right.length && formulasIn(item.fix).every((name) => shown.has(name))) return { right: right.map(say).join(' ; ') };
+  const calls = formulasIn(item.fix);
+  const shown = right.map(({ one }) => compact(one.formule));
+  if (calls.length ? calls.every((call) => shown.some((formula) => formula.includes(call))) : shown.some((formula) => compact(item.fix).includes(formula))) return { right: right.map(say).join(' ; ') };
   return { unchecked: FORMULA.test(`${item.fix} ${item.cause}`) };
 }
 
