@@ -506,6 +506,8 @@ interface SessionDeps {
   initiative?: InitiativePort;
   /** Carte 09g — « suis Airbus », « fais-moi le point bourse » : par règles, chiffres de la source. Absent : comme avant. */
   bourse?: Pick<BourseService, 'answer'>;
+  /** Carte 09e — « Jarvis, idée… » : gardée mot pour mot, par règles, avec le chef d'orchestre. Absent : comme avant. */
+  idees?: { answer(said: string, key: string): Promise<string | null> };
   /** Carte 10 — Internet pour la recherche vérifiée ; le modèle est la tête. Absent : comme avant. */
   savoir?: Pick<DepsEnquete, 'chercher' | 'lire' | 'lirePlan'> & { /** Pourquoi le moteur choisi n'a pas répondu à la dernière recherche. */ refusMoteur?(): string | null };
   /** Autour d'elle : la fiche « Mon monde », le carnet de réponses, et la phrase d'après. Absent : la recherche seule. */
@@ -951,13 +953,18 @@ export class ChatSession {
     // Lot 6 — « je sors », « quoi de neuf ? », « arrête de m'annoncer les impressions » : par règles. La
     // réponse à une question de Jarvis (« Qu'est-ce que je note ? ») n'en est jamais une.
     const waited = !askedElsewhere && (asked !== undefined || this.memory.dailyQuestions.has(conversation.id));
+    // Carte 09e — « Jarvis, idée… » : gardée mot pour mot, par règles. Rien d'autre n'est fait de la phrase.
+    const aboutIdea =
+      stopsPower || pasted || how.answered || how.instead || attachments.length || waited || replayed || !activeOrchestra(settings)
+        ? null
+        : ((await this.deps.idees?.answer(said, `${deviceKey(device)}:${conversation.id}`).catch(() => null)) ?? null);
     const aboutNews =
-      stopsPower || how.answered || how.instead || attachments.length || waited
+      stopsPower || aboutIdea || how.answered || how.instead || attachments.length || waited
         ? null
         : ((await this.deps.initiative?.answer(said, device).catch(() => null)) ?? null);
     // Carte 09g — les valeurs suivies en bourse.
     const aboutStocks =
-      stopsPower || aboutNews || pasted || how.answered || how.instead || attachments.length || waited
+      stopsPower || aboutIdea || aboutNews || pasted || how.answered || how.instead || attachments.length || waited
         ? null
         : ((await this.deps.bourse?.answer(said, `${deviceKey(device)}:${conversation.id}`, controller.signal).catch(() => null)) ?? null);
     // Carte 10 — un calcul exact, une conversion, ou la valeur que Jarvis vient de demander.
@@ -966,20 +973,20 @@ export class ChatSession {
     // « La Clio », « ça a marché », « cherche à nouveau », juste après une réponse trouvée.
     const found =
       activeOrchestra(settings) && settings.savoir?.enabled === true
-        ? ((await this.deps.savoirNotes?.follow(calcKey, stopsPower || aboutNews || aboutStocks || pasted || how.answered || how.instead || attachments.length || waited ? '' : said).catch(() => null)) ?? null)
+        ? ((await this.deps.savoirNotes?.follow(calcKey, stopsPower || aboutIdea || aboutNews || aboutStocks || pasted || how.answered || how.instead || attachments.length || waited ? '' : said).catch(() => null)) ?? null)
         : null;
     if (found && 'text' in found) input = { ...input, text: found.text };
     const calcKept = this.calcs.get(calcKey);
     this.calcs.delete(calcKey);
     const calc =
-      found || stopsPower || aboutNews || aboutStocks || pasted || how.answered || how.instead || attachments.length || (waited && !replayed) || !activeOrchestra(settings)
+      found || stopsPower || aboutIdea || aboutNews || aboutStocks || pasted || how.answered || how.instead || attachments.length || (waited && !replayed) || !activeOrchestra(settings)
         ? null
         : this.exactCalc(calcKey, calcKept, input.text, input.source === 'voice' || device?.kind === 'enceinte' || device?.kind === 'siri');
     // Lot 5a (25 décembre 2026) — « non, le toit je le veux jaune », « non, 20 minutes », « un peu moins » :
     // la phrase corrige ou prolonge ce qui vient d'être fait. Elle est récrite en demande complète
     // (`suites.ts`), puis suit le chemin habituel, avec ses cartes. Sans chef d'orchestre, rien ne change.
     let follow =
-      found || nextStep || pasted || stopsPower || aboutNews || aboutStocks || calc || how.answered || attachments.length || answer?.action === 'drop' || replayed || (this.memory.dailyQuestions.has(conversation.id) && !askedElsewhere)
+      found || nextStep || pasted || stopsPower || aboutIdea || aboutNews || aboutStocks || calc || how.answered || attachments.length || answer?.action === 'drop' || replayed || (this.memory.dailyQuestions.has(conversation.id) && !askedElsewhere)
         ? null
         : this.followUp(settings, input.text, conversation);
     // « Arrête tout » pendant qu'un minuteur sonne : c'est la sonnerie, pas la musique.
@@ -990,6 +997,7 @@ export class ChatSession {
     const daily =
       stopsPower ??
       how.answered ??
+      (aboutIdea ? { reply: aboutIdea, team: 'quotidien' as const, label: 'Boîte à idées' } : null) ??
       (aboutNews ? { reply: aboutNews } : null) ??
       (aboutStocks ? { reply: aboutStocks, team: 'web' as const } : null) ??
       (found && 'reply' in found ? { reply: found.reply, team: 'web' as const, label: 'Carnet' } : null) ??
@@ -1002,7 +1010,7 @@ export class ChatSession {
     // Lot 5b bis (25 décembre 2026) — ce qu'il dit de lui, sous une forme courante, est écrit avant la
     // réponse : « c'est noté » est alors vrai. Une réponse à une question de Jarvis n'en est pas une.
     const telling =
-      found || step || pasted || attachments.length || (daily && daily.team === 'memoire') || follow || answer || (asked && !askedElsewhere) || !activeOrchestra(settings) ? null : readTelling(said);
+      found || aboutIdea || step || pasted || attachments.length || (daily && daily.team === 'memoire') || follow || answer || (asked && !askedElsewhere) || !activeOrchestra(settings) ? null : readTelling(said);
     const learned = telling?.facts.length ? await this.learn(said, conversation.id, device) : false;
     /** Il raconte, il ne demande rien : une phrase de l'équipe Conversation, sans tri ni outil. */
     const tellsOnly = telling?.plain === true && !how.team && onlyTells(said);

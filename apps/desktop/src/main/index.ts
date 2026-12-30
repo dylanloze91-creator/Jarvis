@@ -127,6 +127,7 @@ import { nextPrintWaits, sayInHisRoom, waitingForHim } from './initiative/branch
 import { readPrinterNtfyAddress, sendNtfy } from './initiative/ntfy.js';
 import { homeOnly, phoneReminder } from './initiative/rappels.js';
 import { BourseService } from './bourse/service.js';
+import { IdeesService } from './idees/service.js';
 import { InitiativeService, NEWS_AFTER_TALK_MS } from './initiative/service.js';
 import { readTeam } from './topo/lire.js';
 import { TopoFolder } from './topo/relecture.js';
@@ -855,6 +856,9 @@ const initiativePort: InitiativePort = {
   after: (turn) => initiative.after(turn),
   workDone: (work) => initiative.workDone(work),
 };
+/** Cartes 09d et 09e — la boîte à idées : `userData/idees/idees.json`, jamais dans les réglages. */
+const ideesService = new IdeesService({ file: () => join(app.getPath('userData'), 'idees', 'idees.json'), log: (line) => console.warn(line) });
+const ideesPort = { answer: (said: string, key: string) => ideesService.answer(said, key) };
 const boursePort = { answer: (text: string, device?: string, signal?: AbortSignal) => bourse.answer(text, device, signal) };
 
 const session = new ChatSession({
@@ -900,6 +904,7 @@ const session = new ChatSession({
   recipes,
   initiative: initiativePort,
   bourse: boursePort,
+  idees: ideesPort,
   savoir: internetDuSavoir,
   savoirNotes,
 });
@@ -953,6 +958,7 @@ function newPhoneSession(): ChatSession {
     recipes,
     initiative: initiativePort,
     bourse: boursePort,
+    idees: ideesPort,
     savoir: internetDuSavoir,
     savoirNotes,
   });
@@ -1223,6 +1229,7 @@ const speakers = new SpeakerService({
       recipes,
       initiative: initiativePort,
       bourse: boursePort,
+      idees: ideesPort,
       savoir: internetDuSavoir,
       savoirNotes,
     });
