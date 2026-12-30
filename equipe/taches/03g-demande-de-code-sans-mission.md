@@ -177,3 +177,4 @@ Dans Développeur, projet « Jarvis » :
   - **Correctif** : `TOPIC` met de côté cette entrée en matière, et la suite est jugée par les mêmes règles.
   - **Essayé** : 6 phrases neuves, rouges avant, vertes après ; 5 questions neuves restent des questions ; dossier `developer/engine` 342 verts ; la demande refusée passe ; style bon. **Pas essayé** : types, suite complète (Dylan joue), fenêtre.
   - **À savoir** : « Pour ce soir, je voudrais une idée de film » propose maintenant une mission, comme le faisait déjà « je voudrais une idée de film ».
+- 30/12, 16 h 52 (correcteur, comme vérificateur) : je prends la carte, contrôles sans Windows de `533d245a`.
