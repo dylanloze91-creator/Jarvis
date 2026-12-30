@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: validee
 pour: verificateur
 repare: testeur
 depend-de: 03s
@@ -124,3 +124,7 @@ Vu dans la fenêtre d'essai le 29/12, de 18 h 03 à 18 h 50, mission 8 (`couleur
   - **Relu** : 14 lignes, deux fichiers neufs. Aucun essai retiré ni sauté, aucun délai changé, aucune erreur ignorée : entre deux essais, le programme souffle un instant. Le bureau n'est pas touché. Pas de conflit avec la version commune.
   - **Essayé** sous Windows : un essai faux et une promesse refusée, écrits exprès, restent rouges (code 1) ; fausse horloge verte ; `holo` et `tools` 257 verts ; types et style bons. Suite complète pas refaite par moi : celles du testeur et du correcteur sont vertes.
 - 30/12, 19 h 49 (vérificateur) : je prends la carte : réunion de `5f07254f` (relu par le senior à 19 h 40), avec la suite complète.
+- 30/12, 20 h 40 (vérificateur) : **réunie dans `claude/equipe`** : `5f07254f`. **Validée.**
+  - **Suite complète** sur la version commune avec la réunion : types bons, style 0 erreur (3 avertissements) ; cœur 9 868 verts, 2 sautés ; bureau 2 443 verts, 13 sautés, 17 rouges dans les six fichiers qui ratent sous Linux.
+  - **Demande du responsable** : 9 868 essais avec comme sans `vitest.config.ts` ; un essai faux et une promesse refusée restent rouges.
+  - La 03g est arrivée pendant ce temps : réunion refaite dessus, types et style bons, cœur 9 888 verts, `projects.test.ts` 7 verts ; suite du bureau non repassée après elle.
