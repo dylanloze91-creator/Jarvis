@@ -1,0 +1,149 @@
+import { describe, expect, it } from 'vitest';
+import { completerDepense, confronter, lireCorrection, lireJourPasse, lireMontantDit, questionDepense, type BrouillonDepense } from './controle.js';
+import { bilanDepenses, direBilanDepenses, direSolde, periodeDepenses, tableauDepenses, type Depense } from './depenses.js';
+import { demandeTicket, lireOrdreDepense } from './phrases.js';
+import { lireDateEcrite, lirePrixEcrit, lireReponseTicket } from './ticket.js';
+
+/** Carte 15f. Magasins, montants et tickets inventés. */
+const NOW = new Date(2026, 11, 30, 18, 0).getTime();
+const jour = (j: number, m = 12, a = 2026): number => new Date(a, m - 1, j).getTime();
+
+/** Ce que le modèle rend pour un ticket de 42,90 €. */
+const BASE = { lignes: ['ENCRE NOIRE 25,75', 'RUBAN 10,00', 'TOTAL HT 35,75', 'TVA 20% 7,15', 'TOTAL TTC 42,90'], fournisseur: 'Papeterie du Port', date: '12/12/2026', articles: ['25,75', '10,00'], total_ht: '35,75', tva: ['7,15'], total_ttc: '42,90', devise: 'EUR' };
+type Rendu = Partial<Record<keyof typeof BASE, unknown>>;
+const lu = (change: Rendu = {}) => lireReponseTicket(JSON.stringify({ ...BASE, ...change }))!;
+const ticket = (a: Rendu = {}, b: Rendu | null = a): BrouillonDepense => confronter(lu(a), b && lu(b), NOW);
+const demande = (b: BrouillonDepense) => questionDepense(b, null);
+/** Un ticket simple, sans taxes ni détail. */
+const simple = (total: string, plus: Rendu = {}): Rendu => ({ lignes: [`A PAYER ${total}`], articles: [], total_ht: '', tva: [], total_ttc: total, ...plus });
+
+describe('vingt tickets inventés : aucun montant faux n’est rangé sans question', () => {
+  // Le vrai total est dans le titre ; ce que le modèle a lu est dans les données.
+  it.each<[string, BrouillonDepense, 'ranger' | 'total' | 'date' | 'fournisseur' | 'tva', RegExp]>([
+    ['net, le compte tombe juste', ticket(), 'ranger', /^Je lis : Papeterie du Port, 12 décembre 2026, 42,90 €, dont 7,15 € de TVA\. Le compte tombe juste\. Je range/],
+    ['deux taux de TVA', ticket({ lignes: ['HT 100,00', 'TVA 5,5% 2,75', 'TVA 20% 10,00', 'TTC 112,75'], articles: [], total_ht: '100,00', tva: ['2,75', '10,00'], total_ttc: '112,75' }), 'ranger', /112,75 €, dont 12,75 € de TVA\. Le compte tombe juste/],
+    ['froissé : 42,90 ou 47,90', ticket({}, { total_ttc: '47,90', lignes: ['TOTAL TTC 47,90'] }), 'total', /Je lis 42,90 € ou 47,90 €/],
+    ['lu faux deux fois pareil : 47,90 pour 42,90', ticket({ total_ttc: '47,90', lignes: ['HT 35,75', 'TVA 7,15', 'TOTAL TTC 47,90'] }), 'total', /35,75 € hors taxes et 7,15 € de TVA font 42,90 €, mais je lis 47,90 €/],
+    ['articles qui ne font pas le total', ticket({ total_ht: '', tva: [], lignes: ['25,75', '10,00', 'TOTAL 42,90'] }), 'total', /les articles font 35,75 €, mais je lis 42,90 €/],
+    ['articles qui font le total', ticket({ total_ht: '', tva: [], total_ttc: '35,75', lignes: ['25,75', '10,00', 'TOTAL 35,75'] }), 'ranger', /TVA inconnue\. Le compte tombe juste/],
+    ['un seul montant : à regarder', ticket(simple('12,50')), 'ranger', /Rien d’autre sur le ticket ne me permet de vérifier ce total : regarde-le bien/],
+    ['sombre : un chiffre manque', ticket(simple('4?,90')), 'total', /Je n’arrive pas à lire le total/],
+    ['centimes illisibles', ticket(simple('42')), 'total', /Je n’arrive pas à lire/],
+    ['la seconde lecture rate', ticket({}, null), 'total', /une fois sur deux seulement/],
+    ['un total qui n’est sur aucune ligne', ticket(simple('55,00', { lignes: ['CAFE 2,50'] })), 'total', /je ne retrouve pas ce montant/],
+    ['en dollars', ticket(simple('30,00', { devise: 'USD', lignes: ['TOTAL $30.00'] })), 'total', /pas en euros.*en euros \?/],
+    ['en francs suisses, dit seulement sur une ligne', ticket(simple('30,00', { lignes: ['TOTAL CHF 30.00'] })), 'total', /pas en euros/],
+    ['avoir de 20 €', ticket(simple('-20,00')), 'total', /Je n’arrive pas à lire/],
+    ['date lue de deux façons', ticket({}, { date: '17/12/2026' }), 'date', /La date n’est pas sûre/],
+    ['date impossible', ticket({ date: '31/11/2026' }), 'date', /La date n’est pas sûre/],
+    ['date à venir', ticket({ date: '12/12/2027' }), 'date', /La date n’est pas sûre/],
+    ['année mal lue', ticket({ date: '12/12/2016' }), 'date', /La date n’est pas sûre/],
+    ['nom illisible', ticket({}, { fournisseur: 'Pap?t du P' }), 'fournisseur', /c’est quel fournisseur/],
+    ['TVA lue de deux façons', ticket({}, { tva: ['1,15'] }), 'tva', /La TVA n’est pas sûre/],
+    ['TVA trop grande pour ce total', ticket({ total_ht: '', tva: ['17,15'], articles: [], lignes: ['TVA 17,15', 'TTC 42,90'] }), 'tva', /La TVA n’est pas sûre/],
+  ])('%s', (_nom, b, question, dite) => {
+    const posee = demande(b);
+    expect(posee.question).toBe(question);
+    expect(posee.dite).toMatch(dite);
+    if (question === 'total') expect(b.total).toBeNull();
+  });
+
+  it('« 2 125,00 » : deux fois 125, ou deux mille ; les deux sont sur la ligne', () => {
+    expect(ticket(simple('125,00', { lignes: ['BACHE 2 125,00'] })).total).toBe(12_500);
+    expect(ticket(simple('2 125,00', { lignes: ['TOTAL 2 125,00'] })).total).toBe(212_500);
+  });
+  it('les totaux écrits', () => {
+    expect(['12,50', '12.50 €', '1 234,56', '1.234,56', 'EUR 7,00', 12.5].map(lirePrixEcrit)).toEqual([1250, 1250, 123_456, 123_456, 700, 1250]);
+    expect(['12', '12,5', '1?,50', '-3,00', '', null, '3,00 + 4,00', '0,00', '12,505', '12,50,3'].map(lirePrixEcrit)).toEqual(Array(10).fill(null));
+  });
+  it('les dates écrites', () => {
+    expect(['12/12/2026', '12.12.26', '2026-12-12', '12 décembre 2026', '12 déc. 2026 14:03', '12-12-2026'].map(lireDateEcrite)).toEqual(Array(6).fill(jour(12)));
+    expect(['12/13/2026', '30/02/2026', '12/1?/2026', '12/12', '', 5].map(lireDateEcrite)).toEqual(Array(6).fill(null));
+    expect(lireDateEcrite('3 juillet 2026')).toBe(jour(3, 7));
+    expect(lireDateEcrite('3 juin 2026')).toBe(jour(3, 6));
+  });
+  it('une réponse qui n’est pas le JSON demandé', () => expect(['', 'je ne vois rien', '{"total', '[]'].map(lireReponseTicket)).toEqual([null, null, null, null]));
+});
+
+describe('ses réponses', () => {
+  const flou = ticket({}, { total_ttc: '47,90', lignes: ['47,90'] });
+  const repond = (b: BrouillonDepense, question: Parameters<typeof completerDepense>[1], text: string) => completerDepense(b, question, text, NOW);
+  it('« oui » ne choisit pas entre deux montants', () => {
+    expect(['oui', 'non', 'je sais pas'].map((text) => repond(flou, 'total', text))).toEqual(['encore', 'encore', 'encore']);
+    for (const text of ['42,90', 'c’est 42 euros 90', 'quarante-deux euros quatre-vingt-dix', 'le total c’est 42,90 €', 'Non, 42,90 euros']) expect(repond(flou, 'total', text), text).toMatchObject({ total: 4290, pourquoi: null });
+  });
+  it('une autre phrase n’est pas une réponse', () => {
+    for (const text of ['quelle heure est-il ?', 'mets un minuteur de dix minutes', 'il fait beau']) expect(repond(ticket(), 'ranger', text), text).toBeNull();
+    expect(completerDepense(flou, 'fournisseur', 'mets du jazz', NOW, () => true)).toBeNull();
+  });
+  it('ranger, refuser, abandonner', () => {
+    for (const text of ['oui', 'Oui, range-la', 'ok vas-y', 'c’est bon', 'range']) expect(repond(ticket(), 'ranger', text), text).toBe('ranger');
+    for (const text of ['non', 'c’est faux', 'non, c’est pas ça']) expect(repond(ticket(), 'ranger', text), text).toBe('quoi');
+    for (const text of ['laisse tomber', 'annule', 'non laisse']) expect(repond(ticket(), 'ranger', text), text).toBe('laisse');
+  });
+  it('corriger ; une TVA devenue impossible est redemandée', () => {
+    expect(repond(ticket(), 'ranger', 'non, le total c’est 45 euros')).toMatchObject({ total: 4500, tva: 715, prouve: false });
+    expect(repond(ticket(), 'ranger', 'le total c’est 12 euros')).toMatchObject({ total: 1200, tva: null, tvaDouteuse: true });
+    expect(repond(ticket(), 'ranger', 'la date c’est hier')).toMatchObject({ date: jour(29) });
+    expect(repond(ticket(), 'ranger', 'le magasin, c’est Encres & Cie')).toMatchObject({ fournisseur: 'Encres & Cie' });
+    expect(repond(ticket(), 'ranger', 'le total c’est beaucoup')).toBe('encore');
+    expect(lireCorrection('la TVA c’est zéro', NOW)).toEqual({ tva: 0 });
+  });
+  it('la TVA : un montant, aucune, ou inconnue', () => {
+    const b = ticket({}, { tva: ['1,15'] });
+    expect(repond(b, 'tva', '7,15')).toMatchObject({ tva: 715, tvaDouteuse: false });
+    expect(repond(b, 'tva', 'pas de TVA')).toMatchObject({ tva: 0 });
+    expect(repond(b, 'tva', 'je ne sais pas')).toMatchObject({ tva: null, tvaDouteuse: false });
+  });
+  it('un jour passé, jamais à venir', () => {
+    const dit = (text: string) => lireJourPasse(text.toLowerCase().replace(/é/g, 'e').replace(/[/]/g, ' ').replace(/['’-]/g, ' '), text, NOW);
+    expect(dit('le 12 décembre')).toBe(jour(12));
+    expect(dit('le 31 décembre')).toBe(jour(31, 12, 2025));
+    expect(dit('le douze décembre')).toBe(jour(12));
+    expect(dit('12/12')).toBe(jour(12));
+    expect(dit('hier')).toBe(jour(29));
+    expect(dit('le 12 décembre 2027')).toBeNull();
+    expect(dit('demain')).toBeNull();
+  });
+  it('un montant, et rien d’autre', () => {
+    expect(['trois tickets', 'deux euros et un sticker', 'zero', 'demain'].map(lireMontantDit)).toEqual([null, null, null, null]);
+    expect(lireMontantDit('mille deux cents euros')).toBe(120_000);
+  });
+});
+
+describe('les phrases', () => {
+  it.each(['Range ce ticket', 'note cette facture', 'Ajoute cette dépense', 'ticket de caisse', 'une facture', 'Jarvis, enregistre ce ticket s’il te plaît', 'voilà un ticket', 'range ce ticket dans mes dépenses', 'Lis ce ticket', 'facture de l’encre', 'mets ça dans mes dépenses', 'nouvelle dépense', 'tu peux ranger ce reçu', 'j’ai un ticket à ranger'.replace(' à ranger', '')])('avec une photo, à ranger : « %s »', (dit) => expect(demandeTicket(dit)).toBe(true));
+  it.each(['C’est combien sur ce ticket ?', 'pourquoi ma facture est si haute', 'c’est quoi ça ?', 'fais-en un sticker', 'dessine un ticket', 'range cette pièce', 'un ticket de cinéma', 'regarde ce câblage', '/image un ticket', ''])('pas à ranger : « %s »', (dit) => expect(demandeTicket(dit)).toBe(false));
+  it.each([
+    ['Combien j’ai dépensé ce mois-ci ?', { sorte: 'bilan', periode: { ecart: 0 } }],
+    ['combien j’ai dépensé', { sorte: 'bilan', periode: { ecart: 0 } }],
+    ['Combien j’ai dépensé en novembre ?', { sorte: 'bilan', periode: { mois: 10 } }],
+    ['le total de mes dépenses cette année', { sorte: 'bilan', periode: 'annee' }],
+    ['Mes dépenses du mois dernier', { sorte: 'bilan', periode: { ecart: -1 } }],
+    ['Ce qui rentre et ce qui sort ce mois-ci', { sorte: 'solde', periode: { ecart: 0 } }],
+    ['Combien il me reste après les dépenses ?', { sorte: 'solde', periode: { ecart: 0 } }],
+    ['Mes dernières dépenses', { sorte: 'liste' }],
+    ['Exporte mes dépenses', { sorte: 'exporter' }],
+    ['annule la dernière dépense', { sorte: 'annuler', cible: '' }],
+    ['Annule la dépense de la Papeterie du Port', { sorte: 'annuler', cible: 'Papeterie du Port' }],
+    ['remets la dépense', { sorte: 'reprendre', cible: '' }],
+  ])('« %s »', (dit, ordre) => expect(lireOrdreDepense(dit)).toEqual(ordre));
+  it.each(['combien coûte un ticket de métro', 'j’ai dépensé trop d’énergie', 'annule la commande', 'mes ventes', 'combien il me reste de temps', 'exporte mes commandes', 'annule le minuteur', 'il me reste combien'])('pas pour nous : « %s »', (dit) => expect(lireOrdreDepense(dit)).toBeNull());
+});
+
+describe('les comptes', () => {
+  const une = (total: number, date: number, plus: Partial<Depense> = {}): Depense => ({ id: 'a'.repeat(12), fournisseur: 'Encres & Cie', date, total, tva: null, etat: 'rangee', rangeeLe: NOW, prouve: true, photo: `${'a'.repeat(12)}.jpg`, empreinte: 'b'.repeat(64), avant: [], ...plus });
+  const toutes = [une(4290, jour(12), { tva: 715 }), une(1250, jour(13)), une(9999, jour(14), { etat: 'annulee' }), une(3000, jour(30, 11), { tva: 0 })];
+  const mois = periodeDepenses({ ecart: 0 }, NOW);
+  it('le mois, la TVA connue et inconnue, le reste', () => {
+    const bilan = bilanDepenses(toutes, mois);
+    expect(direBilanDepenses(bilan, mois.nom)).toBe('Ce mois-ci : 55,40 € de dépenses, en 2 tickets, dont 7,15 € de TVA. TVA inconnue pour 1.');
+    expect(direSolde({ centimes: 3000, sansPrix: 1 }, bilan, mois.nom)).toBe('Ce mois-ci : 30 € de ventes notées, 55,40 € de dépenses rangées. Il manque 25,40 €. Sans compter 1 commande dont le prix manque. C’est ton carnet, pas une comptabilité officielle.');
+  });
+  it('le tableau : une annulée ne compte pas, une formule reste un texte', () => {
+    const lignes = tableauDepenses([...toutes, une(100, jour(15), { fournisseur: '=1+1;x' })]).split('\r\n');
+    expect(lignes[2]).toBe(`12/12/2026;Encres & Cie;35,75;7,15;42,90;oui;rangée;${'a'.repeat(12)}.jpg`);
+    expect(lignes[4]).toContain(';;;;oui;annulée;');
+    expect(lignes[5]).toContain(`"'=1+1;x"`);
+  });
+});

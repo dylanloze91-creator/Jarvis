@@ -22,6 +22,8 @@ export interface Yeux {
   actif(): boolean;
   /** Garde en mémoire une photo jointe pour les yeux. `null` : yeux coupés, demande d'image, ou ni JPEG ni PNG. */
   recevoir(photos: readonly { dataBase64: string }[], question: string): PhotoDiscussion | null;
+  /** Carte 15f — une photo de ticket, quel que soit le texte. `null` : yeux coupés, ou ni JPEG ni PNG. */
+  recevoirTicket(photos: readonly { dataBase64: string }[]): PhotoDiscussion | null;
   /** Une vidéo jointe, contrôlée. Seule sa première image reste en mémoire après la réponse. */
   recevoirVideo(video: unknown): { photo: PhotoDiscussion; video: VideoYeux } | { dit: string };
   regarderVideo(entree: EntreeRegarderVideo): Promise<SortieRegarderVideo>;
@@ -39,6 +41,15 @@ export function creerYeux(options: { getSettings: () => Settings; regarder: Rega
   const photos = new PhotosEnMemoire(maintenant);
   const actif = (): boolean => options.getSettings().yeux?.enabled === true;
   const permises = (): WebcamYeux[] => (actif() && options.webcam ? webcamsPermises(options.getSettings().yeux?.webcams) : []);
+  const garderJointe = (jointes: readonly { dataBase64: string }[]): PhotoDiscussion | null => {
+    if (!actif()) return null;
+    for (const { dataBase64 } of jointes) {
+      const octets = new Uint8Array(Buffer.from(dataBase64, 'base64'));
+      const type = octets.byteLength <= YEUX_IMAGE_MAX ? typeDesOctets(octets) : null;
+      if (type) return photos.garder({ octets, type, prisA: maintenant(), camera: 'Photo jointe' });
+    }
+    return null;
+  };
   return {
     actif,
     recevoirVideo(jointe) {
@@ -58,15 +69,8 @@ export function creerYeux(options: { getSettings: () => Settings; regarder: Rega
       const photo = await options.webcam!.photo(webcam, signal);
       return 'raison' in photo ? photo : photos.garder(photo);
     },
-    recevoir(jointes, question) {
-      if (!actif() || !photoPourLesYeux(question)) return null;
-      for (const { dataBase64 } of jointes) {
-        const octets = new Uint8Array(Buffer.from(dataBase64, 'base64'));
-        const type = octets.byteLength <= YEUX_IMAGE_MAX ? typeDesOctets(octets) : null;
-        if (type) return photos.garder({ octets, type, prisA: maintenant(), camera: 'Photo jointe' });
-      }
-      return null;
-    },
+    recevoir: (jointes, question) => (photoPourLesYeux(question) ? garderJointe(jointes) : null),
+    recevoirTicket: (jointes) => garderJointe(jointes),
     async regarder(photoId, entree) {
       const photo = photos.lire(photoId);
       return photo ? options.regarder({ ...entree, photo }) : null;

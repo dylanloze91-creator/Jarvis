@@ -130,6 +130,8 @@ import { homeOnly, phoneReminder } from './initiative/rappels.js';
 import { BourseService } from './bourse/service.js';
 import { dossierEquipe, IdeesService } from './idees/service.js';
 import { CommandesService } from './commandes/service.js';
+import { creerLireTicket } from './depenses/lireTicket.js';
+import { DepensesService } from './depenses/service.js';
 import { TriDuSoir } from './idees/triDuSoir.js';
 import { InitiativeService, NEWS_AFTER_TALK_MS } from './initiative/service.js';
 import { readTeam } from './topo/lire.js';
@@ -885,6 +887,14 @@ const commandes = new CommandesService({
   oublierRappel: async (id) => void (await pensebete.act({ type: 'reminder-cancel', id })),
   log: (line) => console.warn(line),
 });
+/** Carte 15f — les tickets et factures en photo : `userData/depenses`, et rien ailleurs. */
+const depenses = new DepensesService({
+  dir: () => join(app.getPath('userData'), 'depenses'),
+  documents: () => app.getPath('documents'),
+  lireTicket: creerLireTicket({ ollama: ollamaDesYeux, varier: varierPhoto }),
+  ventes: (periode) => commandes.bilan(periode),
+  log: (line) => console.warn(line),
+});
 const boursePort = { answer: (text: string, device?: string, signal?: AbortSignal) => bourse.answer(text, device, signal) };
 
 const session = new ChatSession({
@@ -932,6 +942,7 @@ const session = new ChatSession({
   bourse: boursePort,
   idees: ideesPort,
   commandes,
+  depenses,
   savoir: internetDuSavoir,
   savoirNotes,
 });
@@ -987,6 +998,7 @@ function newPhoneSession(): ChatSession {
     bourse: boursePort,
     idees: ideesPort,
     commandes,
+    depenses,
     savoir: internetDuSavoir,
     savoirNotes,
   });
@@ -1263,6 +1275,7 @@ const speakers = new SpeakerService({
       bourse: boursePort,
       idees: ideesPort,
       commandes,
+      depenses,
       savoir: internetDuSavoir,
       savoirNotes,
     });

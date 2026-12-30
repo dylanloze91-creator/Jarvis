@@ -725,3 +725,5 @@ export * from './logo/index.js';
 
 // Les commandes notées à la voix (carte 15b).
 export * from './commandes/index.js';
+// Les tickets et factures en photo (carte 15f).
+export * from './depenses/index.js';
