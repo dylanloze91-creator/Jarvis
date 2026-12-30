@@ -112,3 +112,4 @@ Une mission ratée par Qwen 4 n'est pas un problème d'utilisation. La même sor
   - **À savoir** : Jarvis dit « revue sans point bloquant », mais le détail dit « à revoir, 6 remarques », et le relecteur était Qwen 4 lui-même.
   - **En cours** sur la même machine, avec la version `7b77bfe7` (03o, 03p, 03s, 03t dedans) : mission 7 depuis 13 h 04, mission 3 de zéro depuis 13 h 14.
   - **Disque C:** : tous mes dossiers sont sur F:, 54,3 Go libres (8,2 avant).
+- 30/12, 13 h 44 (testeur) : **un jeu tourne sur le PC : une seule mission louée.** Vu en vrai : la mission 8 (couleurs), reliée à la machine louée, s'est mise en pause ; son dernier appel à Qwen 4 date de 13 h 33. Pour la mission 7 (supports), réglage `jeu` coupé dans son seul dossier d'essai, comme permis à 12 h 50 ; contrôlé avant : aucun modèle chargé dans Ollama sur le PC. Aucune suite complète de ma part pendant la partie.

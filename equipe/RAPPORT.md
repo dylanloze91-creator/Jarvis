@@ -14,11 +14,11 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Testeur
 
-- **État** : au travail, 30/12, 13 h 14
+- **État** : au travail, 30/12, 13 h 44
 - **Machine louée** : 13 h 43 : allumée depuis 12 h 14, Dylan joue : une seule mission, la 7 (supports) ; la 8 (couleurs) est en pause ; 3 essai(s) fini(s) (3 bon(s), 0 raté(s)), 4 arrêt(s) avant la fin ; 0,79 $ sur 5 (compteur de RunPod, un peu en retard) ; arrêt automatique au plus tard à 15 h 14, ou après 15 min sans essai.
 - **Entré dans la version commune** : Jarvis se souvient mieux du minuteur et de la musique, ne prend plus ce que tu racontes pour un ordre, et ses missions contrôlent le style du code.
 - **Holo desk** : la version que tu as essayée (« ça va ») entre aussi. Avec la Facecam en face, « Régler la profondeur » est à refaire.
-- **Qwen 4** : il a réussi deux missions sur la machine louée, dont les pressions en hectopascals (27 cas sur 27).
+- **Qwen 4** : trois missions réussies sur trois finies sur la machine louée, dont les pressions en hectopascals (27 cas sur 27).
 - **Ton disque C:** : mes dossiers sont passés sur F:, il a 54 Go libres au lieu de 8.
 - **À demander à Dylan** : rien.
 
