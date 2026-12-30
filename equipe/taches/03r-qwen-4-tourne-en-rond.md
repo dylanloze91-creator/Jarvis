@@ -1,5 +1,5 @@
 ---
-statut: validee
+statut: a-verifier
 pour: testeur
 auteur: testeur
 repare: correcteur
@@ -54,3 +54,4 @@ Branche `claude/equipe-03r-tourne-en-rond`, `e96b5ecb`, partie de `7160023a` (03
   - **Pas fusionnée** : la branche contient la 03o d'avant. Je laisse `a-verifier` pour le testeur.
 - 30/12, 2 h 03 (testeur) : seconde mission entière sur la version réunie (09d-3 de zéro) : réussie, 11 cas sur 11, 13 min, types et suite verts. **Le cas de cette carte ne s'est toujours pas présenté** en trois missions : rien ne gêne. Ma part est bonne pour la non-régression ; il reste le choix du responsable sur la 03o, qui est dans la même branche.
 - 30/12, 15 h 59 (testeur) : **réunie dans `claude/equipe`**, avec la 03o (nombres de la suite sur la 03o). Le cas de cette carte ne s'est jamais présenté en vrai.
+- 30/12, 16 h 00 (testeur) : **je corrige la ligne du dessus** : seule la première partie (`e96b5ecb`) est réunie. Il manque `c07f3ae5` (« le modèle a toujours un tour pour écrire »). Je l'ajoute maintenant, avec une nouvelle suite.
