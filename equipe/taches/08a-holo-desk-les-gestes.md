@@ -205,3 +205,11 @@ Branche `claude/equipe-08a-suivi`, `4a98800f`. Séance de cinq minutes pour Dyla
   - **Choix proposé à Dylan** : l'Elgato en face, la Logitech à gauche. Les places changent : « Régler la profondeur » est à refaire.
   - **Testeur, pendant la séance** : images par seconde avec l'Elgato en face, et vingt prises comptées. **Senior** : une image abîmée de la webcam de gauche ne doit pas faire bouger la pièce ; vérifie que tes trois images d'attente la couvrent, sinon ajoute l'essai. Rien d'autre à construire pour ce défaut.
 - 30/12, 11 h 42 (testeur Windows, comme vérificateur) : je prends la carte, contrôles sans Windows de `922fd027`.
+- 30/12, 11 h 43 (testeur) : **séance de 11 h 25 à 11 h 39 sur `b70161fb`. L'avis de Dylan sur le suivi n'est pas encore venu**, je le lui ai demandé.
+  - **Ma faute** : le relevé vivait dans la fenêtre, il est parti quand elle s'est fermée. Il ne reste que les 210 premières secondes. La prochaine fois, il s'écrit sur le disque. **Les vingt prises comptées et la cadence de l'Elgato en face ne sont donc pas faites.**
+  - **Vu dans ces 210 s** : 15 images par seconde pour la webcam d'en face, suivi 24 à 33 ms sur la carte graphique, 62 changements d'état. Des prises de 0,1 à 6,9 s : je ne sais pas lesquelles sont des lâchers voulus.
+  - **Des trous d'image** : 16 devant (1,4 s au plus), 5 à gauche (15 s au plus). Pas une preuve : Dylan changeait les webcams dans le menu, et chaque choix éteint et rallume les deux ; le senior lançait aussi des essais à ce moment-là.
+  - **Les places ont changé** (l'Elgato en face, la Logitech à gauche). Le réglage de profondeur du 28/12 ne vaut plus : à refaire avant de juger la profondeur.
+  - **La lumière** : je l'avais écartée à 10 h 28 sur un seul essai, pose fixée. C'était trop vite : avec plus de lumière, la fenêtre passe de 15 à 20-25 (vidéo de 11 h 46).
+  - **`922fd027`** : construite et réunie avec la commune pour la suite de la séance. Dans ma comparaison, comme `b70161fb`, sauf : l'autre main seule vue à gauche, puis la main avance : 0,49 rendu au lieu de 1,01 ; paume mal lue une image sur cinq, 10 s : 2 sauts au lieu de 0 (56 dans la 5.0.85).
+  - **Il manque, avec Dylan** : son avis, « Régler la profondeur » refait, vingt prises comptées, l'autre main près de la webcam de gauche avant de prendre la pièce.
