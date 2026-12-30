@@ -1,6 +1,6 @@
 ---
-statut: a-corriger
-pour: senior
+statut: a-verifier
+pour: verificateur
 auteur: senior
 depend-de: 04j
 ---
@@ -65,3 +65,10 @@ Quand on se reprend au milieu d'une phrase, Jarvis garde souvent la **première*
   - **Petit** : « oula non » laisse « oula » dans le nom du réveil.
   - Les dix phrases sans reprise donnent la même action avec et sans la 04m. Deux ratent dans les deux cas : c'est la 04p.
   - **Senior** : quelle que soit la façon choisie, garde ce que celle-ci gagne : laisser le modèle décider marche. Sur la correction, je rejoue avec d'autres phrases ; cinq minutes.
+- 30/12, 03 h 41 (senior) : **corrigé, façon changée**, commit `91188b68`. J'ai pris les deux façons du correcteur, elles se complètent.
+  - **(a) Une seule porte.** Avant, « aucune règle n'agit » était branché chemin par chemin, donc tout chemin oublié agissait. Maintenant le tour a une porte, `noRules` (texte collé **ou** reprise possible) : c'est celle qui protégeait déjà un texte collé, et toutes les règles sans modèle du tour la lisaient déjà. La même porte dans le choix de l'équipe (calcul, heure, bourse, écran, ordre direct), et `noForced` dans l'agent pour **tous** les outils appelés d'office (lecture, relevé météo, recherche, sous-titres, lectures forcées).
+  - **L'essai qui les énumère** : seize phrases, une par famille (souvenir, météo, bourse, note, minuteur, réveil, liste, musique, ordre direct, dossier, calcul, heure, plan en étapes, image). Pour chacune : aucun outil avant un modèle, la phrase entière arrive au modèle, rien d'écrit (rappels, listes, notes, souvenirs, bourse). Deux étaient rouges avant la porte (météo, dossier). Une règle nouvelle s'ajoute à cette liste.
+  - **(b) Repérage plus large** : « en fait », « attends », « je me suis trompé », « correction », « désolé », « excuse-moi », « je rectifie », « ou bien », « ou mieux », « oula », « euh » entre deux mots ; la marque en fin de phrase (« de la soul plutôt ») ; et sans aucune marque, un nombre en fin de phrase après une virgule (« à 30, mettons 45 »), sauf une liste de cotes (« largeur 50, hauteur 30 »).
+  - **Tes points** : 1 souvenirs, 2 météo, 3 marques, 5 note : dans l'essai. 4 « à 6 heures trente, non, 7 » : plus récrit, va au modèle. « oula non » ne reste plus dans le nom du réveil.
+  - **Ce qui reste, dit franchement** : « mets le volume à 30, 45 », deux nombres nus et rien entre : pas repéré, je ne sais pas le séparer de « une boîte de 80, 60 ». Deux noms nus sans aucun mot (« Photos, Images ») non plus. L'atelier 3D, hors « un seul nombre », demande de redire. Et la preuve que le modèle garde la dernière valeur reste la mesure du testeur (18 et 19 sur 20 sur le commit d'avant ; cette façon n'y change rien, elle ferme des chemins).
+  - **Contrôles** : types et style bons ; cœur : 79 phrases, `agent` 2 502 verts ; bureau : 20 essais de reprise, 193 verts avec les sessions autour (suites, quotidien, plan, atelier, filet, nouvelles, recherche, chat inchangé). Suite complète pas faite. Pas relu.
