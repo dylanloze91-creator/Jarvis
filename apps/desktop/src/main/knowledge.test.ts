@@ -123,6 +123,55 @@ describe('KnowledgeStore', () => {
       expect(phone?.title).toContain('depuis le téléphone');
     });
 
+    it('vingt questions sur trois cents échanges et plusieurs jours : le bon passage est rendu, daté', async () => {
+      const { recallAsked } = await import('@jarvis/core');
+      const { store } = await open(false);
+      const facts: Array<[number, string, string]> = [
+        [0, 'le code du cadenas du cabanon est 7315', 'c’était quoi déjà le code du cadenas'], [2, 'la peinture du couloir sera vert sauge', 'qu’est-ce que j’avais décidé pour la peinture du couloir ?'],
+        [5, 'le plombier s’appelle Anselme', 'tu te souviens du plombier ?'], [8, 'on garde le vieux buffet de mamie', 'on avait dit quoi pour le buffet'], [11, 'le chat est allergique au poulet', 'tu te rappelles l’allergie du chat, le poulet ?'],
+        [30, 'la haie sera taillée en octobre', 'on avait décidé quoi pour la haie ?'], [45, 'le portail coûte 840 euros', 'on avait dit combien pour le portail'], [60, 'Odile prête sa remorque', 'tu te souviens qui prête sa remorque'],
+        [75, 'le potager ira près du puits', 'où est-ce qu’on avait dit de mettre le potager ?'], [90, 'la machine à coudre est réparée', 'tu te souviens de la machine à coudre'], [110, 'le garage ouvre à 7 h 30', 'on avait dit quoi sur le garage'],
+        [130, 'le gâteau sera au citron', 'on avait choisi quoi comme gâteau ?'], [150, 'la tente fait quatre places', 'tu te souviens de la tente ?'], [170, 'le vélo a besoin d’une chaîne', 'qu’est-ce que j’avais dit sur le vélo'],
+        [190, 'le tapis vient de Nîmes', 'on avait parlé de quoi pour le tapis ?'], [210, 'les volets seront bleus', 'on avait choisi quelle couleur pour les volets'], [230, 'le poêle consomme deux stères', 'tu te souviens du poêle'],
+        [250, 'la cousine arrive le 4', 'elle arrive quand déjà ma cousine'], [270, 'le miel vient de chez Barnabé', 'tu te souviens du miel ?'], [299, 'la serre aura six vitres', 'on avait dit combien de vitres pour la serre'],
+      ];
+      // Trois jours et demi, un échange toutes les seize minutes.
+      const talk = long(300).map((one, i) => ({ ...one, at: NOW + i * 960_000 }));
+      for (const [i, said] of facts) talk[i]!.text = `user: ${said}\nassistant: d’accord`;
+      await store.indexConversation('conversation:c', '', defaultSettings, talk);
+      const now = new Date(NOW + 5 * 86_400_000);
+      const missed: string[] = [];
+      for (const [, said, question] of facts) {
+        const asked = recallAsked(question, now);
+        const found = asked ? await store.recallTalk(question, asked, defaultSettings) : [];
+        if (!found.some((one) => one.text.includes(said) && /^Discussion du /.test(one.title))) missed.push(question);
+      }
+      expect(missed).toEqual([]);
+      // Un sujet dont on n'a jamais parlé : rien, plutôt qu'un faux souvenir.
+      const never = 'on avait dit quoi pour la piscine ?';
+      expect(await store.recallTalk(never, recallAsked(never, now)!, defaultSettings)).toEqual([]);
+      // « Hier » (rien ce jour-là) et un jour où l'on a parlé.
+      const yesterday = 'de quoi on a parlé hier ?';
+      expect(await store.recallTalk(yesterday, recallAsked(yesterday, now)!, defaultSettings)).toEqual([]);
+      const friday = 'de quoi on a parlé vendredi ?';
+      const some = await store.recallTalk(friday, recallAsked(friday, now)!, defaultSettings);
+      expect(some.length).toBeGreaterThan(1);
+      expect(some.every((one) => one.title.includes('vendredi'))).toBe(true);
+    });
+
+    it('discussion supprimée : ses passages partent, les autres et les souvenirs restent', async () => {
+      const { store, read } = await open(false);
+      await store.remember('Le portillon grince.', defaultSettings);
+      await store.indexConversation('conversation:a', '', defaultSettings, [{ at: NOW, text: 'user: secret du grenier' }]);
+      await store.indexConversation('conversation:b', '', defaultSettings, [{ at: NOW, text: 'user: recette du flan' }]);
+      await store.forgetConversation('a');
+      expect(JSON.stringify(await read())).not.toContain('grenier');
+      expect(JSON.stringify(await read())).toContain('flan');
+      await store.forgetConversation();
+      expect(JSON.stringify(await read())).not.toContain('flan');
+      expect(JSON.stringify(await read())).toContain('portillon');
+    });
+
     it('un tour de plus ne recalcule qu’un ou deux vecteurs, et les vieux passages ne rajeunissent pas', async () => {
       const { store, asked, read } = await open(true);
       await store.indexConversation('conversation:c', '', defaultSettings, long(300));

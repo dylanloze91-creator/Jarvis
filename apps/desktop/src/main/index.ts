@@ -1441,10 +1441,12 @@ const privacy = new PrivacyService({
     read: async (id) => JSON.stringify((await store.get(id)) ?? {}),
     remove: async (id) => {
       await store.remove(id);
+      await knowledge.forgetConversation(id);
       if (discussion.on()) await discussion.forget(id);
     },
     clear: async () => {
       await store.clear();
+      await knowledge.forgetConversation();
       if (discussion.on()) await discussion.forget();
     },
   },
@@ -2163,6 +2165,7 @@ function registerIpc(): void {
   ipcMain.handle(IpcChannel.historyGet, (_event, id: string) => store.get(id));
   ipcMain.handle(IpcChannel.historyRemove, async (_event, id: string) => {
     await store.remove(id);
+    await knowledge.forgetConversation(id);
     // La discussion en cours vient d'être supprimée : la phrase suivante, d'où qu'elle vienne, en ouvre une neuve.
     if (discussion.on()) await discussion.forget(id);
   });
@@ -2172,6 +2175,7 @@ function registerIpc(): void {
   });
   ipcMain.handle(IpcChannel.historyClear, async () => {
     await store.clear();
+    await knowledge.forgetConversation();
     if (discussion.on()) await discussion.forget();
   });
   ipcMain.handle(IpcChannel.discussionState, async (): Promise<DiscussionState> =>

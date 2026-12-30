@@ -25,6 +25,8 @@ import {
   resolveLocalOllamaBase,
   type ImportResult,
   type KnowledgeStats,
+  type RecallAsked,
+  type RecalledPassage,
   type LearningRecord,
   type Preview,
   type RetainResult,
@@ -197,6 +199,41 @@ export class KnowledgeStore {
       .sort((a, b) => b.score - a.score)
       .slice(0, Math.max(1, Math.min(limit, 8)))
       .map((item) => item.chunk);
+  }
+
+  /**
+   * Carte 04l — le bon tiroir : les passages de discussion qui parlent du sujet, au moment dit, du plus ancien au plus
+   * récent. Un mot rare compte plus qu'un mot courant. Sans sujet (« de quoi on a parlé hier ? ») : ceux du moment.
+   */
+  async recallTalk(question: string, asked: RecallAsked, settings: Settings, limit = 4): Promise<RecalledPassage[]> {
+    const { subjects, moment } = asked;
+    const pool = (await this.load()).chunks.filter((item) => item.kind === 'conversation' && !item.learning && (!moment || (item.updatedAt >= moment.from && item.updatedAt < moment.to)));
+    const inOrder = (chunks: KnowledgeChunk[]): RecalledPassage[] => [...chunks].sort((a, b) => a.updatedAt - b.updatedAt).map(({ title, text }) => ({ title, text }));
+    if (!subjects.length) {
+      // Une journée peut être longue : des passages répartis sur tout le moment, pas seulement sa fin.
+      const sorted = [...pool].sort((a, b) => a.updatedAt - b.updatedAt);
+      return inOrder(sorted.length <= limit ? sorted : Array.from({ length: limit }, (_, i) => sorted[Math.round((i * (sorted.length - 1)) / (limit - 1))]!));
+    }
+    const words = pool.map((item) => new Set(tokenize(item.text).map((word) => word.slice(0, 5))));
+    const weight = new Map(subjects.map((word) => [word, Math.log(1 + pool.length / (1 + words.filter((set) => set.has(word)).length))]));
+    const total = [...weight.values()].reduce((sum, value) => sum + value, 0) || 1;
+    const vector = await this.embed(question, settings).catch(() => null);
+    const scored = pool.map((chunk, i) => {
+      const lexical = subjects.reduce((sum, word) => sum + (words[i]!.has(word) ? weight.get(word)! : 0), 0) / total;
+      const semantic = vector && chunk.embedding ? cosine(vector, chunk.embedding) : 0;
+      return { chunk, lexical, score: lexical + semantic * 0.4 };
+    });
+    // Au moins un mot du sujet : le sens seul ramènerait n'importe quoi, présenté comme un souvenir.
+    const found = scored.filter((one) => one.lexical > 0).sort((a, b) => b.score - a.score || b.chunk.updatedAt - a.chunk.updatedAt);
+    const best = found[0]?.score ?? 0;
+    return inOrder(found.filter((one) => one.score >= best * 0.5).slice(0, limit).map((one) => one.chunk));
+  }
+
+  /** Discussion supprimée (ou toutes) : l'armoire l'oublie aussi. */
+  async forgetConversation(id?: string): Promise<void> {
+    await this.mutate((index) => {
+      index.chunks = index.chunks.filter((item) => item.kind !== 'conversation' || (id !== undefined && item.source !== `conversation:${id}`));
+    });
   }
 
   async searchDocuments(query: string, settings: Settings, limit = 6): Promise<KnowledgeChunk[]> {

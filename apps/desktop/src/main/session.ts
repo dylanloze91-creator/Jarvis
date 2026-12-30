@@ -135,7 +135,11 @@ import {
   maybeCancelsMission,
   applianceReply,
   addsWhatWasSaid,
+  deviceLabel,
   earlierTalkNote,
+  nothingRecalled,
+  recallAsked,
+  recallNote,
   HEAD_CALLED_NOTE,
   lastTalk,
   namedThing,
@@ -344,7 +348,7 @@ import { planFacts, stepRelay, type PausedPlan, type PlanFacts, type StepOfTurn 
 import { IpcChannel } from '../shared/ipc.js';
 import { canOfferTeamValidation, validationPathForHow } from './orchestra/teamValidation.js';
 import type { PersonalizationStore } from './personalization.js';
-import type { KnowledgeStore } from './knowledge.js';
+import type { ExchangeToKeep, KnowledgeStore } from './knowledge.js';
 import type { VoiceBridge } from './voice.js';
 import type { LocalLearningController } from './learning/controller.js';
 import type { ChatMissionHub } from './chatMission/hub.js';
@@ -1933,15 +1937,23 @@ export class ChatSession {
 
   /** La mémoire et l'apprentissage lisent la discussion, sans rien de privé. */
   private learnFrom(updated: Conversation, settings: Settings): void {
-    const open = withoutHandoffNotices(withoutPrivateTurns(settledMessages(updated.messages)));
+    // « Oublie ce texte » : ce qui a été lâché ne va pas non plus dans l'armoire (carte 04l).
+    const dropped = droppedTexts(updated.messages);
+    const open = withoutHandoffNotices(withoutPrivateTurns(settledMessages(updated.messages))).filter((message) => !dropped.has(message.id));
+    const kept = open.filter((message) => (message.role === 'user' || message.role === 'assistant') && !message.news && !isDirectImageMessage(message) && !hiddenStep(message) && message.content.trim());
+    const exchanges: ExchangeToKeep[] = [];
+    for (const message of kept) {
+      const line = `${message.role}: ${message.content}`;
+      const last = exchanges.at(-1);
+      if (message.role === 'assistant' && last) last.text += `\n${line}`;
+      else exchanges.push({ text: line, at: message.createdAt, ...(message.from && message.from.kind !== 'fenetre' ? { from: deviceLabel(message.from) } : {}) });
+    }
     void this.deps.knowledge
       .indexConversation(
         `conversation:${updated.id}`,
-        open
-          .filter((message) => (message.role === 'user' || message.role === 'assistant') && !message.news && !isDirectImageMessage(message) && !hiddenStep(message))
-          .map((message) => `${message.role}: ${message.content}`)
-          .join('\n'),
+        kept.map((message) => `${message.role}: ${message.content}`).join('\n'),
         settings,
+        exchanges,
       )
       .catch(() => undefined);
     void this.deps.localLearning.recordTurn(updated.id, withoutPlans(stripDirectTurns(open))).catch(() => undefined);
@@ -3141,12 +3153,17 @@ export class ChatSession {
     }
     // « Camille passe quel jour déjà ? » : dit plus haut dans cette discussion, pas à chercher en mémoire.
     const earlier = !forced && !kept && (!team || team === 'memoire') && available.has('conversation') ? earlierTalkNote(text, messages.slice(0, -1)) : null;
+    // Carte 04l — « tu te souviens du truc de… ? » : dans toutes les discussions rangées. Rien : c'est dit, sans modèle.
+    const wanted = !forced && !kept && !earlier && !withPhoto && !noRules && (!team || team === 'memoire') && available.has('conversation') ? recallAsked(text, new Date()) : null;
+    const passages = wanted ? ((await this.deps.knowledge.recallTalk?.(text, wanted, settings).catch(() => null)) ?? null) : null;
+    if (wanted?.ours && passages?.length === 0) return fixed(nothingRecalled(wanted));
+    const recalled = passages?.length ? recallNote(passages) : null;
     // « Et le plus profond du monde ? », « je pars sur celle-là » : la discussion continue (tâches 04a et 04d).
     const talk =
-      !forced && !earlier && !withPhoto && (!team || team === 'tete') && !callsTheHead(text) && available.has('conversation') && TALKED_BEFORE.has(previousTeam ?? 'conversation')
+      !forced && !earlier && !recalled && !withPhoto && (!team || team === 'tete') && !callsTheHead(text) && available.has('conversation') && TALKED_BEFORE.has(previousTeam ?? 'conversation')
         ? talkFollowUp(text, messages.slice(0, -1))
         : null;
-    if (earlier || talk) team = 'conversation';
+    if (earlier || recalled || talk) team = 'conversation';
     // « Et le troisième chapitre ? » : pour la tête, qui a le long texte.
     // Ce qui parle du texte lui revient tout de suite ; le reste passe par les questions de doute et le tri.
     if (textInView && !chats && (team === 'conversation' || (team === 'web' && refersToText(text, textInView)))) team = TETE_TEAM;
@@ -3156,7 +3173,7 @@ export class ChatSession {
     // « Demande à Qwen 4 de me préparer… » : il reçoit « Peux-tu me préparer… », sans personne à joindre.
     const toHead = team === TETE_TEAM && !forced ? headRequest(text) : null;
     if (toHead) request = toHead;
-    let note: string | undefined = earlier ?? talk ?? (team === TETE_TEAM && callsTheHead(text) ? HEAD_CALLED_NOTE : undefined) ?? (team === 'conversation' && tellMeWhenDone(text) ? NO_TEAM_NOTE : undefined);
+    let note: string | undefined = earlier ?? recalled ?? talk ?? (team === TETE_TEAM && callsTheHead(text) ? HEAD_CALLED_NOTE : undefined) ?? (team === 'conversation' && tellMeWhenDone(text) ? NO_TEAM_NOTE : undefined);
     // Règle express à outil (« les informations sur mon PC ») : l'outil de lecture sera appelé
     // sans modèle (`expressToolRun`). S'il manque ou échoue, l'équipe répond comme d'habitude.
     const matched = team && !noRules ? expressToolRule(EXPRESS_RULES, text, available) : null;
