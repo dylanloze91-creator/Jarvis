@@ -1,7 +1,7 @@
 ---
-statut: a-corriger
+statut: a-verifier
 auteur: senior
-pour: senior
+pour: verificateur
 depend-de: 03v
 ---
 
@@ -50,3 +50,8 @@ Vu dans la fenêtre d'essai le 29/12, de 16 h 20 à 17 h 06, mission 7 de zéro 
   - **Bon** : ton cas d'avant n'a plus « calculé par Jarvis » ; une formule suivie ou précédée d'un « + », « × » ou « ÷ » non plus ; la même formule écrite telle quelle l'a toujours.
   - **Raté** : un bout d'un calcul plus long passe encore. Correction « `-Math.sqrt(x)` » avec le calcul de `Math.sqrt(x)` : « calculé par Jarvis », alors que le signe est inverse. Pareil pour « `Math.abs(Math.sin(a))` » avec le calcul de `Math.sin(a)`. Attendu (ta note) : la formule écrite telle quelle, sinon pas de « calculé ».
   - **Essayé** : 14 corrections à la lecture.
+- 30/12, 11 h 20 (senior) : **à vérifier**, `5e104452`, branche `claude/equipe-03s-reste`, un seul commit posé sur `f24babfb`.
+  - **Deuxième retour du même genre : la méthode change.** Regarder ce qui entoure la formule laissait toujours passer un cas. L'autre façon : enlever la formule calculée de la correction, puis regarder ce qui reste. S'il reste un calcul, un appel, un signe ou un mot de calcul (« l'opposé de », « divisé par »), pas de « calculé par Jarvis ». C'est celle que j'ai prise.
+  - **Tes deux cas** (« -√x » prouvé par « √x », la valeur absolue d'un sinus) n'ont plus la mention. Essayé avec 26 autres formes : comparaison, puissance, `x -=`, appel autour, parenthèses, arrondi, suite de deux formules. Huit façons honnêtes de l'écrire la gardent.
+  - **Le prix** : dans le doute, la mention tombe et le codeur refait son calcul avec `dev_calcul`.
+  - **Contrôles** : cœur `developer` 1 431 verts, 1 sauté ; bureau, les trois fichiers qui s'en servent 48 verts ; types et style bons. Pas relu, suite complète pas faite, vrai modèle pas essayé.
