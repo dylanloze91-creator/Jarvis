@@ -477,6 +477,14 @@ une enceinte non modifiée garde exactement le même comportement ; `orchestra.c
 - Qwen 4 n'écrit aucune phrase du topo : il choisit des numéros parmi les points du rapport (`topoChoices`), le code les recopie avec les mots de l'équipe, fait lui-même un choix hors liste, et nomme toutes les choses qui coincent ; ne jamais revenir à un texte libre contrôlé par des mots (raté trois fois) ; rien ne part sans le « confirmé » du testeur pour ce texte exact tant que la relecture dure (dix bons de suite, un nouveau modèle repart à zéro) ; sinon la version courte, faite par le code, dit pourquoi ;
 - un horaire est noté fait avant l'envoi : un topo peut manquer, jamais partir deux fois ni en paquet après une veille ; un jeu, une discussion ou une mission passe avant.
 
+### L'aperçu d'un bandeau sur la photo d'un client (carte 15e, branche `claude/equipe-15e-bandeau`, 30 décembre 2026)
+
+- la voiture ne change pas : hors du bandeau, chaque point de l'image est celui de la photo (`packages/core/src/bandeau/poser.ts`, essai point par point) ; aucun modèle, rien à télécharger, aucun repérage automatique du pare-brise ;
+- « Aperçu, sans cotes » est toujours écrit sur l'image, sans réglage pour l'enlever ;
+- la photo ne quitte pas la fenêtre et n'est jamais recopiée ; seul l'aperçu est écrit, dans Documents (`main/bandeau/enregistrer.ts`), sous un nom choisi par Jarvis, jamais par-dessus un autre ;
+- « Enregistrer pour publier » attend les deux cases (accord du client, plaque et visages floutés) ; une nouvelle photo ou un flou enlevé les redemande ;
+- aucune photo d'un client dans le dépôt, un essai ou l'entraînement : les images d'essai sont dessinées.
+
 ### Un jeu passe avant tout (carte 09f, branche `claude/equipe-09f-jeu`, 28 décembre 2026)
 
 - `settings.jeu` absent = allumé, sans défaut Zod ; Ollama seulement ; décoché = aucune écoute ;

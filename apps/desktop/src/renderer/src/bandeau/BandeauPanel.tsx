@@ -36,9 +36,12 @@ const OUTILS: { id: Outil; label: string; aide: string; icon: typeof Move }[] = 
   { id: 'flou', label: 'Flouter', aide: 'Trace un rectangle sur la plaque ou un visage. Un clic sur un rectangle l’enlève.', icon: EyeOff },
 ];
 
+/** Le travail en cours, gardé tant que Jarvis est ouvert : aller lire un message ou agrandir la fenêtre ne fait rien perdre. */
+const enCours: { photo: Photo | null; montage: Montage; peinture: Peinture | null } = { photo: null, montage: MONTAGE_DEPART, peinture: null };
+
 export function BandeauPanel({ photoDepart = null }: { photoDepart?: string | null }) {
-  const [photo, setPhoto] = useState<Photo | null>(null);
-  const [montage, setMontage] = useState<Montage>(MONTAGE_DEPART);
+  const [photo, setPhoto] = useState<Photo | null>(enCours.photo);
+  const [montage, setMontage] = useState<Montage>(enCours.montage);
   const [outil, setOutil] = useState<Outil>('coins');
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const [occupe, setOccupe] = useState(false);
@@ -52,7 +55,7 @@ export function BandeauPanel({ photoDepart = null }: { photoDepart?: string | nu
   const cadre = useRef<HTMLDivElement>(null);
   const loupe = useRef<HTMLCanvasElement>(null);
   const fichier = useRef<HTMLInputElement>(null);
-  const peinture = useRef<Peinture | null>(null);
+  const peinture = useRef<Peinture | null>(enCours.peinture);
   const dernier = useRef<PointPhoto | null>(null);
 
   const ouvrir = useCallback(async (blob: Blob): Promise<void> => {
@@ -62,7 +65,12 @@ export function BandeauPanel({ photoDepart = null }: { photoDepart?: string | nu
       const part = Math.min(1, LARGEUR_VUE / image.width);
       const vue = { width: Math.round(image.width * part), height: Math.round(image.height * part) };
       peinture.current = null;
-      setPhoto({ image, width: image.width, height: image.height, vue });
+      enCours.peinture = null;
+      // La mémoire de la photo d'avant est rendue une fois la nouvelle à l'écran.
+      const ancienne = enCours.photo?.image;
+      setTimeout(() => ancienne?.close(), 1000);
+      enCours.photo = { image, width: image.width, height: image.height, vue };
+      setPhoto(enCours.photo);
       setMontage((avantCa) => ({ ...avantCa, coins: MONTAGE_DEPART.coins, flous: [] }));
       setOutil('coins');
       setAccord(false);
@@ -76,8 +84,9 @@ export function BandeauPanel({ photoDepart = null }: { photoDepart?: string | nu
   useEffect(() => {
     if (photoDepart) void fetch(photoDepart).then(async (reponse) => ouvrir(await reponse.blob())).catch(() => undefined);
   }, [photoDepart, ouvrir]);
-  // Rend la mémoire de la photo d'avant.
-  useEffect(() => () => photo?.image.close(), [photo]);
+  useEffect(() => {
+    enCours.montage = montage;
+  }, [montage]);
 
   const coinsVue = useMemo(() => (photo ? enPixels(montage.coins, photo.vue.width, photo.vue.height) : null), [montage.coins, photo]);
   const probleme = coinsVue ? coinsImpossibles(coinsVue) : null;
@@ -143,6 +152,7 @@ export function BandeauPanel({ photoDepart = null }: { photoDepart?: string | nu
   const etaler = (point: PointPhoto): void => {
     const { width, height } = photo!.vue;
     peinture.current ??= { image: new Uint8Array(width * height), width, height };
+    enCours.peinture = peinture.current;
     const de = dernier.current ?? point;
     peindre(peinture.current, { x: de.x * width, y: de.y * height }, { x: point.x * width, y: point.y * height }, Math.max(2, width * PINCEAU), outil === 'devant' ? 1 : 2);
     dernier.current = point;
@@ -164,6 +174,8 @@ export function BandeauPanel({ photoDepart = null }: { photoDepart?: string | nu
     if (trait && dernier.current) {
       const point = dernier.current;
       const petit = trait.width < 0.008 || trait.height < 0.005;
+      // Un flou enlevé : la plaque se revoit peut-être, la case est à relire.
+      if (petit) setCache(false);
       setMontage((one) => ({ ...one, flous: petit ? one.flous.filter((zone) => !(point.x >= zone.x && point.x <= zone.x + zone.width && point.y >= zone.y && point.y <= zone.y + zone.height)) : [...one.flous, trait] }));
     }
     setTrait(null);
@@ -221,7 +233,7 @@ export function BandeauPanel({ photoDepart = null }: { photoDepart?: string | nu
           <span className="max-w-md text-center text-sm text-slate-400">Le pare-brise entier, vu de face ou un peu de côté. La photo reste sur ce PC.</span>
         </button>
       ) : (
-        <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_300px] gap-4">
+        <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_220px] lg:grid-cols-[minmax(0,1fr)_300px] gap-4">
           <div className="flex min-h-0 flex-col gap-2">
             <div className="flex flex-wrap gap-1.5" role="toolbar" aria-label="Outils">
               {OUTILS.map(({ id, label, icon: Icon }) => (
