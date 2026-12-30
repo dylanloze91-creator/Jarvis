@@ -18,6 +18,16 @@ Décidées avec Dylan, le patron, le 28 décembre 2026. Elles valent pour les tr
 
 Le but final est dans `equipe/CAP.md`. Jarvis d'abord ; VX quand une tâche le dit.
 
+## Les bases d'abord, stables ensemble (demande de Dylan, 30 décembre, 11 h 49)
+
+Dylan : apporter les bases de tout ce qui est prévu, que le tout fonctionne ensemble sans casser, même si ce n'est pas parfait. Les détails se régleront après, petit à petit.
+
+- **Construire la base** : le geste principal de la carte marche du début à la fin, avec les phrases ordinaires de Dylan. Les variantes, les tournures rares et les finitions ne se construisent pas maintenant : une ligne chacune dans `equipe/PEAUFINAGE.md`, et la carte passe.
+- **La stabilité ne se rogne pas** : ce qui marchait marche encore, rien de dangereux ne passe (« On ne renvoie plus une carte pour un cas très rare », plus bas), et un « réussi » est vrai. Une base qui casse autre chose n'est pas réunie.
+- **Réunir tôt** : une carte bonne rejoint `claude/equipe` tout de suite, pas en paquet à la fin. Après chaque groupe réuni, la suite complète est passée sur la version commune ; un rouge nouveau passe avant toute carte neuve.
+- **Dans le doute** entre finir un détail et passer à la carte suivante : la carte suivante.
+- `PEAUFINAGE.md` n'est pas une liste de tâches : personne n'y prend du travail avant que Dylan le demande.
+
 ## Le cap jusqu'à jeudi 31 décembre au soir (responsable, 30 décembre, 10 h 40)
 
 L'abonnement de Dylan sera sans doute épuisé dans la nuit de jeudi à vendredi. But : une 5.0.86 **prête à publier** avant. La publication attend toujours son « publie ».

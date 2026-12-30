@@ -1,0 +1,7 @@
+# Peaufinage : les réglages pour plus tard
+
+Demande de Dylan, 30 décembre : les bases d'abord, stables ensemble ; les détails ensuite, petit à petit. Une ligne par détail : le numéro de la carte, ce qu'on voit, où est le travail déjà fait. Personne n'y prend du travail avant que Dylan le demande. Rien de dangereux ni de cassé ici : ça, on le répare tout de suite. Le dépôt est public : aucune phrase personnelle.
+
+- **08a, Holo desk** : la profondeur quand l'autre main est vue d'abord, et les images abîmées de la webcam de gauche ; essais sur la branche du senior, `7c361a8d`.
+- **09e, boîte à idées** : une question posée après « une idée : … » est parfois rangée au lieu de recevoir une réponse.
+- **10, recherche vérifiée** : l'examen a donné 10 bonnes réponses sur 13 ; la barre des 16 sur 20 n'est pas mesurée.
