@@ -45,12 +45,13 @@ import { UnifiedJarvisChat } from '@/components/UnifiedJarvisChat';
 import { DeveloperSimpleView } from '@/components/developer/DeveloperSimpleView';
 import { ImagerDirectPanel } from '@/components/ImagerDirectPanel';
 import { PenseBetePanel } from '@/components/PenseBetePanel';
+import { BandeauPanel } from '@/bandeau/BandeauPanel';
 import { BrandMark, JarvisOrb } from '@/components/JarvisOrb';
 import { MachineSetupFlow } from '@/components/MachineSetupFlow';
 import { MachineSetupScreen, previewMachineDecision } from '@/components/MachineSetupScreen';
 import type { RuntimeStatus, ToolInfo } from '../../shared/ipc';
 
-type View = 'chat' | 'developer' | 'imager' | 'quotidien' | 'history' | 'settings' | 'audit' | 'setup-guide';
+type View = 'chat' | 'bandeau' | 'developer' | 'imager' | 'quotidien' | 'history' | 'settings' | 'audit' | 'setup-guide';
 const HEADER_HEIGHT = 52;
 const VIEW_KICKER_HEIGHT = 46;
 const MIN_COMPACT_HEIGHT = 400;
@@ -68,6 +69,7 @@ function initialViewFromScene(): View {
   }
   if (scene === 'developer') return 'developer';
   if (scene === 'quotidien') return 'quotidien';
+  if (scene === 'bandeau') return 'bandeau';
   return 'chat';
 }
 
@@ -350,6 +352,8 @@ export default function App() {
                 ? 'Imager direct'
                 : view === 'quotidien'
                   ? 'Listes, rappels, notes'
+                  : view === 'bandeau'
+                    ? 'Aperçu d’un bandeau'
                 : 'Assistant';
 
   const fallback = status ? isDemoRuntime(status) : false;
@@ -574,6 +578,10 @@ export default function App() {
         ) : view === 'imager' ? (
           <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
             <ImagerDirectPanel compact />
+          </div>
+        ) : view === 'bandeau' ? (
+          <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+            <BandeauPanel />
           </div>
         ) : view === 'quotidien' ? (
           <div className="flex min-h-0 flex-1 flex-col overflow-hidden">

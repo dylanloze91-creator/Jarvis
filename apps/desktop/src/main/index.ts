@@ -1,6 +1,6 @@
 // Toujours en premier : un Jarvis d'essai prend ses propres dossiers avant tout le reste.
 import './essai/boot.js';
-import { readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { readRouterScore } from './orchestra/routerScore.js';
 import { join } from 'node:path';
 import {
@@ -129,6 +129,7 @@ import { readPrinterNtfyAddress, sendNtfy } from './initiative/ntfy.js';
 import { homeOnly, phoneReminder } from './initiative/rappels.js';
 import { BourseService } from './bourse/service.js';
 import { dossierEquipe, IdeesService } from './idees/service.js';
+import { DOSSIER_APERCUS, enregistrerApercu } from './bandeau/enregistrer.js';
 import { TriDuSoir } from './idees/triDuSoir.js';
 import { InitiativeService, NEWS_AFTER_TALK_MS } from './initiative/service.js';
 import { readTeam } from './topo/lire.js';
@@ -2328,6 +2329,17 @@ function registerIpc(): void {
     typeof name === 'string' && name.length > 0 && name.length <= 120 ? pensebete.readNote(name) : null,
   );
   // Le dossier ouvert est toujours celui des notes : rien ne vient de la fenêtre.
+  // Carte 15e — l'aperçu d'un bandeau : nom et dossier fixés ici, rien ne vient de la fenêtre que l'image.
+  ipcMain.handle(IpcChannel.bandeauEnregistrer, (_event, octets: unknown, publier: unknown) => enregistrerApercu(app.getPath('documents'), octets, publier));
+  ipcMain.handle(IpcChannel.bandeauDossier, async () => {
+    const dossier = join(app.getPath('documents'), DOSSIER_APERCUS);
+    try {
+      await mkdir(dossier, { recursive: true });
+      return (await shell.openPath(dossier)) === '';
+    } catch {
+      return false;
+    }
+  });
   ipcMain.handle(IpcChannel.pensebeteOpenNotes, async () => {
     try {
       return (await shell.openPath(await pensebete.ensureNotesFolder())) === '';

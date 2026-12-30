@@ -722,3 +722,7 @@ export * from './jeu/jeu.js';
 export * from './vx/index.js';
 // Redessiner le logo flou d'un client : le moteur seul (carte 15d).
 export * from './logo/index.js';
+
+// L'aperçu d'un bandeau sur la photo d'une voiture (carte 15e).
+export { bordDuBandeau, coinsImpossibles, masquerZone, poserBandeau, rangerCoins, tailleDe as tailleDuBandeau } from './bandeau/index.js';
+export type { BandeauPose, Coins, Devant, ImageRgba as PhotoRgba, Point as PointPhoto, ReglagesBandeau, Zone as ZonePhoto } from './bandeau/index.js';

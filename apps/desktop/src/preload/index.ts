@@ -238,6 +238,10 @@ const api: JarvisApi = {
       return () => ipcRenderer.removeListener(IpcChannel.discussionChanged, handler);
     },
   },
+  bandeau: {
+    enregistrer: (image: ArrayBuffer, publier: boolean) => ipcRenderer.invoke(IpcChannel.bandeauEnregistrer, image, publier),
+    ouvrirDossier: () => ipcRenderer.invoke(IpcChannel.bandeauDossier),
+  },
   pensebete: {
     get: () => ipcRenderer.invoke(IpcChannel.pensebeteGet),
     act: (action) => ipcRenderer.invoke(IpcChannel.pensebeteAct, action),
