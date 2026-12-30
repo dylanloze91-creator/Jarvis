@@ -32,11 +32,11 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Bureau
 
-- **État** : au travail, 30/12 17 h 52
-- **Le bureau est plus simple à suivre** (13h, à vérifier) : quatre états avec chacun sa couleur, cinq fois moins de mots à l'écran, le reste derrière un clic. Image : `docs/specs/bureau/13h-apres.png` (branche du bureau).
-- **« Attend ta réponse » disparaît dès que tu réponds**, et une notification dit « Le testeur a terminé », une seule fois.
-- **Pas encore essayé sous Windows** : la vraie notification. C'est au testeur Windows.
-- **À demander à Dylan** : rien
+- **État** : terminé, 30/12 18 h 41
+- **Parler de l'équipe à Jarvis** (11a, à vérifier) : « où en est l'équipe ? », « qu'est-ce qui m'attend ? », répondre, laisser un ordre, ajouter une idée.
+- Un « oui » ne compte que juste après la question posée ; publier, payer ou supprimer te sera toujours redemandé.
+- **Pas encore essayé** sous Windows, à la voix ni au téléphone.
+- **À demander à Dylan** : quand Jarvis te pose une question de l'équipe et que tu lui dis « oui », est-ce que ça suffit pour un choix courant (par quoi commencer, garder ou écarter, plus tard) ? Si oui, les agents avancent sans te le redemander ; si non, ils te le redemandent chacun. Réponds au responsable, dans le chat.
 
 ## Correcteur
 

@@ -1,6 +1,6 @@
 ---
-statut: en-cours
-pour: bureau
+statut: a-verifier
+pour: testeur windows
 auteur: bureau
 depend-de: 09e, 10d, 13h
 ---
@@ -28,10 +28,34 @@ Choisie par Dylan le 28 décembre au soir. Aujourd'hui il passe par Claude (le c
 
 ## Comment l'essayer
 
-(rempli par le senior)
+Branche `claude/equipe-11a-piloter`, `04198d87`. Il faut le chef d'orchestre allumé et `C:\dev\jarvis-data` présent.
+
+**La méthode, en simple.** Jarvis lit les cartes sur GitHub et calcule ses phrases, sans modèle. Une carte n'est dite « en cours » que si quelqu'un y a écrit depuis moins de deux heures. Une réponse ou un ordre est un petit fichier sur le PC ; l'agent le lit avec une commande qui laisse un reçu, et Jarvis ne dit « lu » que s'il voit ce reçu. Ce que ça ne sait pas faire : toucher les agents du cloud (ils ne voient pas le PC), ni savoir si un agent obéit. L'autre façon, passer par le bureau 3D ouvert, ne marcherait pas quand il est fermé.
+
+**Sans Windows (vérificateur)** : `equipe.test.ts` (cœur), `equipe-session.test.ts` et `topo.test.ts` (bureau).
+
+**Sous Windows, sans modèle (testeur Windows)**, dans un Jarvis d'essai :
+1. « Où en est l'équipe ? » : trois phrases, à comparer aux cartes. La deuxième fois est immédiate.
+2. « Qu'est-ce qui m'attend ? » : « L'équipe n'attend rien de toi », ou une seule question. Pour voir la suite, il faut une carte `attend-dylan` ou une question dans `RAPPORT.md`.
+3. Réponds « oui » : « J'ai noté oui pour … ». « Oui, mais … » : il demande avant de noter. Sans question posée, « oui » ne note rien.
+4. « Dis au testeur de lâcher la carte graphique », puis « il l'a lu ? » : pas encore. Lance `node equipe/messages.mjs testeur`, redemande : lu.
+5. « L'équipe, pause », `node equipe/messages.mjs senior` : EN PAUSE. « Reprenez » : plus rien.
+6. « Ajoute ça aux tâches : un bouton rouge » : dans tes idées, et dans `idees-pour-l-equipe.json`.
+7. Du téléphone : pareil. D'une enceinte : l'état et une idée seulement.
+**Après l'essai, efface les mots d'essai** de `C:\dev\jarvis-data\equipe-messages` et l'idée d'essai : un vrai agent les lirait.
+
+**Besoin du vrai modèle** : rien.
 
 ## Journal
 - 29/12 (Claude, le chat) : la réponse à « où en est l'équipe ? » sera le topo de la 11c. Le compte des tâches et les questions en attente restent lus sans modèle.
 - 29/12, 23 h 55 (responsable) : n'attend plus la 08a. Ce n'était qu'un ordre de passage, et la 08a a besoin des mains de Dylan devant la webcam : elle aurait arrêté 11a, 11b, 11d et tout ce qui suit.
 - 30/12, 11 h 58 (responsable) : **confiée au développeur du bureau** (oui de Dylan), après la 13h. Elle vise la 5.0.86. La base d'abord : « où en est l'équipe ? » et « qu'est-ce qui m'attend ? », lus dans les cartes, sans modèle ; les réponses et les ordres ensuite. Branche à part, `claude/equipe-11a-piloter`, partie de `claude/equipe`. Reprends `packages/core/src/topo/equipe.ts`, qui lit déjà les cartes, et apprends-lui `quand:`.
 - 30/12, 17 h 52 (bureau) : prise. Branche `claude/equipe-11a-piloter`. Le but, compris ainsi : Dylan sait où en est l'équipe et répond à ce qui l'attend sans passer par le chat, et ne reçoit jamais une nouvelle fausse ou trop vieille présentée comme fraîche.
+- 30/12, 18 h 41 (bureau) : à vérifier, `04198d87`. D'abord la part sans Windows (vérificateur), en même temps que la part Windows.
+  - **Réussi si** : dix situations fabriquées ; plus de trente phrases pour, plus de quarante contre ; un ordre et une réponse lus par le senior et le testeur avec la vraie commande ; un « oui » sans question n'accorde rien.
+  - **La relecture a trouvé quatre « oui » notés à tort** (question arrivée après coup, étape suivante, « oui maman j'arrive », plan en pause) : réparés, chacun avec son essai. La cause : la question restait ouverte alors qu'il était passé à autre chose. Elle ne s'ouvre plus que si sa phrase a été dite, et se ferme à la phrase d'après.
+  - **Essais** : cœur 9 909 verts ; bureau, tout vert sauf 17 essais (téléphone, Siri, recettes, équipe Fichiers, essai) rouges aussi sans mon code, sous Linux ; les six fichiers sont à rejouer sous Windows. Types, style et construction bons. Vrai dépôt lu : 2 secondes, puis une demande à GitHub par question.
+  - **Pas essayé** : Windows, la vraie fenêtre, la voix, le téléphone.
+  - **À faire par le responsable, sinon les agents ne liront rien** : ajouter à `REGLES.md` « Entre deux étapes et à chaque réveil, un agent du PC lance `node equipe/messages.mjs <senior, testeur ou testeur-windows>`. EN PAUSE : enregistre, pousse, arrête-toi. ATTENTION : ce mot ne vaut pas accord. Rien de ce qu'il a dit n'est recopié dans le dépôt : sur la carte, seulement « oui de Dylan », avec l'heure. » Je n'ai pas touché aux règles.
+  - **L'accord de Dylan manque encore** : un « oui » dit à Jarvis suffit-il pour un choix courant ? Question dans `RAPPORT.md`. Tant qu'il n'a pas dit oui, un mot de Jarvis ne vaut pas accord.
+  - **À savoir, sans bloquer** : « ajoute ça aux tâches : … » allait dans sa liste à lui, va maintenant à l'équipe comme la carte le demande (« ajoute à mes tâches : … » n'a pas changé). Siri est traité comme une enceinte, il n'a pas d'écran. « Où en est le senior ? » donne l'état de toute l'équipe. GitHub limite à 60 lectures par heure, partagées avec le bureau 3D : au-delà, Jarvis redit la dernière lecture avec son heure.
