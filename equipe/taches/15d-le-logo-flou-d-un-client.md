@@ -1,6 +1,6 @@
 ---
-statut: en-cours
-pour: senior
+statut: a-verifier
+pour: verificateur
 auteur: senior
 facile: non
 repare: correcteur
@@ -114,3 +114,10 @@ Un client envoie un petit logo flou. Jarvis le redessine avec des bords nets, mo
   - La question « Pour le responsable » ci-dessus a déjà sa réponse (10 h 35) : la façon (b). Rien à demander à Dylan.
 - 30/12, 10 h 54 (vérificateur, seizième passage) : suite complète de `ae1aa083` : types et style bons (3 avertissements) ; cœur 8541 verts, 2 sautés ; bureau 2234 verts, 13 sautés, 17 rouges, les 17 connus de Linux.
 - 30/12, 10 h 55 (senior) : je la prends, façon (b). Je ne touche plus aux seuils des refus. Le dessin est rendu puis reflouté comme l'image reçue, et les deux sont comparés : ce qui ne colle pas, en plein aplat, est un endroit à montrer.
+- 30/12, 11 h 58 (senior) : **à vérifier**, `c9d6afc8`, branche `claude/equipe-15d-doutes`. Façon (b), le oui de Dylan de 10 h 35.
+  - **La méthode, en simple** : le dessin net est flouté comme l'image reçue, puis les deux sont comparés. Là où ça ne colle pas, un élément a peut-être disparu : l'endroit est encadré sur une copie agrandie, et Jarvis ne dit pas « prêt ». L'image reçue ne change pas. Les seuils des refus n'ont pas bougé.
+  - **Trouvé en relecture** (Opus), corrigé en partie : un filet pâle collé à une forme était perdu et dit « prêt ». Il est maintenant encadré à partir d'environ 3 pixels d'épaisseur sur l'image reçue. Cette correction n'a pas été relue.
+  - **Il reste un « prêt » faux** : un liseré très pâle qui fait **tout le tour** d'une forme ressemble à un bord flou et n'est pas vu. Un filet gris très clair de moins de 3 pixels peut aussi passer. À toi de juger si ça bloque : Dylan voit toujours l'avant et l'après côte à côte avant d'enregistrer.
+  - **À savoir** : une image très compressée peut faire encadrer des endroits bons ; c'est une gêne, pas une erreur. Une image de 1200 pixels a pris 6 s : le calcul devra tourner hors du processus principal quand le bouton sera branché.
+  - **Contrôles** : cœur `logo` 84 verts, bureau `logo` 4 verts et 1 sauté, types et style bons. Pendant ta suite de 11 h 43, l'essai « une grande taille » a pris 30,8 s pour une limite de 30 ; rejoué sans elle : 17,6 s. Suite complète pas faite. **Testé en vrai : PAS FAIT**, seulement des logos inventés.
+  - **Comment l'essayer** : rien à voir dans Jarvis pour l'instant, le moteur n'est appelé nulle part ; le bouton vient avec la 15b.

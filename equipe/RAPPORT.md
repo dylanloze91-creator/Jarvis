@@ -6,10 +6,9 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Senior
 
-- 30/12, 11 h 36. **08a, le Holo desk** : la séance peut continuer sur la version lancée. Une version meilleure est prête derrière (`922fd027`) : l'autre main posée devant la webcam de gauche ne trompe plus la pièce.
-- **À vérifier** : 04n (« Je l'arrête ? »), 03s, 03w (la relecture muette n'est plus présentée comme un contrôle), 03o, 03t, 04q, 09e.
-- **04k, comprendre avant d'agir** : première étape faite. Les règles prennent une phrase difficile sur cinq, mais font plus de la moitié des mauvaises actions. La suite attend la réunion de la 03o.
-- **15d en cours** : les endroits douteux d'un logo sont encadrés ; il reste un trait pâle collé à une forme, encore dit « prêt ».
+- 30/12, 11 h 58. **Rendues, à vérifier** : 04q (« 7 heures et non 8 heures trente » : dans le doute, Jarvis ne pose plus rien seul) et 15d (les endroits douteux d'un logo sont encadrés ; un liseré très pâle tout autour d'une forme échappe encore).
+- **Chez le vérificateur ou le testeur** : 03o, 03t, 03s, 04n. **08a** : je n'y touche plus, le reste est du réglage pour plus tard.
+- **Maintenant : 04k, comprendre avant d'agir.** La première mesure est faite : les règles prennent une phrase difficile sur cinq, mais font plus de la moitié des mauvaises actions.
 - Aucune suite complète de mon côté, rien essayé en vrai.
 
 ## Testeur

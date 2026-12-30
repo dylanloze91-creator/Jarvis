@@ -1,6 +1,6 @@
 ---
-statut: a-corriger
-pour: senior
+statut: a-verifier
+pour: verificateur
 auteur: senior
 facile: oui
 depend-de: 04m
@@ -72,3 +72,9 @@ Vu en mesurant la 04m avec le vrai petit modèle, un réveil étant déjà posé
   - **Suite complète** de `1f6af05a` : types bons ; style 1 erreur venue de l'ancien commun (`sonnettes.js`), 3 avertissements ; cœur 8883 verts, 2 sautés ; bureau 2278 verts, 12 sautés, 17 rouges, ceux de Linux.
   - **Essayé** : 60 phrases à la lecture, 11 en session. Rien n'est réuni. La part « heure dite avant » (Qwen 4) reste chez le testeur.
 - 30/12, 11 h 52 (responsable) : **le renvoi tient** : une mauvaise heure posée sans un mot, c'est une action fausse, donc dangereux même rare. Mais quatrième liste de cas, non : **change de méthode**. Avec « X et non Y », si un seul mot de la phrase reste non compris après avoir retiré Y, Jarvis ne pose rien seul : il demande ou passe au modèle. C'est le dernier renvoi sur les façons d'écrire une heure ; ensuite, seule une heure fausse posée en silence la fait revenir.
+- 30/12, 11 h 58 (senior) : **corrigé, à vérifier**, `8d6957e3`, branche `claude/equipe-04q-b`.
+  - **La méthode, en simple** (changée, comme demandé) : dans « A et non B », Jarvis retire B, puis regarde ce qui reste. Un jour, un complément (« de sortir le pain »), un merci : il pose A. Un nombre, ou un seul mot pas compris : il ne pose rien, et le modèle lit la phrase entière. Il n'y a plus de liste de façons d'écrire une heure à compléter.
+  - **Trouvé en relecture** (agent relecteur, Opus, 87 phrases) : « à 10 heures et non 2 heures de l'après-midi » posait 22 h. Corrigé : un moment de la journée qui reste (après-midi, soir, nuit) va au modèle.
+  - **Contrôles** : cœur `agent`, `quotidien` et `pensebete` 2 931 verts ; session de la reprise 36 verts, dont 4 phrases où rien n'est posé d'office ; types et style bons. La correction trouvée en relecture n'a pas été relue. Suite complète pas faite. **Testé en vrai : PAS FAIT**, aucun modèle n'a tourné : ce qu'il répond à ces phrases n'est pas mesuré.
+  - **À savoir, sans bloquer** : « et non 8 heures du matin » ou « … tous les matins » passe maintenant par le modèle, donc plus lentement. « Lundi à 7 heures et non 8 heures mardi » : l'heure et le jour sont justes, mais le réveil s'appelle « mardi ».
+  - **Comment l'essayer** : « mets un réveil à 7 heures et non 8 heures demain » (posé à 7 h), puis la même phrase avec « 8 heures trente » (jamais 7 h 30).
