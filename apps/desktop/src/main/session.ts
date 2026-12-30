@@ -2,6 +2,8 @@ import { existsSync } from 'node:fs';
 import type { WebContents } from 'electron';
 import {
   Agent,
+  lireIdeeDictee,
+  reponseAuDoute,
   derniereValeur,
   enCoursNote,
   direCeQuiTourne,
@@ -523,6 +525,8 @@ interface SessionDeps {
   initiative?: InitiativePort;
   /** Carte 09g — « suis Airbus », « fais-moi le point bourse » : par règles, chiffres de la source. Absent : comme avant. */
   bourse?: Pick<BourseService, 'answer'>;
+  /** Carte 09e — « Jarvis, idée… » : gardée mot pour mot, par règles, avec le chef d'orchestre. Absent : comme avant. */
+  idees?: { answer(said: string, confirmee?: boolean): Promise<string | null> };
   /** Carte 10 — Internet pour la recherche vérifiée ; le modèle est la tête. Absent : comme avant. */
   savoir?: Pick<DepsEnquete, 'chercher' | 'lire' | 'lirePlan'> & { /** Pourquoi le moteur choisi n'a pas répondu à la dernière recherche. */ refusMoteur?(): string | null };
   /** Autour d'elle : la fiche « Mon monde », le carnet de réponses, et la phrase d'après. Absent : la recherche seule. */
@@ -774,6 +778,7 @@ export class ChatSession {
   }
 
   cancel(): void {
+    this.ideaAsked = null;
     this.controller?.abort();
     this.controller = null;
     for (const resolve of this.pendingConfirmations.values()) resolve(false);
@@ -798,7 +803,10 @@ export class ChatSession {
     const seq = (this.sendSeq += 1);
     if (input.source === 'voice' && input.followUp) {
       const checkSettings = this.deps.getSettings();
-      if (addresseeCheckEnabled(checkSettings.voice)) {
+      // Carte 09e — « idée… » s'adresse à Jarvis : aucun modèle ne la lit pour en juger. Dans le doute, elle est jugée comme une autre.
+      const dictee = lireIdeeDictee(input.text);
+      const idea = Boolean(this.deps.idees) && activeOrchestra(checkSettings) !== null && ((dictee !== null && !dictee.doute) || (this.ideaPending() !== null && reponseAuDoute(input.text) !== null));
+      if (!idea && addresseeCheckEnabled(checkSettings.voice)) {
         // Discussion commune : la phrase se juge avec la discussion en cours, sans en ouvrir une neuve.
         const heard =
           input.conversationId === null && this.deps.discussion?.on()
@@ -819,6 +827,14 @@ export class ChatSession {
       if (this.heldForGame) input = { ...input, text: this.heldForGame };
     }
     this.heldForGame = null;
+    // Carte 09e — « C'est une idée à garder ? » : la question ne vaut que pour la phrase d'après, dans la même discussion.
+    const asked = this.ideaPending();
+    this.ideaAsked = null;
+    const here = asked && (!input.conversationId || input.conversationId === asked.conversation) && !input.attachments?.length;
+    const kept = here ? reponseAuDoute(input.text) : null;
+    this.ideaReply = asked && kept ? { said: asked.said, kept } : null;
+    // « Non » : la phrase d'avant était une demande. Elle suit son chemin, comme si elle venait d'être dite.
+    if (asked && kept === 'non') input = { ...input, text: asked.said };
     this.askedNow = input.text;
     this.cancel();
     const controller = new AbortController();
@@ -826,7 +842,7 @@ export class ChatSession {
     // Lot 5a (25 décembre 2026) — « mets du jazz et monte le volume à 70 » : une étape à la fois.
     const plan =
       (await this.missionStop(input)) ??
-      (await this.newsReply(input).catch(() => null)) ??
+      (this.ideaReply ? null : await this.newsReply(input).catch(() => null)) ??
       (await this.readOn(input)) ??
       (await this.readPlan(input, controller.signal).catch((error: unknown) => {
         console.error('[jarvis] demande en plusieurs étapes non lue :', error);
@@ -1014,13 +1030,18 @@ export class ChatSession {
     // Lot 6 — « je sors », « quoi de neuf ? », « arrête de m'annoncer les impressions » : par règles. La
     // réponse à une question de Jarvis (« Qu'est-ce que je note ? ») n'en est jamais une.
     const waited = !askedElsewhere && (asked !== undefined || this.memory.dailyQuestions.has(conversation.id));
+    // Carte 09e — « Jarvis, idée… » : gardée mot pour mot, par règles. Rien d'autre n'est fait de la phrase.
+    const aboutIdea =
+      stopsPower || pasted || how.answered || how.instead || attachments.length || waited || replayed || !activeOrchestra(settings)
+        ? null
+        : await this.ideaTurn(said, conversation.id);
     const aboutNews =
-      stopsPower || noRules || how.answered || how.instead || attachments.length || waited
+      stopsPower || aboutIdea || noRules || how.answered || how.instead || attachments.length || waited
         ? null
         : ((await this.deps.initiative?.answer(said, device).catch(() => null)) ?? null);
     // Carte 09g — les valeurs suivies en bourse.
     const aboutStocks =
-      stopsPower || aboutNews || noRules || how.answered || how.instead || attachments.length || waited
+      stopsPower || aboutIdea || aboutNews || noRules || how.answered || how.instead || attachments.length || waited
         ? null
         : ((await this.deps.bourse?.answer(said, `${deviceKey(device)}:${conversation.id}`, controller.signal).catch(() => null)) ?? null);
     // Carte 10 — un calcul exact, une conversion, ou la valeur que Jarvis vient de demander.
@@ -1029,20 +1050,20 @@ export class ChatSession {
     // « La Clio », « ça a marché », « cherche à nouveau », juste après une réponse trouvée.
     const found =
       activeOrchestra(settings) && settings.savoir?.enabled === true
-        ? ((await this.deps.savoirNotes?.follow(calcKey, stopsPower || aboutNews || aboutStocks || noRules || how.answered || how.instead || attachments.length || waited ? '' : said).catch(() => null)) ?? null)
+        ? ((await this.deps.savoirNotes?.follow(calcKey, stopsPower || aboutIdea || aboutNews || aboutStocks || noRules || how.answered || how.instead || attachments.length || waited ? '' : said).catch(() => null)) ?? null)
         : null;
     if (found && 'text' in found) input = { ...input, text: found.text };
     const calcKept = this.calcs.get(calcKey);
     this.calcs.delete(calcKey);
     const calc =
-      found || stopsPower || aboutNews || aboutStocks || noRules || how.answered || how.instead || attachments.length || (waited && !replayed) || !activeOrchestra(settings)
+      found || stopsPower || aboutIdea || aboutNews || aboutStocks || noRules || how.answered || how.instead || attachments.length || (waited && !replayed) || !activeOrchestra(settings)
         ? null
         : this.exactCalc(calcKey, calcKept, input.text, input.source === 'voice' || device?.kind === 'enceinte' || device?.kind === 'siri');
     // Lot 5a (25 décembre 2026) — « non, le toit je le veux jaune », « non, 20 minutes », « un peu moins » :
     // la phrase corrige ou prolonge ce qui vient d'être fait. Elle est récrite en demande complète
     // (`suites.ts`), puis suit le chemin habituel, avec ses cartes. Sans chef d'orchestre, rien ne change.
     let follow =
-      found || nextStep || noRules || stopsPower || aboutNews || aboutStocks || calc || how.answered || attachments.length || answer?.action === 'drop' || replayed || (this.memory.dailyQuestions.has(conversation.id) && !askedElsewhere)
+      found || nextStep || noRules || stopsPower || aboutIdea || aboutNews || aboutStocks || calc || how.answered || attachments.length || answer?.action === 'drop' || replayed || (this.memory.dailyQuestions.has(conversation.id) && !askedElsewhere)
         ? null
         : this.followUp(settings, input.text, conversation);
     // « Arrête tout » pendant qu'un minuteur sonne : c'est la sonnerie, pas la musique.
@@ -1055,6 +1076,7 @@ export class ChatSession {
       (repaired && repriseAnnulee(input.text) ? { reply: REPRISE_ANNULEE, team: 'conversation' as const } : null) ??
       (unsureRepair ? { reply: REPRISE_A_REDIRE, team: 'conversation' as const } : null) ??
       how.answered ??
+      (aboutIdea ? { reply: aboutIdea, team: 'quotidien' as const, label: 'Boîte à idées' } : null) ??
       (aboutNews ? { reply: aboutNews } : null) ??
       (aboutStocks ? { reply: aboutStocks, team: 'web' as const } : null) ??
       (found && 'reply' in found ? { reply: found.reply, team: 'web' as const, label: 'Carnet' } : null) ??
@@ -1067,7 +1089,7 @@ export class ChatSession {
     // Lot 5b bis (25 décembre 2026) — ce qu'il dit de lui, sous une forme courante, est écrit avant la
     // réponse : « c'est noté » est alors vrai. Une réponse à une question de Jarvis n'en est pas une.
     const telling =
-      found || step || unsure || attachments.length || (daily && daily.team === 'memoire') || follow || answer || (asked && !askedElsewhere) || !activeOrchestra(settings) ? null : readTelling(said);
+      found || aboutIdea || step || unsure || attachments.length || (daily && daily.team === 'memoire') || follow || answer || (asked && !askedElsewhere) || !activeOrchestra(settings) ? null : readTelling(said);
     const learned = telling?.facts.length ? await this.learn(said, conversation.id, device) : false;
     /** Il raconte, il ne demande rien : une phrase de l'équipe Conversation, sans tri ni outil. */
     const tellsOnly = narrated || (telling?.plain === true && !how.team && onlyTells(said));
@@ -1979,6 +2001,8 @@ export class ChatSession {
     const orchestra = activeOrchestra(settings);
     if (!orchestra || input.attachments?.length || input.video) return null;
     const text = input.text;
+    // Carte 09e — une idée dictée se garde entière : jamais coupée en étapes, jamais lue par le cerveau.
+    if (this.deps.idees && !isLongText(text) && (this.ideaReply ? this.ideaReply.kept !== 'non' : lireIdeeDictee(text))) return null;
     // Carte 04m — une phrase où l'on se reprend ne se coupe pas en étapes : la première moitié serait faite.
     if (!isLongText(text) && (lireReprise(text) || tellsOfOthers(text))) return null;
     if (isLongText(text)) return (await this.longTextForHead(settings, orchestra, input)) ? { kind: 'tete' } : null;
@@ -3370,6 +3394,30 @@ export class ChatSession {
 
   /** La demande laissée de côté pour un jeu : « réponds quand même » la reprend. */
   private heldForGame: string | null = null;
+  /** Carte 09e — la phrase dont Jarvis vient de demander si c'est une idée. */
+  private ideaAsked: { said: string; conversation: string; until: number } | null = null;
+
+  /** La question ne vaut que deux minutes : un « ok » dit une heure après parle d'autre chose. */
+  private ideaPending(): { said: string; conversation: string } | null {
+    return this.ideaAsked && Date.now() < this.ideaAsked.until ? this.ideaAsked : null;
+  }
+
+  /** Ce tour répond à cette question. */
+  private ideaReply: { said: string; kept: 'oui' | 'non' | 'rien' } | null = null;
+
+  /** Une idée dictée, gardée par règles ; dans le doute, la question est posée et la phrase attend la réponse. */
+  private async ideaTurn(said: string, conversation: string): Promise<string | null> {
+    const { idees } = this.deps;
+    if (!idees) return null;
+    const reply = this.ideaReply;
+    this.ideaReply = null;
+    if (reply?.kept === 'non') return null;
+    if (reply?.kept === 'rien') return 'D’accord, je ne garde rien.';
+    if (reply) return idees.answer(reply.said, true).catch(() => null);
+    const answered = await idees.answer(said).catch(() => null);
+    if (answered && lireIdeeDictee(said)?.doute) this.ideaAsked = { said, conversation, until: Date.now() + 120_000 };
+    return answered;
+  }
   private askedNow: string | null = null;
 
   /** Cette équipe (`null` : le tri) chargerait un modèle sur la carte du jeu. */
