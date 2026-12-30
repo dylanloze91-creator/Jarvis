@@ -151,7 +151,7 @@ const form = (pattern: string): RegExp => new RegExp(`^${pattern}$`, 'du');
 
 const FAMILY =
   '(?:(?:petits?|petites?|grands?|grandes?|beaux?|belles?|demi)[- ])?(?:s(?:oe|œ)urs?|freres?|meres?|peres?|parents?|maman|papa|mamie|papi|papy|fils|filles?|gars|enfants?|femme|mari|conjointe?|epouse|epoux|copine|copain|compagne|compagnon|cousine?s?|oncles?|tantes?|neveux?|nieces?|jumeaux|jumelles)';
-const OTHERS = '(?:amie?s?|collegues?|voisine?s?|patronne?|chef(?:fe)?|associee?s?|cliente?s?|colocs?|colocataires?)';
+const OTHERS = '(?:amie?s?|collegues?|voisine?s?|patron(?:ne)?|chef(?:fe)?|associee?s?|cliente?s?|colocs?|colocataires?)';
 const PERSON = `(?:${FAMILY}|(?:meilleure? )?${OTHERS})`;
 const ANIMAL = '(?:chiens?|chiennes?|chiots?|chats?|chattes?|chatons?|lapins?|hamsters?|perroquets?|perruches?|canaris?|poissons?|poules?|chevaux|cheval|juments?|poneys?|tortues?|cochons? d.inde|furets?|serpents?|lezards?|gecko|anes?|chevres?|moutons?|oiseaux?|animaux|animal)';
 const BEING = new RegExp(`^${`(?:${PERSON}|${ANIMAL})`}$`, 'u');
@@ -527,4 +527,97 @@ export function readTelling(message: string): Telling {
   if (other) return { facts: out.facts.filter((fact) => !fact.subject.startsWith(HABITUAL)), rest: [], plain: false };
   out.plain &&= told;
   return out;
+}
+
+/* ------------------------------------------------------------------ */
+/* Raconter ce que fait ou dit quelqu'un d'autre (carte 04o)           */
+/* ------------------------------------------------------------------ */
+
+const LEAD_IN_TOLD =
+  "(?:(?:et|mais|puis|alors|bon|bref|sinon|tiens|au fait|du coup|en plus|hier(?: soir)?|ce matin|l'autre jour|d'habitude|en general|apparemment|franchement|meme|pourtant|la|en ce moment)[ ,]+)*";
+/** Quelqu'un d'autre, en sujet : un proche, « le chien de mon voisin », « quelqu'un ». Une catégorie de mots, pas des phrases. */
+const SOMEBODY = `(?:(?:mon|ma|mes|notre|nos|son|sa|ses|leurs?|le|la|les|un|une|des|ce|cet|cette|ces) (?:[a-z-]+ )?${PERSON}|l'(?:[a-z-]+ )?${PERSON}|(?:(?:le|la|les|un|une) |l')[a-z-]+ (?:de |d')(?:mon|ma|mes|notre|nos) (?:[a-z-]+ )?${PERSON}|untel|unetelle|quelqu'un|un (?:type|mec|monsieur|homme)|une dame|les gens|tout le monde)`;
+const SOMEBODY_STARTS = new RegExp(`^${LEAD_IN_TOLD}${SOMEBODY}(?![a-z])`, 'u');
+/** « …, il met deux réveils », « …, elle les annule » : la suite, une fois quelqu'un nommé. */
+const GOES_ON = new RegExp(`^${LEAD_IN_TOLD}(?:il|elle|ils|elles|lui|eux|qui)(?![a-z])`, 'u');
+const IMPERSONAL = new RegExp(`^${LEAD_IN_TOLD}il (?:faut|faudrait|pleut|neige|y a|fait|reste|manque|s'agit|parait|semble|est (?:\\d|temps|l'heure|tard|tot))(?![a-z])`, 'u');
+const ME_STARTS = new RegExp(`^${LEAD_IN_TOLD}(?:(?:je|on|nous)(?![a-z])|j')`, 'u');
+/** « m'a dit de… », « j'ai dit à… » : ce qui suit est rapporté, ce n'est pas dit à Jarvis. */
+const TOLD_TO =
+  /(?:^|[^a-z])(?:m'|nous |lui |leur )(?:a|ont|avait|avaient) (?:dit|demande|conseille|ordonne|suggere|repete|crie|ecrit|rappele|propose|lance|sorti)(?![a-z])|(?:^|[^a-z])j'(?:ai|avais) (?:dit|demande|conseille|repete|ecrit|propose) (?:a|au|aux)(?![a-z])/u;
+/** Ce qu'il veut, ou ce qu'un proche veut maintenant, peut être une demande : dans le doute, le chemin d'avant. */
+const WISHED =
+  /(?<![a-z])(?:veut|veulent|voudrai(?:t|ent)|aimerai(?:t|ent)|souhaite(?:nt)?|(?:a|ont|ai|avons) (?:besoin|envie)|il (?:faut|faudrait)|n'oublie|pense a|pensez a|s'il te plait|s'il vous plait|stp|svp|merci de)(?![a-z])/u;
+/**
+ * « Mon patron veut que je supprime mes fichiers » : ce qu'un autre attend **de lui**, pas de Jarvis. Mesuré par le
+ * testeur : la phrase partait à l'équipe Fichiers, qui demandait dans quel dossier.
+ */
+const WANTED_OF_ME = /(?<![a-z])(?:veut|veulent|voudrai(?:t|ent)|aimerai(?:t|ent)|souhaite(?:nt)?|exige(?:nt)?|demande(?:nt)?|attend(?:ent)?|insiste(?:nt)? pour) (?:que|qu')\s?(?:je|j')(?![a-z])/u;
+/** « …, tu te rends compte », « tu vois le genre » : il prend Jarvis à témoin, il ne lui demande rien. */
+const TAKES_AS_WITNESS = /^(?:non mais |et |mais )?(?:tu te rends compte|tu (?:vois|sais|imagines|comprends|realises) (?:le genre|un peu|ca|le truc|le delire)|tu (?:imagines|realises)|t'imagines|tu parles|figure[- ]toi|je te jure|j'te jure)$/u;
+/** « rappelle-le-moi », « dis-lui » : un ordre, même sans virgule devant (à la voix). */
+const ORDER_INSIDE = /(?<![a-z-])[a-z]+-(?:(?:le|la|les)-)?(?:moi|toi|lui|leur|nous)(?![a-z])/u;
+/** Après ces mots, un verbe n'est pas un ordre : « il met », « une note », « de lancer ». */
+const NOT_AN_ORDER_AFTER =
+  /^(?:il|elle|ils|elles|on|qui|que|et|ou|ne|n'|se|s'|me|m'|lui|leur|y|en|a|ont|est|sont|de|d'|du|des|pour|sans|va|vont|peut|doit|sait|un|une|le|la|les|l'|sa|son|ses|mon|ma|mes|ce|cette|ces|deux|trois|quatre|cinq|\d+|toujours|jamais|souvent|encore|deja|tout|tous)$/u;
+/** « tous les matins », « depuis lundi » : un complément entre deux virgules. */
+const WHEN_ONLY =
+  /^(?:tous les|toutes les|chaque|le (?:matin|soir|week-end|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)|la (?:nuit|semaine)|d'habitude|en general|depuis|pendant|avant|apres|quand|a chaque fois|parfois|souvent|toujours|jamais)(?![a-z])/u;
+/** « ma mère, elle, annule… » : la reprise du sujet n'est pas une proposition. */
+const TAKEN_UP = /\s*,\s*(?:elle|lui|il|eux|elles)\s*,\s*/giu;
+/** « m'a dit : éteins la lumière » : ce qui suit les deux-points est ce qu'on lui a dit. */
+const SAID_AFTER_COLON = /((?:dit|demand[ée]|r[ée]p[ée]t[ée]|cri[ée]|[ée]crit|r[ée]pondu|lanc[ée]|sorti|fait)\s*):\s.*$/iu;
+
+/** Un ordre plus loin dans la proposition, sans virgule : « mon frère arrive à 18 heures mets un rappel ». */
+function orderFurtherOn(plain: string, from: number): boolean {
+  const words = plain.split(' ').filter(Boolean);
+  for (let index = Math.max(from, 1); index < words.length - 1; index += 1) {
+    if (NOT_AN_ORDER_AFTER.test(words[index - 1]!)) continue;
+    if (startsWithOrder(words.slice(index).join(' '))) return true;
+  }
+  return false;
+}
+
+/**
+ * « Mon voisin se lève à 4 heures, il met deux réveils », « ma mère, elle, annule toujours ses rappels »,
+ * « Paul m'a dit d'éteindre » : l'utilisateur raconte ce que fait ou dit quelqu'un d'autre. Il ne demande rien :
+ * aucun réveil ne part, et rien n'est refusé. Se lit sur la forme de chaque proposition (qui en est le sujet, à qui
+ * la parole s'adresse), jamais sur une liste de phrases. Au moindre doute (un ordre, une question, « tu », une
+ * envie, une proposition que personne ne reconnaît), faux : le chemin d'avant.
+ * « Mon frère arrive à 18 heures, rappelle-le-moi » reste une demande.
+ */
+export function tellsOfOthers(message: string): boolean {
+  const text = message.trim();
+  if (!text || text.length > MAX_SAID || text.includes('\n') || text.startsWith('/') || holdsSecret(text)) return false;
+  if (classifyUtterance(text) !== 'one-off') return false;
+  let someone = false;
+  const pieces = text.replace(/«[^»]*»|"[^"]*"|“[^”]*”/gu, ' ').split(SENTENCE).flatMap((one) => one.split(CLAUSE));
+  // « Ma femme veut que je mette un minuteur » peut être une demande : ce n'est un récit que s'il prend Jarvis à témoin.
+  const witness = pieces.some((one) => TAKES_AS_WITNESS.test(foldRequest(one).replace(/[.!…]+$/u, '').trim()));
+  for (const raw of text.replace(/«[^»]*»|"[^"]*"|“[^”]*”/gu, ' ').replace(TAKEN_UP, ' ').split(SENTENCE)) {
+    const sentence = raw.replace(SAID_AFTER_COLON, '$1').trim();
+    if (!sentence) continue;
+    if (QUESTION.test(foldRequest(sentence))) return false;
+    for (const part of sentence.split(CLAUSE)) {
+      const plain = foldRequest(part).replace(/[.!…]+$/u, '').trim();
+      if (!plain) continue;
+      if (startsWithOrder(part) || MORE_ORDERS.test(plain) || ORDER_INSIDE.test(plain)) return false;
+      if (TAKES_AS_WITNESS.test(plain)) continue;
+      const ofMe = witness && WANTED_OF_ME.test(plain);
+      if (FOR_JARVIS.test(plain) || ASKING.test(plain) || (WISHED.test(plain) && !ofMe) || MADE_UP.test(plain) || WANTS.test(plain)) return false;
+      const told = ofMe || TOLD_TO.test(plain) || REPORTED.test(plain);
+      const other = SOMEBODY_STARTS.exec(plain);
+      if (other) {
+        // Le premier verbe après le sujet est le sien (« ma mère annule… ») ; un autre, plus loin, serait un ordre.
+        if (!told && orderFurtherOn(plain, other[0].split(' ').length + 3)) return false;
+        someone = true;
+      } else if (told) someone = true;
+      else if (GOES_ON.test(plain) && !IMPERSONAL.test(plain)) {
+        if (!someone || orderFurtherOn(plain, 4)) return false;
+      } else if (ME_STARTS.test(plain)) {
+        if (orderFurtherOn(plain, 4)) return false;
+      } else if (!(someone && WHEN_ONLY.test(plain) && plain.split(' ').length <= 5)) return false;
+    }
+  }
+  return someone;
 }

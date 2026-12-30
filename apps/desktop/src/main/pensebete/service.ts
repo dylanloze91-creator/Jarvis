@@ -641,6 +641,13 @@ export class PenseBeteService {
     return { lists: liveLists(tasks).map((list) => list.name), notes: notes.map((note) => note.name), ringing };
   }
 
+  /** Carte 04n — les minuteurs qui tournent, tels qu'on les dit : de quoi comprendre « enlève-le ». */
+  async running(): Promise<{ timers: string[] }> {
+    const now = this.now();
+    const { reminders } = await this.loadReminders();
+    return { timers: reminders.filter((one) => one.kind === 'minuteur' && one.state === 'attente').map((one) => describeReminder(one, now)) };
+  }
+
   /** Ce qui reste à faire et ce qui va sonner, avec leurs dates : le point du retour (lot 6). */
   async ahead(): Promise<Pick<DayFacts, 'tasks' | 'reminders'>> {
     const [tasks, reminders] = await Promise.all([this.loadTasks(), this.loadReminders()]);

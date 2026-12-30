@@ -111,6 +111,22 @@ describe('VX dans la discussion', () => {
     expect(m.auModele).toHaveLength(3);
   });
 
+  it('carte 04n — VX sans le nommer : « demande-lui de… », « et mets la voix plus fort » vont à VX ; un ordre de Jarvis n’est pas aspiré', async () => {
+    const m = monter({ orchestre: true });
+    await m.dire('où en est mon montage ?');
+    await m.dire('demande-lui de raccourcir la fin');
+    await m.dire('et mets la voix plus fort');
+    expect(m.demandes).toEqual(['raccourcir la fin', 'mets la voix plus fort']);
+    expect(m.auModele).toHaveLength(0);
+    // Un minuteur n'est pas pour le montage, même juste après.
+    await m.dire('et mets un minuteur de dix minutes');
+    expect(m.demandes).toHaveLength(2);
+    // Sans avoir parlé de VX : le chemin habituel.
+    const autre = monter({ orchestre: true });
+    await autre.dire('demande-lui de raccourcir la fin');
+    expect(autre.demandes).toEqual([]);
+  });
+
   it('pendant que VX travaille : « ça avance ? » le concerne, sauf si on a parlé d’autre chose', async () => {
     let finir = (): void => undefined;
     const m = monter({ attend: new Promise<void>((ok) => (finir = ok)) });
