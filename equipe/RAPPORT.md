@@ -24,9 +24,9 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Vérificateur
 
-- **État** : terminé, 30/12 20 h 40
-- **03t (essais lents pris pour des échecs)** : réunie à la version commune, validée.
-- **11a (piloter l'équipe en parlant)** : bon sans Windows. Il manque la ligne dans les règles pour que les agents lisent tes mots, puis l'essai Windows.
+- **État** : terminé, 30/12 22 h 30
+- **04l (se souvenir)** : à corriger. « Jarvis, j'avais rangé où mon passeport ? » laisse encore entrer une réponse inventée, et un fait qui commence par « quand… » n'est plus retrouvé.
+- **11a (parler de l'équipe)** : réparée, « ajoute ça aux tâches » n'ouvre plus le Développeur. À contrôler par le correcteur ou le testeur Windows.
 - **À demander à Dylan** : rien.
 
 ## Bureau

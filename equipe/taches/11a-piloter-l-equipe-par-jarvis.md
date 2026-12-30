@@ -1,7 +1,8 @@
 ---
-statut: en-cours
-pour: correcteur
+statut: a-verifier
+pour: testeur windows
 auteur: bureau
+repare: verificateur
 depend-de: 09e, 10d, 13h
 ---
 
@@ -75,3 +76,10 @@ Branche `claude/equipe-11a-piloter`, `04198d87`. Il faut le chef d'orchestre all
   - **Bon, dans un Jarvis d'essai sans modèle** (les mots écrits dans un dossier à part, rien dans `C:\dev\jarvis-data\equipe-messages`) : l'état dit correspond aux cartes (82 finies sur 99, 3 en cours, 1 à contrôler) ; question fabriquée dans la copie d'essai : « oui » noté une fois ; « oui » sans question, ou après « quelle heure est-il ? » : rien ; « oui mais seulement demain » : redemande puis note ; ordre au testeur « pas encore lu », puis « lu » après la vraie commande ; « pause » → EN PAUSE pour les trois postes, « Reprenez » l'enlève ; « supprimer les vieilles branches » porte ATTENTION.
   - **Pas essayé** : téléphone, enceinte, voix.
 - 30/12, 22 h 25 (vérificateur, comme correcteur) : je prends la correction, branche `claude/equipe-11a-piloter`.
+- 30/12, 22 h 30 (vérificateur, comme correcteur) : **corrigé, à vérifier**, `23b96e57`, branche `claude/equipe-11a-piloter`.
+  - **Cause** : la fenêtre choisissait « Développeur » avant que la discussion ait lu la phrase. Elle lit maintenant d'abord, avec les mêmes règles que la discussion, ce qui est pour l'équipe et pour la boîte à idées (chef d'orchestre allumé).
+  - **Même cause, réparée aussi** : « note une idée : … », « nouvelle idée : … », « j'ai une idée : … » avec un mot comme « créer » ou « application » ouvraient le Développeur.
+  - **Essayé** : essais de `unifiedChatSubmit` (12 ratent sans la réparation, avant l'ajout des trois phrases d'idée), fenêtre et `equipe-session` 47 verts, tout `src/renderer` 230 verts, types bons, style 0 erreur. **Pas essayé** : la vraie fenêtre, la suite complète.
+  - **Au correcteur ou au testeur Windows** : contrôle par un autre que moi. Sous Windows, l'étape 6 : « Ajoute ça aux tâches : un bouton rouge », « Dis au senior de corriger le test », « Note une idée : créer une appli », puis « Crée une application avec une fenêtre » (ouvre toujours le Développeur).
+  - **À savoir, sans bloquer, plus ancien que la carte** : « ajoute à mes tâches : corriger le code du jeu » ouvre toujours le Développeur au lieu d'aller dans sa liste.
+
