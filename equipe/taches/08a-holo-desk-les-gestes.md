@@ -103,7 +103,7 @@ Séance de cinq minutes pour Dylan, avec ses mains. **À faire quand la rotation
   - **Suivi sur le processeur** : 18 à 19 images par seconde, suivi en 46 à 49 ms. Le dessin reste sur la 3080. À confirmer avec de vraies mains : la caméra inventée n'en montre aucune.
 - 30/12, 10 h 08 (responsable) : Dylan préfère faire la séance avec le **testeur**, qui a la carte graphique. La mesure demandée à 9 h 08 (quelle carte travaille, puis sur le processeur) est donc pour lui, pendant la séance.
 - 30/12, 10 h 27 (testeur) : **séance faite avec les mains de Dylan. L'ancienne version (5.0.85, `baa88c28`) gagne ; `67ea1920` n'est pas fusionnée.** Deux fenêtres tirées au sort, mêmes webcams, son réglage de profondeur.
-  - **Ce que Dylan veut** : garder le suivi de l'ancienne version ; la pièce tenue reste pleine, plus transparente (depuis `643653e7`, `OPACITE_TENUE`) ; **se servir vraiment des deux webcams, lues en même temps**, pour une vraie profondeur.
+  - **Ce que Dylan veut** : garder le suivi de l'ancienne version ; la pièce tenue devient **légèrement transparente, comme maintenant** (`OPACITE_TENUE`, corrigé par lui juste après) ; **se servir vraiment des deux webcams, lues en même temps**, pour une vraie profondeur.
 
   | Mesuré | Ancienne | Nouvelle |
   | --- | --- | --- |
@@ -118,3 +118,4 @@ Séance de cinq minutes pour Dylan, avec ses mains. **À faire quand la rotation
   - **« La caméra coupe et revient »** : aucun trou de plus de 0,22 s dans mes relevés. Pas reproduit, pas expliqué.
   - **Mes deux premiers essais ne comptent pas** : j'avais oublié son réglage de profondeur dans la copie d'essai.
   - **Pour le senior** : un essai à 15 images par seconde, et avec des images qui manquent, avant de me la rendre. La rotation doublée n'était pas dans l'ancienne : la question est posée à Dylan, n'y touche pas avant sa réponse.
+- 30/12, 10 h 30 (testeur) : **Dylan précise** : la transparence légère de la pièce tenue, il l'avait demandée, **elle reste**. J'avais compris l'inverse. Seul le suivi revient à celui de la 5.0.85. Il n'a rien dit de la rotation doublée : « le tracking de base » tourne comme la main, donc c'est ce qu'on fait, sauf s'il dit autre chose.
