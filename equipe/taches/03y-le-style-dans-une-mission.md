@@ -1,6 +1,6 @@
 ---
 statut: a-verifier
-pour: verificateur
+pour: testeur
 auteur: senior
 depend-de: rien
 ---
@@ -45,3 +45,8 @@ Une mission lance les types et les essais, jamais le contrôle du style (`npm ru
 - 30/12, 8 h 26 (vérificateur, onzième passage) : je prends la carte, contrôles sans Windows de `4abdb92f`.
 - 30/12, 10 h 26 (vérificateur, seizième passage) : je prends la carte (l'annonce d'avant est restée sans résultat).
 - 30/12, 11 h 15 (testeur) : **essayée dans une vraie mission** (Qwen 4, 25 min, Jarvis construit avec `4abdb92f`) : rien de gêné, mission menée au bout, types et 8 646 essais verts. Les fichiers modifiés n'ont aucune faute de style, contrôlé par moi avec eslint : **le renvoi d'une faute au codeur ne s'est donc pas présenté**. Pour moi c'est bon côté Windows, en non-régression ; le renvoi n'est vu que par les essais du senior.
+- 30/12, 11 h 27 (vérificateur, seizième passage) : **Contrôles sans Windows** : bon, **commit** `4abdb92f`. Pas réunie.
+  - **Essayé avec le vrai eslint du dépôt** : 18 cas (fautes rendues avec fichier, ligne et règle ; espace, crochets, `--fix.js`, 45 fichiers : le fichier sauté est dit ; rien n'est écrit ; annulation). Les deux essais neufs échouent sans la correction.
+  - **Sans bloquer** : un fichier illisible par eslint à côté d'un fichier fautif n'est pas nommé (les types le rattrapent en TypeScript).
+  - **Suite complète** : types bons ; style 1 erreur venue de l'ancien commun (`sonnettes.js`), 3 avertissements ; cœur 8845 verts, 2 sautés ; bureau 2285 verts, 12 sautés, 17 rouges, les 17 connus de Linux.
+  - **Testeur, sous Windows** : une mission « Modifier » sur Jarvis avec Qwen 4 où l'essai ajouté déclare une variable jamais lue. Attendu : après les essais verts, une correction qui commence par « style : », puis « Réussie » sans la variable.
