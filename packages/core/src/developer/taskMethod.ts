@@ -171,16 +171,22 @@ export const EMPTY_TEST = {
 
 /**
  * L'essai d'un cas est-il vide ? `run` relance ses essais devant du code cassé et dit s'ils sont restés verts (`null` : pas
- * mesurable). Rend la raison, `null` (il se sert du code) ou `undefined` : pas contrôlé, ce qui n'est pas un reproche.
+ * mesurable) ; `changed` dit si un import mène à un fichier changé par la mission. Rend la raison, `null` (il se sert du
+ * code) ou `undefined` : pas contrôlé, ce qui n'est pas un reproche. Un refus n'est rendu que s'il est sûr : l'essai peut
+ * protéger un code que la mission n'a pas touché, ou vérifier dans une aide venue d'ailleurs.
  * Rien ici ne dit que l'essai attend le bon résultat.
  */
-export async function emptyTest(own: readonly ReadTest[], run: (how: Breakage) => Promise<boolean | null>): Promise<string | null | undefined> {
-  if (own.length && own.every((test) => test.bare)) return (await run('autre')) === false ? null : EMPTY_TEST.sansVerification;
+export async function emptyTest(own: readonly ReadTest[], run: (how: Breakage) => Promise<boolean | null>, changed: (from: string) => boolean): Promise<string | null | undefined> {
+  if (!own.length) return undefined;
+  const from = own.flatMap((test) => test.from);
+  const elsewhere = from.filter((one) => !changed(one) && !/^node:(?!assert)/.test(one));
+  if (own.every((test) => test.bare) && !elsewhere.length) return EMPTY_TEST.sansVerification;
   const crashed = await run('explose');
   if (crashed !== true) return crashed === false ? null : undefined;
-  // Vert quand le code plante : il attend peut-être une erreur, et c'est alors la réponse changée qui le fait rougir.
-  const changed = await run('autre');
-  return changed === false ? null : changed ? EMPTY_TEST.sansCode : undefined;
+  if (own.some((test) => test.maybeSkipped) || (elsewhere.length && !from.some(changed))) return undefined;
+  // Vert quand le code plante : il attend peut-être une erreur. Devant un code qui ne plante jamais, il rougit alors.
+  const swallowed = await run('avale');
+  return swallowed === false ? null : swallowed ? EMPTY_TEST.sansCode : undefined;
 }
 
 /**

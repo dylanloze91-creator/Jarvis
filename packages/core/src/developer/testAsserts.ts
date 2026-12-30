@@ -7,8 +7,12 @@ export interface ReadTest {
   at: number;
   /** Son propre titre, sans les groupes. */
   own: string;
-  /** Ne vérifie rien : ni « expect », ni « assert », ni « throw », ni fonction d'aide qui en contient ou qui en a l'air. */
+  /** Ne vérifie rien : ni « expect(…). », ni « assert », ni « throw », ni dans une aide du même fichier. */
   bare: boolean;
+  /** D'où vient ce dont il se sert, aides du fichier comprises. Vide : on ne sait pas (préparation commune, import à la volée). */
+  from: string[];
+  /** Peut-être sauté sur cette machine : vert ne veut alors rien dire. */
+  maybeSkipped: boolean;
   /** Titres des groupes, puis le sien. */
   title: string;
   /** La fonction dont vient le résultat (vide : pas trouvée), ce qui en est regardé (« .etat », ou vide) et la valeur attendue. */
@@ -106,21 +110,60 @@ function splitArgs(source: string, masked: string, from: number, to: number): st
   return [...args, source.slice(start, to)].map(tidy).filter(Boolean);
 }
 
-const VERIFIES = /(?:expect|assert|should|verif|check|attend)|\bthrow\b/i;
+/** Ce morceau de code vérifie-t-il quelque chose ? « expect(f()); » sans rien derrière ne vérifie rien, une variable « attendu » non plus. */
+function verifies(masked: string): boolean {
+  if (/\bthrow\b|(?<![\w$])(?:assert\w*|expect\w+|fail|done)\s*[.(]|\bexpect\s*\.|\.should\b|(?<![\w$.])t\s*\.\s*\w+\s*\(/.test(masked)) return true;
+  return [...masked.matchAll(/(?<![\w$.])expect\s*\(/g)].some((one) => {
+    const end = closing(masked, one.index + one[0].length - 1);
+    return end < 0 || nextIs(masked, end + 1, '.') >= 0;
+  });
+}
 
-/** Les noms du fichier d'essai qui vérifient peut-être à la place de l'essai : écrits ici avec une vérification, ou venus d'une aide. */
-function verifiers(source: string, masked: string): string[] {
-  const written = [...masked.matchAll(/(?<![\w$.])(?:function|const|let|var)\s+([A-Za-z_$][\w$]*)/g)].filter((one) => {
+interface Outside {
+  /** Ce qui est écrit dans le fichier hors des essais : aides, départs. */
+  written: Map<string, string>;
+  /** Nom importé → d'où. */
+  brought: Map<string, string>;
+  hooks: boolean;
+}
+
+function outside(source: string, masked: string, spans: readonly { from: number; to: number }[]): Outside {
+  const written = new Map<string, string>();
+  for (const one of masked.matchAll(/(?<![\w$.])(?:function|const|let|var|class)\s+([A-Za-z_$][\w$]*|\{[^}]*\})/g)) {
+    if (spans.some((span) => span.from < one.index && one.index < span.to)) continue;
     let i = one.index;
     for (let depth = 0; i < masked.length; i++) {
       if ('([{'.includes(masked[i]!)) depth++;
       else if (')]}'.includes(masked[i]!)) depth--;
-      if (depth < 0 || (depth === 0 && (masked[i] === ';' || (masked[i] === '\n' && /^[^\s)\]}=.?:&|]/.test(masked.slice(i + 1)))))) break;
+      if (depth < 0 || (depth === 0 && (masked[i] === ';' || (masked[i] === '\n' && /^[^\s)\]}=.?:&|]/.test(masked.slice(i + 1, i + 2)))))) break;
     }
-    return VERIFIES.test(masked.slice(one.index + one[0].length, i));
-  });
-  const brought = [...source.matchAll(/^import\s+([^'"]*?)\s+from\s+['"]([^'"]*)['"]/gm)].filter((one) => /test|help|aide|util|fixture/i.test(one[2]!) && !/^(?:vitest|node:test|@jest\/globals)$/.test(one[2]!));
-  return [...written.map((one) => one[1]!), ...brought.flatMap((one) => one[1]!.match(/[A-Za-z_$][\w$]*/g) ?? [])];
+    for (const name of one[1]!.match(/[A-Za-z_$][\w$]*/g) ?? []) written.set(name, `${written.get(name) ?? ''} ${masked.slice(one.index + one[0].length, i)}`);
+  }
+  const brought = new Map<string, string>();
+  for (const one of source.matchAll(/^import\s+(?!type\b)([^'"]*?)\s+from\s+['"]([^'"]*)['"]/gm)) {
+    if (/^(?:vitest|node:test|@jest\/globals)$/.test(one[2]!)) continue;
+    for (const name of one[1]!.replace(/(?:[\w$]+|\*)\s+as\s+|\btype\s+/g, '').match(/[A-Za-z_$][\w$]*/g) ?? []) brought.set(name, one[2]!);
+  }
+  return { written, brought, hooks: /(?<![\w$.])(?:before|after)(?:Each|All)?\s*\(/.test(masked) };
+}
+
+/** Ce que l'essai touche, de proche en proche. */
+function reach(body: string, { written, brought, hooks }: Outside): { bare: boolean; from: string[] } {
+  const seen = new Set<string>();
+  const from = new Set<string>(hooks ? [''] : []);
+  let bare = true;
+  for (const todo = [body]; todo.length; ) {
+    const text = todo.pop()!;
+    if (verifies(text)) bare = false;
+    if (/(?<![\w$.])(?:import|require)\s*\(/.test(text)) from.add('');
+    for (const [name] of text.matchAll(/(?<![\w$.])[A-Za-z_$][\w$]*/g)) {
+      if (seen.has(name)) continue;
+      seen.add(name);
+      if (brought.has(name)) from.add(brought.get(name)!);
+      if (written.has(name)) todo.push(written.get(name)!);
+    }
+  }
+  return { bare, from: [...from] };
 }
 
 export function readTests(source: string): ReadTest[] {
@@ -133,10 +176,10 @@ export function readTests(source: string): ReadTest[] {
     const block = loop[0].startsWith('for') && end >= 0 ? nextIs(masked, end + 1, '{') : -1;
     return { from: loop.index, to: block >= 0 ? closing(masked, block) : end };
   });
-  const helpers = verifiers(source, masked);
   let unclosed = 0;
-  const groups: { from: number; to: number; title: string; off: boolean; many: boolean }[] = [];
+  const groups: { from: number; to: number; title: string; off: boolean; many: boolean; maybe: boolean }[] = [];
   const found: ReadTest[] = [];
+  const spans: { from: number; to: number }[] = [];
   for (const call of masked.matchAll(/(?<![\w$.])(describe|it|test)((?:\.\w+)*)\s*\(/g)) {
     let open = call.index + call[0].length - 1;
     let close = closing(masked, open);
@@ -158,11 +201,12 @@ export function readTests(source: string): ReadTest[] {
     const title = [...around.map((group) => group.title), text ? (text[1] ?? text[2] ?? text[3])! : ''].join(' ').trim();
     const off = /\.(?:skip|todo|fails)\b/.test(call[2]!) || around.some((group) => group.off);
     if (call[1] === 'describe') {
-      groups.push({ from: call.index, to: close, title: text ? (text[1] ?? text[2] ?? text[3])! : '', off, many: each });
+      groups.push({ from: call.index, to: close, title: text ? (text[1] ?? text[2] ?? text[3])! : '', off, many: each, maybe: /\.(?:skipIf|runIf)\b/.test(call[2]!) });
       continue;
     }
+    spans.push({ from: call.index, to: close });
     if (off) continue;
-    const test: ReadTest = { at: call.index, own: text ? (text[1] ?? text[2] ?? text[3])! : '', bare: !VERIFIES.test(masked.slice(open + 1, close)) && !helpers.some((name) => new RegExp(`(?<![\\w$.])${name.replace(/\$/g, '\\$')}(?![\\w$])`).test(masked.slice(open + 1, close))), title, checks: [], vague: false, throws: false, many: false };
+    const test: ReadTest = { at: call.index, own: text ? (text[1] ?? text[2] ?? text[3])! : '', bare: false, from: [], maybeSkipped: /\.(?:skipIf|runIf)\b/.test(call[2]!) || around.some((group) => group.maybe) || /\bdescribe\.only\b|\.skip\s*\(\s*\)/.test(masked), title, checks: [], vague: false, throws: false, many: false };
     const body = masked.slice(open, close);
     const loops = each || around.some((group) => group.many) || /\bfor\s*\(|\.forEach\s*\(/.test(body) || HELPER.test(body.slice(body.indexOf('{') + 1)) || loopsAround.some((loop) => loop.from < call.index && loop.to > close);
     /** Le texte de l'essai sans son titre : deux essais au même texte partent de la même chose. */
@@ -226,6 +270,8 @@ export function readTests(source: string): ReadTest[] {
     }
     found.push(test);
   }
+  const around = outside(source, masked, spans);
+  for (const test of found) Object.assign(test, reach(masked.slice(test.at, spans.find((span) => span.from === test.at)!.to), around));
   return found;
 }
 

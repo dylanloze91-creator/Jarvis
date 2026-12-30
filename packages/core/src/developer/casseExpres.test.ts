@@ -8,22 +8,12 @@ const load = async (source: string): Promise<Record<string, (...args: unknown[])
   (await import(/* @vite-ignore */ `data:text/javascript,${encodeURIComponent(source)}#${Math.random()}`)) as never;
 
 describe('casser le code exprès (tâche 03o)', () => {
-  it('les appels du code entre ses propres fonctions restent vrais, seule la réponse rendue à l’essai change', async () => {
-    const code = "export const a = (x) => x + 1;\nexport function b(x) { return a(x) * a(x + 1); }\nfunction d(x) { return x; }\nexport { d };\nexport const N = 3;\nconst prive = (x) => x;\nexport const e = x => prive(x);\nexport default function g(x) { return x; }\n";
-    const autre = await load(breakSource(code, 'autre')!);
-    expect([autre.a!(1), autre.b!(1), autre.d!(1), autre.e!(4), autre.default!(1)]).toEqual([3, 7, 2, 5, 2]);
-    expect(autre.N).toBe(3);
-  });
-  it('une promesse est attendue, puis sa réponse est changée ; une erreur n’en est plus une', async () => {
-    const autre = await load(breakSource('export async function f(x) { return x * 2; }\nexport const g = async (x) => { if (x < 0) throw new Error("non"); return { n: x }; };\nexport function h() { throw new Error("non"); }', 'autre')!);
-    expect([await autre.f!(1), await autre.g!(7), await autre.g!(-1), autre.h!()]).toEqual([3, { n: 8 }, { casse: 'par Jarvis' }, { casse: 'par Jarvis' }]);
-  });
-  it('« autre » : chaque sorte de réponse devient une autre réponse de la même sorte', async () => {
-    const m = await load(breakSource('export const f = (x) => x;', 'autre')!);
-    expect([m.f!(1), m.f!('a'), m.f!(true), m.f!(null)]).toEqual([2, 'a (change par Jarvis)', false, { casse: 'par Jarvis' }]);
-    expect([m.f!([1, 2]), m.f!([]), m.f!({ etat: 'neuve', n: 1 }), m.f!({})]).toEqual([[2], [{ casse: 'par Jarvis' }], { etat: 'neuve (change par Jarvis)', n: 2 }, { casse: 'par Jarvis' }]);
-    expect(m.f!(new Date(0))).toEqual(new Date(86_400_000));
-    expect(m.f!(new Set([1]))).toEqual(new Set([2, 'casse par Jarvis']));
+  it('« avale » : rien ne plante, quoi qu’on fasse de la réponse', async () => {
+    const m = await load(breakSource("export function f() { throw new Error('non'); }\nexport const g = async (x) => x;\nfunction d(x) { return x; }\nexport { d };\nexport const N = 3;\nexport default function h(x) { return x; }", 'avale')!);
+    const f = m.f as unknown as () => { pile: { depiler: () => unknown }; (x: number): unknown; [Symbol.iterator](): Iterator<unknown> };
+    expect(() => { f().pile.depiler(); f()(1); return [...f(), `${String(f())}`]; }).not.toThrow();
+    await expect((async () => typeof (await m.g!(1)))()).resolves.toBe('function');
+    expect([typeof m.d!(1), typeof m.default!(1), m.N]).toEqual(['function', 'function', 3]);
   });
   it('« explose » : chaque fonction exportée plante ; une valeur exportée reste, et se voit', async () => {
     const m = await load(breakSource('export const a = (x) => x;', 'explose')!);
@@ -42,9 +32,9 @@ describe('casser le code exprès (tâche 03o)', () => {
     for (const code of ['export class A { b() { return 1; } }', 'export const a = (1 + 2) * 3;', 'export const o = { f(x) { return x; } };', "const t = 'export function a() {}';", '// export function a() {}', 'function seule() {}']) expect(breakSource(code, 'explose')).toBeNull();
   });
   it('du TypeScript : types gardés, signatures multiples comprises', () => {
-    const out = breakSource('export function f(a: number): number;\nexport function f(a: string): string;\nexport function f(a: never): never { return a; }\nexport const h = (x: { a: number }): number[] => [x.a];', 'autre')!;
+    const out = breakSource('export function f(a: number): number;\nexport function f(a: string): string;\nexport function f(a: never): never { return a; }\nexport const h = (x: { a: number }): number[] => [x.a];', 'avale')!;
     expect(out.match(/function f__vrai\(/g)).toHaveLength(3);
-    expect(out).toContain('export function f(...a)');
+    expect(out).toContain('export function f()');
     expect(out).toContain('const h__vrai = (x: { a: number }): number[] => [x.a];');
   });
   it('seuls les essais du cas tournent', () => {
@@ -75,18 +65,21 @@ describe('un essai vide, et rien d’autre, est refusé', () => {
     asynchrone: `${ETATS}export async function ecarter(i) { return ecarterVrai(i); }\nexport const reprendre = async (i) => reprendreVrai(i);\n`,
     'agit sans rien rendre': "export function ecarter(i) { i.etat = 'ecartee'; }\nexport function reprendre(i) { if (!i.id) throw new Error('inconnue'); i.etat = 'neuve'; }\n",
   };
+  const IMPORTS = "import { ecarter, reprendre, creerPile, valider } from './idees.js';\n";
+  const change = (from: string): boolean => from === './idees.js';
   const juger = (module: string, corps: string, autour = ''): Promise<string | null | undefined> =>
     emptyTest(
-      readTests(`${autour}\nit('un cas', async () => {\n${corps}\n});\n`),
+      readTests(`${IMPORTS}${autour}\nit('un cas', async () => {\n${corps}\n});\n`),
       async (how) => {
         const m = await load(breakSource(module, how)!);
         try {
-          await new (Object.getPrototypeOf(async () => {}).constructor as new (...args: string[]) => (...args: unknown[]) => Promise<void>)('ecarter', 'reprendre', 'expect', `${autour}\n${corps}`)(m.ecarter, m.reprendre, expect);
+          await new (Object.getPrototypeOf(async () => {}).constructor as new (...args: string[]) => (...args: unknown[]) => Promise<void>)('ecarter', 'reprendre', 'creerPile', 'valider', 'expect', `${autour}\n${corps}`)(m.ecarter, m.reprendre, m.creerPile, m.valider, expect);
           return true;
         } catch {
           return false;
         }
       },
+      change,
     );
   const UN = "const r = await reprendre(await ecarter({ id: 1, etat: 'neuve' }));";
   for (const sorte of ['ordinaire', 'asynchrone'] as const) {
@@ -101,6 +94,7 @@ describe('un essai vide, et rien d’autre, est refusé', () => {
     });
     it.each([
       ['aucune vérification', UN, EMPTY_TEST.sansVerification],
+      ['une variable « attendu », un « expect » sans suite', `const attendu = 'neuve'; ${UN} const checked = r; expect(checked);`, EMPTY_TEST.sansVerification],
       ['une vérification en commentaire', `${UN} // expect(r.etat).toBe('neuve')`, EMPTY_TEST.sansVerification],
       ['ne se sert pas du code', 'expect(1 + 1).toBe(2);', EMPTY_TEST.sansCode],
       ['avale le plantage', `try { ${UN} } catch {} expect(true).toBe(true);`, EMPTY_TEST.sansCode],
@@ -113,15 +107,40 @@ describe('un essai vide, et rien d’autre, est refusé', () => {
     expect(await juger(module, "const i = { id: 1, etat: 'gardee' }; ecarter(i); reprendre(i); expect(i.etat).toBe('neuve');")).toBeNull();
     expect(await juger(module, 'expect(() => reprendre({})).toThrow();')).toBeNull();
   });
-  it('pas mesurable : rien n’est reproché, sauf un essai sans aucune vérification', async () => {
-    const [plein] = [readTests("it('a', () => { expect(f()).toBe(1); });")];
-    expect(await emptyTest(plein, async () => null)).toBeUndefined();
-    expect(await emptyTest(plein, async (how) => (how === 'explose' ? true : null))).toBeUndefined();
-    expect(await emptyTest(readTests("it('a', () => { f(); });"), async () => null)).toBe(EMPTY_TEST.sansVerification);
-    // Une aide importée vérifie peut-être : pas sûr, donc pas de reproche.
-    expect(await emptyTest(readTests("import { talk } from './conversation.testkit.js';\nit('a', () => { talk(f()); });"), async () => null)).toBeUndefined();
+  it('une erreur attendue d’une chose rendue par le code (fabrique, fonction en deux temps) est gardée', async () => {
+    const module = "export function creerPile() { return { depiler() { throw new Error('vide'); } }; }\nexport const valider = (champ) => (v) => { if (v < 0) throw new Error(champ); };";
+    expect(await juger(module, 'expect(() => creerPile().depiler()).toThrow();')).toBeNull();
+    expect(await juger(module, "expect(() => valider('âge')(-1)).toThrow();")).toBeNull();
   });
-  it('une aide sans vérification ne sauve pas un essai vide', async () => {
-    expect(readTests("import { expect, it } from 'vitest';\nconst idee = (etat) => ({ etat });\nit('a', () => { reprendre(idee('neuve')); });\nit('b', () => { expect(1).toBe(1); });").map((test) => test.bare)).toEqual([true, false]);
+  const lire = (imports: string, corps: string, autour = '') => readTests(`${imports}\n${autour}\nit('a', () => { ${corps} });`);
+  const toujoursVert = async () => true;
+  it('un essai juste qui protège un code que la mission n’a pas changé : pas contrôlé', async () => {
+    const panier = "import { total } from './panier.js';";
+    expect(await emptyTest(lire(panier, 'expect(total([1])).toBe(1);'), toujoursVert, change)).toBeUndefined();
+    expect(await emptyTest(lire(panier, 'expect(fait()).toBe(1);', 'const fait = () => total([1]);'), toujoursVert, change)).toBeUndefined();
+    expect(await emptyTest(lire(panier, 'expect(t).toBe(1);', 'let t;\nbeforeEach(() => { t = total([1]); });'), toujoursVert, change)).toBeUndefined();
+    expect(await emptyTest(lire('', "expect((await import('./panier.js')).total([1])).toBe(1);"), toujoursVert, change)).toBeUndefined();
+    // Il cite le code changé, ou aucun code du projet : là, c'est sûr.
+    expect(await emptyTest(lire(panier, 'expect(1).toBe(1);'), toujoursVert, change)).toBe(EMPTY_TEST.sansCode);
+    expect(await emptyTest(lire("import { reprendre } from './idees.js';", 'try { reprendre(1); } catch {} expect(1).toBe(1);'), toujoursVert, change)).toBe(EMPTY_TEST.sansCode);
+  });
+  it('peut-être sauté sur cette machine : vert ne dit rien', async () => {
+    for (const source of ["it.skipIf(windows)('a', () => { expect(1).toBe(1); });", "describe.runIf(linux)('g', () => { it('a', () => { expect(1).toBe(1); }); });", "describe.only('g', () => {});\nit('a', () => { expect(1).toBe(1); });"])
+      expect(await emptyTest(readTests(source), toujoursVert, change), source).toBeUndefined();
+  });
+  it('pas mesurable : une vérification venue d’ailleurs n’est jamais reprochée, un essai sûrement vide l’est', async () => {
+    const jamais = async () => null;
+    const idees = "import { reprendre } from './idees.js';\n";
+    for (const [imports, corps] of [
+      ["import { strictEqual } from 'node:assert';", "strictEqual(reprendre(1), 'neuve');"],
+      ["import { equal } from 'node:assert/strict';", "equal(reprendre(1), 'neuve');"],
+      ["import { screen } from '@testing-library/react';", "reprendre(1); screen.getByText('neuve');"],
+      ["import { pareil } from './support.js';", 'pareil(reprendre(1));'],
+      ['', 'expect(reprendre(1)).toBe(1);'],
+    ] as const)
+      expect(await emptyTest(lire(idees + imports, corps), jamais, change), imports).toBeUndefined();
+    expect(await emptyTest(readTests(`${idees}it('a', (t) => { t.is(reprendre(1), 1); });`), jamais, change)).toBeUndefined();
+    expect(await emptyTest(lire(idees, 'reprendre(1);'), jamais, change)).toBe(EMPTY_TEST.sansVerification);
+    expect(await emptyTest(lire(idees, "reprendre(idee('neuve'));", 'const idee = (etat) => ({ etat });'), jamais, change)).toBe(EMPTY_TEST.sansVerification);
   });
 });

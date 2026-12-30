@@ -6,10 +6,10 @@ import { closing, mask, readTests, type ReadTest } from './testAsserts.js';
  */
 
 /**
- * « explose » : chaque fonction exportée plante. « autre » : la vraie réponse, changée (un nombre devient un autre nombre,
- * une erreur n'en est plus une) ; un essai qui attend une erreur reste vert devant « explose », pas devant « autre ».
+ * « explose » : chaque fonction exportée plante. « avale » : elle ne fait rien, ne plante jamais, et rend une chose qui
+ * accepte tout. Un essai qui attend une erreur reste vert devant la première, jamais devant la seconde.
  */
-export type Breakage = 'explose' | 'autre';
+export type Breakage = 'explose' | 'avale';
 
 /** Une fonction posée au premier niveau du fichier, exportée ou non. */
 const DECLARED = /(?<![\w$.])(export\s+(?:default\s+)?)?(?:(async\s+)?function\s+([A-Za-z_$][\w$]*)|(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*(?::[^=;]+)?=(?![=>]))/g;
@@ -42,42 +42,20 @@ export function breakSource(source: string, how: Breakage): string | null {
     names.set(name, exported);
   }
   if (!names.size || [...masked.matchAll(/(?<![\w$.])export\s+(?!type\b|interface\b|declare\b)/g)].some((found) => !understood(masked, source, found.index + found[0].length, names))) return null;
-  // Un appel fait par le code lui-même reçoit la vraie réponse : seul l'essai voit la fausse.
-  const wrappers = [...names].map(([name, exported]) =>
-    how === 'explose'
-      ? `${exported}function ${name}() { throw new Error('casse par Jarvis'); }`
-      : `${exported}function ${name}(...a) {
-  if (globalThis.__jarvisDedans) return ${name}__vrai.apply(this, a);
-  let got;
-  globalThis.__jarvisDedans = true;
-  try { got = { v: ${name}__vrai.apply(this, a) }; } catch (e) { got = { e }; } finally { globalThis.__jarvisDedans = false; }
-  if (got.v && typeof got.v.then === 'function') return got.v.then((v) => __jarvisRendu({ v }), (e) => __jarvisRendu({ e }));
-  return __jarvisRendu(got);
-}`,
-  );
-  return `${out}${source.slice(copied)}\n${wrappers.join('\n')}\n${how === 'explose' ? '' : HELPERS}`;
+  const wrappers = [...names].map(([name, exported]) => `${exported}function ${name}() { ${how === 'explose' ? "throw new Error('casse par Jarvis');" : 'return __jarvisRien();'} }`);
+  return `${out}${source.slice(copied)}\n${wrappers.join('\n')}\n${how === 'explose' ? '' : NOTHING}`;
 }
 
 /** Une valeur exportée, laissée telle quelle : un essai peut la viser, et rester vert à raison quand les fonctions plantent. */
 export const keepsAValue = (broken: string): boolean => /(?<![\w$.])export\s+(?:const|let|var)\b/.test(mask(broken));
 
-/** Ce que les fausses fonctions partagent : rendre la vraie réponse, changée. */
-const HELPERS = `function __jarvisRendu(got) { return 'e' in got ? { casse: 'par Jarvis' } : __jarvisAutre(got.v, 0); }
-function __jarvisAutre(v, d) {
-  if (typeof v === 'number') return Number.isFinite(v) ? v + 1 : 0;
-  if (typeof v === 'bigint') return v + BigInt(1);
-  if (typeof v === 'string') return v + ' (change par Jarvis)';
-  if (typeof v === 'boolean') return !v;
-  if (v === null) return { casse: 'par Jarvis' };
-  if (typeof v !== 'object' || d > 3) return v;
-  if (Array.isArray(v)) { const o = v.map((x) => __jarvisAutre(x, d + 1)); if (o.length) o.pop(); else o.push({ casse: 'par Jarvis' }); return o; }
-  if (v instanceof Date) return new Date(v.getTime() + 86400000);
-  if (v instanceof Map) return new Map([...v].map(([k, x]) => [k, __jarvisAutre(x, d + 1)]).concat([['casse', 'par Jarvis']]));
-  if (v instanceof Set) return new Set([...v].map((x) => __jarvisAutre(x, d + 1)).concat(['casse par Jarvis']));
-  const o = Object.create(Object.getPrototypeOf(v));
-  for (const k of Object.keys(v)) o[k] = __jarvisAutre(v[k], d + 1);
-  if (!Object.keys(v).length) o.casse = 'par Jarvis';
-  return o;
+/** Une chose qu'on peut appeler, lire et parcourir sans jamais planter. */
+const NOTHING = `function __jarvisRien() {
+  return new Proxy(function () {}, {
+    get: (_, key) => (key === 'then' ? undefined : key === Symbol.toPrimitive ? () => 'casse par Jarvis' : key === Symbol.iterator ? function* () {} : __jarvisRien()),
+    apply: () => __jarvisRien(),
+    construct: () => __jarvisRien(),
+  });
 }
 `;
 

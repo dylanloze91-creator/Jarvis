@@ -83,6 +83,7 @@ import {
   keepsAValue,
   emptyTest,
   onlyTheseTests,
+  type Breakage,
   survived,
   testsOfCase,
   emptyTestsNudge,
@@ -103,7 +104,7 @@ import {
 import { invalidateProjectInventory } from './projectInventoryCache.js';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { readFile, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { join, posix } from 'node:path';
 import type { CodeTaskRun, CodeTaskState } from '../../../shared/developerIpc.js';
 import { PROJECT_MODEL_TOOLS, TASK_MODEL_TOOLS } from '../tools/taskTools.js';
 import { headContext } from '../../headContext.js';
@@ -429,7 +430,9 @@ export class TaskRun extends TaskRunBase {
       const wanted = place ? ['test', place[1] === 'packages/core' ? 'test-core' : 'test-desktop'] : suites;
       const suite = suites.find((one) => wanted.includes(one));
       const tests = own.map(({ test }) => test);
-      const why = await emptyTest(tests, async (how) => {
+      const bareName = (one: string): string => one.replace(/\.[cm]?[jt]sx?$/, '');
+      const comesFromChange = (from: string): boolean => from.startsWith('.') && changed.some((one) => [bareName(one), bareName(one).replace(/\/index$/, '')].includes(bareName(posix.join(posix.dirname(path), from))));
+      const run = async (how: Breakage): Promise<boolean | null> => {
         if (!suite || own.some(({ file }) => file !== at) || signal.aborted) return null;
         // L'application lit le cœur construit : le casser ici ne se verrait pas dans ses essais.
         const seen = code.filter((file) => !place || file.path.startsWith(`${place[1]}/`));
@@ -449,7 +452,8 @@ export class TaskRun extends TaskRunBase {
         } finally {
           await this.putBack([...code, { path, source }]);
         }
-      });
+      };
+      const why = await emptyTest(tests, run, comesFromChange);
       if (signal.aborted) return;
       if (why === undefined) continue;
       this.controlled.set(item.asked, why);

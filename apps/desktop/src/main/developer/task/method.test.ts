@@ -100,6 +100,7 @@ function depot(nom: string): string {
   const pkg = JSON.parse(readFileSync(join(path, 'package.json'), 'utf8')) as object;
   writeFileSync(join(path, 'package.json'), `${JSON.stringify({ ...pkg, name: nom }, null, 2)}\n`);
   writeFileSync(join(path, 'src/idees.mjs'), `${ANCIEN}\nexport const reprendre = (i) => ({ ...i, etat: i.avant ?? 'neuve' });\n`);
+  writeFileSync(join(path, 'src/autre.mjs'), 'export const total = (l) => l.reduce((a, b) => a + b, 0);\n');
   writeFileSync(join(path, 'src/idees.test.mjs'), `import { ecarter, reprendre } from './idees.mjs';\nit('sans avant', () => expect(reprendre({ etat: 'ecartee' }).etat).toBe('neuve'));\nvoid ecarter;\n`);
   writeFileSync(
     join(path, 'scripts/test.mjs'),
@@ -268,6 +269,12 @@ describe('la méthode donnée par Jarvis (tâche 03o)', () => {
     const { mission: m, task } = await mission('methodedixsept', { cas: [CAS[0]], premiers: "it('écarter puis reprendre une idée rend son état', () => { expect('neuve').toBe('neuve'); });\n", ecrit: `${OUBLI}\nexport const MAX = 3;`, ajout: null });
     expect(m.verdict).toBe('success');
     expect(task.report?.markdown).toContain('a un essai (pas contrôlé : Jarvis n’a pas pu vérifier qu’il se sert du code)');
+  }, 90_000);
+
+  it('un essai juste sur un code que la mission n’a pas changé : « Réussie », pas contrôlé', async () => {
+    const { mission: m, task } = await mission('methodedixhuit', { cas: [CAS[0]], premiers: "import { total } from './autre.mjs';\nit('écarter puis reprendre une idée rend son état', () => { expect(total([1, 2])).toBe(3); });\n", ecrit: OUBLI, ajout: null });
+    expect(m.verdict).toBe('success');
+    expect(task.report?.markdown).toContain('pas contrôlé');
   }, 90_000);
 
   it('un cas sans essai, malgré le rappel : jamais « Réussie »', async () => {
