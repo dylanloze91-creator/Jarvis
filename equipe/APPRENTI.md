@@ -58,6 +58,13 @@ Missions 2, 3 et 4 : réussies du premier coup, sans clé. Depuis, plus aucune d
 - **Troisième essai**, avec les sorties seules : quatre de ses essais ont leurs triangles dessinés à l'envers. Il retourne le calcul, qui était juste, pour les faire passer. La revue le bloque, il le remet. Arrêté à 40 min, toujours 8 sur 9.
 - **Leçon** : quand son essai et son code se contredisent, il ne se demande pas lequel des deux suit la demande.
 
+## Mission 04q, par la fenêtre (30/12)
+
+- **Demande** : « mon frère passe à 15 heures, rappelle-moi de sortir les clés » pose le rappel à 15 heures ; rien pour une chose passée ou deux heures dites.
+- **Essai 2**, sorties des tests : 18 sur 19, des lignes inutiles laissées dans le code. **Essai 3** : 19 sur 19, mais 3 rappels à tort sur 20 phrases neuves. Les cas cachés sont passés à 30.
+- **Essai 4**, avec une méthode (« liste dix façons de raconter une chose passée ») : 28 sur 30, 25 min, code propre. Il fait bien la liste, mais y met des mots exacts : « il était », « c'était », pas « finissait ». Et « lundi » suffit à croire que c'est à venir, même dans « lundi dernier ». **Ratée.**
+- **Leçon** : il couvre les exemples qu'il a écrits, pas la famille. Il n'essaie pas une phrase que sa liste ne contient pas.
+
 ## Défauts vus (Qwen 4)
 
 - **Son essai ne prouve pas la correction** : le cas « fausse alerte » qu'il a écrit passe aussi avec l'ancien code (mission 3). Le testeur a ajouté un cas qui l'attrape.
