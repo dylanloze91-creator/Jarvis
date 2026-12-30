@@ -112,6 +112,53 @@ describe('directMissionRequest (5.0.69)', () => {
   });
 });
 
+describe('directMissionRequest : changer Jarvis lui-même', () => {
+  it('« dans Jarvis » + chose codable juste après le verbe rend modifier', () => {
+    expect(directMissionRequest('Ajoute un onglet pour les notes dans Jarvis')).toMatchObject({
+      type: 'modifier',
+    });
+    expect(directMissionRequest('Ajoute une option pour couper les bulles dans Jarvis')).toMatchObject({
+      type: 'modifier',
+    });
+    expect(directMissionRequest('Ajoute une option à ma voiture')).toBeNull();
+  });
+
+  it("des mots peuvent s'intercaler entre le verbe et la chose codable", () => {
+    expect(directMissionRequest('Ajoute un petit menu dans Jarvis')).toMatchObject({
+      type: 'modifier',
+    });
+    expect(directMissionRequest('Change l\'écran d\'accueil dans Jarvis')).toMatchObject({
+      type: 'modifier',
+    });
+    expect(directMissionRequest('Tu peux modifier les réglages du son dans Jarvis ?')).toMatchObject({
+      type: 'modifier',
+    });
+    expect(
+      directMissionRequest('J\'aimerais que tu ajoutes une option dans Jarvis pour couper les bulles'),
+    ).toMatchObject({ type: 'modifier' });
+    expect(directMissionRequest('Change de page dans Jarvis')).toBeNull();
+  });
+
+  it('« dans Jarvis » en tête de phrase compte', () => {
+    expect(directMissionRequest('Dans Jarvis, ajoute un onglet pour les factures')).toMatchObject({
+      type: 'modifier',
+    });
+    expect(directMissionRequest('Comment changer d\'onglet dans Jarvis ?')).toBeNull();
+  });
+
+  it('non-régression de ce qui marchait déjà', () => {
+    expect(directMissionRequest('Ajoute un bouton dans Jarvis')).toMatchObject({
+      type: 'modifier',
+    });
+    expect(directMissionRequest('Ajoute des raccourcis clavier dans Jarvis')).toMatchObject({
+      type: 'modifier',
+    });
+    // On se sert de Jarvis, on ne le change pas : une mission ne doit pas être proposée.
+    expect(directMissionRequest('Ouvre la page des réglages dans Jarvis')).toBeNull();
+    expect(directMissionRequest('Ajoute une note dans Jarvis : nettoyer l\'écran du salon')).toBeNull();
+  });
+});
+
 describe('langage et filet mission écrite', () => {
   it('détecte Python et avertissement Node', () => {
     expect(detectRequestedLanguage('un script Python pour Mainsail')).toBe('Python');

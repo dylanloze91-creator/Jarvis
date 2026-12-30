@@ -95,6 +95,65 @@ const CREATE_OR_EDIT_VERBS = [
 
 const EDIT_VERBS = ['ajoute', 'ajouter', 'modifie', 'modifier', 'change', 'changer'] as const;
 
+/** Mots codables de Jarvis lui-même : singulier/pluriel, formes avec et sans accent. */
+const JARVIS_CODABLES = [
+  'onglet',
+  'onglets',
+  'option',
+  'options',
+  'écran',
+  'écrans',
+  'ecran',
+  'ecrans',
+  'page',
+  'pages',
+  'menu',
+  'menus',
+  'icône',
+  'icônes',
+  'icone',
+  'icones',
+  'raccourci',
+  'raccourcis',
+  'réglage',
+  'réglages',
+  'reglage',
+  'reglages',
+] as const;
+
+const JARVIS_CHANGE_VERBS = [
+  'ajoutes',
+  'ajoute',
+  'ajouter',
+  'modifie',
+  'modifier',
+  'change',
+  'changer',
+  'crée',
+  'créer',
+  'creer',
+  'cree',
+] as const;
+
+/**
+ * « dans Jarvis » + verbe d'ajout/modification + (article optionnel, adjectifs) + mot codable.
+ * « de », « du » et « d' » sont interdits entre le verbe et le nom :
+ * « Change de page », « changer d'onglet » = on se sert de Jarvis, on ne le change pas.
+ * « des » reste un article (: « Ajoute des raccourcis clavier dans Jarvis »).
+ */
+const JARVIS_CODABLE_REQUEST = new RegExp(
+  '(?<![\\p{L}\\p{N}_])' +
+    `(?:${JARVIS_CHANGE_VERBS.map(escapeRegExp).join('|')})` +
+    '(?![\\p{L}\\p{N}_])' +
+    '\\s+' +
+    '(?!(?:de(?![\\p{L}\\p{N}_])|du(?![\\p{L}\\p{N}_])|d[\'’]))' +
+    '(?:l[\'’]\\s*|(?:(?:un|une|le|la|les|des|mon|ma|mes|ton|ta|tes)\\s+))?' +
+    '(?:[\\p{L}][\\p{L}\\p{N}\'’-]*\\s+){0,2}?' +
+    `(?:${JARVIS_CODABLES.map(escapeRegExp).join('|')})` +
+    '(?![\\p{L}\\p{N}_])',
+  'iu',
+);
+
 const CODE_OBJECTS = [
   'script',
   'programme',
@@ -229,6 +288,13 @@ export function directMissionRequest(
   if (raw.length < 8) return null;
   if (/^merci\b/iu.test(raw) && raw.length < 24) return null;
   if (looksLikeCodeExplanationOnly(raw)) return null;
+
+  // « dans Jarvis » + verbe d'ajout/modification + mot codable : Jarvis lui-même, toujours une mission.
+  if (/\bdans\s+jarvis\b/iu.test(raw) && JARVIS_CODABLE_REQUEST.test(raw)) {
+    const objectif = cleanMissionObjective(raw, wake);
+    const parsed = proposerMissionSchema.safeParse({ type: 'modifier', objectif });
+    if (parsed.success) return { type: 'modifier', objectif };
+  }
 
   const politeStripped = POLITE_PREFIX.test(raw) ? raw.replace(POLITE_PREFIX, '').trim() : '';
   const hasVerb =
