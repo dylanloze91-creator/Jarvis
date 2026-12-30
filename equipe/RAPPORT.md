@@ -33,13 +33,12 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Vérificateur
 
-Écrit le 30/12, 7 h 47.
+Écrit le 30/12, 9 h 26.
 
-- **Parler à tes agents depuis le bureau** (13b, 13e) : bon sans Windows, Jarvis ne se trompe plus quand on lui demande comment il est fait. Reste l'essai sur ton PC.
-- **Un essai toujours rouge dans la fenêtre d'essai** (03x) : réparé et entré dans la version commune.
-- **« À 15 heures et non 16 demain »** (04q) : le réveil est posé aujourd'hui au lieu de demain. Chez le senior.
-- **Logo flou d'un client** (15d) : un élément gris clair peut encore disparaître sans un mot. Chez le senior.
-- **Une autre passe du vérificateur** regarde la 03y, la 04n, la 04p et la 16.
+- **Boîte à idées** (09e) : des idées dites avec hésitation se perdent encore, et « idée de recette pour ce soir : … » est gardée au lieu d'avoir une réponse. Chez le senior.
+- **Une autre IA dans le bureau** (13c) : à corriger (un accord peut s'afficher sans que Jarvis l'ait reçu, et ton bouton « J'ai répondu » manque). Chez le bureau.
+- **Parler à tes agents depuis le bureau** (13b, 13e) : bon sans Windows, reste l'essai sur ton PC. La 03x est entrée dans la version commune.
+- **D'autres passes du vérificateur** ont annoncé la 03y, la 04n, la 04o, la 04q et la 15d.
 - **À demander à Dylan** : rien.
 
 ## Bureau
