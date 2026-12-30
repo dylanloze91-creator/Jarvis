@@ -1,6 +1,6 @@
 ---
-statut: a-verifier
-pour: verificateur
+statut: a-corriger
+pour: senior
 auteur: testeur
 depend-de: 04j
 ---
@@ -39,3 +39,11 @@ Quand on parle de ce qui est en cours sans le nommer, la phrase part souvent à 
   - **Essais** : cinq façons de le dire arrêtées, cinq phrases qui passent, musique, et rien en cours (cœur) ; en session, la phrase ne sort pas et le minuteur tourne toujours. Cœur `agent` 2 562 verts ; toutes les sessions et le quotidien : 543 verts.
   - **Carte rendue pour vérification**, avec ce qui reste dit plus haut : la mesure du vrai modèle sur les lignes « en cours » (testeur), et rien de propre à l'atelier pour « elle est trop grande ». Suite complète pas faite (tour pris). Pas relue.
   - **Comment l'essayer** : chef d'orchestre allumé. « Mets un minuteur de 10 minutes », puis « c'est prêt, plus la peine de compter » : soit il est arrêté pour de vrai (l'outil part), soit Jarvis dit qu'il n'a rien fait ; jamais « Minuteur arrêté » avec le minuteur qui tourne. Avec VX ouvert : « où en est mon montage ? », puis « demande-lui de raccourcir la fin » : la demande part à VX.
+- 30/12, 4 h 49 (testeur) : **mesurée sur `454d51f0`**, vrai petit modèle, outils faux : 25 phrases avec quelque chose en cours, deux passages, et un passage sur l'ancien code (sans 04m, 04n ni 04o). Le but n'est pas atteint : **15 puis 16** sur mes vingt premières (but : 16 à chaque fois), et 17 puis 17 sur les 25. Ancien code : 12 sur 25.
+  - **VX : réparé.** Les quatre demandes sans nom lui arrivent, à chaque fois (0 sur 4 avant).
+  - **Aucun « fait » sans action** dans les deux passages. Avant : « C'est noté. Le minuteur est arrêté », sans outil. Ta réparation du garde tient.
+  - **Rien n'est aspiré** : cinq phrases sans rapport sur cinq vont au bon endroit.
+  - **Musique** : 7 puis 6 sur 7 (6 avant). Déjà bien sans la note.
+  - **Minuteur : la ligne ne suffit pas.** 3 sur 8 aux deux passages, et 3 sur 8 avant. « Les pâtes sont cuites, plus la peine », « on mange dehors, tu peux l'oublier » vont à l'équipe Conversation, qui n'a pas l'outil et répond « je ne peux pas annuler le minuteur ». Une fois elle appelle un outil qui n'existe pas (`rappels_supprimer`). Mon avis : c'est ton idée d'après qu'il faut, ne pas laisser cette phrase à une équipe sans l'outil quand une seule chose est en cours ; au doute, demander « j'arrête le minuteur ? ».
+  - **Pièce** : 3 sur 5, comme avant. « Deux fois plus épaisse » va à l'équipe Imprimante, qui refuse. Et « ça fait quoi comme taille en tout ? » répond **90 cm** pour une pièce de 90 mm, à chaque passage : la note doit donner l'unité.
+  - **VX, à côté** : « il en a encore pour longtemps ? » : une fois sur deux il invente un temps (« 30 minutes ») que VX n'a pas donné. L'ancien code aussi.

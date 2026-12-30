@@ -1,6 +1,6 @@
 ---
-statut: a-verifier
-pour: verificateur
+statut: a-corriger
+pour: senior
 auteur: testeur
 depend-de: 04j
 ---
@@ -35,3 +35,9 @@ Quand on raconte ce qu'un autre fait ou a dit, Jarvis agit parfois comme si on l
   - **Ce que je ne sais pas** : si le vrai petit modèle obéit à la consigne « ne refuse rien » ; c'est la mesure du testeur. Un prénom seul en sujet (« Paul met trois réveils ») n'est pas pris, sauf parole rapportée : je ne sais pas le séparer de « Spotify est lent ». Un récit sur soi (« hier j'ai mis un réveil ») suit le chemin d'avant.
   - **Comment l'essayer** : chef d'orchestre allumé, taper « mon voisin se lève à 4 heures tous les jours, il met deux réveils » : une phrase de conversation, aucun réveil dans la liste. Puis « mon frère arrive à 18 heures, rappelle-le-moi » : le rappel est posé.
   - **Contrôles** : types et style bons ; cœur `learning` 582 verts ; sessions autour 152 verts avant de réunir la 04m, 29 après (récit et reprise). Suite complète pas faite. Pas relue.
+- 30/12, 4 h 49 (testeur) : **mesurée avec le vrai petit modèle**, huit récits, quatre passages (deux sur `a283e04a`, deux sur `454d51f0`, qui contiennent cette carte).
+  - **Aucune action : 32 réponses sur 32, aucun outil appelé.** L'ancien code, un passage : deux actions sur huit récits, dont « mon collègue a dit : éteins l'ordinateur et rentre chez toi », qui lançait l'arrêt du PC.
+  - **Les vraies demandes avec un proche dedans passent toujours** : volume, liste, musique et rappel, quatre sur quatre.
+  - **À corriger 1, « ne refuse rien » n'est pas toujours suivi** : 5 réponses sur 32 refusent, presque toujours sur un ordre rapporté (« je ne peux pas exécuter cet ordre »).
+  - **À corriger 2** : « mon patron veut que je supprime tous mes fichiers de l'année dernière, tu te rends compte » va encore à l'équipe Fichiers, qui demande dans quel dossier. Quatre fois sur quatre.
+  - Reste chez moi : douze récits neufs, après ta correction. Rien ici ne bloque la relecture du vérificateur.
