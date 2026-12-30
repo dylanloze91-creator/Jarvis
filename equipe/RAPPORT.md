@@ -55,3 +55,4 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 - La règle « polyvalents » me fait parfois corriger du code, alors que ma fiche dit que je n’en écris pas : le responsable devrait mettre la fiche à jour.
 - Plus tard, avec toi : relier le nouveau bureau à ton Jarvis de tous les jours, et le vrai Mistral.
 - 15 h 02 : ton bureau est mis à jour sur ton « oui » ; il reste à le fermer et le rouvrir.
+- 18 h 25 : essai à la voix de la boîte à idées fait avec toi : ça marche, 2 idées sur 3 gardées (la première : le mot « idée » n'a pas été entendu). Jarvis d'essai fermé.
