@@ -10,6 +10,7 @@
 
 import { adoucir, contraste, distance, entre, palette, premultiplie } from './couleurs.js';
 import { adoucirTrace, aire, aplatir, cheminSvg, contoursPositifs, retrouverAngles, simplifier, type Trace } from './contours.js';
+import { elementPerdu } from './fidelite.js';
 import { traitsTropFins } from './finesse.js';
 import { peindre, type Forme } from './rendu.js';
 import type { Couleur, Image } from './types.js';
@@ -154,6 +155,13 @@ export function redessinerLogo(recue: Image, demande: Demande): Resultat {
     couleur: [...[0, 1, 2].map((k) => Math.min(255, Math.round((t.couleur[k]! * 255) / t.couleur[3]))), 255] as unknown as Couleur,
     contours: t.liste.map(aplatir),
   }));
+  const montrees = couleurs.map((c) => (c[3] < 128 ? ([0, 0, 0, 0] as const) : c));
+  if (elementPerdu(doux, peindre(formes, fl, fh, width, height), montrees)) {
+    return refus(
+      'Une partie du logo serait perdue ou changerait de couleur : un détail trop petit, ou une couleur trop proche d’une autre.',
+      AUTRE_FICHIER,
+    );
+  }
   const image = peindre(formes, fl, fh, sortieL, sortieH);
 
   const remarques = ['Compare les deux côte à côte et relis chaque lettre avant de découper.'];
