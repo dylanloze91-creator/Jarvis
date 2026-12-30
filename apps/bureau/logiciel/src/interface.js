@@ -4,6 +4,7 @@ import { calculer, commenceParRien, phraseDeNouvelle } from './etat/lecture.js';
 import { Sonnette, faitNuit } from './etat/moments.js';
 import { sonner } from './son.js';
 import { sonnettes } from './sonnettes.js';
+import { horaires } from './horaires.js';
 
 const LOGICIEL = location.protocol === 'bureau:';
 const GENRES = {
@@ -86,6 +87,8 @@ export function bureauVivant({ reglages, postes, photo, surEtat = () => {} }) {
 
   const cloches = sonnettes({ reglages, stockage, cle: source?.cleSon ?? 'bureau', el, lien, heure, surChange: () => dessiner() });
 
+  const temps = horaires({ reglages, el, heure, teinte: (cle) => postes[cle]?.teinte ?? '#7b8aa3', surChange: () => dessiner() });
+
   function etatGeneral() {
     const s = $('source');
     const lu = source?.donnees()?.luA;
@@ -108,17 +111,20 @@ export function bureauVivant({ reglages, postes, photo, surEtat = () => {} }) {
       const [, tache, quand] = e.children;
       tache.textContent = p.tache
         ? `${p.tache.id} · ${p.tache.titre.replace(/\s*\([^)]*\)$/, '')}`
-        : p.missions
+        : temps.mission(p.cle) ?? (p.missions
           ? `${p.missions.faites} mission${p.missions.faites > 1 ? 's' : ''} réussie${p.missions.faites > 1 ? 's' : ''} sur ${p.missions.prevues}`
-          : 'aucune tâche en cours sur les cartes';
+          : 'aucune tâche en cours sur les cartes');
       const enRoute = cloches.enRoute(p, maintenant);
-      quand.textContent = enRoute ? `réveil envoyé à ${heure(enRoute)}` : phraseDeNouvelle(p, maintenant, heure);
-      e.classList.toggle('silence', !p.frais);
+      const mesure = temps.phrase(p.cle);
+      quand.textContent = mesure ?? (enRoute ? `réveil envoyé à ${heure(enRoute)}` : phraseDeNouvelle(p, maintenant, heure));
+      const auTravail = temps.travaille(p.cle) ?? p.frais;
+      e.classList.toggle('silence', !auTravail);
+      e.classList.toggle('arrete', ['accord', 'jeu', 'quota', 'panne'].includes(temps.genre(p.cle)));
       e.classList.toggle('manque', Boolean(p.sommeil?.manque));
       e.classList.toggle('attend', p.questions.length > 0);
       e.title = p.tache?.titre ?? '';
       e.querySelector('.demande').textContent = p.questions.length ? (p.questions.every(commenceParRien) ? `un mot pour ${etat.patron}` : `attend ${etat.patron}`) : '';
-      postes[p.cle].vivre?.(p.frais, !ailleurs.has(p.cle));
+      postes[p.cle].vivre?.(auTravail, !ailleurs.has(p.cle));
     }
   }
 
@@ -184,11 +190,12 @@ export function bureauVivant({ reglages, postes, photo, surEtat = () => {} }) {
     else {
       const rang = (nom, ...v) => corps.push(el('h3', '', nom), ...v);
       const enRoute = cloches.enRoute(p, maintenant);
-      const phrase = enRoute ? `réveil envoyé à ${heure(enRoute)}, pas encore de nouvelle` : phraseDeNouvelle(p, maintenant, heure);
-      corps.push(el('p', 'premiere', `${phrase.charAt(0).toUpperCase()}${phrase.slice(1)}${p.derniere?.precis ? ` (${p.sommeil ? 'dernière nouvelle ' : ''}${heure(p.derniere.t)})` : ''}`));
+      const mesure = temps.phrase(p.cle);
+      const phrase = mesure ?? (enRoute ? `réveil envoyé à ${heure(enRoute)}, pas encore de nouvelle` : phraseDeNouvelle(p, maintenant, heure));
+      corps.push(el('p', 'premiere', `${phrase.charAt(0).toUpperCase()}${phrase.slice(1)}${p.derniere?.precis ? ` (${p.sommeil || mesure ? 'dernière nouvelle ' : ''}${heure(p.derniere.t)})` : ''}`));
       if (p.sommeil?.manque) corps.push(el('p', 'alerte', 'Deux réveils sont passés sans un mot de lui, alors qu’une carte l’attend.'));
       else if (!enRoute && p.sommeil?.prochain && p.derniere?.precis) corps.push(el('p', 'discret', 'Entre deux réveils : ce n’est pas une panne.'));
-      corps.push(...cloches.partie(m));
+      corps.push(...temps.partie(m, p), ...cloches.partie(m));
       if (p.tache) {
         rang('Sa tâche', el('p', '', lien(`${p.tache.id} · ${p.tache.titre}`, source.lienCarte(p.tache.fichier))));
         if (p.autres.length) corps.push(el('p', 'discret', `Aussi ouvertes à son nom : ${p.autres.map((a) => a.id).join(', ')}`));
@@ -200,7 +207,7 @@ export function bureauVivant({ reglages, postes, photo, surEtat = () => {} }) {
           el('ul', '', ...p.points.map((x) => el('li', '', x.etiquette ? el('b', '', `${x.etiquette} : `) : null, x.texte))));
       if (p.nouvelles.length)
         rang('Ce qu’il a fait', el('ul', '', ...p.nouvelles.map((n) => el('li', '', el('time', '', heure(n.t)), n.carte ? ` · ${n.carte} · ` : ' · ', n.texte))));
-      corps.push(el('p', 'discret', `En ce moment, au travail ou arrêté : inconnu, GitHub ne le dit pas.${p.modele ? ` Modèle : ${p.modele}.` : ''}`));
+      corps.push(el('p', 'discret', `${mesure ? '' : 'En ce moment, au travail ou arrêté : inconnu, GitHub ne le dit pas.'}${p.modele ? ` Modèle : ${p.modele}.` : ''}`));
     }
     $('fiche').replaceChildren(...corps);
   }
@@ -213,6 +220,7 @@ export function bureauVivant({ reglages, postes, photo, surEtat = () => {} }) {
     dessinerNoms(maintenant);
     dessinerEchanges();
     dessinerAttente();
+    temps.dessiner(etat);
     const defile = $('fiche').scrollTop;
     dessinerFiche(maintenant);
     $('fiche').scrollTop = defile;
@@ -321,6 +329,7 @@ export function bureauVivant({ reglages, postes, photo, surEtat = () => {} }) {
 
   function battre() {
     if (jeu) return etatGeneral();
+    if (!document.hidden) temps.charger();
     // Fenêtre cachée : rien ne se dessine, mais on lit encore, deux fois moins souvent. Sans ça, le petit son ne servirait à rien.
     const minutes = cloches.active() ? Math.min(MINUTES_SONNETTE, reglages.minutesEntreLectures) : reglages.minutesEntreLectures * (document.hidden ? 2 : 1);
     if (Date.now() - derniereTentative >= minutes * 60_000) return void lire();
@@ -362,7 +371,7 @@ export function bureauVivant({ reglages, postes, photo, surEtat = () => {} }) {
   let premiere = Promise.resolve();
   if (source) {
     if (etat && !photo) surEtat(etat);
-    premiere = Promise.all([regarderJeu(), cloches.pret]).then(() => (jeu ? undefined : lire()));
+    premiere = Promise.all([regarderJeu(), cloches.pret, temps.charger()]).then(() => (jeu ? undefined : lire()));
     if (!photo) {
       setInterval(battre, 30_000);
       setInterval(regarderJeu, 15_000);
@@ -377,7 +386,7 @@ export function bureauVivant({ reglages, postes, photo, surEtat = () => {} }) {
       if (chezLui) ailleurs.delete(cle);
       else ailleurs.add(cle);
       etiquettes[cle].classList.toggle('ailleurs', !chezLui);
-      postes[cle].vivre?.(Boolean(etat?.personnes.find((p) => p.cle === cle)?.frais), chezLui);
+      postes[cle].vivre?.(temps.travaille(cle) ?? Boolean(etat?.personnes.find((p) => p.cle === cle)?.frais), chezLui);
     },
     panne(message) {
       $('panne').hidden = false;

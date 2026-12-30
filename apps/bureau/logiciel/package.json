@@ -2,7 +2,7 @@
   "name": "bureau-equipe",
   "productName": "Le Bureau",
   "private": true,
-  "version": "0.5.0",
+  "version": "0.6.0",
   "type": "module",
   "description": "Le bureau 3D de l'équipe : qui fait quoi, d'après ses cartes",
   "author": "Le Bureau",
@@ -36,6 +36,7 @@
     "files": [
       "electron/principal.mjs",
       "electron/sonnettes.mjs",
+      "electron/temps.mjs",
       "electron/icone.png",
       "index.html",
       "bureau.css",

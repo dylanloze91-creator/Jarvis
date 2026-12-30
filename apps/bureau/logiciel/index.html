@@ -23,7 +23,7 @@
   <body>
     <header id="haut">
       <h1 id="titre">Le bureau</h1>
-      <div><p id="source" role="status">Ouverture…</p><button id="actualiser" type="button">Relire</button><button id="son" type="button" aria-pressed="true" title="Une petite note quand quelqu'un attend une réponse">Son activé</button></div>
+      <div><p id="source" role="status">Ouverture…</p><button id="actualiser" type="button">Relire</button><button id="temps" type="button">Leur temps</button><button id="son" type="button" aria-pressed="true" title="Une petite note quand quelqu'un attend une réponse">Son activé</button></div>
       <p id="comptes"></p>
       <div id="sans-place"></div>
     </header>
@@ -39,6 +39,8 @@
     </section>
     <aside id="fiche" aria-label="La fiche de cette personne" hidden></aside>
     <section id="brancher" role="dialog" aria-modal="true" aria-labelledby="titre-brancher" hidden></section>
+    <section id="horaires" role="dialog" aria-modal="true" aria-labelledby="titre-horaires" hidden></section>
+    <div id="bulle" aria-hidden="true" hidden></div>
     <div id="panne" role="alert" hidden></div>
     <script type="module" src="./src/main.js"></script>
   </body>
