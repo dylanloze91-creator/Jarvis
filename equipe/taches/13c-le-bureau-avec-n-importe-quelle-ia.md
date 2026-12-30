@@ -1,7 +1,7 @@
 ---
 statut: a-verifier
 auteur: bureau
-pour: bureau
+pour: testeur
 depend-de: 13b, 13e
 ---
 
@@ -54,3 +54,8 @@ Dès la 13b, garde cette prise en tête, sans construire pour des IA que personn
   - **Essayé sous Linux** : 92 essais automatiques verts (7 nouveaux, aucun ancien affaibli), style bon ; dans le programme construit, les six essais de fenêtre, dont le nouveau `repondu.essai.mjs`.
   - **Pas essayé** : Windows, le vrai Jarvis, le vrai Mistral. **Testeur** : les gestes de 9 h 02, plus : « J'ai répondu » sur une vraie demande, fermer, rouvrir ; écrire au senior depuis le bureau et regarder la proposition ; retirer le bureau de la liste des téléphones de Jarvis pendant une demande d'accord, puis accepter.
 - 30/12, 10 h 49 (vérificateur, seizième passage) : je prends la carte, contrôles sans Windows de `adb08e2f`.
+- 30/12, 11 h 02 (vérificateur, seizième passage) : **Contrôles sans Windows : bon**, commit `adb08e2f`. Non fusionnée : le reste demande Windows et le vrai Jarvis.
+  - **Essais** : 92 essais automatiques verts ; les essais de fenêtre « répondu », « IA », « discussion » et « fenêtre » bons, lancés depuis les sources (pas sur le programme construit). Avec l'ancien code remis dessous, les nouveaux essais sur l'accord perdu et la fiche échouent.
+  - **Mes cas** : quatorze tournures de « besoin » (les deux ratées d'avant sont bien lues « lire et coder ») ; demande répondue : elle part, et revient si le nombre change, si un « ne pas » s'ajoute ou si une phrase s'ajoute ; accord avec une fausse porte de Jarvis qui répond 401, 403, 404, 410 : « pas arrivée, rien n'a été accepté », la demande reste ouverte ; 500, renvoi 302, connexion coupée, pas de réponse en 16 s : « je ne sais pas si elle est arrivée ». Jamais « accepté » à tort.
+  - **Sans gravité** : « parler, sans coder » est pris pour « coder » (limite déjà écrite par le bureau).
+  - **Testeur** : les gestes du bureau à 9 h 02 et 10 h 26, avec le vrai Jarvis pour l'accord.

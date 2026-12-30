@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: validee
 pour: testeur
 auteur: senior
 depend-de: rien
@@ -50,3 +50,4 @@ Une mission lance les types et les essais, jamais le contrôle du style (`npm ru
   - **Sans bloquer** : un fichier illisible par eslint à côté d'un fichier fautif n'est pas nommé (les types le rattrapent en TypeScript).
   - **Suite complète** : types bons ; style 1 erreur venue de l'ancien commun (`sonnettes.js`), 3 avertissements ; cœur 8845 verts, 2 sautés ; bureau 2285 verts, 12 sautés, 17 rouges, les 17 connus de Linux.
   - **Testeur, sous Windows** : une mission « Modifier » sur Jarvis avec Qwen 4 où l'essai ajouté déclare une variable jamais lue. Attendu : après les essais verts, une correction qui commence par « style : », puis « Réussie » sans la variable.
+- 30/12, 11 h 54 (testeur) : **réunie** (`4abdb92f`), avec la 04n et la 04o ; suite complète sous Windows : types bons, style 0 erreur, cœur 9 043 verts, bureau 2 314 verts et 2 rouges par délai dépassé (`store.test.ts`, `topo.test.ts`), verts trois fois sur trois rejoués seuls. `dotnetProject` et `windowsDesktopMissionPath` pas passés. « À savoir » : le renvoi d'une faute de style au codeur n'a pas été vu avec le vrai Qwen 4, seulement dans les essais.

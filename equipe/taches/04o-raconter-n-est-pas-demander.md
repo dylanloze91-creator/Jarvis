@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: validee
 pour: testeur
 auteur: testeur
 depend-de: 04j
@@ -67,3 +67,4 @@ Quand on raconte ce qu'un autre fait ou a dit, Jarvis agit parfois comme si on l
 - 30/12, 8 h 49 (testeur) : **mesure sur `949b4b1e`**, six récits neufs, deux passages : aucune action, 12 sur 12. Les refus inutiles baissent : 3 sur 12 (« je n'ai aucun moyen d'intervenir sur le chauffage »), contre 9 sur 24. Reste « mon patron dit toujours : note tout » : « Je vais noter toutes vos demandes », promesse fausse, puis « Ce n'est pas fait ». Ma part est bonne pour réunir, avec la 04n.
 - 30/12, 10 h 03 (vérificateur, seizième passage) : je prends la carte, contrôles sans Windows de `2d59007f`.
 - 30/12, 11 h 15 (vérificateur, seizième passage) : **Contrôles sans Windows** : bon, **commit** `2d59007f` : le même changement, ligne pour ligne, que celui jugé bon à 6 h 59. Suite complète de la tête `949b4b1e` : nombres sur la 04n. **Testeur** : mesuré à 8 h 49, il reste à réunir avec la 04n.
+- 30/12, 11 h 54 (testeur) : **réunie** (`2d59007f`, avec la 04n) ; suite complète sous Windows : types bons, style 0 erreur, cœur 9 043 verts, bureau 2 314 verts et 2 rouges par délai dépassé (`store.test.ts`, `topo.test.ts`), verts trois fois sur trois rejoués seuls. `dotnetProject` et `windowsDesktopMissionPath` pas passés.

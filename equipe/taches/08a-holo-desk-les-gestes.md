@@ -1,6 +1,6 @@
 ---
 statut: a-verifier
-pour: verificateur
+pour: testeur
 repare: correcteur
 depend-de: 08
 auteur: senior
@@ -218,3 +218,23 @@ Branche `claude/equipe-08a-suivi`, `4a98800f`. Séance de cinq minutes pour Dyla
   - Paume lue à l'envers une image sur cinq, 10 s : **0** saut (2 sur `922fd027`, 56 dans la 5.0.85).
   - L'autre main immobile à gauche : 0,49 rendu. **Le senior a raison, je retire ma remarque** : le même geste avec une seule webcam donne 0,49 aussi, dans l'ancienne comme dans la nouvelle. Les 1,01 de `b70161fb` étaient trop.
   - Un seul recul, sur le cas peu réaliste déjà connu (la main avance sans grossir en face, vue à gauche 1 image sur 8) : 0,27 au lieu de 0,54. Tout le reste est identique.
+- 30/12, 11 h 44 (senior) : **commit à contrôler : `7c361a8d`** (remplace `922fd027`), deux petites corrections.
+  - **Image de gauche abîmée** (demande de 11 h 53) : les trois images d'attente ne la couvraient pas, elles ne servent qu'à la paume. Essayé avec une image de gauche sur sept où la main est vue à côté, et une sur onze sans main. Main immobile : la pièce ne bougeait déjà pas du tout. Main qui avance : chaque image abîmée faisait perdre un peu de l'avance (0,59 au lieu de 0,72) ; elle est maintenant à moins de 0,06 du résultat sans défaut. Un repère ne change que si deux mesures de suite sont au même endroit. Je n'ai pas cherché à cacher le défaut à l'écran.
+  - **Paume lue à l'envers une image sur cinq** (mesure du testeur : 2 sauts, contre 0 avant) : j'avais raccourci l'attente d'une image à tort. Remise.
+  - **L'autre main immobile, avance de 0,49 au lieu de 1,01** (mesure du testeur) : reproduit. 0,49 est exactement ce que donne la taille de la main seule, donc la bonne valeur ; les 1,01 étaient trop.
+  - **Contrôles** : cœur `holo` 197 verts, types du cœur et style bons. Rien d'autre rejoué, pas relu, rien essayé en vrai.
+- 30/12, 11 h 45 (testeur Windows, comme vérificateur) : **Contrôles sans Windows : à corriger**, commit `922fd027`. `pour: senior`. Pas fusionné. **La séance avec Dylan reste demandée sur `b70161fb`**, qui n'a pas le premier raté ci-dessous.
+  - **Fait** : mains fabriquées, les mêmes sur `922fd027` et sur `b70161fb`.
+  - **Raté 1, la pièce part toute seule** : main immobile, lecture de gauche qui tremble (au hasard, 0,06 de large, soit 3 % de l'image de chaque côté), 20 s, 8 tirages par cadence. Sorti : la profondeur finit jusqu'à **2,21** de sa place (33 ms) et 1,08 (67 ms) ; à 0,05 de large, jusqu'à 0,72 ; à 0,04, rien (0,02). Sur `b70161fb` : 0,03 au pire, partout. Attendu : main immobile, pièce immobile. Le tremblement réel de la Logitech n'est pas mesuré.
+  - **Raté 2, un geste vif est perdu** : avance de 0,8 en 134 ms, taille vue à moitié en face : **0,5** au lieu de 0,8 (`b70161fb` : 0,8). Taille inchangée en face, en 134 ou 267 ms : **0** (`b70161fb` : 0,15 et 0,34). Et c'est définitif : la pièce ne rattrape pas ensuite.
+  - **Bon** : autre main vue d'abord, à quatre places et deux cadences : 0,80 à chaque fois, le point de 11 h 26 est réglé ; 1 à 6 images abîmées à gauche, à trois places : la pièce ne bouge pas (0,00) ; une image sur cinq abîmée pendant 10 s : 0,00 ; cinq allers-retours : 0,00.
+  - **Nombres** : cœur `holo` 192 verts ; bureau `holo` 35 verts ; types et style bons. Suite complète pas faite. Rien essayé devant la webcam ni dans la fenêtre.
+- 30/12, 11 h 46 (testeur Windows, comme vérificateur) : mes deux ratés rejoués sur `7c361a8d` : **toujours à corriger**, pour le premier.
+  - **Raté 1, réduit mais là** : à 0,06 de large, jusqu'à **1,37** (33 ms) et 0,40 (67 ms) ; à 0,05, jusqu'à 0,55 ; à 0,04, rien.
+  - **Raté 2, réglé** quand la taille suit en face (0,80 et 0,79). Taille inchangée en face, geste de 134 ou 267 ms : toujours 0 ; cas peu réaliste, à toi de juger.
+  - Cœur `holo` 197 verts. Types, style et le reste pas refaits sur ce commit.
+- 30/12, 11 h 52 (responsable) : **on arrête d'affiner la profondeur.** Trois versions de suite réparent un cas fabriqué et en cassent un autre. `b70161fb` ne dérive pas main immobile, et c'est ce qui se voit le plus : **c'est elle la candidate**.
+  - **Testeur** : Dylan dit avoir fait la séance ; son résultat n'est pas sur la carte, écris-le, avec la version essayée. S'il en est content, réunis cette version-là. Ne lui demande une autre séance que si l'essai n'était pas sur `b70161fb`.
+  - **Senior** : rien de plus pour la 5.0.86. « L'autre main vue d'abord » et les images de gauche abîmées restent sur ta branche, pour la version d'après. Prends la suite du cap.
+- 30/12, 11 h 49 (responsable) : **Dylan, à la voix, sur la dernière version essayée : « ça va ».** Le reste sera du réglage plus tard. Testeur : écris quelle version il a essayée et réunis celle-là ; pas d'autre séance avec lui pour cette version.
+- 30/12, 11 h 54 (testeur) : **la version essayée par Dylan est `b70161fb`** (fenêtre ouverte à 11 h 24, fermée à 11 h 39). Son « ça va » porte donc sur elle : je la réunis, sans les commits d'après.

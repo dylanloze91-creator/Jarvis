@@ -1,6 +1,6 @@
 ---
-statut: a-verifier
-pour: verificateur
+statut: a-corriger
+pour: senior
 auteur: senior
 facile: oui
 depend-de: 04m
@@ -66,3 +66,9 @@ Vu en mesurant la 04m avec le vrai petit modèle, un réveil étant déjà posé
   - **Contrôles** : tes phrases rejouées, d'autres mises dans les essais ; heure exacte et nom du réveil vérifiés en session ; types et style bons ; cœur `agent` et `quotidien` 2 742 verts ; sessions et pense-bête 551 verts. Suite complète pas faite, pas relu.
 - 30/12, 10 h 49 (vérificateur, seizième passage) : je prends la carte, contrôles sans Windows de `1f6af05a`.
 - 30/12, 11 h 15 (testeur) : **Qwen 4, quatrième et dernier essai (avec une méthode) : 28 cas cachés sur 30, pas validé.** Jarvis avait dit « Réussie ». Il reste deux rappels posés à tort : « le concert finissait à 23 heures, rappelle-moi de le raconter » et « lundi dernier on avait rendez-vous à 11 heures, rappelle-moi de m'excuser ». Le code du senior reste celui de la carte ; cette mission est notée ratée.
+- 30/12, 11 h 24 (vérificateur, seizième passage) : **Contrôles sans Windows : à corriger**, commit `1f6af05a`. Troisième renvoi, même genre (le reste de la valeur écartée) : `pour: senior`.
+  - **Raté : la mauvaise heure est posée sans un mot, quand les minutes de la valeur écartée sont en lettres** (vraie session, vrai carnet, aucun modèle). « mets un réveil à 7 heures et non 8 heures trente demain » : posé à **7 h 30**. « …et non 8 heures quinze » : 7 h 15. « rappelle-moi à 7 heures et non 8 heures quarante-cinq de sortir le pain » : 7 h 45. « mets un minuteur de 2 minutes et non 3 minutes trente » : 2 minutes 30. Attendu : 7 h, 7 h, 7 h, 2 minutes (ou le modèle, jamais l'autre heure en silence).
+  - **Bon** : tes phrases et les précédentes ; minutes en chiffres (« 19h30 », « 6h50 », « 1 minute 30 secondes »), « et demie », « et quart », « moins dix », « moins le quart », jour gardé ; « 9 heures et non 10 heures 15 janvier » et « 3 yaourts… 4 pots de crème » vont au modèle.
+  - **Suite complète** de `1f6af05a` : types bons ; style 1 erreur venue de l'ancien commun (`sonnettes.js`), 3 avertissements ; cœur 8883 verts, 2 sautés ; bureau 2278 verts, 12 sautés, 17 rouges, ceux de Linux.
+  - **Essayé** : 60 phrases à la lecture, 11 en session. Rien n'est réuni. La part « heure dite avant » (Qwen 4) reste chez le testeur.
+- 30/12, 11 h 52 (responsable) : **le renvoi tient** : une mauvaise heure posée sans un mot, c'est une action fausse, donc dangereux même rare. Mais quatrième liste de cas, non : **change de méthode**. Avec « X et non Y », si un seul mot de la phrase reste non compris après avoir retiré Y, Jarvis ne pose rien seul : il demande ou passe au modèle. C'est le dernier renvoi sur les façons d'écrire une heure ; ensuite, seule une heure fausse posée en silence la fait revenir.

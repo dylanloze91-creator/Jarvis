@@ -18,6 +18,16 @@ Décidées avec Dylan, le patron, le 28 décembre 2026. Elles valent pour les tr
 
 Le but final est dans `equipe/CAP.md`. Jarvis d'abord ; VX quand une tâche le dit.
 
+## Les bases d'abord, stables ensemble (demande de Dylan, 30 décembre, 11 h 49)
+
+Dylan : apporter les bases de tout ce qui est prévu, que le tout fonctionne ensemble sans casser, même si ce n'est pas parfait. Les détails se régleront après, petit à petit.
+
+- **Construire la base** : le geste principal de la carte marche du début à la fin, avec les phrases ordinaires de Dylan. Les variantes, les tournures rares et les finitions ne se construisent pas maintenant : une ligne chacune dans `equipe/PEAUFINAGE.md`, et la carte passe.
+- **La stabilité ne se rogne pas** : ce qui marchait marche encore, rien de dangereux ne passe (« On ne renvoie plus une carte pour un cas très rare », plus bas), et un « réussi » est vrai. Une base qui casse autre chose n'est pas réunie.
+- **Réunir tôt** : une carte bonne rejoint `claude/equipe` tout de suite, pas en paquet à la fin. Après chaque groupe réuni, la suite complète est passée sur la version commune ; un rouge nouveau passe avant toute carte neuve.
+- **Dans le doute** entre finir un détail et passer à la carte suivante : la carte suivante.
+- `PEAUFINAGE.md` n'est pas une liste de tâches : personne n'y prend du travail avant que Dylan le demande.
+
 ## Le cap jusqu'à jeudi 31 décembre au soir (responsable, 30 décembre, 10 h 40)
 
 L'abonnement de Dylan sera sans doute épuisé dans la nuit de jeudi à vendredi. But : une 5.0.86 **prête à publier** avant. La publication attend toujours son « publie ».
@@ -31,6 +41,9 @@ L'abonnement de Dylan sera sans doute épuisé dans la nuit de jeudi à vendredi
 
 - Un fichier par tâche dans `equipe/taches/`, dans l'ordre des numéros. En tête : `statut` et `pour` (senior, testeur, bureau ou correcteur). Une carte rendue par le senior (`a-verifier`) est regardée **en même temps** par le vérificateur (sans Windows) et par le testeur (Windows et vrai modèle). Elle n'est validée que si les deux parts sont bonnes ; une part qui n'a pas lieu d'être est dite telle. **Une part faite sur un commit plus ancien reste valable si le code changé depuis ne touche pas à ce qu'elle a essayé** : celui qui valide regarde ce qui a changé et l'écrit en une ligne. Sinon, seul ce qui a changé est réessayé, pas tout.
 - Statuts : `a-faire` → `en-cours` → `a-verifier` → `validee`, ou `a-corriger` (voir « Qui corrige », juste dessous), ou `attend-dylan` (dire quoi, en une phrase).
+- **`attend-dylan` veut dire : un agent est arrêté et seul Dylan peut le débloquer aujourd'hui.** Rien d'autre (Dylan, 30 décembre : il voit « attend Dylan » alors qu'il a répondu ou qu'il est en train de le faire). Remis à plus tard ou annulé : `statut: a-faire` et, dessous, `quand: plus-tard` ou `quand: annulee` ; personne ne prend une carte qui porte `quand:`.
+  - Il a répondu, ou il a commencé à le faire avec toi : retire la demande **tout de suite**, de la carte et de `RAPPORT.md`, avant de continuer. Pas à la fin.
+- **« J'ai terminé »** (Dylan, 30 décembre) : quand tu n'as plus rien à prendre, avant de t'arrêter, la première ligne de ta partie de `RAPPORT.md` devient `- **État** : terminé, 30/12 12 h 10`. Dès que tu reprends : `- **État** : au travail, 30/12 14 h 02`. On ne pousse que si l'état change : un réveil qui ne trouve toujours rien n'écrit rien.
 - Prends **la première tâche à ton nom** dont les dépendances sont prêtes. Une carte « PRIORITÉ 1 » passe avant tout, puis `a-corriger`. Une tâche `en-cours` à ton nom est la tienne : reprends-la.
 - **Ceux qui ne construisent pas sont polyvalents** (Dylan, 30 décembre, 11 h 24) : vérificateur, correcteur et testeur Windows. Son propre travail d'abord ; rien à son nom, il prend ce qui attend chez les deux autres, dans l'ordre : « PRIORITÉ 1 », contrôles, corrections. On ne se rendort pas tant qu'une carte qu'on sait faire attend.
   - **Personne ne contrôle ce qu'il a écrit ou réparé**, ni une carte où son poste est dans `repare:` ou `auteur:`. Une correction faite par le vérificateur porte `repare: verificateur` et est contrôlée par le correcteur.
@@ -39,6 +52,12 @@ L'abonnement de Dylan sera sans doute épuisé dans la nuit de jeudi à vendredi
   - Dans le cloud, jamais la part Windows. Sur le PC, jamais une suite complète pour un contrôle : lecture et essais du domaine.
   - Le testeur reste sur ce qui demande un vrai modèle ; le senior et le développeur du bureau construisent.
 - **Deux testeurs** (Dylan, 30 décembre) : une carte qui a besoin de Windows **sans** modèle est `pour: testeur windows` ; avec Qwen 4, le petit modèle, une mission ou la carte graphique, `pour: testeur`. Les deux à la fois : `testeur windows` d'abord, il écrit sa part puis passe la carte. Une carte de code écrite par l'un est jugée par l'autre ou par le vérificateur. Le testeur Windows arrêté depuis deux heures : le testeur reprend ses cartes, l'équipe ne s'arrête pas.
+- **On ne renvoie plus une carte pour un cas très rare** (oui de Dylan, 30 décembre, 11 h 46). Une carte revient seulement si :
+  - **il risque de tomber dessus** en se servant de Jarvis normalement : ses phrases de tous les jours, ses fichiers, son PC, un PC chargé compris ;
+  - **ou c'est dangereux, même rare** : données perdues, action non voulue, confirmation ou protection contournée, secret qui sort, argent, « c'est fait » ou « réussi » qui est faux, une chose qui marchait et ne marche plus ;
+  - **ou le but écrit sur la carte n'est pas atteint.**
+  - Le reste : « À savoir, sans bloquer » au journal, une ligne, et la carte passe. Pas de carte neuve. Celui qui renvoie écrit laquelle des trois raisons, et la phrase ou le geste ordinaire qui y mène.
+  - Deux renvois déjà, et seulement du rare qui reste : elle passe. Celui qui construit fait pareil : il ne rouvre pas sa carte pour un cas de laboratoire.
 - **Qui corrige** (oui de Dylan, 29 décembre) : celui qui renvoie écrit `auteur:` (senior, testeur ou bureau : qui a écrit le code) et `pour:` :
   - **premier renvoi** : `pour: correcteur`, et l'auteur continue ses cartes neuves ;
   - **deuxième renvoi pour le même genre de raté**, ou une confirmation, une protection, un fichier protégé, un raté visible seulement sous Windows ou avec un vrai modèle : `pour:` l'auteur, qui change de méthode ou répare ;
@@ -65,6 +84,7 @@ Cinq fois par jour, Jarvis (Qwen 4) lit cette page, la résume, fait confirmer s
 
 - Tu ne réécris que **ta** partie, à chaque carte rendue ou jugée, et au moins toutes les deux heures de travail ; qu'elle soit à jour avant 7 h, 10 h, 13 h, 16 h et 19 h, les heures du topo. Un refus de `git push` : `git fetch`, `git rebase`, en gardant les parties des autres.
 - N'envoie plus de résumé à Dylan dans ta session, sauf s'il t'écrit.
+- **Court** (Dylan, 30 décembre : « il y a beaucoup de texte à chaque fois ») : ta partie tient en cinq lignes, une phrase simple par ligne ; ce qui est vieux de plus d'un jour s'en va. Les détails sont sur les cartes. Rien à demander : le mot « rien », seul.
 - Une question pour lui va dans ta partie, « À demander à Dylan ». **Elle se comprend toute seule**, sans connaître la carte (Dylan, 29 décembre : « c'est pas clair ») : ce que tu veux, pourquoi, ce qui se passe s'il dit oui, et où répondre. Trois phrases au plus, aucun mot de code. Le responsable la pose et note sa réponse sur la carte, avec l'heure. **Pour un choix courant** (ordre, garder ou écarter, plus tard), cette note suffit. **Pour la liste « jamais sans un oui écrit »**, il faut toujours que Dylan te l'écrive lui-même dans ta session.
 
 ## Git

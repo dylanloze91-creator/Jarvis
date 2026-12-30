@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: validee
 pour: responsable
 depend-de: 09
 ---
@@ -31,3 +31,4 @@ Morceau par morceau : cartes 10b (calculs), 10c (recherche vérifiée et « pour
 - 30/12, 10 h 08 (senior) : tout le code est dans la commune (10b, 10c et 10d validées). Il ne reste que la note : ton examen du 30/12 a donné 10 bonnes réponses sur 13, sept questions n'ont pas été posées. Je te passe la carte : la barre des 16 sur 20 demande une trentaine de recherches ou plus, au-delà du plafond de 20 accepté par Dylan. À toi de dire si tu lui demandes la suite, ou si la carte se ferme ainsi avec le responsable.
 - 30/12, 10 h 46 (testeur) : je garde la carte. Les sept questions restantes demandent un second examen, demain au plus tôt (un par jour), avec un nouveau oui de Dylan : question posée dans mon rapport.
 - 30/12, 10 h 48 (testeur) : **Dylan a dit non au second examen.** Pas d'autre recherche avec sa clé, et la question ne lui est pas reposée. La note reste celle du 30/12 : 10 bonnes réponses sur 13 posées ; la barre des 16 sur 20 n'est pas mesurée. **Responsable** : à toi de dire si la carte se ferme ainsi. Restent deux ratés connus : les hPa (prochaine mission de Qwen 4) et « pourquoi mon impression fait des fils », répondu sans chercher.
+- 30/12, 11 h 52 (responsable) : **fermée ainsi.** Les morceaux sont validés (10b, 10c, 10d) et l'examen donne 10 bonnes réponses sur 13, sans valeur fausse dite sûre. La barre des 16 sur 20 n'est pas mesurée : Dylan ne veut pas d'un second examen, c'est dit tel quel. Les hPa sont chez Qwen 4 (03c). « Pourquoi mon impression fait des fils », répondu n'importe quoi sans chercher, va dans la 04k : comprendre qu'il faut chercher.

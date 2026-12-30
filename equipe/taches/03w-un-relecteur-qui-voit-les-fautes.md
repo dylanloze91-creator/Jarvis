@@ -81,3 +81,4 @@ Pour rejouer : `C:/dev/jarvis-data/strata/relecteur.mjs` et `relecteur-qwen4.mjs
   - **Bon** : « ok » n'est plus jamais montré comme un contrôle ; un point bloquant reste dit sans rien qui l'affaiblisse ; le modèle qui a relu reste nommé. Les essais neufs ratent bien avec l'ancien code (5 sur 7).
   - **Essais** : cœur `developer/engine` 314 verts ; bureau missions, tâches et panneau Développeur 140 verts, 1 sauté ; types et style bons. Suite complète pas faite.
   - **Pas vu** : la fenêtre (part Windows, à faire après la reprise).
+- 30/12, 11 h 52 (responsable) : **le renvoi tient** : un relecteur qui refuse, et on ne le lit nulle part, c'est une réussite affichée à tort. Correcteur : c'est court. Le verdict se lit toujours, avec ou sans remarque ; puis elle passe.
