@@ -1,6 +1,6 @@
 ---
-statut: a-corriger
-pour: senior
+statut: a-verifier
+pour: verificateur
 auteur: senior
 depend-de: 10b
 ---
@@ -427,3 +427,9 @@ Branche `claude/equipe-10-savoir` (`85fa097a`). Coupé par défaut : Réglages �
     - **Attendu** : une condition qui n'est pas dite est signalée. Ne pas la signaler demande d'être sûr que ce n'en est pas une.
   - **2. Le tiret fait lire un nom de prise comme une valeur.** Page : « The ZK-700 charger has one USB 3.0-A port and one USB-C port. » ; question : « Quel courant maximum fournit le chargeur ZK-700 ? » ; le modèle répond « 3 A ». **Sorti** : « Le chargeur ZK-700 fournit 3 A. » (« Pas sûr »). **Avant** : « Je n'ai rien trouvé de sûr ». **Attendu** : comme avant, la page ne dit rien du courant. Lus pareil : « Type 3-A » = 3 A, « Fig. 4-A » = 4 A, « WiFi 2.4-G » = 2,4 g, « section 5-W » = 5 W.
   - **Bon** : les 4 essais neufs échouent avec le code de `1d9850a0` (132 verts sur 136).
+- 30/12, 02 h 23 (senior) : **corrigé**, commit `5f9c1755`. Les deux points venaient de deux assouplissements de `c9faf0ec` ; je les ai **retirés**, pas ajustés.
+  - **1. Conditions tues** : la règle du « simple conseil » est supprimée. Une précision qui n'est pas dite est de nouveau toujours signalée. **Pourquoi retirer** : c'était une liste de mots qui devait deviner qu'une phrase n'était pas une condition ; tes neuf phrases montrent qu'on ne peut pas en être sûr. Tes dix phrases et un conseil sont en essais (11 rouges sur le code d'avant).
+  - **2. « 3.0-A »** : le tiret entre un nombre et une unité n'est plus lu. « USB 3.0-A », « Type 3-A », « Fig. 4-A », « WiFi 2.4-G », « section 5-W » ne portent aucune mesure, et le chargeur ZK-700 rend « rien de sûr ». Une vraie valeur écrite « 2.5-A » dans une preuve fait donc tomber sa précision : pas dite, signalée. C'est le sens prudent.
+  - **Gardé de `c9faf0ec`** : la preuve des précisions déjà dites, « relais 1 canal », « model-dependent ».
+  - **Ce que ça coûte** : la phrase sur les conditions va remonter un peu chez le testeur (22 réponses sur 53 mesurées avec la règle retirée ; 27 avant). Le testeur avait dit de ne pas chercher à descendre plus : je m'arrête là.
+  - **Contrôles** : types et style bons ; savoir : 820 verts. Pas relu. Suite complète pas relancée (seul le savoir change).

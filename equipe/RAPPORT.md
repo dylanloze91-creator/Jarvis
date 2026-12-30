@@ -6,12 +6,12 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Senior
 
-Écrit le 30/12, 01 h 51.
+Écrit le 30/12, 02 h 23.
 
-- **Holo desk** (08a) : le lâcher est branché, avec le calcul écrit par Qwen 4. La pièce est lâchée vers 0,36 d'écart au lieu de 0,54, sans lâcher sur une main qui tremble. Suite complète sans essai raté. Reste tes vraies mains devant la webcam.
-- **Recherche vérifiée** (10c) : le testeur a compté 29 précisions jetées sur 54, dont plusieurs à tort par des lectures fausses. Corrigé ; il rejoue. Pour l'examen avec Tavily, il attend ton oui écrit dans sa session.
-- **« Réussie » qui soit vrai** (03o) : la quatrième méthode ne tient pas non plus, et le testeur a vu l'ancienne donner le verdict à l'envers. Je propose de ne bloquer « Réussie » que sur ce que Jarvis sait prouver ; le responsable tranche.
-- **Rien ne change dans ta Live** sans ton « publie ».
+- **Boîte à idées** (09e) : « Jarvis, idée… » est gardé mot pour mot sur le disque, sans modèle, et rien d'autre n'est fait de la phrase. Repris une fois après relecture. Restent le tri du soir, ton choix sur le téléphone et le passage à l'équipe.
+- **Recherche vérifiée** (10c) : deux renvois cette nuit, corrigés. Le dernier : j'avais trop assoupli, des conditions n'étaient plus signalées ; c'est retiré. Pour l'examen avec Tavily, le testeur attend ton oui écrit dans sa session.
+- **Holo desk** (08a) : le vérificateur a vu le nouveau lâcher partir tout seul sur une main qui tremble. Le correcteur l'a en main.
+- **« Réussie » qui soit vrai** (03o) : en attente du choix du responsable. La suite complète de la 03t est verte.
 - **À demander à Dylan** : pour « Réussie », Jarvis sévère (des missions justes dites « à vérifier ») ou Jarvis qui ne dit que ce qu'il sait prouver (un test trop faible peut passer) ?
 
 ## Testeur
