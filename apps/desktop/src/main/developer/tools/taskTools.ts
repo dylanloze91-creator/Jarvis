@@ -4,7 +4,9 @@ import {
   JARVIS_PROJECT_PROFILE,
   ToolManager,
   TEST_SUITE_IDS,
+  computeFormula,
   defineTool,
+  sayValue,
   suiteCommandFor,
   toolSuccess,
   type ProjectProfile,
@@ -54,6 +56,7 @@ export const TASK_MODEL_TOOLS = [
   'dev_search_code',
   'dev_search_files',
   'dev_package_docs',
+  'dev_calcul',
   'dev_create_file',
   'dev_edit_file',
   'dev_delete_file',
@@ -63,6 +66,21 @@ export const TASK_MODEL_TOOLS = [
 export const PROJECT_MODEL_TOOLS = [...TASK_MODEL_TOOLS, 'dev_write_file'] as const;
 
 const suiteSchema = z.enum(TEST_SUITE_IDS as [TestSuiteId, ...TestSuiteId[]]);
+
+/** Un calcul, rien d'autre : ni fichier, ni commande (tâche 03s). */
+const calculTool: RegisteredTool = defineTool({
+  name: 'dev_calcul',
+  description:
+    'Calcule une formule écrite comme dans le code, avec des nombres. Plusieurs étapes possibles, séparées par « ; ». Exemple : formule « angle = Math.asin(-nz); angle * 180 / Math.PI », valeurs {"nz": -0.5}. À utiliser au lieu de calculer de tête.',
+  risk: 'safe',
+  schema: z.object({ formule: z.string().min(1).max(600), valeurs: z.record(z.string(), z.number()).default({}) }),
+  execute: async ({ formule, valeurs }) => {
+    const result = computeFormula(formule, valeurs);
+    return result.ok
+      ? toolSuccess(result.steps.map((one) => `${one.name} = ${sayValue(one.value)}`).join('\n'))
+      : fail('recoverable', `Pas calculé : ${result.why}. Seulement des nombres, des noms dont tu donnes la valeur, et Math.`);
+  },
+});
 
 function sandboxTools(deps: TaskToolDeps): RegisteredTool[] {
   const profile = (): ProjectProfile => deps.profile?.() ?? JARVIS_PROJECT_PROFILE;
@@ -238,6 +256,7 @@ export function createTaskToolManager(deps: TaskToolDeps): ToolManager {
       run: deps.run,
       logsDir: deps.logsDir,
     }).filter((tool) => (TASK_MODEL_TOOLS as readonly string[]).includes(tool.name)),
+    calculTool,
     ...createFileTools({ sandbox: deps.sandbox }),
     ...sandboxTools(deps),
   ]);

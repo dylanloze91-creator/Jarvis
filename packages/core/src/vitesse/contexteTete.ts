@@ -27,8 +27,10 @@ export function modelNumCtx(model: string, place: ModelPlace, ramBytes = 0): num
 /**
  * Contexte d'un modèle de code absent du catalogue. Qwen 4 garde sa réflexion d'un tour à l'autre et lit des fichiers : il
  * a la même taille que la tête quand le PC le permet, sinon celle d'avant.
+ * Tâche 03r : avec 16 384 jetons, ce qu'il lisait était retiré avant qu'il écrive, et il relisait sans fin. La 03r
+ * avait mesuré 65 536 ; la 03v, validée ensuite avec le vrai modèle, lui donne la taille de la tête : c'est elle qui reste.
  */
-export function codeNumCtx(model: string, ramBytes: number): number {
+export function codeNumCtx(model: string, ramBytes = 0): number {
   return isQwen4(model) && ramBytes >= HEAD_MIN_RAM_BYTES ? HEAD_NUM_CTX : 16_384;
 }
 

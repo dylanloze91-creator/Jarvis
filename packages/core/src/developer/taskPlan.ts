@@ -57,6 +57,8 @@ export interface TaskPlan {
   criteria: string[];
   files: Array<{ path: string; action: PlanAction; reason: string }>;
   tests: TestSuiteId[];
+  /** La demande découpée en cas (tâche 03o), telle que rendue ; absent si le modèle n'en donne pas. */
+  cases?: unknown;
 }
 
 const ACTIONS: Record<string, PlanAction> = {
@@ -96,6 +98,8 @@ export const rawPlanSchema = z
     fichiers: z.array(fileSchema).optional(),
     files: z.array(fileSchema).optional(),
     tests: z.array(z.string()).optional(),
+    /** Tâche 03o : lus par `readCases`, jamais une raison de refuser le plan. */
+    cas: z.unknown().optional(),
   })
   .passthrough()
   .refine((value) => (value.fichiers ?? value.files ?? []).length > 0, {
@@ -138,6 +142,7 @@ export function normalizePlan(
       .slice(0, 8),
     files: files.filter((file) => file.path).slice(0, 30),
     tests: orderSuites(tests.length ? tests : [...suites.defaults], suites.ids),
+    ...(raw.cas === undefined ? {} : { cases: raw.cas }),
   };
 }
 

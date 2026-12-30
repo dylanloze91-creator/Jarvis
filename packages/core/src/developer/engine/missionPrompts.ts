@@ -9,6 +9,7 @@ import {
   type GoalOutput,
   type ReviewerOutput,
 } from './specialistSchemas.js';
+import { DIAGNOSIS_PROOF_RULE } from '../taskMethod.js';
 import { MEMORY_BLOCK_MAX } from './workSheet.js';
 
 export const GOAL_MARKER = 'ÉTAPE : OBJECTIF';
@@ -117,7 +118,7 @@ export function designContext(
     if (a.risks.length) lines.push(`Risques : ${a.risks.map((r) => r.risk).join(' ; ')}`);
   } else if (role === 'DEBUGGER') {
     const d = output as DebuggerOutput;
-    lines.push('Diagnostic :');
+    lines.push('Diagnostic (une piste à vérifier dans le code, pas un ordre) :');
     for (const h of d.hypotheses)
       lines.push(`- ${h.cause}${h.file ? ` (${h.file})` : ''} → ${h.fix}`);
   } else {
@@ -230,6 +231,12 @@ export interface StructureReviewerOptions {
 }
 
 /** Regroupe la sortie REVIEWER pour l’UI et le blocage d’« Appliquer ». */
+/**
+ * Mesuré le 30 décembre (carte 03w) : le relecteur n'a trouvé aucune des fautes connues. Son silence ne prouve rien, et
+ * ne s'affiche donc jamais comme un contrôle. Un point bloquant, lui, bloque toujours.
+ */
+export const REVIEW_IS_NO_CHECK = 'Ce n’est pas un contrôle : le relecteur laisse passer la plupart des fautes de calcul. Essaie le résultat toi-même.';
+
 export function structureReviewerOutput(
   output: ReviewerOutput,
   model: string,
@@ -255,7 +262,10 @@ export function structureReviewerOutput(
     findings.push({ bucket: 'suggestion', message: text });
   }
   const blocking = blockingIssues(output);
-  const detail = `verdict « ${output.verdict} », ${output.issues.length} remarque(s)${blocking.length ? `, ${blocking.length} bloquante(s)` : ''}`;
+  const others = findings.length - blocking.length;
+  const detail = blocking.length
+    ? `${blocking.length} point(s) à corriger avant d’appliquer${others > 0 ? `, ${others} autre(s) remarque(s)` : ''}.`
+    : `${others > 0 ? `${others} remarque(s), aucune ne bloque.` : output.verdict === 'ok' ? 'Le relecteur n’a rien signalé.' : `Le relecteur dit « ${output.verdict} », sans donner de point précis.`} ${REVIEW_IS_NO_CHECK}`;
   const summary = `${independenceNote} ${detail}`;
   return {
     summary,
@@ -274,15 +284,16 @@ export function diagnoseSystem(project: ProjectProfile): string {
   return `${head('DEBUGGER', DIAGNOSE_MARKER, project)}
 Des tests échouent après une modification. Explique les causes probables et la correction, sans rien modifier. ${READ_ONLY}
 Savoir métier (Débogueur) :
-${CODE_MODEL_DEBUGGER_KNOWLEDGE}`;
+${CODE_MODEL_DEBUGGER_KNOWLEDGE}
+${DIAGNOSIS_PROOF_RULE}`;
 }
 
 /** `brief` : la demande d'origine passe avant l'avis d'une revue (tâche 03l). */
-export function diagnosePrompt(failures: string[], excerpts: string[], brief?: MissionBrief): string {
+export function diagnosePrompt(failures: string[], excerpts: string[], brief?: MissionBrief, tried = ''): string {
   const origin = brief
     ? `${briefBlock(brief)}\n\nLa demande ci-dessus passe avant tout : une correction qui retire ce qu'elle demande est fausse, même si la revue la propose.\n\n`
     : '';
-  return `${origin}Échecs :\n${failures
+  return `${origin}${tried ? `${tried}\n\n` : ''}Échecs :\n${failures
     .slice(0, 20)
     .map((f) => `- ${f}`)
     .join('\n')}\n\nExtraits des sorties :\n${excerpts.join('\n---\n').slice(0, 6_000)}`;
