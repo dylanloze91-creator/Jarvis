@@ -55,8 +55,6 @@ const REPRISES = [
   // Vérificateur, correcteur et testeur, 30/12 : des marques que la liste d'avant ne connaissait pas, ou aucune marque.
   'mets du jazz, en fait du rock',
   // Relecture du 30/12 : la valeur d'après est celle qu'il écarte, ou n'est pas pour le premier emplacement.
-  'mets un minuteur de 10 minutes et non 12',
-  'ajoute 2 baguettes à la liste et non 3',
   'mets un minuteur de 10 minutes, non pas 12',
   'mets le volume à 30 et la luminosité à, euh, 50',
   'rappelle-moi dans 10 minutes de mettre le four à, euh, 180',
@@ -179,5 +177,67 @@ describe('une phrase qui finit par une annulation nette (mesuré par le testeur)
   });
   it.each(['mets du jazz, non, laisse le volume comme ça', 'ajoute du thé, non, du café', 'rappelle-moi de ne rien oublier', 'non rien de grave, ajoute du pain', 'annule le rappel du garage'])('« %s » : pas une annulation', (said) => {
     expect(repriseAnnulee(said)).toBe(false);
+  });
+});
+
+describe('« A et non B » : c’est A qui est voulu (carte 04q, décision du testeur)', () => {
+  it.each([
+    ['mets un réveil à 7 heures 5 et non 7 heures 50', 'mets un réveil à 7 heures 5'],
+    // Vérificateur, 30/12 : le jour dit après la valeur écartée reste.
+    ['mets un réveil à 15 heures et non 16 demain', 'mets un réveil à 15 heures demain'],
+    ['mets un réveil à 7 heures et non 8 lundi', 'mets un réveil à 7 heures lundi'],
+    ['rappelle-moi d’arroser les tomates à 18 h et non 19 samedi', 'rappelle-moi d’arroser les tomates à 18 h samedi'],
+    ['mets un réveil à 6 heures et non 7 heures après-demain matin', 'mets un réveil à 6 heures après-demain matin'],
+    ['ajoute 2 baguettes à la liste et non 3 baguettes', 'ajoute 2 baguettes à la liste'],
+    // Deuxième renvoi, 30/12 : les minutes de la valeur écartée partent avec elle.
+    ['mets un réveil à 6h et non 8h45', 'mets un réveil à 6h'],
+    ['mets un réveil à 5 heures et non 9 heures et demie mardi', 'mets un réveil à 5 heures mardi'],
+    ['mets un réveil à 5 heures et non 9 heures moins le quart mardi', 'mets un réveil à 5 heures mardi'],
+    ['mets un réveil à 5 heures et non 9 heures moins 10', 'mets un réveil à 5 heures'],
+    ['mets un réveil à 6h10 et non 6h40', 'mets un réveil à 6h10'],
+    ['mets un réveil à 9 heures 10 et non 9 heures 45 samedi matin', 'mets un réveil à 9 heures 10 samedi matin'],
+    ['rappelle-moi à 17h et non 18h20 de sortir le chien', 'rappelle-moi à 17h de sortir le chien'],
+    ['rappelle-moi de sortir le chien à 17 h 10 et non 17 h 50 demain', 'rappelle-moi de sortir le chien à 17 h 10 demain'],
+    ['mets un minuteur de 3 heures et non 1 heure 20 minutes', 'mets un minuteur de 3 heures'],
+    ['mets un minuteur de 4 minutes et non 2 minutes 30 secondes pour le thé', 'mets un minuteur de 4 minutes pour le thé'],
+    ['mets un réveil à 6 heures et non 9 heures 15 lundi prochain', 'mets un réveil à 6 heures lundi prochain'],
+    ['mets un réveil à 8 heures 15 et non 8 heures 45', 'mets un réveil à 8 heures 15'],
+    ['mets un minuteur de 10 minutes et non 12', 'mets un minuteur de 10 minutes'],
+    ['ajoute 2 baguettes à la liste et non 3', 'ajoute 2 baguettes à la liste'],
+    ['mets le volume à 30 et non pas 40, merci', 'mets le volume à 30'],
+    ['rappelle-moi à 18 h 30 et non à 19 h', 'rappelle-moi à 18 h 30'],
+  ])('« %s » → « %s »', (said, text) => {
+    expect(lireReprise(said)).toEqual({ kind: 'corrigee', text });
+  });
+  // Testeur et relecture, 30/12 : une reprise garde la valeur d'après ; un texte dicté n'est jamais amputé.
+  it.each([
+    'mets un réveil à 7 heures 40 et non, attends, 8 heures',
+    'mets un minuteur de 10 minutes, mais non, 12',
+    'mets 10 minutes oh mais non 12',
+    'mets le réveil à 9 heures et, non, 10 heures',
+    'mets le réveil à 9 heures et... non, 10 heures',
+    'mets un réveil à 9 heures, et non, 10 heures',
+    'écris à Paul que le rendez-vous est à 14 heures et non 15 heures',
+    'note que la réunion est en salle 3 et non 4',
+    'retiens que le code du cadenas est 4512 et non 4521',
+    'combien font 12 fois 3 et non 4',
+  ])('« %s » : jamais rendue avec la première valeur seule', (dit) => {
+    const lu = lireReprise(dit);
+    if (lu?.kind === 'corrigee') expect(lu.text).toMatch(/8 heures$|12$|10 heures$/);
+    else expect(lu?.kind ?? 'reprise').toBe('reprise');
+  });
+  // Troisième renvoi, 30/12 : ce qui reste après la valeur écartée doit être compris en entier, sinon le modèle décide.
+  it.each([
+    'mets un réveil à 6 heures et non 9 heures vingt lundi', 'mets un réveil à 6 heures et non 9 heures quarante', 'mets un réveil à 6 heures et non 9 heures cinquante-cinq',
+    'rappelle-moi à 6 heures et non 9 heures dix de vider la machine', 'mets un minuteur de 4 minutes et non 5 minutes vingt', 'mets un réveil à 6 heures et non 9 heures pile',
+    // Relecture : le moment de la journée de l'heure écartée décalait l'heure gardée de douze heures.
+    'mets un réveil à 9 heures et non 4 heures de l’après-midi', 'rappelle-moi à 8 heures et non 5 heures cet après-midi de rentrer le linge', 'mets un réveil à 6 heures et non 18 heures ce soir',
+    'mets un réveil à 9 heures et non 1 heure de la nuit', 'rappelle-moi à 9 heures et non 4 heures de rentrer le linge cet aprem',
+    'mets un réveil à 6 heures et non 9 heures et des poussières', 'mets un réveil à 6 heures et non 9 heures pétantes demain', 'rappelle-moi à 6 heures et non 9 heures de prendre les deux clés',
+  ])('« %s » : un mot du reste n’est pas sûr, au modèle', (phrase) => {
+    expect(lireReprise(phrase)).toEqual({ kind: 'reprise' });
+  });
+  it.each(['mets un réveil à 5 heures et non midi', 'mets un réveil à 5 heures et non neuf heures trente', 'mets un réveil à cinq heures et non minuit et demi', 'mets un réveil à 7 heures et non, attends, à 8 heures pour le train', 'ajoute du lait et non du thé', 'ajoute 3 pommes à la liste et non 5 sacs de riz', 'mets un réveil à 7 heures et non 8 9 demain', 'c’est à 7 heures et non 8 heures ?'])('« %s » : pas récrite, au modèle', (said) => {
+    expect(lireReprise(said)).toEqual({ kind: 'reprise' });
   });
 });
