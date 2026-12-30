@@ -333,15 +333,35 @@ export type Since = 'jour' | 'semaine' | 'tout';
 export type MemoryOrder =
   | { kind: 'list'; since: Since }
   | { kind: 'forget' }
-  | { kind: 'forgetAbout'; about: string }
+  /** `talks` : « oublie ce que je t'ai dit sur… » vise aussi les discussions ; « tout » : sans demander laquelle des fiches. */
+  | { kind: 'forgetAbout'; about: string; talks?: true; all?: true }
   | { kind: 'correct'; subject: string; value: string };
 
 const LISTS =
   /^(?:et )?(?:(?:qu'est-ce que|qu'est ce que|c'est quoi ce que|(?:dis|montre|liste|donne|rappelle)(?:[- ]moi)? ce que) (?:tu as|t'as|t as)|qu'as[- ]tu|tu as|t'as|as[- ]tu) (?:bien )?(?:retenu|note tout seul|appris)(?: quoi| quelque chose| des choses)?(?: de nouveau)?(?: sur moi| de moi| a mon sujet)?(?<when> aujourd'hui| ce matin| ce soir| cette semaine| ces derniers jours| recemment| depuis hier)?[ ?.!]*$/u;
 const FORGETS =
-  /^(?:(?:ah )?non,? |euh,? )?oublies?(?: tout)? (?:ca|cela|ce que (?:je viens de (?:te )?dire|tu viens de retenir|j'ai dit))(?:,? (?:de ta memoire|tout de suite|s'il te plait|stp|merci|jarvis))*[ .!]*$|^(?:non,? )?(?:ne )?(?:retiens|garde|memorise) (?:pas|surtout pas) (?:ca|cela)(?: (?:en memoire|dans ta memoire))?[ .!]*$|^(?:efface|enleve|retire|supprime) (?:ca|cela) de ta memoire[ .!]*$/u;
+  /^(?:(?:ah )?non,? |euh,? )?oublies?(?: tout)? (?:ca|cela|ce que (?:je viens de (?:te )?dire|tu viens de retenir|j'ai dit|je t'ai dit))(?:,? (?:de ta memoire|tout de suite|s'il te plait|stp|merci|jarvis))*[ .!]*$|^(?:non,? )?(?:ne )?(?:retiens|garde|memorise) (?:pas|surtout pas) (?:ca|cela)(?: (?:en memoire|dans ta memoire))?[ .!]*$|^(?:efface|enleve|retire|supprime) (?:ca|cela) de ta memoire[ .!]*$/u;
 const FORGETS_ABOUT =
   /^(?:oublie|(?:efface|retire|enleve) de ta memoire) (?:(?:tout )?ce que (?:tu sais|tu as retenu|t'as retenu|je t'ai dit|je t'avais dit) (?:sur|de|a propos de|pour) |(?:le (?:pre)?nom|l'age|l'adresse) de |que )?(?<about>(?:mon|ma|mes|notre|nos) .{2,60}?)[ .!]*$/u;
+/** « Oublie ce que je t'ai dit sur la terrasse », « oublie tout ce qu'on a dit du projet Lilas », « efface de ta mémoire mon ancien travail ». */
+const FORGETS_TALK =
+  /^(?:(?:non|jarvis|euh|bon),? )*(?:oublies?|efface|supprime|(?:tu peux|peux[- ]tu) (?:oublier|effacer))(?<all> tout)? (?:ce qu(?:e |')(?:tu sais|tu as retenu|t'as retenu|tu connais|je t'(?:ai|avais) (?:dit|raconte|explique)|j'(?:ai|avais) dit|on (?:a|avait|s'est|s'etait) dit) )?(?:sur|de|du|des|d'|pour|concernant|(?:a propos|au sujet) (?:de |du |des |d')?)(?! ?ta memoire) ?(?<about>[^,;:.!?]{2,60}?)(?: de ta memoire)?(?:,? (?:s'il te plait|stp|merci|jarvis))*[ .!?]*$|^(?:oublie|efface|retire|enleve|supprime) de ta memoire (?:tout )?(?:ce que tu (?:sais|as retenu) (?:sur|de) )?(?<other>[^,;:.!?]{2,60}?)[ .!]*$/u;
+/** Ce qui ne nomme pas le sujet : « le projet Lilas » se cherche par « lilas ». */
+const VAGUE = new Set('projet histoire truc chose sujet question affaire propos'.split(' '));
+/** Les mots du sujet à oublier ; vide : « ça », « moi », rien à chercher. */
+function topicWords(about: string): string[] {
+  const words = subjectWords(about).map(single).filter((word) => !/^(?:moi|toi|lui|elle|eux|cela|ca|tout|dessus)$/u.test(word));
+  const named = words.filter((word) => !VAGUE.has(word));
+  return named.length ? named : words;
+}
+
+/** Cet échange parle-t-il de ce que l'utilisateur fait oublier, fiche ou non (carte 04l) ? Tous les mots du sujet y sont. */
+export function talksOf(text: string, about: string): boolean {
+  const wanted = topicWords(about);
+  const words = new Set(subjectWords(text).map(single));
+  return wanted.length > 0 && wanted.every((word) => words.has(word));
+}
+
 /** « Non, c'est faux, mon dentiste c'est le docteur Petit » : ce qui précède la bonne réponse. */
 const WRONG =
   /^(?:(?:ah |mais )?non[ ,.!]+)?(?:(?:non|c['’]est (?:faux|pas (?:[cç]a|vrai))|c['’]est plus (?:[cç]a|vrai)|tu te trompes?|(?:tu as|t['’]as) tort|pas du tout|corrige)[ ,.!:]+)*/iu;
@@ -357,6 +377,12 @@ export function readMemoryOrder(text: string): MemoryOrder | null {
     return { kind: 'list', since: /aujourd'hui|ce matin|ce soir/u.test(when) ? 'jour' : when ? 'semaine' : 'tout' };
   }
   if (FORGETS.test(plain)) return { kind: 'forget' };
+  const talk = FORGETS_TALK.exec(plain);
+  const topic = (talk?.groups?.about ?? talk?.groups?.other)?.trim();
+  // « Oublie de… » n'est pas « oublie ce que tu sais de… », et « efface tout sur le bureau » parle de fichiers.
+  if (talk && topic && topicWords(topic).length && (/ce qu|memoire/u.test(plain) || (talk.groups?.all && /oublier? tout (?:sur|a propos|au sujet|concernant)/u.test(plain)))) {
+    return { kind: 'forgetAbout', about: topic, talks: true, ...(/(?<![a-z])tout(?![a-z])/u.test(plain) ? { all: true as const } : {}) };
+  }
   const about = FORGETS_ABOUT.exec(plain)?.groups?.about;
   if (about) return { kind: 'forgetAbout', about };
   const rest = text.trim().replace(WRONG, '');

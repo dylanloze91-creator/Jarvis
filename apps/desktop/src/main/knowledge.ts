@@ -257,14 +257,29 @@ export class KnowledgeStore {
   private readonly forgets: { turn: number; gone: (exchange: string, conversationId: string) => boolean }[] = [];
 
   /** « Oublie ça » : les échanges visés sortent des passages de discussion ; les autres échanges du passage restent. */
-  async forgetTalk(gone: (exchange: string, conversationId: string) => boolean): Promise<void> {
+  async forgetTalk(gone: (exchange: string, conversationId: string) => boolean): Promise<boolean> {
     this.forgets.push({ turn: this.lastTurn, gone });
     const strip = (item: KnowledgeChunk): KnowledgeChunk[] => (item.kind === 'conversation' && !item.learning ? withoutExchanges(item, gone) : [item]);
     // Rien à ôter (« oublie ça » dit pour « laisse tomber ») : le fichier n'est pas réécrit.
-    if ((await this.load()).chunks.every((item) => strip(item)[0] === item)) return;
+    if ((await this.load()).chunks.every((item) => strip(item)[0] === item)) return false;
     await this.mutate((index) => {
       index.chunks = index.chunks.flatMap(strip);
     });
+    return true;
+  }
+
+  /** Les « souviens-toi que… » visés par un oubli : dans l'index et dans `memory/*.json`. Rend leurs textes. */
+  async forgetTold(gone: (text: string) => boolean): Promise<string[]> {
+    if (!toldOf(await this.load()).some((item) => gone(item.text))) return [];
+    let texts: string[] = [];
+    await this.mutate((index) => {
+      const out = toldOf(index).filter((item) => gone(item.text));
+      const ids = new Set(out.map((item) => item.id));
+      texts = out.map((item) => item.text);
+      index.chunks = index.chunks.filter((item) => !ids.has(item.id));
+    });
+    if (texts.length) await this.forgetMemoryTexts(texts);
+    return texts;
   }
 
   /** Discussion supprimée (ou toutes) : l'armoire l'oublie aussi. */

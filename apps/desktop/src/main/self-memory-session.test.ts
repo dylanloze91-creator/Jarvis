@@ -328,10 +328,11 @@ describe('voir, corriger, oublier à la voix', () => {
   it('« oublie ce que tu sais sur mon chien » ; deux fiches : il demande laquelle', async () => {
     const made = await setup([]);
     await made.knowledge.retain([fact('a', 'Chien : Rex'), fact('b', 'Âge du chien : trois ans')]);
-    const turn = await made.say('Oublie ce que tu sais sur l’âge de mon chien');
-    expect(turn.routes[0]?.[0]).not.toBe('memoire');
     expect((await made.say('Oublie ce que tu sais sur mon chien')).reply).toBe('C’est oublié : « Chien : Rex ».');
     expect(await made.facts()).toEqual(['validated Âge du chien : trois ans']);
+    await made.knowledge.retain([fact('c', 'Chien : Rex')]);
+    expect((await made.say('Oublie ce que tu sais sur l’âge de mon chien')).reply).toBe('C’est oublié : « Âge du chien : trois ans ».');
+    expect(await made.facts()).toEqual(['validated Chien : Rex']);
   });
 
   it('sans fiche sur ce sujet, la phrase suit son chemin d’avant', async () => {
@@ -419,6 +420,43 @@ describe('ce qui est oublié ne revient jamais', () => {
     await made.knowledge.indexConversation('conversation:tete', '', core.parseSettings({}), [{ at, text: 'user: mon projet secret est une cabane rouge\nassistant: Belle idée.' }]);
     made.use('tete');
     await made.say('oublie ça');
+    expect(await cupboard(made)).toBe('');
+  });
+
+  it.each(['oublie ce que je t’ai dit sur ma terrasse', 'oublie tout ce que tu sais sur ma terrasse', 'oublie ce qu’on a dit sur la terrasse', 'oublie tout sur la terrasse'])('« %s », sans fiche : les échanges qui en parlent partent, et c’est dit', async (order) => {
+    const made = await setup([], { brain: Array.from({ length: 9 }, () => 'conversation'), scripts: { CONVERSATION: plain(9) } });
+    await made.say('la clôture sera peinte en gris ce printemps, tu vois');
+    await made.say('je vais refaire la terrasse en mélèze');
+    await made.knowledge.remember('la terrasse fait vingt mètres carrés', core.parseSettings({}));
+    await vi.waitFor(async () => expect(await cupboard(made)).toContain('mélèze'));
+    made.use(null);
+    const out = await made.say(order);
+    expect(out.who).toEqual([]);
+    expect(out.reply).toBe('C’est oublié : « la terrasse fait vingt mètres carrés », et un échange qui en parlait.');
+    expect(await cupboard(made)).not.toContain('terrasse');
+    expect(await cupboard(made)).toContain('clôture');
+    made.use(null);
+    expect(JSON.stringify((await made.say('on avait dit quoi pour la terrasse ?')).requests)).not.toContain('mélèze');
+    // Une seconde fois : plus rien, et il le dit au lieu de laisser un modèle répondre « c'est oublié ».
+    expect((await made.say(order)).reply).toContain('je n’avais rien à oublier');
+  }, 20_000);
+
+  it('une fiche et d’autres échanges sur le même sujet : tout part', async () => {
+    const made = await setup([], { brain: Array.from({ length: 9 }, () => 'conversation'), scripts: { CONVERSATION: plain(9) } });
+    await made.say(TOLD);
+    await made.say('je crois que mon garagiste sera fermé tout le mois de février');
+    await vi.waitFor(async () => expect(await cupboard(made)).toContain('février'));
+    expect((await made.say('oublie tout ce que tu sais sur mon garagiste')).reply).toBe(`C’est oublié : « Garagiste : ${NAME} », et un échange qui en parlait.`);
+    expect(await cupboard(made)).toBe('');
+  }, 20_000);
+
+  it('« retenir tout seul » coupé : « oublie ça » nettoie quand même l’armoire', async () => {
+    const made = await setup([], { brain: Array.from({ length: 9 }, () => 'conversation'), scripts: { CONVERSATION: plain(9) } });
+    made.state.on = false;
+    Object.assign((made.selfMemory as unknown as { deps: object }).deps, { recalls: () => true });
+    await made.say('je vais refaire la terrasse en mélèze');
+    await vi.waitFor(async () => expect(await cupboard(made)).toContain('mélèze'));
+    expect((await made.say('oublie ça')).reply).toBe('D’accord, je ne le retiens pas.');
     expect(await cupboard(made)).toBe('');
   });
 

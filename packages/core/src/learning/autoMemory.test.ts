@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createMessage, type ChatMessage } from '../types.js';
 import {
   saysForgotten,
+  talksOf,
   applyRetained,
   confirmRetained,
   correctRetained,
@@ -266,7 +267,7 @@ describe('à la voix', () => {
     ['oublie ça', { kind: 'forget' }],
     ['non, ne retiens pas ça', { kind: 'forget' }],
     ['efface ça de ta mémoire', { kind: 'forget' }],
-    ['oublie ce que tu sais sur mon chien', { kind: 'forgetAbout', about: 'mon chien' }],
+    ['oublie ce que tu sais sur mon chien', { kind: 'forgetAbout', about: 'mon chien', talks: true }],
     ['non, c’est faux, mon dentiste c’est le docteur Petit', { kind: 'correct', subject: 'Dentiste', value: 'le docteur Petit' }],
     ['Non mon dentiste c’est le docteur Petit.', { kind: 'correct', subject: 'Dentiste', value: 'le docteur Petit' }],
   ])('%s', (text, order) => expect(readMemoryOrder(text)).toEqual(order));
@@ -379,7 +380,21 @@ describe('ce qui est oublié (carte 04l)', () => {
     [{ subject: 'Prénom', value: 'Anselme' }, 'user: je m’appelle Anselme'],
   ])('le dit autrement, oublié : %o', (told, text) => expect(saysForgotten(text, told)).toBe(true));
   it.each(['oublie tout ce que tu sais sur mon garagiste', 'oublie ce que je t’ai dit sur mon garagiste', 'oublie le nom de mon garagiste'])('« %s »', (said) =>
-    expect(readMemoryOrder(said)).toEqual({ kind: 'forgetAbout', about: 'mon garagiste' }));
+    expect(readMemoryOrder(said)).toMatchObject({ kind: 'forgetAbout', about: 'mon garagiste' }));
+  it.each([
+    ['oublie ce que je t’ai dit sur la terrasse', 'la terrasse'], ['oublie tout ce qu’on a dit du projet Lilas', 'projet lilas'], ['tu peux oublier ce que je t’ai dit sur Paul ?', 'paul'], ['oublie ce que je t’ai raconté à propos de mon voisin, stp', 'mon voisin'],
+    ['efface de ta mémoire mon ancien travail', 'mon ancien travail'],
+  ])('« %s » vise aussi les discussions', (said, about) => expect(readMemoryOrder(said)).toEqual(expect.objectContaining({ about, talks: true })));
+  it.each(['oublie mon rappel de demain', 'oublie la terrasse', 'oublie de fermer la porte', 'n’oublie pas ce que je t’ai dit sur la terrasse', 'oublie ce que je t’ai dit sur la lampe, mets-la à 50', 'efface tout', 'supprime tout ce qu’il y a dans la liste', 'supprime tout de ma liste de courses', 'efface tout du dossier photos', 'efface tout sur le bureau'])('pas : « %s »', (said) => {
+    const order = readMemoryOrder(said);
+    expect(order && 'talks' in order).toBeFalsy();
+  });
+  it('un sujet : tous ses mots, au singulier comme au pluriel', () => {
+    expect(talksOf('user: les terrasses en bois', 'la terrasse')).toBe(true);
+    expect(talksOf('user: Lilas avance bien', 'le projet lilas')).toBe(true);
+    expect(talksOf('user: le chien du voisin', 'l’âge du chien')).toBe(false);
+    expect(talksOf('user: bonjour', 'ça')).toBe(false);
+  });
   it('oublier où j’habite n’efface pas un voyage dans cette ville', () => {
     const home = { subject: 'Lieu de vie', value: 'à Bordeaux', said: 'j’habite à Bordeaux' };
     expect(saysForgotten('user: au fait j’habite à Bordeaux maintenant', home)).toBe(true);

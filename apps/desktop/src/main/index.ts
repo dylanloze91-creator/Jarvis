@@ -818,6 +818,7 @@ const selfMemory: SelfMemory = new SelfMemory({
   store,
   knowledge,
   on: () => autoMemoryOn(settings),
+  recalls: () => activeOrchestra(settings) !== null,
   model: talkingModel,
   busy: () => gpuInUse() || images.working || recaps.working || topo.working,
   onRetained: (records) => {

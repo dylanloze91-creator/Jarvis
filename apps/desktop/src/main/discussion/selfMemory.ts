@@ -6,6 +6,7 @@ import {
   memoryWork,
   randomId,
   readChosen,
+  recallAsked,
   readMemoryOrder,
   readRetainedQuestion,
   readTelling,
@@ -16,6 +17,7 @@ import {
   retainedReply,
   retainedView,
   saysForgotten,
+  talksOf,
   turnsOf,
   RECAP_SECTIONS,
   holdsSecret,
@@ -41,10 +43,14 @@ export interface SelfMemoryDeps extends IdleWorkDeps {
     correctLearning(id: string, content: string): Promise<LearningRecord[]>;
     setLearningStatus(id: string, status: LearningRecord['status']): Promise<LearningRecord[]>;
     /** L'armoire des discussions (carte 04l) : les échanges oubliés en sortent. Absent : il n'y en a pas. */
-    forgetTalk?(gone: (exchange: string, conversationId: string) => boolean): Promise<void>;
+    forgetTalk?(gone: (exchange: string, conversationId: string) => boolean): Promise<boolean>;
+    /** Les « souviens-toi que… » qui en parlent. Rend leurs textes. */
+    forgetTold?(gone: (text: string) => boolean): Promise<string[]>;
   };
   /** Réglage `orchestra.retenir`, avec le chef d'orchestre. */
   on: () => boolean;
+  /** Les discussions rangées servent-elles (chef d'orchestre actif) ? Absent : comme `on`. Alors « oublie » les nettoie, même si retenir est coupé. */
+  recalls?: () => boolean;
   /** Le petit signe : quelque chose vient d'être retenu. */
   onRetained?: (records: LearningRecord[], conversationId: string) => void;
 }
@@ -141,7 +147,7 @@ export class SelfMemory extends IdleWork<SelfMemoryDeps> {
     const now = this.now();
     if (order.kind === 'list') return this.deps.on() || records.some((item) => item.retained) ? retainedReply(records, order.since, now, aloud) : null;
     if (order.kind === 'forget') {
-      if (!this.deps.on()) return null;
+      if (!this.recalls()) return null;
       // « Oublie ça », c'est d'abord ce qui vient d'être dit, retenu en fiche ou non.
       await this.forgetSaid([], conversationId);
       const items = lastRetained(records, conversationId, now);
@@ -149,7 +155,12 @@ export class SelfMemory extends IdleWork<SelfMemoryDeps> {
       await this.mark(conversationId, undefined, now);
       return forgottenReply(await this.erase(items));
     }
-    const about = order.kind === 'correct' ? retainedLike(records, order) : retainedAbout(records, order.about);
+    const near = order.kind === 'correct' ? retainedLike(records, order) : retainedAbout(records, order.about);
+    // « L'âge de mon chien » : la fiche de l'âge, pas celle du nom.
+    const exact = order.kind === 'forgetAbout' && order.talks ? near.filter((item) => talksOf(item.content, order.about)) : [];
+    const about = exact.length ? exact : near;
+    const talks = order.kind === 'forgetAbout' && order.talks === true && this.recalls();
+    if (talks && (about.length < 2 || order.all)) return this.forgetAbout(about, order.about);
     if (!about.length) return null;
     if (about.length > 1) return `J’ai plusieurs choses là-dessus : ${about.map((item) => `« ${item.content} »`).join(', ')}. Dis-moi laquelle, avec ses mots.`;
     const old = about[0]!;
@@ -159,6 +170,22 @@ export class SelfMemory extends IdleWork<SelfMemoryDeps> {
     const [result] = await this.deps.knowledge.retain([{ ...retainedRecord(fact, { id: randomId(), now, conversationId }), confidence: 0.9, confidenceReason: 'Corrigé par l’utilisateur.', links: [old.id] }]);
     if (!result?.kept) return null;
     return `C’est corrigé : ${subject.toLowerCase()}, ${order.value}. Avant, j’avais : ${old.retained!.value}.`;
+  }
+
+  private recalls(): boolean {
+    return (this.deps.recalls ?? this.deps.on)();
+  }
+
+  /** « Oublie ce que je t'ai dit sur la terrasse » : les fiches, les « souviens-toi que… » et les échanges qui en parlent. Il dit ce qui est parti, ou qu'il n'y avait rien. */
+  private async forgetAbout(items: readonly LearningRecord[], about: string): Promise<string> {
+    const gone = await this.erase(items);
+    const told = (await this.deps.knowledge.forgetTold?.((text) => talksOf(text, about))) ?? [];
+    const talks = await this.forgetWhere((text) => talksOf(text, about));
+    const kept = [...gone.map((item) => item.content), ...told].map((text) => `« ${text} »`);
+    if (!kept.length && !talks) return 'Je n’ai rien retrouvé là-dessus : je n’avais rien à oublier.';
+    const said = talks === 0 ? '' : talks === 1 ? 'un échange qui en parlait' : `${talks} échanges qui en parlaient`;
+    if (!kept.length) return `C’est oublié : ${said}. ${talks === 1 ? 'Il reste lisible' : 'Ils restent lisibles'} dans l’historique, mais je ne m’en servirai plus.`;
+    return `C’est oublié : ${kept.join(', ')}${said ? `, et ${said}` : ''}.`;
   }
 
   /** La liste montrée dans la fenêtre et sur la page du téléphone. */
@@ -199,28 +226,37 @@ export class SelfMemory extends IdleWork<SelfMemoryDeps> {
    */
   private async forgetSaid(items: readonly LearningRecord[], lastOf?: string): Promise<void> {
     const facts = items.flatMap(({ retained }) => (retained ? [retained] : []));
-    if (!facts.length && lastOf === undefined) return;
-    const says = (text: string, id: string): boolean => facts.some((fact) => saysForgotten(text, fact, fact.conversationId === id));
+    if (facts.length) await this.forgetWhere((text, id) => facts.some((fact) => saysForgotten(text, fact, fact.conversationId === id)), lastOf);
+    else if (lastOf !== undefined) await this.forgetWhere(null, lastOf);
+  }
+
+  /** `about` : ce qui vise un échange ou une ligne de résumé ; `null` : seulement le dernier échange de `lastOf`. Rend le nombre d'échanges oubliés. */
+  private async forgetWhere(about: ((text: string, conversationId: string) => boolean) | null, lastOf?: string): Promise<number> {
+    const says = (text: string, id: string): boolean => about?.(text, id) === true;
+    let count = 0;
     const gone = new Map<string, string[]>();
     const change = (stored: Conversation | null): Conversation | null => {
       if (!stored) return null;
       const turns = turnsOf(stored.messages);
       const last = stored.id === lastOf ? turns.findLast((turn) => !turn[0]!.pending) : undefined;
       const marked = turns.filter((turn) => turn === last || says(spokenIn(turn), stored.id));
+      const fresh = marked.filter((turn) => turn.some((message) => !message.forgotten) && !asksToRecall(turn[0]!)).length;
       if (marked.length) gone.set(stored.id, marked.map(spokenIn));
       const ids = new Set(marked.flat().filter((message) => !message.forgotten).map((message) => message.id));
       const recap = stored.recap && { ...stored.recap, ...Object.fromEntries(RECAP_SECTIONS.map(({ key }) => [key, stored.recap![key].filter((line) => !says(line, stored.id))])) };
       const shorter = recap !== undefined && RECAP_SECTIONS.some(({ key }) => recap[key].length < stored.recap![key].length);
       if (!ids.size && !shorter) return null;
+      count += Math.max(fresh, shorter ? 1 : 0);
       return { ...stored, ...(recap ? { recap } : {}), messages: stored.messages.map((message) => (ids.has(message.id) ? { ...message, forgotten: true as const } : message)) };
     };
-    const talks = facts.length ? (await this.deps.store.list()).map(({ id }) => id) : [lastOf!];
+    const talks = about ? (await this.deps.store.list()).map(({ id }) => id) : [lastOf!];
     for (const id of new Set([...talks, ...(lastOf === undefined ? [] : [lastOf])])) await this.deps.store.update(id, change);
-    await this.deps.knowledge.forgetTalk?.((exchange, id) => {
+    const left = await this.deps.knowledge.forgetTalk?.((exchange, id) => {
       // Ligne par ligne : l'armoire n'a pas l'annonce « Je passe la main à Qwen 4… », la discussion si.
       const lines = exchange.split('\n').map((line) => line.replace(/^(?:user|assistant): /u, '').trim());
       return says(exchange, id) || (gone.get(id) ?? []).some((turn) => lines.every((line) => turn.includes(line)));
     });
+    return count || (left ? 1 : 0);
   }
 
   /** Efface, puis relit : « c'est oublié » n'est dit que de ce qui n'est plus là. */
@@ -232,6 +268,9 @@ export class SelfMemory extends IdleWork<SelfMemoryDeps> {
     return [...items];
   }
 }
+
+/** « On avait dit quoi pour la terrasse ? » : oublié aussi, mais ce n'est pas un échange qui en disait quelque chose. */
+const asksToRecall = (said: ChatMessage): boolean => said.role === 'user' && recallAsked(said.content, new Date(said.createdAt)) !== null;
 
 /** Un échange, écrit comme dans l'armoire. */
 const spokenIn = (turn: readonly ChatMessage[]): string =>
