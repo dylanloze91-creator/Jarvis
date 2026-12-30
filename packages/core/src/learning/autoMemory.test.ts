@@ -413,6 +413,7 @@ describe('ce qui est oublié (carte 04l)', () => {
     ['la soirée de la semaine dernière', 'la soirée de samedi', 'la soirée la semaine dernière'],
     ['mon rendez-vous de demain', 'mon rendez-vous de mardi', 'demain mon rendez-vous'],
     ['mon rendez-vous demain', 'mon rendez-vous de mardi', 'demain mon rendez-vous'],
+    ['le code de maintenant', 'le code de la route', 'le code maintenant'],
     ['le dîner de ce soir', 'le dîner de Noël', 'le dîner ce soir'],
     ['la liste pour ce week-end', 'la liste pour Noël', 'la liste pour ce week-end'],
   ])('« … sur %s » : le moment nomme la chose, « %s » n’est pas visé', (subject, other, same) => {

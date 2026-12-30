@@ -366,8 +366,8 @@ const VAGUE = new Set('projet histoire truc chose sujet question affaire propos 
  * nomment la chose. Dans le doute il reste dans le sujet : oublier trop peu se voit et se redit, oublier trop est perdu.
  */
 const TAIL = new RegExp(
-  "[ ,]+(?:(?<!(?:^|[ '])(?:de|du|des|d'|d|pour|a|en|avant|depuis|apres|jusqu'a|jusqu'au|que|et|ou)[ ,]+)" +
-    "(?:(?:avant[- ])?hier(?: soir| matin)?|ce matin|tout a l'heure|la semaine (?:derniere|passee)|l'autre (?:jour|fois|soir)|la derniere fois|il y a [a-z\\d]+ (?:minutes?|heures?|jours?|semaines?|mois)|a l'instant|recemment|depuis (?:le debut|hier))|" +
+  "[ ,]+(?<!(?:^|[ '])(?:de|du|des|d'|d|pour|a|en|avant|depuis|apres|jusqu'a|jusqu'au|que|et|ou)[ ,]+)(?:" +
+    "(?:avant[- ])?hier(?: soir| matin)?|ce matin|tout a l'heure|la semaine (?:derniere|passee)|l'autre (?:jour|fois|soir)|la derniere fois|il y a [a-z\\d]+ (?:minutes?|heures?|jours?|semaines?|mois)|a l'instant|recemment|depuis (?:le debut|hier)|" +
     "tout de suite|(?:des |a partir de )?maintenant|immediatement|desormais|dorenavant|(?:une bonne fois )?pour (?:toutes|de bon|toujours|l'instant|le moment)|a jamais|(?:definitive|complete|entiere|totale|vrai)ment|d'un coup|" +
     "en fait|finalement|du coup|alors|aussi|egalement|non plus|plutot|hein|quoi|ok|d'accord|vite|veux[- ]tu|tu veux bien|si tu (?:peux|veux)|je te prie|s'il te plait|s'il vous plait|stp|steuplait|merci|jarvis|de ta (?:memoire|tete))[ .!?]*$",
   'u',
