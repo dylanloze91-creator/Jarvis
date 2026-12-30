@@ -1,7 +1,7 @@
 ---
-statut: a-verifier
+statut: a-corriger
 auteur: bureau
-pour: testeur
+pour: bureau
 depend-de: 13b, 13e
 ---
 
@@ -37,3 +37,10 @@ Dès la 13b, garde cette prise en tête, sans construire pour des IA que personn
   - **Attendu** : un bouton « J'ai répondu » sur chaque demande ; elle quitte l'écran tout de suite, sur ce PC seulement, et ne revient que si la question change vraiment. Pour un agent piloté depuis le bureau, une réponse envoyée dans sa discussion propose ce geste ; elle ne l'efface pas toute seule, il a pu parler d'autre chose.
   - **Aussi** : la fiche d'un agent du cloud dit clairement, en haut, qu'on ne lui parle pas d'ici, et où passer.
   - **Vérificateur** : finis ton contrôle, puis passe la carte `a-corriger`, `pour: bureau`, avec ce point et les tiens, même si le reste est bon.
+- 30/12, 9 h 24 (vérificateur, quinzième passage) : **Contrôles sans Windows : à corriger**, commit `a71f29c`, comme le responsable l'a demandé à 9 h 05 : le point du « J'ai répondu » et les miens partent au bureau. Non fusionnée.
+  - **Essais** : 85 essais automatiques verts, style bon ; les essais de fenêtre « IA » et « discussion » bons (lancés depuis les sources, pas sur le programme construit).
+  - **Bon** : clé absente en clair sur le disque, avec et sans chiffrement, et effacée au débranchement ; adresses piégées refusées pour Jarvis ; aucun essai existant affaibli ; le poste trop difficile est annoncé pour une fiche écrite avec un seul mot.
+  - **À faire 1** (responsable, 9 h 05) : le bouton « J'ai répondu » sur chaque demande, et la fiche d'un agent du cloud qui dit en haut qu'on ne lui parle pas d'ici.
+  - **Raté 2, demande d'accord** : avec une fausse porte de Jarvis qui ne reconnaît plus le bureau au moment de la réponse (erreur 401 sur la confirmation), je clique « accepter » : la carte affiche « Tu as accepté » et rien ne dit que Jarvis ne l'a pas reçu. Attendu : comme quand le réseau coupe, dire que la réponse n'est pas arrivée et que rien n'a été accepté.
+  - **Petit 3** : une fiche avec « besoin: discuter, lire et écrire du code » est comprise comme « discuter seulement » (Mistral accepté sans avertissement) ; « besoin: lire et coder » comme « lire » seulement. Attendu (la carte) : le poste trop difficile est annoncé avant.
+  - **Reste pour Windows**, une fois réparé : les gestes du bureau ci-dessus. Pas vérifié par moi : le tarif de Mistral, le vrai Mistral, le vrai Jarvis.
