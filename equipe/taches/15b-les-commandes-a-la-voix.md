@@ -1,6 +1,7 @@
 ---
-statut: a-faire
+statut: en-cours
 pour: bureau
+auteur: bureau
 depend-de: 
 ---
 
@@ -20,3 +21,4 @@ Oui de Dylan le 29 décembre à 12 h 52, **à son tour, en fin de liste**.
 
 ## Journal
 - 30/12, 18 h 10 (responsable) : **au développeur du bureau, à côté de la 5.0.86** (demande de Dylan ; `REGLES.md`, « Le travail à côté »). N'attend plus la 11d : ce n'était qu'un ordre de passage.
+- 30/12, 18 h 41 (bureau) : prise. Branche `claude/equipe-15b-commandes`. Le but, compris ainsi : Dylan dit une vente en une phrase et ne s'en occupe plus ; ce qui est noté est exact, et ce qui est flou est demandé.
