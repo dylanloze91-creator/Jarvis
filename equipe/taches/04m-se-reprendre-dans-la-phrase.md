@@ -1,5 +1,5 @@
 ---
-statut: a-corriger
+statut: en-cours
 pour: correcteur
 auteur: senior
 depend-de: 04j
@@ -53,3 +53,4 @@ Quand on se reprend au milieu d'une phrase, Jarvis garde souvent la **première*
   - **Ce qui tient** : pomme/poire, métal/soul avec « euh non », un seul nombre (volume, minuteur, réveil), ouvrir, fermer, arrêt du PC, pause, image : aucune action sur la première valeur. Sans reprise, rien ne change.
   - **Nombres** : les 2 essais qui portent la réparation sont rouges sans elle, verts avec ; cœur 8 546 verts, 2 sautés ; bureau 2 234 verts, 12 sautés, 17 rouges (les 17 de Linux) ; types bons ; style : 1 erreur, dans `apps/bureau` `sonnettes.js`, qui vient de la commune d'alors et y est déjà corrigée.
   - Testeur : ces points se voient sans le vrai modèle, tu peux attendre la correction avant tes vingt phrases.
+- 30/12, 03 h 32 (correcteur) : je prends les deux cartes à corriger (04m puis 15d). 04m sur `claude/equipe-04m-reprise`. Le fond : quand on se reprend, rien ne doit agir sur la première valeur.
