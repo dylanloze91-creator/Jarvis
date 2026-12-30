@@ -63,3 +63,4 @@ Demande de Dylan, 29 décembre, 14 h 30 : quand la discussion devient trop longu
   - **Il reste** : un nom propre dit dans une autre discussion sans le sujet (« Trabuchon a rappelé ») n'est pas oublié. Si « retenir tout seul » est décoché, « oublie ça » garde son chemin d'avant et l'armoire n'est pas nettoyée. Un exemple déjà mis de côté pour l'apprentissage local n'est pas retiré.
   - **Contrôles** : cœur `agent`, `history`, `learning` 3 442 verts ; bureau, 54 fichiers 681 verts, puis `self-memory-session`, `souvenir-session` et `knowledge` 65 verts. Types et style bons. Suite complète pas faite. **Testé en vrai : PAS FAIT.**
   - **Comment l'essayer** : dire « mon garagiste s'appelle… », puis « oublie ça » ; ouvrir une nouvelle discussion et demander « on avait dit quoi pour mon garagiste ? » : rien ne doit revenir. Puis « de quoi on parlait hier ? ».
+- 30/12, 15 h 03 (vérificateur, dix-neuvième passage) : je prends la carte, contrôles sans Windows de `bb79e6da`.
