@@ -39,6 +39,8 @@ Une fois l'étape 1 bonne, les essais Qwen 4 qui peuvent se faire sur la carte l
 
 ## Le dire pendant que ça tourne (demande de Dylan, 30 décembre, 12 h 52)
 
+**Le nom de la carte d'abord (demande de Dylan, 30 décembre, 14 h 45).** Il a découvert une A40 sur RunPod sans que personne l'ait prévenu. Dès que la machine s'allume, avant le premier essai, la ligne « Machine louée » de `RAPPORT.md` commence par : le nom exact de la carte **que la machine montre** (pas seulement celui demandé), sa mémoire, son prix à l'heure. Si ce n'est ni une 3090 ni une 4090, ajoute en quelques mots ce que c'est. Exemple : « A40 (carte de serveur, 48 Go), 0,60 $ l'heure ». Ces trois informations restent dans la ligne à chaque mise à jour. Le responsable prévient Dylan ; personne n'attend de réponse pour continuer, tant que la carte est dans les règles ci-dessus.
+
 Il ne veut pas payer une machine qui ne sert à rien, et le responsable doit pouvoir regarder à tout moment. Tant qu'une machine est allumée :
 
 - Une ligne **« Machine louée »** en tête de ta partie de `RAPPORT.md`, réécrite et poussée toutes les 20 minutes, et à chaque location, fin d'essai ou suppression : heure ; allumée depuis ; ce qu'elle fait en ce moment ; essais finis, réussis, ratés ; dépensé sur 5 dollars ; heure d'arrêt automatique. Exemple : « 13 h 10 : allumée depuis 12 h 25, mission 09d-3, 1 essai fini (bon), 0,40 $ sur 5, arrêt à 15 h 25 ». Fais-la écrire par un petit programme si tu peux, pour ne pas te couper dans ton travail.
