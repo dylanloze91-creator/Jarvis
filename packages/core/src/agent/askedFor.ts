@@ -135,6 +135,19 @@ const ALL_OF_THEM = /(?<![a-z])(?:tous|toutes|tout|chaque|chacun|l['  ]?ensemble
  */
 const A_DAY = /(?<![a-z])(?:(?:apres[- ])?demain|lendemain|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|janvier|fevrier|mars|avril|mai|juin|juillet|aout|septembre|octobre|novembre|decembre|jours?|semaines?|week[- ]?end|mois|le \d{1,2}(?! ?(?:h|heures?))|le (?:1er|premier)|\d{1,2}\/\d{1,2})(?![a-z])/u;
 
+/** Les heures d'horloge d'un texte, en minutes depuis minuit : « à 16 heures », « 16 h 30 », « 16:30 », « midi ». */
+function clockTimes(text: string): number[] {
+  const out: number[] = [];
+  for (const [, hour, minute] of text.matchAll(/(?<![\d:])(\d{1,2}) ?(?:h|heures?|:)(?![a-z]) ?(\d{2})?(?!\d)/gu)) {
+    if (Number(hour) < 24) out.push(Number(hour) * 60 + Number(minute ?? 0));
+  }
+  if (/(?<![a-z])midi(?![a-z])/u.test(text)) out.push(12 * 60);
+  if (/(?<![a-z])minuit(?![a-z])/u.test(text)) out.push(0);
+  return out;
+}
+/** Une durée dite (« dans 20 minutes », « d'ici une heure ») : le moment ne se lit pas sur une heure d'horloge. */
+const A_DURATION = /(?<![a-z])(?:dans|d'ici|pendant|encore|de) (?:\d+|un|une|deux|trois|quatre|cinq|dix|quinze|vingt|trente|quelques) ?(?:min|minutes?|h|heures?|secondes?|quarts? d'heure|demi)/u;
+
 function unaskedReminder(tool: string, args: Readonly<Record<string, unknown>>, turn: Asked): Declined | null {
   const said = `${own(turn.request)} ${AGREES.test(own(turn.request)) ? own(turn.lastReply) : ''}`;
   if (tool === 'rappels_annuler' && args.tous === true && !ALL_OF_THEM.test(said)) {
@@ -148,6 +161,19 @@ function unaskedReminder(tool: string, args: Readonly<Record<string, unknown>>, 
       content: 'Échec : je n’ai rien posé, personne n’a dit « demain ».\nRedonne le moment avec les mots de l’utilisateur, sans ajouter de jour : l’outil choisit lui-même aujourd’hui ou demain.',
       technical: UNASKED_DETAIL,
     };
+  }
+  // « Ma tante arrive à 16 heures, rappelle-moi de ranger » donnait « dans 4 heures », « dans une heure » (testeur) :
+  // quand la phrase dit une heure d'horloge et aucune durée, le moment posé doit porter une des heures dites.
+  if (tool === 'rappels_creer' && typeof args.quand === 'string') {
+    const told = clockTimes(said);
+    const given = clockTimes(foldRequest(args.quand));
+    const same = (a: number, b: number): boolean => a === b || Math.abs(a - b) === 12 * 60;
+    if (told.length > 0 && !A_DURATION.test(said) && !given.some((one) => told.some((other) => same(one, other)))) {
+      return {
+        content: 'Échec : je n’ai rien posé, ce moment n’est pas celui de la phrase.\nRedonne l’heure avec les mots de l’utilisateur (« à 16 h 30 »), sans la calculer ni la changer en durée.',
+        technical: UNASKED_DETAIL,
+      };
+    }
   }
   return null;
 }
