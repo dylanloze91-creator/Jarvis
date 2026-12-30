@@ -26,6 +26,7 @@ export function breakSource(source: string, how: Breakage): string | null {
   let out = '';
   let copied = 0;
   const names = new Map<string, string>();
+  const waited = new Set<string>();
   for (const found of masked.matchAll(DECLARED)) {
     for (; scanned < found.index; scanned++) depth += '([{'.includes(masked[scanned]!) ? 1 : ')]}'.includes(masked[scanned]!) ? -1 : 0;
     if (depth) continue;
@@ -36,13 +37,16 @@ export function breakSource(source: string, how: Breakage): string | null {
     if (found[4] && !isFunction(masked, end)) continue;
     // « a = (x) => x, B = 3 » : la suite serait mal exportée.
     if (found[4] && severalAtOnce(masked, end)) return null;
+    const later = answersLater(masked, end, found[2] !== undefined, found[4] ? found[0] : '');
+    if (later === null) return null;
+    if (later) waited.add(name);
     const at = found.index + found[0].search(new RegExp(`(?<![\\w$])${name.replace(/\$/g, '\\$')}(?![\\w$])`));
     out += `${source.slice(copied, found.index)}${source.slice(found.index + (found[1]?.length ?? 0), at)}${name}__vrai`;
     copied = at + name.length;
     names.set(name, exported);
   }
   if (!names.size || [...masked.matchAll(/(?<![\w$.])export\s+(?!type\b|interface\b|declare\b)/g)].some((found) => !understood(masked, source, found.index + found[0].length, names))) return null;
-  const wrappers = [...names].map(([name, exported]) => `${exported}function ${name}() { ${how === 'explose' ? "throw new Error('casse par Jarvis');" : 'return __jarvisRien();'} }`);
+  const wrappers = [...names].map(([name, exported]) => `${exported}${waited.has(name) ? 'async ' : ''}function ${name}() { ${how === 'explose' ? "throw new Error('casse par Jarvis');" : 'return __jarvisRien();'} }`);
   return `${out}${source.slice(copied)}\n${wrappers.join('\n')}\n${how === 'explose' ? '' : NOTHING}`;
 }
 
@@ -80,6 +84,28 @@ function severalAtOnce(masked: string, at: number): boolean {
     else if (c === ';' || (c === '\n' && /^\s*(?:export|const|let|var|function|async|type|interface|class|import)\b/.test(masked.slice(i)))) return false;
   }
   return false;
+}
+
+/**
+ * La fonction répond-elle plus tard (une promesse) ? Cassée, elle doit alors rendre une promesse refusée, comme la vraie :
+ * une erreur lancée tout de suite échappe à « .catch(() => {}) », et l'essai creux rougissait pour une mauvaise raison
+ * (vérificateur, 30/12). `null` : elle touche à des promesses sans le dire, on ne sait pas. `at` : après son nom, ou après « = ».
+ */
+function answersLater(masked: string, at: number, isAsync: boolean, declared: string): boolean | null {
+  const rest = masked.slice(at);
+  if (isAsync || /^\s*async(?![\w$])/.test(rest) || /\bPromise(?:Like)?\s*</.test(declared)) return true;
+  const open = at + rest.search(/\(|=>/);
+  const close = masked[open] === '(' ? closing(masked, open) : open - 1;
+  const after = masked.slice(close + 1);
+  const type = /^\s*:\s*([^={;]+)/.exec(after)?.[1];
+  if (type && /\bPromise(?:Like)?\s*</.test(type)) return true;
+  if (type && !/\bPromise|^any\b|^unknown\b|^ReturnType\b/.test(type)) return false;
+  const start = close + 1 + (/^[^{]*?(?=\{)/.exec(after.replace(/^\s*:\s*[^={;]+/, (found) => ' '.repeat(found.length)))?.[0].length ?? 0);
+  const arrow = /^\s*=>\s*(?!\{)/.test(after);
+  const end = arrow ? close + 1 + (after.search(/;|\n(?=\S)/) + 1 || after.length) : masked[start] === '{' ? closing(masked, start) : masked.length;
+  const body = masked.slice(close + 1, end < 0 ? undefined : end + 1);
+  const others = [...masked.matchAll(/async\s+function\s+([A-Za-z_$][\w$]*)|([A-Za-z_$][\w$]*)\s*(?::[^=;]+)?=\s*async(?![\w$])/g)].map((found) => found[1] ?? found[2]!);
+  return /\bPromise\b|\.(?:then|catch|finally)\s*\(|\bimport\s*\(/.test(body) || others.some((name) => new RegExp(`(?<![\\w$.])${name.replace(/\$/g, '\\$')}\\s*\\(`).test(body)) ? null : false;
 }
 
 /** Ce qui suit « = » est-il une fonction ? */
