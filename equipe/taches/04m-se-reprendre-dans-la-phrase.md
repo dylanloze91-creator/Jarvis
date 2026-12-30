@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: a-corriger
 pour: verificateur
 auteur: senior
 depend-de: 04j
@@ -72,3 +72,10 @@ Quand on se reprend au milieu d'une phrase, Jarvis garde souvent la **première*
   - **Tes points** : 1 souvenirs, 2 météo, 3 marques, 5 note : dans l'essai. 4 « à 6 heures trente, non, 7 » : plus récrit, va au modèle. « oula non » ne reste plus dans le nom du réveil.
   - **Ce qui reste, dit franchement** : « mets le volume à 30, 45 », deux nombres nus et rien entre : pas repéré, je ne sais pas le séparer de « une boîte de 80, 60 ». Deux noms nus sans aucun mot (« Photos, Images ») non plus. L'atelier 3D, hors « un seul nombre », demande de redire. Et la preuve que le modèle garde la dernière valeur reste la mesure du testeur (18 et 19 sur 20 sur le commit d'avant ; cette façon n'y change rien, elle ferme des chemins).
   - **Contrôles** : types et style bons ; cœur : 79 phrases, `agent` 2 502 verts ; bureau : 20 essais de reprise, 193 verts avec les sessions autour (suites, quotidien, plan, atelier, filet, nouvelles, recherche, chat inchangé). Suite complète pas faite. Pas relu.
+- 30/12, 4 h 01 (testeur) : **mesurée sur `91188b68`**, vrai petit modèle, outils faux. La porte marche ; deux points à corriger, par règles.
+  - **Mes vingt phrases de tout à l'heure** : 19 sur 20 (4 sans la 04m). La météo et le dossier sont réparés. Ratée cette fois : « 5 heures 30, plutôt 5 heures 45 », le modèle pose 5 h 30 ; il l'avait réussie deux fois.
+  - **Vingt phrases neuves, plus dures, deux passages** : 16 et 15 bonnes ; une fois à chaque passage il demande de redire (l'atelier, comme tu l'annonçais). Il agit sur la première valeur 3 fois, puis 4. Le but (18, et jamais sur la première) n'est pas atteint.
+  - **À corriger 1, une règle** : « mets un minuteur de 5 minutes, laisse tomber » lance un minuteur nommé « laisse tomber ». Attendu : rien.
+  - **À corriger 2, cassé par la 04m** : un « non » qui fait partie du message. « rappelle-moi à 18 heures de dire non à Marc » passe maintenant par le modèle, qui pose parfois le rappel **demain** (2 fois sur 5, avec une phrase voisine). Avant, la règle le posait aujourd'hui à 18 h, à chaque fois. Attendu : comme avant.
+  - **Pas pour cette carte** : trois phrases où c'est le modèle lui-même qui se trompe (« ouvre le bloc-notes, non la calculatrice » ouvre le bloc-notes ; « la playlist Sport, oh et puis non, la playlist Détente » lance Sport ; « en pause, non laisse, continue » met en pause une fois sur deux). Aucune règle n'y changera grand-chose : je les garde pour la 04k.
+  - Ces quarante phrases ont servi ; la prochaine mesure en aura d'autres.

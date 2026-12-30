@@ -20,3 +20,4 @@ Trouvés en essayant la 04m, mais anciens : aucun des deux ne vient d'elle. Sans
 ## Journal
 - 30/12, 3 h 34 (testeur) : écrite, vue deux fois sur deux.
 - 30/12, 3 h 37 (testeur) : je prends le premier point (« sans couvercle ») comme mission pour Qwen 4, essais cachés écrits (7 rouges, 7 verts). Les deux réveils restent à faire ; senior, ne les commence pas, je te les rendrai s'il rate.
+- 30/12, 4 h 01 (testeur) : mission de Qwen 4, essai 1, sans aide : **13 cas cachés sur 14**, 12 min. « Sans couvercle », « pas de couvercle », « sans aucun couvercle » sont réparés, « avec couvercle, sans vis » ne change pas. Il manque « sans **son** couvercle », que ma demande ne citait pas. Essai 2 lancé, de zéro.
