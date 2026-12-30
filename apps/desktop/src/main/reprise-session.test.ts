@@ -91,7 +91,6 @@ describe('se reprendre au milieu d’une phrase, dans la discussion', () => {
     ['calcul', 'combien font 12 fois 3, non, 12 fois 4'],
     ['heure', 'quelle heure est-il à Tokyo, non, à Lima'],
     ['plan en étapes', 'mets du jazz, non, mets du rock'],
-    ['image', 'dessine un chat, non, un chien'],
   ])('%s : « %s » — rien n’agit avant un modèle', async (_famille, dit) => {
     const service = daily();
     const ecrits: string[] = [];
@@ -101,7 +100,8 @@ describe('se reprendre au milieu d’une phrase, dans la discussion', () => {
       scripts: tout,
       deps: {
         pensebete: service,
-        localLearning: { recordTurn: async () => undefined, learnFromTurn: async () => (ecrits.push('appris'), []) } as never,
+        // Ce que la session appelle vraiment pour écrire une fiche avant le modèle (`turnContext`).
+        knowledge: { indexConversation: async () => 0, applyLearning: async () => (ecrits.push('fiche écrite'), null) } as never,
         bourse: { answer: async () => (ecrits.push('bourse'), null) },
       },
     });
@@ -113,6 +113,26 @@ describe('se reprendre au milieu d’une phrase, dans la discussion', () => {
     const etat = await service.snapshot();
     expect([etat.reminders.length, etat.lists.flatMap((one) => one.open).length]).toEqual([0, 0]);
     expect((await service.context()).notes).toEqual([]);
+  });
+
+  it('Imager dessine la phrase mot pour mot : une reprise y est redemandée, rien n’est dessiné', async () => {
+    const jarvis = await talk(core, ChatSession, { brain: ['images'], scripts: { IMAGES: [{ say: 'Voilà.' }] } });
+    const out = await jarvis.say('dessine un chat, non, un chien');
+    expect(out.calls).toEqual([]);
+    expect(out.who).toEqual([]);
+    expect(out.reply).toBe(core.REPRISE_A_REDIRE);
+  });
+
+  it('la réponse à une question de Jarvis : la valeur dite en dernier', async () => {
+    const service = daily();
+    const jarvis = await talk(core, ChatSession, { deps: { pensebete: service } });
+    await jarvis.say('mets un minuteur');
+    const out = await jarvis.say('10 minutes, non, 12');
+    expect(out.who).toEqual([]);
+    const poses = (await service.snapshot()).reminders;
+    expect(poses).toHaveLength(1);
+    expect(poses[0]!.dueAt - START).toBe(12 * 60_000);
+    expect(poses[0]!.text).toBe('');
   });
 
   it('une phrase qu’aucune règle ne prend va au tri telle quelle', async () => {

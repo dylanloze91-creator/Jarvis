@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs';
 import type { WebContents } from 'electron';
 import {
   Agent,
+  derniereValeur,
   lireReprise,
   REPRISE_A_REDIRE,
   buildAuditEntry,
@@ -911,6 +912,13 @@ export class ChatSession {
     // 22 décembre 2026 — Jarvis avait posé une question dans le doute (« Tu veux dire 1000 watts ? »,
     // « Tu veux que je mette de la musique ? ») : « oui » rejoue la demande corrigée, « non » l'abandonne,
     // autre chose est une nouvelle demande. Le message enregistré reste ce que l'utilisateur a dit.
+    // Carte 04m — la réponse à une question de Jarvis (« De combien de temps ? — 10 minutes, non, 12 ») : la
+    // valeur dite en dernier est la réponse. Le message enregistré reste ce qui a été dit.
+    const lastValue =
+      !how.instead && !attachments.length && activeOrchestra(settings) && (this.memory.questions.has(conversation.id) || this.memory.dailyQuestions.has(conversation.id))
+        ? derniereValeur(input.text)
+        : null;
+    if (lastValue) input = { ...input, text: lastValue };
     const said = input.text;
     if (how.instead) input = { ...input, text: how.instead };
     const asked = this.memory.questions.get(conversation.id);
@@ -964,8 +972,10 @@ export class ChatSession {
         : (expressTeam({ text: input.text, history: [], available: new Set(availableTeams(this.deps.tools.teamSchemas().map((tool) => tool.name))) }) ??
           directOrder(input.text)?.team ??
           undefined);
-    // L'atelier 3D n'a pas de modèle pour une reprise : Jarvis demande de redire.
-    const unsureRepair = repaired && !repairTeam && Boolean(this.deps.atelier) && pourAtelier(input.text, conversation.messages);
+    // L'atelier 3D n'a pas de modèle pour une reprise, et Imager dessine la phrase mot pour mot : Jarvis demande de redire.
+    const unsureRepair =
+      repaired &&
+      (repairTeam === 'images' || (!repairTeam && Boolean(this.deps.atelier) && pourAtelier(input.text, conversation.messages)));
     const precisionTeam = askedTeam ?? repairTeam;
     // Mode direct de Jarvis Imager : `/image …` ou une demande repérée par règles part à Imager sans
     // aucun modèle de langage ; le tour est marqué `direct` et jamais renvoyé au modèle ensuite.
@@ -1205,7 +1215,7 @@ export class ChatSession {
     if (chatMissionsOn) await chatMissionHub?.prepareCoders();
     const wakeWord = { word: settings.voice.wakeWord, variants: settings.voice.wakeWordVariants };
     const directReq =
-      chatMissionsOn && route?.team === 'code'
+      chatMissionsOn && route?.team === 'code' && !repaired
         ? directMissionRequest(input.text, {
             wakeWord,
             knownProjectNames: chatMissionHub?.knownProjectNames() ?? [],
@@ -1318,7 +1328,8 @@ export class ChatSession {
           base: orchestraBasePrompt(settings.systemPrompt),
           siteBlock: team === 'concentration',
           knowledge: team === 'memoire',
-          learn: first && !hop.retry,
+          // Carte 04m : une reprise possible, rien n'est écrit avant que le modèle ait lu la phrase.
+          learn: first && !hop.retry && !repaired,
         }, afterQuestion);
         // Caractère de Jarvis : dans les consignes de l'équipe, comme l'avis franc (5.0.62).
         // Le cerveau routeur et le chat sans orchestre ne le reçoivent jamais.
@@ -1505,13 +1516,14 @@ export class ChatSession {
             // Phrase gardée par l'apprentissage de Jarvis (`turnContext`) : « c'est noté » est alors vrai.
             remembered: () =>
               learned ||
-              (settings.localLearning?.enabled !== false &&
+              (!repaired &&
+                settings.localLearning?.enabled !== false &&
                 Boolean(this.deps.knowledge.applyLearning) &&
                 classifyUtterance(asks()) !== 'one-off'),
             ...(telling && (telling.plain || telling.facts.length + telling.rest.length > 0) ? { told: { only: listens } } : {}),
           },
           // Une équipe veut passer la demande : si une règle connaît la bonne, le modèle ne choisit pas.
-          rule: ruleForTurn(asks(), {
+          rule: repaired ? undefined : ruleForTurn(asks(), {
             history: messages,
             teams: teamsNow,
             toolNames: this.deps.tools.teamSchemas().map((tool) => tool.name),
@@ -3000,7 +3012,7 @@ export class ChatSession {
     const withPhoto = lastUserHasImageAttachment(messages);
     // « Allume le salon », « lance l'aspirateur », « chauffe le plateau » : ce que Jarvis ne peut pas faire
     // est dit franchement, sans modèle (lot 4).
-    const cannot = withPhoto || forced ? null : applianceReply(text, teams);
+    const cannot = withPhoto || forced || repaired ? null : applianceReply(text, teams);
     if (cannot) return { team: cannot.team, label: TEAM_SPECS[cannot.team].label, model: 'sans modèle', how: 'express', reply: cannot.reply };
     // « Ouvre la calculatrice », « like cette chanson » : tout est dit, l'outil est appelé sans modèle.
     const redo = ready && available.has(ready.team) && teamViewToolNames(toolNames).includes(ready.tool) ? ready : null;
@@ -3052,7 +3064,7 @@ export class ChatSession {
     const kept = textInView !== null && team === 'memoire' && !memoryChoiceIsForText(text, textInView);
     // Une règle qui sait à qui va la phrase (imprimante, PC, listes…) passe avant ; une pièce jointe se lit, elle ne se cherche pas.
     // Un long texte sous les yeux de la tête, et la question parle de lui : c'est lui qui répond, pas Internet.
-    const knows = !forced && !pasted && !(textInView && refersToText(text, textInView)) && (!team || team === 'web' || team === 'conversation' || team === TETE_TEAM) && !messages.at(-1)?.attachments?.length;
+    const knows = !forced && !noRules && !(textInView && refersToText(text, textInView)) && (!team || team === 'web' || team === 'conversation' || team === TETE_TEAM) && !messages.at(-1)?.attachments?.length;
     if (knows && this.deps.savoir && settings.savoir?.enabled === true && available.has(TETE_TEAM) && estQuestionSavoir(text, { nomsDeLaFiche: (await this.deps.savoirNotes?.names()) ?? [] })) {
       const about = (await this.deps.savoirNotes?.before(savoirKey, text)) ?? null;
       if (about && 'reply' in about) return { team: 'web', label: about.label, model: 'sans modèle', how: 'express', reply: about.reply };
@@ -3085,7 +3097,7 @@ export class ChatSession {
     let note: string | undefined = earlier ?? talk ?? (team === TETE_TEAM && callsTheHead(text) ? HEAD_CALLED_NOTE : undefined) ?? (team === 'conversation' && tellMeWhenDone(text) ? NO_TEAM_NOTE : undefined);
     // Règle express à outil (« les informations sur mon PC ») : l'outil de lecture sera appelé
     // sans modèle (`expressToolRun`). S'il manque ou échoue, l'équipe répond comme d'habitude.
-    const matched = team ? expressToolRule(EXPRESS_RULES, text, available) : null;
+    const matched = team && !noRules ? expressToolRule(EXPRESS_RULES, text, available) : null;
     const toolRule =
       matched && matched.team === team && matched.outil && EXPRESS_RULE_TOOLS.includes(matched.outil) && this.deps.tools.get(matched.outil)
         ? matched
@@ -3093,14 +3105,14 @@ export class ChatSession {
     const notice =
       !team && previousTeam && isTeamCorrection(text) ? teamMissedNotice(previousTeam) : undefined;
     // « Éteins. » tout court : la musique ou le PC ? Une question, jamais une devinette.
-    const vague = !team && !forced ? vagueOffDoubt(text) : null;
+    const vague = !team && !forced && !noRules ? vagueOffDoubt(text) : null;
     if (vague) {
       return { team: 'conversation', label: TEAM_SPECS.conversation.label, model: 'sans modèle', how: 'express', reply: vague.question, clarify: vague.pending };
     }
     // 22 décembre 2026 — un titre dit sans verbe de musique (« On Verra de Nekfeu ») qu'aucune règle
     // n'a pris : avant, Spotify partait tout de suite (et une phrase mal transcrite aussi). Jarvis
     // demande d'abord ; « oui » lance la lecture.
-    const doubt = !team && !forced && available.has('musique') ? musicDoubt(text) : null;
+    const doubt = !team && !forced && !noRules && available.has('musique') ? musicDoubt(text) : null;
     if (doubt) {
       return {
         team: 'musique',
