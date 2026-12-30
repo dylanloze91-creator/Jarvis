@@ -1,5 +1,5 @@
 ---
-statut: a-faire
+statut: en-cours
 pour: bureau
 depend-de: 13, 13d, 13f, 13g
 ---
@@ -52,3 +52,4 @@ Demande de Dylan, 29 décembre, midi : se servir de tous ses agents depuis le bu
 ## Journal
 - 29/12, 17 h 25 (responsable) : un poste de plus dans l'équipe, le correcteur (`ROLE-CORRECTEUR.md`) : il lui faudra un personnage.
 - 29/12, 17 h 35 (responsable) : la discussion passe en premier, à la place d'un simple champ de réponse (Dylan).
+- 30/12, 3 h 52 (bureau) : prises ensemble, 13b et 13e. Je commence par la discussion et l'embauche.

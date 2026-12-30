@@ -1,5 +1,5 @@
 ---
-statut: a-faire
+statut: en-cours
 pour: bureau
 depend-de: 13d
 ---
@@ -29,3 +29,4 @@ Demande de Dylan, 29 décembre, 17 h 31 : ajouter un agent facilement. Des place
 
 ## Journal
 - 29/12, 17 h 33 (responsable) : écrite.
+- 30/12, 3 h 52 (bureau) : prises ensemble, 13b et 13e. Je commence par la discussion et l'embauche.
