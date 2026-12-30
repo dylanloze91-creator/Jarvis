@@ -148,5 +148,7 @@ describe('les bords', () => {
       expect(lu).toMatch(/le 26 décembre\)\.$/);
       expect(lu).not.toContain('Coché');
     }
+    // L'étape d'après d'une même demande se dit encore.
+    expect(windowSpeechText(`${ecrirePoint(dit('où j’en étais ?')!)}\n\nIl est 18 h.`)).toMatch(/Mission Lune[^\n]*\n\nIl est 18 h\.$/);
   });
 });

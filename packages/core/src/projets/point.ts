@@ -255,7 +255,7 @@ function equipeEnBref(projet: ProjetEquipe, { equipe }: SourcesPoint, now: numbe
   const state = etatDuProjet(equipe.state, projet);
   const { done, total } = countTeam(state.cards);
   if (!total) return [];
-  const [suivie] = suivreCartes(state, now).filter((one) => one.suivie);
+  const [suivie] = suivreCartes(state, now).filter((one) => one.suivie).sort((a, b) => b.signe - a.signe);
   const suivante = carteSuivante(equipe.state.cards, state.cards);
   const questions = attentesDe(state).filter((one) => !equipe.repondues.has(one.cle)).length;
   return [
@@ -325,7 +325,7 @@ function tousLesProjets(sources: SourcesPoint, now: number): ReponsePoint {
     court: [...dits, autres.length ? `Et ${enumerate(autres.slice(0, 4))}${autres.length > 4 ? `, plus ${autres.length - 4} de plus` : ''}.` : '', autres.length ? '' : notesSeules, fin].filter(Boolean).join(' '),
     detail: lus.slice(0, PROJETS_MONTRES).flatMap((lu) => {
       const plus = detailler(lu, now);
-      return plus.length ? [`\n${lu.nom}\n`, ...plus] : [];
+      return plus.length ? [`\n**${lu.nom}**\n`, ...plus] : [];
     }).join('\n').trim(),
   };
 }
@@ -355,6 +355,10 @@ export const ecrirePoint = ({ court, detail }: ReponsePoint): string => (detail 
 
 /** Ce qui se dit à voix haute : sans le détail. */
 export function stripScreenDetail(text: string): string {
-  const coupe = text.indexOf(`\n\n${TITRE_DETAIL}`);
-  return coupe >= 0 ? text.slice(0, coupe).trimEnd() : text;
+  const debut = text.indexOf(`\n\n${TITRE_DETAIL}`);
+  if (debut < 0) return text;
+  // Dans une demande en plusieurs étapes, la réponse suivante vient après : elle se dit.
+  const lignes = text.slice(debut).split('\n');
+  const suite = lignes.findIndex((ligne) => !/^(?:\s*|- .*|\*\*.*\*\*)$/.test(ligne));
+  return `${text.slice(0, debut).trimEnd()}${suite < 0 ? '' : `\n\n${lignes.slice(suite).join('\n')}`}`;
 }
