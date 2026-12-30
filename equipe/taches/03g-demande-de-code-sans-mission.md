@@ -1,6 +1,7 @@
 ---
-statut: a-verifier
-pour: verificateur
+statut: a-corriger
+pour: testeur
+auteur: testeur
 repare: testeur
 depend-de: 03e
 repare: testeur
@@ -178,3 +179,14 @@ Dans Développeur, projet « Jarvis » :
   - **Essayé** : 6 phrases neuves, rouges avant, vertes après ; 5 questions neuves restent des questions ; dossier `developer/engine` 342 verts ; la demande refusée passe ; style bon. **Pas essayé** : types, suite complète (Dylan joue), fenêtre.
   - **À savoir** : « Pour ce soir, je voudrais une idée de film » propose maintenant une mission, comme le faisait déjà « je voudrais une idée de film ».
 - 30/12, 16 h 52 (correcteur, comme vérificateur) : je prends la carte, contrôles sans Windows de `533d245a`.
+- 30/12, 17 h 13 (correcteur, comme vérificateur) : **Contrôles sans Windows** : à corriger. **commit** `533d245a`. Essayé avec le vrai contrôleur et un faux modèle, projet « Jarvis », « Ajoute un bouton vert dans Jarvis » proposé.
+
+  | Tapé | Sorti | Attendu |
+  | --- | --- | --- |
+  | « Pour la mission de tout à l’heure, je voudrais la lancer » | **La proposition est remplacée** par une mission dont le travail est cette phrase : « Lancer la mission » lancerait le mauvais travail | La proposition d’avant reste, ou part |
+
+  - C'est le raté déjà renvoyé plusieurs fois sur cette carte (une phrase sur la mission prise pour le travail), et il revient avec ce correctif : sans lui, la phrase ne proposait rien de neuf. D'où `pour: testeur`, qui l'a écrit.
+  - Même cause, vu sur la règle seule : « Pour la mission d’avant, je veux que tu la relances », « Pour la mission, il faut la démarrer » proposent maintenant une mission (avant : non).
+  - Bon : les 6 phrases neuves sont rouges sans le correctif ; les questions avec « Pour… », « Sur… », « Dans… », « À propos de… » restent des questions ; « Pour la mission, je voudrais que tu la lances » et « … que tu la retires » font ce qu'il faut.
+  - Avec `claude/equipe` (Linux) : types bons, style 0 erreur (3 avertissements) ; cœur 9 812 verts, 2 sautés ; bureau 2 441 verts, 13 sautés, 17 rouges, ceux connus sous Linux.
+  - Aussi à faire après reprise : la fenêtre, pas encore essayée pour ce correctif.
