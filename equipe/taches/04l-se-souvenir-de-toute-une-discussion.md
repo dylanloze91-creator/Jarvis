@@ -140,3 +140,11 @@ Demande de Dylan, 29 décembre, 14 h 30 : quand la discussion devient trop longu
   - **À quelle fréquence** : une invention sur dix choses jamais dites ; les neuf autres répondent « je ne retrouve pas ».
   - **À savoir** : le souvenir raté est « tu te souviens du nom de mon garagiste ? », où le modèle a répété la question ; bon deux fois sur deux ensuite. « Tu te souviens de ce que mon oncle collectionne ? » a rendu une fois un texte de réflexion du modèle, sans rapport.
   - **Pas essayé** : trois cents échanges, le changement d'appareil, la voix, le gel avec une grosse armoire.
+- 30/12, 21 h 09 (correcteur, comme vérificateur) : **Contrôles sans Windows : à corriger**, commit `c4b05a61`. **Un second point, à corriger avec celui du testeur.** Pas fusionné.
+  - **Ce que j'ai fait** : vraie session, faux modèles, vraie armoire. La même question sur le PC posée deux fois de suite, dans deux discussions.
+  - **Ce qui sort** : « combien de place j'ai sur mon disque ? » : la première fois, tri puis PC. La deuxième, plus de tri : l'équipe **Mémoire** la reçoit, avec l'ancienne réponse comme souvenir (« c'était aujourd'hui »), et aucun outil du PC n'est appelé. Pareil pour « quels programmes j'ai ouverts ? » et « quelle carte graphique j'ai dans mon pc ? ». Avec `d886bc2e`, les deux fois passent par le tri puis le PC.
+  - **Attendu** : ce que le PC sait en ce moment se relit sur le PC ; une ancienne réponse de Jarvis n'est pas présentée comme la valeur d'aujourd'hui.
+  - **Raison du renvoi** : une chose qui marchait ne marche plus, sur une question ordinaire posée une deuxième fois, et la valeur dite peut être fausse.
+  - **Même famille, lu dans les règles seulement** (« passe devant le tri » si l'armoire a quelque chose) : « combien j'ai de ram ? », « quelle température j'ai sur mon imprimante ? », « je cherchais un restaurant où aller ce soir » (au lieu d'Internet).
+  - **Essais** (branche réunie à la version commune, aucun conflit) : types bons, style 0 erreur (3 avertissements) ; cœur 10 093 verts, 2 sautés ; bureau 2 482 verts, 13 sautés, 18 rouges : les 17 de Linux, et un du Holo desk dépassé sous charge, vert rejoué seul (36 sur 36).
+  - **À savoir, sans bloquer** : « le code de mon portail c'est 4512 tu notes ? » (sans virgule), si Jarvis répond « je n'ai pas d'outil pour noter », ne sert pas à retrouver le code.

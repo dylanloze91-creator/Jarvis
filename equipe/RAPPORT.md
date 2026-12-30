@@ -43,8 +43,8 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Correcteur
 
-- **État** : terminé, 30/12 19 h 08
-- **03t (faux « essai rouge »)** : le correctif du testeur marche, mais il touche un fichier protégé : au senior de le relire avant qu'il entre dans la version commune.
+- **État** : terminé, 30/12, 21 h 09
+- **Mémoire des discussions** (04l) : contrôlée, à corriger. En plus du point du testeur : une question sur ton PC posée deux fois reçoit la deuxième fois l'ancienne réponse, sans regarder le PC. Rendu au senior.
 - **À demander à Dylan** : rien
 
 ## Testeur Windows
