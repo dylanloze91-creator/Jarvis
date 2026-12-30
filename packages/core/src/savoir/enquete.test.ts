@@ -1,5 +1,6 @@
 /** La recherche vérifiée, avec de fausses pages et un faux modèle. **Pages, chiffres et adresses inventés.** */
 import { describe, expect, it } from 'vitest';
+import { valeursDansTexte } from './valeurs.js';
 import { stripSourcesFooter } from '../agent/citations.js';
 import { CONDITIONS, confianceDe, consigneEnquete, controlerReponse, enqueter, type DepsEnquete, type PageLue } from './enquete.js';
 import { analyserQuestion } from './questions.js';
@@ -246,6 +247,45 @@ describe('quatrième examen (29 décembre) : un détail sans preuve n’emporte 
       const { enquete } = await chercher([{ trouve: true, reponse: 'Il coupe 10 A.', precisions: [precision], preuves }], [], RELAIS, { 'https://boutique.test/relais': page });
       expect(enquete.reponse).toBe('Il coupe 10 A.');
       expect(enquete.texte).toContain(CONDITIONS);
+    });
+
+    // Testeur, 30/12, 1 h 38 : 29 précisions jetées sur 54, dont plusieurs par des lectures fausses.
+    it('la preuve de la première précision reste quand la deuxième est contrôlée', async () => {
+      const page = `${PAGE}\nThe coil of the ZRD-05VDC needs 5 V and draws 70 mA.`;
+      const precisions = [
+        { texte: 'Il tombe à 7 A au-dessus de 60 °C.', page: 1, extrait: CHAUD_EN },
+        { texte: 'Sa bobine demande 70 mA.', page: 1, extrait: 'The coil of the ZRD-05VDC needs 5 V and draws 70 mA.' },
+      ];
+      const { enquete } = await chercher([{ trouve: true, reponse: 'Il coupe 10 A.', precisions, preuves }], [], RELAIS, { 'https://boutique.test/relais': page });
+      expect(enquete.reponse).toBe('Il coupe 10 A. Il tombe à 7 A au-dessus de 60 °C. Sa bobine demande 70 mA.');
+      expect(enquete.texte).not.toContain(CONDITIONS);
+    });
+
+    it('« module relais 1 canal » n’est pas un repère, « 2.5-A » est un courant', async () => {
+      const page = `${PAGE}\nOn a 1-channel ZRD-05VDC module the contacts are limited to 2.5-A.`;
+      const precisions = [{ texte: 'Sur un module relais 1 canal, les contacts sont limités à 2,5 A.', page: 1, extrait: 'On a 1-channel ZRD-05VDC module the contacts are limited to 2.5-A.' }];
+      const { enquete } = await chercher([{ trouve: true, reponse: 'Il coupe 10 A.', precisions, preuves }], [], RELAIS, { 'https://boutique.test/relais': page });
+      expect(enquete.reponse).toBe('Il coupe 10 A. Sur un module relais 1 canal, les contacts sont limités à 2,5 A.');
+      // Un vrai repère reste un repère.
+      expect(valeursDansTexte('le relais 3 est celui de la pompe').map((v) => v.cle)).toContain('repere:R3');
+      expect(valeursDansTexte('module relais 4 canaux').map((v) => v.cle)).not.toContain('repere:R4');
+    });
+
+    it('un simple conseil, sans valeur ni restriction, n’est pas dit et n’allume pas « des conditions »', async () => {
+      const conseil = await avec([{ texte: 'Il est conseillé de le monter sur un support.', page: 1, extrait: 'Module électronique, broche, alimentation.' }, 'Il se trouve facilement en boutique.']);
+      expect(conseil.enquete.reponse).toBe('Il coupe 10 A.');
+      expect(conseil.enquete.texte).not.toContain(CONDITIONS);
+      // Dès qu'il restreint, porte un nombre, ou que sa preuve en porte un : signalé.
+      for (const precision of ['Il ne faut jamais le monter à l’envers.', 'Seulement avec une diode.', 'À éviter sur trois phases.', { texte: 'Il est conseillé de le ventiler.', page: 1, extrait: CHAUD_EN }]) {
+        const { enquete } = await avec([precision]);
+        expect(enquete.texte, JSON.stringify(precision)).toContain(CONDITIONS);
+      }
+    });
+
+    it('« model-dependent » : le site qui le dit n’appuie pas la valeur', () => {
+      const de = (url: string, extrait: string) => ({ page: { url, titre: 't', niveau: 'site' as const, texte: extrait }, extrait });
+      const sites = [de('https://un.test/r', 'Contact rating of the ZRD-05VDC relay: 15A 250VAC.'), de('https://deux.test/r', 'Up to 15 A (series rating; model-dependent)')];
+      expect(confianceDe('Il coupe 15 A.', analyserQuestion(RELAIS), sites, false, RELAIS).mot).toBe('Pas sûr');
     });
 
     it('une précision vide n’allume pas la phrase sur les conditions', async () => {

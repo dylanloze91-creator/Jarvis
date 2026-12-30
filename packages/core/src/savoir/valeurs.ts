@@ -83,7 +83,7 @@ function echapper(s: string): string {
 
 const MOTIF_UNITE = FORMES.map(([f]) => echapper(f)).join('|');
 /** Un nombre (virgule ou point) suivi d'une unité. */
-const MESURE = new RegExp(`(?<![a-z0-9.,])(\\d+(?:[.,]\\d+)?)(\\s?)(${MOTIF_UNITE})(?![a-z0-9²])`, 'g');
+const MESURE = new RegExp(`(?<![a-z0-9.,])(\\d+(?:[.,]\\d+)?)(\\s?|-)(${MOTIF_UNITE})(?![a-z0-9²])`, 'g');
 /** Un prix avec des milliers séparés par une espace (« 1 299 € ») : seulement pour les prix. */
 const PRIX_MILLIERS = /(?<![a-z0-9.,])(\d{1,3}(?:[ \u202f\u00a0]\d{3})+(?:[.,]\d+)?)\s?(?:€|euros?|eur)(?![a-z0-9])/g;
 /** Prix avec le signe devant : « € 249 ». */
@@ -272,7 +272,7 @@ export function valeursDansTexte(texte: string): ValeurSavoir[] {
     if (libre(m.index, m[0].length)) ajouter(repere(m[1]!, (m[2] ?? m[3])!));
   }
   // « un fusible 30. », « fusible 15, 20 A » : un calibre ; « le fusible n° 23. » est un numéro.
-  for (const m of t.matchAll(/(?<![a-z])(fusible|relais)\s+(?:n(?:°|o|umero)?\s*(?=\d+(?:[.,](?!\d)|(?![.,]))))?(\d{1,3})(?![a-z0-9]|[.,]\d)(?:(?<=n(?:°|o|umero)?\s*\d+)|(?![.,]))/g)) {
+  for (const m of t.matchAll(/(?<![a-z])(fusible|relais)\s+(?:n(?:°|o|umero)?\s*(?=\d+(?:[.,](?!\d)|(?![.,]))))?(\d{1,3})(?![a-z0-9]|[.,]\d)(?!\s+(?:canal|canaux|voies?|channels?|contacts?|poles?)(?![a-z]))(?:(?<=n(?:°|o|umero)?\s*\d+)|(?![.,]))/g)) {
     // Le nombre ne doit pas être celui d'une mesure (« fusible 15 A »).
     const debutNombre = m.index + m[0].length - m[2]!.length;
     if (libre(debutNombre, m[2]!.length)) ajouter(repere(m[1] === 'fusible' ? 'f' : 'r', m[2]!));

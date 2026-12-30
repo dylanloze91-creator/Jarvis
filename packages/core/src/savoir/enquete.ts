@@ -212,13 +212,21 @@ function reponseProuvee(brut: string, question: string, analyse: QuestionSavoir,
   const socle = controle.preuves;
   const precisions: string[] = [];
   let perdue = false;
+  const gardees: Array<{ page: number; extrait: string }> = [];
+  let conseils = 0;
   for (const proposee of proposees) {
     if (precisions.length >= 2) break;
     const dite = precisionADire(proposee, nue, socle, analyse, pages);
-    if (!dite) continue;
+    if (!dite) {
+      if (simpleConseil(proposee, analyse)) conseils += 1;
+      continue;
+    }
     // Puis les contrôles de toute réponse : chaque nombre, unité et référence dans les preuves, la sorte demandée.
-    const preuves = [...(Array.isArray(lu?.preuves) ? (lu.preuves as unknown[]) : []), ...dite.preuves];
+    // Les preuves des précisions déjà dites restent : sans elles, la deuxième était refusée pour une valeur de la première.
+    gardees.push(...dite.preuves);
+    const preuves = [...(Array.isArray(lu?.preuves) ? (lu.preuves as unknown[]) : []), ...gardees];
     const essai: Controle = controlerReponse(JSON.stringify({ ...lu, preuves, reponse: `${controle.reponse.replace(/([^.!?])$/, '$1.')} ${dite.phrase}` }), question, analyse, pages);
+    if (!essai.ok) gardees.length -= dite.preuves.length;
     if (essai.ok) {
       controle = essai;
       precisions.push(dite.phrase);
@@ -227,7 +235,23 @@ function reponseProuvee(brut: string, question: string, analyse: QuestionSavoir,
     }
   }
   // Tout ce qui a été proposé et n'est pas dit était peut-être une condition : c'est signalé.
-  return { controle, nue, socle, precisions, condition: precisions.length < proposees.length || enlevees || perdue };
+  return { controle, nue, socle, precisions, condition: precisions.length + conseils < proposees.length || enlevees || perdue };
+}
+
+/** Ce qui restreint : une phrase qui le porte peut cacher une condition, même sans valeur. */
+const RESTREINT = /\b(?:ne|n|pas|jamais|sauf|seulement|uniquement|attention|si|sinon|condition|selon|depend\w*|limit\w*|maxim\w*|minim\w*|au-dela|au dela|au-dessus|au dessus|en dessous|en-dessous|au plus|au moins|hors|sans|interdit\w*|risque\w*|danger\w*|evit\w*)\b/;
+
+/**
+ * Une phrase du modèle sans aucune valeur et sans rien qui restreigne (« Il est conseillé de sécher le PETG ») : un simple
+ * conseil. Il n'est pas dit, faute de preuve à comparer, mais ce n'est pas une condition perdue (testeur, 30/12 : 14 des
+ * 29 précisions jetées, qui allumaient chacune « Il y a peut-être des conditions… »).
+ */
+function simpleConseil(ecrite: PrecisionEcrite, analyse: QuestionSavoir): boolean {
+  if (!ecrite.texte || ecrite.autres) return false;
+  // Sa preuve porte un nombre : le passage disait peut-être une condition que la phrase n'a pas reprise.
+  if (ecrite.preuves.some((one) => /\d/.test(one.extrait))) return false;
+  const texte = sansAccents(ecrite.texte).toLowerCase();
+  return !/\d/.test(texte) && valeursDansTexte(enCelsius(ecrite.texte, analyse)).length === 0 && !RESTREINT.test(texte);
 }
 
 /**
@@ -416,6 +440,14 @@ async function contreLire(question: string, reponse: string, preuves: readonly P
   return typeof lu?.raison === 'string' && lu.raison.trim() ? lu.raison.trim().slice(0, 300) : 'les phrases citées ne la prouvent pas';
 }
 
+/** Les mots qui nomment une grandeur, pour savoir de quoi parle un morceau de phrase sans valeur. */
+const MOTS_GRANDEUR: Record<string, RegExp> = {
+  tension: /\b(?:tension|voltage|volts?|bobine|coil)\b/,
+  courant: /\b(?:courant|current|amperes?|amps?|intensite)\b/,
+  puissance: /\b(?:puissance|power|watts?)\b/,
+  temperature: /\b(?:temperature|chaleur|heat)\b/,
+};
+
 /** Calculée par des règles, d'après les sites qui portent les preuves ; jamais demandée au modèle. */
 export function confianceDe(reponse: string, analyse: QuestionSavoir, preuves: readonly Preuve[], dangereux: boolean, question = ''): { mot: Confiance; raison: string } {
   const sorte = analyse.sorte;
@@ -430,14 +462,24 @@ export function confianceDe(reponse: string, analyse: QuestionSavoir, preuves: r
   const annoncees = horsQuestion.length ? horsQuestion : toutes;
   const valeur = sorte && attendUneValeur(sorte) ? dites.find((v) => conformite(v, sorte) === 'ok') : undefined;
   // « 15 A selon le modèle » : la page elle-même dit que ça dépend, elle n'appuie pas une valeur.
-  const hesite = (extrait: string): boolean => /selon l[ea]s? (?:mod[eè]les?|versions?|variantes?)|depend(?:s|ing)? on (?:the )?(?:model|version|variant)|varies (?:by|with) (?:model|version)/i.test(extrait);
+  const hesite = (extrait: string): boolean => /selon l[ea]s? (?:mod[eè]les?|versions?|variantes?)|depend(?:s|ing)? on (?:the )?(?:model|version|variant)|(?:model|version|variant)[- ]dependent|varies (?:by|with) (?:model|version)/i.test(extrait);
   // Un site compte s'il donne toutes les valeurs annoncées, sur une ligne ou sur plusieurs (une fiche : « 4,8 V : 9,4 kg·cm »,
   // puis « 6 V : 11 kg·cm »). Un site qui n'en donne qu'une partie, ou une autre, ne rend pas la réponse plus sûre.
   const sites = (niveau: NiveauSource): number => {
     const parSite = new Map<string, ValeurSavoir[]>();
     for (const one of preuves) {
+      // « Ça dépend du modèle » retire la preuve si le morceau de phrase porte la valeur annoncée, ou n'en porte aucune
+      // et ne parle pas d'autre chose (« 15 A (series rating; model-dependent) »). « … ; la tension de bobine varie selon
+      // la version » parle d'une autre grandeur : la preuve reste.
       const morceaux = one.extrait.split(/[;.\n](?!\d)/);
-      if (rangNiveau(one.page.niveau) > rangNiveau(niveau) || morceaux.some((each) => hesite(each) && valeurs(each).some((v) => annoncees.some((dite) => memeValeur(v, dite))))) continue;
+      const doute = (each: string): boolean => {
+        if (!hesite(each)) return false;
+        const dedans = valeurs(each);
+        if (dedans.length) return dedans.some((v) => annoncees.some((dite) => memeValeur(v, dite)));
+        const autre = Object.entries(MOTS_GRANDEUR).some(([grandeur, mots]) => mots.test(sansAccents(each).toLowerCase()) && !annoncees.some((dite) => dite.grandeur === grandeur));
+        return !autre;
+      };
+      if (rangNiveau(one.page.niveau) > rangNiveau(niveau) || (annoncees.length > 0 && morceaux.some(doute))) continue;
       const site = siteSavoir(one.page.url);
       parSite.set(site, [...(parSite.get(site) ?? []), ...valeurs(one.extrait)]);
     }
