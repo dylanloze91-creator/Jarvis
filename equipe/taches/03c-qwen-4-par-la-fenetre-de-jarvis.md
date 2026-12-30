@@ -157,3 +157,7 @@ Une mission ratée par Qwen 4 n'est pas un problème d'utilisation. La même sor
   - **« Changer Jarvis », essai 4 : 29 phrases sur 29**, 11 minutes, « Réussie », avec aide (une question, une méthode).
   - **Pas à réunir** : mes pièges écrits après coup sont souvent pris à tort. « Rappelle-moi de changer l'écran du salon dans Jarvis », « Ajoute un rappel dans Jarvis : changer l'écran », « Ajoute la pizza au menu dans Jarvis », « Ajoute une liste de menus… » et « Ajoute une note page 12… » deviennent des missions, alors que la version commune les laisse tranquilles. Ma demande ne citait pas ces cas. Rangé dans PEAUFINAGE, code sur `claude/equipe-03g-mots-de-jarvis` (`c208bee8`).
   - Les missions demandées à 18 h 12 sont faites. Je ne reloue rien sans une nouvelle mission.
+- 30/12, 22 h 38 (testeur) : **mission 4 (petit projet inventé, hors de Jarvis) prête, pas lancée.** C'est la dernière du tableau. Une page pour partager les frais d'un week-end, demandée comme quelqu'un qui ne code pas.
+  - **15 cas cachés, écrits avant le premier essai** : ils ouvrent la page, sans internet, et s'en servent (centimes, dépense enlevée, page rouverte, liste la plus courte). Ma page de contrôle en passe 15 ; une version faussée exprès, 10. Sept secondes en tout.
+  - Seul l'endroit des boutons et des résultats sera écrit après avoir vu la page ; ce qui est attendu ne bouge plus.
+  - **Il manque la 3080** : elle reste à Dylan pour ses essais de voix (18 h 14). Question posée dans ma session. Aucune machine louée.
