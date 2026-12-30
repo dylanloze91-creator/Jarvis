@@ -76,7 +76,8 @@ function lastNews(text: string, about?: RegExp): (WrittenAt & { by: string }) | 
 /** Une ligne qui renvoie la carte : elle commence par le verdict. « Corrigé » ou « raté compris » n'en sont pas. */
 const SENT_BACK = /^[\s:*—–-]*(?:contrôles sans windows[^:\n]{0,80}:[\s*]*)?(?:à corriger|a corriger|pas bon(?:ne)?|renvoyée?|pas validée?)(?!\p{L})/iu;
 
-const HANDED = /^[^\n]{0,120}?(?<!\p{L})(?:rendue?s?|à vérifier|corrigée?s?)(?!\p{L})/iu;
+/** « Part Windows bonne, le raté est corrigé » est un avis, pas une remise. */
+const HANDED = /^(?![\s:*—–-]*(?:part |bon(?:ne)?s?(?!\p{L})|validée?|contrôl|vérifiée?|relue?))[^\n]{0,120}?(?<!\p{L})(?:rendue?s?|à vérifier|corrigée?s?)(?!\p{L})/iu;
 
 /** Deux contrôleurs qui refusent la même version : un seul renvoi. Il en faut un autre après une ligne de quelqu'un d'autre. */
 function roundsBack(text: string): number {
