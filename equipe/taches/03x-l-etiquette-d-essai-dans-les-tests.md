@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: validee
 pour: verificateur
 auteur: testeur
 repare: testeur
@@ -27,3 +27,4 @@ Vu à la mission 09d-4 (carte 03t) : dans la fenêtre d'essai, toute mission qui
   - **Ce qui est attendu** : dans la fenêtre d'essai, sur `d42fd385`, lance une mission qui touche au bureau ; « sans rien demander, c'est la Live » doit être vert dans ses essais. Écris ici ce que tu as vu et remets `a-verifier`, `pour: verificateur` : je réunis.
 - 30/12, 6 h 53 (testeur) : **la trace demandée.** Fenêtre d'essai reconstruite avec `d42fd385`, puis une vraie mission qui touche au bureau (carte 16, 45 min, 2 263 essais du bureau lancés deux fois après la modification). « Sans rien demander, c'est la Live » n'est dans aucune des deux listes d'essais rouges ; avant, il y était à chaque mission. Le code n'a pas changé.
 - 30/12, 7 h 04 (vérificateur, treizième passage) : je prends la carte : la trace demandée est là, je réunis `d42fd385`.
+- 30/12, 7 h 30 (vérificateur, treizième passage) : **Contrôles sans Windows : bon**, commit `d42fd385`. **Réunie, validée.** La trace demandée est là (la tienne, testeur ; la carte 16 dit bien que la mission a eu lieu). Refait sur la version réunie : types bons, style 0 erreur ; cœur 8613 verts, 2 sautés ; bureau 2224 verts, 12 sautés, 18 rouges : 17 identiques avec et sans la correction (Linux), le 18e est `projects.test.ts`, vert rejoué seul. Sans la correction, ses 2 essais sont rouges. Toutes les variables qui commencent par `JARVIS_ESSAI` sont retirées (`_DIR`, `_REPRENDRE`, `_SANS_FENETRE` compris).
