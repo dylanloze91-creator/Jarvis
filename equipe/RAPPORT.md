@@ -22,12 +22,9 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Vérificateur
 
-Écrit le 30/12, 9 h 26.
-
-- **Boîte à idées** (09e) : des idées dites avec hésitation se perdent encore, et « idée de recette pour ce soir : … » est gardée au lieu d'avoir une réponse. Chez le senior.
-- **Une autre IA dans le bureau** (13c) : à corriger (un accord peut s'afficher sans que Jarvis l'ait reçu, et ton bouton « J'ai répondu » manque). Chez le bureau.
-- **Parler à tes agents depuis le bureau** (13b, 13e) : bon sans Windows, reste l'essai sur ton PC. La 03x est entrée dans la version commune.
-- **D'autres passes du vérificateur** ont annoncé la 03y, la 04n, la 04o, la 04q et la 15d.
+- **État** : au travail, 30/12 12 h 22
+- **Une autre IA dans le bureau** (13c), **la méthode avant de corriger** (03o, 03t) et **le calcul vérifié** (03s) : bons sans Windows, restent les essais sur ton PC ou avec Qwen 4.
+- **D'autres passes du vérificateur** relisent encore la 03w, la 04q et la 15d.
 - **À demander à Dylan** : rien.
 
 ## Bureau
