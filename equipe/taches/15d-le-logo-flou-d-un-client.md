@@ -46,4 +46,4 @@ Un client envoie un petit logo flou. Jarvis le redessine avec des bords nets, mo
 
   - **Attendu** : soit l'élément est là, à sa couleur, soit c'est un refus qui dit quoi demander au client. Jamais « prêt » avec un dessin qui a perdu ou repeint quelque chose.
   - **Ce qui tient** : sans largeur, largeur 0 ou illisible = demandée ; 10 mm = traits trop fins, refusé ; les dix logos de la branche.
-  - **Nombres** : essais du logo 20 + 4 verts (1 sauté) ; types bons, style 0 erreur (3 avertissements). La suite complète suit.
+  - **Nombres** : essais du logo 20 + 4 verts (1 sauté) ; types bons, style 0 erreur (3 avertissements). Suite complète : cœur 8 513 verts, 2 sautés ; bureau 2 234 verts, 13 sautés, 17 rouges, les 17 de Linux.
