@@ -18,6 +18,15 @@ Décidées avec Dylan, le patron, le 28 décembre 2026. Elles valent pour les tr
 
 Le but final est dans `equipe/CAP.md`. Jarvis d'abord ; VX quand une tâche le dit.
 
+## Le cap jusqu'à jeudi 31 décembre au soir (responsable, 30 décembre, 10 h 40)
+
+L'abonnement de Dylan sera sans doute épuisé dans la nuit de jeudi à vendredi. But : une 5.0.86 **prête à publier** avant. La publication attend toujours son « publie ».
+
+1. **D'abord finir ce qui est commencé** : tout ce qui est `a-corriger`, `a-verifier` ou `en-cours`.
+2. **Senior, ensuite, dans cet ordre** : 03s si elle a encore une raison d'être, 04k, 04l, puis 09j et 11a. Les autres cartes neuves attendent la version d'après. Rien de gros commencé s'il ne peut pas être vérifié jeudi.
+3. **À 85 % de l'abonnement**, le responsable l'écrit ici : plus rien de neuf. On finit, puis tout est essayé ensemble dans la version commune (suites complètes, vrai modèle, fenêtre).
+4. Une carte pas prête à ce moment-là ne retarde pas les autres : elle reste sur sa branche.
+
 ## Les tâches
 
 - Un fichier par tâche dans `equipe/taches/`, dans l'ordre des numéros. En tête : `statut` et `pour` (senior, testeur, bureau ou correcteur). Une carte rendue par le senior (`a-verifier`) est regardée **en même temps** par le vérificateur (sans Windows) et par le testeur (Windows et vrai modèle). Elle n'est validée que si les deux parts sont bonnes ; une part qui n'a pas lieu d'être est dite telle. **Une part faite sur un commit plus ancien reste valable si le code changé depuis ne touche pas à ce qu'elle a essayé** : celui qui valide regarde ce qui a changé et l'écrit en une ligne. Sinon, seul ce qui a changé est réessayé, pas tout.
