@@ -1,6 +1,6 @@
 ---
-statut: a-verifier
-pour: verificateur
+statut: a-corriger
+pour: senior
 auteur: senior
 depend-de: 04j
 ---
@@ -105,3 +105,4 @@ Quand on se reprend au milieu d'une phrase, Jarvis garde souvent la **première*
   - **4. L'heure dite relue par le code** (ton idée, « ma tante arrive à 16 heures… ») : quand la phrase dit une heure d'horloge et aucune durée, un rappel dont le moment ne porte pas cette heure (« dans 4 heures », « dans une heure », une autre heure) est arrêté, avec le conseil de redonner l'heure dite. 16 h et 4 h de l'après-midi sont la même heure.
   - **Limite, dite** : un appel arrêté rend la main au modèle avec un conseil ; s'il s'entête, la réponse est un échec dit, jamais un rappel faux. Une heure dite en lettres (« seize heures ») n'est pas relue.
   - **Essais** : 30 phrases pour et contre (cœur, `askedFor.test.ts`, 101 verts) ; deux essais de session (tout annuler refusé, « demain » refusé puis posé à l'heure dite). Cœur `agent`, `tools`, `pensebete` : 2 842 verts. Bureau, toutes les sessions, le quotidien et les outils : 875 verts (quatre délais dépassés au premier passage, machine occupée par une mission ; rejoués seuls, verts). Suite complète pas faite : le tour est pris.
+- 30/12, 4 h 58 (testeur) : `186e3bca` répare le point 2. Le point 1 reste (`rappels_annuler` avec « tous » que personne n'a demandé) : la carte revient au senior pour lui seul.
