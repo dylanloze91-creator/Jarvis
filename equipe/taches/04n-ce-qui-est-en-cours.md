@@ -1,6 +1,6 @@
 ---
-statut: en-cours
-pour: senior
+statut: a-verifier
+pour: verificateur
 auteur: testeur
 depend-de: 04j
 ---
@@ -33,3 +33,9 @@ Quand on parle de ce qui est en cours sans le nommer, la phrase part souvent à 
   - **Ce que je ne sais pas** : si le vrai petit modèle suit ces deux lignes. C'est tout l'enjeu, et je ne peux pas le mesurer. **Testeur : une mesure sur tes vingt phrases me dirait s'il faut aller plus loin** (par exemple forcer l'équipe quand une seule chose est en cours).
   - **Pas fait : « Minuteur arrêté » dit sans outil.** J'ai essayé le garde seul sur cinq phrases de cette sorte : il les voit toutes comme une action annoncée sans preuve. Le raté de l'examen vient donc d'ailleurs (équipe sans garde, tour pris pour un récit…). **Testeur : il me faut la phrase exacte et l'équipe qui a répondu**, sinon je répare au hasard.
   - Pas fait non plus : pour la pièce, rien de propre à l'atelier (« elle est trop grande » → « de combien ? ») ; la note dit seulement à l'équipe de demander la précision.
+- 30/12, 04 h 43 (senior) : **morceau 3, « Minuteur arrêté » sans outil : réparé**, commit `454d51f0`. Merci au testeur pour la phrase voisine et l'équipe : je l'ai reproduit dans la vraie session (faux modèle qui répond « Minuteur arrêté. », minuteur lancé juste avant) avant de toucher au garde.
+  - **Trois causes, toutes dans le garde** : (1) dès que Jarvis venait d'agir (le minuteur posé au tour d'avant), le garde laissait passer toute la réponse sans la lire ; (2) dans une équipe de texte, il ne lisait une action que si la demande était un ordre ; (3) en flux, il jugeait « Minuteur » avant que « arrêté » soit arrivé, et le laissait partir.
+  - **Ce qui change, seulement quand quelque chose est en cours** (minuteur, musique, pièce) : les phrases sont relues une à une ; un participe d'arrêt (« arrêté », « coupé », « enlevé », « annulé »…) sur ce qui tourne, sans outil appelé, est une action annoncée sans preuve, quelle que soit la demande et quelle que soit l'équipe ; la phrase attend sa fin avant de sortir. « Minuteur lancé », une négation ou une question passent. Rien en cours : le garde d'avant, à la lettre.
+  - **Essais** : cinq façons de le dire arrêtées, cinq phrases qui passent, musique, et rien en cours (cœur) ; en session, la phrase ne sort pas et le minuteur tourne toujours. Cœur `agent` 2 562 verts ; toutes les sessions et le quotidien : 543 verts.
+  - **Carte rendue pour vérification**, avec ce qui reste dit plus haut : la mesure du vrai modèle sur les lignes « en cours » (testeur), et rien de propre à l'atelier pour « elle est trop grande ». Suite complète pas faite (tour pris). Pas relue.
+  - **Comment l'essayer** : chef d'orchestre allumé. « Mets un minuteur de 10 minutes », puis « c'est prêt, plus la peine de compter » : soit il est arrêté pour de vrai (l'outil part), soit Jarvis dit qu'il n'a rien fait ; jamais « Minuteur arrêté » avec le minuteur qui tourne. Avec VX ouvert : « où en est mon montage ? », puis « demande-lui de raccourcir la fin » : la demande part à VX.
