@@ -951,8 +951,17 @@ const REFUSES_ORDER =
 /** Une phrase qui ne fait que refuser : courte, sans « mais », sans deux-points. « Je ne peux pas arrêter le temps, mais courage » dit autre chose, elle reste. */
 function onlyRefuses(sentence: string): boolean {
   const text = plain(sentence).trim();
-  return REFUSES_ORDER.test(text) && !/(?<!\p{L})mais(?!\p{L})|[:;]/u.test(text) && text.split(' ').length <= 12;
+  if (/(?<!\p{L})mais(?!\p{L})|[:;?]/u.test(text)) return false;
+  const words = text.split(' ').length;
+  return (REFUSES_ORDER.test(text) && words <= 12) || (NO_ACCESS.test(text) && words <= 16);
 }
+/**
+ * Mesuré par le testeur (9 réponses sur 24) : après un récit, « je n'ai pas accès à vos photos », « je n'ai pas
+ * l'autorisation d'envoyer de mails », « je n'ai pas d'informations sur les commandes de votre voisin ». Personne
+ * n'a rien demandé : la phrase répond à un ordre qui n'existe pas.
+ */
+const NO_ACCESS =
+  /^(?:désolée?,? |malheureusement,? )?(?:je n'ai (?:pas|aucun|aucune) (?:accès|l'autorisation|la permission|la possibilité|le droit|les droits|d'informations?|d'accès|d'outils?|de moyen|connaissance)|je ne (?:peux|suis|saurais) pas (?:accéder|consulter|voir|lire|vérifier|contrôler|en mesure|autorisée?|capable))(?!\p{L})/u;
 
 const REASON_LIMIT = 260;
 /** Au-delà, ce qui suit « c'est fait » est un vrai contenu (un texte, une réponse longue) : on n'y touche pas. */
