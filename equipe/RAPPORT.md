@@ -12,11 +12,11 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Testeur
 
-- **État** : au travail, 30/12 23 h 29. Qwen 4 refait sa mission de zéro sur la 3080.
+- **État** : 30/12 23 h 41, rien en cours. La 3080 est rendue.
 - **Version commune, vérifiée sur Windows** : 12 348 essais bons ; deux ont raté parce que le PC était chargé, rejoués seuls ils passent.
 - **Mémoire des discussions** : bien mieux, pas encore bonne. Plus rien d'inventé sur ce que tu n'as jamais dit, mais 13 souvenirs sur 20 et 4 réponses fausses. Rendue au senior.
-- **Qwen 4** : sa page pour partager les frais d'un week-end est juste au deuxième essai, 15 sur 15.
-- **Deux défauts de Jarvis Développeur réparés, à contrôler** : une page demandée s'ouvrait blanche, et un projet neuf ne pouvait pas être modifié une deuxième fois.
+- **Qwen 4** : ses dix missions sont faites. La dernière, une page pour partager les frais, est allée de la demande au résultat par la fenêtre seule : 12 sur 15, puis 15 sur 15.
+- **Deux défauts de Jarvis Développeur réparés et essayés en vrai** : la page blanche et la deuxième modification refusée. Au vérificateur de juger.
 - **À demander à Dylan** : rien.
 
 ## Vérificateur

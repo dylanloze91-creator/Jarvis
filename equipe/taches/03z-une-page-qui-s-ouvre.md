@@ -36,3 +36,4 @@ depend-de: rien
   - Essai neuf sur un vrai dépôt Git réglé comme Windows ; 12 verts avec les missions voisines ; types et style bons.
   - Une mission entière repart de zéro avec cette version depuis 23 h 28.
 - 30/12, 23 h 33 (correcteur, comme vérificateur) : je prends les contrôles sans Windows de `4d21ea83`.
+- 30/12, 23 h 41 (testeur) : **essayé en vrai avec `4d21ea83`, par la fenêtre, avec Qwen 4 : les deux défauts ont disparu.** Projet neuf : gabarit « page simple » pris, page livrée qui s'ouvre dans Edge, dossier propre pour Git. Deuxième modification : posée sans blocage, dossier encore propre. Suite complète pas passée.
