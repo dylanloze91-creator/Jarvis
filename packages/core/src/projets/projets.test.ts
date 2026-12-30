@@ -22,7 +22,6 @@ describe('les phrases', () => {
     ['Rappelle-moi où j’en étais avec la Mission Lune', 'Mission Lune'],
     ['Où j’en étais sur mon projet de terrarium', 'terrarium'],
     ['Sur le rover, où j’en étais ?', 'rover'],
-    ['Où on en était sur le rover ?', 'rover'],
     ['Où en est mon projet rover ?', 'rover'],
     ['Où j’en étais sur Jarvis ?', 'Jarvis'],
     ['Où j’en étais sur mon projet Jarvis', 'Jarvis'],
@@ -30,13 +29,13 @@ describe('les phrases', () => {
     ['Où j’en étais sur le rover, Jarvis ?', 'rover'],
   ])('« %s »', (dit, nom) => expect(lirePoint(dit)).toEqual({ nom, sure: true }));
 
-  it.each([['Où en est le rover ?', 'rover'], ['Fais le point sur le rover', 'rover'], ['Qu’est-ce qui bloque sur le rover ?', 'rover'], ['Qu’est-ce qu’il me reste à faire sur le rover ?', 'rover'], ['C’est quoi la prochaine étape pour le rover ?', 'rover'], ['Où en est Jarvis ?', 'Jarvis']])(
+  it.each([['Où en est le rover ?', 'rover'], ['On en était où sur le rover ?', 'rover'], ['Fais le point sur le rover', 'rover'], ['Qu’est-ce qui bloque sur le rover ?', 'rover'], ['Qu’est-ce qu’il me reste à faire sur le rover ?', 'rover'], ['C’est quoi la prochaine étape pour le rover ?', 'rover'], ['Où en est Jarvis ?', 'Jarvis']])(
     'seulement si le projet est connu : « %s »',
     (dit, nom) => expect(lirePoint(dit)).toEqual({ nom, sure: false }),
   );
 
   it.each([
-    'Où on en était ?', 'Où j’en étais dans cette histoire ?', 'Où j’en étais là-dessus ?', 'Bon, où j’en étais, ah oui, le chien est parti',
+    'Où j’en suis avec mes rappels ?', 'Où j’en étais avec l’équipe ?', 'Où j’en suis dans mon agenda ?', 'Où j’en étais avec toi ?', 'Où on en était ?', 'Où j’en étais dans cette histoire ?', 'Où j’en étais là-dessus ?', 'Bon, où j’en étais, ah oui, le chien est parti',
     'Il m’a demandé où j’en étais sur le rover', 'Quelle heure est-il ?', 'Mets un minuteur de dix minutes', 'Ajoute le rover à ma liste',
     'Rappelle-moi le nom du rover', 'Mon projet avance bien', '/image où j’en étais', '',
   ])('pas pour nous : « %s »', (dit) => expect(lirePoint(dit)).toBeNull());
@@ -114,7 +113,7 @@ describe('dix questions : rien d’inventé, rien de périmé dit comme actuel',
   });
   it('tous : les siens d’abord, puis un projet de l’équipe ; ni les courses, ni la liste générale', () => {
     const { court, detail } = dit('où j’en étais ?')!;
-    expect(court).toMatch(/^Rover : .* Site boulanger : .* Jarvis : côté équipe, 1 tâche finie sur 5 ; en cours « Le minuteur »\. Et .*Mission Lune/);
+    expect(court).toMatch(/^Rover : .* Terrarium : .* Jarvis : côté équipe, 1 tâche finie sur 5 ; en cours « Le minuteur »\. Et .*Mission Lune\. Tu as aussi des notes sur « Wifi »/);
     expect(court + detail).not.toMatch(/pain|garage/);
   });
   it('rien nulle part, cartes illisibles, notes illisibles : c’est dit', () => {
@@ -136,11 +135,16 @@ describe('les bords', () => {
   it('« où en est ma commande ? » n’est pas un projet : la phrase suit son chemin', () => expect(dit('où en est ma commande ?')).toBeNull());
   it('« plus bloqué », « rien n’est bloqué », « je n’attends plus » ne bloquent pas', () => {
     const note = (text: string) => dit('où j’en étais sur la lampe ?', { notes: [{ name: 'Lampe', content: `29/12/2026 09:00 — ${text}` }] })!.court;
-    for (const text of ['ce n’est plus bloqué', 'rien n’est bloqué', 'débloqué ce matin', 'je n’attends plus rien', 'rien ne bloque']) expect(note(text), text).toContain('Rien n’est noté comme bloqué ni en attente');
-    for (const text of ['c’est bloqué', 'ça ne marche pas', 'il me manque une vis']) expect(note(text), text).toContain('Ce qui bloque');
+    for (const text of ['ce n’est plus bloqué', 'rien n’est bloqué', 'débloqué ce matin', 'je n’attends plus rien', 'rien ne bloque', 'il manque rien', 'ce n’est plus du tout bloqué', 'ça ne bloque absolument pas', 'réussi sans être bloqué', 'sans attendre, j’ai tout monté', 'inutile d’attendre', 'plus de problème avec la roue']) expect(note(text), text).not.toMatch(/Ce qui bloque|En attente/);
+    for (const text of ['c’est bloqué', 'ça ne marche pas', 'il me manque une vis', 'la roue ne tourne pas', 'la batterie est morte', 'problème avec le moteur', 'le moteur refuse de démarrer', 'il ne manque plus que le connecteur, impossible de le trouver']) expect(note(text), text).toContain('Ce qui bloque');
     for (const text of ['j’attends le devis', 'Anna doit me rappeler']) expect(note(text), text).toContain('En attente');
   });
-  it('une ligne tapée à la main n’a pas de date : c’est dit', () => expect(dit('où j’en étais sur la lampe ?', { notes: [{ name: 'Lampe', content: 'pied collé' }] })!.court).toContain('(sans date) : « pied collé »'));
+  it('une ligne tapée à la main n’a pas de date : c’est dit', () => expect(dit('où j’en étais sur la lampe ?', { notes: [{ name: 'Lampe', content: 'pied collé' }] })!.court).toContain('Dans ta note « Lampe », sans date : « pied collé »'));
+  it('une ligne sans date ne passe jamais devant ce qui est coché, ni pour un blocage d’aujourd’hui', () => {
+    const { court } = dit('où j’en étais sur la lampe ?', { listes: [liste('Lampe', tache('souder', 5, 1), tache('tester', 2))], notes: [{ name: 'Lampe', content: '# Lampe\nampoule en panne' }] })!;
+    expect(court).toBe('Lampe. La dernière chose faite : « souder » (cochée hier). Ensuite, dans ta liste « Lampe » : « tester ». Dans ta note « Lampe », une ligne sans date dit « ampoule en panne » ; je ne sais pas si c’est encore vrai.');
+  });
+  it('« on en était où sur les planètes ? » reste à la discussion', () => expect(dit('on en était où sur les planètes ?')).toBeNull());
   it('la voix ne lit pas le détail, l’écran le garde', () => {
     const texte = ecrirePoint(dit('où j’en étais sur le rover ?')!);
     expect(texte).toContain('- Coché :');
@@ -149,6 +153,6 @@ describe('les bords', () => {
       expect(lu).not.toContain('Coché');
     }
     // L'étape d'après d'une même demande se dit encore.
-    expect(windowSpeechText(`${ecrirePoint(dit('où j’en étais ?')!)}\n\nIl est 18 h.`)).toMatch(/Mission Lune[^\n]*\n\nIl est 18 h\.$/);
+    expect(windowSpeechText(`${ecrirePoint(dit('où j’en étais ?')!)}\n\nIl est 18 h.`)).toMatch(/Wifi[^\n]*\n\nIl est 18 h\.$/);
   });
 });

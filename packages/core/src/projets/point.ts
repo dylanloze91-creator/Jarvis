@@ -109,12 +109,17 @@ export function projetsConnus(sources: Pick<SourcesPoint, 'listes' | 'notes' | '
   return noms;
 }
 
-const BLOQUE = /(?<![a-z])(?:bloque(?:e|s|es)?|coince(?:e|s|es)?|en panne|(?:marche|fonctionne|demarre) (?:pas|plus)|il (?:me |nous )?manque|impossible)(?![a-z])/;
-const PAS_BLOQUE = /(?<![a-z])(?:(?:plus|pas|jamais|rien) (?:de )?(?:bloque|coince|en panne)|rien (?:ne|n est|n a) (?:bloque|coince)|(?:ne|n) (?:me )?(?:bloque|manque) (?:plus|rien|pas)|bloque plus)/;
+const BLOQUE =
+  /(?<![a-z])(?:bloque(?:e|s|es)?|coince(?:e|s|es)?|en panne|(?:marche|fonctionne|demarre|tourne|s allume|repond|tient|charge|rentre|passe)(?:nt)? (?:pas|plus)|il (?:me |nous )?manque|manque (?:un|une|le|la|les|des|encore)|impossible|refuse(?:nt)? de|(?:un |le |gros |petit )?probleme (?:avec|de|du|sur|dans)|(?:est|sont) (?:mort|casse|grille|hs)(?:e|s|es)?)(?![a-z])/;
+/** « Plus du tout bloqué », « il manque rien », « sans être bloqué » : un refus juste avant, ou « rien » juste après. */
+const PAS_BLOQUE =
+  /(?<![a-z])(?:(?:plus|pas|jamais|rien|sans|aucun|aucune) (?:[a-z]+ ){0,3}?(?:bloque|coince|en panne|impossible|probleme|casse|mort|grille)|(?:bloque|coince|manque) (?:[a-z]+ ){0,2}?(?:plus|rien|pas)(?! (?:un|une|le|la|de))|debloque)/;
 const ATTEND = /(?<![a-z])(?:attend(?:s|re|ent|ons)?|en attente|relancer|(?:doit|doivent) (?:me |m |nous )?(?:repondre|rappeler|envoyer|livrer|valider|confirmer|recontacter))(?![a-z])/;
-const N_ATTEND_PAS = /(?<![a-z])(?:n attend(?:s|ent)? (?:plus|pas|rien)|attends? (?:plus|rien)|plus (?:en attente|besoin d attendre))/;
-const ditBloque = (text: string): boolean => BLOQUE.test(plainOf(text)) && !PAS_BLOQUE.test(plainOf(text));
-const ditAttend = (text: string): boolean => ATTEND.test(plainOf(text)) && !N_ATTEND_PAS.test(plainOf(text));
+const N_ATTEND_PAS = /(?<![a-z])(?:n attend(?:s|ent)? (?:plus|pas|rien)|attends? (?:plus|rien|pas)|(?:sans|plus|pas|inutile|besoin|rien) (?:[a-z]+ ){0,2}?(?:attendre|en attente))/;
+/** Morceau par morceau : le « plus » d'un bout de phrase ne nie pas le suivant. */
+const dansUnBout = (text: string, oui: RegExp, non: RegExp): boolean => text.split(/[,;.:!?]/).some((bout) => oui.test(plainOf(bout).replace(new RegExp(non.source, 'g'), ' ')));
+const ditBloque = (text: string): boolean => dansUnBout(text, BLOQUE, PAS_BLOQUE);
+const ditAttend = (text: string): boolean => dansUnBout(text, ATTEND, N_ATTEND_PAS);
 
 /** Écrit après : par la date, ou plus bas dans la même note. */
 const apres = (a: Trace, b: Trace): boolean => (a.sorte === 'note' && b.sorte === 'note' && a.ou === b.ou ? a.rang > b.rang : a.le !== null && b.le !== null && a.le > b.le);
@@ -174,7 +179,9 @@ function pointer({ traces }: Lu): Point {
   const ouvertes = traces.filter((one) => one.sorte === 'ouverte').sort((a, b) => a.le! - b.le!);
   const notes = traces.filter((one) => one.sorte === 'note');
   const faite = derniere(traces.filter((one) => one.sorte === 'cochee'));
-  const note = derniere(notes);
+  // Une ligne sans date peut avoir trois ans : elle ne passe jamais devant ce qui est daté.
+  const datees = notes.filter((one) => one.le !== null);
+  const note = derniere(datees) ?? (faite ? undefined : derniere(notes));
   const bloque = ouvertes.filter((one) => ditBloque(one.texte));
   const attend = ouvertes.filter((one) => !ditBloque(one.texte) && ditAttend(one.texte));
   const aFaire = ouvertes.filter((one) => !bloque.includes(one) && !attend.includes(one));
@@ -197,6 +204,7 @@ function direSouci(quoi: 'Ce qui bloque' | 'En attente', souci: Trace, traces: r
   const suites = traces.filter((one) => one.sorte !== 'ouverte' && apres(one, souci));
   // Ce qu'il a noté ensuite en dit plus long qu'une case cochée.
   const suite = derniere(suites.filter((one) => one.sorte === 'note')) ?? derniere(suites);
+  if (!suite && souci.le === null && traces.some((one) => one.le !== null)) return `Dans ${souci.ou}, une ligne sans date dit ${cite(souci.texte)} ; je ne sais pas si c’est encore vrai.`;
   if (!suite) return `${quoi}, d’après ${souci.ou} (${jour(souci.le, now)}) : ${cite(souci.texte)}.`;
   return `${phrase(jour(souci.le, now)).slice(0, -1)}, tu notais ${cite(souci.texte)} ; depuis, tu as ${suite.sorte === 'cochee' ? 'coché' : 'noté'} ${cite(suite.texte)} (${jour(suite.le, now)}).`;
 }
@@ -206,7 +214,7 @@ function direMien(lu: Lu, now: number): string[] {
   const phrases: string[] = [];
   const vieux = bouge !== null && now - bouge > VIEUX_MS ? `Rien de neuf depuis ${jour(bouge, now)}. ` : '';
   const souci = new Set([...bloque, ...attend]);
-  if (note && !souci.has(note)) phrases.push(`${vieux}La dernière chose, dans ${note.ou} (${jour(note.le, now)}) : ${cite(note.texte)}.`);
+  if (note && !souci.has(note)) phrases.push(note.le === null ? `Dans ${note.ou}, sans date : ${cite(note.texte)}.` : `${vieux}La dernière chose, dans ${note.ou} (${jour(note.le, now)}) : ${cite(note.texte)}.`);
   else if (faite) phrases.push(`${vieux}La dernière chose faite : ${cite(faite.texte)} (cochée ${jour(faite.le, now)}).`);
   const [prochaine, ...reste] = aFaire;
   const [rappel] = lu.rappels;
@@ -217,7 +225,8 @@ function direMien(lu: Lu, now: number): string[] {
   else if (!rienFait) phrases.push('Je ne vois pas de prochaine chose à faire.');
   if (bloque[0]) phrases.push(direSouci('Ce qui bloque', bloque[0], lu.traces, now));
   if (attend[0]) phrases.push(direSouci('En attente', attend[0], lu.traces, now));
-  if (!bloque.length && !attend.length) phrases.push('Rien n’est noté comme bloqué ni en attente.');
+  // Une note peut dire un souci avec d'autres mots : on n'affirme rien, elle est citée.
+  if (!bloque.length && !attend.length && !lu.traces.some((one) => one.sorte === 'note')) phrases.push('Rien n’est noté comme bloqué ni en attente.');
   return phrases;
 }
 
@@ -295,10 +304,10 @@ function enUnePhrase(lu: Lu, sources: SourcesPoint, now: number): string {
   if (lu.equipe) bouts.push(...equipeEnBref(lu.equipe, sources, now).map((bout, index) => (index ? bout : `côté équipe, ${bout}`)));
   if (lu.traces.length) {
     if (bouge !== null && now - bouge > VIEUX_MS) bouts.push(`rien de neuf depuis ${jour(bouge, now)}`);
-    if (note) bouts.push(`${jour(note.le, now)}, tu notais ${cite(note.texte)}`);
+    if (note) bouts.push(`${note.le === null ? 'sans date' : jour(note.le, now)}, tu notais ${cite(note.texte)}`);
     else if (faite) bouts.push(`${cite(faite.texte)} coché ${jour(faite.le, now)}`);
     if (aFaire[0]) bouts.push(`ensuite ${cite(aFaire[0].texte)}`);
-    const souci = [...bloque, ...attend].find((one) => one.sorte === 'ouverte');
+    const souci = [...bloque, ...attend].find((one) => one.sorte === 'ouverte' && one !== note);
     if (souci) bouts.push(`${bloque.includes(souci) ? 'bloqué' : 'en attente'} : ${cite(souci.texte)}`);
   }
   return `${lu.nom} : ${bouts.join(' ; ')}.`;
@@ -306,6 +315,11 @@ function enUnePhrase(lu: Lu, sources: SourcesPoint, now: number): string {
 
 function tousLesProjets(sources: SourcesPoint, now: number): ReponsePoint {
   const noms = [...sources.listes.filter((list) => list.id !== DEFAULT_LIST_ID && list.items.some((item) => stateOf(item) !== 'gone') && !PAS_UN_PROJET.test(nameKey(list.name))).map((list) => list.name)];
+  // Un projet peut n'avoir qu'une note : il compte si elle a servi récemment.
+  for (const note of sources.notes) {
+    const recente = noteLines(note.content).some((line) => now - (noteLineAt(line) ?? 0) <= VIEUX_MS);
+    if (recente && note.name !== QUICK_NOTE_NAME && !PAS_UN_PROJET.test(nameKey(note.name)) && !noms.some((nom) => memeNom(nom, note.name))) noms.push(note.name);
+  }
   const { equipe } = sources;
   if (equipe && equipe !== 'panne') for (const projet of PROJETS_EQUIPE) if (etatDuProjet(equipe.state, projet).cards.length && !noms.some((nom) => memeNom(nom, projet))) noms.push(projet);
   const bouge = (lu: Lu): number => Math.max(pointer(lu).bouge ?? 0, lu.equipe && equipe && equipe !== 'panne' ? cartesBougent(etatDuProjet(equipe.state, lu.equipe), now) : 0);
@@ -322,7 +336,7 @@ function tousLesProjets(sources: SourcesPoint, now: number): ReponsePoint {
   const dits = choisis.map((lu) => enUnePhrase(lu, sources, now));
   const autres = lus.filter((lu) => !choisis.includes(lu)).map((lu) => lu.nom);
   return {
-    court: [...dits, autres.length ? `Et ${enumerate(autres.slice(0, 4))}${autres.length > 4 ? `, plus ${autres.length - 4} de plus` : ''}.` : '', autres.length ? '' : notesSeules, fin].filter(Boolean).join(' '),
+    court: [...dits, autres.length ? `Et ${enumerate(autres.slice(0, 4))}${autres.length > 4 ? `, plus ${autres.length - 4} de plus` : ''}.` : '', notesSeules, fin].filter(Boolean).join(' '),
     detail: lus.slice(0, PROJETS_MONTRES).flatMap((lu) => {
       const plus = detailler(lu, now);
       return plus.length ? [`\n**${lu.nom}**\n`, ...plus] : [];
