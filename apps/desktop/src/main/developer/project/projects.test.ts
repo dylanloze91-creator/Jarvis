@@ -260,7 +260,7 @@ describe('projets (0.5.3)', () => {
     // Une phrase sur la mission sans travail dedans : la proposition reste, ou la dernière demande revient ; jamais la phrase.
     const vert = 'Ajoute un bouton vert dans Jarvis';
     const calls = fake.requests.length;
-    for (const phrase of ['lance la mission de tout à l’heure', 'tu peux lancer la mission ?', 'vas-y, relance la mission', 'ne lance pas la mission', 'tu as lancé la mission ?']) {
+    for (const phrase of ['Pour la mission de tout à l’heure, je voudrais la lancer', 'Pour la mission d’avant, je veux que tu la relances', 'lance la mission de tout à l’heure', 'tu peux lancer la mission ?', 'vas-y, relance la mission', 'ne lance pas la mission', 'tu as lancé la mission ?']) {
       await say(vert);
       const kept = await say(phrase);
       expect([phrase, kept.state.missionOffer?.request, kept.state.mission]).toEqual([phrase, vert, null]);

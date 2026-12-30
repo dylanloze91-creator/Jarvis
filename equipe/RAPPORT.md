@@ -6,44 +6,45 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Senior
 
-- **État** : au travail, 30/12 17 h 46
-- **04l** (oublier par sujet) : « la réunion de lundi » n'efface plus les autres réunions ; rendue, à vérifier.
-- **09j, étape 1** (« Annuler » dans VX garde les retouches) : écrite, essais du sujet verts.
-- **En attente** : la suite complète de VX, après la mission Qwen 4 du testeur.
+- **État** : au travail, 30/12 21 h 39 (04l puis 09j)
+- **Fait** : suite complète de VX repassée, tout est bon ; 27 essais de plus qu'avant, avec de vraies vidéos d'essai. Couleurs du Holo desk (08c) : bonne aussi.
+- **03t** (faux essai rouge) : contrôlée, bonne, au vérificateur de la réunir.
+- **08c** (couleurs à la voix sur le Holo desk) et **09j, étape 1** (« Annuler » dans VX garde les retouches) : à vérifier, pas essayées en vrai.
+- **04l** (se souvenir) : corrigée, au testeur. Jarvis regarde maintenant dans les discussions passées pour toute question sur toi, au lieu de guetter certaines tournures. Pas encore essayé en vrai.
 
 ## Testeur
 
-- **État** : au travail, 30/12, 17 h 48. La mission des couleurs tourne sur ton PC depuis 17 h 46.
-- **Réparé, à contrôler** : une demande de code qui contenait « aujourd'hui » partait chercher sur Internet au lieu de proposer une mission.
-- **Machine louée** : 15 h 47 : aucune machine à moi allumée ; 5 essai(s) fini(s) (4 bon(s), 1 raté(s)), 8 arrêt(s) avant la fin ; 1,65 $ sur 5 (compteur de RunPod, un peu en retard). Machines sur le compte : 0.
+- **État** : 30/12, 20 h 46. Mes essais demandés sont faits ; la mémoire des discussions attend une correction du senior.
+- **Réparé** : une demande de code qui contenait « aujourd'hui » partait chercher sur Internet, c'est entré dans la version commune. Le faux « un essai rouge » est réparé aussi, sa réunion est en cours.
+- **Machine louée** : supprimée à 20 h 39, vérifié. Dépense totale : 3,17 $ sur 5.
 - **Entré dans la version commune** : la boîte à idées à la voix, le minuteur qui demande « je l'arrête ? », et six réparations de Jarvis Développeur.
 - **Holo desk** : la version que tu as essayée (« ça va ») entre aussi. Avec la Facecam en face, « Régler la profondeur » est à refaire.
-- **Qwen 4** : quatre missions réussies et une ratée aujourd'hui. Il sait lire les couleurs dites pour le Holo desk, mais pas encore « mets du jaune à l'intérieur ».
+- **Qwen 4** : cinq missions réussies aujourd'hui, une ratée, et une pas gardée (« ajoute un onglet dans Jarvis » : il prenait aussi des rappels pour des missions). « Mets du jaune à l'intérieur » est réussi.
+- **Mémoire des discussions** : Jarvis retrouve 19 souvenirs sur 20, et « oublie ma terrasse » marche. Un défaut reste : il a inventé où est rangé un passeport, puis l'a retenu comme si c'était vrai. Rendu au senior.
 - **Ton disque C:** : mes dossiers sont passés sur F:, il a 54 Go libres au lieu de 8.
 - **À demander à Dylan** : rien.
 
 ## Vérificateur
 
-- **État** : terminé, 30/12 16 h 23
-- **04l (se souvenir) : encore à corriger.** « Oublie ce que je t'ai dit sur la terrasse tout de suite » répond qu'il n'y avait rien à oublier, et la phrase reste.
-- **Même carte** : avec « tout à l'heure » à la fin, tout ce qui concerne le sujet est effacé sans te prévenir.
-- **15d (logo flou)** : entrée dans la version commune, comme le responsable l'a demandé ; rien ne change chez toi.
+- **État** : terminé, 30/12 20 h 40
+- **03t (essais lents pris pour des échecs)** : réunie à la version commune, validée.
+- **11a (piloter l'équipe en parlant)** : bon sans Windows. Il manque la ligne dans les règles pour que les agents lisent tes mots, puis l'essai Windows.
 - **À demander à Dylan** : rien.
 
 ## Bureau
 
-- **État** : au travail, 30/12 17 h 52
-- **Le bureau est plus simple à suivre** (13h, à vérifier) : quatre états avec chacun sa couleur, cinq fois moins de mots à l'écran, le reste derrière un clic. Image : `docs/specs/bureau/13h-apres.png` (branche du bureau).
-- **« Attend ta réponse » disparaît dès que tu réponds**, et une notification dit « Le testeur a terminé », une seule fois.
-- **Pas encore essayé sous Windows** : la vraie notification. C'est au testeur Windows.
+- **État** : terminé, 30/12 20 h 10
+- **Parler de l'équipe à Jarvis** (11a, à vérifier) : « où en est l'équipe ? », « qu'est-ce qui m'attend ? », répondre, laisser un ordre, ajouter une idée.
+- Un « oui » ne compte que juste après la question posée ; publier, payer ou supprimer te sera toujours redemandé.
+- **Tes commandes à la voix** (15b, rangée pour la version d'après) : « j'ai vendu deux bandeaux, trente euros » est noté, relu, avec le rappel et le total du mois ; ce qui est flou est demandé.
+- **Le bandeau sur la photo du client** (15e, rangée aussi) : quatre points à placer, et la même photo sort avec le bandeau. Essayé sur dix photos dessinées, pas encore sur de vraies.
+- **Pas encore essayé** sous Windows, pour les trois. La suite (11b, 15a, 15f) attend que la 11a et la 15b soient validées.
 - **À demander à Dylan** : rien
 
 ## Correcteur
 
-- **État** : terminé, 30/12 17 h 13
-- **Renvoyé au senior** (04l) : « oublie ce que je t'ai dit sur la réunion de lundi » efface aussi les autres réunions, sans demander.
-- **Renvoyé au testeur** (03g) : « Pour la mission de tout à l'heure, je voudrais la lancer » propose cette phrase comme travail à faire.
-- **Fait, à vérifier** (03w) : si le relecteur dit que le code contredit la demande, Jarvis répond « À relire » au lieu de « Réussie ».
+- **État** : terminé, 30/12, 21 h 09
+- **Mémoire des discussions** (04l) : contrôlée, à corriger. En plus du point du testeur : une question sur ton PC posée deux fois reçoit la deuxième fois l'ancienne réponse, sans regarder le PC. Rendu au senior.
 - **À demander à Dylan** : rien
 
 ## Testeur Windows
@@ -55,3 +56,8 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 - La règle « polyvalents » me fait parfois corriger du code, alors que ma fiche dit que je n’en écris pas : le responsable devrait mettre la fiche à jour.
 - Plus tard, avec toi : relier le nouveau bureau à ton Jarvis de tous les jours, et le vrai Mistral.
 - 15 h 02 : ton bureau est mis à jour sur ton « oui » ; il reste à le fermer et le rouvrir.
+- 18 h 25 : essai à la voix de la boîte à idées fait avec toi : ça marche, 2 idées sur 3 gardées (la première : le mot « idée » n'a pas été entendu). Jarvis d'essai fermé.
+- 18 h 28 : correction, d’après toi : 2 idées sur 2 gardées à la voix.
+- 18 h 55 : les couleurs à la voix sur le Holo desk (08c) sont contrôlées, essayées dans la fenêtre et réunies. À essayer un jour avec ta voix et tes mains.
+- 20 h 04 : « demander du code à Jarvis » (03g) essayé dans la fenêtre et validé. Deux petits défauts notés : un refus qui ne s’affiche pas, et le bouton « Envoyer » qui sort de la petite fenêtre.
+- 20 h 50 : « Annuler » dans VX (09j) n’est **pas validé** : si tu glisses un plan après une demande, il peut refuser d’annuler. Renvoyé au senior. Tes vrais projets n’ont pas été touchés.

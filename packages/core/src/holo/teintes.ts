@@ -3,6 +3,8 @@
  *
  * L'affichage seul : ni le fichier ni l'impression ne changent. Pur, sans modèle.
  */
+import { ANGLE_MAX_PAR_DEFAUT } from './supports.js';
+
 export type ZoneHolo = 'interieur' | 'exterieur' | 'supports';
 /** Rouge, vert, bleu, de 0 à 1. */
 export type TeinteHolo = [number, number, number];
@@ -16,6 +18,9 @@ export interface ZonesMesurees {
 
 /** Ce que la lecture de la phrase rend : des zones et leur couleur, ou « enlève les couleurs », ou rien. */
 export type CouleursDites = { zone: 'interieur' | 'exterieur' | 'support'; couleur: string }[] | 'enlever' | null;
+/** Ce qu'il faut savoir d'une zone à soutenir : l'angle, et le sens. */
+export const HOLO_ANGLE_SUPPORT = `À soutenir : ce qui penche à plus de ${ANGLE_MAX_PAR_DEFAUT}° de la verticale, la pièce posée comme pour l’impression.`;
+
 /** Une demande à la fenêtre ; `null` : tout enlever. */
 export type DemandeCouleurs = { zone: ZoneHolo; teinte: TeinteHolo }[] | null;
 
@@ -44,11 +49,26 @@ export function demandeCouleurs(dites: CouleursDites): { demande: DemandeCouleur
   if (connues.length !== dites.length) return null;
   const liste = connues.map(({ zone, couleur }) => `${NOMS[zone]} en ${couleur}`);
   const dit = liste.length > 1 ? `${liste.slice(0, -1).join(', ')} et ${liste.at(-1)}` : liste[0]!;
-  return { demande: connues.map(({ zone, teinte }) => ({ zone, teinte })), texte: `Je colorie ${dit}. C’est seulement à l’écran : le fichier et l’impression ne changent pas.` };
+  return { demande: connues.map(({ zone, teinte }) => ({ zone, teinte })), texte: [`Je colorie ${dit}.`, ...(connues.some(({ zone }) => zone === 'supports') ? [HOLO_ANGLE_SUPPORT] : []), 'C’est seulement à l’écran : le fichier et l’impression ne changent pas.'].join(' ') };
 }
 
 export const HOLO_ZONES_IMPORTE = 'Sur ce fichier venu d’ailleurs, l’intérieur et l’extérieur sont devinés d’après la forme : c’est approximatif.';
+export const HOLO_SENS_IMPORTE = 'Les endroits à soutenir sont calculés dans le sens du fichier : si tu le tournes avant d’imprimer, ils changent.';
+export const HOLO_SANS_SUPPORT = `Aucun endroit à soutenir : rien ne penche à plus de ${ANGLE_MAX_PAR_DEFAUT}°.`;
 export const HOLO_ZONES_IMPOSSIBLES = 'Cette pièce a trop de détails : je ne peux pas distinguer l’intérieur de l’extérieur.';
+
+/** Ce que la fenêtre doit dire une fois les zones calculées ; `null` : tout est visible, rien à ajouter. */
+export function noteZones(zones: ZonesColoriees, mesures: ZonesMesurees, importee: boolean): { texte: string; erreur: boolean } | null {
+  const cotes = Boolean(zones.interieur || zones.exterieur);
+  const notes: string[] = [];
+  if (cotes && !mesures.interieur) notes.push(HOLO_ZONES_IMPOSSIBLES);
+  else if (cotes && importee) notes.push(HOLO_ZONES_IMPORTE);
+  if (zones.supports && mesures.supports) {
+    if (!Array.from(mesures.supports).some(Boolean)) notes.push(HOLO_SANS_SUPPORT);
+    if (importee) notes.push(HOLO_SENS_IMPORTE);
+  }
+  return notes.length > 0 ? { texte: notes.join(' '), erreur: cotes && !mesures.interieur } : null;
+}
 
 /** Une demande s'ajoute aux couleurs déjà là ; une zone dite deux fois prend la dernière couleur. */
 export function ajouterZones(avant: ZonesColoriees, demande: readonly { zone: ZoneHolo; teinte: TeinteHolo }[]): ZonesColoriees {

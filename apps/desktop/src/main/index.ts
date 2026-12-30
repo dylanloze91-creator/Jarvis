@@ -50,6 +50,7 @@ import {
   ollamaLoadOptions,
   parseSettings,
   holoActif,
+  lireZonesDites,
   webcamsInterdites,
   NOTES_FOLDER_NAME,
   pensebeteActionSchema,
@@ -786,6 +787,7 @@ const atelierDiscussion =
           },
         },
         atelierReply,
+        lireZonesDites,
       )
     : atelierReply;
 

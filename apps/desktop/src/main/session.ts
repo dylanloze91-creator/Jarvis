@@ -548,13 +548,16 @@ interface SessionDeps {
    * Atelier 3D : « fais-moi une boîte », questions, versions, « imprime-la ». Règles seules, avant
    * tout modèle. `null` : la phrase n'est pas pour l'atelier. Absent : rien ne change.
    */
-  atelier?: (input: {
+  atelier?: ((input: {
     text: string;
     messages: readonly ChatMessage[];
     place: 'fenetre' | 'telephone' | 'enceinte';
     confirm: (summary: string) => Promise<boolean>;
     progress: (message: string) => void;
-  }) => Promise<{ texte: string; etat?: AtelierEtat } | null>;
+  }) => Promise<{ texte: string; etat?: AtelierEtat } | null>) & {
+    /** Carte 08c — la phrase colorie la pièce du Holo desk ouvert : ni Imager, ni un plan, ni une suite ne la prennent. */
+    pourHolo?: (text: string, place: 'fenetre' | 'telephone' | 'enceinte') => boolean;
+  };
 }
 
 /** Ce que la session attend du service des bases du quotidien (`main/pensebete/service.ts`). */
@@ -1097,8 +1100,9 @@ export class ChatSession {
     // Lot 5a (25 décembre 2026) — « non, le toit je le veux jaune », « non, 20 minutes », « un peu moins » :
     // la phrase corrige ou prolonge ce qui vient d'être fait. Elle est récrite en demande complète
     // (`suites.ts`), puis suit le chemin habituel, avec ses cartes. Sans chef d'orchestre, rien ne change.
+    const pourHolo = this.deps.atelier?.pourHolo?.(input.text, input.place?.kind ?? 'fenetre') === true;
     let follow =
-      found || nextStep || noRules || stopsPower || aboutIdea || aboutNews || aboutStocks || calc || how.answered || attachments.length || answer?.action === 'drop' || replayed || (this.memory.dailyQuestions.has(conversation.id) && !askedElsewhere)
+      pourHolo || found || nextStep || noRules || stopsPower || aboutIdea || aboutNews || aboutStocks || calc || how.answered || attachments.length || answer?.action === 'drop' || replayed || (this.memory.dailyQuestions.has(conversation.id) && !askedElsewhere)
         ? null
         : this.followUp(settings, input.text, conversation);
     // « Arrête tout » pendant qu'un minuteur sonne : c'est la sonnerie, pas la musique.
@@ -1135,9 +1139,9 @@ export class ChatSession {
       musicJustPlayed(conversation.messages) &&
       dernierAtelier(conversation.messages)?.etape !== 'piece';
     const pieceVersTete =
-      noRules || attachments.length || daily || precisionTeam || music || continues ? false : await this.pieceVersTete(settings, input.text, conversation);
+      noRules || attachments.length || daily || precisionTeam || music || continues || pourHolo ? false : await this.pieceVersTete(settings, input.text, conversation);
     const atelier = pieceVersTete || noRules || precisionTeam || music || continues ? undefined : this.deps.atelier;
-    const pourLAtelier = Boolean(atelier) && pourAtelier(input.text, conversation.messages);
+    const pourLAtelier = Boolean(atelier) && (pourHolo || pourAtelier(input.text, conversation.messages));
     const direct =
       noRules || attachments.length || pourLAtelier || pieceVersTete || daily || precisionTeam || continues
         ? null
@@ -2049,6 +2053,8 @@ export class ChatSession {
     const orchestra = activeOrchestra(settings);
     if (!orchestra || input.attachments?.length || input.video) return null;
     const text = input.text;
+    // « L'intérieur en jaune et l'extérieur en rouge » : une seule demande, pour le Holo desk ouvert.
+    if (this.deps.atelier?.pourHolo?.(text, input.place?.kind ?? 'fenetre')) return null;
     // Carte 09e — une idée dictée se garde entière : jamais coupée en étapes, jamais lue par le cerveau.
     // Carte 11a — une phrase pour l'équipe se lit entière : « dis au testeur de finir et de lâcher la carte ». Comme toute
     // autre phrase, elle arrête une demande en plusieurs étapes laissée en pause : un « oui » dit ensuite ne la relance pas.

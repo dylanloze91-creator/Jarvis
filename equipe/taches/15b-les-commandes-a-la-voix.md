@@ -1,7 +1,10 @@
 ---
 statut: a-faire
-pour: senior
-depend-de: 11d
+quand: apres-5086
+code: pret
+pour: bureau
+auteur: bureau
+depend-de: 
 ---
 
 # 15b — Les commandes de Driver's Ink à la voix
@@ -19,3 +22,12 @@ Oui de Dylan le 29 décembre à 12 h 52, **à son tour, en fin de liste**.
 **Réussi si** : vingt phrases inventées, dont dix floues, donnent les bonnes commandes ou une question, et des totaux justes.
 
 ## Journal
+- 30/12, 18 h 10 (responsable) : **au développeur du bureau, à côté de la 5.0.86** (demande de Dylan ; `REGLES.md`, « Le travail à côté »). N'attend plus la 11d : ce n'était qu'un ordre de passage.
+- 30/12, 18 h 41 (bureau) : prise. Branche `claude/equipe-15b-commandes`. Le but, compris ainsi : Dylan dit une vente en une phrase et ne s'en occupe plus ; ce qui est noté est exact, et ce qui est flou est demandé.
+- 30/12, 19 h 19 (bureau) : **rangée, code prêt**. Branche `claude/equipe-15b-commandes`, `299f6776`, partie de `claude/equipe` (sans la 11a).
+  - **La méthode, en simple** : des règles lisent la phrase, sans modèle. Chaque mot doit être compris. S'il en reste un, Jarvis relit ce qu'il a compris et demande « c'est bien ça ? » au lieu de noter. L'autre façon, laisser Qwen lire la vente, comprendrait plus de tournures mais pourrait inventer un prix. Ce que ça ne sait pas faire : une vente dite d'une façon très différente ; elle part alors à la discussion, et rien n'est noté.
+  - **Ce qu'il peut dire** : « j'ai vendu deux bandeaux, trente euros, à livrer vendredi » (« 30 € en tout, ou chacun ? ») ; « Camille m'a commandé… » ; « non, quarante euros en tout », « en fait c'est samedi » ; « annule », « remets la commande de Camille » ; « la commande de Karim est livrée » ; « combien j'ai vendu ce mois-ci ? » ; « mes commandes » ; « exporte mes commandes » (tableau dans Documents, « Commandes de Jarvis »).
+  - **Réussi si** : dix ventes claires et dix floues, justes ou demandées, dans `commandes.test.ts`, avec une vingtaine d'autres trouvées par la relecture et des totaux au centime. La relecture a joué environ 480 phrases et trouvé des prix, des jours et des commandes faux ; c'est ce qui a fait changer de méthode.
+  - **Essais** : cœur 9 902 verts ; bureau, tout vert sauf les 17 essais déjà rouges sous Linux sans mon code. Types, style et construction bons.
+  - **Pas essayé** : Windows, la vraie voix, le téléphone. Pas de page à l'écran : tout se dit, et le tableau montre le reste.
+  - **À savoir** : le jour de la vente compte pour le mois, pas celui de la livraison. Le rappel sonne à 9 h le jour dit ; il porte l'article et le nom, et va donc aussi sur le téléphone. À la réunion avec la 11a, les deux touchent `session.ts` et `index.ts` : garder les deux.

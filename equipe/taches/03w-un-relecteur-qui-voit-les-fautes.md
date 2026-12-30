@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: validee
 pour: testeur
 auteur: senior
 repare: correcteur
@@ -109,3 +109,12 @@ Pour rejouer : `C:/dev/jarvis-data/strata/relecteur.mjs` et `relecteur-qwen4.mjs
   - **Pour réunir** : un conflit avec la version commune dans `missionWorkflow.ts` (ligne `method:` contre `styleCheck:`) ; garder les deux.
   - **Testeur** : mission 7 avec Qwen 4 en relecteur (le champ est-il rempli, et pas « oui » sur du code juste ?) ; puis la fenêtre : résumé, rapport, « Appliquer ».
 - 30/12, 16 h 23 (testeur) : `d1c14f91` **réunie dans `claude/equipe`**. Suite complète sous Windows sur `dc2c02cc` : types bons, style 0 erreur, cœur 9 802 verts, bureau 2 449 verts et 1 rouge : `CodeModelPicker.test.tsx`, délai de 5 s dépassé (il relit plus de 500 fichiers), vert 3 fois sur 3 rejoué seul (`dotnetProject` et `windowsDesktopMissionPath` pas passés). **Reste, avant de valider** : le champ rempli par le vrai Qwen 4, et la fenêtre. Je lance une mission pour ça.
+- 30/12, 18 h 03 (testeur) : **le vrai Qwen 4 remplit le champ, et à raison.** Mission 08b-9 (couleurs), Qwen 4 codeur et relecteur, par la fenêtre, version `dc2c02cc`.
+  - Le code avait une vraie faute, trouvée aussi par mes essais cachés (8 sur 9) : « mets les lampes en bleu dedans » colorie la pièce. Le relecteur l'a nommée (les pluriels) et a mis « oui » à « contredit la demande ». Les autres remarques lues portent « non ».
+  - **Fenêtre** : le rapport affiche « À relire : d'après le relecteur, le code contredit la demande », avec la phrase et la ligne.
+  - Le résumé dit « Pas « Réussie », un essai rouge à regarder » : un essai rouge avant la mission passe devant la remarque du relecteur. Normal ou non, à regarder.
+  - **Reste avant de valider** : un code juste (il ne doit pas dire « oui »), et « Appliquer ». Deuxième essai de la même mission à suivre.
+- 30/12, 19 h 00 (testeur) : **validée**, déjà dans `claude/equipe`. Avec le vrai Qwen 4 (carte louée), deuxième partie : un code **juste** (9 cas cachés sur 9), 11 remarques, celles que j'ai lues portent toutes « non » ; la mission est « Réussie », sans « À relire ».
+  - **Fenêtre** : « Appliquer à ta copie » montre sa carte, « Autoriser » fusionne, le rapport devient « Appliquée dans … » avec « Annuler l'application » (copie d'essai).
+  - Un passage de chaque sorte : ça montre que ça marche, pas à quelle fréquence le relecteur se trompe.
+- 30/12, 20 h 27 (testeur) : **un « oui » à tort**, en vrai (mission « changer Jarvis », essai 3). Le relecteur a dit que le code contredit la demande, en citant « avec ou sans déterminant » : ces mots viennent du plan de Qwen 4, pas de la demande. Résultat : « À relire » au lieu de « Réussie ». Le code avait un autre défaut, que le relecteur n'a pas vu. Erreur du côté prudent : la carte reste validée, le détail est dans PEAUFINAGE.

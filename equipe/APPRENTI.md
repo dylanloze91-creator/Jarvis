@@ -26,6 +26,8 @@ Tenu par le testeur manager. Des chiffres et des constats. Traces : `C:\dev\jarv
 | 15 | Lire les pressions en hectopascals (10c, par la fenêtre, essai 2 sur la machine louée) | 1 | 26 sur 27, puis **27 sur 27** | — | — | **réussie sans aide** à l'essai 2 (sortie du test raté seulement), 12 min |
 | 7 bis | Holo desk : faces à soutenir, de zéro (machine louée) | 2 | 10 sur 12, puis **12 sur 12** | — | — | **pas réussie** : un essai à lui contraire à la demande, et le calcul tordu pour le faire passer |
 | 8 bis | Holo desk : lire les couleurs, de zéro (machine louée) | 2 | 8 sur 9, puis **9 sur 9** | — | — | **réussie sans aide** à l'essai 2 (sortie du cas raté seulement), 20 min ; « mets du jaune à l'intérieur » reste à apprendre |
+| 16 | Holo desk : la zone après « à » ou « sur » (08b-9, par la fenêtre, essai 2 sur la machine louée) | 2 | 8 sur 9, puis **9 sur 9** | — | — | **réussie sans aide** à l'essai 2 (sortie du cas raté seulement), 13 min ; deux passages gâchés par nous, non comptés |
+| 17 | « Ajoute un onglet dans Jarvis » propose une mission (03g, par la fenêtre, machine louée) | 2 | 26, puis 27 sur 29 | 28 sur 29 | 29 sur 29 | **pas gardée** : cas cachés réussis avec aide au 4e essai, mais il prend des rappels et des notes pour des missions |
 
 Missions 2, 3 et 4 : réussies du premier coup, sans clé. Depuis, plus aucune du premier coup (29 décembre).
 

@@ -15,6 +15,8 @@
  *
  * L'équipe choisie répond avec son modèle et seulement ses outils.
  */
+import { directMissionRequest } from '../developer/chatMissions/detect.js';
+import { isCodeChangeRequest } from '../developer/engine/codeChangeRequest.js';
 import { EXPRESS_RULES, matchExpressRules } from './expressRules.js';
 import { isProcessListRequest, requestsBefore } from './forcedReads.js';
 import type { ChatMessage } from '../types.js';
@@ -281,12 +283,22 @@ export interface ExpressInput {
   contacts?: boolean;
 }
 
+/** Changer le code de Jarvis lui-même : il est nommé (« dans Jarvis », un de ses fichiers) et la phrase demande un travail. */
+function asksToChangeJarvis(text: string): boolean {
+  return /(?:^|[\s«"'`(])(?:packages|apps)\/|(?<![\p{L}])dans jarvis(?![\p{L}])/iu.test(text) && isCodeChangeRequest(text) && directMissionRequest(text) !== null;
+}
+
 /** Équipe désignée par une règle de Jarvis, sans modèle ; `null` : le cerveau décide. */
 export function expressTeam(input: ExpressInput): OrchestraTeam | null {
   const text = input.text.trim();
   if (!text) return null;
   const pick = (team: OrchestraTeam) => (input.available.has(team) ? team : null);
   if (extractYoutubeUrl(text)) return pick('web');
+  // Tâche 03g : « Ajoute un bouton dans Jarvis… Aujourd'hui, … » partait à Internet pour un mot du détail.
+  if (asksToChangeJarvis(text)) {
+    const code = pick('code');
+    if (code) return code;
+  }
   // Écran d'une enceinte : seulement si une enceinte est reliée (sinon, le chemin d'avant).
   if (input.speakerScreen && looksLikeSpeakerScreenIntent(text)) return pick('pc');
   if (input.speakerVoice && looksLikeSpeakerVoice(text, input.fromSpeaker)) return pick('pc');

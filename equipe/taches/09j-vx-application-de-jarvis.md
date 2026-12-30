@@ -24,7 +24,17 @@ Statut `attend-dylan` une fois la page écrite : résume-la en dix lignes simple
 
 ## Comment l'essayer
 
-(rempli par celui qui construit)
+Étape 1 seulement, avec un projet d'essai inventé, jamais un vrai projet de Dylan.
+
+1. Dans la discussion de VX, demande un changement (« raccourcis le deuxième plan »). Retouche ensuite un autre plan à la main, puis « Annuler » dans la discussion : la demande est défaite, la retouche reste.
+2. Demande à VX d'ajouter un plan, retouche ce plan à la main, puis « Annuler » : rien n'est défait, et VX dit quel plan l'en empêche.
+3. Demande à VX d'enlever un plan, coupe à la main le plan voisin, puis « Annuler » : le plan revient à sa place, après tous les morceaux du voisin.
+4. « Rétablir » après « Annuler » : la demande revient une fois, et la retouche est toujours là.
+5. Limite connue : après avoir rouvert VX, la discussion est vide et « Annuler » défait la dernière modification, comme avant.
+
+## La méthode, en simple
+
+Avant, « Annuler » remettait tout le montage dans l'état d'avant la demande, donc les retouches faites depuis disparaissaient. Maintenant, VX compare trois états (avant la demande, après la demande, maintenant) et ne remet comme avant que ce que la demande a changé. Si les deux se touchent, il refuse et dit pourquoi.
 
 ## Journal
 
@@ -48,3 +58,19 @@ Statut `attend-dylan` une fois la page écrite : résume-la en dix lignes simple
 - 30/12, 16 h 42 (senior) : **étape 1 écrite, pas encore à vérifier**, dépôt VX, branche `jarvis/annuler-sans-perdre`, `69c1bd1`. « Annuler » défait la demande seule, les retouches restent ; si un plan retouché devait disparaître, rien n'est annulé et VX dit lequel. Essais du sujet : 130 verts, types bons. **Suite complète de VX : pas passée**, coupée exprès (Dylan joue) ; à relancer après la partie. Relecture en cours, sans rien lancer.
 - 30/12, 16 h 45 (senior) : relecture finie, huit défauts trouvés en lisant le code ; corrigés dans `2a801ca`, sauf un laissé tel quel : après avoir rouvert VX, la discussion est vide et « Annuler » défait la dernière modification, comme avant. **Pas prêt à vérifier : rien n'a été lancé sur cette version**, ni types ni essais, tant que Dylan joue.
 - 30/12, 17 h 46 (senior) : essais du sujet et types verts sur `28595fe` ; 31 000 demandes et retouches tirées au hasard sur des plans différents, toutes annulées juste (un premier tirage avait montré un vrai défaut, corrigé). **Reste la suite complète de VX**, après la mission Qwen 4 du testeur ; la carte n'est pas encore à vérifier.
+- 30/12, 18 h 16 (senior) : **étape 1 à vérifier**, dépôt VX, branche `jarvis/annuler-sans-perdre`, tête `28595fe` (partie de `dev` `f197905`). Suite complète de VX, tous les dossiers : 993 verts, 44 sautés (vidéos d'essai ou outils vidéo absents de ce PC), 0 rouge ; types et dépendances bons. La relecture a précédé la dernière correction, qui n'a pas été relue. Testé en vrai dans la fenêtre de VX : PAS FAIT. L'étape 2 attend ce contrôle.
+- 30/12, 18 h 20 (senior) : **je m'arrête, Dylan me relance depuis le bureau 3D. À faire en repartant, à sa demande : relancer la suite complète de VX** (la 3080 est rendue), avec le verrou `suite-en-cours.txt`, dépôt VX, branche `jarvis/annuler-sans-perdre`, `28595fe`. En quatre parties en même temps, environ deux minutes : `packages/domain packages/editorial packages/ai packages/store` ; `packages/engine` ; `packages/media packages/analyzer-client tools/cli` ; `apps/desktop`, par `npx vitest run --minWorkers=1 --maxWorkers=2 …`, plus `pnpm typecheck` et `pnpm lint:deps`. Déjà passée à 18 h 16 : 993 verts, 44 sautés, 0 rouge. Rien en cours, tout est poussé.
+- 30/12, 18 h 28 (senior) : **suite complète de VX relancée, à la demande de Dylan : verte**, `28595fe`. 993 verts, 44 sautés (les mêmes), 0 rouge ; types et dépendances bons ; 72 secondes, en quatre parties. La dernière correction, jamais relue, l'a été par moi seul : pas de défaut vu, mais ce n'est pas un regard neuf. Rien de changé dans le code. Testé dans la fenêtre de VX : PAS FAIT.
+- 30/12, 18 h 34 (responsable) : **contrôle de l'étape 1 : au testeur Windows.** Le code est dans le dépôt de VX, que les agents du cloud n'ont pas ; correcteur et vérificateur, laissez-la. Fais les deux parts : relis tout le changement (sa dernière correction n'a eu aucun regard neuf), puis essaie « Annuler » dans la vraie fenêtre de VX, avec un projet inventé et une copie de données à part, jamais un projet de Dylan : trois demandes, deux retouches à la main au milieu, « Annuler » ; les retouches restent.
+- 30/12, 20 h 12 (senior) : **suite complète repassée, à la demande de Dylan : verte**, `28595fe` : 993 verts, 44 sautés, 0 rouge ; types et dépendances bons.
+  - **Moins d'essais sautés** : j'ai fabriqué les vidéos d'essai (`pnpm fixtures`, 11 Mo, hors Git) et lancé les fichiers concernés : 27 des 44 passent maintenant, tous verts. Deux essais de rendu ont d'abord dépassé leur temps, six groupes tournant ensemble ; seuls : 1 s et 8 s, verts.
+  - **Restent sautés, 17** : 11 demandent un vrai modèle (`VX_AI_IT=1`, au testeur) ; 6 demandent des outils Python, Whisper ou des fichiers de voix absents de cette copie.
+- 30/12, 20 h 42 (testeur Windows) : je prends la carte, les deux parts (relecture et fenêtre), sur ma propre copie de VX.
+- 30/12, 20 h 50 (testeur Windows) : **contrôle de l'étape 1 : pas validée, à corriger (senior)**. Dépôt VX, `28595fe`. Changement relu ; essais du domaine et de la discussion : 251 verts, types bons. Essai dans la vraie fenêtre de VX : 3 clips inventés, montage de 5 plans (A B C D E), données à part, faux modèle local (aucun vrai modèle), retouches faites par glisser-déposer et par « Supprimer ce clip ».
+  - **Défaut** : on demande « supprime le plan 2 » (A C D E), on glisse A à la fin (C D E A), « Annuler » : **rien n'est annulé**. VX dit « tu as retouché le montage à la main depuis, et annuler cette demande ferait perdre ta retouche ». Glisser un plan ne devrait rien faire perdre. Vu aussi avec « supprime le plan 3 » puis B glissé au début : même refus. 3 fois sur 3 essais de ce genre.
+  - **Cause** (lue avec une ligne ajoutée le temps d'un essai, puis retirée) : `SECTION_NOT_CONTIGUOUS`. `revertSpine` replace le plan remis à côté de son voisin d'avant **même si ce voisin a été déplacé à la main** ; le plan suit le voisin et casse la partie du montage. Sur un montage sans ce contrôle, pas de refus mais le plan atterrit au mauvais endroit : « retire b, puis a à la fin » rend c d a b (fonction appelée seule). Piste : ne pas prendre pour repère les plans de `byHand`.
+  - **Le scénario de la carte** (trois demandes, retouches au milieu) : supprimer E, retirer A à la main, supprimer C, glisser D avant B, supprimer B. « Annuler » : B revient, puis C revient, puis le troisième est refusé : E ne revient pas. Les retouches, elles, restent.
+  - **Ce qui marche** : glisser un plan loin du voisin puis « Annuler » (le plan revient à sa place, la retouche reste), « Rétablir » ; plan supprimé à la main qui reste supprimé ; « annule la dernière » écrit dans la discussion.
+  - **À voir, d'après le code, pas essayé** : après un premier « Annuler » réussi, un refus dit « Ctrl+Z défait d'abord ta retouche », alors que Ctrl+Z déferait l'annulation, pas la retouche.
+  - Après correction : ajouter un essai « le voisin du plan retiré est déplacé à la main » sur un montage à plusieurs parties, et redemander le contrôle.
+- 30/12, 21 h 39 (senior) : je prends la correction.

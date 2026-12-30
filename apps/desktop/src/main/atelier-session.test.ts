@@ -2,8 +2,9 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it, vi } from 'vitest';
-import type { AtelierEtat } from '@jarvis/core';
+import type { AtelierEtat, DemandeCouleurs } from '@jarvis/core';
 import type { ChatEvent } from '../shared/ipc.js';
+import { creerHoloDiscussion, type Atelier, type HoloPourDiscussion } from './holo/holoDiscussion.js';
 
 /**
  * Atelier 3D dans la vraie session de chat (Jarvis Test) :
@@ -43,7 +44,7 @@ const PIECE: Extract<AtelierEtat, { etape: 'piece' }> = {
   versions: [{ numero: 1, valeurs: {}, fiche: 'Boîte de 80 × 50 × 30 mm.', mesures: [], taille: [80, 50, 30], stl: 'v1.stl' }],
 };
 
-function setup(wired = true, options: { imagerActif?: boolean; atelierReel?: boolean } = {}) {
+function setup(wired = true, options: { imagerActif?: boolean; atelierReel?: boolean; holoOuvert?: () => boolean } = {}) {
   const settings = core.parseSettings({ provider: 'ollama', model: 'qwen2.5:7b' });
   const getSettings = () => settings;
   const modelCalls: string[] = [];
@@ -86,7 +87,7 @@ function setup(wired = true, options: { imagerActif?: boolean; atelierReel?: boo
       throw new Error('Imager ne doit pas être appelé');
     },
   };
-  const atelier = async (input: { text: string; messages: readonly unknown[]; progress: (m: string) => void }) => {
+  const atelierSeul = async (input: { text: string; messages: readonly unknown[]; progress: (m: string) => void }) => {
     vus.push(input.messages.length);
     // `atelierReel` : la vraie décision de l'atelier (règles du cœur), sans OpenSCAD.
     if (options.atelierReel) {
@@ -103,6 +104,18 @@ function setup(wired = true, options: { imagerActif?: boolean; atelierReel?: boo
     if (/en panne/.test(input.text)) throw new Error('OpenSCAD ne répond plus');
     return { texte: 'Boîte de 80 × 50 × 30 mm.', etat: PIECE };
   };
+  const couleurs: string[] = [];
+  const holo = {
+    actif: () => true,
+    ouvert: () => options.holoOuvert?.() === true,
+    partieAllumee: () => false,
+    combienDe: () => 1,
+    recent: () => false,
+    etatModifie: () => null,
+    discussionAJour: () => undefined,
+    colorier: (demande: DemandeCouleurs) => couleurs.push(demande?.map(({ zone }) => zone).join('+') ?? 'rien'),
+  } as unknown as HoloPourDiscussion;
+  const atelier = options.holoOuvert ? creerHoloDiscussion(holo, atelierSeul as Atelier, core.lireZonesDites) : atelierSeul;
   const session = new ChatSession({
     registry,
     tools,
@@ -124,7 +137,7 @@ function setup(wired = true, options: { imagerActif?: boolean; atelierReel?: boo
     conversationId = saved[0]!.id;
     return (await store.get(conversationId))!.messages;
   };
-  return { modelCalls, modelRequests, say, events, vus, imagerAppels };
+  return { modelCalls, modelRequests, say, events, vus, imagerAppels, couleurs };
 }
 
 describe('atelier 3D dans la session', () => {
@@ -192,6 +205,25 @@ describe('atelier 3D dans la session', () => {
     expect(modelCalls).toEqual([]);
     await say('Dessine-moi un chat');
     expect(imagerAppels).toHaveLength(1);
+  });
+
+  it('Holo desk ouvert, juste après une image : les couleurs vont à la pièce, jamais à Imager (carte 08c)', async () => {
+    let ouvert = false;
+    const { modelCalls, say, imagerAppels, couleurs } = setup(true, { atelierReel: true, imagerActif: true, holoOuvert: () => ouvert });
+    await say('Dessine-moi un chat');
+    ouvert = true;
+    expect((await say('Maintenant l’intérieur en jaune et l’extérieur en rouge')).at(-1)?.content).toContain('l’intérieur en jaune et l’extérieur en rouge');
+    expect((await say('en jaune')).at(-1)?.content).toBe(core.HOLO_QUELLES_ZONES);
+    expect((await say('Enlève les couleurs')).at(-1)?.content).toBe('Les couleurs sont enlevées.');
+    expect(couleurs).toEqual(['interieur+exterieur', 'rien']);
+    expect(imagerAppels).toHaveLength(1);
+    expect(modelCalls).toEqual([]);
+    // Fermé : la même phrase suit l'image d'avant, comme aujourd'hui.
+    ouvert = false;
+    await say('Dessine-moi un chat');
+    await say('Maintenant l’intérieur en jaune');
+    expect(imagerAppels).toHaveLength(3);
+    expect(couleurs).toHaveLength(2);
   });
 
   it('« modélise-moi une tour… » et « dessine-moi une tour de 7 cm… » : l’atelier, jamais Code ni Imager (Live 5.0.82)', async () => {

@@ -1,7 +1,7 @@
 ---
 statut: a-faire
-pour: senior
-depend-de: 11d
+pour: bureau
+depend-de: 11a
 ---
 
 # 15a — « Où j'en étais ? »
@@ -17,3 +17,4 @@ Pour un projet, ou pour tous : la dernière chose faite, la prochaine, ce qui bl
 **Réussi si** : sur dix questions, avec des données inventées, rien d'inventé ni de périmé n'est présenté comme actuel.
 
 ## Journal
+- 30/12, 18 h 10 (responsable) : **au développeur du bureau, à côté de la 5.0.86** (demande de Dylan ; `REGLES.md`, « Le travail à côté »). La 11a lit déjà l'état de l'équipe : sers-toi de cette lecture, n'en écris pas une seconde.

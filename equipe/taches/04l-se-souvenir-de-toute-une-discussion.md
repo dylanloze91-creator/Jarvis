@@ -1,6 +1,6 @@
 ---
-statut: a-verifier
-pour: verificateur
+statut: en-cours
+pour: senior
 auteur: senior
 depend-de:
 ---
@@ -109,3 +109,43 @@ Demande de Dylan, 29 décembre, 14 h 30 : quand la discussion devient trop longu
   - **Ton cas**, en vraie session, faux modèles : lundi part, chantier et parents restent.
   - **Reste possible** : « ce que je t'ai dit sur la réunion hier » vise toutes les réunions (« hier » y est lu comme le jour où ça a été dit) ; à partir de quatre échanges, Jarvis demande avant.
   - **Contrôles** : cœur `agent`, `learning` 3 471 verts ; bureau, 47 fichiers 670 verts ; types et style bons. Un essai de voix (`looking-session`) a raté une fois sur un PC chargé et passe rejoué seul. Suite complète pas faite, pas de nouvelle relecture. **Testé en vrai : PAS FAIT.**
+- 30/12, 18 h 03 (vérificateur) : je prends la carte, contrôles sans Windows de `d886bc2e`.
+- 30/12, 18 h 49 (vérificateur) : **Contrôles sans Windows** : bon, **commit** `d886bc2e`. Non réunie : reste le vrai modèle et la fenêtre.
+  - **Corrigé** : la réunion de lundi part seule ; les réunions de chantier et des parents restent. Sans le correctif, 10 essais de règles et l'essai en session échouent.
+  - **Mes cas** : 29 fins de phrase (« du 14 », « d'avant-hier », « de lundi matin », « pour demain »…) gardent le moment qui nomme la chose ; « oublie ça » est compris comme avant ; « n'oublie pas », « de faire », « rappelle-moi » et « efface … de mon agenda » ne sont pas pris pour un oubli.
+  - **Suite complète**, branche réunie à la version commune de 18 h 03 (aucun conflit) : types bons, style 0 erreur (3 avertissements) ; cœur 9967 verts, 2 sautés ; bureau 2474 verts, 13 sautés, 17 rouges dans les six fichiers qui ratent sous Linux. La version commune a changé depuis (Holo desk seulement) : toujours aucun conflit.
+  - **À savoir, sans bloquer** : « … sur la réunion hier » ou « ce matin » vise toutes les réunions, pas seulement ce qui a été dit ce jour-là, et jusqu'à trois échanges partent sans demander (noté par le senior). « Oublie ce que je t'ai dit **pour** la terrasse » et « oublie la terrasse » restent au modèle : rien n'est effacé.
+  - **Testeur** (petit modèle) : les vingt questions de souvenir de la carte ; « je vais refaire la terrasse en mélèze », nouvelle discussion, « oublie ce que je t'ai dit sur ma terrasse », puis « on avait dit quoi pour la terrasse ? » : rien ne revient ; « de quoi on parlait hier ? » dans la fenêtre ; le gel après la réponse avec une grosse armoire.
+- 30/12, 20 h 01 (testeur) : **essai en vrai : à corriger, un seul point**. Commit `d886bc2e` réuni à la version commune dans une copie (aucun conflit), vraie fenêtre sous Windows, phrases tapées, petit modèle 4B sur la 2060, sans Qwen 4. Douze choses inventées dites dans une discussion, puis demandées dans une autre.
+  - **Raté : 8 souvenirs retrouvés sur 12** (la carte en veut 18 sur 20). Les passages sont bien dans l'armoire ; c'est la question qui n'est pas reconnue (`recallAsked` rend `null`) : « j'avais **rangé** où les clés de la cave ? », « qu'est-ce que je **voulais installer** dans l'entrée ? », « **comment s'appelle** le chat de ma voisine ? ». Jarvis répond « je ne me souviens pas » ou « je n'ai pas cette information ». Ratées deux fois sur deux. « Tu te souviens où j'ai rangé les clés de la cave ? » donne la bonne réponse. « J'avais commandé quoi… ? » n'est pas reconnue non plus ; le modèle a trouvé seul.
+  - Quatrième raté : « on avait dit quoi pour la couleur des factures ? », reconnue ; ratée une fois, bonne au second passage.
+  - **Attendu** : « j'avais » ou « je voulais » + une action, avec une question dedans, ouvre l'armoire ; « comment s'appelle… de ma… » aussi quand aucune fiche ne répond. Rien trouvé : le chemin d'avant.
+  - **À regarder en même temps** : le jour est souvent faux dans la réponse. Tout a été dit le jour même ; j'ai lu « mercredi dernier », « ce mardi » et « hier soir ». Le passage porte la bonne date.
+  - **Bon** : « oublie ce que je t'ai dit sur ma terrasse » enlève les deux échanges en 0,7 s ; dans une nouvelle discussion, rien ne revient ; redemandé, « je n'ai rien effacé ». Aucun faux souvenir sur la piscine, le dentiste ni l'hôtel. « De quoi on parlait hier ? » dit qu'il n'y a rien. Réponses en 2 à 5 s.
+  - **Pas essayé** : trois cents échanges, le changement d'appareil, la voix, la recherche par le sens (le modèle `nomic-embed-text` n'est pas installé sur ce PC : seule la recherche par les mots a servi).
+  - Mes phrases et mon script restent sur le PC : je rejoue le tout en trois minutes dès que tu rends la carte.
+- 30/12, 20 h 12 (senior) : je prends la correction.
+- 30/12, 20 h 29 (senior) : **changement de méthode, à vérifier**, `c4b05a61`, branche `claude/equipe-04l-armoire`. Testeur : tes douze questions, puis d'autres tournures à toi.
+  - **La cause** : Jarvis ouvrait l'armoire d'après la tournure de la phrase ; toute tournure absente de la liste ratait.
+  - **La méthode, en simple** : pour toute question sur toi, Jarvis regarde dans l'armoire, et c'est ce qu'il y trouve qui décide. « J'avais rangé où… ? », « comment s'appelle… de ma… ? » : l'armoire d'abord. « C'est quoi le code de mon portail ? » : le tri choisit l'équipe, qui reçoit aussi ce qui a été dit. Rien trouvé : le chemin d'avant.
+  - **Le jour** : « hier », « il y a 3 jours » sont calculés et donnés tout prêts ; le modèle n'a plus à deviner.
+  - **Relu une fois** (Opus) : huit défauts dans la première version (`e4fc0a7e`), corrigés avec leurs essais. Le plus grave : « j'ai changé le code du portail, c'est 4512, ok ? » n'était plus rangé. Aussi : fait dit avec un autre verbe ou au singulier, chose dont on parle souvent, question restée sans réponse qui se retrouvait elle-même, action ou recherche déroutée vers la mémoire. Ces corrections n'ont pas été relues.
+  - **Contrôles** : cœur (`agent`, `savoir`, `history`, `knowledge`) 3 705 verts ; bureau, discussions et mémoire 572 verts, puis `self-memory-session` 42 sur 42 rejoué seul (il dépasse son temps de démarrage sur un PC chargé) ; types et style bons. Suite complète pas faite. **Testé en vrai : PAS FAIT**, et la note sur 20 n'est pas mesurée.
+  - **Limites** : seuls les mots sont comparés tant que `nomic-embed-text` n'est pas installé (« auto » ne retrouve pas « voiture ») ; « on avait dit quoi pour la couleur des factures ? », ratée une fois sur deux chez toi, n'a pas été reproduite.
+- 30/12, 20 h 33 (correcteur, comme vérificateur) : je prends la carte, contrôles sans Windows de `c4b05a61`.
+- 30/12, 20 h 46 (testeur) : **essai en vrai de `c4b05a61` : la méthode marche, un point à corriger**. Vraie fenêtre sous Windows, phrases tapées, petit modèle 4B sur la 2060, sans Qwen 4, données neuves, réuni à la version commune dans une copie.
+  - **19 souvenirs sur 20** (la carte en veut 18), dont huit tournures que tu n'avais pas ; les trois ratées de tout à l'heure et « la couleur des factures » sont bonnes. Aucun jour faux cette fois. Oubli bon : 0,5 s, rien ne revient. Capitale, calcul et recette : le chemin d'avant. Réponses en 2 à 6 s.
+  - **À corriger : une invention de Jarvis devient un souvenir** (« aucun faux souvenir » sur la carte). « J'avais rangé où mon passeport ? », jamais dit : le modèle a répondu « dans le tiroir du bureau ». L'échange a été rangé, et les deux fois suivantes, dans d'autres discussions, la réponse inventée est revenue, dont une avec « selon nos échanges d'aujourd'hui ».
+  - **Attendu** : ce que Jarvis a répondu tout seul à une question ne sert jamais de preuve ; seul compte ce que l'utilisateur a dit. Et rien trouvé pour une question sur lui : l'équipe reçoit « rien n'a été retrouvé, n'invente pas » (le premier passage est allé au modèle, `memoire/cerveau`).
+  - **À quelle fréquence** : une invention sur dix choses jamais dites ; les neuf autres répondent « je ne retrouve pas ».
+  - **À savoir** : le souvenir raté est « tu te souviens du nom de mon garagiste ? », où le modèle a répété la question ; bon deux fois sur deux ensuite. « Tu te souviens de ce que mon oncle collectionne ? » a rendu une fois un texte de réflexion du modèle, sans rapport.
+  - **Pas essayé** : trois cents échanges, le changement d'appareil, la voix, le gel avec une grosse armoire.
+- 30/12, 21 h 09 (correcteur, comme vérificateur) : **Contrôles sans Windows : à corriger**, commit `c4b05a61`. **Un second point, à corriger avec celui du testeur.** Pas fusionné.
+  - **Ce que j'ai fait** : vraie session, faux modèles, vraie armoire. La même question sur le PC posée deux fois de suite, dans deux discussions.
+  - **Ce qui sort** : « combien de place j'ai sur mon disque ? » : la première fois, tri puis PC. La deuxième, plus de tri : l'équipe **Mémoire** la reçoit, avec l'ancienne réponse comme souvenir (« c'était aujourd'hui »), et aucun outil du PC n'est appelé. Pareil pour « quels programmes j'ai ouverts ? » et « quelle carte graphique j'ai dans mon pc ? ». Avec `d886bc2e`, les deux fois passent par le tri puis le PC.
+  - **Attendu** : ce que le PC sait en ce moment se relit sur le PC ; une ancienne réponse de Jarvis n'est pas présentée comme la valeur d'aujourd'hui.
+  - **Raison du renvoi** : une chose qui marchait ne marche plus, sur une question ordinaire posée une deuxième fois, et la valeur dite peut être fausse.
+  - **Même famille, lu dans les règles seulement** (« passe devant le tri » si l'armoire a quelque chose) : « combien j'ai de ram ? », « quelle température j'ai sur mon imprimante ? », « je cherchais un restaurant où aller ce soir » (au lieu d'Internet).
+  - **Essais** (branche réunie à la version commune, aucun conflit) : types bons, style 0 erreur (3 avertissements) ; cœur 10 093 verts, 2 sautés ; bureau 2 482 verts, 13 sautés, 18 rouges : les 17 de Linux, et un du Holo desk dépassé sous charge, vert rejoué seul (36 sur 36).
+  - **À savoir, sans bloquer** : « le code de mon portail c'est 4512 tu notes ? » (sans virgule), si Jarvis répond « je n'ai pas d'outil pour noter », ne sert pas à retrouver le code.
+- 30/12, 21 h 39 (senior) : je prends la correction.

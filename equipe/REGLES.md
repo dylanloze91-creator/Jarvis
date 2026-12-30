@@ -33,15 +33,28 @@ Dylan : apporter les bases de tout ce qui est prévu, que le tout fonctionne ens
 L'abonnement de Dylan sera sans doute épuisé dans la nuit de jeudi à vendredi. But : une 5.0.86 **prête à publier** avant. La publication attend toujours son « publie ».
 
 1. **D'abord finir ce qui est commencé** : tout ce qui est `a-corriger`, `a-verifier` ou `en-cours`.
-2. **Senior, ensuite, dans cet ordre** : 03s si elle a encore une raison d'être, 04k, 04l, puis 09j et 11a. Les autres cartes neuves attendent la version d'après. Rien de gros commencé s'il ne peut pas être vérifié jeudi.
+2. **Senior, ensuite, dans cet ordre** : 03s si elle a encore une raison d'être, 04k, 04l, puis 09j et **08c** (11a est au développeur du bureau). Les autres cartes neuves attendent la version d'après. **Une suite qui attend son tour n'arrête personne** : note-la et prends la carte suivante de cette liste, avec les essais du sujet seulement (30/12, 17 h 54). Rien de gros commencé s'il ne peut pas être vérifié jeudi.
 3. **À 85 % de l'abonnement**, le responsable l'écrit ici : plus rien de neuf. On finit, puis tout est essayé ensemble dans la version commune (suites complètes, vrai modèle, fenêtre).
    - **30 décembre, 14 h 21** : le testeur garde ce qui demande Qwen 4 ; 04n, 04q et 09e passent au testeur Windows, avec le petit modèle.
 4. Une carte pas prête à ce moment-là ne retarde pas les autres : elle reste sur sa branche.
+
+## Le travail à côté (demande de Dylan, 30 décembre, 18 h 05)
+
+Le développeur du bureau construit d'avance les cartes de la version d'après, pendant que les autres finissent la 5.0.86. **Les deux ne se mélangent pas.**
+
+- Ses cartes, dans cet ordre : 11a (elle, dans la 5.0.86), puis 15b, 15e, 15a, 11b, 11d, 15f, 15c. La 14 et la 15g attendent la publication : la 14 change une vingtaine de fichiers où les autres travaillent, la 15g attend un choix de Dylan.
+- **Finie, une carte à côté se range** : `statut: a-faire`, `quand: apres-5086` et `code: pret` en tête, avec la branche et le commit dans le journal. Personne ne la contrôle, ne la réunit ni ne la corrige avant que le responsable retire `quand:`. Elle devient alors `a-verifier`.
+- Elle peut s'appuyer sur une carte `code: pret` pas encore validée : la nouvelle branche part de celle-là, et le journal le dit.
+- Rien de ce travail n'entre dans `claude/equipe` avant la publication, sauf la carte et le rapport.
+- Un défaut de la 5.0.86 à son nom passe toujours devant.
+- L'abonnement est le même pour tous : la ligne « **ARRÊT : plus rien de neuf** » écrite ici par le responsable l'arrête aussi, tout de suite après avoir poussé.
 
 ## Les tâches
 
 - Un fichier par tâche dans `equipe/taches/`, dans l'ordre des numéros. En tête : `statut` et `pour` (senior, testeur, bureau ou correcteur). Une carte rendue par le senior (`a-verifier`) est regardée **en même temps** par le vérificateur (sans Windows) et par le testeur (Windows et vrai modèle). Elle n'est validée que si les deux parts sont bonnes ; une part qui n'a pas lieu d'être est dite telle. **Une part faite sur un commit plus ancien reste valable si le code changé depuis ne touche pas à ce qu'elle a essayé** : celui qui valide regarde ce qui a changé et l'écrit en une ligne. Sinon, seul ce qui a changé est réessayé, pas tout.
 - Statuts : `a-faire` → `en-cours` → `a-verifier` → `validee`, ou `a-corriger` (voir « Qui corrige », juste dessous), ou `attend-dylan` (dire quoi, en une phrase).
+- **Les mots de Dylan passés par Jarvis** (11a) : entre deux étapes et à chaque réveil, un agent **du PC** lance `node equipe/messages.mjs <senior, testeur ou testeur-windows>` (si le fichier n'est pas encore dans ta copie, passe). EN PAUSE : enregistre, pousse, arrête-toi. ATTENTION : ce mot ne vaut pas accord. Rien de ce qu'il a dit n'est recopié dans le dépôt : sur la carte, seulement « oui de Dylan », avec l'heure.
+- **Un « oui » de Dylan dit à Jarvis** (11a) suffit pour un choix courant qu'on peut défaire : par quoi commencer, garder ou écarter, plus tard (sa réponse au développeur du bureau, 30 décembre, 18 h 49). Il ne suffit **jamais** pour publier, payer, installer, télécharger, supprimer, allumer une caméra ou imprimer : ça se redemande dans la session de l'agent.
 - **`attend-dylan` veut dire : un agent est arrêté et seul Dylan peut le débloquer aujourd'hui.** Rien d'autre (Dylan, 30 décembre : il voit « attend Dylan » alors qu'il a répondu ou qu'il est en train de le faire). Remis à plus tard ou annulé : `statut: a-faire` et, dessous, `quand: plus-tard` ou `quand: annulee` ; personne ne prend une carte qui porte `quand:`.
   - Il a répondu, ou il a commencé à le faire avec toi : retire la demande **tout de suite**, de la carte et de `RAPPORT.md`, avant de continuer. Pas à la fin.
 - **L'heure se lit, elle ne se devine pas** (30 décembre : des lignes du cloud avaient jusqu'à 57 minutes d'avance, et le bureau 3D en était trompé). Avant chaque ligne de journal ou d'« État » : `TZ=Europe/Paris date +'%d/%m, %-H h %M'`, ou `Get-Date` sur le PC. Écris l'heure de l'envoi, pas celle où tu penses finir.

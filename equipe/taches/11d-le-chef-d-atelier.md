@@ -1,6 +1,6 @@
 ---
 statut: a-faire
-pour: senior
+pour: bureau
 depend-de: 11b, 11c, 13
 ---
 
@@ -19,3 +19,4 @@ Personne ne remarque aujourd'hui qu'un agent s'est arrêté ou qu'une tâche tra
 **Réussi si** : dix situations inventées (agent arrêté, quota vide, tâche longue mais normale, attente croisée…) sont bien reconnues, sans fausse alerte sur un travail long.
 
 ## Journal
+- 30/12, 18 h 10 (responsable) : **au développeur du bureau, à côté de la 5.0.86** (demande de Dylan ; `REGLES.md`, « Le travail à côté »). Le repérage et la phrase d'abord. **Relancer un agent** : écris-le, mais laisse-le éteint ; Dylan décidera de l'allumer.

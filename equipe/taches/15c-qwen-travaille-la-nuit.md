@@ -1,6 +1,6 @@
 ---
 statut: a-faire
-pour: senior
+pour: bureau
 depend-de: 09e, 10c, 11c, 15a
 ---
 
@@ -18,3 +18,4 @@ Le soir, il désigne une idée. La nuit, Jarvis prépare une page : ce que c'est
 **Réussi si** : trois idées inventées donnent trois pages utiles, sans valeur fausse ni lien mort.
 
 ## Journal
+- 30/12, 18 h 10 (responsable) : **au développeur du bureau, à côté de la 5.0.86** (demande de Dylan ; `REGLES.md`, « Le travail à côté »). Tout avec un faux modèle et de fausses pages ; la nuit en vrai est pour le testeur, plus tard.

@@ -326,3 +326,22 @@ describe('« on regarde quoi ce soir ? » (carte 09i)', () => {
     expect(team('On regarde quoi à la télé ce soir ?')).toBe('web');
   });
 });
+
+describe('changer le code de Jarvis va à l’équipe Code (tâche 03g)', () => {
+  const team = (text: string, available = ALL) => expressTeam({ text, history: [], available, now: new Date('2026-10-30T10:00:00') });
+  it.each([
+    'Ajoute un bouton pour tout replier dans Jarvis. Aujourd’hui il faut fermer chaque ligne.',
+    'Modifie la fonction qui trie dans packages/core/src/exemple/tri.ts. Aujourd’hui « a, c, b » rend null.',
+    'Corrige le bug du bouton Copier dans Jarvis, il marchait encore hier',
+  ])('%s', (text) => expect(team(text)).toBe('code'));
+  it.each([
+    'Aujourd’hui, quelles sont les nouvelles ?',
+    'Mets Daft Punk dans Jarvis',
+    'Qu’est-ce qui a changé dans Jarvis aujourd’hui ?',
+    'Comment marche le bouton Copier dans Jarvis ?',
+  ])('pas un travail : %s', (text) => expect(team(text)).not.toBe('code'));
+  it('sans équipe Code, le chemin d’avant', () => {
+    const noCode = new Set([...ALL].filter((name) => name !== 'code'));
+    expect(team('Ajoute un bouton dans Jarvis. Aujourd’hui il manque.', noCode)).not.toBe('code');
+  });
+});

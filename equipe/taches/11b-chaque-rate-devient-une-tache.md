@@ -1,6 +1,6 @@
 ---
 statut: a-faire
-pour: senior
+pour: bureau
 depend-de: 11a
 ---
 
@@ -31,3 +31,4 @@ Toujours : un autre que lui juge, la version de Dylan ne change que sur son « p
 (rempli par le senior)
 
 ## Journal
+- 30/12, 18 h 10 (responsable) : **au développeur du bureau, à côté de la 5.0.86** (demande de Dylan ; `REGLES.md`, « Le travail à côté »). Construis le repérage, le rangement, l'effacement et le compte, avec des phrases inventées. Le tri du soir par Qwen 4 s'écrit avec un faux modèle ; le vrai essai est pour le testeur, plus tard.
