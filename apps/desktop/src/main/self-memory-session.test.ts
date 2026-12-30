@@ -153,12 +153,12 @@ describe('« c’est noté » n’est dit que si c’est vrai', () => {
 });
 
 describe('une question à laquelle une fiche répond', () => {
-  it('sans modèle ; sans fiche, le chemin d’avant', async () => {
+  it('sans modèle ; sans fiche, la phrase fixe (carte 04l)', async () => {
     const made = await setup([]);
     await made.say('Ma fille s’appelle Inès');
     const turn = await made.say('Comment s’appelle ma fille ?');
     expect([turn.reply, turn.who, turn.routes]).toEqual(['C’est Inès.', [], [['memoire', 'direct']]]);
-    expect((await made.say('Comment s’appelle ma voisine ?')).who.length).toBeGreaterThan(0);
+    expect((await made.say('Comment s’appelle ma voisine ?')).reply).toBe('Je ne retrouve pas ça dans nos discussions.');
   });
 });
 
@@ -232,7 +232,8 @@ describe('le reste : après la réponse, en arrière-plan', () => {
     expect((await made.selfMemory.view()).items[0]).toMatchObject({ state: 'a-confirmer', device: 'Salon' });
     expect(await made.selfMemory.latest()).toEqual([]);
     const turn = await made.say('Comment s’appelle mon chien ?');
-    expect(turn.requests.at(-1)!.system).not.toContain('Chien : Rex');
+    // La fiche n'est pas affirmée (« C'est Rex ») : seule la phrase dite est citée, sans modèle (carte 04l).
+    expect([turn.requests, turn.reply]).toEqual([[], 'Tu m’as dit aujourd’hui : « Mon chien s’appelle Rex ».']);
   });
 
   it('un nouveau tour arrête la question ; rien n’est perdu', async () => {

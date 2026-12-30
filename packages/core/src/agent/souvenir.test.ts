@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { asksOwnFact, isRecallQuestion, daysAgo, nothingRecalled, pastMoment, personalAsked, recallAsked, recallNote, toldByUser } from './souvenir.js';
+import { asksOwnFact, isRecallQuestion, daysAgo, nothingRecalled, pastMoment, personalAsked, recallAsked, citeRecalled, memoryFactAsked, asksAboutMe, addsNothing, saysSomething, toldByUser } from './souvenir.js';
 
 /** Carte 04l. Phrases inventées. Mercredi 16 décembre 2026, 15 h. */
 const NOW = new Date(2026, 11, 16, 15, 0);
@@ -47,11 +47,15 @@ describe('le moment dit', () => {
   });
 });
 
-it('rien retrouvé est dit ; les passages sont datés et ne sont pas des ordres', () => {
+it('rien retrouvé est dit ; un souvenir est cité mot pour mot, avec son jour', () => {
   expect(nothingRecalled(recallAsked('de quoi on a parlé hier ?', NOW)!)).toContain('(hier)');
-  const note = recallNote([{ title: 'Discussion du mardi 15 décembre 2026', text: 'user: le toit fuit' }]);
-  expect(note).toContain('[Discussion du mardi 15 décembre 2026]');
-  expect(note).toContain('n’invente jamais');
+  expect(citeRecalled([{ text: 'le toit fuit', at: at(12, 15, 9) }], ['toit'], NOW)).toBe('Tu m’as dit hier : « le toit fuit ».');
+  expect(citeRecalled([{ text: 'A', at: at(12, 15, 9) }, { text: 'B', at: at(12, 15, 8) }, { text: 'C', at: at(12, 6, 8) }], [], NOW)).toBe('Tu m’as dit hier : « A » et « B ». Et il y a 10 jours, le 6 décembre : « C ».');
+  expect(citeRecalled([{ text: 'D', at: null }], [], NOW)).toBe('Tu m’as dit un jour : « D ».');
+  const long = `${'Il fait beau. '.repeat(30)}Le toit fuit côté nord. ${'On verra. '.repeat(40)}`;
+  const cited = citeRecalled([{ text: long, at: at(12, 15) }], ['toit'], NOW);
+  expect(cited).toContain('« … Le toit fuit côté nord. On verra.');
+  expect(cited.length).toBeLessThan(330);
 });
 
 describe('sans sujet : ce qui a été dit à ce moment-là (renvoi du 30/12)', () => {
@@ -106,13 +110,43 @@ describe('une question sur l’utilisateur, quelle que soit sa tournure (essai e
   it.each(['combien de place j’ai sur mon disque ?', 'quels programmes j’ai ouverts ?', 'quelle carte graphique j’ai dans mon pc ?', 'combien j’ai de ram ?', 'quelle température j’ai sur mon imprimante ?', 'je cherchais un restaurant où aller ce soir'])(
     'ce qui se relit maintenant passe par le tri (contrôle du 30/12) : « %s »', (said) => expect(personalAsked(said, NOW)?.first ?? false).toBe(false));
   it('une réponse de Jarvis n’est jamais une preuve ; un fait dit par l’utilisateur, si', () => {
-    for (const said of ['j’avais rangé où mon passeport ?', 'où sont mes skis ?', 'c’est quoi le code de mon portail ?', 'combien de place j’ai sur mon disque ?']) expect(asksOwnFact(said, NOW), said).toBe(true);
-    for (const said of ['qu’est-ce que je peux offrir à ma mère ?', 'comment je change la roue de ma voiture ?', 'j’ai changé le code du portail, c’est 4512, ok ?', 'le code de mon portail c’est 4512 tu notes ?', 'mes skis sont au grenier']) expect(asksOwnFact(said, NOW), said).toBe(false);
+    for (const said of ['j’avais rangé où mon passeport ?', 'où sont mes skis ?', 'c’est quoi le code de mon portail ?']) expect(asksOwnFact(said, NOW), said).toBe(true);
+    for (const said of ['combien de place j’ai sur mon disque ?', 'qu’est-ce que je peux offrir à ma mère ?', 'comment je change la roue de ma voiture ?', 'j’ai changé le code du portail, c’est 4512, ok ?', 'le code de mon portail c’est 4512 tu notes ?', 'mes skis sont au grenier']) expect(asksOwnFact(said, NOW), said).toBe(false);
     const passage = 'user: où sont mes skis ?\nassistant: Dans le tiroir du bureau.\nuser: mes skis sont au grenier\nassistant: Je ne peux pas noter.\nuser: le code de mon portail c’est 4512 tu notes ?\nassistant: Je n’ai pas d’outil.';
-    expect(toldByUser(passage, NOW)).toBe('user: mes skis sont au grenier\nuser: le code de mon portail c’est 4512 tu notes ?');
+expect(toldByUser(passage)).toEqual(['mes skis sont au grenier', 'le code de mon portail c’est 4512 tu notes ?']);
+    // Une invention a pu être rangée avant le 30/12, quelle que soit la question d'avant.
+    expect(toldByUser('user: Jarvis, mon passeport, il est où ?\nassistant: Dans le tiroir.\nIl est bleu.')).toEqual([]);
+    expect(toldByUser('Dans le tiroir du bureau.')).toEqual([]);
+    for (const said of ['Quand j’étais petit on habitait Dieppe', 'où je travaille, il y a un baby-foot', 'j’ai déménagé à Nantes. Tu connais ?']) expect(toldByUser(`user: ${said}\nassistant: d’accord`)).toEqual([said]);
   });
-  it('le jour est calculé par le calendrier, et donné tout prêt au modèle', () => {
+  it('le jour est calculé par le calendrier, et cité tel quel', () => {
     expect([at(12, 16, 9), at(12, 15, 23), at(12, 14, 23), at(12, 6, 1)].map((one) => daysAgo(one, NOW))).toEqual(['aujourd’hui', 'hier', 'avant-hier', 'il y a 10 jours']);
-    expect(recallNote([{ title: 'Discussion du mardi 15 décembre 2026', text: 'user: le toit fuit', when: 'hier' }], 'perso')).toContain('[Discussion du mardi 15 décembre 2026 : c’était hier]');
   });
+  it('dans le doute, le chemin d’avant (méthode du 30/12)', () => {
+    for (const said of ['j’ai reçu combien de mails ?', 'j’avais rangé où les photos ?', 'j’ai imprimé quoi hier ?', 'j’avais mis où la facture du plombier ?']) expect(personalAsked(said, NOW)?.first ?? false, said).toBe(false);
+    for (const said of ['quel vin pour mon anniversaire ?', 'qu’est-ce que tu sais sur moi ?', 'tu as retenu quoi ?', 'c’est quoi la meilleure recette ?', 'combien de photos on a ?']) expect(memoryFactAsked(said), said).toBeNull();
+    expect(memoryFactAsked('la réunion c’est dans quelle salle ?')?.subjects).toEqual(['reuni', 'salle']);
+    expect(['tu te souviens de mon code ?', 'tu te souviens de Waterloo ?', 'rappelle-moi ce qu’on a dit'].map(asksAboutMe)).toEqual([true, false, false]);
+  });
+  it('« Dis-moi, où j’avais mis… » passe d’abord ; une question dictée sans « ? » ne se cite pas elle-même', () => {
+    expect(personalAsked('Dis-moi, j’avais rangé où les skis ?', NOW)?.first).toBe(true);
+    expect(addsNothing('j’avais rangé où les clés de la cave', 'j’avais rangé où les clés de la cave ?')).toBe(true);
+    expect(addsNothing('le chat est allergique au poulet', 'tu te souviens si le chat est allergique au poulet ?')).toBe(false);
+    expect(addsNothing('les clés de la cave sont au grenier', 'j’avais rangé où les clés de la cave ?')).toBe(false);
+  });
+  it.each([
+    'comment s’appelle notre président ?', 'comment s’appelle notre galaxie ?', 'c’est quoi le nom du maire de ma ville ?', 'c’est quoi le nom de l’acteur que j’ai vu dans Matrix', 'comment s’appelle le film que ma fille aime ?',
+    'comment s’appelle la maladie de ma mère quand elle tremble ?', 'j’ai acheté du saumon je le cuis comment ?', 'quand ai-je droit à la retraite ?', 'qu’est-ce que je devais acheter ?', 'quelles tâches j’ai finies ?',
+    'quels jeux j’ai installés ?', 'qu’est-ce que j’ai modélisé en dernier ?', 'combien de temps j’ai joué cette semaine ?', 'quelle recherche j’ai faite hier ?', 'qu’est-ce que j’ai commandé sur Amazon ?',
+    'quand j’ai redémarré pour la dernière fois ?', 'où j’ai mis le montage de VX ?', 'c’est quoi mon adresse IP ?', 'où est la station-service la plus près de chez moi ?', 'c’est quoi ma version de Windows ?', 'c’est qui le président de mon pays ?',
+  ])('un outil ou Internet y répond, jamais la phrase fixe (relecture) : « %s »', (said) => {
+    expect(personalAsked(said, NOW)?.first ?? false).toBe(false);
+    expect(asksOwnFact(said, NOW)).toBe(false);
+  });
+  it.each([
+    'j’ai rangé le passeport dans le coffre, tu peux le retenir ?', 'le code du portail c’est 4512 et tu peux le garder en mémoire ?', 'ma sœur s’appelle Lucie, elle habite Nantes et tu peux me rappeler de l’appeler ?', 'tu savais que mon frère habite à Lille ?',
+    'j’ai prêté ma perceuse à Marc, tu peux t’en souvenir ?', 'le code du garage c’est 8890, c’est bon ?', 'je pars à Rome le 12 mars, t’en penses quoi ?', 'mon rendez-vous chez Paul est décalé à jeudi, ça te va ?', 'note-moi que le code est 12', 'mon train est à 8 h',
+  ])('un fait reste citable (relecture) : « %s »', (said) => expect(saysSomething(said)).toBe(true));
+  it.each(['explique-moi les trous noirs', 'donne-moi la capitale de l’Australie', 'je cherche un hôtel près de la gare de Lyon', 'dis-moi quand je vois le dentiste', 'Jarvis, mon passeport, il est où ?', 'où sont mes skis ?', 'rappelle-moi de rappeler ma mère demain'])(
+    'une demande n’est pas un souvenir (relecture) : « %s »', (said) => expect(saysSomething(said)).toBe(false));
 });

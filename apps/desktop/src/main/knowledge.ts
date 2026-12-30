@@ -26,9 +26,10 @@ import {
   type ImportResult,
   type KnowledgeStats,
   type RecallAsked,
-  daysAgo,
   toldByUser,
-  type RecalledPassage,
+  addsNothing,
+  saysSomething,
+  type RecalledQuote,
   type LearningRecord,
   type Preview,
   type RetainResult,
@@ -189,7 +190,7 @@ export class KnowledgeStore {
 
     const embedding = await this.embed(q, settings).catch(() => null);
     const terms = tokenize(q);
-    const pool = (kind ? index.chunks.filter((chunk) => chunk.kind === kind) : index.chunks).filter(servable);
+    const pool = (kind ? index.chunks.filter((chunk) => chunk.kind === kind) : index.chunks).filter(servable).flatMap(onlyTold);
     const scored = pool.map((chunk) => {
       const lexical = lexicalScore(terms, `${chunk.title} ${chunk.text}`);
       const semantic = embedding && chunk.embedding ? cosine(embedding, chunk.embedding) : 0;
@@ -215,42 +216,55 @@ export class KnowledgeStore {
   }
 
   /**
-   * Carte 04l — le bon tiroir : les passages de discussion qui parlent du sujet, au moment dit, du plus ancien au plus
-   * récent. Un mot rare compte plus qu'un mot courant. Sans sujet (« de quoi on a parlé hier ? ») : ceux du moment.
+   * Carte 04l — le bon tiroir : les phrases de l'utilisateur qui parlent du sujet, au moment dit, la plus récente d'abord. Un mot
+   * rare compte plus qu'un mot courant. Sans sujet (« de quoi on a parlé hier ? ») : celles du moment. `here` : ce qu'il vient de
+   * dire dans cette discussion, peut-être pas encore rangé.
    */
-  async recallTalk(question: string, asked: RecallAsked, settings: Settings, limit = 4): Promise<RecalledPassage[]> {
+  async recallTalk(question: string, asked: RecallAsked, settings: Settings, here: readonly RecalledQuote[] = [], limit = 3): Promise<RecalledQuote[]> {
     const { moment } = asked;
-    const subjects = asked.kind === 'perso' ? [...new Set(asked.subjects.map((word) => word.replace(/[sx]$/u, '')))] : asked.subjects;
-    const pool = (await this.load()).chunks.filter((item) => item.kind === 'conversation' && !item.learning && (!moment || (item.title.startsWith(DATED) && item.updatedAt >= moment.from && item.updatedAt < moment.to)));
-    const inOrder = (chunks: KnowledgeChunk[]): RecalledPassage[] => [...chunks].sort((a, b) => a.updatedAt - b.updatedAt).map(({ title, text, updatedAt }) => (title.startsWith(DATED) ? { title, text, when: daysAgo(updatedAt, new Date()) } : { title: 'Discussion ancienne, jour inconnu', text }));
-    if (!subjects.length) {
-      if (asked.latest) return inOrder([...pool].filter((item) => item.title.startsWith(DATED)).sort((a, b) => b.updatedAt - a.updatedAt).slice(0, limit));
-      // Une journée peut être longue : des passages répartis sur tout le moment, pas seulement sa fin.
-      const sorted = [...pool].sort((a, b) => a.updatedAt - b.updatedAt);
-      return inOrder(sorted.length <= limit ? sorted : Array.from({ length: limit }, (_, i) => sorted[Math.round((i * (sorted.length - 1)) / (limit - 1))]!));
+    const seen = new Set<string>();
+    const pool = [
+      ...here.filter((one) => saysSomething(one.text)).map((one) => ({ ...one, embedding: undefined as number[] | undefined })),
+      ...(await this.load()).chunks
+        .filter((item) => item.kind === 'conversation' && !item.learning)
+        .flatMap((item) => toldByUser(item.text).map((text) => ({ text, at: item.title.startsWith(DATED) ? item.updatedAt : null, embedding: item.embedding }))),
+    ].filter(({ text, at }) => {
+      const key = tokenize(text).join(' ');
+      if (seen.has(key) || addsNothing(text, question) || (moment && (at === null || at < moment.from || at >= moment.to))) return false;
+      seen.add(key);
+      return true;
+    });
+    const recent = (quotes: typeof pool): RecalledQuote[] => [...quotes].sort((a, b) => (b.at ?? 0) - (a.at ?? 0)).map(({ text, at }) => ({ text, at }));
+    if (!asked.subjects.length) {
+      const dated = pool.filter((one) => one.at !== null).sort((a, b) => a.at! - b.at!);
+      if (asked.latest || dated.length <= limit) return recent(dated.slice(-limit));
+      // Une journée peut être longue : des phrases réparties sur tout le moment, pas seulement sa fin.
+      return recent(Array.from({ length: limit }, (_, i) => dated[Math.round((i * (dated.length - 1)) / (limit - 1))]!));
     }
-    const now = new Date();
-    const perso = asked.kind === 'perso';
-    // Une question sur l'utilisateur : seul ce qu'il a dit compte, jamais ses questions ni ce que Jarvis a répondu.
-    const told = (text: string): string => (perso ? toldByUser(text, now) : text);
-    // « La clé », « les clés » : le même mot.
-    const short = (word: string): string => (perso ? word.slice(0, 5).replace(/[sx]$/u, '') : word.slice(0, 5));
-    const words = pool.map((item) => new Set(tokenize(told(item.text)).map(short)));
+    const subjects = [...new Set(asked.subjects.map(shortWord))];
+    const words = pool.map((one) => new Set(tokenize(one.text).map(shortWord)));
     const weight = new Map(subjects.map((word) => [word, Math.log(1 + pool.length / (1 + words.filter((set) => set.has(word)).length))]));
     const total = [...weight.values()].reduce((sum, value) => sum + value, 0) || 1;
     const vector = await this.embed(question, settings).catch(() => null);
-    const scored = pool.map((chunk, i) => {
+    const scored = pool.map((one, i) => {
       const lexical = subjects.reduce((sum, word) => sum + (words[i]!.has(word) ? weight.get(word)! : 0), 0) / total;
-      const semantic = vector && chunk.embedding ? cosine(vector, chunk.embedding) : 0;
-      const hinted = asked.hints?.some((word) => words[i]!.has(short(word))) ? 0.5 : 0;
-      return { chunk, lexical, score: lexical + semantic * 0.4 + hinted };
+      const semantic = vector && one.embedding ? cosine(vector, one.embedding) : 0;
+      const hinted = asked.hints?.some((word) => words[i]!.has(shortWord(word))) ? 0.5 : 0;
+      return { one, lexical, score: lexical + semantic * 0.4 + hinted };
     });
-    // Assez de mots du sujet, les plus rares surtout : un mot courant en commun, ou le sens seul, ramènerait n'importe quoi,
-    // présenté comme un souvenir. Une question « … déjà ? » peut être de culture générale : il les faut tous.
-    const enough = asked.kind === 'deja' ? 0.999 : asked.kind === 'perso' ? 0.6 : 0.45;
-    const found = scored.filter((one) => one.lexical >= enough).sort((a, b) => b.score - a.score || b.chunk.updatedAt - a.chunk.updatedAt);
+    const found = scored.filter((item) => item.lexical >= ENOUGH_WORDS[asked.kind]).sort((a, b) => b.score - a.score || (b.one.at ?? 0) - (a.one.at ?? 0));
     const best = found[0]?.score ?? 0;
-    return inOrder(found.filter((one) => one.score >= best * 0.5).slice(0, limit).map((one) => ({ ...one.chunk, text: told(one.chunk.text) })));
+    return recent(found.filter((item) => item.score >= best * 0.75).slice(0, limit).map((item) => item.one));
+  }
+
+  /** La mémoire (« souviens-toi que… », ce qui a été appris) en parle : à elle de répondre, pas à une phrase fixe. */
+  async memoryKnows(asked: RecallAsked): Promise<boolean> {
+    const subjects = [...new Set(asked.subjects.map(shortWord))];
+    return (await this.load()).chunks.some((item) => {
+      if ((item.kind !== 'memory' && !item.learning) || !servable(item)) return false;
+      const words = new Set(tokenize(item.text).map(shortWord));
+      return subjects.filter((word) => words.has(word)).length >= Math.max(1, subjects.length * 0.6);
+    });
   }
 
   /** Au démarrage : les passages de discussions supprimées avant que l'armoire sache les oublier. */
@@ -1051,12 +1065,30 @@ function normalizeText(text: string, file: string): string {
   return text;
 }
 
+/** « La clé », « les clés » : le même mot. */
+const shortWord = (word: string): string => word.slice(0, 5).replace(/[sx]$/u, '');
+/**
+ * Assez de mots du sujet, les plus rares surtout : un mot courant en commun, ou le sens seul, ramènerait n'importe quoi. Une
+ * question « … déjà ? » peut être de culture générale : il les faut tous.
+ */
+const ENOUGH_WORDS: Record<RecallAsked['kind'], number> = { ours: 0.45, souviens: 0.45, perso: 0.6, deja: 0.999 };
+
+/** Des discussions passées, seul sort ce que l'utilisateur a dit : une réponse de Jarvis n'est pas une preuve. */
+function onlyTold(item: KnowledgeChunk): KnowledgeChunk[] {
+  if (item.kind !== 'conversation' || item.learning) return [item];
+  const told = toldByUser(item.text);
+  return told.length ? [{ ...item, text: told.map((text) => `user: ${text}`).join('\n') }] : [];
+}
+
 function tokenize(text: string): string[] {
   return (
     text
       .toLocaleLowerCase('fr-FR')
       .normalize('NFD')
       .replace(/[\u0300-\u036f]/g, '')
+      // « Sœur » et « soeur » : le même mot, au rangement comme à la recherche.
+      .replace(/œ/g, 'oe')
+      .replace(/æ/g, 'ae')
       .match(/[\p{L}\p{N}]{2,}/gu) ?? []
   );
 }
@@ -1137,7 +1169,8 @@ function groupExchanges(exchanges: readonly ExchangeToKeep[]): Array<{ text: str
     // Une heure au plus par passage : « hier soir » ne doit pas manquer ce qui suit une discussion commencée à 17 h 30.
     if (last && title === day && at - last.at < 3_600_000 && last.text.length + clean.length < EXCHANGE_CHARS) last.text += `\n${clean}`;
     else if (clean.length <= CHUNK_CHARS) groups.push({ text: clean, at, title });
-    else for (const piece of splitText(clean)) groups.push({ text: piece, at, title });
+    // Chaque morceau d'un long message garde son auteur : sans lui, il ne sortirait plus.
+    else for (const [i, piece] of splitText(clean).entries()) groups.push({ text: i > 0 && clean.startsWith('user: ') && !clean.includes('\nassistant: ') ? `user: ${piece}` : piece, at, title });
     day = title;
   }
   return groups;

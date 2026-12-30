@@ -147,7 +147,7 @@ describe('KnowledgeStore', () => {
       for (const [, said, question] of facts) {
         const asked = recallAsked(question, now);
         const found = asked ? await store.recallTalk(question, asked, defaultSettings) : [];
-        if (!found.some((one) => one.text.includes(said) && /^Discussion du /.test(one.title))) missed.push(question);
+        if (!found.some((one) => one.text === said && one.at !== null)) missed.push(question);
       }
       expect(missed).toEqual([]);
       // Un sujet dont on n'a jamais parlé : rien, plutôt qu'un faux souvenir.
@@ -159,7 +159,7 @@ describe('KnowledgeStore', () => {
       const friday = 'de quoi on a parlé vendredi ?';
       const some = await store.recallTalk(friday, recallAsked(friday, now)!, defaultSettings);
       expect(some.length).toBeGreaterThan(1);
-      expect(some.every((one) => one.title.includes('vendredi'))).toBe(true);
+      expect(some.every((one) => new Date(one.at!).getDay() === 5)).toBe(true);
     });
 
     it('supprimée pendant que ses vecteurs se calculent : elle ne revient pas', async () => {
