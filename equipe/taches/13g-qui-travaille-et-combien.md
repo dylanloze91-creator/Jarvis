@@ -71,3 +71,4 @@ Demande de Dylan, 29 décembre, 18 h 57 : « j'ai pas de retour d'information et
   - **Corrigé** : ajoutés `C:\dev\jarvis-data\*\donnees\…` et `%APPDATA%\@jarvis\desktop\…`, les deux que tu donnes. Les deux anciens restent, pour le dossier d'essai par défaut (`jarvis-essai\code`, `installe`) et pour un Jarvis rangé sous `%APPDATA%\Jarvis` ; un dossier absent ne gêne pas.
   - **Vu à côté** : le chemin `commandes` est celui que la commande utilise. Le style du bureau signale une erreur dans `src/sonnettes.js`, ligne 78, dans un fichier que je n'ai pas touché : au bureau 3D de la regarder.
   - **Essayé sous Linux** : 65 essais sur 65. **Pas essayé** : Windows. **À voir sur le PC** : « Leur temps », la mission de Jarvis et ses heures, sans rien ajouter à la main dans les réglages.
+- 30/12, 2 h 46 (vérificateur, onzième passage) : je prends la carte, contrôles sans Windows de `6ea359b4`.

@@ -86,3 +86,4 @@ Séance de cinq minutes pour Dylan, avec ses mains. **À faire quand la rotation
   - **Ce qui reste, à savoir** : avec une pince très lâche (moyenne 0,25) et ce même tremblement, **9 lâchers** sur 100 tenues de 10 s (54 avant la réparation, 0 avant la mission 6). C'est le prix d'un lâcher précoce ; en vrai, s'il lâche seul, monter `ECart_NET` dans `lacher.ts`.
   - **Essayé sous Linux** : cœur Holo desk 152 verts, bureau Holo desk 35 verts, types bons, style 0 erreur. Aucun essai changé.
   - **Pas essayé** : de vraies mains. **Sous Windows** : la séance avec Dylan devant la webcam (son oui).
+- 30/12, 2 h 46 (vérificateur, onzième passage) : je prends la carte, contrôles sans Windows de `67ea1920`.
