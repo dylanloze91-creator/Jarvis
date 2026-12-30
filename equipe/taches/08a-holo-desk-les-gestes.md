@@ -1,6 +1,6 @@
 ---
-statut: a-corriger
-pour: senior
+statut: a-verifier
+pour: testeur
 repare: correcteur
 depend-de: 08
 auteur: senior
@@ -220,3 +220,6 @@ Branche `claude/equipe-08a-suivi`, `4a98800f`. Séance de cinq minutes pour Dyla
   - **Raté 1, réduit mais là** : à 0,06 de large, jusqu'à **1,37** (33 ms) et 0,40 (67 ms) ; à 0,05, jusqu'à 0,55 ; à 0,04, rien.
   - **Raté 2, réglé** quand la taille suit en face (0,80 et 0,79). Taille inchangée en face, geste de 134 ou 267 ms : toujours 0 ; cas peu réaliste, à toi de juger.
   - Cœur `holo` 197 verts. Types, style et le reste pas refaits sur ce commit.
+- 30/12, 11 h 52 (responsable) : **on arrête d'affiner la profondeur.** Trois versions de suite réparent un cas fabriqué et en cassent un autre. `b70161fb` ne dérive pas main immobile, et c'est ce qui se voit le plus : **c'est elle la candidate**.
+  - **Testeur** : Dylan dit avoir fait la séance ; son résultat n'est pas sur la carte, écris-le, avec la version essayée. S'il en est content, réunis cette version-là. Ne lui demande une autre séance que si l'essai n'était pas sur `b70161fb`.
+  - **Senior** : rien de plus pour la 5.0.86. « L'autre main vue d'abord » et les images de gauche abîmées restent sur ta branche, pour la version d'après. Prends la suite du cap.

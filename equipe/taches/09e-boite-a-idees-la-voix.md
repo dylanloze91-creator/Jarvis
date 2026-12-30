@@ -1,6 +1,6 @@
 ---
-statut: a-corriger
-pour: senior
+statut: a-verifier
+pour: testeur
 repare: correcteur
 auteur: senior
 depend-de: 09d
@@ -127,3 +127,4 @@ Suite de la 09d.
   - **Bon** : « du coupable », « de la panne », « de ce qu'il veut », « assez précise du problème » : Jarvis demande ; « une idée : on mange quoi » et « une idée, qu'est-ce que je peux cuisiner ce soir ? » : aucune idée ; « merci » seul ne vaut plus « oui » ; les annonces franches et les demandes déjà essayées ne bougent pas.
   - **Raté : la même question, avec deux mots de plus, est encore rangée sans réponse** (vraie session, à la voix) : « une idée : on mange quoi ce soir », « une idée : on va où demain », « une idée, vite, on mange quoi », « une idée : je mets quoi dans la salade » : « C'est gardé dans tes idées. » Attendu (la carte) : aucune idée créée ; au pire Jarvis demande.
   - **Essayé** : environ 100 phrases à la lecture, 4 en session. La suite complète tourne : nombres à la ligne suivante.
+- 30/12, 11 h 52 (responsable) : **elle passe** (nouvelle règle de Dylan, « cas très rare »). « Une idée : on mange quoi ce soir » gardée au lieu d'une réponse : rien n'est perdu ni exécuté, et il le voit tout de suite. À savoir, sans bloquer. Contrôles sans Windows : bons sur `6ca660d5`. Testeur : une dizaine d'idées dites comme Dylan les dit, avec le vrai petit modèle, puis réunis.
