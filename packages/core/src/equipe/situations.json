@@ -9,7 +9,7 @@
     "rapport": "## Senior\n- **État** : terminé, 30/12 11 h 12\n\n## Testeur\n- **État** : au travail, 30/12 14 h 40",
     "envois": [["claude/equipe", "30/12, 14 h 40"], ["claude/equipe-21-la-cloche", "30/12, 11 h 08"]],
     "attendu": [["agent", "senior"]],
-    "phrase": "Le senior n’a plus donné signe de vie depuis 11 h 12, et « La cloche du matin » l’attend."
+    "phrase": "Le senior n’a plus donné signe de vie après 11 h 12, et « La cloche du matin » l’attend."
   },
   {
     "nom": "quota vide : tout le monde se tait en même temps",
@@ -21,7 +21,7 @@
     "rapport": "## Senior\n- **État** : au travail, 30/12 12 h 20\n\n## Testeur\n- **État** : au travail, 30/12 12 h 25\n\n## Vérificateur\n- **État** : au travail, 30/12 12 h 28",
     "envois": [["claude/equipe", "30/12, 12 h 31"]],
     "attendu": [["equipe", null]],
-    "phrase": "Toute l’équipe est arrêtée depuis 12 h 31, alors que du travail l’attend : « La cloche du matin » et 1 autre. Ils se sont tus presque en même temps : c’est peut-être la limite de l’abonnement."
+    "phrase": "Toute l’équipe est arrêtée : plus un signe de personne après 12 h 31, alors que du travail l’attend : « La cloche du matin » et 1 autre. Ils se sont tus presque en même temps : c’est peut-être la limite de l’abonnement."
   },
   {
     "nom": "tâche longue mais normale : rien sur la carte depuis cinq heures, mais le code part",
@@ -66,7 +66,7 @@
     "rapport": "## Senior\n- **État** : terminé, 30/12 9 h 00",
     "envois": [["claude/equipe", "30/12, 14 h 35"]],
     "attendu": [["question", null]],
-    "phrase": "« La cloche du matin » attend ta réponse depuis 9 h, et « Le panier » attend derrière."
+    "phrase": "« La cloche du matin » attend ta réponse (question écrite à 9 h), et « Le panier » attend derrière."
   },
   {
     "nom": "carte oubliée pendant que son agent travaille ailleurs",
@@ -78,7 +78,7 @@
     "rapport": "## Senior\n- **État** : au travail, 30/12 14 h 30",
     "envois": [["claude/equipe-22-le-panier", "30/12, 14 h 45"]],
     "attendu": [["carte", "senior"]],
-    "phrase": "« La cloche du matin » est marquée en cours, mais plus rien n’a bougé dessus depuis 7 h 30."
+    "phrase": "« La cloche du matin » est marquée en cours, mais plus rien n’a bougé dessus après 7 h 30."
   },
   {
     "nom": "apprenti sans mission, carte graphique libre",
@@ -90,7 +90,7 @@
     "rapport": "## Testeur\n- **État** : au travail, 30/12 14 h 50",
     "envois": [["claude/equipe", "30/12, 14 h 50"]],
     "attendu": [["apprenti", "apprenti"]],
-    "phrase": "L’apprenti n’a pas de mission depuis 12 h, alors que la carte graphique est libre (4 sur 8 faites)."
+    "phrase": "L’apprenti n’a pas eu de mission après 12 h, alors que la carte graphique est libre (4 sur 8 faites)."
   },
   {
     "nom": "agent qui dort sans rien à faire : ses cartes sont remises à plus tard ou attendent une autre",
@@ -113,5 +113,57 @@
     "rapport": "## Vérificateur\n- **État** : terminé, 30/12 6 h 00\n\n## Senior\n- **État** : terminé, 30/12 14 h 00",
     "envois": [["claude/equipe", "30/12, 14 h 00"]],
     "attendu": []
+  },
+  {
+    "nom": "piège : rendue par celui dont elle porte le nom, ou déjà jugée par lui",
+    "maintenant": "30/12, 16 h 00",
+    "cartes": {
+      "21-la-cloche.md": "---\nstatut: a-verifier\npour: senior\n---\n# 21 — La cloche\n## Journal\n- 30/12, 12 h 00 (senior) : rendue.",
+      "22-le-panier.md": "---\nstatut: a-verifier\npour: testeur\n---\n# 22 — Le panier\n## Journal\n- 30/12, 12 h 00 (senior) : rendue.\n- 30/12, 13 h 00 (testeur) : part Windows bonne."
+    },
+    "rapport": "## Senior\n- **État** : terminé, 30/12 12 h 00\n\n## Testeur\n- **État** : terminé, 30/12 13 h 05",
+    "envois": [["claude/equipe", "30/12, 13 h 05"]],
+    "attendu": []
+  },
+  {
+    "nom": "piège : une longue mission, il s'est dit au travail il y a moins de deux heures",
+    "maintenant": "30/12, 16 h 30",
+    "cartes": {
+      "21-la-mission.md": "---\nstatut: en-cours\npour: testeur\n---\n# 21 — La mission\n## Journal\n- 30/12, 14 h 40 (testeur) : prise, mission lancée."
+    },
+    "rapport": "## Testeur\n- **État** : au travail, 30/12 14 h 40\n\n## Senior\n- **État** : terminé, 30/12 12 h 00",
+    "envois": [["claude/equipe", "30/12, 14 h 40"]],
+    "attendu": []
+  },
+  {
+    "nom": "piège : une branche sans numéro avance",
+    "maintenant": "30/12, 15 h 00",
+    "cartes": {
+      "21-la-cloche.md": "---\nstatut: en-cours\npour: senior\n---\n# 21 — La cloche\n## Journal\n- 30/12, 11 h 00 (senior) : prise."
+    },
+    "rapport": "## Senior\n- **État** : au travail, 30/12 11 h 00",
+    "envois": [["claude/equipe-nuit", "30/12, 14 h 50"]],
+    "attendu": []
+  },
+  {
+    "nom": "piège : une carte neuve, sans une ligne datée",
+    "maintenant": "30/12, 9 h 00",
+    "cartes": {
+      "21-la-cloche.md": "---\nstatut: a-faire\npour: senior\n---\n# 21 — La cloche"
+    },
+    "rapport": "## Senior\n- **État** : terminé, 29/12 22 h 00",
+    "envois": [["claude/equipe", "30/12, 8 h 55"]],
+    "attendu": []
+  },
+  {
+    "nom": "arrêté pour de bon, pendant qu'un autre envoie du code sur sa propre carte",
+    "maintenant": "30/12, 15 h 00",
+    "cartes": {
+      "21-la-cloche.md": "---\nstatut: en-cours\npour: senior\n---\n# 21 — La cloche\n## Journal\n- 30/12, 10 h 00 (senior) : prise.",
+      "22-le-panier.md": "---\nstatut: en-cours\npour: bureau\n---\n# 22 — Le panier\n## Journal\n- 30/12, 14 h 00 (bureau) : prise."
+    },
+    "rapport": "## Senior\n- **État** : au travail, 30/12 10 h 00",
+    "envois": [["claude/equipe-22-le-panier", "30/12, 14 h 40"], ["claude/equipe", "30/12, 14 h 00"]],
+    "attendu": [["agent", "senior"]]
   }
 ]

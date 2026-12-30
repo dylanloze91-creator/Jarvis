@@ -4,7 +4,7 @@ import { readTeamCard, readTeamReport } from '../topo/equipe.js';
 import type { TeamState } from '../topo/topo.js';
 import { aDire, aRelancer, trouverBlocages, type VueAtelier } from './blocages.js';
 
-/** Carte 11d. Dix situations inventées, partagées avec le bureau 3D (`apps/bureau/logiciel/tests/blocages.test.mjs`). */
+/** Carte 11d. Dix situations inventées et cinq pièges, partagés avec le bureau 3D (`apps/bureau/logiciel/tests/blocages.test.mjs`). */
 interface Situation {
   nom: string;
   maintenant: string;
@@ -29,11 +29,11 @@ function lire(one: Situation): { state: TeamState; vue: VueAtelier } {
 }
 const situation = (nom: string): Situation => SITUATIONS.find((one) => one.nom.startsWith(nom))!;
 
-describe('dix situations inventées', () => {
-  it('il y en a dix, dont trois sans blocage', () => expect([SITUATIONS.length, SITUATIONS.filter((one) => !one.attendu.length).length]).toEqual([10, 3]));
+describe('dix situations inventées, et cinq pièges', () => {
+  it('sept ne sont pas des blocages', () => expect([SITUATIONS.length, SITUATIONS.filter((one) => !one.attendu.length).length]).toEqual([15, 7]));
   it.each(SITUATIONS.map((one) => [one.nom, one] as const))('%s', (_nom, one) => {
     const { state, vue } = lire(one);
-    const blocages = trouverBlocages(state, vue);
+    const blocages = trouverBlocages(state, vue).filter((un) => !un.couvert);
     expect(blocages.map(({ sorte, poste }) => [sorte, poste])).toEqual(one.attendu);
     if (one.phrase) expect(blocages[0]!.dit).toBe(one.phrase);
   });
@@ -51,17 +51,30 @@ describe('dans le doute, rien', () => {
     expect(trouverBlocages(state, { ...vue, pause: true })).toEqual([]);
     expect(trouverBlocages(state, { ...vue, arret: true })).toHaveLength(1);
     state.cards[0]!.status = 'a-faire';
+    delete state.cards[0]!.sentBack;
     expect(trouverBlocages(state, vue)).toHaveLength(1);
     expect(trouverBlocages(state, { ...vue, arret: true })).toEqual([]);
   });
   it('un envoi de quelqu’un : l’équipe n’est pas arrêtée, l’agent si', () => {
     const { state, vue } = lire(situation('quota vide'));
-    const sortes = trouverBlocages(state, { ...vue, envois: [...vue.envois!, { branche: 'claude/autre', at: vue.now - 60_000 }] }).map((one) => one.sorte);
+    const sortes = trouverBlocages(state, { ...vue, envois: [...vue.envois!, { branche: 'claude/equipe', at: vue.now - 60_000 }] }).map((one) => one.sorte);
     expect(sortes).toEqual(['agent', 'agent']);
   });
   it('la carte graphique sert, ou on ne sait pas : l’apprenti n’est pas dit sans mission', () => {
     const { state, vue } = lire(situation('apprenti'));
     for (const carteLibre of [false, null]) expect(trouverBlocages(state, { ...vue, carteLibre })).toEqual([]);
+  });
+  it('la carte graphique tourne : celui qui suit une mission attend, il n’est pas arrêté', () => {
+    const { state, vue } = lire(situation('apprenti'));
+    const plusTard = { ...vue, now: vue.now + 3 * 3_600_000 };
+    expect(trouverBlocages(state, { ...plusTard, carteLibre: null }).map((one) => one.sorte)).toContain('equipe');
+    expect(trouverBlocages(state, { ...plusTard, carteLibre: false })).toEqual([]);
+  });
+  it('équipe arrêtée : le reste dure sans se dire, et ne sera pas redit au réveil', () => {
+    const { state, vue } = lire(situation('quota vide'));
+    const tous = trouverBlocages(state, vue);
+    expect(tous.map((one) => [one.cle, one.couvert === true])).toEqual([['equipe-arretee', false], ['agent-senior', true], ['agent-verificateur', true]]);
+    expect(aDire(tous, new Set())).toHaveLength(1);
   });
   it('une question à laquelle il a répondu, ou posée il y a peu', () => {
     const { state, vue } = lire(situation('question'));

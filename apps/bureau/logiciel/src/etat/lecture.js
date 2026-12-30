@@ -370,7 +370,7 @@ function passage(e, cartes, equipe, deSignature) {
  * Tout ce que la fenêtre montre.
  * `frais` : une nouvelle récente. Ça ne prouve pas qu'il travaille en ce moment, et la fenêtre ne le dit pas.
  */
-export function calculer({ cartes: lues, rapport, commits = [], envois = [] }, reglages, maintenant) {
+export function calculer({ cartes: lues, rapport, commits = [], envois = [], arret = false }, reglages, maintenant) {
   const equipe = reglages.equipe;
   const deSignature = (qui) =>
     equipe.find((p) => p.signatures?.some((s) => sansAccent(s) === sansAccent(qui)))?.cle ?? null;
@@ -506,7 +506,7 @@ export function calculer({ cartes: lues, rapport, commits = [], envois = [] }, r
 
   const combien = (s) => cartes.filter((c) => c.statut === s && !c.quand).length;
   return {
-    cartes, envois: envois.map((e) => ({ t: e.t, branche: e.branche })), dernierEnvoi: commits[0]?.t ?? null, // pour le chef d'atelier
+    arret, cartes, envois: envois.map((e) => ({ t: e.t, branche: e.branche })), dernierEnvoi: commits[0]?.t ?? null, // pour le chef d'atelier
     patron, personnes, inconnus: [...inconnus.values()], questions, enAttente, rubriques: rapport.rubriques.map((r) => r.titre), echanges: echanges.slice(0, 30),
     passages: echanges.map((e) => passage(e, cartes, equipe, deSignature)).filter(Boolean).map((p) => ({ ...p, titre: nommer(p.titre) })),
     comptes: {

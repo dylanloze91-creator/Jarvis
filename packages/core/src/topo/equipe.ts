@@ -27,6 +27,8 @@ export interface TeamCard {
   question?: string;
   /** La dernière ligne de chacun de ceux qui ont écrit sur la carte (11d). */
   signs?: (WrittenAt & { by: string })[];
+  /** Quand elle a été rendue pour la dernière fois (11d) : celui qui a écrit dessus après a fait sa part. */
+  handedAt?: WrittenAt;
   /** Combien de fois elle a été renvoyée à corriger, d'après son journal (11d). */
   sentBack?: number;
 }
@@ -74,6 +76,8 @@ function lastNews(text: string, about?: RegExp): (WrittenAt & { by: string }) | 
 /** Une ligne qui renvoie la carte : elle commence par le verdict. « Corrigé » ou « raté compris » n'en sont pas. */
 const SENT_BACK = /^[\s:*—–-]*(?:contrôles sans windows[^:\n]{0,80}:[\s*]*)?(?:à corriger|a corriger|pas bon(?:ne)?|renvoyée?|pas validée?)(?!\p{L})/iu;
 
+const HANDED = /^[^\n]{0,120}?(?<!\p{L})(?:rendue?s?|à vérifier|corrigée?s?)(?!\p{L})/iu;
+
 /** Deux contrôleurs qui refusent la même version : un seul renvoi. Il en faut un autre après une ligne de quelqu'un d'autre. */
 function roundsBack(text: string): number {
   let rounds = 0;
@@ -115,6 +119,7 @@ export function readTeamCard(file: string, text: string): TeamCard | null {
   const needs = field('depend-de').match(/\b\d{2}[a-z]?\b/g);
   const news = lastNews(clean);
   const signs = everyone(clean);
+  const handed = lastNews(clean, HANDED);
   const sentBack = roundsBack(clean);
   const finished = status === 'validee' ? lastNews(clean, SAYS_DONE) : null;
   const question = field('question') || [...clean.slice(clean.indexOf('\n---') + 4).matchAll(ASKS_DYLAN)].at(-1)?.[1]?.replace(/\*\*|`/g, '').trim();
@@ -131,6 +136,7 @@ export function readTeamCard(file: string, text: string): TeamCard | null {
     ...(finished ? { doneAt: { day: finished.day, month: finished.month, hour: finished.hour, minute: finished.minute } } : {}),
     ...(question ? { question } : {}),
     ...(signs.length ? { signs } : {}),
+    ...(handed ? { handedAt: { day: handed.day, month: handed.month, hour: handed.hour, minute: handed.minute } } : {}),
     ...(sentBack ? { sentBack } : {}),
   };
 }

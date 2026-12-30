@@ -11,6 +11,7 @@ import { access, mkdir } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { z } from 'zod';
 import { aDire, aRelancer, TOPO_HOURS, trouverBlocages, type Blocage, type EnvoiEquipe, type Relancable, type Settings, type TeamState, type VueAtelier } from '@jarvis/core';
+import { psQuote } from '../tools/platform/exec.js';
 import { jsonParser, readStateFile, writeStateFile } from '../safeFile.js';
 
 const MINUTE = 60_000;
@@ -116,6 +117,8 @@ export class ChefAtelier {
       this.deps.mots().catch(() => ({})),
       this.deps.carteLibre().catch(() => null),
     ]);
+    // Une pause ne débloque rien : ce qui est déjà dit ne sera pas redit après.
+    if ((mots as { pause?: boolean }).pause) return { neufs: [] };
     const blocages = trouverBlocages(state, { now: this.now(), envois, arret, carteLibre, ...mots });
     const encore = new Set(blocages.map((one) => one.cle));
     const { dits, relances } = await this.load();
@@ -172,13 +175,12 @@ export async function lancerAgent(poste: Relancable): Promise<boolean> {
   if (process.platform !== 'win32' || !local) return false;
   const lanceur = join(local, 'JarvisEquipe', 'lancer.ps1');
   if (!(await access(lanceur).then(() => true, () => false))) return false;
+  // Comme le lanceur le fait pour « tous » : une fenêtre à lui, sinon l'agent n'a pas où écrire.
+  const commande = `$ErrorActionPreference='Stop'; Start-Process -FilePath 'powershell.exe' -ArgumentList '-NoProfile','-ExecutionPolicy','Bypass','-File',${psQuote(`"${lanceur}"`)},'-Role','${poste}'`;
   return new Promise((resolve) => {
-    const child = spawn('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', lanceur, '-Role', poste], { detached: true, stdio: 'ignore', shell: false });
+    const child = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', commande], { stdio: 'ignore', shell: false, windowsHide: true });
     child.once('error', () => resolve(false));
-    child.once('spawn', () => {
-      child.unref();
-      resolve(true);
-    });
+    child.once('close', (code) => resolve(code === 0));
   });
 }
 

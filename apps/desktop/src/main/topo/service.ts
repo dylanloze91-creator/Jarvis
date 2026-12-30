@@ -228,7 +228,7 @@ export class TopoService {
       run.direct = true;
       return;
     }
-    const digest = await this.deps.folder.deposit({ horaire: run.slot.key, titre: run.title, texte: text, commit: team.commit, correction: run.corrections, envoye: false }, this.now()).catch(() => null);
+    const digest = await this.deps.folder.deposit({ horaire: run.slot.key, titre: run.title, texte: text, commit: team.commit, correction: run.corrections, envoye: false, ...noteDe(run) }, this.now()).catch(() => null);
     if (!digest) return this.short(run, 'pas-depose');
     run.waiting = { digest, text, until: Math.max(run.slot.at, this.now()) + TOPO_GRACE_MS };
   }
@@ -301,7 +301,7 @@ export class TopoService {
     this.deps.log?.('[topo] envoyé.');
     await run.atelier?.dit().catch(() => undefined);
     const before = await this.load();
-    const digest = run.direct ? await this.deps.folder.deposit({ horaire: run.slot.key, titre: run.title, texte: run.text!, commit: run.state!.commit, correction: 0, envoye: true }, this.now()).catch(() => null) : null;
+    const digest = run.direct ? await this.deps.folder.deposit({ horaire: run.slot.key, titre: run.title, texte: run.text!, commit: run.state!.commit, correction: 0, envoye: true, ...noteDe(run) }, this.now()).catch(() => null) : null;
     await this.save({
       ...(run.state && !run.partial ? { sentAt: run.slot.at, seen: seenOf(run.state), statuses: Object.fromEntries(run.state.cards.map((card) => [card.id, card.status])) } : {}),
       ...(run.model ? { model: run.model, streak: (before.model === run.model ? before.streak : 0) + (run.firstTry ? 1 : 0) } : {}),
@@ -338,6 +338,9 @@ export class TopoService {
     return (this.saved = next);
   }
 }
+
+/** Sa ligne ne vient pas du rapport : le testeur la compare aux cartes. */
+const noteDe = (run: Run): { note?: string } => (run.atelier?.texte ? { note: 'La ligne « Bloqué » est calculée par le code (carte 11d) à partir des cartes et des envois, pas du rapport : compare-la aux cartes.' } : {});
 
 function seenOf(team: TeamState): string {
   return createHash('sha256').update(JSON.stringify([team.report, team.cards.map((card) => [card.id, card.status])])).digest('hex');

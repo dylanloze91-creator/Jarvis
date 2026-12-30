@@ -8,7 +8,7 @@ import { cite, cleDeLigne, lireCarte, lireRapport } from './lecture.js';
 
 const API = 'https://api.github.com/repos';
 const BRUT = 'https://raw.githubusercontent.com';
-const VERSION = 6; // à changer quand la lecture des cartes change : la mémoire d'avant est alors relue
+const VERSION = 7; // à changer quand la lecture des cartes change : la mémoire d'avant est alors relue
 const DELAI = 20_000;
 const A_LA_FOIS = 8;
 const RELECTURES = 64; // d'anciennes versions de cartes, au plus, à chaque lecture ; elles se gardent
@@ -16,6 +16,9 @@ const REMONTER = 24 * 3600_000;
 const EN_AVANCE = 15 * 60_000; // une heure écrite à la main est parfois en avance sur son envoi
 const AUTRES_BRANCHES = 5 * 60_000 - 5000;
 const TROP_GROS = 600_000;
+const REGLES = 'REGLES.md';
+/** « ARRÊT : plus rien de neuf », en tête d'une ligne : la phrase qui explique la règle ne compte pas. */
+export const lireRegles = (texte) => ({ arret: /^[\s>*#-]*ARR[ÊE]T\s*:\s*plus rien de neuf/m.test(texte.normalize('NFC')) });
 
 export class ErreurLecture extends Error {
   constructor(message, { reprise = null, statut = 0 } = {}) {
@@ -174,7 +177,7 @@ export class SourceGitHub {
     const { sha, commits, chaine } = la;
     const prefixe = `${d.cartes}/`;
     const voulus = la.change.filter((f) => f.type === 'blob' && f.size < TROP_GROS &&
-      (f.path === d.rapport || (f.path.startsWith(prefixe) && /^[\w-]+\.md$/.test(f.path.slice(prefixe.length)))));
+      (f.path === d.rapport || f.path === REGLES || (f.path.startsWith(prefixe) && /^[\w-]+\.md$/.test(f.path.slice(prefixe.length)))));
     const fichiers = { ...la.fichiers };
     const manquants = [];
     for (const f of voulus) {
@@ -185,7 +188,7 @@ export class SourceGitHub {
     for (let i = 0; i < manquants.length; i += A_LA_FOIS)
       await Promise.all(manquants.slice(i, i + A_LA_FOIS).map(async (f) => {
         const texte = await (await this.demander(`${BRUT}/${d.proprietaire}/${d.nom}/${sha}/${d.dossier}/${f.path}`)).text();
-        const lu = f.path === d.rapport ? lireRapport(texte, contexte) : lireCarte(f.path.slice(prefixe.length), texte, contexte);
+        const lu = f.path === REGLES ? lireRegles(texte) : f.path === d.rapport ? lireRapport(texte, contexte) : lireCarte(f.path.slice(prefixe.length), texte, contexte);
         fichiers[f.path] = { sha: f.sha, lu };
       }));
     // Rien n'est changé avant que tout soit lu : jamais un état à moitié neuf.
@@ -209,7 +212,7 @@ export class SourceGitHub {
     const d = this.r.depot;
     const connues = new Map(Object.entries(this.memoire.passe ?? {}).flatMap(([c, l]) => l.map((v) => [`${v.sha}|${c}`, v])));
     const debut = Math.max(chaine.at(-1)?.t ?? Infinity, this.horloge() - REMONTER);
-    const cartes = Object.entries(fichiers).filter(([c, f]) => c !== d.rapport && f.lu);
+    const cartes = Object.entries(fichiers).filter(([c, f]) => c.startsWith(`${d.cartes}/`) && f.lu);
     const voulues = new Map();
     const vouloir = (chemin, t) => {
       const v = t > debut && chaine.find((c) => c.t < t);
@@ -267,7 +270,8 @@ export class SourceGitHub {
     return {
       luA, commits, envois,
       rapport: fichiers[d.rapport]?.lu ?? { patron: null, rubriques: [] },
-      cartes: Object.entries(fichiers).filter(([c, f]) => c !== d.rapport && f.lu).map(([c, f]) => this.avecPasse(c, f.lu)),
+      arret: fichiers[REGLES]?.lu?.arret === true,
+      cartes: Object.entries(fichiers).filter(([c, f]) => c.startsWith(`${d.cartes}/`) && f.lu).map(([c, f]) => this.avecPasse(c, f.lu)),
     };
   }
 

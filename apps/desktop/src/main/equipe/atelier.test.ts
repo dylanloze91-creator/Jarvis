@@ -55,7 +55,7 @@ describe('dans le topo', () => {
     const h = monde();
     h.world.envois!.push({ branche: 'claude/autre', at: at(11, 20) });
     const ligne = await h.chef.pourLeTopo(h.state());
-    expect(ligne.texte).toBe('Le senior n’a plus donné signe de vie depuis 8 h, et « Tâche 21 » l’attend.');
+    expect(ligne.texte).toBe('Le senior n’a plus donné signe de vie après 8 h, et « Tâche 21 » l’attend.');
     // Pas parti : il le redira.
     expect((await h.chef.pourLeTopo(h.state())).texte).toBe(ligne.texte);
     await ligne.dit();
@@ -65,7 +65,7 @@ describe('dans le topo', () => {
     expect((await h.chef.pourLeTopo(h.state())).texte).toBe('');
     h.world.now = at(14);
     h.world.envois!.push({ branche: 'claude/autre', at: at(13, 50) });
-    expect((await h.chef.pourLeTopo(h.state())).texte).toContain('Le senior n’a plus donné signe de vie depuis 11 h 25');
+    expect((await h.chef.pourLeTopo(h.state())).texte).toContain('Le senior n’a plus donné signe de vie après 11 h 25');
   });
   it('GitHub ne donne pas les envois : rien n’est dit, rien n’est oublié', async () => {
     const h = monde();
@@ -75,9 +75,12 @@ describe('dans le topo', () => {
     expect((await h.chef.pourLeTopo(h.state())).texte).toBe('');
     expect(readFileSync(h.file, 'utf8')).toBe(avant);
   });
-  it('en pause : rien', async () => {
+  it('en pause : rien ; après la pause, ce qui était déjà dit ne l’est pas de nouveau', async () => {
     const h = monde();
+    await (await h.chef.pourLeTopo(h.state())).dit();
     h.world.pause = true;
+    expect((await h.chef.pourLeTopo(h.state())).texte).toBe('');
+    h.world.pause = false;
     expect((await h.chef.pourLeTopo(h.state())).texte).toBe('');
   });
 });
@@ -87,7 +90,7 @@ describe('entre deux topos', () => {
     const h = monde();
     for (h.world.now = at(10); h.world.now < at(18, 30); h.world.now += 60_000) await h.chef.tick();
     expect(h.sent).toHaveLength(1);
-    expect(h.sent[0]).toEqual(['L’équipe est arrêtée', 'Toute l’équipe est arrêtée depuis 8 h 10, alors que du travail l’attend : « Tâche 21 ».']);
+    expect(h.sent[0]).toEqual(['L’équipe est arrêtée', 'Toute l’équipe est arrêtée : plus un signe de personne après 8 h 10, alors que du travail l’attend : « Tâche 21 ».']);
     // 11 h 30, 14 h 30, 17 h 30.
     expect(h.world.lectures).toBe(3);
   });
