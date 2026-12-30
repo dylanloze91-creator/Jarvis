@@ -77,20 +77,25 @@ const DIT_DEJA = /tourne(?:nt)? (?:toujours|encore)|toujours en cours/iu;
 function demandeDeja(said: string): boolean {
   const last = /[^.?!]*\?\s*$/u.exec(said.replace(/[’]/g, "'"))?.[0] ?? '';
   return (
-    /(?<!\p{L})(?:arr[êe]te|arr[êe]ter|coupe|couper|annule|annuler|stoppe|stopper|enl[èe]ve|enlever|retire|retirer|supprime|supprimer)(?!\p{L})[^,;:]*minuteur/iu.test(last) &&
-    !/(?<!\p{L})(?:ou|pas|jamais|n'|ne)(?!\p{L})|(?<!\p{L})n'/iu.test(last)
+    // C'est le minuteur lui-même qu'on arrête : pas « je retire deux minutes au minuteur ? ».
+    /(?<!\p{L})(?:arr[êe]ter?|couper?|annuler?|stopper?|enl[èe]ver?|retirer?|supprimer?) (?:donc |bien |aussi |plut[ôo]t )?(?:le|ce|ton|votre) minuteur(?!\p{L})/iu.test(last) &&
+    !/(?<!\p{L})(?:ou|pas|jamais|ne)(?!\p{L})|(?<!\p{L})n'/iu.test(last)
   );
 }
 /**
  * La phrase dit que ce qu'on minute est fini. C'est la seule façon de faire poser « Je l'arrête ? » : une question
  * posée à tort ferait d'un « ok » dit pour autre chose l'arrêt du minuteur. Ailleurs, Jarvis dit seulement ce qui est vrai.
  */
-const FINI = /(?<!\p{L})(?:cuite?s?|pr[êe]te?s?(?! (?:à|a|pour) )|(?:plus|pas) la peine|plus besoin|sert plus|sortie?s? du four|c'est (?:fini|termin[ée]|trop tard))(?!\p{L})/iu;
-/** « Pas encore cuit », « presque prêt », « je suis prêt » : rien n'est fini. */
-const PAS_FINI = /(?<!\p{L})(?:(?:pas|presque|bient[ôo]t|jamais)(?: \p{L}+)? (?:cuit|pr[êe]t)|(?:je suis|j'[ée]tais|tu es|t'es|on est|nous sommes|vous [êe]tes|soyez|sois) (?:\p{L}+ )?pr[êe]t|quand|d[èe]s que|si|avant que|sera|seront|serait)/iu;
+const FINI =
+  /(?<!\p{L})(?:cuite?s?|pr[êe]te?s?(?! pour )(?! [àa] (?!manger|table|servir|d[ée]guster|sortir))|(?:plus|pas) la peine|plus besoin(?! d)|sert plus|sortie?s? (?:\p{L}+ ){0,4}du four|cuisson (?:est )?(?:finie|termin[ée]e)|fini de cuire|c'est (?:fini|termin[ée]|trop tard)(?=\s*(?:[.,!…]|$)))(?!\p{L})/iu;
+/** « Pas encore cuit », « presque prêt », « quand c'est prêt », « je suis prêt », « mon prêt » : rien n'est fini. */
+const PAS_FINI =
+  /(?<!\p{L})(?:(?:pas|presque|bient[ôo]t|jamais)(?: \p{L}+)? (?:cuit|pr[êe]t)|(?:je suis|j'[ée]tais|tu es|t'es|on est|nous sommes|vous [êe]tes|soyez|sois) (?:\p{L}+ )?pr[êe]t|(?:un|le|mon|ton|son|ce|du|au) pr[êe]t|(?:jambon|terre) cuite?|(?:quand|d[èe]s que|si|avant que|sera|seront|serait)(?!\p{L}))/iu;
 export function ditFini(said: string): boolean {
   const text = said.replace(/[’]/g, "'");
-  return FINI.test(text) && !PAS_FINI.test(text);
+  const found = FINI.exec(text);
+  // Ce qui suit ne compte pas : « c'est cuit, viens quand tu veux ».
+  return found !== null && !PAS_FINI.test(text.slice(0, found.index + found[0].length));
 }
 /** Peut laisser croire que c'est réglé : nomme le minuteur, ou a un mot de fin ou d'accord. */
 const PEUT_TROMPER =

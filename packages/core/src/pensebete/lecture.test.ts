@@ -327,7 +327,7 @@ describe('« Je l’arrête ? » : la réponse (carte 04n)', () => {
     for (const phrase of ['mets un minuteur de 10 minutes de plus', 'il reste dix minutes de film', 'les pâtes sont trop salées', 'le troisième', 'minuteur']) expect(resolvePending(deux, phrase, context), phrase).toBeNull();
   });
   const un: PenseBetePending = { ...deux, timers: [deux.timers[0]!] };
-  it.each(['oui', 'oui tu peux', 'ouais vas-y', 'oui c’est bon', 'oui s’il te plaît', 'ok merci', 'arrête-le', 'stop'])('oui : « %s »', (phrase) => {
+  it.each(['oui', 'oui tu peux', 'ouais vas-y', 'oui c’est bon', 'oui s’il te plaît', 'ok merci', 'arrête-le', 'oui arrête le minuteur', 'stop'])('oui : « %s »', (phrase) => {
     expect(resolvePending(un, phrase, context)).toEqual({ kind: 'act', action: { type: 'reminder-cancel', id: 'a' } });
   });
   it.each(['non', 'non c’est bon', 'non merci ça ira', 'c’est bon', 'ça ira', 'non laisse tourner', 'pas encore'])('non : « %s »', (phrase) => {

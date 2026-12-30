@@ -718,7 +718,7 @@ const YES = /^(?:oui|ouais|ouep|yes|ok|okay|d accord|vas y|va y|fais le|c est ca
 const NO = /^(?:(?:non|nan|no)(?: .*)?|pas du tout|surtout pas|annule|laisse|laisse tomber|rien|rien du tout|oublie|oublie ca|stop|arrete|finalement (?:non|rien))$/;
 
 /** « Je l'arrête ? » : la question demande d'arrêter, « arrête-le » vaut donc oui, et « laisse » vaut non. */
-const STOP_IT = /^(?:(?:oui|ok|d accord|ouais) )?(?:(?:tu peux )?(?:l |le |la |les )?(?:arreter?|stoppe[rz]?|coupe[rz]?|annule[rz]?|enleve[rz]?|retire[rz]?|supprime[rz]?|stop)(?: (?:le|la|les|ca|tous))?)$/;
+const STOP_IT = /^(?:(?:oui|ok|d accord|ouais) )?(?:(?:tu peux )?(?:l |le |la |les )?(?:arreter?|stoppe[rz]?|coupe[rz]?|annule[rz]?|enleve[rz]?|retire[rz]?|supprime[rz]?|stop)(?: (?:le(?: minuteur)?|la|les|ca|tous))?)$/;
 /** Et les oui courants à cette question-là. */
 const YES_STOP = /^(?:oui|ouais|ok|d accord)(?: (?:oui|merci|vas y|va y|tu peux|c est bon|s il te plait|stp|bien sur))+$/;
 /** « C'est bon » tout seul : dans le doute, rien n'est arrêté, et c'est dit. */
