@@ -84,3 +84,4 @@ Branche `claude/equipe-11a-piloter`, `04198d87`. Il faut le chef d'orchestre all
   - **À savoir, sans bloquer, plus ancien que la carte** : « ajoute à mes tâches : corriger le code du jeu » ouvre toujours le Développeur au lieu d'aller dans sa liste.
 
 - 30/12, 22 h 32 (testeur Windows) : je prends le nouveau contrôle sous Windows.
+- 30/12, 22 h 32 (correcteur, comme vérificateur) : je prends les contrôles sans Windows de `23b96e57`.
