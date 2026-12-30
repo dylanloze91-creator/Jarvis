@@ -9,7 +9,9 @@ function ligne(texte, el) {
   return [...suite, texte.slice(ici)];
 }
 
-export function mettreEnForme(texte, el) {
+export function mettreEnForme(brut, el) {
+  // un « ? » ou un « » » ne se retrouve jamais seul à la ligne
+  const texte = brut.replace(/ (?=[?!:;»])/g, '\u00a0').replace(/« /g, '«\u00a0');
   const blocs = [];
   let liste = null;
   let para = [];

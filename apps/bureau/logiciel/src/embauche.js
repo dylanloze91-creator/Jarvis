@@ -151,7 +151,7 @@ export function embauche({ reglages, el, heure, agents, ouvrir }) {
     const quitter = (quoi, comment) => geste({ geste: 'quitter', quoi, comment }, () => quoi === 'retirer' && comment !== 'pousser' && recharger(null));
     if (!g) {
       if (m.pilote)
-        return [el('h3', '', 'Lui parler d’ici'), el('p', '', d?.phrase ?? 'Il travaille dans sa fenêtre PowerShell. Pour lui parler ici : laisse-le pousser son travail, ferme sa fenêtre, puis clique. Une conversation neuve relit sa fiche et reprend sa carte.'),
+        return [el('h3', '', 'Lui parler d’ici'), el('p', '', d?.phrase ?? 'Pour l’instant, il travaille dans sa fenêtre PowerShell. Pour lui parler ici : laisse-le pousser son travail, ferme sa fenêtre, puis clique. Une conversation neuve relit sa fiche et reprend sa carte.'),
           el('div', 'gestes', bouton('Le faire travailler dans le bureau', () => geste({ geste: 'demarrer' }, () => ouvrir(m.cle)), 'principal'), d?.ailleurs ? bouton('Sa fenêtre est bien fermée', () => geste({ geste: 'demarrer', force: true }, () => ouvrir(m.cle))) : null)];
       if (m.cloud) return [el('h3', '', 'Lui parler'), el('p', '', 'Il travaille dans le cloud, dans une conversation neuve à chaque réveil : d’ici, on ne peut pas lire ses réponses. Ouvre-le sur claude.ai.')];
       if (m.allure === 'robot') return [el('h3', '', 'Lui parler'), el('p', '', `Parle-lui dans ${m.nom}. D’ici, ce sera possible quand ${m.nom} aura une porte pour ça.`)];
