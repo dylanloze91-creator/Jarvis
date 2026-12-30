@@ -94,6 +94,12 @@ describe('ce qui est en cours, dans la discussion (carte 04n)', () => {
     await jarvis.say('mets un minuteur de 10 minutes');
     expect((await jarvis.say('j’adore cette saison')).reply).toBe('Moi aussi, les feuilles rousses sont magnifiques en ce moment.');
   });
+  it('une réponse de discussion courte aussi (vérificateur, 30/12)', async () => {
+    const service = daily();
+    const jarvis = await talk(core, ChatSession, { deps: { pensebete: service }, brain: ['conversation'], scripts: { CONVERSATION: [{ say: 'Elle est belle.' }] } });
+    await jarvis.say('mets un minuteur de 10 minutes');
+    expect((await jarvis.say('j’adore cette saison')).reply).toBe('Elle est belle.');
+  });
   it('l’équipe pose la question, ou arrête vraiment : rien n’est ajouté', async () => {
     const service = daily();
     const jarvis = await talk(core, ChatSession, { deps: { pensebete: service }, brain: ['quotidien'], scripts: { QUOTIDIEN: [{ say: 'J’arrête le minuteur ?' }] } });

@@ -110,16 +110,16 @@ const AND_EDIT = new RegExp(`^et (?:aussi )?(?=(?:${EDIT_ORDER})(?: |$))`, 'u');
 const OF_THE_EDIT = /(?<![a-z])(?:fin|debut|milieu|intro|introduction|outro|generique|voix|son|audio|bruit|silences?|blancs?|passages?|plans?|sequences?|scenes?|sous titres?|titres?|transitions?|video|clip|rushs?|rushes|pistes?|montage|vx|coupes?|fondus?|secondes?|minutes?|rythme|vitesse|ralenti|zoom|cadrage|couleurs?|etalonnage|texte|logo|vignette|miniature|extrait|bout|partie|moment)(?![a-z])/u;
 const NAMES_NOTHING = /^(?:[a-z]+)(?: (?:ca|le|la|les|tout|tout ca|un peu|encore|plus|moins|aussi|moi ca))*$/u;
 /** Vérificateur, 30/12 : « et coupe le son du PC », « et mets les couleurs du bureau en sombre » ont un mot du montage, mais nomment autre chose. */
-const OF_SOMETHING_ELSE = /(?<![a-z])(?:pc|pece|ordi|ordinateur|bureau|windows|ecran|fenetre|enceintes?|telephone|tele|television|spotify|youtube|navigateur|chrome|salon|chambre|cuisine|maison|lumieres?|lampes?|imprimante|robot|jarvis)(?![a-z])/u;
+const OF_SOMETHING_ELSE = /(?<![a-z])(?:pc|pece|ordi|ordinateur|bureau|windows|ecran|fenetre|enceintes?|telephone|tele|television|spotify|youtube|navigateur|chrome|salon|chambre|cuisine|maison|lumieres?|lampes?|imprimante|robot|jarvis|rappels?|reveils?|minuteurs?|alarmes?|listes?|notes?|mails?|agenda|rendez vous|journee|soiree|matinee|semaine|mois|annee)(?![a-z])/u;
 /**
  * Et sans liste : « le son **de la télé** », « les couleurs **du salon** ». Ce que le complément nomme doit être du
  * montage lui aussi (« le début de la vidéo », « les silences de la deuxième partie »). Dans le doute, la phrase suit
  * son chemin ordinaire : une demande de montage manquée se redit, une demande partie à VX à tort est dite « faite ».
  */
-const COMPLEMENT = /(?<![a-z])(?:du|des|au|aux|(?:de|sur|dans|a) (?:la|le|les|l|mon|ma|mes|ton|ta|tes|ce|cet|cette|ces)) ((?:(?:premiere?|deuxieme|second|seconde|troisieme|derniere?|meme|grande?|petite?|toute?|tous) )?[a-z]+)/gu;
+const COMPLEMENT = /(?<![a-z])(?:du|des|au|aux|(?:de|sur|dans|a) (?:la|le|les|l|mon|ma|mes|ton|ta|tes|ce|cet|cette|ces)) ((?:(?:premiere?|deuxieme|second|seconde|troisieme|derniere?|meme|grande?|petite?|toute?|tous) )?[a-z]+(?:[ -][a-z]+)?)/gu;
 function namesSomethingElse(said: string): boolean {
   if (OF_SOMETHING_ELSE.test(said)) return true;
-  for (const match of said.matchAll(COMPLEMENT)) if (!OF_THE_EDIT.test(match[1]!)) return true;
+  for (const match of said.matchAll(COMPLEMENT)) if (!OF_THE_EDIT.test(match[1]!) && !ONLY_IN_AN_EDIT.test(match[1]!)) return true;
   return false;
 }
 /**
@@ -128,9 +128,13 @@ function namesSomethingElse(said: string): boolean {
  * listes dans les deux sens : la suite n'est pour VX que si elle ne nomme rien (« et raccourcis ») ou nomme une chose
  * qui n'existe que dans un montage. Avec un mot de tous les jours seul (son, musique, minutes, couleurs, texte, titre),
  * la phrase suit son chemin ordinaire ; pour VX, il suffit de dire « dans la vidéo ».
+ * Vérificateur, 30/12, 8 h 05 : j'avais serré trop fort. Les mots de place (fin, début, milieu, passage, partie,
+ * extrait, « la dernière coupe ») ne se disent que d'un montage juste après en avoir parlé : ils comptent.
  */
-const ONLY_IN_AN_EDIT = /(?<![a-z])(?:(?:premieres?|dernieres?) (?:secondes?|minutes?|images?)|intro|introduction|outro|generique|voix|silences?|blancs?|plans?|sequences?|scenes?|sous titres?|transitions?|video|clip|rushs?|rushes|pistes?|montage|vx|fondus?|ralenti|zoom|cadrage|etalonnage|vignette|miniature)(?![a-z])/u;
-const aboutTheEdit = (said: string): boolean => !namesSomethingElse(said) && (ONLY_IN_AN_EDIT.test(said) || NAMES_NOTHING.test(said.trim()));
+const ONLY_IN_AN_EDIT = /(?<![a-z])(?:(?:premieres?|dernieres?) (?:secondes?|minutes?|images?)|(?:la|une|les|des|cette|ces|premiere|derniere|deuxieme) coupes?|fin|debut|milieu|passages?|parties?|moments?|extraits?|bouts?|intro|introduction|outro|generique|voix|silences?|blancs?|plans?|sequences?|scenes?|sous[ -]titres?|transitions?|video|clip|rushs?|rushes|pistes?|montage|vx|fondus?|ralenti|zoom|cadrage|etalonnage|vignette|miniature)(?![a-z])/u;
+/** « …dans la vidéo », « …du montage » : dit en toutes lettres, c'est pour VX, quoi que la phrase nomme d'autre. */
+const SAYS_THE_EDIT = /(?<![a-z])(?:dans|sur|de|a) (?:la|le|ma|mon|cette|ce) (?:video|montage|clip)(?![a-z])|(?<![a-z])du (?:montage|clip)(?![a-z])/u;
+const aboutTheEdit = (said: string): boolean => SAYS_THE_EDIT.test(said) || (!namesSomethingElse(said) && (ONLY_IN_AN_EDIT.test(said) || NAMES_NOTHING.test(said.trim())));
 
 const ASKS_VX = /^(?:s il|s ils|s elle|si|ce que|ce qu|quel|quelle|quels|quelles|combien|ou|pourquoi|comment|quand|est ce que)(?: |$)/u;
 

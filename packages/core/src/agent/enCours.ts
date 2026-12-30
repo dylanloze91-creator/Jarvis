@@ -64,7 +64,7 @@ export function tourneToujours(timers: readonly string[]): string {
   return `Le ${timers[0]!.split(',')[0]!.trim()} tourne toujours.`;
 }
 const DIT_DEJA = /tournent? (?:toujours|encore)|toujours en cours/iu;
-/** Peut laisser croire que c'est réglé : nomme le minuteur, a un mot de fin, ou tient en quatre mots. */
+/** Peut laisser croire que c'est réglé : nomme le minuteur, ou a un mot de fin ou d'accord. */
 const PEUT_TROMPER =
   /minuteur|chrono|compte à rebours|décompte|sonner|annul|arr[êe]t|stopp|coup[ée]|supprim|retir|enlev|termin|fini|fait|pos[ée]|r[ée]gl[ée]|effac|plus (?:de|d'|aucun|rien|besoin)|tout (?:bon|est|de suite)|c'est (?:bon|parti)|ça y est|voilà|parfait|entendu|d'accord|compris|noté|occupe|charge|très bien|bien sûr|ok(?!\p{L})/iu;
 /** La phrase de l'utilisateur peut dire que c'est fini : second filet, pour une réponse qu'aucun mot ne trahit. */
@@ -72,7 +72,8 @@ const DIT_PEUT_ETRE_FINI = /cuit|pr[êe]t|(?:plus|pas) la peine|plus besoin|fini
 export const peutDireFini = (said: string): boolean => DIT_PEUT_ETRE_FINI.test(said.replace(/[’]/g, "'"));
 export function peutLaisserCroire(reply: string): boolean {
   const text = reply.replace(/[’]/g, "'").trim();
-  return !text || text.split(/\s+/u).length <= 4 || PEUT_TROMPER.test(text);
+  // Vérificateur, 30/12 : « Elle est belle. » recevait la phrase parce qu'elle est courte. Courte ne veut rien dire.
+  return !text || PEUT_TROMPER.test(text);
 }
 export async function* direCeQuiTourne(run: AsyncGenerator<AgentEvent>, still: () => Promise<string | null>, always = false): AsyncGenerator<AgentEvent> {
   let held: Extract<AgentEvent, { type: 'assistant_message' }> | null = null;

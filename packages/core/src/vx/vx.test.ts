@@ -201,6 +201,9 @@ describe('VX sans le nommer, juste après en avoir parlé (carte 04n)', () => {
     expect(readVx('et coupe les dix dernières secondes', true)).toEqual({ kind: 'demande', texte: 'coupe les dix dernières secondes', suite: true });
     expect(readVx('et raccourcis', true)).toMatchObject({ kind: 'demande', suite: true });
     // Vérificateur, 30/12 : un autre objet que le montage n'est pas aspiré.
+    // Vérificateur, 30/12, 8 h 05 : les demandes de montage ordinaires arrivent à VX.
+    for (const phrase of ['et coupe la fin', 'et coupe le début', 'et enlève le passage où je bafouille', 'et mets des sous-titres', 'et mets un titre au début', 'et accélère la deuxième partie', 'et annule la dernière coupe', 'et coupe la partie sur le jardin dans la vidéo', 'et raccourcis le milieu', 'et garde seulement cet extrait', 'et baisse le son dans la vidéo']) expect(readVx(phrase, true), phrase).toMatchObject({ kind: 'demande', suite: true });
+    for (const phrase of ['et mets un rappel pour la fin de la journée', 'et mets un réveil en début de matinée', 'et note la fin de la liste']) expect(readVx(phrase, true), phrase).toBeNull();
     // Relecture, 30/12 : un mot de tous les jours seul ne suffit pas.
     for (const phrase of ['et mets un minuteur de 10 minutes', 'et ajoute 5 minutes au minuteur', 'et coupe la musique', 'et coupe la lumière', 'et baisse le son', 'et supprime le titre de la liste', 'et change le texte de la note', 'et change la couleur de la boîte']) expect(readVx(phrase, true), phrase).toBeNull();
     // Vérificateur, 30/12 : un mot du montage, mais c'est d'autre chose qu'on parle.
