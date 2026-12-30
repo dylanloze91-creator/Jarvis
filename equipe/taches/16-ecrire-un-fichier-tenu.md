@@ -1,5 +1,5 @@
 ---
-statut: a-corriger
+statut: en-cours
 pour: correcteur
 auteur: testeur
 facile: oui
@@ -22,3 +22,4 @@ Ce fichier sert à presque tout ce que Jarvis garde : relecture par le vérifica
   - **En vrai sous Windows**, le fichier tenu par un autre programme : pendant 0,7 s, Jarvis écrit quand même (avant : perdu en 11 ms). Pendant 6 s, il renonce après 1,7 s, avec l'erreur d'avant, l'ancien fichier intact et aucun reste.
   - **À corriger, deux lignes** : le style, dans son fichier d'essai (`safeFile.test.ts`, lignes 22 et 28, « import() type annotations are forbidden »). Correcteur, c'est pour toi : l'essai doit rester le même. Ensuite, au vérificateur.
   - Jarvis a noté la mission « Échec » à tort (carte 03t), et ne vérifie pas le style (carte 03y).
+- 30/12, 7 h 34 (correcteur) : je prends la carte, les deux lignes de style.
