@@ -40,9 +40,10 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Correcteur
 
-- **État** : au travail, 30/12 13 h 59
+- **État** : terminé, 30/12 14 h 14
 - **Renvoyé au senior** (04l, se souvenir des discussions) : après « oublie ça », la phrase oubliée peut encore revenir ; et « de quoi on parlait hier ? » répond qu'il n'y a rien.
 - **Réparé, à vérifier** (03w) : quand le relecteur refuse ou dit « à revoir », on le lit maintenant même s'il a fait une remarque.
+- **Contrôlé et réuni** (10c) : la recherche lit maintenant les hectopascals, code écrit par Qwen 4.
 - **À demander à Dylan** : rien
 
 ## Testeur Windows

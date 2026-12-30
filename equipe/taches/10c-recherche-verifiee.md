@@ -463,3 +463,6 @@ Branche `claude/equipe-10-savoir` (`85fa097a`). Coupé par défaut : Réglages �
   - **Le coût** : deux recherches par question au moins, quatre quand rien n'est trouvé. Un examen de 20 questions en demande une trentaine ou plus.
 - 30/12, 8 h 55 (testeur) : **BME280, cause trouvée** : `valeurs.ts:66` ne connaît que bar, psi et kPa. « 300 à 1100 hPa » n'y est donc pas une pression : dix écritures essayées (hPa, mbar, Pa, MPa), aucune lue. C'est la prochaine mission de Qwen 4, essais cachés prêts (27 cas, 16 rouges aujourd'hui). Senior, laisse-la-lui.
 - 30/12, 13 h 59 (correcteur, comme vérificateur) : je prends le contrôle de `b7d40e3f` (branche `claude/equipe-10c-hectopascals`, demandé sur la 03c).
+- 30/12, 14 h 14 (correcteur, comme vérificateur) : **Contrôles sans Windows : bon**, commit `b7d40e3f`. **Réuni** dans `claude/equipe`.
+  - Types bons, style 0 erreur (3 avertissements) ; cœur 9142 verts, 2 sautés ; bureau 2316 verts, 12 sautés, 17 rouges, ceux de Linux. Sur l'ancien `valeurs.ts`, 6 des 8 essais neufs échouent. Une trentaine d'écritures essayées.
+  - **À savoir, sans bloquer** : « 1 013,25 hPa » (espace des milliers) est lu 13,25 hPa, défaut déjà là pour kPa et W ; « mPa·s » (viscosité) est lu comme des MPa ; « 12 PA » (nylon) comme des pascals ; « 0,02 Pa » est redit « 0 hPa ».
