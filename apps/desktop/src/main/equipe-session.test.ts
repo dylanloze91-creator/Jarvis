@@ -40,7 +40,7 @@ async function start(options: TalkOptions & { sansEquipe?: boolean; cartes?: typ
   const base = join(root, `monde-${(n += 1)}`);
   const dossier = join(base, 'donnees');
   if (!options.sansEquipe) mkdirSync(dossier, { recursive: true });
-  const monde = { now: Date.now(), enLigne: true, lectures: 0, cartes: options.cartes ?? CARTES };
+  const monde = { now: Date.now(), enLigne: true, lectures: 0, cartes: options.cartes ?? CARTES, attendre: null as Promise<void> | null };
   const chez = () => (options.sansEquipe ? null : dossier);
   const idees = new IdeesService({ dir: () => join(base, 'idees'), teamDir: chez });
   const equipe = new EquipeService({
@@ -48,6 +48,7 @@ async function start(options: TalkOptions & { sansEquipe?: boolean; cartes?: typ
     boite: new BoiteEquipe(chez),
     read: async () => {
       monde.lectures += 1;
+      await monde.attendre;
       if (!monde.enLigne) throw new Error('hors ligne');
       return { commit: 'a'.repeat(40), reportAt: monde.now, report: core.readTeamReport(''), cards: monde.cartes };
     },
@@ -108,7 +109,10 @@ describe('« qu’est-ce qui m’attend ? », et sa réponse', () => {
     const jarvis = await start();
     const un = await jarvis.say('Qu’est-ce qui m’attend ?');
     expect(un.reply).toMatch(/^2 choses t’attendent\. La première, du senior, pour « Le tri » : Je garde le tri par date \?/);
-    const deux = await jarvis.say('oui, mais garde aussi le nom');
+    const doute = await jarvis.say('oui, mais garde aussi le nom');
+    expect(doute.reply).toBe('Je note « oui, mais garde aussi le nom » comme réponse pour « Le tri » ? Dis « oui » ou « non ».');
+    expect(jarvis.mots()).toEqual([]);
+    const deux = await jarvis.say('oui');
     expect(deux.reply).toContain('J’ai noté « oui, mais garde aussi le nom » pour « Le tri ».');
     expect(deux.reply).toContain('La dernière, du senior, pour « Le site » : Je peux publier la page ?');
     expect(deux.reply).toContain('Pour ça, il faudra aussi l’écrire toi-même');
@@ -190,9 +194,50 @@ describe('« qu’est-ce qui m’attend ? », et sa réponse', () => {
   it('à la voix, sans redire « Jarvis », la réponse est pour lui et aucun modèle n’en juge', async () => {
     const jarvis = await start({ settings: { voice: { addresseeCheck: true } } });
     await jarvis.say('qu’est-ce qui m’attend ?', { source: 'voice' });
-    const out = await jarvis.say('non, garde le tri par nom', { source: 'voice', followUp: true });
+    const out = await jarvis.say('non', { source: 'voice', followUp: true });
     expect(out.who).toEqual([]);
-    expect(jarvis.mots()).toMatchObject([{ sens: 'non', dit: 'non, garde le tri par nom' }]);
+    expect(jarvis.mots()).toMatchObject([{ sens: 'non', dit: 'non' }]);
+  });
+
+  describe('un « oui » dit à autre chose n’accorde rien', () => {
+    it('la question est arrivée après coup : il était déjà passé à autre chose', async () => {
+      const jarvis = await start(PENSE);
+      let finir = (): void => undefined;
+      jarvis.monde.attendre = new Promise((resolve) => (finir = resolve));
+      const lente = jarvis.say('qu’est-ce qui m’attend ?');
+      await vi.waitFor(() => expect(jarvis.monde.lectures).toBe(1));
+      await jarvis.say('raconte-moi une blague');
+      finir();
+      await lente;
+      await jarvis.say('oui');
+      expect(jarvis.mots()).toEqual([]);
+    });
+
+    it('la question était une étape, une autre l’a suivie', async () => {
+      const jarvis = await start(PENSE);
+      await jarvis.say('dis-moi ce qui m’attend dans l’équipe puis monte le volume à 40');
+      await jarvis.say('oui');
+      expect(jarvis.mots()).toEqual([]);
+    });
+
+    it('un plan en pause s’arrête : le « oui » d’après ne le relance pas', async () => {
+      const jarvis = await start({ brain: Array(9).fill('conversation'), scripts: { CONVERSATION: Array(9).fill({ say: 'Oui ?' }) } });
+      expect((await jarvis.say('ouvre Word puis ouvre Excel puis monte le volume puis ouvre Discord puis ouvre Paint')).reply).toContain('?');
+      await jarvis.say('où en est l’équipe ?');
+      expect((await jarvis.say('oui')).calls).toEqual([]);
+    });
+
+    it('une sonnerie : « stop » et « ok » sont pour elle', async () => {
+      const faits: string[] = [];
+      const pensebete = { context: async () => ({ lists: [], notes: [], ringing: true }), act: async (action: { type: string }) => (faits.push(action.type), { reply: 'Arrêté.', ok: true }) };
+      const jarvis = await start({ ...PENSE, deps: { pensebete: pensebete as never } });
+      for (const dit of ['stop', 'ok']) {
+        await jarvis.say('qu’est-ce qui m’attend ?');
+        await jarvis.say(dit);
+      }
+      expect(faits).toEqual(['reminder-ack', 'reminder-ack']);
+      expect(jarvis.mots()).toEqual([]);
+    });
   });
 });
 
@@ -220,6 +265,7 @@ describe('les ordres et les idées', () => {
     expect(jarvis.agent('testeur', '--voir')).toContain('lâcher la carte graphique');
     expect((await jarvis.say('il l’a lu ?')).reply).toContain('n’est pas encore lu');
     jarvis.agent('testeur');
+    await jarvis.say('dis au senior de finir le tri');
     expect((await jarvis.say('est-ce que le testeur a lu mon message ?')).reply).toContain('est lu par le testeur');
   });
 

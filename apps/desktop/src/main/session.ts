@@ -1055,12 +1055,15 @@ export class ChatSession {
     // Carte 11a — une phrase pour l'équipe : son état, ce qui attend l'utilisateur, sa réponse, un ordre, une idée pour elle.
     const team = step ? this.readTeam({ ...input, text: said, conversationId: conversation.id }) : this.teamPhrase;
     this.teamPhrase = null;
+    const answersTeam = team !== null && ['reponse', 'douteuse', 'laisse', 'suivante'].includes(team.sorte);
+    // Demander l'état se comprend même quand Jarvis attend une réponse, comme « quelle heure est-il ? ».
+    const asksTeam = team !== null && ['etat', 'attente', 'lu'].includes(team.sorte);
     const aboutTeam =
-      !team || stopsPower || pasted || (noRules && team.sorte !== 'reponse') || how.answered || how.instead || attachments.length || waited || replayed || !activeOrchestra(settings)
+      !team || stopsPower || pasted || (noRules && !answersTeam) || how.answered || how.instead || attachments.length || ((waited || replayed) && !asksTeam) || !activeOrchestra(settings)
         ? null
-        : await this.teamTurn(team, said, conversation.id, device, emit);
-    // Prise ailleurs (la réponse à une nouvelle, un « annule » pour l'arrêt du PC) : la question ne vaut plus.
-    if (team && !aboutTeam) this.deps.equipe?.oublie(deviceKey(device));
+        : await this.teamTurn(team, said, conversation.id, device, emit, controller.signal);
+    // Une autre étape, ou une phrase prise ailleurs (une nouvelle, un « annule » pour l'arrêt du PC) : la question ne vaut plus.
+    if (!aboutTeam) this.deps.equipe?.oublie(deviceKey(device));
     // Carte 09e — « Jarvis, idée… » : gardée mot pour mot, par règles. Rien d'autre n'est fait de la phrase.
     // Ce qui est dit de l'équipe passe par la même porte : plus aucune règle ni aucun modèle ne lit la phrase.
     const aboutIdea =
@@ -2035,14 +2038,28 @@ export class ChatSession {
     return !team || team === 'conversation' || team === TETE_TEAM;
   }
 
+  private async stopPaused(id: string, paused: NonNullable<ReturnType<DiscussionMemory['pausedPlan']>>): Promise<void> {
+    this.memory.settlePlan(id);
+    paused.run.plan.state = 'arrete';
+    await this.showPlan(id, paused.messageId, paused.run);
+  }
+
   private async readPlan(input: SendChatInput, signal: AbortSignal): Promise<PlanStart | KnownTurn | null> {
     const settings = this.deps.getSettings();
     const orchestra = activeOrchestra(settings);
     if (!orchestra || input.attachments?.length || input.video) return null;
     const text = input.text;
     // Carte 09e — une idée dictée se garde entière : jamais coupée en étapes, jamais lue par le cerveau.
-    // Carte 11a — une phrase pour l'équipe se lit entière : « dis au testeur de finir et de lâcher la carte ».
-    if (this.teamPhrase) return null;
+    // Carte 11a — une phrase pour l'équipe se lit entière : « dis au testeur de finir et de lâcher la carte ». Comme toute
+    // autre phrase, elle arrête une demande en plusieurs étapes laissée en pause : un « oui » dit ensuite ne la relance pas.
+    if (this.teamPhrase) {
+      if (this.memory.hasPlans) {
+        const { id } = await this.loadConversation(input.conversationId, this.deps.discussion?.on() ? this.deps.discussion : null);
+        const paused = this.memory.askedElsewhere(id, chatDevice(input.place)) ? null : this.memory.pausedPlan(id);
+        if (paused) await this.stopPaused(id, paused);
+      }
+      return null;
+    }
     if (this.deps.idees && !isLongText(text) && (this.ideaReply ? this.ideaReply.kept !== 'non' : lireIdeeDictee(text))) return null;
     // Carte 04m — une phrase où l'on se reprend ne se coupe pas en étapes : la première moitié serait faite.
     if (!isLongText(text) && (lireReprise(text) || tellsOfOthers(text))) return null;
@@ -2074,11 +2091,7 @@ export class ChatSession {
       const resumed = elsewhereVx ? null : this.resumedPlan(paused, id, text, split !== null && 'steps' in split);
       if (resumed) return { kind: resumed, conversation, paused };
       // Il parle d'autre chose : ce qui restait du plan n'est pas fait, et ses cases le disent.
-      if (!elsewhere) {
-        this.memory.settlePlan(id);
-        paused.run.plan.state = 'arrete';
-        await this.showPlan(id, paused.messageId, paused.run);
-      }
+      if (!elsewhere) await this.stopPaused(id, paused);
     }
     if (!split) return null;
     const sure = 'steps' in split;
@@ -3475,16 +3488,16 @@ export class ChatSession {
     );
   }
 
-  private async teamTurn(phrase: PhraseEquipe, said: string, conversation: string, device: ChatDevice | undefined, emit: (event: ChatEvent) => void): Promise<string | null> {
+  private async teamTurn(phrase: PhraseEquipe, said: string, conversation: string, device: ChatDevice | undefined, emit: (event: ChatEvent) => void, signal: AbortSignal): Promise<string | null> {
     const { equipe } = this.deps;
     if (!equipe) return null;
     const speaker = device?.kind === 'enceinte' || device?.kind === 'siri';
-    if (phrase.sorte === 'reponse') {
-      // « Ok » pendant qu'un minuteur sonne : pour le minuteur. Rien n'est accordé.
+    if (['reponse', 'douteuse', 'laisse', 'suivante'].includes(phrase.sorte)) {
+      // « Ok », « stop », « plus tard » pendant qu'un minuteur sonne : pour le minuteur. Rien n'est accordé.
       const daily = await this.deps.pensebete?.context().catch(() => null);
       if (daily?.ringing) {
         const read = readPenseBete(said, { now: new Date(), lists: daily.lists, notes: daily.notes, ringing: true });
-        if (read.kind === 'act' && read.action.type === 'reminder-ack') {
+        if (read.kind !== 'none') {
           equipe.oublie(deviceKey(device));
           return null;
         }
@@ -3492,7 +3505,8 @@ export class ChatSession {
     }
     // La première lecture des cartes prend quelques secondes.
     if (phrase.sorte === 'etat' || phrase.sorte === 'attente') emit({ type: 'waiting', message: 'Je lis les cartes de l’équipe…', elapsedMs: 0 });
-    const reply = await equipe.repond(phrase, { appareil: deviceKey(device), conversation, ecoute: speaker });
+    const reply = await equipe.repond(phrase, { appareil: deviceKey(device), conversation, ecoute: speaker }, signal);
+    if (!reply?.dit) return null;
     // La question de l'équipe est maintenant la dernière posée : un « oui » n'est plus pour une question d'avant.
     if (reply.question) {
       this.memory.settle(conversation, 'questions');

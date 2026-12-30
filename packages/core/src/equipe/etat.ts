@@ -135,7 +135,9 @@ export function attentesDe(state: TeamState): Attente[] {
       const dite = posees.find((one) => !one.prise && new RegExp(`(?<![\\p{L}\\d])${card.id}(?![\\p{L}\\d])`, 'u').test(one.question));
       if (dite) dite.prise = true;
       const question = dite?.question ?? card.question ?? '';
-      return { cle: `${card.id}-${empreinte(question)}`, carte: card.id, titre: card.title, question, de: dite?.de ?? card.news?.by ?? card.for, aRedire: demandeUnAccord(`${card.title} ${question}`) };
+      // Sans question écrite, c'est l'heure de sa dernière ligne qui distingue deux attentes.
+      const marque = question || Object.values(card.news ?? {}).join(' ');
+      return { cle: `${card.id}-${empreinte(marque)}`, carte: card.id, titre: card.title, question, de: dite?.de ?? card.news?.by ?? card.for, aRedire: demandeUnAccord(`${card.title} ${question}`) };
     });
   return [
     ...cartes,

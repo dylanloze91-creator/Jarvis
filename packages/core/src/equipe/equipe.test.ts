@@ -36,6 +36,17 @@ describe('les phrases pour l’équipe', () => {
     ['mets l’équipe en pause jusqu’à demain', 'ordre'],
     ['l’équipe, reprenez', 'ordre'],
     ['Reprenez le travail', 'ordre'],
+    ['tu peux me dire où en est l’équipe ?', 'etat'],
+    ['je voudrais savoir où en est l’équipe', 'etat'],
+    ['Et l’équipe ?', 'etat'],
+    ['qu’a fait l’équipe aujourd’hui ?', 'etat'],
+    ['où en est le senior ?', 'etat'],
+    ['demande à l’équipe où elle en est', 'etat'],
+    ['tu peux me dire ce qui m’attend ?', 'attente'],
+    ['demande à l’équipe de faire une pause', 'ordre'],
+    ['demande à l’équipe de corriger le minuteur', 'ordre'],
+    ['arrête l’équipe', 'ordre'],
+    ['dis au testeur : lâche la carte graphique', 'ordre'],
     ['Est-ce que le testeur a lu mon message ?', 'lu'],
   ])('pour nous : « %s »', (dit, sorte) => expect(lirePhraseEquipe(dit)?.sorte).toBe(sorte));
 
@@ -65,6 +76,12 @@ describe('les phrases pour l’équipe', () => {
     'le testeur de batterie est cassé',
     'demande au garage quand la voiture est prête',
     'mon message a été lu ?',
+    'ajoute aux tâches de l’équipe commerciale : appeler Paul',
+    'note ça aux tâches ménagères',
+    'ajoute une tâche pour l’équipe de foot : laver les maillots',
+    'demande à l’équipe de foot de venir',
+    'rappelle au senior de prendre ses médicaments',
+    'quelqu’un m’attend ?',
     'oui',
     'non',
     'plus tard',
@@ -89,19 +106,21 @@ describe('les phrases pour l’équipe', () => {
     expect(lire('non merci')).toMatchObject({ sens: 'non' });
     expect(lire('plus tard')).toMatchObject({ sens: 'plus-tard' });
     expect(lire('non, pas maintenant')).toMatchObject({ sens: 'plus-tard' });
-    expect(lire('oui, mais garde l’ancienne')).toMatchObject({ sens: 'oui', dit: 'oui, mais garde l’ancienne' });
+    expect(lire('ça me va')).toMatchObject({ sorte: 'reponse', sens: 'oui' });
+    // Peut-être une réponse : Jarvis demande avant de la noter.
+    for (const doute of ['oui, mais garde l’ancienne', 'oui mais garde l’ancienne', 'non, garde le tri par nom', 'c’est bon', 'dis-leur que je préfère le vert']) expect(lire(doute), doute).toMatchObject({ sorte: 'douteuse', dit: doute });
     expect(lire('Ma réponse : la deuxième')).toMatchObject({ sens: 'autre', dit: 'Ma réponse : la deuxième' });
-    expect(lire('dis-leur que je préfère le vert')).toMatchObject({ sens: 'autre' });
     expect(lire('suivante')).toEqual({ sorte: 'suivante' });
     expect(lire('laisse tomber')).toEqual({ sorte: 'laisse' });
-    for (const autre of ['oui, mets du jazz', 'non, quelle heure est-il ?', 'raconte-moi une blague', 'peut-être', 'le lapin a dit oui']) expect(lire(autre), autre).toBeNull();
+    for (const autre of ['oui, mets du jazz', 'non, quelle heure est-il ?', 'raconte-moi une blague', 'peut-être', 'le lapin a dit oui', 'oui mets du jazz', 'oui raconte-moi une blague', 'oui maman j’arrive', 'non mais je parlais à ma femme', 'oui et sinon quel temps fait-il demain', 'non cherche la météo à Lyon', 'oui c’est quoi exactement', 'oui mais explique', 'oui allô', 'réponds à Paul que c’est bon', 'dis-lui que j’arrive', 'réponds que j’arrive']) expect(lire(autre), autre).toBeNull();
     expect(lire('où en est l’équipe ?')).toEqual({ sorte: 'etat' });
   });
 
   it('« reprenez » seul ne parle à l’équipe que si elle est en pause ; « il l’a lu ? », que juste après un mot', () => {
     expect(lirePhraseEquipe('reprenez', { enPause: true })).toMatchObject({ ordre: 'reprise' });
-    expect(lirePhraseEquipe('Il l’a lu ?', { motLaisse: true })).toEqual({ sorte: 'lu' });
-    expect(lirePhraseEquipe('ils l’ont lu ?', { motLaisse: true })).toEqual({ sorte: 'lu' });
+    expect(lirePhraseEquipe('Il l’a lu ?', { motLaisse: true })).toEqual({ sorte: 'lu', poste: null });
+    expect(lirePhraseEquipe('reprenez, c’est bon', { enPause: true })).toMatchObject({ ordre: 'reprise' });
+    expect(lirePhraseEquipe('le testeur a lu mon mot ?')).toEqual({ sorte: 'lu', poste: 'testeur' });
   });
 });
 

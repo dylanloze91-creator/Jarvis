@@ -24,6 +24,7 @@ import {
   type MotEquipe,
   type PhraseEquipe,
   type Poste,
+  type SensReponse,
   type TeamState,
 } from '@jarvis/core';
 import type { BoiteEquipe } from './boite.js';
@@ -62,12 +63,19 @@ export interface ReponseEquipe {
   question?: boolean;
 }
 
+/** Ce qu'une phrase a donné ; `pose` : la question que Jarvis pose maintenant. */
+interface Faite extends ReponseEquipe {
+  pose?: Posee;
+}
+
 interface Posee {
   attente: Attente;
   /** Celles déjà passées pendant cette suite de questions. */
   vues: Set<string>;
   conversation: string;
   jusqua: number;
+  /** Une réponse douteuse, que le « oui » suivant confirme. */
+  aConfirmer?: { sens: SensReponse; dit: string };
 }
 
 export class EquipeService {
@@ -109,21 +117,30 @@ export class EquipeService {
     this.posees.delete(appareil);
   }
 
-  async repond(phrase: PhraseEquipe, lieu: LieuEquipe & { conversation: string }): Promise<ReponseEquipe> {
+  /** `signal` : ce tour a été remplacé par un autre. `null` : la phrase suit son chemin d'avant. */
+  async repond(phrase: PhraseEquipe, lieu: LieuEquipe & { conversation: string }, signal?: AbortSignal): Promise<ReponseEquipe | null> {
     // Relu ici : la question que cette phrase vise est celle posée juste avant, et ne sert qu'une fois.
     const posee = this.posee(lieu);
     this.posees.delete(lieu.appareil);
+    // Une autre discussion vient de s'ouvrir : ce « oui » n'est pas pour l'équipe.
+    if (!posee && ['reponse', 'douteuse', 'suivante', 'laisse'].includes(phrase.sorte)) return null;
     try {
-      return await this.fait(phrase, lieu, posee);
+      const reponse = await this.fait(phrase, lieu, posee);
+      // Remplacé pendant la lecture : la question n'a pas été dite, un « oui » dit ensuite n'est pas pour elle.
+      if (signal?.aborted) return { dit: reponse.dit };
+      if (reponse.pose) this.posees.set(lieu.appareil, reponse.pose);
+      return { dit: reponse.dit, ...(reponse.rien ? { rien: true } : {}), ...(reponse.pose ? { question: true } : {}) };
     } catch (error) {
       this.deps.log?.(`[equipe] ${phrase.sorte} : ${error instanceof Error ? `${error.name} ${(error as NodeJS.ErrnoException).code ?? ''}`.trim() : 'erreur'}`);
       if (phrase.sorte === 'reponse') return { dit: 'Je n’ai pas réussi à garder ta réponse : rien n’est noté. Redemande « qu’est-ce qui m’attend ? » dans un instant.' };
       if (phrase.sorte === 'ordre') return { dit: 'Je n’ai pas réussi à laisser ton mot à l’équipe : personne ne le lira. Redis-le-moi dans un instant.' };
+      // 60 demandes par heure sans compte, partagées avec le bureau 3D.
+      if (error instanceof Error && /\b(?:403|429)\b/.test(error.message)) return { dit: 'Je n’arrive pas à lire les cartes de l’équipe : GitHub limite les lectures. Réessaie dans une demi-heure.' };
       return { dit: 'Je n’arrive pas à lire les cartes de l’équipe : GitHub ne répond pas. Réessaie dans quelques minutes.' };
     }
   }
 
-  private async fait(phrase: PhraseEquipe, lieu: LieuEquipe & { conversation: string }, posee: Posee | null): Promise<ReponseEquipe> {
+  private async fait(phrase: PhraseEquipe, lieu: LieuEquipe & { conversation: string }, posee: Posee | null): Promise<Faite> {
     switch (phrase.sorte) {
       case 'etat':
         return this.etat(lieu);
@@ -132,13 +149,20 @@ export class EquipeService {
       case 'idee':
         return { dit: phrase.texte ? await this.deps.idee(phrase.texte) : 'Dis « ajoute ça aux tâches », deux-points, puis ton idée : je la garde et je la donne à l’équipe.' };
       case 'lu':
-        return this.lecture();
+        return this.lecture(phrase.poste);
       case 'laisse':
         return { dit: 'D’accord, je n’ai rien noté : la question attend toujours.' };
+      case 'douteuse':
+        return posee
+          ? { dit: `Je note « ${phrase.dit} » comme réponse${posee.attente.titre ? ` pour « ${posee.attente.titre} »` : ' à l’équipe'} ? Dis « oui » ou « non ».`, pose: { ...posee, aConfirmer: { sens: phrase.sens, dit: phrase.dit }, jusqua: this.now() + QUESTION_MS } }
+          : { dit: '' };
       case 'suivante':
         return posee ? this.attente(lieu, new Set([...posee.vues, posee.attente.cle]), false, true) : { dit: 'Je ne t’ai pas posé de question.' };
       case 'reponse':
-        // Jamais atteint sans question : `regarde` ne lit une réponse que s'il y en a une.
+        if (posee?.aConfirmer) {
+          if (phrase.sens === 'oui') return this.reponse(posee.aConfirmer, lieu, posee);
+          if (phrase.sens === 'non') return { dit: 'D’accord, je n’ai rien noté : la question attend toujours.' };
+        }
         return posee ? this.reponse(phrase, lieu, posee) : { dit: 'Je ne t’ai pas posé de question : rien n’est noté.' };
       case 'ordre':
         return this.ordre(phrase, lieu);
@@ -180,7 +204,7 @@ export class EquipeService {
     return { dit: this.avertit(vieux) + direEtat(state, this.now(), { bref: lieu.ecoute, repondues: repondues(mots), enPause: pauseDepuis(mots) }) };
   }
 
-  private async attente(lieu: LieuEquipe & { conversation: string }, vues: Set<string>, nue: boolean, suite = false): Promise<ReponseEquipe> {
+  private async attente(lieu: LieuEquipe & { conversation: string }, vues: Set<string>, nue: boolean, suite = false): Promise<Faite> {
     const [{ state, vieux }, { mots, recus }] = await Promise.all([this.state(), this.mots()]);
     const deja = repondues(mots);
     const remises = new Set(mots.filter((mot) => mot.sens === 'plus-tard').map((mot) => mot.question?.cle));
@@ -194,11 +218,10 @@ export class EquipeService {
       const lues = donnees.filter((mot) => recus.some((one) => one.id === mot.id)).length;
       return { dit: `${this.avertit(vieux)}Rien d’autre ne t’attend. Tu as déjà répondu à ${donnees.length > 1 ? `${donnees.length} questions` : 'une question'}${lues === donnees.length ? ', et c’est lu' : ' ; ce n’est pas encore lu par l’équipe'}.` };
     }
-    if (!lieu.ecoute) this.posees.set(lieu.appareil, { attente: prochaine, vues, conversation: lieu.conversation, jusqua: this.now() + QUESTION_MS });
-    return { dit: this.avertit(vieux) + direAttente(prochaine, { reste: reste.length, premiere: !suite, repond: !lieu.ecoute }), ...(lieu.ecoute ? {} : { question: true }) };
+    return { dit: this.avertit(vieux) + direAttente(prochaine, { reste: reste.length, premiere: !suite, repond: !lieu.ecoute }), ...(lieu.ecoute ? {} : { pose: { attente: prochaine, vues, conversation: lieu.conversation, jusqua: this.now() + QUESTION_MS } }) };
   }
 
-  private async reponse(phrase: Extract<PhraseEquipe, { sorte: 'reponse' }>, lieu: LieuEquipe & { conversation: string }, posee: Posee): Promise<ReponseEquipe> {
+  private async reponse(phrase: { sens: SensReponse; dit: string }, lieu: LieuEquipe & { conversation: string }, posee: Posee): Promise<Faite> {
     const { attente } = posee;
     const quoi = attente.titre ? `« ${attente.titre} »` : `la question ${attente.de ? `(${attente.de})` : 'de l’équipe'}`;
     const seul = /^\S+(?: \S+){0,2}[.!]*$/.test(phrase.dit);
@@ -218,7 +241,7 @@ export class EquipeService {
     );
     this.dernierMot.set(lieu.appareil, this.now());
     const redire = phrase.sens !== 'plus-tard' && phrase.sens !== 'non' && (attente.aRedire || demandeUnAccord(phrase.dit)) ? ' Ça ne suffit pas pour ce genre de chose : écris-le aussi dans la session de l’agent.' : '';
-    const suite = await this.attente(lieu, new Set([...posee.vues, attente.cle]), false, true).catch(() => ({ dit: '' }) as ReponseEquipe);
+    const suite = await this.attente(lieu, new Set([...posee.vues, attente.cle]), false, true).catch(() => ({ dit: '' }) as Faite);
     return { ...suite, dit: `J’ai noté ${compris} pour ${quoi}.${redire} ${suite.dit}`.trim() };
   }
 
@@ -237,16 +260,19 @@ export class EquipeService {
     const arret = surLePc.map((one) => direArret(one, states, this.now())).join('');
     const redire = aRedire ? ' Pour ce genre de chose, il lui faut aussi ton oui écrit dans sa session.' : '';
     const cloud = poste ? '' : ' Ceux du cloud ne lisent pas ce PC : pour eux, passe par le chat.';
-    return { dit: `C’est laissé ${qui} : « ${compris} ». ${surLePc.length > 1 ? 'Ils le liront' : 'Il le lira'} entre deux étapes ; demande « ${surLePc.length > 1 ? 'ils l’ont lu' : 'il l’a lu'} ? » pour savoir.${arret}${redire}${cloud}` };
+    const duree = phrase.ordre === 'pause' ? ' La pause dure jusqu’à ce que tu dises « l’équipe, reprenez ».' : '';
+    return { dit: `C’est laissé ${qui} : « ${compris} ».${duree} ${surLePc.length > 1 ? 'Ils le liront' : 'Il le lira'} entre deux étapes ; demande « ${surLePc.length > 1 ? 'ils l’ont lu' : 'il l’a lu'} ? » pour savoir.${arret}${redire}${cloud}` };
   }
 
-  private async lecture(): Promise<ReponseEquipe> {
+  private async lecture(poste: Poste | null): Promise<ReponseEquipe> {
     const { mots, recus } = await this.mots();
-    const dernier = mots.at(-1);
-    if (!dernier) return { dit: 'Tu n’as laissé aucun mot à l’équipe.' };
+    if (poste && !(POSTES_DU_PC as readonly Poste[]).includes(poste)) return { dit: `${majuscule(NOM_DU_POSTE[poste])} travaille dans le cloud : il ne lit pas ce qui est laissé sur ce PC.` };
+    const dernier = mots.findLast((mot) => !poste || (mot.pour as readonly Poste[]).includes(poste));
+    if (!dernier) return { dit: poste ? `Tu n’as laissé aucun mot ${AU_POSTE[poste]}.` : 'Tu n’as laissé aucun mot à l’équipe.' };
     const states = (await this.state().catch(() => null))?.state.report.states ?? [];
-    const absents = dernier.pour.filter((poste) => !recus.some((one) => one.id === dernier.id && one.poste === poste));
-    return { dit: `${direLecture(dernier, recus, this.now())}${absents.map((poste) => direArret(poste, states, this.now())).join('')}` };
+    const demandes = poste ? dernier.pour.filter((one) => one === poste) : dernier.pour;
+    const absents = demandes.filter((qui) => !recus.some((one) => one.id === dernier.id && one.poste === qui));
+    return { dit: `${direLecture({ ...dernier, pour: demandes }, recus, this.now())}${absents.map((qui) => direArret(qui, states, this.now())).join('')}` };
   }
 }
 
