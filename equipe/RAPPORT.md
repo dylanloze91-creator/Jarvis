@@ -14,12 +14,12 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Testeur
 
-- **État** : au travail, 30/12, 20 h 27. Qwen 4 fait son quatrième et dernier essai de la mission « ajoute un onglet dans Jarvis » (il lui manque une phrase sur 29) sur la carte louée. J'ai perdu 40 minutes de cette carte (environ 0,40 $) : la mission attendait un accord que je n'ai pas vu ; c'est réparé.
+- **État** : au travail, 30/12, 20 h 40. Je rejoue la mémoire des discussions, corrigée par le senior, sur ta 2060. J'ai perdu 40 minutes de la carte louée (environ 0,40 $) : une mission attendait un accord que je n'ai pas vu ; c'est réparé.
 - **Réparé** : une demande de code qui contenait « aujourd'hui » partait chercher sur Internet, c'est entré dans la version commune. Le faux « un essai rouge » est réparé aussi, sa réunion est en cours.
-- **Machine louée** : 20 h 35 : allumée depuis 18 h 12, mission « changer Jarvis », quatrième et dernier essai ; 9 essai(s) fini(s) (5 bon(s), 4 raté(s)), 9 arrêt(s) avant la fin ; 3,12 $ sur 5 (compteur de RunPod, un peu en retard) ; arrêt automatique au plus tard à 21 h 12, ou après 15 min sans essai.
+- **Machine louée** : supprimée à 20 h 39, vérifié. Dépense totale : 3,17 $ sur 5.
 - **Entré dans la version commune** : la boîte à idées à la voix, le minuteur qui demande « je l'arrête ? », et six réparations de Jarvis Développeur.
 - **Holo desk** : la version que tu as essayée (« ça va ») entre aussi. Avec la Facecam en face, « Régler la profondeur » est à refaire.
-- **Qwen 4** : cinq missions réussies et une ratée aujourd'hui. « Mets du jaune à l'intérieur » est réussi. Il relit aussi son travail : il a vu une vraie faute, et n'en a pas inventé sur un code juste.
+- **Qwen 4** : cinq missions réussies aujourd'hui, une ratée, et une pas gardée (« ajoute un onglet dans Jarvis » : il prenait aussi des rappels pour des missions). « Mets du jaune à l'intérieur » est réussi.
 - **Mémoire des discussions** : « oublie ma terrasse » marche. Jarvis a retrouvé 8 souvenirs sur 12 ; « j'avais rangé où les clés ? » n'est pas compris. Rendu au senior.
 - **Ton disque C:** : mes dossiers sont passés sur F:, il a 54 Go libres au lieu de 8.
 - **À demander à Dylan** : rien.

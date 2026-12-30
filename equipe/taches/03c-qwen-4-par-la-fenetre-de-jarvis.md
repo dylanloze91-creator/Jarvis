@@ -153,3 +153,7 @@ Une mission ratée par Qwen 4 n'est pas un problème d'utilisation. La même sor
 - 30/12, 20 h 27 (testeur) : essai 3 : 7 cas cachés sur 8, 12,7 minutes, avec une question. Raté : « Ajoute un **petit** menu dans Jarvis ».
   - **Défaut de mes essais** : chaque groupe s'arrêtait à sa première phrase ratée, donc Qwen 4 n'a jamais vu ce cas, qui ratait depuis le premier essai. Rejoué phrase par phrase sur les trois codes : **26, 27, puis 28 sur 29**. Mes prochains essais cachés auront un essai par phrase.
   - Essai 4, le dernier, parti à 20 h 27, avec cette sortie et une méthode.
+- 30/12, 20 h 40 (testeur) : **quatrième location (A40, 0,59 $ de l'heure), 18 h 12 à 20 h 39, supprimée.** Vérifié : aucune machine, 0 $ par heure. **Dépense totale du jour : 3,17 $ sur 5**, au compteur de RunPod.
+  - **« Changer Jarvis », essai 4 : 29 phrases sur 29**, 11 minutes, « Réussie », avec aide (une question, une méthode).
+  - **Pas à réunir** : mes pièges écrits après coup sont souvent pris à tort. « Rappelle-moi de changer l'écran du salon dans Jarvis », « Ajoute un rappel dans Jarvis : changer l'écran », « Ajoute la pizza au menu dans Jarvis », « Ajoute une liste de menus… » et « Ajoute une note page 12… » deviennent des missions, alors que la version commune les laisse tranquilles. Ma demande ne citait pas ces cas. Rangé dans PEAUFINAGE, code sur `claude/equipe-03g-mots-de-jarvis` (`c208bee8`).
+  - Les missions demandées à 18 h 12 sont faites. Je ne reloue rien sans une nouvelle mission.
