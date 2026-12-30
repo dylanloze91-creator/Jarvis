@@ -1,5 +1,5 @@
 ---
-statut: attend-dylan
+statut: a-corriger
 pour: senior
 repare: correcteur
 depend-de: 08
@@ -178,3 +178,4 @@ Branche `claude/equipe-08a-suivi`, `4a98800f`. Séance de cinq minutes pour Dyla
   - **Nombres** : types bons ; style 0 erreur (3 avertissements) ; cœur 9 069 verts, 2 sautés ; bureau `holo` 35 verts. Suite du bureau faite sur `4a98800f` (seul le cœur `holo` a changé depuis) : 2 279 verts, 12 sautés, 17 rouges, les mêmes 17 sans la branche (Linux).
   - **Sans renvoyer, à regarder pendant la séance** : (1) si la gauche n'a jamais vu la main qui tient et que l'autre main **bouge**, la pièce recule (jusqu'à 0,55, taille 83 %) ; la 5.0.85 bougeait aussi. (2) Deux à quatre images de paume lues n'importe comment (tirées au hasard) peuvent laisser la pièce tournée jusqu'à la lâcher, comme la 5.0.85 : une seule, jamais.
   - **Sous Windows** (testeur) : la séance devant la webcam ; poser l'autre main près de la webcam de gauche **avant** de prendre la pièce, puis avancer la main qui tient : la pièce doit suivre autant que sans l'autre main.
+- 30/12, 11 h 26 (vérificateur) : statut passé de `attend-dylan` à `a-corriger` pour le point ci-dessus. **La séance avec Dylan reste demandée** (testeur, sur `b70161fb`) : elle n'attend pas la correction.
