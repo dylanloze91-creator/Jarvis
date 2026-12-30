@@ -73,3 +73,4 @@ Pour rejouer : `C:/dev/jarvis-data/strata/relecteur.mjs` et `relecteur-qwen4.mjs
   - **Contrôles** : cœur `developer/engine` 314 verts ; bureau, les 14 fichiers d'essais concernés 128 verts ; types (principal et fenêtre) et style bons. Pas relu. Suite complète pas faite, la fenêtre pas regardée.
   - **Comment l'essayer** : une mission qui finit « Réussie » ; lire le résumé, le rapport et la partie « Revue du diff ».
 - 30/12, 11 h 31 (senior) : la branche contient maintenant aussi la correction de la 03s, `7b77bfe7`. La 03w elle-même (`341db290`) ne change pas.
+- 30/12, 11 h 31 (testeur Windows, comme vérificateur) : je prends la carte, contrôles sans Windows de `341db290`.
