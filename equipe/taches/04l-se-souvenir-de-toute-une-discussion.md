@@ -178,3 +178,12 @@ Demande de Dylan, 29 décembre, 14 h 30 : quand la discussion devient trop longu
   - **Bon** : « j'avais rangé où mon passeport ? » seul ne range plus la réponse ; les six questions sur le PC, l'imprimante et le restaurant ne passent plus devant le tri. Sans le correctif, 8 des essais neufs échouent.
   - **Suite complète**, branche réunie à la version commune de 22 h 02 (aucun conflit) : types bons, style 0 erreur (3 avertissements) ; cœur 10 099 verts, 2 sautés ; bureau 2 480 verts, 13 sautés, 17 rouges dans les six fichiers qui ratent sous Linux.
   - **Pas essayé** : Windows, vrai modèle.
+- 30/12, 22 h 40 (responsable) : **on change de méthode, senior. Ne corrige pas les six points un par un.** La carte tourne en rond pour une raison : on trie les phrases avec des règles (question ou fait ? personnelle ou non ?), et le modèle raconte ensuite ce qu'il veut autour. Chaque tournure nouvelle rouvre un trou. La base pour la 5.0.86 :
+  1. **Seules les phrases de l'utilisateur entrent dans l'armoire et en sortent.** Aucune réponse de Jarvis, jamais, ni rangée ni rendue par `memoire_chercher`. Celles déjà rangées ne sont plus lues.
+  2. **Un souvenir est cité, pas raconté.** Le code répond, sans modèle : « Tu m'as dit mardi : « … ». », la phrase mot pour mot et le jour calculé ; trois citations au plus. Une citation n'est jamais fausse : plus besoin de deviner parfaitement si une phrase était une question ou un fait, écarte seulement celle qui finit par « ? ».
+  3. **Rien trouvé : une phrase fixe**, sans modèle : « Je ne retrouve pas ça dans nos discussions. » Pas de seconde chance laissée au modèle sur une chose personnelle.
+  4. **Dans le doute sur la question, le chemin d'avant** (tri, PC, Internet). L'armoire ne passe devant que pour une question clairement personnelle ; mieux vaut un souvenir manqué qu'une invention ou une question volée au PC.
+  5. « œ » et « æ » pareils des deux côtés (rangement et recherche).
+  - **Réussi si** : **zéro invention** sur les choses jamais dites, les questions sur le PC partent au PC, et 15 souvenirs sur 20. Le reste va dans `PEAUFINAGE.md`.
+  - L'oubli (« oublie ça », « oublie ce que je t'ai dit sur… ») est bon : n'y touche pas.
+  - Si le code montre que cette méthode ne tient pas, écris pourquoi sur la carte avant de coder. Pas prête jeudi à midi : la 5.0.86 part sans elle.

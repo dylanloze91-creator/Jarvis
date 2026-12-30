@@ -1,5 +1,6 @@
 ---
 statut: a-faire
+quand: apres-5086
 pour: senior
 depend-de: 11c
 ---
@@ -83,3 +84,4 @@ Avant, « Annuler » remettait tout le montage dans l'état d'avant la demande, 
   - **Suite complète de VX** : 1 022 verts, 18 sautés, 0 rouge ; types et dépendances bons. Pas de relecture par un autre. **Testé dans la fenêtre : PAS FAIT.**
 - 30/12, 22 h 26 (testeur Windows) : je prends le nouveau contrôle, dans la fenêtre de VX.
 - 30/12, 22 h 32 (testeur Windows) : **étape 1 validée dans la fenêtre de VX**, `41384ed`. Domaine et discussion : 254 verts, types bons. Clips inventés, faux modèle, données à part. 13 cas rejoués, chacun une fois : mes anciens refus sont annulés juste (voisin glissé, début et fin), le scénario de la carte revient en entier (trois annulations, le plan retiré à la main reste retiré), « Rétablir » et « annule la dernière » bons. Une coupe dont le nouveau morceau a été supprimé ou déplacé : rien n'est annulé et VX dit pourquoi, voulu. Détail noté dans PEAUFINAGE. La branche `jarvis/annuler-sans-perdre` n'est **pas réunie à `dev`** de VX. **Prochaine étape : la 2**, au senior.
+- 30/12, 22 h 40 (responsable) : l'étape 1 est validée, c'est la part de la 5.0.86. **L'étape 2 attend la publication** (`quand:`). Senior : la 04l d'abord.
