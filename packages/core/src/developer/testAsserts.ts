@@ -9,10 +9,10 @@ export interface ReadTest {
   own: string;
   /** Ne vérifie rien : ni « expect(…). », ni « assert », ni « throw », ni dans une aide du même fichier. */
   bare: boolean;
-  /** D'où vient ce dont il se sert, aides du fichier comprises. Vide : on ne sait pas (préparation commune, import à la volée). */
+  /** D'où vient ce dont il se sert, aides et préparations du fichier comprises. Texte vide : on ne sait pas (import à la volée). */
   from: string[];
-  /** Peut-être sauté sur cette machine : vert ne veut alors rien dire. */
-  maybeSkipped: boolean;
+  /** Vert ne veut alors rien dire : peut-être sauté sur cette machine, fichier chargé pour son seul effet, boucle sans fin possible. */
+  unsure: boolean;
   /** Titres des groupes, puis le sien. */
   title: string;
   /** La fonction dont vient le résultat (vide : pas trouvée), ce qui en est regardé (« .etat », ou vide) et la valeur attendue. */
@@ -119,12 +119,19 @@ function verifies(masked: string): boolean {
   });
 }
 
+/** Ce qui vient de là vérifie. */
+const ASSERTS = /^(?:(?:node:)?assert(?:\/strict)?|chai|expect|should|@jest\/expect)$/;
+
+/** Un fichier de code qui vérifie pour les essais (une aide écrite par la mission) ; « throw » seul est du code ordinaire. */
+export const checksForTests = (source: string): boolean => /(?<![\w$.])(?:assert\w*|expect)\s*[.(]/.test(mask(source));
+
 interface Outside {
   /** Ce qui est écrit dans le fichier hors des essais : aides, départs. */
   written: Map<string, string>;
   /** Nom importé → d'où. */
   brought: Map<string, string>;
-  hooks: boolean;
+  /** Les préparations communes : chaque essai passe par elles. */
+  hooks: string[];
 }
 
 function outside(source: string, masked: string, spans: readonly { from: number; to: number }[]): Outside {
@@ -144,22 +151,27 @@ function outside(source: string, masked: string, spans: readonly { from: number;
     if (/^(?:vitest|node:test|@jest\/globals)$/.test(one[2]!)) continue;
     for (const name of one[1]!.replace(/(?:[\w$]+|\*)\s+as\s+|\btype\s+/g, '').match(/[A-Za-z_$][\w$]*/g) ?? []) brought.set(name, one[2]!);
   }
-  return { written, brought, hooks: /(?<![\w$.])(?:before|after)(?:Each|All)?\s*\(/.test(masked) };
+  return { written, brought, hooks: [...masked.matchAll(/(?<![\w$.])(?:before|after)(?:Each|All)?\s*\(/g)].map((one) => {
+      const end = closing(masked, one.index + one[0].length - 1);
+      return masked.slice(one.index, end < 0 ? undefined : end);
+    }) };
 }
 
 /** Ce que l'essai touche, de proche en proche. */
 function reach(body: string, { written, brought, hooks }: Outside): { bare: boolean; from: string[] } {
   const seen = new Set<string>();
-  const from = new Set<string>(hooks ? [''] : []);
+  const from = new Set<string>();
   let bare = true;
-  for (const todo = [body]; todo.length; ) {
+  for (const todo = [body, ...hooks]; todo.length; ) {
     const text = todo.pop()!;
     if (verifies(text)) bare = false;
     if (/(?<![\w$.])(?:import|require)\s*\(/.test(text)) from.add('');
     for (const [name] of text.matchAll(/(?<![\w$.])[A-Za-z_$][\w$]*/g)) {
       if (seen.has(name)) continue;
       seen.add(name);
-      if (brought.has(name)) from.add(brought.get(name)!);
+      const source = brought.get(name);
+      if (source !== undefined && ASSERTS.test(source)) bare = false;
+      else if (source !== undefined) from.add(source);
       if (written.has(name)) todo.push(written.get(name)!);
     }
   }
@@ -206,7 +218,7 @@ export function readTests(source: string): ReadTest[] {
     }
     spans.push({ from: call.index, to: close });
     if (off) continue;
-    const test: ReadTest = { at: call.index, own: text ? (text[1] ?? text[2] ?? text[3])! : '', bare: false, from: [], maybeSkipped: /\.(?:skipIf|runIf)\b/.test(call[2]!) || around.some((group) => group.maybe) || /\bdescribe\.only\b|\.skip\s*\(\s*\)/.test(masked), title, checks: [], vague: false, throws: false, many: false };
+    const test: ReadTest = { at: call.index, own: text ? (text[1] ?? text[2] ?? text[3])! : '', bare: false, from: [], unsure: /\.(?:skipIf|runIf)\b/.test(call[2]!) || around.some((group) => group.maybe) || /\bdescribe\.only\b|\.skip\s*\(\s*\)/.test(masked) || /^import\s+['"]\.[^'"]*(?<!css)['"]/m.test(source) || /(?<![\w$.])while\s*\(|(?<![\w$.])for\s*\(\s*;\s*;/.test(masked.slice(call.index, close)), title, checks: [], vague: false, throws: false, many: false };
     const body = masked.slice(open, close);
     const loops = each || around.some((group) => group.many) || /\bfor\s*\(|\.forEach\s*\(/.test(body) || HELPER.test(body.slice(body.indexOf('{') + 1)) || loopsAround.some((loop) => loop.from < call.index && loop.to > close);
     /** Le texte de l'essai sans son titre : deux essais au même texte partent de la même chose. */

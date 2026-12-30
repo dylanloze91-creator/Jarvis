@@ -82,6 +82,7 @@ import {
   breakSource,
   keepsAValue,
   emptyTest,
+  checksForTests,
   onlyTheseTests,
   type Breakage,
   survived,
@@ -431,7 +432,14 @@ export class TaskRun extends TaskRunBase {
       const suite = suites.find((one) => wanted.includes(one));
       const tests = own.map(({ test }) => test);
       const bareName = (one: string): string => one.replace(/\.[cm]?[jt]sx?$/, '');
-      const comesFromChange = (from: string): boolean => from.startsWith('.') && changed.some((one) => [bareName(one), bareName(one).replace(/\/index$/, '')].includes(bareName(posix.join(posix.dirname(path), from))));
+      const comesFromChange = (from: string): boolean | 'verifie' => {
+        if (!from.startsWith('.')) return false;
+        const target = bareName(posix.join(posix.dirname(path), from));
+        const hit = changed.find((one) => [bareName(one), bareName(one).replace(/\/index$/, '')].includes(target));
+        if (!hit) return false;
+        const text = code.find((file) => file.path === hit)?.source;
+        return text === undefined || checksForTests(text) ? 'verifie' : true;
+      };
       const run = async (how: Breakage): Promise<boolean | null> => {
         if (!suite || own.some(({ file }) => file !== at) || signal.aborted) return null;
         // L'application lit le cœur construit : le casser ici ne se verrait pas dans ses essais.

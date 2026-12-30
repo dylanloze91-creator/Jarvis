@@ -176,15 +176,17 @@ export const EMPTY_TEST = {
  * protéger un code que la mission n'a pas touché, ou vérifier dans une aide venue d'ailleurs.
  * Rien ici ne dit que l'essai attend le bon résultat.
  */
-export async function emptyTest(own: readonly ReadTest[], run: (how: Breakage) => Promise<boolean | null>, changed: (from: string) => boolean): Promise<string | null | undefined> {
+export async function emptyTest(own: readonly ReadTest[], run: (how: Breakage) => Promise<boolean | null>, changed: (from: string) => boolean | 'verifie'): Promise<string | null | undefined> {
   if (!own.length) return undefined;
   const from = own.flatMap((test) => test.from);
-  const elsewhere = from.filter((one) => !changed(one) && !/^node:(?!assert)/.test(one));
-  if (own.every((test) => test.bare) && !elsewhere.length) return EMPTY_TEST.sansVerification;
+  const elsewhere = from.filter((one) => !changed(one) && !one.startsWith('node:'));
+  // Aucune vérification lue : sûr si rien d'autre que le code changé n'est appelé, sinon une aide vérifie peut-être.
+  if (own.every((test) => test.bare)) return elsewhere.length || from.some((one) => changed(one) === 'verifie') ? undefined : EMPTY_TEST.sansVerification;
   const crashed = await run('explose');
   if (crashed !== true) return crashed === false ? null : undefined;
-  if (own.some((test) => test.maybeSkipped) || (elsewhere.length && !from.some(changed))) return undefined;
-  // Vert quand le code plante : il attend peut-être une erreur. Devant un code qui ne plante jamais, il rougit alors.
+  // Vert à raison, peut-être : il protège un code que la mission n'a pas touché, ou attend l'erreur d'un tel code.
+  if (own.some((test) => test.unsure || (test.throws && elsewhere.length)) || (elsewhere.length && !from.some(changed))) return undefined;
+  // Il attend peut-être une erreur. Devant un code qui ne plante jamais, il rougit alors.
   const swallowed = await run('avale');
   return swallowed === false ? null : swallowed ? EMPTY_TEST.sansCode : undefined;
 }

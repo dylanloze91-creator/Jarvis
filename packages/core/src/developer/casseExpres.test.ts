@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { breakSource, keepsAValue, onlyTheseTests, survived } from './casseExpres.js';
 import { EMPTY_TEST, emptyTest } from './taskMethod.js';
-import { readTests } from './testAsserts.js';
+import { checksForTests, readTests } from './testAsserts.js';
 
 /** Charge un module écrit en texte. */
 const load = async (source: string): Promise<Record<string, (...args: unknown[]) => unknown>> =>
@@ -123,6 +123,27 @@ describe('un essai vide, et rien d’autre, est refusé', () => {
     // Il cite le code changé, ou aucun code du projet : là, c'est sûr.
     expect(await emptyTest(lire(panier, 'expect(1).toBe(1);'), toujoursVert, change)).toBe(EMPTY_TEST.sansCode);
     expect(await emptyTest(lire("import { reprendre } from './idees.js';", 'try { reprendre(1); } catch {} expect(1).toBe(1);'), toujoursVert, change)).toBe(EMPTY_TEST.sansCode);
+  });
+  it('seconde relecture : préparation, module d’assertion, aide de la mission, import pour son effet, erreur d’un voisin, boucle', async () => {
+    const idees = "import { reprendre } from './idees.js';";
+    const rouge = async () => false;
+    // Une préparation commune se lit ; un essai sans vérification n'est jamais dit « rougit quand le code est cassé ».
+    expect(await emptyTest(lire(idees, 'reprendre(i);', 'let i;\nbeforeEach(() => { i = { etat: 1 }; });'), rouge, change)).toBe(EMPTY_TEST.sansVerification);
+    expect(await emptyTest(lire(`${idees}\nimport { ECARTEE } from './donnees.js';`, 'reprendre(ECARTEE);'), rouge, change)).toBeUndefined();
+    expect(await emptyTest(lire(idees, 'reprendre(1);', 'afterEach(() => { expect(total).toBe(1); });'), rouge, change)).toBeNull();
+    // Le module d'assertion n'est pas « du code d'ailleurs ».
+    expect(await emptyTest(lire("import assert from 'node:assert';", "assert.strictEqual('a', 'a');"), toujoursVert, change)).toBe(EMPTY_TEST.sansCode);
+    expect(await emptyTest(lire("import { expect } from 'chai';", "expect('a').to.equal('a');"), toujoursVert, change)).toBe(EMPTY_TEST.sansCode);
+    // L'aide qui vérifie est dans un fichier changé.
+    expect(await emptyTest(lire("import { pareil } from './aides.js';", 'pareil(1, 1);'), rouge, () => 'verifie')).toBeUndefined();
+    expect([checksForTests('export function pareil(a, b) { assert.equal(a, b); }'), checksForTests("export function f() { throw new Error('expect(1)'); }")]).toEqual([true, false]);
+    // Vert à raison.
+    for (const source of [
+      "import './idees.js';\nit('a', () => { expect(globalThis.pause).toBe(true); });",
+      `${idees}\nimport { payer } from './caisse.js';\nit('a', () => { expect(() => payer(reprendre([]))).toThrow(); });`,
+      `${idees}\nit('a', () => { expect(() => { while (true) reprendre(1); }).toThrow(); });`,
+    ])
+      expect(await emptyTest(readTests(source), toujoursVert, change), source).toBeUndefined();
   });
   it('peut-être sauté sur cette machine : vert ne dit rien', async () => {
     for (const source of ["it.skipIf(windows)('a', () => { expect(1).toBe(1); });", "describe.runIf(linux)('g', () => { it('a', () => { expect(1).toBe(1); }); });", "describe.only('g', () => {});\nit('a', () => { expect(1).toBe(1); });"])
