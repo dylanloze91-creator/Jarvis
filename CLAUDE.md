@@ -486,6 +486,14 @@ une enceinte non modifiée garde exactement le même comportement ; `orchestra.c
 - « c'est noté » n'est dit qu'après relecture du fichier ; un carnet illisible n'est jamais remplacé ; rien n'est effacé (annulée, elle reste ; une correction garde la version d'avant) ;
 - le tour est privé (`PenseBeteTurn.private`) : ni mémoire, ni apprentissage, ni service en ligne ; aucun nom, article ni prix dans un journal ; les essais inventent leurs clients.
 
+### Les tickets et factures en photo (carte 15f, branche `claude/equipe-15f-tickets`, 30 décembre 2026)
+
+- « range ce ticket » avec une photo, seulement avec le chef d'orchestre et « Les yeux » allumés ; une question sur la photo reste aux yeux ; le modèle est celui des yeux, local, derrière la prise `LireTicket` ;
+- **un montant n'est jamais deviné** (`confronter`) : deux lectures identiques, un montant présent sur les lignes recopiées, et le compte refait par du code ; sinon il est demandé, et « oui » ne suffit pas ; jamais un montant du modèle hors de ces contrôles ;
+- rien n'est écrit avant son oui, photo comprise ; « c'est rangé » n'est dit qu'après relecture du fichier et de la photo ;
+- la même photo est refusée, le même montant le même jour est signalé ; rien n'est effacé (annulée, elle reste avec sa photo) ;
+- `userData/depenses` (dans la sauvegarde) ; tour privé, aucun nom ni montant dans un journal ; les essais inventent leurs tickets (`tests/banc-tickets`).
+
 ### Un jeu passe avant tout (carte 09f, branche `claude/equipe-09f-jeu`, 28 décembre 2026)
 
 - `settings.jeu` absent = allumé, sans défaut Zod ; Ollama seulement ; décoché = aucune écoute ;

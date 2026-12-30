@@ -45,3 +45,8 @@ describe('discussion unifiée : atelier avant le panneau Développeur', () => {
     expect(messagesPourAtelier(items)).toEqual([{ role: 'user' }, { role: 'assistant' }, { role: 'assistant', atelier: piece }]);
   });
 });
+
+describe('commandes et dépenses (cartes 15b et 15f)', () => {
+  it.each(['Ajoute une commande de deux bandeaux pour Camille', 'Change la commande de Camille : quarante euros', 'Exporte mes commandes', 'Exporte mes dépenses', 'Annule la dernière dépense'])('reste dans la discussion : « %s »', (dit) => expect(unifiedChatSubmitTarget(dit, settings)).toBe('chat'));
+  it('« ajoute une page de commandes au site » reste du code', () => expect(unifiedChatSubmitTarget('Crée une application de commandes', settings)).toBe('developer'));
+});
