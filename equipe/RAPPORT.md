@@ -12,15 +12,11 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Testeur
 
-- **État** : 30/12, 22 h 15. La mémoire des discussions attend une nouvelle correction du senior.
-- **Version commune, tout vérifié sur Windows** : 12 348 essais bons. Deux ont raté parce que le PC était chargé ; rejoués seuls, ils passent. Le faux « un essai rouge » de Jarvis Développeur est réparé et réuni.
+- **État** : terminé, 30/12 22 h 38. Rien à vérifier avec un vrai modèle ; la mémoire des discussions (16 souvenirs sur 20) attend le senior.
+- **Version commune, vérifiée sur Windows** : 12 348 essais bons ; deux ont raté parce que le PC était chargé, rejoués seuls ils passent.
 - **Machine louée** : supprimée à 20 h 39, vérifié. Dépense totale : 3,17 $ sur 5.
-- **Entré dans la version commune** : la boîte à idées à la voix, le minuteur qui demande « je l'arrête ? », et six réparations de Jarvis Développeur.
-- **Holo desk** : la version que tu as essayée (« ça va ») entre aussi. Avec la Facecam en face, « Régler la profondeur » est à refaire.
-- **Qwen 4** : cinq missions réussies aujourd'hui, une ratée, et une pas gardée (« ajoute un onglet dans Jarvis » : il prenait aussi des rappels pour des missions). « Mets du jaune à l'intérieur » est réussi.
-- **Mémoire des discussions** : pas encore bonne. 16 souvenirs sur 20 au dernier essai, et Jarvis invente encore quand on enchaîne les questions. Quatre causes trouvées et données au senior.
-- **Ton disque C:** : mes dossiers sont passés sur F:, il a 54 Go libres au lieu de 8.
-- **À demander à Dylan** : rien.
+- **Qwen 4** : cinq missions réussies aujourd'hui, une ratée, une pas gardée. La prochaine est prête, avec ses 15 essais : une page pour partager les frais d'un week-end.
+- **À demander à Dylan** : as-tu fini tes essais de voix ? Si oui, je prends ta grosse carte graphique (la 3080) cette nuit pour faire travailler Qwen 4 ; si non, je n'y touche pas. Réponds dans la session du testeur.
 
 ## Vérificateur
 
