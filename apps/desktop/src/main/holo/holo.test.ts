@@ -14,8 +14,10 @@ import {
   HOLO_PARTIE_DE_BASE,
   HOLO_PARTIE_IMPORTEE,
   HOLO_QUELLE_PARTIE,
+  HOLO_QUELLES_ZONES,
   HOLO_PAS_OUVERT,
   lireStl,
+  lireZonesDites,
   maillageBoiteCreuse,
   TROP_GRAND,
   type AtelierEtat,
@@ -394,7 +396,7 @@ describe('Holo desk — la pièce redessinée par l’atelier', () => {
 });
 
 describe('Holo desk — le lien avec la discussion', () => {
-  function monde(options: { actif?: boolean; ouvert?: boolean; recent?: boolean; allume?: boolean; combien?: number; modifie?: EtatPiece | null } = {}) {
+  function monde(options: { actif?: boolean; ouvert?: boolean; recent?: boolean; allume?: boolean; combien?: number; modifie?: EtatPiece | null; lire?: typeof lireZonesDites } = {}) {
     const appels: string[] = [];
     const vus: (readonly ChatMessage[])[] = [];
     let ouvert = options.ouvert ?? false;
@@ -431,7 +433,7 @@ describe('Holo desk — le lien avec la discussion', () => {
       return input.text === 'plus haute' ? { texte: 'Version 3.', etat: { etape: 'piece' } as AtelierEtat } : null;
     };
     const dire = (text: string, place: 'fenetre' | 'telephone' | 'enceinte' = 'fenetre', messages: ChatMessage[] = []) =>
-      creerHoloDiscussion(holo, atelier, (phrase) => (phrase === 'enlève les couleurs' ? 'enlever' : phrase === 'dedans en jaune' ? [{ zone: 'interieur', couleur: 'jaune' }] : null))({ text, messages, place, confirm: async () => false, progress: () => undefined });
+      creerHoloDiscussion(holo, atelier, options.lire ?? ((phrase) => (phrase === 'enlève les couleurs' ? 'enlever' : phrase === 'dedans en jaune' ? [{ zone: 'interieur', couleur: 'jaune' }] : null)))({ text, messages, place, confirm: async () => false, progress: () => undefined });
     return { dire, appels, vus };
   }
   const piece = (dossier: string, versions = 1): EtatPiece =>
@@ -464,6 +466,18 @@ describe('Holo desk — le lien avec la discussion', () => {
       await autre.dire('dedans en jaune', place);
       expect(autre.appels).toEqual(['atelier:dedans en jaune']);
     }
+  });
+
+  it('les vraies phrases de couleurs : la pièce est coloriée, une zone qui manque est demandée, le reste suit son chemin', async () => {
+    const m = monde({ ouvert: true, lire: lireZonesDites });
+    expect((await m.dire('mets l’intérieur en jaune et les supports en bleu'))?.texte).toContain('45°');
+    expect((await m.dire('en jaune'))?.texte).toBe(HOLO_QUELLES_ZONES);
+    await m.dire('fais un trou de 8');
+    await m.dire('dessine un chat jaune');
+    expect(m.appels).toEqual(['colorier:interieur+supports', 'atelier:fais un trou de 8', 'atelier:dessine un chat jaune']);
+    const ferme = monde({ lire: lireZonesDites });
+    await ferme.dire('en jaune');
+    expect(ferme.appels).toEqual(['atelier:en jaune']);
   });
 
   it('« dégage ça » : seulement Holo desk ouvert, sur le PC, et avant l’atelier', async () => {

@@ -33,8 +33,7 @@ import {
   type Morceaux,
   viser,
   ZoneMontree,
-  HOLO_ZONES_IMPORTE,
-  HOLO_ZONES_IMPOSSIBLES,
+  noteZones,
   type ArrondiHolo,
   type Maillage,
   type MainVue,
@@ -150,18 +149,22 @@ let zones: ZonesColoriees = {};
 let calcul: Worker | null = null;
 /** Le numéro de la dernière demande : une réponse arrivée après un changement de pièce ne compte pas. */
 let numeroZones = 0;
-/** Les parois de la pièce affichée, une fois calculées. */
-let parois: { stl: Uint8Array; interieur: Uint8Array | null } | null = null;
+/** Les zones de la pièce affichée, une fois calculées. */
+let parois: { stl: Uint8Array; interieur: Uint8Array | null; supports: Uint8Array | null } | null = null;
+/** Ce que la fenêtre a dit des zones, pour l'effacer quand elles changent. */
+let noteAffichee = '';
+
+const zonesDemandees = (): boolean => Boolean(zones.interieur || zones.exterieur || zones.supports);
 
 function poserTeintes(): void {
   scene.colorier(avecPartie(teintesDesZones()));
 }
 
 function teintesDesZones(): (CouleurHolo | null)[] | null {
-  if (!piece || parois?.stl !== piece.stl || !(zones.interieur || zones.exterieur)) return null;
+  if (!piece || parois?.stl !== piece.stl || !zonesDemandees()) return null;
   // L'ordre des triangles est celui du fichier, pour la page comme pour le calcul.
-  const triangles = parois.interieur?.length ?? 0;
-  return triangles ? teintesParTriangle(triangles, zones, { interieur: parois.interieur, supports: null }) : null;
+  const triangles = parois.supports?.length ?? 0;
+  return triangles ? teintesParTriangle(triangles, zones, parois) : null;
 }
 
 // ── la partie montrée du doigt ─────────────────────────────────────────────────────────────────
@@ -216,22 +219,30 @@ function suivreDoigt(t: number): void {
 
 function colorierZones(): void {
   numeroZones += 1;
-  if ($('message').textContent === HOLO_ZONES_IMPORTE) dire('');
-  if (!piece || !(zones.interieur || zones.exterieur)) return poserTeintes();
-  if (parois?.stl === piece.stl) return poserTeintes();
+  if (noteAffichee && $('message').textContent === noteAffichee) dire('');
+  noteAffichee = '';
   poserTeintes();
-  const { stl, genre } = piece;
+  if (!piece || !zonesDemandees()) return;
+  if (parois?.stl === piece.stl) return direZones();
+  const { stl } = piece;
   const numero = numeroZones;
   calcul ??= new Worker(new URL('./zonesWorker.ts', import.meta.url), { type: 'module' });
   calcul.onerror = () => dire('Les couleurs n’ont pas pu être calculées.', { erreur: true });
   calcul.onmessage = ({ data }: MessageEvent<ZonesCalculees>) => {
     if (data.numero !== numero || numero !== numeroZones || piece?.stl !== stl) return;
-    parois = { stl, interieur: data.interieur };
+    parois = { stl, interieur: data.interieur, supports: data.supports };
     poserTeintes();
-    if (!data.interieur) dire(HOLO_ZONES_IMPOSSIBLES, { erreur: true, duree: 9000 });
-    else if (genre === 'importee') dire(HOLO_ZONES_IMPORTE, { duree: 9000 });
+    direZones();
   };
   calcul.postMessage({ numero, stl } satisfies DemandeZones);
+}
+
+/** Ce qui est deviné, impossible ou absent se dit : une zone sans couleur ne reste jamais sans explication. */
+function direZones(): void {
+  const note = parois && noteZones(zones, parois, piece?.genre === 'importee');
+  if (!note) return;
+  noteAffichee = note.texte;
+  dire(note.texte, { erreur: note.erreur, duree: 9000 });
 }
 
 async function chargerPiece(garderPlace: boolean): Promise<void> {

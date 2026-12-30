@@ -11,6 +11,8 @@ export * from './webcams.js';
 export * from './dessins.js';
 export * from './parois.js';
 export * from './teintes.js';
+export * from './lireZones.js';
+export { ANGLE_MAX_PAR_DEFAUT as ANGLE_SUPPORT_DEG, facesASupport } from './supports.js';
 export * from './placeScad.js';
 export * from './elements.js';
 export * from './morceaux.js';
