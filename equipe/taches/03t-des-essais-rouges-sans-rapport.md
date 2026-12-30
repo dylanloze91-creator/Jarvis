@@ -2,7 +2,6 @@
 statut: a-verifier
 pour: verificateur
 repare: testeur
-repare: correcteur
 depend-de: 03s
 auteur: senior
 ---
