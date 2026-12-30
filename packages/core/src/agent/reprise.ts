@@ -48,6 +48,8 @@ const EN_LETTRES = /\b(?:deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douz
 const NOMBRE_SEUL = /^(\d+(?:[.,]\d+)?)(?: ?([a-z%°]{1,12}))?$/;
 
 /** La phrase contient-elle peut-être une reprise ? `null` : non, elle ne change pas. */
+const ET_NON_COLLES = /(?<![\p{L}\p{N}])et non(?: pas)?(?: (?:à|a|de|pour|dans|vers))? \d/iu;
+const DICTE = /^(?:[ée]cris|note[rz]?|retiens|r[ée]ponds|dis|envoie|ajoute (?:une note|dans)|souviens|rappelle[- ]toi|combien|cherche|traduis|calcule)(?![\p{L}])/iu;
 export function lireReprise(said: string): Reprise | null {
   const phrase = toPhrase(said);
   const plain = ` ${phrase.plain} `;
@@ -108,7 +110,10 @@ export function lireReprise(said: string): Reprise | null {
   // Carte 04q (testeur) : « à 9 heures 5 et non 9 heures 50 » — avec « et non », c'est la première valeur qui est
   // voulue, à l'inverse d'une reprise. Ce qui suit « et non » n'est que la valeur écartée (un nombre, son unité) :
   // la phrase est rendue sans elle, et les règles agissent comme si elle n'avait pas été dite.
-  if (/ (?:et|mais)$/.test(brut) && /^(?:non|nan)$/.test(m.mot) && nombres.length > 0 && !/\?\s*$/.test(said)) {
+  // Testeur et relecture, 30/12 : seulement « et non » dits d'un trait. « et non, attends, 8 heures », « mais non,
+  // 12 », « et… non, 10 heures » sont des reprises : la valeur d'après est la bonne. Et jamais dans un texte dicté
+  // (« écris que le rendez-vous est à 14 heures et non 15 heures ») : rien n'y est à retirer.
+  if (ET_NON_COLLES.test(said) && !DICTE.test(said.trim()) && / et$/.test(brut) && /^(?:non|nan)$/.test(m.mot) && nombres.length > 0 && !/\?\s*$/.test(said)) {
     const ecartee = apresMarque.replace(/^(?:non |nan )?(?:pas )?(?:(?:a|de|pour|dans|vers) )?/, '').replace(/ (?:s il te plait|stp|merci|jarvis)$/, '');
     if (/^\d+(?:[.,]\d+)?(?: ?(?:h|heures?|minutes?|min|secondes?|[a-z%°]{1,12}))?(?: \d{1,2})?$/.test(ecartee)) {
       return { kind: 'corrigee', text: phrase.original.slice(0, (phrase.map[fin - 1] ?? 0) + 1).replace(/[\s,;:]+$/, '').trim() };

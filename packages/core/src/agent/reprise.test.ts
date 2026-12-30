@@ -185,6 +185,23 @@ describe('« A et non B » : c’est A qui est voulu (carte 04q, décision du te
   ])('« %s » → « %s »', (said, text) => {
     expect(lireReprise(said)).toEqual({ kind: 'corrigee', text });
   });
+  // Testeur et relecture, 30/12 : une reprise garde la valeur d'après ; un texte dicté n'est jamais amputé.
+  it.each([
+    'mets un réveil à 7 heures 40 et non, attends, 8 heures',
+    'mets un minuteur de 10 minutes, mais non, 12',
+    'mets 10 minutes oh mais non 12',
+    'mets le réveil à 9 heures et, non, 10 heures',
+    'mets le réveil à 9 heures et... non, 10 heures',
+    'mets un réveil à 9 heures, et non, 10 heures',
+    'écris à Paul que le rendez-vous est à 14 heures et non 15 heures',
+    'note que la réunion est en salle 3 et non 4',
+    'retiens que le code du cadenas est 4512 et non 4521',
+    'combien font 12 fois 3 et non 4',
+  ])('« %s » : jamais rendue avec la première valeur seule', (dit) => {
+    const lu = lireReprise(dit);
+    if (lu?.kind === 'corrigee') expect(lu.text).toMatch(/8 heures$|12$|10 heures$/);
+    else expect(lu?.kind ?? 'reprise').toBe('reprise');
+  });
   it.each(['mets un réveil à 7 heures et non, attends, à 8 heures pour le train', 'ajoute du lait et non du thé', 'c’est à 7 heures et non 8 heures ?'])('« %s » : pas récrite, au modèle', (said) => {
     expect(lireReprise(said)).toEqual({ kind: 'reprise' });
   });
