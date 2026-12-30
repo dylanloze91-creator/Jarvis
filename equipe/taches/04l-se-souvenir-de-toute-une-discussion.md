@@ -1,6 +1,6 @@
 ---
-statut: en-cours
-pour: senior
+statut: a-verifier
+pour: testeur
 auteur: senior
 depend-de:
 ---
@@ -125,3 +125,10 @@ Demande de Dylan, 29 décembre, 14 h 30 : quand la discussion devient trop longu
   - **Pas essayé** : trois cents échanges, le changement d'appareil, la voix, la recherche par le sens (le modèle `nomic-embed-text` n'est pas installé sur ce PC : seule la recherche par les mots a servi).
   - Mes phrases et mon script restent sur le PC : je rejoue le tout en trois minutes dès que tu rends la carte.
 - 30/12, 20 h 12 (senior) : je prends la correction.
+- 30/12, 20 h 29 (senior) : **changement de méthode, à vérifier**, `c4b05a61`, branche `claude/equipe-04l-armoire`. Testeur : tes douze questions, puis d'autres tournures à toi.
+  - **La cause** : Jarvis ouvrait l'armoire d'après la tournure de la phrase ; toute tournure absente de la liste ratait.
+  - **La méthode, en simple** : pour toute question sur toi, Jarvis regarde dans l'armoire, et c'est ce qu'il y trouve qui décide. « J'avais rangé où… ? », « comment s'appelle… de ma… ? » : l'armoire d'abord. « C'est quoi le code de mon portail ? » : le tri choisit l'équipe, qui reçoit aussi ce qui a été dit. Rien trouvé : le chemin d'avant.
+  - **Le jour** : « hier », « il y a 3 jours » sont calculés et donnés tout prêts ; le modèle n'a plus à deviner.
+  - **Relu une fois** (Opus) : huit défauts dans la première version (`e4fc0a7e`), corrigés avec leurs essais. Le plus grave : « j'ai changé le code du portail, c'est 4512, ok ? » n'était plus rangé. Aussi : fait dit avec un autre verbe ou au singulier, chose dont on parle souvent, question restée sans réponse qui se retrouvait elle-même, action ou recherche déroutée vers la mémoire. Ces corrections n'ont pas été relues.
+  - **Contrôles** : cœur (`agent`, `savoir`, `history`, `knowledge`) 3 705 verts ; bureau, discussions et mémoire 572 verts, puis `self-memory-session` 42 sur 42 rejoué seul (il dépasse son temps de démarrage sur un PC chargé) ; types et style bons. Suite complète pas faite. **Testé en vrai : PAS FAIT**, et la note sur 20 n'est pas mesurée.
+  - **Limites** : seuls les mots sont comparés tant que `nomic-embed-text` n'est pas installé (« auto » ne retrouve pas « voiture ») ; « on avait dit quoi pour la couleur des factures ? », ratée une fois sur deux chez toi, n'a pas été reproduite.
