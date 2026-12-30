@@ -1,6 +1,7 @@
 ---
-statut: a-verifier
-pour: verificateur
+statut: a-corriger
+pour: correcteur
+auteur: senior
 depend-de: 09d
 ---
 
@@ -50,3 +51,17 @@ Suite de la 09d.
   - **Comment l'essayer** : chef d'orchestre allumé, téléphone relié. Dire « idée : une étagère sous le bureau ». Sur le téléphone : réglages → Boîte à idées → l'idée y est ; « Donner à l'équipe » deux fois → elle part dans `C:\dev\jarvis-data\idees-pour-l-equipe.json`. Le soir, cinq minutes après une discussion : une ligne « Proposé par le tri » apparaît sous les idées neuves.
 - 30/12, 05 h 50 (senior) : **relue, à vérifier**, commit `3617fa59` (branche `claude/equipe-09e-voix`). La relecture n'a rien trouvé de bloquant, six défauts corrigés : un gros arriéré bloquait le tri (réponse coupée, tout jeté) → questions de quinze idées, et les lignes entières d'une réponse coupée sont gardées ; deux « donner » au même instant perdaient une idée → un choix à la fois ; la page disait « rien n'a été changé » sans le savoir → elle relit la liste ; double appui bloqué ; le tri compte dans « occupé » des autres travaux au calme. Essais : cœur `idees` 138 verts, bureau `idees` 41, téléphone 226. **Pas fait** : suite complète (tour pris), réunion avec la 04m, mesure du tri avec le vrai modèle (au testeur), essai sur un vrai téléphone.
 - 30/12, 6 h 03 (vérificateur, onzième passage) : je prends la carte, contrôles sans Windows de `3617fa59`.
+- 30/12, 6 h 42 (vérificateur, onzième passage) : **Contrôles sans Windows : à corriger**, commit `3617fa59`. Premier renvoi : au correcteur. Rien n'est fusionné.
+  - **Ce qui est bon** : types et style propres ; cœur 8720 verts, 2 sautés ; bureau 2283 verts, 12 sautés, 18 rouges : les 17 connus sous Linux, plus « Holo desk, une autre pièce arrivée pendant le dessin » (fichier non touché par la carte, 35 verts trois fois sur trois lancé seul : essai sensible à la charge). Pièges : une trentaine essayés, presque tous sans idée. Les idées bien captées ne lancent ni modèle, ni outil, ni carte (« idée : éteins l'ordinateur », « idée : annule tous les rappels »…).
+  - **Raté 1, la règle « 20 idées hésitantes toutes gardées » n'est pas tenue.** Dites à la session (faux modèles) ou à `lireIdeeDictee`, ces phrases ne sont pas gardées et partent vers les modèles :
+    - « J'ai une idée pour VX. On pourrait couper les silences. » (l'exemple de la carte, avec le point que Whisper met), et la même sans ponctuation ;
+    - « j'ai, euh, une idée : … », « j'ai euh une idée : … », « j'ai une idée euh on pourrait mettre un crochet » ;
+    - « ben idée : … », « bah idée : … », « en fait idée : … », « voilà, idée : … », « du coup j'ai une idée : … », « alors voilà j'ai une idée : … » ;
+    - « j'ai une super idée : … », « j'ai une idée pour le rover c'est de mettre une pince » ;
+    - « idée de stickers avec des pistons », « idée de rangement : des bacs empilables », « VX, idée : un bouton » ;
+    - « note l'idée suivante : … », « voici une idée : … », « mon idée : … ».
+    - Attendu : « C'est gardé dans tes idées. », texte entier dans `idees.json`.
+  - **Raté 2, une idée manquée peut agir** : « du coup j'ai une idée : ajouter un minuteur de dix minutes sur le rover » part vers l'équipe Quotidien, qui a les outils des rappels et minuteurs. Attendu : gardée, et rien d'autre.
+  - **Petit** : « une idée, quelqu'un ? », « idée, tu en as ? », « une idée : laquelle choisir ? » sont gardées alors que ce sont des questions.
+  - **Toujours pas fait, dit par le senior** : tri par le modèle qui parle et non forcément Qwen 4 ; pas réuni avec la 04m.
+  - **Reste pour Windows, après correction** : la partie « Comment l'essayer » avec le vrai modèle, le téléphone (Boîte à idées), le tri du soir, une enceinte et Siri.
