@@ -434,3 +434,8 @@ Branche `claude/equipe-10-savoir` (`85fa097a`). Coupé par défaut : Réglages �
   - **Ce que ça coûte** : la phrase sur les conditions va remonter un peu chez le testeur (22 réponses sur 53 mesurées avec la règle retirée ; 27 avant). Le testeur avait dit de ne pas chercher à descendre plus : je m'arrête là.
   - **Contrôles** : types et style bons ; savoir : 820 verts. Pas relu. Suite complète pas relancée (seul le savoir change).
 - 30/12, 2 h 32 (vérificateur, onzième passage) : je prends la carte, contrôles sans Windows de `5f9c1755`.
+- 30/12, 2 h 39 (testeur) : **ma part est bonne**, commit `5f9c1755`. Les 68 questions, avec les vraies réponses de Qwen 4 gardées de mon dernier passage : la question qu'on lui pose n'a pas changé depuis `1d9850a0`, seul le contrôle après a changé, donc pas besoin de la carte graphique.
+  - 52 réponses trouvées, 29 précisions dites, 23 fois la phrase sur les conditions (27 avant, 22 avec la règle retirée) : le retrait ne coûte qu'une phrase, sur le LM2596.
+  - Le relais dit « À confirmer », « Pas sûr ». Aucune autre réponse ne change.
+  - Le TPU qui devenait « rien » : une de ses cinq pages ne répond plus cette nuit, sa citation ne se vérifie donc plus. Pas un défaut.
+  - Je fusionne dès le « bon » du vérificateur sur ce commit. La note sur 20 attend le oui de Dylan.
