@@ -482,7 +482,7 @@ une enceinte non modifiée garde exactement le même comportement ; `orchestra.c
 - actif seulement avec le chef d'orchestre et si `C:\dev\jarvis-data` existe (`dossierEquipe`) ; ailleurs, aucune phrase n'est prise et rien n'est lu ; aucun réglage nouveau ;
 - la phrase est lue en entier par règles (`packages/core/src/equipe/phrases.ts`), jamais par un modèle ; « l'équipe de France », « mon équipe », « qu'est-ce qui m'attend demain ? » suivent leur chemin d'avant ; « ajoute ça aux tâches : … » va à l'équipe, « ajoute à mes tâches : … » reste la liste de l'utilisateur ;
 - une carte « en cours » n'est dite en cours que si son journal ou la ligne « État » de son agent a moins de deux heures (`suivreCartes`) ; une carte qui porte `quand:` n'attend personne ;
-- un « oui » ne compte que pour la question que Jarvis vient de poser : phrase d'après, même appareil, même discussion, dix minutes au plus ; sinon il suit son chemin et n'accorde rien ;
+- un « oui » ne compte que pour la question que Jarvis vient de poser : phrase d'après, même appareil, même discussion, dix minutes au plus ; sinon il suit son chemin et n'accorde rien ; « oui » suivi d'autre chose (« oui, mais… ») n'est noté qu'après confirmation ; un tour remplacé pendant la lecture ne laisse aucune question ouverte ;
 - publier, payer, installer, supprimer, caméra, imprimante… (`demandeUnAccord`) : gardé avec `aRedire: true`, qui ne vaut pas accord ;
 - une enceinte ou Siri écoute l'état et garde une idée, jamais une réponse ni un ordre ;
 - les mots restent dans `C:\dev\jarvis-data\equipe-messages`, jamais dans le dépôt ni un journal ; « noté » n'est dit qu'après relecture du fichier, « lu » que sur un reçu d'agent (`equipe/messages.mjs`) ; Jarvis ne relance aucun agent ;
