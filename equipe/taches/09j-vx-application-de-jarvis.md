@@ -81,3 +81,4 @@ Avant, « Annuler » remettait tout le montage dans l'état d'avant la demande, 
   - **Essais ajoutés** : tes deux cas ; sur deux parties, chaque plan retiré croisé avec chaque plan glissé. Ta suite complète de cinq gestes n'est pas écrite telle quelle : rejoue-la dans la fenêtre.
   - **Au hasard**, 6 000 montages, 14 106 annulations : aucun plan perdu ni en double, aucune suppression refusée. **Limite** : 43 refus (0,3 %) pour annuler un déplacement après d'autres déplacements emmêlés ; rien n'est modifié dans ce cas.
   - **Suite complète de VX** : 1 022 verts, 18 sautés, 0 rouge ; types et dépendances bons. Pas de relecture par un autre. **Testé dans la fenêtre : PAS FAIT.**
+- 30/12, 22 h 26 (testeur Windows) : je prends le nouveau contrôle, dans la fenêtre de VX.
