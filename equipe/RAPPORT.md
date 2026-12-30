@@ -13,7 +13,7 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Testeur
 
-Écrit le 30/12, 9 h 53.
+Écrit le 30/12, 10 h 27.
 
 - **Conversation : les trois corrections de l'examen avancent**, mesurées cette nuit avec le vrai petit modèle, des phrases neuves à chaque fois.
   - Quand on se reprend (« 7 minutes, non, 11 ») : réparé. Au dernier essai, 24 phrases sur 24 gardent la dernière valeur (4 sur 20 avant), et « non, laisse tomber » ne fait plus rien, 15 fois sur 15. En chemin, il a inventé une météo : corrigé et revérifié, 24 réponses sur 24 viennent d'un vrai relevé. **Validé et entré dans la version commune.**
@@ -27,7 +27,8 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 - **Avec un jeu** : la carte graphique est rendue en 1,4 s au repos, 3,2 s en pleine réponse, sans couper la réponse. Essayé avec un faux jeu, pas encore un vrai.
 - **La recherche vérifiée** : corrigée par le senior, et le cas grave est réparé : pour un relais où les sites se contredisent, Jarvis dit maintenant « à confirmer, pas sûr » au lieu de « 15 A, probable ». Validée et entrée dans la version commune. **L'examen avec ta clé Tavily est fait : 10 bonnes réponses sur 13.** Je me suis arrêté à 20 recherches, comme promis ; sept questions n'ont pas été posées. Aucune valeur fausse n'a été dite comme sûre. Deux ratés : le capteur BME280 (rien trouvé), et les fils entre les pièces d'une impression, où il a répondu n'importe quoi sans chercher. Ta clé est retirée du Jarvis d'essai.
 - **Le bureau 3D : tu peux embaucher et parler à tes agents** (13b, 13e). Entré dans la version commune. Essayé sous Windows avec le vrai Claude Code : un agent s'assoit et répond en moins de 20 secondes, écrit sa fiche, attend ton oui, travaille même bureau fermé, demande ton accord, part et revient. **Aucune fenêtre noire ou bleue**. Le senior ne peut pas être lancé deux fois. Pas encore dans le programme installé.
-- **À demander à Dylan** : dix minutes devant ta webcam pour le Holo desk, tout est prêt. La pièce tourne deux fois plus que ta main et se lâche dès que tu écartes les doigts : je veux le voir avec de vraies mains. Quand tu es au bureau, écris « prêt » dans ma session.
+- **Holo desk, essayé avec tes mains** : l'ancienne version suit mieux, la nouvelle n'est pas gardée. La webcam de gauche ne voit ta main qu'un tiers du temps, donc la profondeur marche mal. L'image saute parce que la webcam d'en face n'envoie que 15 images par seconde ; la carte graphique n'y est pour rien. Le senior reprend.
+- **À demander à Dylan** : dans le Holo desk, la pièce doit-elle tourner comme ta main, ou deux fois plus ? La version que tu préfères tourne comme ta main.
 - **À savoir dans la 5.0.85, celle de Dylan** : après « Oublie ce texte », refuser la carte « Effacer toute la mémoire documentaire ». Corrigé dans la suivante, pas publiée.
 
 ## Vérificateur

@@ -1,6 +1,6 @@
 ---
-statut: attend-dylan
-pour: testeur
+statut: a-corriger
+pour: senior
 repare: correcteur
 depend-de: 08
 auteur: senior
@@ -102,3 +102,19 @@ Séance de cinq minutes pour Dylan, avec ses mains. **À faire quand la rotation
   - **Quelle carte sert : la 3080, celle de Qwen 4.** Pour le suivi des mains et pour le dessin. Pendant que Qwen 4 travaillait (3080 à 98 %) : 20 images par seconde, suivi en 17 ms.
   - **Suivi sur le processeur** : 18 à 19 images par seconde, suivi en 46 à 49 ms. Le dessin reste sur la 3080. À confirmer avec de vraies mains : la caméra inventée n'en montre aucune.
 - 30/12, 10 h 08 (responsable) : Dylan préfère faire la séance avec le **testeur**, qui a la carte graphique. La mesure demandée à 9 h 08 (quelle carte travaille, puis sur le processeur) est donc pour lui, pendant la séance.
+- 30/12, 10 h 27 (testeur) : **séance faite avec les mains de Dylan. L'ancienne version (5.0.85, `baa88c28`) gagne ; `67ea1920` n'est pas fusionnée.** Deux fenêtres tirées au sort, mêmes webcams, son réglage de profondeur.
+  - **Ce que Dylan veut** : garder le suivi de l'ancienne version ; la pièce tenue reste pleine, plus transparente (depuis `643653e7`, `OPACITE_TENUE`) ; **se servir vraiment des deux webcams, lues en même temps**, pour une vraie profondeur.
+
+  | Mesuré | Ancienne | Nouvelle |
+  | --- | --- | --- |
+  | Durée d'essai | 176 s | 58 s |
+  | Durée des prises | 1,1 à 9 s, 10 prises | **0,3 à 1,4 s, 6 prises** |
+  | Images par seconde | 15 | 15 |
+  | Main vue de face aussi vue par la webcam de gauche | **28 %** | **49 %** |
+
+  - **Les prises courtes** : ça va avec ce qu'il dit, mais les essais n'ont pas la même durée et il a pu lâcher exprès. Piste, pas prouvée : `lacher.ts` compte la hausse des doigts **par image**, calée sur 30 images par seconde. À 15, la hausse double et le lâcher part plus tôt. Mes essais et ceux du vérificateur étaient tous à 30.
+  - **La profondeur à deux webcams ne sert presque pas** : pendant qu'il tient la pièce (ancienne), la webcam de gauche ne voit la main que 29 % du temps. Le reste du temps, la dernière profondeur connue est gardée. Elle n'est lue qu'une image sur deux.
+  - **Les 15 images par seconde** : ce n'est pas la carte graphique. La webcam d'en face n'en envoie que 15, celle de gauche 30, au même moment. Le suivi prend 17 ms de face et 10 ms de côté. Fixer la pose ne change rien (essayé, remis). Cause pas trouvée ; reste à essayer d'autres tailles d'image, un autre port USB, ou l'autre webcam en face.
+  - **« La caméra coupe et revient »** : aucun trou de plus de 0,22 s dans mes relevés. Pas reproduit, pas expliqué.
+  - **Mes deux premiers essais ne comptent pas** : j'avais oublié son réglage de profondeur dans la copie d'essai.
+  - **Pour le senior** : un essai à 15 images par seconde, et avec des images qui manquent, avant de me la rendre. La rotation doublée n'était pas dans l'ancienne : la question est posée à Dylan, n'y touche pas avant sa réponse.
