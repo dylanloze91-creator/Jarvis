@@ -4,6 +4,8 @@ import {
   Agent,
   derniereValeur,
   enCoursNote,
+  equipeDeCeQuiTourne,
+  EN_COURS_PEUT_ETRE,
   musicJustPaused,
   timerJustStopped,
   enCoursPourLeTri,
@@ -1221,13 +1223,23 @@ export class ChatSession {
           running,
         )
       : null;
+    // Carte 04n, seconde façon : une seule chose en cours, le tri a choisi la Conversation, qui n'a pas l'outil.
+    let maybeAbout = false;
+    if (route && route.team === 'conversation' && (route.how === 'cerveau' || route.how === 'trieur') && route.reply === undefined && !route.order && !narrated && !repaired && !tellsOnly) {
+      const owner = equipeDeCeQuiTourne(running, input.text, (text) => isPlainChat(text) || isThanks(text));
+      if (owner && route.teams?.includes(owner)) {
+        route.team = owner;
+        route.label = TEAM_SPECS[owner].label;
+        maybeAbout = true;
+      }
+    }
     if (route && step) route.note = [route.note, step.note].filter(Boolean).join('\n\n');
     const listens = tellsOnly && route?.team === 'conversation' && route.reply === undefined && !route.order;
     if (route && listens) route.note = narrated ? TOLD_OF_OTHERS_NOTE : TELLING_NOTE;
     if (route && follow?.note) route.note = [route.note, follow.note].filter(Boolean).join('\n\n');
     // Carte 04n — l'équipe sait ce qui est en cours. Pas pour un récit ni une réponse fixe.
     const runningNote = route && !listens && route.reply === undefined && !route.order ? enCoursNote(running) : undefined;
-    if (route && runningNote) route.note = [route.note, runningNote].filter(Boolean).join('\n\n');
+    if (route && runningNote) route.note = [route.note, runningNote, maybeAbout ? EN_COURS_PEUT_ETRE : undefined].filter(Boolean).join('\n\n');
     if (route?.request) {
       input = { ...input, text: route.request };
       userMessage.asked = route.request;
