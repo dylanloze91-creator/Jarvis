@@ -201,6 +201,11 @@ describe('VX sans le nommer, juste après en avoir parlé (carte 04n)', () => {
     expect(readVx('et coupe les dix dernières secondes', true)).toEqual({ kind: 'demande', texte: 'coupe les dix dernières secondes', suite: true });
     expect(readVx('et raccourcis', true)).toMatchObject({ kind: 'demande', suite: true });
     // Vérificateur, 30/12 : un autre objet que le montage n'est pas aspiré.
+    // Relecture, 30/12 : un mot de tous les jours seul ne suffit pas.
+    for (const phrase of ['et mets un minuteur de 10 minutes', 'et ajoute 5 minutes au minuteur', 'et coupe la musique', 'et coupe la lumière', 'et baisse le son', 'et supprime le titre de la liste', 'et change le texte de la note', 'et change la couleur de la boîte']) expect(readVx(phrase, true), phrase).toBeNull();
+    // Vérificateur, 30/12 : un mot du montage, mais c'est d'autre chose qu'on parle.
+    for (const phrase of ['et coupe le son du PC', 'et mets les couleurs du bureau en sombre', 'et baisse le son de la télé', 'et coupe le son sur mon casque', 'et mets le son des enceintes plus fort', 'et change les couleurs du salon']) expect(readVx(phrase, true), phrase).toBeNull();
+    for (const phrase of ['et coupe le début de la vidéo', 'et enlève les silences de la deuxième partie', 'et ajoute un titre au début de la vidéo', 'et monte le son dans la vidéo', 'et ajoute un fondu sur le générique']) expect(readVx(phrase, true), phrase).toMatchObject({ kind: 'demande', suite: true });
     for (const phrase of ['et supprime les photos en double', 'et supprime le fichier rapport', 'et fais une boîte de 50', 'et ajoute du lait à la liste', 'et enlève le rappel du garage']) expect(readVx(phrase, true), phrase).toBeNull();
   });
   it('sans avoir parlé de VX, ou pour autre chose : rien', () => {

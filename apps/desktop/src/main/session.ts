@@ -4,6 +4,11 @@ import {
   Agent,
   derniereValeur,
   enCoursNote,
+  direCeQuiTourne,
+  phraseSansDemande,
+  peutDireFini,
+  tourneToujours,
+  readRequest,
   musicJustPaused,
   timerJustStopped,
   enCoursPourLeTri,
@@ -1571,6 +1576,14 @@ export class ChatSession {
           }),
         },
       );
+      // Carte 04n, troisième retour : « Voilà, plus de minuteur. » sans outil. On relit le carnet, plus seulement les
+      // mots : mêmes minuteurs à la fin d'un tour sur une phrase qui ne demandait rien = c'est dit.
+      const timersBefore = running.minuteurs?.length ?? 0;
+      if (timersBefore > 0 && (route.team === 'quotidien' || route.team === 'conversation') && route.reply === undefined && !route.order && !repaired && !tellsOnly && phraseSansDemande(input.text, (text) => isPlainChat(text) || isThanks(text)) && readRequest(input.text).groups.size === 0)
+        run = direCeQuiTourne(run, async () => {
+          const timers = (await this.deps.pensebete?.running?.())?.timers ?? [];
+          return timers.length === timersBefore ? tourneToujours(timers) : null;
+        }, peutDireFini(input.text));
     } else {
       const chat = this.deps.registry.createOrFallback(chatProviderConfig(settings)).provider;
       const provider = this.deps.game?.holds(null) ? this.modelLeftToGame(chat) : chat;

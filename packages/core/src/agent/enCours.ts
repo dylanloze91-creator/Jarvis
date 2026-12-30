@@ -1,3 +1,5 @@
+import type { AgentEvent } from './agent.js';
+
 /**
  * Carte 04n — ce qui est en cours au moment de la phrase : de la musique, un minuteur, une pièce 3D à l'écran.
  *
@@ -41,4 +43,52 @@ export function enCoursNote(now: EnCours): string | undefined {
   const things = choses(now);
   if (things.length === 0) return undefined;
   return `CE QUI EST EN COURS : ${things.join(' ; ')}. Si la phrase ne nomme pas ce dont elle parle, elle parle de ça : agis dessus avec tes outils, ou demande la précision qui manque. Ne dis jamais « arrêté », « coupé », « enlevé » ou « fait » sans avoir appelé l’outil.`;
+}
+
+const QUESTION = /\?\s*$|^(?:est[- ]ce|qu['’ ]|que |quel|quoi|combien|pourquoi|comment|ou |où |qui |quand |c['’]est quoi|tu (?:sais|peux|connais|crois|penses|as|es) |raconte|explique|parle[- ]moi|dis[- ]moi)/iu;
+/** Une phrase courte qui n'est ni une question ni une politesse : elle peut parler de ce qui tourne sans le nommer. */
+export function phraseSansDemande(said: string, politesse: (text: string) => boolean): boolean {
+  const text = said.trim();
+  return Boolean(text) && text.split(/\s+/u).length <= 12 && !QUESTION.test(text) && !politesse(text);
+}
+
+/**
+ * Troisième retour sur « fait » dit d'un minuteur qui tourne (« Voilà, plus de minuteur. », « Posé. ») : relire les
+ * mots de la réponse pour la corriger ne finit jamais, il y a toujours une tournure de plus. Ici on lit le carnet : à
+ * la fin d'un tour sur une phrase qui ne demandait rien de précis, si les mêmes minuteurs tournent encore, que
+ * l'équipe n'a pas posé de question et que sa réponse peut laisser croire que c'est réglé, Jarvis ajoute ce qui est
+ * vrai. Le filet est large exprès : pris à tort, il n'ajoute qu'une phrase vraie.
+ */
+export function tourneToujours(timers: readonly string[]): string {
+  if (timers.length !== 1) return `Les ${timers.length} minuteurs tournent toujours.`;
+  return `Le ${timers[0]!.split(',')[0]!.trim()} tourne toujours.`;
+}
+const DIT_DEJA = /tournent? (?:toujours|encore)|toujours en cours/iu;
+/** Peut laisser croire que c'est réglé : nomme le minuteur, a un mot de fin, ou tient en quatre mots. */
+const PEUT_TROMPER =
+  /minuteur|chrono|compte à rebours|décompte|sonner|annul|arr[êe]t|stopp|coup[ée]|supprim|retir|enlev|termin|fini|fait|pos[ée]|r[ée]gl[ée]|effac|plus (?:de|d'|aucun|rien|besoin)|tout (?:bon|est|de suite)|c'est (?:bon|parti)|ça y est|voilà|parfait|entendu|d'accord|compris|noté|occupe|charge|très bien|bien sûr|ok(?!\p{L})/iu;
+/** La phrase de l'utilisateur peut dire que c'est fini : second filet, pour une réponse qu'aucun mot ne trahit. */
+const DIT_PEUT_ETRE_FINI = /cuit|pr[êe]t|(?:plus|pas) la peine|plus besoin|fini|termin|sorti|c'est bon|laisse|tant pis|trop tard|inutile|sert plus|arr[êe]t|stop|assez|ça suffit/iu;
+export const peutDireFini = (said: string): boolean => DIT_PEUT_ETRE_FINI.test(said.replace(/[’]/g, "'"));
+export function peutLaisserCroire(reply: string): boolean {
+  const text = reply.replace(/[’]/g, "'").trim();
+  return !text || text.split(/\s+/u).length <= 4 || PEUT_TROMPER.test(text);
+}
+export async function* direCeQuiTourne(run: AsyncGenerator<AgentEvent>, still: () => Promise<string | null>, always = false): AsyncGenerator<AgentEvent> {
+  let held: Extract<AgentEvent, { type: 'assistant_message' }> | null = null;
+  for await (const event of run) {
+    if (held && event.type === 'done') {
+      const said = held.message.content;
+      const tail = /\?/u.test(said) || DIT_DEJA.test(said) || (!always && !peutLaisserCroire(said)) ? null : await still().catch(() => null);
+      if (tail) {
+        yield { type: 'assistant_delta', delta: `${said.trim() ? ' ' : ''}${tail}` };
+        held = { ...held, message: { ...held.message, content: `${said.trimEnd()}${said.trim() ? ' ' : ''}${tail}` } };
+      }
+    }
+    if (held) yield held;
+    held = null;
+    if (event.type === 'assistant_message' && !event.message.toolCalls?.length) held = event;
+    else yield event;
+  }
+  if (held) yield held;
 }
