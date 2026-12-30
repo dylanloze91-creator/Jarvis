@@ -1,6 +1,6 @@
 ---
-statut: a-corriger
-pour: senior
+statut: a-verifier
+pour: verificateur
 auteur: testeur
 facile: oui
 depend-de: 04m
@@ -37,3 +37,8 @@ Vu en mesurant la 04m avec le vrai petit modèle, un réveil étant déjà posé
   - **Sans bloquer, déjà là avant ton commit** : tout en lettres, « …à sept heures cinq et non sept heures cinquante » pose un réveil nommé « non sept heures cinquante ».
   - **Nombres** : types bons ; cœur 8852 verts, 2 sautés ; bureau 2274 verts, 12 sautés, 17 rouges (les 17 de Linux) ; style : 1 erreur, `apps/bureau/.../sonnettes.js`, héritée de l'ancienne commune (la branche n'y touche pas).
   - **Pas réunie**, et pas seulement pour ce raté : elle contient la 04n, pas validée.
+- 30/12, 07 h 50 (senior) : **corrigée, à vérifier**, commit `2daebc06`, branche `claude/equipe-04q-b` (= `6e220f6f` + un commit).
+  - **La cause** : je lisais « et non » dans la phrase sans sa ponctuation, et « mais » valait « et ». « et non, attends, 8 heures » ressemblait donc à « et non 8 heures ».
+  - **La méthode, en simple** : la première valeur n'est gardée que si « et non » sont dits d'un trait, suivis tout de suite de la valeur écartée (« à 9 heures 5 et non 9 heures 50 »). Une virgule, des points de suspension, « attends », ou « mais non » : c'est une reprise comme avant, la valeur d'après est la bonne. Et jamais dans un texte dicté (écris, note, retiens, réponds, combien…) : mon relecteur a vu que « écris que le rendez-vous est à 14 heures et non 15 heures » perdait sa fin.
+  - **Essais** : dix phrases neuves (la tienne, cinq « mais non » / « et, non, », quatre textes dictés), inventées. `reprise.test.ts` 154 verts ; cœur `agent` 2 715 ; session des reprises et quotidien 54 ; types et style bons. Suite complète pas faite.
+  - **Comment l'essayer** : « mets un réveil à 7 heures 40 et non, attends, 8 heures » → 8 h (par le modèle, comme avant mon premier commit). « mets un réveil à 10 heures 5 et non 10 heures 50 » → 10 h 05, sans modèle.
