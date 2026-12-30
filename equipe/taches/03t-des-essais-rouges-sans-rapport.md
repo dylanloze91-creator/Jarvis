@@ -1,6 +1,7 @@
 ---
-statut: validee
-pour: testeur
+statut: a-verifier
+pour: verificateur
+repare: testeur
 repare: correcteur
 depend-de: 03s
 auteur: senior
@@ -103,3 +104,9 @@ Vu dans la fenêtre d'essai le 29/12, de 18 h 03 à 18 h 50, mission 8 (`couleur
 - 30/12, 15 h 11 (testeur) : mission 8 dans un projet qui a déjà un essai rouge, avec `e057933a` (réunion de la 03o, 03s, 03t, 03p). **L'essai étranger est bien nommé dans le résultat** : « `src/zz/deja-rouge.test.ts` … déjà rouge avant la mission, qui n'y a pas touché », et il n'a lancé aucune correction. **Pas vu** : « Réussie » dans ce cas, parce que la mission a été arrêtée par ma faute à la relecture (03c).
 - 30/12, 15 h 48 (testeur) : **le cas demandé est vu en entier** : mission 8 avec un essai déjà rouge sans rapport, version `e057933a` : « Réussie », et « `src/zz/deja-rouge.test.ts` … déjà rouge avant la mission, qui n'y a pas touché ». Il n'y a pas touché. Bon pour moi ; réunion avec la 03o après la suite complète.
 - 30/12, 15 h 59 (testeur) : **réunie dans `claude/equipe`**, avec la 03o (nombres de la suite sur la 03o).
+- 30/12, 18 h 24 (testeur) : **reste d'un faux « essai rouge », réparé, à contrôler** : `claude/equipe-03t-essais-longs` (`5f07254f`). Ce qui était validé sur cette carte l'est toujours.
+  - **Vu** : mission 08b-9 sur le PC, suite du cœur finie avec le code 1 avant et après le code de Qwen 4, sans essai raté nommé. La mission ne pouvait pas être « Réussie ».
+  - **Cause** : la commande exacte de Jarvis rend 9 817 verts, 0 raté, et deux fois « Timeout calling "onTaskUpdate" ». Des fichiers calculent plus d'une minute d'affilée (`boitierEcran` 125 s, `labCatalog` 102 s, `lab` 79 s) ; Vitest ne reçoit pas ses réponses et abandonne à 60 s.
+  - **Correctif** : `packages/core/vitest.pause.ts`, chargé par un `vitest.config.ts` neuf : entre deux essais, le fil rend la main.
+  - **Essayé** : un fichier fabriqué (24 essais de 3,2 s, tous verts) : code 1 et la même erreur sans la pause, code 0 avec. Types et style bons. **Pas essayé** : la suite complète du cœur avec le correctif (celle de la mission tourne).
+  - **Pas couvert** : un seul essai de plus de 60 s ; les essais du bureau ; le projet d'un autre qui aurait le même défaut, où Jarvis dirait encore « un essai rouge » sans le nommer.
