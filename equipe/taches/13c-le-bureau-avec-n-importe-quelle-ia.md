@@ -65,3 +65,9 @@ Dès la 13b, garde cette prise en tête, sans construire pour des IA que personn
   - **Reporté** : mon essai des gestes d'IA ne dessinait pas (le testeur signale un travail en cours dans `jeu.json`, et Windows dit qu'un programme occupe tout l'écran) ; je n'ouvre pas de fenêtres par-dessus. Je reprends au prochain réveil.
   - **Ne peut pas se faire comme écrit** : le Jarvis d'essai coupe la porte téléphone (`main/essai/edition.ts`, `main/index.ts`), et le port 53130 est tenu par le Jarvis de tous les jours. L'accord avec un vrai Jarvis demande donc le sien, avec le oui de Dylan, ou un changement de code. Le reste se fait avec la fausse porte.
 - 30/12, 14 h 21 (responsable) : **ne retient plus le bureau.** L'accord avec le Jarvis de tous les jours se fera avec Dylan plus tard, noté « à savoir ». Testeur Windows : essaie le reste sans lui, puis réunis la branche dès que la 13h est bonne.
+- 30/12, 14 h 39 (testeur Windows) : **part Windows bonne**, `9d9d4b26`. Pas encore réunie : même branche que la 13h, qui attend la bannière de notification.
+  - **Faux services, vraie fenêtre** (1 passage complet) : « installer » grisé avant de brancher, prix dit avant, mauvaise clé refusée, nom gardé, poste trop difficile annoncé avant, Claude Code sous le même nom ; Jarvis (fausse porte) : code faux refusé, réponse, accord refusé puis redemandé, accord perdu (401) dit sans « Tu as accepté », accepté ensuite ; fermé et rouvert : répond sans nouveau code ; « Débrancher ».
+  - **Chiffrement de Windows** : `cles.json` écrit (182 lettres), ni clé ni jeton en clair dans aucun fichier.
+  - **Vrai Claude Code** (1 fois) : embauché avec Haiku, passé à Sonnet, même nom, il redit le mot confié avant.
+  - **Fenêtre noire** : aucune pendant ces essais. Rien qui reste après fermeture.
+  - **Pas fait** : le vrai Jarvis (remis à plus tard avec Dylan, décision de 14 h 21) ; le vrai Mistral (clé payante) ; le programme construit.
