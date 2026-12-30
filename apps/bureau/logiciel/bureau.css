@@ -145,6 +145,7 @@ summary { cursor: pointer; }
 #fiche > details:first-of-type { margin-top: 14px; }
 #fiche > details > summary { font-size: 13.5px; color: #a9c8ee; }
 #fiche > details > summary:hover { color: #eaf2ff; }
+#fiche > details > summary + h3 { display: none; }
 #fiche > details > :nth-child(2) { margin-top: 6px; }
 #fiche .alerte { margin-top: 6px; color: #ffb08a; }
 #fiche h3 { margin: 14px 0 3px; font-size: 13px; font-weight: 600; color: #a9c8ee; }

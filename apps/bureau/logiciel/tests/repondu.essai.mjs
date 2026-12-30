@@ -89,7 +89,6 @@ const image = async (nom) => process.env.IMAGES && page.screenshot({ path: join(
 const presser = (texte, ou = 'body') => page.evaluate(([t, o]) => [...document.querySelectorAll(`${o} button`)].findLast((b) => b.textContent.includes(t)).click(), [texte, ou]);
 const lire = (motif, ou = '#discussion', ms = 60_000) => page.waitForFunction(([x, o]) => new RegExp(x).test(document.querySelector(o).textContent), [motif, ou], { timeout: ms, polling: 200 });
 const texte = (ou) => page.evaluate((o) => document.querySelector(o).textContent, ou);
-const visible = (ou) => page.evaluate((o) => document.querySelector(o).checkVisibility(), ou);
 const personne = (nom) => page.evaluate((x) => [...document.querySelectorAll('.nom')].find((e) => e.textContent.toLowerCase().includes(x.toLowerCase())).click(), nom);
 const etiquette = (nom) => page.evaluate((x) => [...document.querySelectorAll('.nom')].find((e) => e.textContent.includes(x)).querySelector('.ligne').textContent, nom);
 const resume = () => texte('#resume');
