@@ -82,6 +82,14 @@ beforeAll(() => {
     'apps/desktop/src/renderer/src/components/ConfirmationCard.tsx',
     'export function ConfirmationCard() {}\n',
   );
+  // Un autre programme du même dépôt, aux mêmes noms et rangé avant Jarvis : l'analyse ne doit pas le prendre.
+  write(
+    repo,
+    'apps/bureau/logiciel/electron/agents.mjs',
+    'export class Agent {}\nexport class ToolManager {}\nexport const settingsSchema = {};\nexport function createToolManager() {}\n',
+  );
+  write(repo, 'apps/bureau/logiciel/src/shared/ipc.ts', "export const C = {\n  a: 'bureau:a',\n} as const;\n");
+  write(repo, 'apps/bureau/logiciel/src/ConfirmationCard.tsx', 'export function ConfirmationCard() {}\n');
   git(repo, 'init');
   git(repo, 'add', '-A');
   git(repo, 'commit', '-m', 'initial');
@@ -221,6 +229,8 @@ describe('« Analyser mon architecture »', () => {
     );
     expect(state.report?.markdown).toContain('`packages/core/src/agent/agent.ts` (ligne 1)');
     expect(state.report?.markdown).toContain('2 canaux dans `apps/desktop/src/shared/ipc.ts`');
+    // Rien de l'autre programme n'est présenté comme une pièce de Jarvis.
+    expect(state.report?.markdown).not.toContain('apps/bureau');
     expect(states.some((s) => s.task?.steps.some((step) => step.status === 'running'))).toBe(true);
     const tools = new Set((await audit.list()).map((entry) => entry.toolName));
     expect([...tools].every((name) => name.startsWith('dev_'))).toBe(true);

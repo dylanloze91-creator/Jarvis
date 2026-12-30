@@ -248,3 +248,114 @@ body:not([data-vue='ensemble']):is([data-vue]) :is(#haut, .panneau, #fiche, #reu
   .nom, .foule .nom { max-width: 172px; }
   .nom:not(:hover, .choisi, .manque) .quand { display: none; }
 }
+
+/* La discussion */
+.nom.repondu .demande { color: #06281a; background: #6fe0a5; }
+.nom.repondu { border-color: #6fe0a5; }
+.petit { margin-top: 6px; padding: 3px 11px 4px; font-size: 12.5px; background: rgba(20, 38, 74, 0.9); border: 1px solid rgba(130, 190, 255, 0.35); border-radius: 7px; }
+.petit:hover { background: #24457f; }
+.onglets { display: flex; gap: 18px; margin-top: 10px; font-size: 13.5px; border-bottom: 1px solid rgba(130, 190, 255, 0.2); }
+.onglets > * { padding: 4px 0 7px; color: #a9bddb; background: none; border: 0; border-bottom: 2px solid transparent; }
+.onglets > b { color: #eaf2ff; border-color: var(--teinte); }
+.onglets > button:hover { color: #eaf2ff; }
+#discussion {
+  position: fixed; z-index: 4; right: 22px; top: 18px; bottom: 20px; width: 470px; box-sizing: border-box; display: flex; flex-direction: column;
+  background: rgb(8, 15, 32); border: 1px solid rgba(130, 190, 255, 0.3); border-top: 3px solid var(--teinte); border-radius: 12px;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.55); overflow: hidden;
+}
+#discussion header { position: relative; padding: 14px 20px 0; }
+#discussion h2 { margin: 0 34px 0 0; font-size: 20px; font-weight: 650; }
+#discussion h2 small { margin-left: 8px; font-size: 14.5px; font-weight: 400; color: #a9bddb; }
+#discussion .etat { margin: 4px 0 0; font-size: 13.5px; color: #bccbe4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#discussion .point { display: inline-block; width: 8px; height: 8px; margin-right: 8px; border-radius: 50%; background: #7b8aa3; }
+#discussion .etat.travaille { color: #8fdcb0; }
+#discussion .etat.travaille .point { background: #5fd68f; animation: battre 1.6s ease-in-out infinite; }
+#discussion .etat.attend { color: #ffd37a; }
+#discussion .etat.attend .point { background: #f0b84a; }
+#discussion .etat.arret { color: #ffb08a; }
+#discussion .etat.arret .point { background: #d9703a; }
+@keyframes battre { 50% { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) { #discussion .etat.travaille .point { animation: none; } }
+#discussion .fermer { position: absolute; right: 12px; top: 10px; width: 32px; height: 32px; font-size: 21px; line-height: 1; background: none; border: 0; border-radius: 8px; }
+#discussion .fermer:hover, #embauche .fermer:hover { background: rgba(130, 190, 255, 0.16); }
+.fil { flex: 1; overflow-y: auto; padding: 14px 20px 6px; font-size: 14.5px; line-height: 1.45; }
+.fil:focus-visible { outline-offset: -3px; }
+.element { margin-bottom: 13px; }
+.element p { margin: 0 0 8px; }
+.element p:last-child { margin-bottom: 0; }
+.element :is(ul, ol) { margin: 0 0 8px; padding-left: 21px; }
+.element li { margin: 3px 0; }
+.element li::marker { color: #6f86a8; }
+.element .titre { font-weight: 650; }
+.element code { padding: 1px 5px; font-size: 13px; background: rgba(130, 190, 255, 0.12); border-radius: 4px; }
+pre { margin: 5px 0 8px; padding: 9px 12px; max-height: 260px; overflow: auto; font: 12.5px/1.45 Consolas, 'Cascadia Mono', 'DejaVu Sans Mono', monospace; white-space: pre-wrap; overflow-wrap: anywhere; color: #d5e2f6; background: #050b1a; border: 1px solid rgba(130, 190, 255, 0.18); border-radius: 8px; }
+pre.texte { font: inherit; font-size: 13.5px; }
+pre.rendu { color: #a9bddb; }
+.suivi { display: block; margin-top: 3px; font-size: 12px; color: #8fa3c4; }
+.element.patron { display: grid; justify-items: end; }
+.patron .bulle { max-width: 88%; padding: 8px 13px 9px; white-space: pre-wrap; overflow-wrap: anywhere; background: #1d4a8f; border-radius: 12px 12px 3px 12px; }
+.patron .perdu { color: #ffb08a; }
+.lui .bulle { overflow-wrap: anywhere; }
+.element:is(.actions, .bureau, .note) { font-size: 13px; color: #a9bddb; }
+.element summary { cursor: pointer; width: fit-content; }
+.element summary:hover { color: #eaf2ff; }
+.element .encours { color: #8fdcb0; }
+.actions details details { margin: 4px 0 0 16px; }
+.element .alerte { color: #ffb08a; }
+.element :is(.discret, .reponse) { font-size: 12.5px; color: #a9bddb; }
+.element.accord, .element.question, .proposition { padding: 12px 15px 13px; background: rgba(130, 190, 255, 0.06); border: 1px solid rgba(130, 190, 255, 0.22); border-radius: 11px; }
+.element.ouverte { background: rgba(240, 184, 74, 0.08); border-color: #f0b84a; }
+.proposition { margin: 9px 0; }
+.element .gestes { margin: 9px 0; }
+.choix { display: grid; gap: 7px; margin: 4px 0 10px; }
+.choix button { padding: 8px 13px 9px; text-align: left; background: rgba(20, 38, 74, 0.9); border: 1px solid rgba(130, 190, 255, 0.35); border-radius: 9px; }
+.choix button:hover { background: #24457f; }
+.choix button[aria-pressed='true'] { background: #2563b8; border-color: #5b9bee; }
+.choix button:disabled { opacity: 0.55; }
+.choix small { display: block; font-size: 12.5px; color: #bccbe4; }
+#discussion form { padding: 10px 20px 14px; border-top: 1px solid rgba(130, 190, 255, 0.2); }
+#discussion form .alerte { margin: 0 0 7px; font-size: 13px; color: #ffb08a; }
+#discussion form .alerte:empty { display: none; }
+#discussion textarea {
+  display: block; width: 100%; box-sizing: border-box; padding: 9px 13px; resize: none; font: inherit; font-size: 14.5px; color: #eaf2ff;
+  background: #060d1f; border: 1px solid rgba(130, 190, 255, 0.35); border-radius: 9px;
+}
+#discussion textarea::placeholder { color: #8fa3c4; }
+#discussion .aide { margin-left: auto; align-self: center; font-size: 12px; color: #8fa3c4; }
+
+/* Ajouter quelqu'un */
+#embauche { position: fixed; z-index: 6; inset: 0; display: grid; place-items: center; overflow-y: auto; background: rgba(3, 7, 17, 0.72); }
+#embauche .boite {
+  position: relative; width: 560px; box-sizing: border-box; margin: 16px; padding: 22px 26px 20px; background: #0b1530;
+  border: 1px solid rgba(130, 190, 255, 0.35); border-radius: 14px; box-shadow: 0 16px 60px rgba(0, 0, 0, 0.6);
+}
+#embauche .fermer { position: absolute; right: 12px; top: 10px; width: 32px; height: 32px; font-size: 21px; line-height: 1; background: none; border: 0; border-radius: 8px; }
+#embauche h2 { margin: 0 34px 0 0; font-size: 20px; font-weight: 650; }
+#embauche h3 { margin: 16px 0 0; font-size: 13.5px; font-weight: 600; color: #a9c8ee; }
+#embauche p { margin: 6px 0 0; font-size: 14px; }
+#embauche .discret { font-size: 13px; color: #a9bddb; }
+#embauche .alerte { color: #ffb08a; }
+#embauche p.alerte:empty { display: none; }
+.nom-neuf { display: block; margin-top: 14px; font-size: 13.5px; font-weight: 600; color: #a9c8ee; }
+.nom-neuf input {
+  display: block; width: 260px; box-sizing: border-box; margin-top: 4px; padding: 9px 12px; font: inherit; font-size: 15px; font-weight: 400; color: #eaf2ff;
+  background: #060d1f; border: 1px solid rgba(130, 190, 255, 0.35); border-radius: 8px;
+}
+#embauche fieldset { margin: 14px 0 10px; padding: 0; border: 0; }
+#embauche legend { padding: 0; font-size: 13.5px; font-weight: 600; color: #a9c8ee; }
+#embauche summary { margin-top: 9px; font-size: 13px; color: #a9bddb; cursor: pointer; }
+.modele { display: flex; gap: 11px; margin-top: 7px; padding: 9px 13px 10px; background: rgba(20, 38, 74, 0.5); border: 1px solid rgba(130, 190, 255, 0.2); border-radius: 10px; cursor: pointer; }
+.modele:hover { border-color: rgba(130, 190, 255, 0.5); }
+.modele:has(:checked) { background: rgba(37, 99, 184, 0.3); border-color: #5b9bee; }
+.modele:has(:focus-visible) { outline: 2px solid #7fc4ff; outline-offset: 2px; }
+.modele input { margin: 4px 0 0; accent-color: #5b9bee; }
+.modele > span { flex: 1; display: grid; grid-template-columns: 1fr auto; gap: 1px 12px; }
+.modele .phrase { grid-column: 1 / -1; font-size: 13.5px; color: #c6d3e8; }
+.usage { grid-area: 1 / 2; align-self: center; font-size: 12.5px; color: #a9bddb; }
+.usage i { display: inline-block; width: 5px; height: 11px; margin-right: 2px; border-radius: 1px; background: rgba(130, 190, 255, 0.2); vertical-align: -1px; }
+.usage i:last-of-type { margin-right: 7px; }
+.usage:is(.u1, .u2, .u3) i:nth-child(1), .usage:is(.u2, .u3) i:nth-child(2), .usage.u3 i:nth-child(3) { background: #f0b84a; }
+#embauche .gestes { margin-top: 13px; }
+
+body:not([data-vue='ensemble']):is([data-vue]) #discussion { display: none; }
+@media (max-width: 1500px), (max-height: 820px) { #discussion { width: 400px; } }

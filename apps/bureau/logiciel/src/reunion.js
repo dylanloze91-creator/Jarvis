@@ -130,6 +130,18 @@ export class Table {
     return this.presents.length > 0;
   }
 
+  /** Un nouveau : il se lève de la table et va s'asseoir à son bureau pour la première fois. */
+  arriver(cle) {
+    const a = this.acteurs[cle];
+    const siege = a && [...this.plan.SIEGES].sort((x, y) => Math.hypot(y.x - a.ici.x, y.z - a.ici.z) - Math.hypot(x.x - a.ici.x, x.z - a.ici.z)).find((s) => trajet(this.plan, s, a.maison));
+    if (!siege) return;
+    a.ici = siege;
+    Object.assign(a.g.position, { x: siege.x, z: siege.z });
+    a.g.rotation.y = siege.ry;
+    a.aller(a.maison, 0.6);
+    this.surBouge(cle, false);
+  }
+
   separer() {
     this.presents.forEach((a, i) => {
       a.geste = 0;

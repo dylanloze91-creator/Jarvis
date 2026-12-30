@@ -1,6 +1,6 @@
 # Le Bureau : l'équipe en 3D
 
-Un petit logiciel à part (cartes 13, 13a, 13d) : une fenêtre qui montre qui fait quoi, d'après les cartes et le rapport de l'équipe sur GitHub. Il regarde ; une seule chose part d'ici, la sonnette d'un agent du cloud (13f), si elle est branchée. Fermé, plus rien ne tourne ; il ne démarre pas avec Windows.
+Un petit logiciel à part (cartes 13, 13a, 13d) : une fenêtre qui montre qui fait quoi, d'après les cartes et le rapport de l'équipe sur GitHub, et d'où l'on parle aux agents de ce PC (13b, 13e). Deux choses partent d'ici : la sonnette d'un agent du cloud (13f), si elle est branchée, et ce qu'on écrit à un agent. Fermé, plus rien ne tourne, sauf les agents lancés d'ici qui travaillent encore ou qui ont un réveil ; il ne démarre pas avec Windows.
 
 ## L'ouvrir
 
@@ -39,6 +39,20 @@ Ce dossier a son propre `package-lock.json` : la racine et Jarvis ne changent pa
 - Sonnette branchée : une lecture toutes les 4 minutes, même fenêtre cachée.
 - Le jeton est chiffré (`safeStorage`) dans `%APPDATA%\Le Bureau\sonnettes.json`. La fenêtre l'envoie une fois et ne peut pas le relire. Sans chiffrement, il n'est pas écrit et s'oublie à la fermeture. Seule adresse possible : celle d'Anthropic.
 
+## Leur parler, en ajouter (13b, 13e)
+
+- **Derrière** : `electron/gardien.mjs`, notre propre programme lancé en simple Node, sans fenêtre ni console, détaché. Il tient un Claude Code par agent (`electron/agents.mjs`) et leur liste (`electron/equipe.mjs`). La fenêtre lui parle par un tuyau local (`electron/lien.mjs`), avec un mot de passe tiré à chaque démarrage. Il s'arrête avec le bureau si personne ne travaille, n'attend une réponse ou n'a de réveil.
+- **Claude Code** : `claude -p` en `stream-json` dans les deux sens ([notice](https://code.claude.com/docs/en/headless)), celui installé sur le PC, sans `--bare`. Le compte est celui de Claude Code : aucun jeton n'est lu ici. Les clés payantes sont retirées de son environnement, et s'il en trouve une quand même (`apiKeySource`), rien ne lui est envoyé. `--permission-prompt-tool stdio` fait venir ses demandes d'accord jusqu'ici : c'est ce qu'emploie l'Agent SDK, mais la notice ne le décrit pas ; relevé sur la version 2.1.358.
+- **La discussion** (`src/etat/conversation.js`, pur) : ce qu'il écrit, ce qu'il fait en une ligne, le détail exact replié. « Envoyé », puis « Lu » quand Claude Code le rend ; sinon « Pas arrivé », texte gardé.
+- **Un accord** montre l'action exacte, jamais coupée. Accepter ne vaut que pour cette fois ; rien n'est accepté d'office. Écrire pendant une demande n'est ni oui ni non : l'agent répond, puis redemande.
+- **Un nouveau** : sa copie du code (`copies` dans les réglages : `depot`, `racine`, `prefixe`), un nom qui reste sur ce PC, un modèle pris dans ce que Claude Code propose à ce compte (`modeles` : une phrase par famille ; un modèle inconnu montre la description de Claude Code). Tant que sa fiche n'est pas acceptée : `--restricted` et les seuls outils de lecture. Au oui, le bureau écrit `ROLE-….md` dans sa copie, et il suit les règles de l'équipe, en mode `auto`.
+- **Un agent de l'équipe** (`pilote` dans les réglages : `dossier`, `modele`, `consigne`, `verrou`, `reveil`) : le bureau reprend sa place une fois sa fenêtre fermée. `verrou` est celui de `equipe/lancer.ps1`, tenu par un petit PowerShell caché : jamais deux fois le même. Une conversation à lui qui a bougé depuis moins de dix minutes le retient aussi.
+- **La conversation peut finir, l'agent reste** : perdue ou remplacée, une neuve reçoit leurs derniers échanges, et c'est dit.
+- **Les réveils** sont faits par le bureau (les outils de réveil de Claude Code lui sont retirés). Au repos dix minutes, son programme se ferme et reprend la même conversation au message suivant.
+- **Arrêter, retirer** : le travail pas encore envoyé se dit d'abord. Rien n'est jamais effacé, ni copie, ni fiche, ni discussion.
+- Tout est dans `%APPDATA%\Le Bureau\agents` : `equipe.json`, une discussion par agent, `gardien.txt` (ce qui se passe, jamais ce qui se dit).
+- Ceux du cloud ne se pilotent pas d'ici : chaque réveil ouvre une conversation neuve, et `claude -p --cloud` y dépose un message puis se ferme, sans rendre la réponse. Jarvis se parlera d'ici quand il aura une porte pour ça (carte 11a) : le bureau ne s'adresse jamais à son modèle.
+
 ## Leur temps (13g)
 
 - Le bouton « Leur temps » et chaque fiche. Un temps est **mesuré**, sur des traces de ce PC qui portent une heure ; sinon « inconnu ». Jamais déduit de GitHub, jamais de classement aux heures. `src/etat/temps.js` (pur) calcule, `electron/temps.mjs` lit, `src/horaires.js` montre.
@@ -55,8 +69,9 @@ Ce dossier a son propre `package-lock.json` : la racine et Jarvis ne changent pa
 - `node tests/vie.essai.mjs` : une réunion et le son dans un vrai navigateur, sur un faux GitHub (cinq minutes sans carte graphique).
 - `node tests/sonnette.essai.mjs [programme]` : la sonnette dans le vrai logiciel, avec un faux GitHub et un faux Anthropic ; le jeton est cherché partout après.
 - `node tests/temps.essai.mjs [programme]` : « Leur temps » dans le vrai logiciel, sur des traces inventées ; les minutes affichées sont comparées aux traces.
+- `node tests/discussion.essai.mjs [programme]` : ajouter quelqu'un, lui parler, dire oui à sa fiche, répondre à une demande, fermer et rouvrir, retirer ; avec un vrai dépôt git et un faux Claude Code (`tests/faux-claude.mjs`).
 - `npm run photos`, puis `python3 alleger.py` : les images de `docs/specs/bureau`.
 
 Licences : `three`, `electron` et `electron-builder` sont en MIT (Chromium, dans Electron : BSD et autres licences libres, livrées à côté du programme). Dessins et icône faits par nous.
 
-Pas encore : parler à l'équipe (13b), le texte du topo sur le tableau (carte 11c).
+Pas encore : parler à voix haute, parler à Jarvis (carte 11a), le texte du topo sur le tableau (carte 11c).
