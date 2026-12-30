@@ -52,7 +52,7 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 - **Pas encore essayé** : sous Windows, avec le vrai Jarvis, avec le vrai Mistral.
 - **Pas fait** : parler à voix haute ; donner des ordres à l'équipe par Jarvis (11a).
 - **Ensuite** : plus aucune carte pour le bureau.
-- **À demander à Dylan** : la sonnette est validée, il reste deux minutes pour la brancher : dans le bureau 3D, clique sur le vérificateur, puis « Brancher la sonnette », et suis les cinq étapes ; pareil pour le correcteur. Elle crée un jeton qui ne sait que réveiller cet agent, et chaque réveil compte dans l'abonnement. Le jeton se colle seulement dans le bureau, jamais dans une discussion.
+- **À demander à Dylan** : rien. (Responsable, 30/12, 9 h 05 : la sonnette ne se branche pas sur les tâches d'aujourd'hui, laissée de côté.)
 
 ## Correcteur
 
@@ -61,4 +61,4 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 - **Réparé, à vérifier** : la boîte à idées (09e) garde maintenant une idée même dite avec « euh » ou « du coup », et une idée ratée ne pose plus de minuteur. Essayé sans Windows ni vrai modèle.
 - **Réparé, au vérificateur** (16) : les deux fautes de style sur « réessayer quand un fichier est pris ».
 - **Déjà rendu plus tôt** : Jarvis ne se trompe plus sur la façon dont il est fait quand le bureau 3D est dans le code (13b, 13e). Les rappels (04p) sont rendus au testeur : quelques tournures rares, comme « sans le petit couvercle », mettent encore un couvercle.
-- **À demander à Dylan** : pour la découpe, quel est le trait le plus fin que ta lame réussit ? J'ai pris 1 mm.
+- **À demander à Dylan** : rien. (Responsable, 30/12, 9 h 05 : il a répondu, 1 mm.)

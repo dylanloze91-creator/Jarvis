@@ -100,6 +100,8 @@ Trop de réparations ont ajouté une phrase, un cas ou une exception, et le mêm
 - Au démarrage, crée un réveil **dans ta session** (outil `CronCreate`, récurrent, `17 * * * *`) : « Reprends equipe/REGLES.md : récupère les cartes et fais la prochaine tâche à ton nom. Rien à faire : réponds en une ligne. » Il te relance si tu t'es arrêté ou si le quota est revenu. Un seul réveil : vérifie avec `CronList`. Il expire au bout de 30 jours, recrée-le avant.
 - Plus rien à ton nom : dis-le dans ta partie de `equipe/RAPPORT.md`, et tu t'arrêtes là. N'invente pas du travail.
 
+**Dylan a répondu : retire la question de `RAPPORT.md` tout de suite**, avant de continuer (30 décembre). Le bureau 3D la lui montre tant qu'elle y est.
+
 ## Prévenir Dylan sur son téléphone
 
 Demande de Dylan (28 décembre). Outil `PushNotification` de Claude Code, une phrase simple qui dit quoi faire.
