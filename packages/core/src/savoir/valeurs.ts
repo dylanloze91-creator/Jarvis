@@ -63,7 +63,7 @@ const UNITES: readonly Unite[] = [
   { grandeur: 'energie', base: 'Wh', formes: { wh: 1, kwh: 1000 } },
   { grandeur: 'frequence', base: 'Hz', formes: { hz: 1, khz: 1e3, mhz: 1e6 } },
   { grandeur: 'temperature', base: '°C', formes: { '°c': 1, 'degres c': 1, 'degres celsius': 1, 'degre celsius': 1, celsius: 1 } },
-  { grandeur: 'pression', base: 'bar', formes: { bar: 1, bars: 1, psi: 0.0689476, kpa: 0.01 } },
+  { grandeur: 'pression', base: 'bar', formes: { bar: 1, bars: 1, psi: 0.0689476, kpa: 0.01, hpa: 0.001, hectopascal: 0.001, hectopascals: 0.001, mbar: 0.001, millibar: 0.001, millibars: 0.001, pa: 1e-5, pascal: 1e-5, pascals: 1e-5, mpa: 10 } },
   { grandeur: 'prix', base: '€', formes: { '€': 1, eur: 1, euro: 1, euros: 1 } },
   { grandeur: 'masse', base: 'g', formes: { g: 1, gramme: 1, grammes: 1, kg: 1000, kilo: 1000, kilos: 1000 } },
   { grandeur: 'vitesse-rotation', base: 'tr/min', formes: { 'tr/min': 1, rpm: 1, 'tours/min': 1, 'tours par minute': 1 } },
@@ -116,7 +116,7 @@ const ETIQUETTES: Partial<Record<Grandeur, Record<string, string>>> = {
   charge: { '1000': 'Ah' },
   energie: { '1000': 'kWh' },
   frequence: { '1000': 'kHz', '1000000': 'MHz' },
-  pression: { '0.0689476': 'psi', '0.01': 'kPa' },
+  pression: { '0.0689476': 'psi', '0.01': 'kPa', '0.001': 'hPa', '0.00001': 'Pa', '10': 'MPa' },
   masse: { '1000': 'kg' },
   memoire: { '1024': 'Mo', '1048576': 'Go' },
   densite: { '0.001': 'kg/m³' },
@@ -125,6 +125,16 @@ const ETIQUETTES: Partial<Record<Grandeur, Record<string, string>>> = {
 
 function etiquette(u: Unite, facteur: number): string {
   return facteur === 1 ? u.base : (ETIQUETTES[u.grandeur]?.[String(facteur)] ?? u.base);
+}
+
+/**
+ * La mesure « comme la page l'écrit », dans son unité la plus lisible. Règle unique de lisibilité :
+ * toute pression strictement inférieure à 0,1 bar est redite en hPa (« 12 Pa » se dit « 0,12 hPa », jamais « 0 bar »).
+ */
+function lisible(brut: number, u: Unite, facteur: number): string {
+  const enBase = brut * facteur;
+  if (u.grandeur === 'pression' && Math.abs(enBase) > 0 && enBase < 0.1) return `${direNombre(enBase * 1000)} hPa`;
+  return `${direNombre(brut)} ${etiquette(u, facteur)}`;
 }
 
 function arrondi(n: number): number {
@@ -143,6 +153,7 @@ export function direMesure(nombre: number, grandeur: Grandeur): string {
   const abs = Math.abs(nombre);
   if (grandeur === 'courant' && abs > 0 && abs < 1) return `${direNombre(nombre * 1000)} mA`;
   if (grandeur === 'tension' && abs > 0 && abs < 0.1) return `${direNombre(nombre * 1000)} mV`;
+  if (grandeur === 'pression' && abs > 0 && abs < 0.1) return `${direNombre(nombre * 1000)} hPa`;
   if (grandeur === 'resistance' && abs >= 1e6) return `${direNombre(nombre / 1e6)} MΩ`;
   if (grandeur === 'resistance' && abs >= 1000) return `${direNombre(nombre / 1000)} kΩ`;
   if (grandeur === 'puissance' && abs >= 1000) return `${direNombre(nombre / 1000)} kW`;
@@ -246,13 +257,13 @@ export function valeursDansTexte(texte: string): ValeurSavoir[] {
     if (/^[kmg]b$/.test(m[3]!) && original[m.index + m[0].length - 1] === 'b') continue;
     // « garantie 12 mo » : des mois.
     if (m[3] === 'mo' && !/^M/.test(original.slice(m.index + m[1]!.length + m[2]!.length))) continue;
-    // Dite comme la page l'écrit (« 10 kg·cm »), comparée dans l'unité de base.
-    const ecrite = forme[1].grandeur === 'prix' ? undefined : `${direNombre(brut)} ${etiquette(forme[1], forme[2])}`;
+    // Dite comme la page l'écrit (« 10 kg·cm »), comparée dans l'unité de base ; une pression sous 0,1 bar est redite en hPa.
+    const ecrite = forme[1].grandeur === 'prix' ? undefined : lisible(brut, forme[1], forme[2]);
     const ligne = rangee(m.index, brut, forme[1].grandeur);
     ajouter({ ...mesure(brut * forme[2], forme[1].grandeur), ...(ecrite ? { affichage: ecrite } : {}), ...(ligne ? { rang: 'maxi' as const } : {}) });
     ligne?.forEach((n, place) => ajouter({ ...mesure(n * forme[2], forme[1].grandeur), affichage: `${direNombre(n)} ${etiquette(forme[1], forme[2])}`, rang: place ? 'typique' : 'mini' }));
     const debut = debutDePlage(m.index);
-    if (debut !== null && debut < brut) ajouter({ ...mesure(debut * forme[2], forme[1].grandeur), ...(ecrite ? { affichage: `${direNombre(debut)} ${etiquette(forme[1], forme[2])}` } : {}) });
+    if (debut !== null && debut < brut) ajouter({ ...mesure(debut * forme[2], forme[1].grandeur), ...(ecrite ? { affichage: lisible(debut, forme[1], forme[2]) } : {}) });
     prises.push([m.index, m.index + m[0].length]);
   }
   // « 4k7 », « 10k » : des ohms, seulement quand le texte parle d'une résistance.
