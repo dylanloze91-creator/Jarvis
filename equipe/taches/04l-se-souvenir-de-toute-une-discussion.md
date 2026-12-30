@@ -1,5 +1,5 @@
 ---
-statut: a-faire
+statut: en-cours
 pour: senior
 depend-de: 04k
 ---
@@ -22,3 +22,7 @@ Demande de Dylan, 29 décembre, 14 h 30 : quand la discussion devient trop longu
 **Réussi si**, avec une discussion inventée de trois cents échanges sur plusieurs jours, changée d'appareil en route : dix-huit questions de souvenir sur vingt justes, dont cinq sur le tout début ; aucun faux souvenir ; et pas plus d'une demi-seconde ajoutée quand on ne demande pas de se souvenir.
 
 ## Journal
+- 30/12, 12 h 17 (senior) : **je la prends**, branche `claude/equipe-04l-armoire`. Elle part de la version commune, sans attendre la 04k.
+  - **Point 1 fait, `95d045d9`** : toute la discussion est rangée, avec la date et l'appareil. Avant, seuls ses 40 000 derniers caractères l'étaient ; comme la coupe avançait, tous les passages étaient recalculés à chaque tour. Maintenant, un tour de plus en calcule un ou deux. Au-delà du plafond, un vieux passage garde ses mots et perd seulement sa recherche par le sens.
+  - Un essai existant disait « sa fin est gardée, pas son début » : son attendu change, c'est ta demande sur cette carte.
+  - **Pas encore branché dans la discussion.** Essais de la mémoire : 17 verts.

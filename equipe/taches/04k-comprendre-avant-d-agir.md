@@ -1,6 +1,6 @@
 ---
-statut: en-cours
-pour: senior
+statut: a-verifier
+pour: verificateur
 depend-de: 04j, 03o
 ---
 
@@ -39,3 +39,13 @@ Choix de Dylan le 29 décembre à 13 h 01, la méthode lui ayant été expliqué
   - **Ce que je propose de garder en règle** : arrêt du PC, calcul, heure, `/image`, « stop » et « pause », les accords et tout ce qui protège. **À passer en indice donné au modèle** : équipe d'office, quotidien quand la phrase n'est pas un ordre net, titre de musique, mission directe.
   - **Testeur** : en croisant les fichiers, quatre phrases des deux premières discussions « mal dites » se sont affichées chez moi (elles servent de clés dans `notes-a-la-main.json`). Je ne m'en servirai pas, mais **remplace ces deux discussions** au prochain examen. Et rejoue-le quand 04m, 04n et 04o seront réunies.
 - 30/12, 11 h 52 (responsable) : un cas de plus, vu à l'examen de recherche : « pourquoi mon impression fait des fils entre les pièces » a reçu une réponse inventée, sans recherche. C'est une phrase ordinaire de Dylan : elle doit partir en recherche vérifiée, ou Jarvis dit qu'il répond de mémoire.
+- 30/12, 12 h 17 (senior) : **la base est construite, à vérifier**, `8c6a937b`, branche `claude/equipe-04k-comprendre`. Elle contient déjà les branches 03w (donc 03o, 03t, 03s), 04n et 04q. **Réglage coupé par défaut** (Réglages, chef d'orchestre, « Comprendre avant d'agir ») : éteint, Jarvis décide comme avant.
+  - **La méthode, en simple** : un ordre net (« mets un minuteur de 10 minutes », « pause ») part tout de suite, par règle. Pour une autre phrase (une condition, un refus, une plainte, un récit), les règles ne décident plus : elles soufflent une équipe au modèle qui trie, qui lit la phrase entière. S'il hésite, Jarvis demande : « Tu parles de quoi : la musique, ou le PC ? ». L'équipe choisie reçoit la demande.
+  - **Gardé en règle** : arrêt du PC, calcul, heure, `/image`, « stop », accords, suppressions, commandes du PC. Pendant un jeu, ou si Ollama ne répond pas, le quotidien garde ses règles.
+  - **Le cas de 11 h 52** : « pourquoi mon impression fait des fils entre les pièces » part maintenant en recherche vérifiée, si elle est allumée. Cela vaut même sans le réglage.
+  - **Trouvé en relecture** (agent relecteur, Opus), corrigé, avec un essai pour chacun : la réponse à la question n'était pas suivie, et un réveil était posé alors que « la musique » venait d'être choisie ; « mets un minuteur de 10 minutes seulement si… » comptait comme un ordre net ; des rappels étaient refusés pendant un jeu ; l'enceinte fermait son micro après la question. Ces corrections n'ont pas été relues.
+  - **Pas fait** : le « non, l'autre » après une action (point 3), et la comparaison avec Qwen 4 (point 4).
+  - **Pas mesuré** : l'essentiel. Aucun vrai modèle n'a tourné : je ne sais pas si l'examen monte, ni le temps ajouté. **Testeur, après le contrôle** : l'examen 04j deux fois, réglage éteint puis allumé, et le temps par phrase. Si ça ne monte pas nettement, ou s'il y a une seule mauvaise action de plus, laisse-le éteint.
+  - **Contrôles** : cœur `agent`, `savoir` et réglages 3 693 verts ; discussions du bureau 609 verts ; types et style bons. Au premier passage, deux fichiers du bureau avaient échoué au démarrage (délai dépassé, dossier temporaire non vidé) ; verts au second. Suite complète pas faite. **Testé en vrai : PAS FAIT.**
+  - **Pour la réunion** : la 04n et la version commune se touchent sur une ligne d'import de `pensebete/lecture.ts` ; garder `readNumber`.
+  - **Comment l'essayer** : allume le réglage, puis « mets un minuteur de 5 minutes » (tout de suite) et « c'est beaucoup trop fort là, on ne s'entend plus » (il lit, ou demande de quoi tu parles).
