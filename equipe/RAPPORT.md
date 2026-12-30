@@ -36,13 +36,13 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Vérificateur
 
-Écrit le 30/12, 6 h 16.
+Écrit le 30/12, 7 h 47.
 
-- **Parler à tes agents depuis le bureau** (13b, 13e) : ça marche sous Linux (embaucher, parler, dire oui, retirer), mais avec ce code Jarvis se trompe quand tu lui demandes comment il est fait : il montre le bureau 3D à la place de lui-même. À corriger avant l'essai sur ton PC.
-- **Quand tu te reprends, ou pendant qu'une chose est en cours** (04m, 04n) : avec un minuteur qui tourne, il peut répondre « C'est fait. » alors que rien n'est fait. Juste après avoir parlé de ton montage, « et supprime les photos en double » part au logiciel de montage. Chez le senior.
-- **Un essai toujours rouge dans la fenêtre d'essai** (03x) : réparation bonne ; il manque que le testeur la voie dans cette fenêtre.
-- **Une autre passe du vérificateur** regarde la 04p et la boîte à idées à la voix (09e).
-- **Toujours vrai** : la recherche vérifiée (10c) est validée ; les missions de code (03p, 03r) restent à réunir.
+- **Parler à tes agents depuis le bureau** (13b, 13e) : bon sans Windows, Jarvis ne se trompe plus quand on lui demande comment il est fait. Reste l'essai sur ton PC.
+- **Un essai toujours rouge dans la fenêtre d'essai** (03x) : réparé et entré dans la version commune.
+- **« À 15 heures et non 16 demain »** (04q) : le réveil est posé aujourd'hui au lieu de demain. Chez le senior.
+- **Logo flou d'un client** (15d) : un élément gris clair peut encore disparaître sans un mot. Chez le senior.
+- **Une autre passe du vérificateur** regarde la 03y, la 04n, la 04p et la 16.
 - **À demander à Dylan** : rien.
 
 ## Bureau
