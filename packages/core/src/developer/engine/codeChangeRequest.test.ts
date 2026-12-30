@@ -64,12 +64,23 @@ describe('demander du code dans la discussion de Jarvis (tâche 03g)', () => {
     'vire le bouton du haut',
     'le bouton copier marche pas',
     'J’aimerais que tu simplifies l’écran d’accueil : enlève les deux boutons du bas.',
+    'Pour le minuteur, je veux que la sonnerie dure plus longtemps',
+    'Pour l’accueil, il faudrait un bouton copier',
+    'Dans les réglages, j’aimerais que les onglets soient plus grands',
+    'Sur la page des rappels, je voudrais une case à cocher',
+    'Côté journal, il manque un bouton pour tout replier',
+    'Au niveau des notes, tu pourrais ajouter une date ?',
   ])('mission proposée : %s', (text) => {
     expect(routeProjectChatOrder(text, JARVIS)).toBe('offer-mission');
   });
 
   it.each([
     'Que fait le fichier settings.ts ?',
+    'Pour le minuteur, je veux savoir comment ça marche',
+    'Pour le minuteur, j’aimerais que tu m’expliques la sonnerie',
+    'Dans les réglages, il me faudrait un résumé des onglets',
+    'Pour les notes, comment ça marche ?',
+    'Pour toi, je veux dire, c’est quoi un bon code ?',
     'que fait le fichier settings.ts',
     'Comment ajouter un outil ?',
     'Où est écrit le raccourci clavier ?',
