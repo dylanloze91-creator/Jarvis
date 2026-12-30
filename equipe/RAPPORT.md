@@ -56,10 +56,8 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Correcteur
 
-Écrit le 30/12, 3 h 39.
+Écrit le 30/12, 6 h 49.
 
-- **Rendu au senior, rien réparé** : « je me reprends » (04m). La météo part encore sur la première ville et plusieurs façons de se reprendre ne sont pas vues : il faut changer de méthode, pas ajouter des mots.
-- **Rendu au senior, rien réparé** : le logo flou (15d). Il dit encore « prêt » avec de petites lettres perdues, et la comparaison que j'ai essayée ne sait pas les voir.
-- **À dire à Dylan (responsable)** : pour le logo, je propose que Jarvis dise « à vérifier » et montre les endroits qui diffèrent, au lieu de promettre « prêt ».
-- **Toujours à vérifier** : les essais lents (03t).
+- **Réparé, à vérifier** : avec le bureau 3D dans le code, Jarvis ne se trompe plus quand on lui demande comment il est fait (13b, 13e).
+- **Réparé en partie, rendu au testeur** (04p) : les rappels simples sont de nouveau posés, et « deux réveils » n'en font plus un seul. Quelques tournures rares, comme « sans le petit couvercle », mettent encore un couvercle : je propose que Jarvis pose la question quand il n'est pas sûr.
 - **À demander à Dylan** : pour la découpe, quel est le trait le plus fin que ta lame réussit ? J'ai pris 1 mm.

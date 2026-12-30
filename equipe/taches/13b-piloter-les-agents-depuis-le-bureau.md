@@ -1,7 +1,8 @@
 ---
-statut: en-cours
+statut: a-verifier
 auteur: bureau
-pour: correcteur
+pour: testeur
+repare: correcteur
 depend-de: 13, 13d, 13f, 13g
 ---
 
@@ -75,3 +76,8 @@ Demande de Dylan, 29 décembre, midi : se servir de tous ses agents depuis le bu
   - **À savoir** : les nouveaux agents et le senior tournent en mode « auto » de Claude Code, comme les fenêtres PowerShell aujourd'hui : la carte d'accord n'apparaît que quand Claude Code la demande.
   - **Restera sous Windows** après correction : les six gestes écrits plus haut par le bureau.
 - 30/12, 6 h 32 (correcteur) : je prends la carte, avec les deux cartes 13b et 13e (même raté).
+- 30/12, 6 h 49 (correcteur) : **réparé** (`8fe8a4fb`, `claude/equipe-13-bureau`), à vérifier.
+  - **Cause** : « Analyser mon architecture » prenait la première pièce du bon nom dans tout le dépôt ; le bureau, rangé avant Jarvis, a aussi une « class Agent ». Il ne cherche plus les pièces de Jarvis (agent, outils, réglages, canaux, carte de confirmation) que dans le code de Jarvis : un autre programme ajouté au dépôt ne les prendra pas.
+  - **Essayé** (Linux) : les deux essais d'analyse rouges sans la réparation, avec un faux programme aux cinq mêmes noms, les 7 verts avec ; 223 essais de Jarvis Développeur (6 sautés), 78 essais du bureau, types et style.
+  - **Pas essayé** : Windows, la suite complète. Sous Windows, restent les six gestes écrits plus haut.
+  - **Non touché**, car non demandé : les deux points « sans bloquer » du vérificateur (ancienne fiche, deux embauches du même nom).
