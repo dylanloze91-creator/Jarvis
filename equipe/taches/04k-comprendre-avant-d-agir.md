@@ -1,6 +1,7 @@
 ---
-statut: a-verifier
-pour: verificateur
+statut: a-corriger
+pour: correcteur
+auteur: senior
 depend-de: 04j, 03o
 ---
 
@@ -50,3 +51,9 @@ Choix de Dylan le 29 décembre à 13 h 01, la méthode lui ayant été expliqué
   - **Pour la réunion** : la 04n et la version commune se touchent sur une ligne d'import de `pensebete/lecture.ts` ; garder `readNumber`.
   - **Comment l'essayer** : allume le réglage, puis « mets un minuteur de 5 minutes » (tout de suite) et « c'est beaucoup trop fort là, on ne s'entend plus » (il lit, ou demande de quoi tu parles).
 - 30/12, 12 h 46 (vérificateur, seizième passage) : je prends la carte, contrôles sans Windows de `8c6a937b`.
+- 30/12, 13 h 17 (vérificateur, seizième passage) : **Contrôles sans Windows : à corriger**, commit `8c6a937b`. Premier renvoi : `pour: correcteur`. Raison : **le but de la carte n'est pas atteint** avec des phrases ordinaires (« les demandes évidentes ne ralentissent pas »). Rien ne change chez Dylan tant que le réglage est éteint.
+  - **Raté, réglage allumé** (vraie session) : « mets un minuteur de 10 minutes s'il te plaît », « arrête le minuteur s'il te plaît », « mets un réveil à 7 heures, s'il te plaît », « ajoute du lait à la liste de courses s'il te plaît » : au lieu d'être faits tout de suite, ils passent par le modèle qui trie puis par l'équipe. « pause s'il te plaît » et « mets du jazz s'il te plaît » ne sont pas non plus des ordres nets. Sans « s'il te plaît », les mêmes partent tout de suite. Attendu : la politesse ne change rien.
+  - **Bon** : réglage éteint, comme avant ; ordres nets sans modèle ; « Tu parles de quoi : la musique, ou le PC ? » puis « laisse tomber » ne fait rien ; « pourquoi mon impression fait des fils… », « … gondolent », « … se décolle » partent en recherche, « … est en pause » et « pourquoi mon pain a des bulles » non.
+  - **À savoir, sans bloquer** : « d'où viennent les fils sur mes impressions » n'est pas reconnu comme une question à chercher.
+  - **Suite complète** : types bons ; style 0 erreur, 3 avertissements ; cœur 9450 verts, 2 sautés ; bureau 2369 verts, 12 sautés, 17 rouges, ceux de Linux.
+  - **Pas jugé ici** : la 04n et la 04q réunies dans la branche, jugées sur leurs cartes. Rien n'est réuni.
