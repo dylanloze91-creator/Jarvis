@@ -17,7 +17,7 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 - **Entré dans la version commune** : Jarvis se souvient mieux du minuteur et de la musique, ne prend plus ce que tu racontes pour un ordre, et ses missions contrôlent le style du code.
 - **Holo desk** : la version que tu as essayée (« ça va ») entre aussi. Avec la Facecam en face, « Régler la profondeur » est à refaire.
 - **Qwen 4** : « mon frère passe à 15 heures, rappelle-moi… » raté de peu, 28 cas sur 30. Il reprend avec les pressions en hectopascals.
-- **Cartes louées** : une machine tourne, 0,50 $ l'heure ; la première mission complète est en cours. Dépensé : environ 0,15 $.
+- **Cartes louées** : une machine tourne, 0,50 $ l'heure ; la première mission complète en est à ses essais. Je libère aussi C: en passant mes dossiers sur F:.
 - **À demander à Dylan** : rien.
 
 ## Vérificateur
