@@ -294,27 +294,35 @@ Si ta correction change un calcul, ajoute "calculs" : [{"formule": "la nouvelle 
 /** Ce qui ne se vérifie pas de tête. « Math.max(0, i - 1) » se lit : il ne cache rien. */
 const FORMULA = /\b(?:acos|asin|atan2?|cos|sin|tan|sqrt|hypot|cbrt|pow|exp|log(?:2|10)?)\s*\(/;
 const compact = (text: string): string => text.replace(/\s+|\bMath\./g, '');
-/** Chaque appel entier, avec ce qu'il y a dans sa parenthèse : « acos(abs(nz)) » n'est pas « acos(-nz) ». */
-const formulasIn = (text: string): string[] =>
-  [...text.matchAll(new RegExp(FORMULA, 'g'))].map((found) => {
-    const end = closing(text, found.index + found[0].length - 1);
-    return compact(text.slice(found.index, end < 0 ? undefined : end + 1));
-  });
 /** Les phrases qui portent une formule sont retirées ; le reste dit où regarder. */
 const withoutFormula = (cause: string): string => cause.split(/(?<=[.!?])\s+/).filter((part) => !FORMULA.test(part)).join(' ') || 'Un calcul est en cause';
 
-/** Cette formule est-elle écrite telle quelle dans la correction ? Seul le passage en degrés peut manquer ; un bout d'un calcul plus long ne compte pas. */
-function writtenIn(fix: string, formula: string): boolean {
+/** Des mots qui changent un résultat sans aucun signe : « l'opposé de », « divisé par deux ». */
+const SAID_MATH = /oppos|invers|moiti|double|tripl|divis|multipl|ajout|soustr|retranch|retir|signe|absolu|arrond|tronqu|carr[ée]|racine|n[ée]gati|(?<!\p{L})(?:moins|plus|fois|puis|ensuite|modulo|sauf)(?!\p{L})/iu;
+
+/**
+ * Ces formules sont-elles tout le calcul de la correction ? Deux retours du vérificateur (« -sqrt(x) » prouvé par
+ * « sqrt(x) ») : regarder ce qui entoure la formule laissait toujours passer un cas. Ici on l'enlève de la correction ;
+ * s'il reste un calcul, quel qu'il soit, il n'a pas été vérifié. Seul le passage en degrés peut manquer. Dans le
+ * doute, non : le codeur refait alors son calcul lui-même.
+ */
+function allComputed(fix: string, formulas: readonly string[]): boolean {
   const degrees = /\*(?:180\/PI|\(180\/PI\))$/;
-  const core = compact(formula).replace(degrees, '');
-  if (!/[-+*/%(<>=?]/.test(core)) return false;
-  const source = fix.replace(/\bMath\./g, '');
-  const spaced = [...core].map((char) => char.replace(/[.*+?^${}()|[\]\\/-]/g, '\\$&')).join('\\s*');
-  return [...source.matchAll(new RegExp(spaced, 'g'))].some((found) => {
-    const after = source.slice(found.index + found[0].length);
-    const rest = compact(after).replace(/^\*(?:180\/PI|\(180\/PI\))/, '');
-    return !/[\w.$)\]]\s*[-+*/%]\s*$|[\w.$]$/.test(source.slice(0, found.index)) && !/^[\w$([]|^\.\d/.test(after) && !/^[-+*/%]/.test(rest);
-  });
+  const cores = [...new Set(formulas.map((formula) => compact(formula).replace(degrees, '')))].filter((core) => /[-+*/%(<>=?]/.test(core)).sort((a, b) => b.length - a.length);
+  let left = fix.replace(/§/g, ' ').replace(/\bMath\./g, '');
+  for (const core of cores) {
+    const spaced = [...core].map((char) => char.replace(/[.*+?^${}()|[\]\\/-]/g, '\\$&')).join('\\s*');
+    left = left.replace(new RegExp(`(?<![\\w.$])${spaced}(?![\\w$]|\\.\\w)(?:\\s*\\*\\s*(?:180\\s*/\\s*PI\\b|\\(\\s*180\\s*/\\s*PI\\s*\\)))?`, 'g'), '§');
+  }
+  if (!left.includes('§')) return false;
+  // « (§) » seul entre parenthèses : la même valeur. Après un nom, c'est un appel : elles restent.
+  for (let before = ''; before !== left; ) {
+    before = left;
+    left = left.replace(/(?<![\w$)\]]\s*)\(\s*§\s*\)/gu, '§');
+  }
+  // Une flèche ou un « = » simple range la valeur, il ne la change pas.
+  left = left.replace(/[-=]>|→/g, ' : ').replace(/(?<![-+*/%<>=!&|^?])=(?!=)/g, ' : ');
+  return !/[+*%^~<>=?&|×÷−²³√!]|[\w$)\]§]\s*\/|\/\s*[\w$(§]|(?<![\p{L}\d])-|-\s*[\d(§]|[\w$]\s*\(\s*[^)]*§|[\w$]\(|§\s*[[(]|§\s*\.\s*\w/u.test(left) && !SAID_MATH.test(left);
 }
 
 /** Les calculs d'une piste, refaits par Jarvis. */
@@ -326,9 +334,9 @@ function checkSums(item: DebuggerOutput['hypotheses'][number]): { wrong?: string
   if (wrong) return { wrong: `calcul refait par Jarvis, ${say(wrong)}, pas ${sayValue(wrong.one.attendu)}` };
   const right = done.filter(({ result }) => result.ok);
   // Le calcul montré doit être celui de la correction : « 90 donne 90 » ne prouve rien.
-  const calls = formulasIn(item.fix);
-  const same = right.filter(({ one }) => writtenIn(item.fix, one.formule));
-  if (same.length && calls.every((call) => same.some(({ one }) => compact(one.formule).includes(call)))) return { right: same.map(say).join(' ; ') };
+  const used = right.filter(({ one }) => allComputed(item.fix, [one.formule]));
+  const same = used.length ? used : right.length && allComputed(item.fix, right.map(({ one }) => one.formule)) ? right : [];
+  if (same.length) return { right: same.map(say).join(' ; ') };
   return { unchecked: FORMULA.test(`${item.fix} ${item.cause}`) };
 }
 

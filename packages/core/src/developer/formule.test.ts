@@ -71,6 +71,28 @@ describe('une piste dont la formule est fausse (mission 7, 29 décembre)', () =>
     expect(avis({ cause: 'mauvais prix', fix: 'ajouter la TVA', calculs: [{ formule: '2 * 3', valeurs: {}, attendu: 6 }] }).text).not.toContain('calculé par Jarvis');
     expect(avis({ cause: 'mauvais prix', fix: 'prix * 1.2', calculs: [{ formule: 'prix*1.2', valeurs: { prix: 10 }, attendu: 12 }] }).text).toContain('calculé par Jarvis');
   });
+  // Second retour, 30 décembre : la formule est enlevée de la correction, il ne doit plus rester aucun calcul.
+  const calcul = { formule: 'Math.cos(t)', valeurs: { t: 0 }, attendu: 1 };
+  it.each([
+    '-Math.cos(t)', '- Math.cos(t)', '−Math.cos(t)', '-(Math.cos(t))', '1-Math.cos(t)', '1 - (Math.cos(t))', 'Math.abs(Math.cos(t))', 'arrondir(Math.cos(t))',
+    'Math.max(0, Math.cos(t))', 'Math.max(Math.cos(t), 0)', '!Math.cos(t)', 'Math.cos(t) ** 2', 'Math.cos(t)²', '(Math.cos(t)) / 2', 'Math.cos(t) > 0 ? 1 : 0',
+    'Math.cos(t).toFixed(0)', 'x -= Math.cos(t)', 'x *= Math.cos(t)', 'Math.cos(t) puis Math.sin(t)', 'l’opposé de Math.cos(t)', 'Math.cos(t) divisé par deux', 'Math.cos(t) + Math.cos(t)',
+    'const a = 90 - Math.cos(t);', 'Math.cos(t)[0]', 'a.Math.cos(t2)', 'Math.cos(t) || 1', 'cible - Math.cos(t)', '√Math.cos(t)',
+  ])('« %s » : ce qui reste n’a pas été calculé', (autre) => {
+    expect(avis({ cause: 'mauvais calcul', fix: autre, calculs: [calcul] }).text).not.toContain('calculé par Jarvis');
+  });
+  it.each(['Math.cos(t)', 'Utiliser `Math.cos(t)`.', '(Math.cos(t))', 'return Math.cos(t);', 'const hauteur = Math.cos(t);', 'Remplacer cette ligne par Math.cos( t ), peut-être dans l’aide.', 'Math.cos(t) * 180 / Math.PI', 'Math.cos(t) * (180 / Math.PI)'])(
+    '« %s » : la formule est toute la correction',
+    (autre) => {
+      expect(avis({ cause: 'mauvais calcul', fix: autre, calculs: [calcul] }).text).toContain('calculé par Jarvis');
+    },
+  );
+  it('deux formules, chacune calculée', () => {
+    const sinus = { formule: 'Math.sin(t)', valeurs: { t: 0 }, attendu: 0 };
+    const deux = 'x = Math.cos(t); y = Math.sin(t)';
+    expect(avis({ cause: 'mauvais calcul', fix: deux, calculs: [calcul, sinus] }).text).toContain('calculé par Jarvis');
+    expect(avis({ cause: 'mauvais calcul', fix: deux, calculs: [calcul] }).text).not.toContain('calculé par Jarvis');
+  });
   it('« Math.max(0, i - 1) » se lit sans calcul : la piste reste entière', () => {
     expect(avis({ cause: 'on sort de la liste', fix: 'borner avec Math.max(0, i - 1)' }).text).toContain('Math.max(0, i - 1)');
   });
