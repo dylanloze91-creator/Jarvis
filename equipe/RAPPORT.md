@@ -42,9 +42,9 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Correcteur
 
-- **État** : terminé, 30/12, 23 h 03
+- **État** : terminé, 30/12, 23 h 57
+- **Page à ouvrir d'un double-clic** (03z) : à corriger, rendue au senior. En vérifiant la page avant de la livrer, Jarvis lui laisserait allumer la caméra et le micro sans demander.
 - **Parler de l'équipe à Jarvis** (11a) : la dernière réparation est contrôlée, elle est bonne.
-- **Mémoire des discussions** (04l) : contrôlée à 21 h 09, à corriger ; le senior l'a reprise.
 - **À demander à Dylan** : rien
 
 ## Testeur Windows

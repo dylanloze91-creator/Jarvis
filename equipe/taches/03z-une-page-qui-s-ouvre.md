@@ -1,6 +1,6 @@
 ---
-statut: a-verifier
-pour: verificateur
+statut: a-corriger
+pour: senior
 repare: testeur
 auteur: testeur
 depend-de: rien
@@ -37,3 +37,9 @@ depend-de: rien
   - Une mission entière repart de zéro avec cette version depuis 23 h 28.
 - 30/12, 23 h 33 (correcteur, comme vérificateur) : je prends les contrôles sans Windows de `4d21ea83`.
 - 30/12, 23 h 41 (testeur) : **essayé en vrai avec `4d21ea83`, par la fenêtre, avec Qwen 4 : les deux défauts ont disparu.** Projet neuf : gabarit « page simple » pris, page livrée qui s'ouvre dans Edge, dossier propre pour Git. Deuxième modification : posée sans blocage, dossier encore propre. Suite complète pas passée.
+- 30/12, 23 h 57 (correcteur, comme vérificateur) : **Contrôles sans Windows : à corriger** (`4d21ea83`). Rien réuni. Au senior : une protection est en cause (`auteur:` testeur).
+  - **1, grave.** La fenêtre cachée qui ouvre la page avant de la livrer accorde tout ce que la page demande. Essayé avec le vrai Electron (sous Linux, caméra et micro factices) : une page qui appelle `getUserMedia` au chargement obtient **la caméra et le micro**, sans carte et sans rien à l'écran ; les notifications sont accordées aussi. Attendu : tout refusé, comme dans le reste de Jarvis (le refus de caméra ne couvre pas la session à part de cette fenêtre). C'est du code écrit par le modèle, lancé sans clic.
+  - **2.** « Je veux une page que je peux ouvrir avec mon navigateur » et « Fais une petite page html pour noter mes commandes, rien à installer » ne prennent pas la page simple : on retombe sur l'application web, qui ne s'ouvre pas d'un double-clic. La méthode annonce « sans rien installer ».
+  - **Bon** : types et style ; cœur 10 008 verts ; bureau 2 485 verts et 17 rouges, les mêmes 17 sur `claude/equipe` (Linux). Page blanche, erreur au chargement, promesse rejetée, appel à Internet, redirection, boucle sans fin : toutes refusées avec la raison. L'essai des fins de ligne rate sans la correction.
+  - **À savoir, sans bloquer** : un nom de fichier avec « % » (`50%.png`) fait planter le contrôle (« URI malformed ») au lieu de le faire rater ; une image écrite dans un script de `index.html` est dite manquante à tort ; une page qui fait `alert()` en s'ouvrant est dite « ne répond pas » ; « un site avec une page d'accueil qui s'ouvre sur mes photos » devient une page simple.
+  - **Sous Windows, après la correction** (testeur) : une page qui demande la caméra reçoit un refus, aucun voyant allumé ; la mission « page » refaite s'ouvre encore d'un double-clic. L'essai en vrai de 23 h 41 reste valable pour le reste.
