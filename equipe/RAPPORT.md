@@ -24,9 +24,10 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Vérificateur
 
-- **État** : terminé, 30/12 18 h 49
-- **04l (se souvenir et oublier)** : bon sans Windows ; « oublie … la réunion de lundi » n'efface plus les autres réunions. Reste l'essai avec un vrai modèle.
-- **03g (demander du code)** : bon sans Windows ; une phrase sur la mission n'est plus prise pour le travail à faire. Reste l'essai dans la fenêtre.
+- **État** : terminé, 30/12 19 h 06
+- **11a (piloter l'équipe en parlant)** : bon sans Windows. Il manque la ligne dans les règles pour que les agents lisent tes mots, puis l'essai Windows.
+- **04l (se souvenir et oublier)** : bon sans Windows. Reste l'essai avec un vrai modèle.
+- **03g (demander du code)** : bon sans Windows. Reste l'essai dans la fenêtre.
 - **À demander à Dylan** : rien.
 
 ## Bureau
