@@ -20,6 +20,9 @@ Tenu par le testeur manager. Des chiffres et des constats. Traces : `C:\dev\jarv
 | 9 | Holo desk : tourner deux fois plus que la main (08a-5, réflexion allumée, par Strata) | 2 | 9 sur 10, puis **10 sur 10** | — | — | **réussie sans aide** à l'essai 2, 31 min |
 | 10 | Holo desk : lâcher la pièce (08a-6, par Strata) | 2 | 9 sur 10, puis **10 sur 10** | — | — | **réussie sans aide** à l'essai 2, 22 min |
 | 11 | Le carnet d'idées sur le disque (09d-4, par la fenêtre, par Strata) | 3 | **15 sur 15** | — | — | **réussie sans aide**, au premier essai, 32 min |
+| 12 | « Sans couvercle » donne une boîte simple (04p, par la fenêtre) | 2 | 13 sur 14, puis 13 sur 14 | — | 20 sur 21, la phrase ratée donnée | réussie **avec aide**, 12 à 14 min |
+| 13 | Deux réveils d'un coup (04p, par la fenêtre) | 2 | 15 sur 16, puis 16 sur 16 mais cassait les notes | — | 24 sur 24, deux précisions données | réussie **avec aide**, 18 à 23 min |
+| 14 | Écrire un fichier tenu un instant par un autre programme (16, par la fenêtre) | 3 | **12 sur 12** | — | — | **réussie sans aide**, au premier essai, 45 min |
 
 Missions 2, 3 et 4 : réussies du premier coup, sans clé. Depuis, plus aucune du premier coup (29 décembre).
 

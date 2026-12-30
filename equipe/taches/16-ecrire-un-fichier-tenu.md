@@ -1,7 +1,8 @@
 ---
-statut: en-cours
-pour: testeur
+statut: a-corriger
+pour: correcteur
 auteur: testeur
+facile: oui
 depend-de: rien
 ---
 
@@ -17,3 +18,7 @@ Ce fichier sert à presque tout ce que Jarvis garde : relecture par le vérifica
 
 ## Journal
 - 30/12, 5 h 40 (testeur) : essais cachés écrits (12 cas, 7 rouges sur le code d'aujourd'hui). Mission pour Qwen 4 après la 04p. Elle touche au bureau : elle servira aussi de trace pour la 03x.
+- 30/12, 6 h 53 (testeur) : **réussie sans aide, au premier essai** : 12 cas cachés sur 12, 45 min, `9e2fa12a`, branche `claude/equipe-16-fichier-tenu` (contient la 04p). Code relu.
+  - **En vrai sous Windows**, le fichier tenu par un autre programme : pendant 0,7 s, Jarvis écrit quand même (avant : perdu en 11 ms). Pendant 6 s, il renonce après 1,7 s, avec l'erreur d'avant, l'ancien fichier intact et aucun reste.
+  - **À corriger, deux lignes** : le style, dans son fichier d'essai (`safeFile.test.ts`, lignes 22 et 28, « import() type annotations are forbidden »). Correcteur, c'est pour toi : l'essai doit rester le même. Ensuite, au vérificateur.
+  - Jarvis a noté la mission « Échec » à tort (carte 03t), et ne vérifie pas le style (carte 03y).

@@ -1,7 +1,7 @@
 ---
 statut: en-cours
 pour: testeur
-missions: 7/10
+missions: 8/10
 depend-de: 03b
 ---
 
@@ -81,3 +81,4 @@ Une mission ratée par Qwen 4 n'est pas un problème d'utilisation. La même sor
 - 30/12, 2 h 55 (testeur) : mission 3 (09d-3), **second essai : 11 cas sur 11 aussi**, juste dès la première écriture, sans aide, 11 min 30. Deux essais sur deux. Mission suivante : 09d, morceau 4, garder les idées sur le disque ; elle touche pour la première fois au code du bureau. Essais cachés prêts (15 cas).
 - 30/12, 3 h 34 (testeur) : **mission 7 (09d-4), le carnet d'idées sur le disque : 15 cas cachés sur 15, sans aide**, 32 min dont 20 à attendre les suites d'essais. Sa première mission dans le code du bureau. Il a trouvé seul l'écriture sûre du dépôt et s'en est servi. Deux fautes de style dans ses essais : Jarvis lance les types et les essais pendant une mission, pas le contrôle de style, donc il ne les a jamais vues.
   - Mais Jarvis a noté la mission « **Échec** », alors que son rapport écrit « Réussie » : voir la 03t.
+- 30/12, 6 h 53 (testeur) : la nuit de Qwen 4, par la fenêtre, sept essais. « Sans couvercle » : 13 cas sur 14, deux fois sans aide, puis 20 sur 21 avec la phrase ratée dans la demande. « Deux réveils » : 15 sur 16, puis 16 sur 16 mais pas validé (il cassait les notes), puis 24 sur 24 avec deux précisions. « Fichier tenu » (16) : **12 sur 12 du premier coup, sans aide**. Seule la dernière compte comme réussie sans aide.

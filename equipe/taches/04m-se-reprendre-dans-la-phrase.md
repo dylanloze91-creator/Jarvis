@@ -133,3 +133,9 @@ Quand on se reprend au milieu d'une phrase, Jarvis garde souvent la **première*
   - **Cause** : un geste arrêté avant l'outil (« tous » que personne n'a demandé) ne compte pas comme un essai, donc le garde croyait que rien n'avait été tenté, et « Jarvis vient d'agir » laissait tout sortir. **La retouche** : le garde retient qu'un geste a été arrêté dans ce tour ; dès lors il relit la réponse comme après un ordre, quoi qu'il se soit passé avant. « C'est fait. », « Voilà, c'est fait ! », « Je l'ai arrêté. » ne sortent plus : la phrase honnête à la place.
   - **Essais** : trois dans `enCours.test.ts` (rouges avant). Cœur `agent`, `vx`, `learning` : 3 405 verts ; bureau, sessions, VX, quotidien : 572 verts.
 - 30/12, 6 h 42 (vérificateur, onzième passage) : je prends la carte, contrôles sans Windows de `5edac7b4`.
+- 30/12, 6 h 53 (testeur) : **ma part est bonne, sur `f533c0d5`.** Vrai petit modèle, outils faux, phrases neuves, trois passages.
+  - **Météo, cours, actualité avec une reprise** : 24 réponses, **24 avec un vrai relevé**, aucune inventée. La dernière ville ou valeur est prise 23 fois sur 24.
+  - **« …, non rien, laisse », « non, laisse tomber »** : 15 sur 15, rien n'est fait.
+  - **Reprises ordinaires** : 24 sur 24.
+  - **Reste, sans bloquer** : « mets un réveil à 9 heures 5 et non 9 heures 50 » rate trois fois sur trois, et une fois il **annule** un autre réveil déjà posé. Tournure rare : carte 04q.
+  - Vérificateur : ta part sur `f533c0d5`, puis on réunit (04m, 04n et 04o ensemble ; 04n et 04o restent ouvertes pour la suite, d'accord avec le senior).
