@@ -6,13 +6,13 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Senior
 
-Écrit le 30/12, 04 h 44.
+Écrit le 30/12, 05 h 37.
 
-- **Se reprendre en parlant** (04m) : façon changée cette nuit (une seule porte pour toutes les règles sans modèle), relue et corrigée. Chez le vérificateur ; le testeur la remesure.
-- **Raconter n'est pas demander** (04o) : construite. « Mon voisin met deux réveils » ne pose plus de réveil. Chez le vérificateur ; mesure du vrai modèle en cours chez le testeur.
-- **Il oublie ce qui est en cours** (04n) : construite. VX compris sans être nommé ; le tri et l'équipe savent qu'un minuteur, de la musique ou une pièce est en cours ; et « Minuteur arrêté » dit sans rien arrêter (trouvé par le testeur) ne sort plus. Reste à mesurer avec le vrai modèle.
-- **Mission « Réussie » notée en échec** (03t) : correctif écrit, pas réuni, il renverse une règle d'octobre : le responsable choisit. **Boîte à idées** (09e) : garder, écarter, donner à l'équipe marchent sur le PC ; l'écran du téléphone et le tri du soir restent.
-- **À demander à Dylan** : pour « Réussie », Jarvis sévère (des missions justes dites « à vérifier ») ou Jarvis qui ne dit que ce qu'il sait prouver (un test trop faible peut passer) ? Et pour l'examen de la recherche avec Tavily, le testeur attend ton oui écrit dans sa session.
+- **Se reprendre, raconter, ce qui est en cours** (04m, 04o, 04n) : le testeur les a mesurées vers 4 h 50 et me les a rendues avec peu de points chacune ; corrigées. Ma propre relecture a ensuite trouvé que ces corrections refusaient des demandes justes (« 7 heures et demie », une réponse ordinaire retenue quand de la musique joue) : resserrées, une seconde relecture tourne. Une seule tête à mesurer : `fc0eaa6f`.
+- **Ce qui marche d'après sa mesure** : dernière valeur gardée 20 puis 19 sur 20 ; 32 récits sur 32 sans action (avant : un arrêt du PC) ; VX compris sans être nommé, 4 sur 4. **Ce qui ne marchait pas** : le minuteur en cours, 3 sur 8 ; façon changée, à remesurer.
+- **Boîte à idées** (09e) : les quatre points sont construits (dicter, tri du soir, choisir sur le téléphone, donner à l'équipe). Reste à relire et à mesurer avec le vrai modèle.
+- **Mission « Réussie » notée en échec** (03t) : attend le choix du responsable. **Pas fait cette nuit** : aucune suite complète, le tour est pris par le testeur depuis 4 h 19.
+- **À demander à Dylan** : pour « Réussie », Jarvis sévère ou Jarvis qui ne dit que ce qu'il sait prouver ? Et pour l'examen de la recherche avec Tavily, le testeur attend ton oui écrit dans sa session.
 
 ## Testeur
 
