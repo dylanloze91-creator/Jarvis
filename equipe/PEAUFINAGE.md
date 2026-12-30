@@ -17,4 +17,4 @@ Demande de Dylan, 30 décembre : les bases d'abord, stables ensemble ; les déta
 - **04l, oublier** : « oublie la terrasse » tout court, « oublie le nom de mon garagiste » et « oublie tout ce que je t'ai dit » vont encore au modèle, qui n'efface rien ; un exemple déjà mis de côté pour l'apprentissage local reste.
 - **08c, couleurs du Holo desk** : « l’intérieur » seul en réponse à la question, « enlève la couleur de l’intérieur » et une couleur par défaut pour « montre-moi où il faudra des supports » ; aujourd’hui Jarvis redemande.
 - **08c, couleurs du Holo desk** : un fichier illisible est dit « trop de détails » quand on demande l’intérieur ; une seconde demande pendant un calcul le recommence.
-- 09e, à la voix (testeur Windows, 30/12) : une idée dite sur trois partie en discussion, le mot « idée » absent du texte entendu ; texte 8 à 9 s après la fin de la phrase (31 s la première fois), sur le PC avec la voix sur le processeur.
+- 09e, à la voix (testeur Windows, 30/12) : les deux idées dites sont gardées ; texte 8 à 9 s après la fin de la phrase (31 s la première fois), sur le PC avec la voix sur le processeur.
