@@ -122,10 +122,11 @@ export function temperatureForTurn(text: string, configured = 0.4): number {
 export interface AgentOptions {
   systemPrompt: string;
   /**
-   * Carte 04m — la phrase contient peut-être une reprise (« du métal, euh non, de la soul ») : pas de lecture
-   * lancée avant le modèle, qui lit la phrase entière. Absent : comme avant.
+   * Carte 04m — la phrase contient peut-être une reprise (« du métal, euh non, de la soul », « à Lyon, non, à
+   * Nantes ») : aucun outil n'est appelé d'office avant le modèle (lecture, relevé météo, recherche, sous-titres),
+   * il lit la phrase entière. Absent : comme avant.
    */
-  noForcedPlay?: boolean;
+  noForced?: boolean;
   /** Garde-fou contre les boucles d'outils sans fin. */
   maxToolRounds?: number;
   temperature?: number;
@@ -382,9 +383,10 @@ export class Agent {
     let announced = '';
     /** La réponse part en une fois, quand une règle doit la relire. */
     const held = Boolean(this.options.learningReview ?? this.options.finishReply);
+    const noForced = this.options.noForced === true;
     for (let round = directOrder ? 1 : 0; round <= maxRounds; round += 1) {
       const forcedYoutube =
-        round === 0 && youtubeTurn ? this.forcedYoutubeTranscript(conversation) : null;
+        round === 0 && !noForced && youtubeTurn ? this.forcedYoutubeTranscript(conversation) : null;
       if (forcedYoutube) {
         yield { type: 'assistant_message', message: forcedYoutube.assistantMessage };
         conversation.push(forcedYoutube.assistantMessage);
@@ -407,7 +409,7 @@ export class Agent {
         return;
       }
 
-      const deviceFollowUp = round === 0 ? this.spotifyDeviceFollowUp(lastUser, now.getTime()) : null;
+      const deviceFollowUp = round === 0 && !noForced ? this.spotifyDeviceFollowUp(lastUser, now.getTime()) : null;
       if (deviceFollowUp?.kind === 'retry') {
         yield { type: 'assistant_delta', delta: deviceFollowUp.text };
         const reply = createMessage('assistant', deviceFollowUp.text);
@@ -440,7 +442,7 @@ export class Agent {
       }
       const answered =
         deviceFollowUp?.kind === 'play' ? this.forcedPlayAnswer(deviceFollowUp) : null;
-      const forced = answered ?? (round === 0 && musicTurn && !this.options.noForcedPlay ? this.forcedSpotify(conversation) : null);
+      const forced = answered ?? (round === 0 && !noForced && musicTurn ? this.forcedSpotify(conversation) : null);
       if (forced) {
         yield { type: 'assistant_message', message: forced.assistantMessage };
         conversation.push(forced.assistantMessage);
@@ -481,7 +483,7 @@ export class Agent {
         return;
       }
 
-      if (round === 0 && currentPlan) {
+      if (round === 0 && !noForced && currentPlan) {
         const search = yield* this.forcedCurrentSearch(
           conversation,
           currentPlan,
@@ -510,7 +512,7 @@ export class Agent {
       // Lecture claire (« t'as regardé mes mails ? », « qu'est-ce que tu sais sur moi ? ») :
       // l'outil de lecture est appelé avant le modèle, qui répond avec le résultat
       // (`forcedReads.ts`). Seulement un outil sûr et proposé pour ce tour.
-      if (round === 0 && !currentPlan && !musicTurn && !roverTurn) {
+      if (round === 0 && !noForced && !currentPlan && !musicTurn && !roverTurn) {
         for (const read of forcedReadsFor(lastUser, before)) {
           const tool = this.tools.get(read.name);
           if (!tool || tool.risk !== 'safe') continue;

@@ -951,12 +951,21 @@ export class ChatSession {
         : lireReprise(input.text);
     if (repair?.kind === 'corrigee') input = { ...input, text: repair.text };
     const repaired = repair?.kind === 'reprise';
+    /**
+     * La seule porte : un texte collé, ou une phrase où l'on se reprend. Aucune règle sans modèle ne la lit
+     * (nouvelles, bourse, carnet, calcul, suites, souvenirs, quotidien, musique, atelier, Imager) : elle va au modèle.
+     * Toute règle nouvelle de ce tour doit la respecter ; `reprise-session.test.ts` les énumère.
+     */
+    const noRules = pasted || repaired;
     const repairTeam = !repaired
       ? undefined
       : looksLikePenseBeteIntent(input.text)
         ? ('quotidien' as OrchestraTeam)
-        : (expressTeam({ text: input.text, history: [], available: new Set(availableTeams(this.deps.tools.teamSchemas().map((tool) => tool.name))) }) ?? undefined);
-    const unsureRepair = repaired && !repairTeam && (directOrder(input.text) !== null || (Boolean(this.deps.atelier) && pourAtelier(input.text, conversation.messages)));
+        : (expressTeam({ text: input.text, history: [], available: new Set(availableTeams(this.deps.tools.teamSchemas().map((tool) => tool.name))) }) ??
+          directOrder(input.text)?.team ??
+          undefined);
+    // L'atelier 3D n'a pas de modèle pour une reprise : Jarvis demande de redire.
+    const unsureRepair = repaired && !repairTeam && Boolean(this.deps.atelier) && pourAtelier(input.text, conversation.messages);
     const precisionTeam = askedTeam ?? repairTeam;
     // Mode direct de Jarvis Imager : `/image …` ou une demande repérée par règles part à Imager sans
     // aucun modèle de langage ; le tour est marqué `direct` et jamais renvoyé au modèle ensuite.
@@ -971,12 +980,12 @@ export class ChatSession {
     // réponse à une question de Jarvis (« Qu'est-ce que je note ? ») n'en est jamais une.
     const waited = !askedElsewhere && (asked !== undefined || this.memory.dailyQuestions.has(conversation.id));
     const aboutNews =
-      stopsPower || how.answered || how.instead || attachments.length || waited
+      stopsPower || noRules || how.answered || how.instead || attachments.length || waited
         ? null
         : ((await this.deps.initiative?.answer(said, device).catch(() => null)) ?? null);
     // Carte 09g — les valeurs suivies en bourse.
     const aboutStocks =
-      stopsPower || aboutNews || pasted || how.answered || how.instead || attachments.length || waited
+      stopsPower || aboutNews || noRules || how.answered || how.instead || attachments.length || waited
         ? null
         : ((await this.deps.bourse?.answer(said, `${deviceKey(device)}:${conversation.id}`, controller.signal).catch(() => null)) ?? null);
     // Carte 10 — un calcul exact, une conversion, ou la valeur que Jarvis vient de demander.
@@ -985,20 +994,20 @@ export class ChatSession {
     // « La Clio », « ça a marché », « cherche à nouveau », juste après une réponse trouvée.
     const found =
       activeOrchestra(settings) && settings.savoir?.enabled === true
-        ? ((await this.deps.savoirNotes?.follow(calcKey, stopsPower || aboutNews || aboutStocks || pasted || how.answered || how.instead || attachments.length || waited ? '' : said).catch(() => null)) ?? null)
+        ? ((await this.deps.savoirNotes?.follow(calcKey, stopsPower || aboutNews || aboutStocks || noRules || how.answered || how.instead || attachments.length || waited ? '' : said).catch(() => null)) ?? null)
         : null;
     if (found && 'text' in found) input = { ...input, text: found.text };
     const calcKept = this.calcs.get(calcKey);
     this.calcs.delete(calcKey);
     const calc =
-      found || stopsPower || aboutNews || aboutStocks || pasted || how.answered || how.instead || attachments.length || (waited && !replayed) || !activeOrchestra(settings)
+      found || stopsPower || aboutNews || aboutStocks || noRules || how.answered || how.instead || attachments.length || (waited && !replayed) || !activeOrchestra(settings)
         ? null
         : this.exactCalc(calcKey, calcKept, input.text, input.source === 'voice' || device?.kind === 'enceinte' || device?.kind === 'siri');
     // Lot 5a (25 décembre 2026) — « non, le toit je le veux jaune », « non, 20 minutes », « un peu moins » :
     // la phrase corrige ou prolonge ce qui vient d'être fait. Elle est récrite en demande complète
     // (`suites.ts`), puis suit le chemin habituel, avec ses cartes. Sans chef d'orchestre, rien ne change.
     let follow =
-      found || nextStep || pasted || stopsPower || aboutNews || aboutStocks || calc || how.answered || attachments.length || answer?.action === 'drop' || replayed || (this.memory.dailyQuestions.has(conversation.id) && !askedElsewhere)
+      found || nextStep || noRules || stopsPower || aboutNews || aboutStocks || calc || how.answered || attachments.length || answer?.action === 'drop' || replayed || (this.memory.dailyQuestions.has(conversation.id) && !askedElsewhere)
         ? null
         : this.followUp(settings, input.text, conversation);
     // « Arrête tout » pendant qu'un minuteur sonne : c'est la sonnerie, pas la musique.
@@ -1014,7 +1023,7 @@ export class ChatSession {
       (aboutStocks ? { reply: aboutStocks, team: 'web' as const } : null) ??
       (found && 'reply' in found ? { reply: found.reply, team: 'web' as const, label: 'Carnet' } : null) ??
       (calc ? { reply: calc, team: 'conversation' as const, label: 'Calcul exact' } : null) ??
-      (found || pasted || attachments.length || answer?.action === 'drop' || precisionTeam || follow?.note
+      (found || noRules || attachments.length || answer?.action === 'drop' || precisionTeam || follow?.note
         ? null
         : ((await this.memoryRequest(conversation.id, input, asked !== undefined)) ??
           (await this.pensebeteRequest(conversation.id, input, askedElsewhere, follow?.daily, { first: follow?.dailyFirst, settings, history: conversation.messages, signal: controller.signal })) ??
@@ -1022,22 +1031,22 @@ export class ChatSession {
     // Lot 5b bis (25 décembre 2026) — ce qu'il dit de lui, sous une forme courante, est écrit avant la
     // réponse : « c'est noté » est alors vrai. Une réponse à une question de Jarvis n'en est pas une.
     const telling =
-      found || step || pasted || attachments.length || (daily && daily.team === 'memoire') || follow || answer || (asked && !askedElsewhere) || !activeOrchestra(settings) ? null : readTelling(said);
+      found || step || noRules || attachments.length || (daily && daily.team === 'memoire') || follow || answer || (asked && !askedElsewhere) || !activeOrchestra(settings) ? null : readTelling(said);
     const learned = telling?.facts.length ? await this.learn(said, conversation.id, device) : false;
     /** Il raconte, il ne demande rien : une phrase de l'équipe Conversation, sans tri ni outil. */
     const tellsOnly = telling?.plain === true && !how.team && onlyTells(said);
     // « Mets-la dans la file » juste après une chanson : la file de Spotify, sauf si une pièce 3D est là.
     const music =
-      !pasted &&
+      !noRules &&
       musicLibraryRequest(input.text) !== null &&
       musicJustPlayed(conversation.messages) &&
       dernierAtelier(conversation.messages)?.etape !== 'piece';
     const pieceVersTete =
-      pasted || attachments.length || daily || precisionTeam || music || continues ? false : await this.pieceVersTete(settings, input.text, conversation);
-    const atelier = pieceVersTete || pasted || precisionTeam || repaired || music || continues ? undefined : this.deps.atelier;
+      noRules || attachments.length || daily || precisionTeam || music || continues ? false : await this.pieceVersTete(settings, input.text, conversation);
+    const atelier = pieceVersTete || noRules || precisionTeam || music || continues ? undefined : this.deps.atelier;
     const pourLAtelier = Boolean(atelier) && pourAtelier(input.text, conversation.messages);
     const direct =
-      pasted || attachments.length || pourLAtelier || pieceVersTete || daily || precisionTeam || repaired || continues
+      noRules || attachments.length || pourLAtelier || pieceVersTete || daily || precisionTeam || continues
         ? null
         : await this.directImageRequest(input.text, conversation.messages);
     const userMessage = createMessage('user', said, {
@@ -1089,7 +1098,7 @@ export class ChatSession {
     // Dans le doute, Jarvis demande au lieu d'agir (règles seules, aucun modèle) : un chiffre ou une
     // unité mal transcrits, ou rien à comprendre. Le doute sur la musique (un titre dit sans verbe)
     // vient plus bas, après les règles sûres : il ne passe devant aucune d'elles.
-    const clarifiable = !pasted && !attachments.length && !pourLAtelier && !pieceVersTete && !replayed;
+    const clarifiable = !noRules && !attachments.length && !pourLAtelier && !pieceVersTete && !replayed;
     const question = clarifiable ? (quantity?.clarification ?? null) : null;
     if (question) this.memory.ask(conversation.id, question.pending, device);
     const clarifyText =
@@ -1142,7 +1151,7 @@ export class ChatSession {
       });
     }
     const atelierText = atelierReply?.texte ?? null;
-    const healthIntent = !pasted && !atelierText && !clarifyText && looksLikeHealthIntent(input.text);
+    const healthIntent = !noRules && !atelierText && !clarifyText && looksLikeHealthIntent(input.text);
     const orchestra = activeOrchestra(settings);
     // « VX se sert de Qwen 4 » : dit une seule fois à voix haute par demande, écrit à chaque attente.
     let turnSaid = false;
@@ -1388,7 +1397,7 @@ export class ChatSession {
               .join('\n\n')}`
           : '';
         const agent = new Agent(provider, turnTools, {
-          ...(repaired ? { noForcedPlay: true } : {}),
+          ...(repaired ? { noForced: true } : {}),
           // Atelier 3D : les équipes savent qu'il existe (elles ne dessinent rien elles-mêmes).
           systemPrompt: longText
             ? `${turn.base}\n\n${teamPrompt(team)}${noteAtelier}`
@@ -2961,13 +2970,15 @@ export class ChatSession {
     if (!pasted && !forced && !lastUserHasImageAttachment(messages) && dropsGivenText(text, messages.slice(0, -1))) return fixed(DROPPED_TEXT_REPLY);
     // « Merci » après un long texte : le petit modèle répondait n'importe quoi.
     if (!pasted && !forced && isThanks(text) && givenTextIds(messages).length > 0) return fixed('Avec plaisir.');
-    const calc = pasted ? null : solveArithmetic(text);
+    /** Carte 04m — la même porte que dans le tour : texte collé ou reprise possible, aucune réponse sans modèle. */
+    const noRules = pasted || repaired;
+    const calc = noRules ? null : solveArithmetic(text);
     if (calc) {
       return { team: 'calcul', label: 'Calcul', model: 'sans modèle', how: 'calcul', reply: `${calc.reply}.` };
     }
-    const clock = pasted ? null : clockReply(text, new Date());
+    const clock = noRules ? null : clockReply(text, new Date());
     if (clock) return { team: 'horloge', label: 'Horloge', model: 'sans modèle', how: 'express', reply: clock };
-    const stock = pasted ? null : detectStockRequest(text);
+    const stock = noRules ? null : detectStockRequest(text);
     if (stock) {
       const reply = await this.stockQuoteReply(stock.names, stock.prefer, signal);
       return { team: 'bourse', label: 'Bourse', model: 'express', how: 'express', reply };
@@ -2976,7 +2987,7 @@ export class ChatSession {
     const toolNames = this.deps.tools.teamSchemas().map((tool) => tool.name);
     // 5.0.79 : une demande simple d'affichage sur une enceinte est lue par règles et l'outil est
     // appelé ici, sans modèle (il répondait parfois « affiché » sans appeler l'outil).
-    const screen = !pasted && toolNames.includes(SPEAKER_SCREEN_TOOL) ? parseSpeakerScreenRequest(text) : null;
+    const screen = !noRules && toolNames.includes(SPEAKER_SCREEN_TOOL) ? parseSpeakerScreenRequest(text) : null;
     if (screen) {
       const reply = await this.speakerScreenReply(screen, signal);
       if (reply) return { team: 'pc', label: TEAM_SPECS.pc.label, model: 'sans modèle', how: 'express', reply };
@@ -2994,7 +3005,7 @@ export class ChatSession {
     // « Ouvre la calculatrice », « like cette chanson » : tout est dit, l'outil est appelé sans modèle.
     const redo = ready && available.has(ready.team) && teamViewToolNames(toolNames).includes(ready.tool) ? ready : null;
     // Carte 04m — une reprise possible : pas d'ordre sans modèle, l'équipe lit la phrase entière.
-    const order = withPhoto || pasted || repaired ? null : redo ?? orderForTurn(text, { history: messages, teams, toolNames, place: saidFrom, forced, projectFolder: settings.developer.repoPath });
+    const order = withPhoto || noRules ? null : redo ?? orderForTurn(text, { history: messages, teams, toolNames, place: saidFrom, forced, projectFolder: settings.developer.repoPath });
     if (order) {
       if (order.explain && this.gameHolds(settings, order.team)) return this.heldRoute();
       const { provider, model, heavy } = this.teamProvider(settings, orchestra, order.team);

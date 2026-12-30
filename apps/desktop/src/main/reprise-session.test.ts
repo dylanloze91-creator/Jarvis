@@ -73,6 +73,48 @@ describe('se reprendre au milieu d’une phrase, dans la discussion', () => {
     ]);
   });
 
+  // La seule porte (`noRules`) : chaque famille de règles sans modèle, avec une phrase où l'on se reprend.
+  // Aucune n'agit : pas d'outil avant le modèle, rien d'écrit. Une règle nouvelle s'ajoute à cette liste.
+  it.each([
+    ['souvenir', 'je m’appelle Alice, non, Alix'],
+    ['souvenir', 'j’habite à Lyon, enfin non, à Nantes'],
+    ['météo lue d’office', 'quel temps fait-il à Lyon, non, à Nantes'],
+    ['bourse', 'quel est le cours de Airbus, non, de Nvidia'],
+    ['note', 'note que le code du garage est bleu, enfin non, rouge'],
+    ['minuteur', 'mets un minuteur de 10 minutes pour les 2 œufs, en fait 12'],
+    ['réveil', 'mets un réveil à 6 heures trente, non, 7'],
+    ['liste', 'ajoute des pommes à ma liste de courses, non, des poires'],
+    ['musique', 'mets du jazz, en fait du rock'],
+    ['musique', 'mets du métal, de la soul plutôt'],
+    ['ordre direct', 'ouvre Chrome, non, Firefox'],
+    ['dossier', 'crée un dossier Photos, euh, Images'],
+    ['calcul', 'combien font 12 fois 3, non, 12 fois 4'],
+    ['heure', 'quelle heure est-il à Tokyo, non, à Lima'],
+    ['plan en étapes', 'mets du jazz, non, mets du rock'],
+    ['image', 'dessine un chat, non, un chien'],
+  ])('%s : « %s » — rien n’agit avant un modèle', async (_famille, dit) => {
+    const service = daily();
+    const ecrits: string[] = [];
+    const tout = Object.fromEntries(['QUOTIDIEN', 'MUSIQUE', 'PC', 'FICHIERS', 'INTERNET', 'CONVERSATION', 'MEMOIRE', 'IMAGES', 'CODE'].map((team) => [team, [{ say: 'Compris.' }]]));
+    const jarvis = await talk(core, ChatSession, {
+      brain: ['conversation'],
+      scripts: tout,
+      deps: {
+        pensebete: service,
+        localLearning: { recordTurn: async () => undefined, learnFromTurn: async () => (ecrits.push('appris'), []) } as never,
+        bourse: { answer: async () => (ecrits.push('bourse'), null) },
+      },
+    });
+    const out = await jarvis.say(dit);
+    expect(out.calls, 'aucun outil').toEqual([]);
+    expect(out.who.length, 'un modèle a lu la phrase').toBeGreaterThan(0);
+    expect(out.requests.at(-1)!.messages.at(-1)!.content).toBe(dit);
+    expect(ecrits).toEqual([]);
+    const etat = await service.snapshot();
+    expect([etat.reminders.length, etat.lists.flatMap((one) => one.open).length]).toEqual([0, 0]);
+    expect((await service.context()).notes).toEqual([]);
+  });
+
   it('une phrase qu’aucune règle ne prend va au tri telle quelle', async () => {
     const jarvis = await talk(core, ChatSession, { brain: ['conversation'], scripts: { CONVERSATION: [{ say: 'Mardi, donc.' }] } });
     const out = await jarvis.say('je pensais y aller lundi, enfin non, mardi');
