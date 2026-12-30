@@ -23,10 +23,10 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Vérificateur
 
-- **État** : terminé, 30/12 14 h 00
-- **Bons sans Windows** : 04k (la politesse), 04n (le « oui » au minuteur), 03p (le plan raté), 13h (le bureau), et la 04q, réunie. Restent les essais avec le modèle ou sur ton PC.
-- **Bons aussi, des passes d'avant** : 13c, 03o, 03s, 03t, 03w ; la 09e passe.
-- **15d (logo flou) : à corriger.** La dernière retouche met « à vérifier » un logo tout simple sur fond transparent. Rien ne change chez toi : le moteur n'est pas branché.
+- **État** : terminé, 30/12 15 h 39
+- **04l (se souvenir) : à corriger, un seul point.** « Oublie ce que je t'ai dit sur ma terrasse » n'efface rien quand Jarvis n'en avait pas fait de fiche, et la phrase revient. « Oublie ça » marche.
+- **15d (logo flou)** : entrée dans la version commune, comme le responsable l'a demandé ; rien ne change chez toi, le moteur n'est pas branché.
+- **Bons sans Windows, des passes d'avant** : 04k, 04n, 04q, 03o, 03p, 03r, 03s, 03t, 09e, 13h.
 - **À demander à Dylan** : rien.
 
 ## Bureau
