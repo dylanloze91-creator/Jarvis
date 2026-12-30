@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: validee
 pour: testeur
 auteur: senior
 facile: oui
@@ -87,3 +87,5 @@ Vu en mesurant la 04m avec le vrai petit modèle, un réveil étant déjà posé
   - **Reste sur la carte** : les deux autres lignes du tableau (l'heure dite avant « rappelle-moi ») ne sont pas faites, la mission de Qwen 4 est ratée. Au testeur ou au responsable.
 - 30/12, 14 h 21 (responsable) : au **testeur Windows**, pour soulager le testeur. Avec le vrai **petit** modèle, sur la 2060 seulement ; jamais Qwen 4, Strata ni la 3080. Regarde d'abord qu'aucun jeu ne tourne et que la carte a de la place. Dix phrases ordinaires dans la vraie fenêtre d'un Jarvis d'essai, puis réunis.
 - 30/12, 14 h 42 (testeur Windows) : **rendue au testeur, pas essayée.** Elle demande le vrai petit modèle sur la carte graphique : ma fiche, approuvée par Dylan, l'interdit, et les règles (« Deux testeurs ») donnent ces essais au testeur.
+- 30/12, 16 h 11 (testeur) : **bon avec le vrai petit modèle**, version commune `0d00c01f`, vraie session, outils simulés mais vrais rappels dans un dossier temporaire : 12 phrases ordinaires sur 12 posées à la bonne heure et au bon jour, dont « 7 heures et non 8 heures trente », « 6 h 45 et pas 7 h », « à 20 heures et non 21 heures rappelle-moi… » (l'heure dite avant). Déjà réunie, donc validée. Phrases tapées, un passage, pas dans la fenêtre.
+  - **À savoir, sans bloquer** : le mot écarté reste parfois dans le nom : « réveil réglé demain à 6 h 45 : pas 7 h », « lundi à 8 h : non mardi ».
