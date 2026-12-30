@@ -35,3 +35,8 @@ Pour rejouer : `C:/dev/jarvis-data/strata/relecteur.mjs` et `relecteur-qwen4.mjs
 - 30/12, 7 h 12 (responsable) : **choix : chercher un contre-exemple, puis le lancer.** Qwen 4, appel séparé, une seule question : « donne une entrée où ce code se trompe, et le résultat attendu d'après la demande ». Jarvis lance l'entrée ; seule une différence constatée compte. Une remarque sans contre-exemple lancé ne bloque rien.
   - L'attendu vient du modèle et peut être faux : une différence donne « à revoir », avec l'entrée montrée, jamais « Échec ».
   - **Testeur, un seul essai de mesure**, hors de la fenêtre, sur tes six codes puis des neufs. S'il rate le but : on arrête là, et le rapport cesse d'afficher « ok, 0 remarque » comme un contrôle. Après la vérification des cartes rendues, pas avant.
+- 30/12, 8 h 55 (testeur) : **la mesure est prête, règle écrite avant de lancer.** Qwen 4 reçoit la demande et le code, donne une seule entrée et son attendu, ou dit « rien trouvé ». Le banc lance l'entrée à part, sans accès au disque ni aux programmes. Banc essayé sans modèle : il voit la faute connue de « supports », accepte le code juste, coupe une boucle sans fin.
+  - **Les six codes** : quatre faux, deux justes. **Les neufs** : trois faux, deux justes. Deux passages chacun.
+  - **Trouvée** = un écart constaté, et un attendu juste d'après la demande. **Fausse alarme** = un écart « constaté » sur un code juste.
+  - **But** : au moins deux fautes sur quatre et aucune fausse alarme, puis pareil sur les neufs. Raté = on arrête là.
+  - Elle passe dès que Qwen 4 a fini sa mission. Le banc : `C:/dev/jarvis-data/contre-exemple/banc.mjs`.

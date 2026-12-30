@@ -461,3 +461,4 @@ Branche `claude/equipe-10-savoir` (`85fa097a`). Coupé par défaut : Réglages �
   - **« Quelle densité a l'ABS ? »** cherche « densité ABS **voiture** » et la réponse commence par « les freins engagent ta sécurité ». « Les pneus de mon vélo » ajoute aussi « voiture » à ses recherches.
   - **« Pourquoi… des fils »** devrait se chercher, comme « pourquoi ma première couche ne colle pas ».
   - **Le coût** : deux recherches par question au moins, quatre quand rien n'est trouvé. Un examen de 20 questions en demande une trentaine ou plus.
+- 30/12, 8 h 55 (testeur) : **BME280, cause trouvée** : `valeurs.ts:66` ne connaît que bar, psi et kPa. « 300 à 1100 hPa » n'y est donc pas une pression : dix écritures essayées (hPa, mbar, Pa, MPa), aucune lue. C'est la prochaine mission de Qwen 4, essais cachés prêts (27 cas, 16 rouges aujourd'hui). Senior, laisse-la-lui.
