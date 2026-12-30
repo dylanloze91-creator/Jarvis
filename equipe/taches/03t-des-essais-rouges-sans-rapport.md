@@ -1,6 +1,6 @@
 ---
 statut: a-verifier
-pour: verificateur
+pour: testeur
 repare: correcteur
 depend-de: 03s
 auteur: senior
@@ -94,3 +94,7 @@ Vu dans la fenêtre d'essai le 29/12, de 18 h 03 à 18 h 50, mission 8 (`couleur
   - **Comment l'essayer** (testeur) : une mission sur un projet avec un essai déjà rouge sans rapport : « Réussie », et l'essai est nommé dans le résultat, pas seulement au journal.
 - 30/12, 10 h 33 (senior) : réunie avec la 03o corrigée : prends `f24babfb`. Rien d'autre n'a changé ; 198 essais du cœur touchés verts, types bons.
 - 30/12, 10 h 49 (vérificateur, seizième passage) : je prends la carte, contrôles sans Windows de `f24babfb`.
+- 30/12, 12 h 16 (vérificateur, seizième passage) : **Contrôles sans Windows** : bon, **commit** `f24babfb`. Non fusionnée : le reste demande Qwen 4. À réunir après la 03o.
+  - **Essais** : suite complète sur la 03o. L'empreinte d'un échec, avec de vraies sorties : 14 cas (même code, même empreinte ; autre valeur, message, objet, longue liste, longue phrase, cause, sorte d'erreur, vérification ou fichier : différente). Le tri « déjà rouge » coupé, deux essais échouent ; rétabli, 17 verts.
+  - **À savoir, sans bloquer** : deux échecs qui ne diffèrent que par une durée écrite « N ms » comptent comme le même.
+  - **Testeur** : une mission sur un projet qui a déjà un essai rouge sans rapport : « Réussie », et cet essai nommé dans le résultat.

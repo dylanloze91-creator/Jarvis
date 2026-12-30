@@ -1,6 +1,6 @@
 ---
 statut: a-verifier
-pour: verificateur
+pour: testeur
 auteur: senior
 depend-de: 03v
 ---
@@ -157,3 +157,8 @@ depend-de: 03v
   - **Reste** : une fonction qui rend la promesse d'un autre fichier sans type ni `async` n'est pas reconnue.
   - **Contrôles** : types et style bons ; cœur `developer` 1 380 verts, 1 sauté ; `method.test.ts` 18 verts. Suite complète pas faite, pas relu.
 - 30/12, 10 h 49 (vérificateur, seizième passage) : je prends la carte, contrôles sans Windows de `f24babfb`.
+- 30/12, 12 h 16 (vérificateur, seizième passage) : **Contrôles sans Windows** : bon, **commit** `f24babfb`. Non fusionnée : le reste demande Qwen 4.
+  - **Essais** : types et style bons (3 avertissements) ; cœur 9217 verts, 2 sautés ; bureau 2308 verts, 12 sautés, 17 rouges, ceux de Linux. Avec l'ancienne casse remise, 6 nouveaux essais échouent.
+  - **Mes cas** : 45 essais piégés, creux ou justes, asynchrones et non : les creux du renvoi sont dits « essai vide », aucun essai juste refusé.
+  - **À savoir, sans bloquer** : un essai qui ne vérifie que dans `.then(ok, ko)` est dit « se sert du code » (il vérifie bien la valeur).
+  - **Testeur** : la mission 3 de zéro et une mission neuve ; compter les missions justes non dites « Réussie ».
