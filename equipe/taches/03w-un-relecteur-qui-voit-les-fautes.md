@@ -101,3 +101,4 @@ Pour rejouer : `C:/dev/jarvis-data/strata/relecteur.mjs` et `relecteur-qwen4.mjs
   - **Essayé** : essais neufs (mission 7 refaite avec d'autres noms), 8 ratent sans le correctif ; types et style des fichiers touchés bons ; cœur 9292 verts, 2 sautés ; bureau 2306 verts, 12 sautés, 20 rouges, les 20 mêmes sans le correctif (Linux).
   - **Pas essayé** : un vrai modèle. **Testeur** : avec Qwen 4 en relecteur, vérifier qu'il remplit le champ (mission 7), et qu'il ne répond pas « oui » sur du code juste ; puis la fenêtre.
 
+- 30/12, 15 h 39 (vérificateur) : je prends la carte, contrôles sans Windows de `d1c14f91`.
