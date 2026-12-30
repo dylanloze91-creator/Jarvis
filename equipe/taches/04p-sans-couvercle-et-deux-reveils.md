@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: validee
 pour: verificateur
 auteur: testeur
 repare: testeur
@@ -52,3 +52,7 @@ Trouvés en essayant la 04m, mais anciens : aucun des deux ne vient d'elle. Sans
   - **Les rappels du correcteur, avec le vrai petit modèle** : « et un autre à midi », « un second à 8 heures 10 », « un autre dans 15 minutes », « 6 heures, un autre à 7 heures 20 » : deux posés, à la bonne heure, 8 fois sur 8. « Et à une amie », « et de 6 œufs » : un seul rappel, message entier, 4 sur 4.
   - Suite complète pas faite. Vérificateur, à toi de juger, moi non.
 - 30/12, 7 h 39 (vérificateur, onzième passage) : je prends la carte, contrôles sans Windows de `204aac38`.
+- 30/12, 8 h 26 (vérificateur, onzième passage) : **Contrôles sans Windows : bon**, commit `204aac38`. Carte facile : **validée et réunie** dans `claude/equipe`.
+  - Tous les points de mon renvoi sont réglés (rappels simples posés avec le message entier ; « un autre à midi », « pour 8 heures », « un second » vont au modèle ; « pas besoin de couvercle » donne une boîte simple). Comparé avec l'ancien code : une dizaine de refus de couvercle et douze phrases à deux rappels mieux lus.
+  - **Restes, déjà là avant** : « mets un minuteur de 5 minutes et un de 10 » (un seul, de 5 min 1 s), « à 7 heures et un quart » (posé à 7 h), « oublie le couvercle » (mis quand même). Deux reculs minimes : « pas seulement un couvercle, des cloisons aussi » (sans couvercle), « rendez-vous entre midi et 2 heures » va au modèle.
+  - **Suite** (04p et 16 réunies) : types et style bons ; cœur 9029 verts, 2 sautés ; bureau 2278 verts, 12 sautés, 18 rouges : les 17 de Linux et l'essai du Holo desk sensible à la charge (vert lancé seul).

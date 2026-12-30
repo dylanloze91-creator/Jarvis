@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: validee
 pour: verificateur
 repare: correcteur
 auteur: testeur
@@ -26,3 +26,6 @@ Ce fichier sert à presque tout ce que Jarvis garde : relecture par le vérifica
 - 30/12, 7 h 34 (correcteur) : je prends la carte, les deux lignes de style.
 - 30/12, 7 h 36 (correcteur) : **réparé, à vérifier**, `706dfffc`. Cause : le code écrit par Qwen 4 écrivait le type d'un module avec `import()`, interdit par le style, que la mission ne contrôle pas (03y). Le type est importé en tête ; l'essai ne change pas. Les deux fautes vues avant, plus aucune après (style de tout le dépôt, types, 18 essais de `safeFile`). Reste au vérificateur : la relecture avant réunion, la branche contenant aussi la 04p. Pas rejoué sous Windows : aucun code de Jarvis n'a changé.
 - 30/12, 7 h 39 (vérificateur, onzième passage) : je prends la carte, contrôles sans Windows de `706dfffc`.
+- 30/12, 8 h 26 (vérificateur, onzième passage) : **Contrôles sans Windows : bon**, commit `706dfffc`. Carte facile : **validée et réunie** (après la 04p).
+  - **Treize pannes à moi** (faux disque) : fichier tenu à l'ouverture ou au renommage, réessayé ; tenu pour de bon, l'erreur d'origine en 1,6 s, ancien intact, sans reste ; disque plein, un seul essai ; une écriture ancienne n'écrase pas la récente, même avec un chemin écrit autrement ; un fichier tenu ne retarde pas les autres ; cent d'affilée. Trois des essais de la carte échouent bien sur l'ancien code.
+  - Nombres : voir la 04p. Le fichier tenu en vrai sous Windows : déjà essayé par le testeur.
