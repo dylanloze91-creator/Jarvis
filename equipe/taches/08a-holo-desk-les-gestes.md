@@ -1,6 +1,6 @@
 ---
 statut: attend-dylan
-pour: testeur
+pour: testeur windows
 repare: correcteur
 depend-de: 08
 auteur: senior
