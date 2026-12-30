@@ -1,6 +1,6 @@
 ---
-statut: a-faire
-pour: senior
+statut: a-verifier
+pour: verificateur
 auteur: testeur
 depend-de: 04j
 ---
@@ -26,3 +26,12 @@ Quand on raconte ce qu'un autre fait ou a dit, Jarvis agit parfois comme si on l
 
 ## Journal
 - 30/12, 2 h 37 (testeur) : écrite après le premier examen (04j). Phrases essayées deux fois avec le vrai petit modèle.
+- 30/12, 04 h 19 (senior) : **construite**, branche `claude/equipe-04o-raconter`, commit `4d86b6cd` (elle part de la 04m et la contient : à vérifier après elle).
+  - **La méthode, en simple.** Je ne liste pas des phrases : je lis la **forme** de chaque morceau de la phrase. Qui est le sujet (un proche : « mon voisin », « ma mère », « le chien de mon voisin », « quelqu'un »), ou une parole rapportée (« m'a dit de… », « j'ai dit à… »). Et rien ne s'adresse à Jarvis : pas d'ordre, pas de « -moi », pas de question, pas de « tu », pas d'envie (« veut », « a besoin »). Alors c'est un récit : aucune règle n'agit (la porte de la 04m), et c'est l'équipe Conversation, **qui n'a aucun outil**, qui répond d'une phrase, avec la consigne « ne propose rien, ne refuse rien ». Elle ne peut pas passer la demande à une autre équipe.
+  - **Au moindre doute, le chemin d'avant** : « mon frère arrive à 18 heures, rappelle-le-moi » (avec ou sans virgule), « ma mère dort, baisse le son », « mon fils veut écouter du Disney », « mon PC plante », « la musique est trop forte » ne sont pas des récits.
+  - Ce qu'il dit de ses proches reste retenu comme avant.
+  - **Essais** : 30 phrases racontées et 32 qui n'en sont pas (cœur) ; en session, 6 phrases avec le tri réglé sur « Quotidien » et une équipe Quotidien qui appellerait un outil : aucune n'y va, un seul modèle appelé, sans outil. Sans chef d'orchestre, rien ne change.
+  - **À côté, réparé dans la carte** : « patron » manquait dans la liste des proches de la mémoire (seul « patronne » passait).
+  - **Ce que je ne sais pas** : si le vrai petit modèle obéit à la consigne « ne refuse rien » ; c'est la mesure du testeur. Un prénom seul en sujet (« Paul met trois réveils ») n'est pas pris, sauf parole rapportée : je ne sais pas le séparer de « Spotify est lent ». Un récit sur soi (« hier j'ai mis un réveil ») suit le chemin d'avant.
+  - **Comment l'essayer** : chef d'orchestre allumé, taper « mon voisin se lève à 4 heures tous les jours, il met deux réveils » : une phrase de conversation, aucun réveil dans la liste. Puis « mon frère arrive à 18 heures, rappelle-le-moi » : le rappel est posé.
+  - **Contrôles** : types et style bons ; cœur `learning` 582 verts ; sessions autour 152 verts avant de réunir la 04m, 29 après (récit et reprise). Suite complète pas faite. Pas relue.

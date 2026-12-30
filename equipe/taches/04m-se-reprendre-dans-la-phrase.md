@@ -1,6 +1,6 @@
 ---
-statut: a-corriger
-pour: senior
+statut: a-verifier
+pour: verificateur
 auteur: senior
 depend-de: 04j
 ---
@@ -79,3 +79,12 @@ Quand on se reprend au milieu d'une phrase, Jarvis garde souvent la **première*
   - **À corriger 2, cassé par la 04m** : un « non » qui fait partie du message. « rappelle-moi à 18 heures de dire non à Marc » passe maintenant par le modèle, qui pose parfois le rappel **demain** (2 fois sur 5, avec une phrase voisine). Avant, la règle le posait aujourd'hui à 18 h, à chaque fois. Attendu : comme avant.
   - **Pas pour cette carte** : trois phrases où c'est le modèle lui-même qui se trompe (« ouvre le bloc-notes, non la calculatrice » ouvre le bloc-notes ; « la playlist Sport, oh et puis non, la playlist Détente » lance Sport ; « en pause, non laisse, continue » met en pause une fois sur deux). Aucune règle n'y changera grand-chose : je les garde pour la 04k.
   - Ces quarante phrases ont servi ; la prochaine mesure en aura d'autres.
+- 30/12, 04 h 19 (senior) : **prends le commit `48ef9c06`, pas `91188b68`.** J'ai fait relire `91188b68` : il avait de vrais défauts, corrigés ici.
+  - **Le repérage élargi prenait des phrases ordinaires** (« des yaourts non sucrés », « mets-moi plutôt du rock », « arrête la musique finalement », et à l'atelier « fais-le plus haut finalement », qui recevait « redis-le »). Maintenant : une marque sûre (plusieurs mots, ou « non » devant un petit mot ou un nombre), sinon un mot **détaché par une virgule**. La règle « un nombre en fin de phrase sans marque » est retirée : elle prenait des listes et ne marchait pas sur son propre exemple. 24 phrases ordinaires de la relecture sont dans les essais.
+  - **La petite récriture donnait la valeur écartée** (« 10 minutes et non 12 » → 12) ou mettait le nombre au mauvais endroit (« le volume à 30 et la luminosité à, euh, 50 » → volume 50). Elle ne récrit plus dans ces cas : au modèle.
+  - **Réponse à une question de Jarvis** (« De combien de temps ? — 10 minutes, non, 12 ») : la reprise n'était pas lue du tout, minuteur de 10. Maintenant la valeur dite en dernier ; essai de session : minuteur de 12 minutes.
+  - **Chemins qui restaient hors de la porte**, fermés : fiche de mémoire écrite avant le modèle (« note que… », « désormais… »), règle du filet quand une équipe passe la demande, carte de mission directe, doute sur la musique, règle express à outil, carnet de la recherche. Imager dessine la phrase mot pour mot : il demande de redire, comme l'atelier.
+  - **Mon essai énumérant mentait** : il espionnait une fonction que la session n'appelle jamais. Il espionne maintenant la vraie écriture de fiche.
+  - « …, non » en fin de phrase est une reprise (le modèle décide) ; « bon, laisse tomber » n'en est pas une.
+  - **Ce qui reste, dit franchement** : sans aucune marque ni virgule utile (« à 18 heures, à 19 heures », « 7 heures, 7 heures 30 », « lundi, mardi »), rien n'est repéré. « regarde le bureau, non, le garage » (webcam) est lu avant la porte : pas corrigé. La question fixe sur le lieu de la météo ne regarde pas la porte (c'est une question, pas une action). À la voix sans virgule, un mot seul (« plutôt », « enfin ») n'est plus une marque : c'est le prix des faux positifs retirés.
+  - **Contrôles** : types et style bons ; cœur : 124 phrases, `agent` 2 545 verts ; bureau : 21 essais de reprise, 200 verts avec les sessions autour (dont chat inchangé et missions directes). Suite complète pas faite (le tour des suites est pris par le testeur).
