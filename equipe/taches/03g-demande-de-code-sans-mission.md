@@ -195,3 +195,4 @@ Dans Développeur, projet « Jarvis » :
   - **Autre défaut, vu dans la fenêtre** : dans la discussion ordinaire, une demande de code qui contient « aujourd'hui » partait à l'équipe Internet, qui répondait « je ne peux pas modifier le code ». Une demande qui nomme Jarvis ou un de ses fichiers va maintenant à l'équipe Code (`asksToChangeJarvis`, `orchestra.ts`).
   - **Essayé** : cœur `agent`, `developer/engine`, `developer/chatMissions` 3 196 verts ; bureau `projects.test.ts` 7 verts, avant le second correctif ; types du cœur et style bons. **Pas essayé** : suite complète et fenêtre (Qwen 4 travaille).
   - **À savoir** : « Pour le minuteur, je voudrais le supprimer » ne propose pas de mission.
+- 30/12, 18 h 03 (vérificateur) : je prends la carte, contrôles sans Windows de `3af016c5`.

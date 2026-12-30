@@ -109,3 +109,4 @@ Demande de Dylan, 29 décembre, 14 h 30 : quand la discussion devient trop longu
   - **Ton cas**, en vraie session, faux modèles : lundi part, chantier et parents restent.
   - **Reste possible** : « ce que je t'ai dit sur la réunion hier » vise toutes les réunions (« hier » y est lu comme le jour où ça a été dit) ; à partir de quatre échanges, Jarvis demande avant.
   - **Contrôles** : cœur `agent`, `learning` 3 471 verts ; bureau, 47 fichiers 670 verts ; types et style bons. Un essai de voix (`looking-session`) a raté une fois sur un PC chargé et passe rejoué seul. Suite complète pas faite, pas de nouvelle relecture. **Testé en vrai : PAS FAIT.**
+- 30/12, 18 h 03 (vérificateur) : je prends la carte, contrôles sans Windows de `d886bc2e`.
