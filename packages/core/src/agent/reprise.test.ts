@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { derniereValeur, lireReprise } from './reprise.js';
+import { derniereValeur, lireReprise, repriseAnnulee } from './reprise.js';
 
 // Carte 04m. Phrases inventées.
 const CORRIGEES: Array<[string, string]> = [
@@ -163,5 +163,15 @@ describe('la réponse à une question de Jarvis, reprise', () => {
   });
   it.each(['10 minutes', 'oui', 'non', 'des yaourts non sucrés', 'mets un minuteur de dix minutes pour les pâtes et un autre de vingt, non, de trente'])('« %s » : pas une réponse reprise', (dit) => {
     expect(derniereValeur(dit)).toBeNull();
+  });
+});
+
+describe('une phrase qui finit par une annulation nette (mesuré par le testeur)', () => {
+  it.each(['ajoute du thé à la liste, non rien, laisse', 'mets un minuteur de 9 minutes, non, laisse tomber', 'rappelle-moi à 18 heures de sortir, en fait oublie', 'mets du jazz, non, rien', 'ouvre Chrome, enfin non, tant pis', 'ajoute du sel, non non laisse'])('« %s » : annulée', (said) => {
+    expect(lireReprise(said)).toEqual({ kind: 'reprise' });
+    expect(repriseAnnulee(said)).toBe(true);
+  });
+  it.each(['mets du jazz, non, laisse le volume comme ça', 'ajoute du thé, non, du café', 'rappelle-moi de ne rien oublier', 'non rien de grave, ajoute du pain', 'annule le rappel du garage'])('« %s » : pas une annulation', (said) => {
+    expect(repriseAnnulee(said)).toBe(false);
   });
 });

@@ -10,6 +10,8 @@ import {
   type EnCours,
   lireReprise,
   REPRISE_A_REDIRE,
+  REPRISE_ANNULEE,
+  repriseAnnulee,
   buildAuditEntry,
   buildPersonalizationPrompt,
   createMessage,
@@ -1045,6 +1047,7 @@ export class ChatSession {
     const continues = follow !== null && follow.by !== 'ordre neuf';
     const daily =
       stopsPower ??
+      (repaired && repriseAnnulee(input.text) ? { reply: REPRISE_ANNULEE, team: 'conversation' as const } : null) ??
       (unsureRepair ? { reply: REPRISE_A_REDIRE, team: 'conversation' as const } : null) ??
       how.answered ??
       (aboutNews ? { reply: aboutNews } : null) ??

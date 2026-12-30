@@ -200,6 +200,12 @@ describe('rappels : « tous », « demain » et une durée seulement si la phras
   it('« demain » dit deux phrases plus haut : « à 18 heures » posé demain passe', () => {
     expect(pose('à 18 heures', 'demain à 18 h', { before: ['rappelle-moi demain d’appeler le garage', 'oui'] })).toBeNull();
   });
+  it('« mets un réveil à 9 heures 15 et non 9 heures 45 » : décaler celui qui existe est refusé ; « décale mon réveil » passe (testeur)', () => {
+    expect(unaskedCall('rappels_decaler', { quoi: 'réveil', quand: 'à 9 h 15' }, turn('mets un réveil à 9 heures 15 et non 9 heures 45'))?.content).toContain('poser un nouveau');
+    for (const said of ['décale mon réveil à 9 heures 15, non, 9 heures 45', 'mets un réveil à 9 heures au lieu de celui de 7 heures', 'repousse le réveil de 10 minutes', 'le réveil, plutôt 9 heures']) {
+      expect(unaskedCall('rappels_decaler', { quoi: 'réveil', quand: 'à 9 h 15' }, turn(said)), said).toBeNull();
+    }
+  });
   it('« oui » après « Je les annule tous ? » : demandé', () => {
     expect(unaskedCall('rappels_annuler', { tous: true }, turn('oui', { lastReply: 'Tu as trois rappels. Je les annule tous ?' }))).toBeNull();
     expect(unaskedCall('rappels_annuler', { tous: true }, turn('oui', { lastReply: 'J’annule le rappel du garage ?' }))).not.toBeNull();

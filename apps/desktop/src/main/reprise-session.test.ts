@@ -123,7 +123,7 @@ describe('se reprendre au milieu d’une phrase, dans la discussion', () => {
     expect(out.reply).toBe(core.REPRISE_A_REDIRE);
   });
 
-  it('le modèle veut tout annuler après « non, laisse tomber » : refusé, les rappels déjà posés restent (testeur)', async () => {
+  it('le modèle veut tout annuler après « non, pas la peine en fait » : refusé, les rappels déjà posés restent (testeur)', async () => {
     const service = daily();
     const jarvis = await talk(core, ChatSession, {
       deps: { pensebete: service },
@@ -133,7 +133,8 @@ describe('se reprendre au milieu d’une phrase, dans la discussion', () => {
     await jarvis.say('mets un réveil à 7 heures');
     await jarvis.say('rappelle-moi à 18 heures de sortir le linge');
     expect((await service.snapshot()).reminders).toHaveLength(2);
-    const out = await jarvis.say('pose un minuteur de 7 minutes, non, laisse tomber');
+    // « …, non, laisse tomber » tout court est maintenant une règle sans modèle (essai plus bas) : ici, une reprise que le modèle lit.
+    const out = await jarvis.say('pose un minuteur de 7 minutes, non, pas la peine en fait');
     // L'appel est arrêté avant l'outil : il n'a rien exécuté, et l'équipe a reparlé après le refus.
     expect(out.calls).toEqual([]);
     expect(out.who).toEqual(['QUOTIDIEN', 'QUOTIDIEN']);
@@ -213,5 +214,17 @@ describe('une lecture du moment où l’on se reprend : jamais de réponse sans 
     const jarvis = await talk(core, ChatSession, { brain: ['web'], scripts: Object.fromEntries(TEAMS.map((one) => [one, [{ say: 'Voilà.' }]])) });
     const out = await jarvis.say('quel temps à Tours demain ?');
     expect(out.reply).not.toBe(core.NOT_READ_REPLY);
+  });
+});
+
+describe('la phrase finit par une annulation nette : rien n’est fait, aucun modèle (mesuré par le testeur)', () => {
+  it('« ajoute du thé à ma liste de courses, non rien, laisse »', async () => {
+    const service = daily();
+    const jarvis = await talk(core, ChatSession, { deps: { pensebete: service }, scripts: { QUOTIDIEN: [{ say: 'Ajouté.' }] } });
+    const out = await jarvis.say('ajoute du thé à ma liste de courses, non rien, laisse');
+    expect(out.reply).toBe(core.REPRISE_ANNULEE);
+    expect(out.who).toEqual([]);
+    expect(out.calls).toEqual([]);
+    expect((await service.snapshot()).lists.flatMap((one) => one.open)).toEqual([]);
   });
 });

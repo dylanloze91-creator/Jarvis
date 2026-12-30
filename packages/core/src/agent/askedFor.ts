@@ -172,6 +172,11 @@ function clockTimes(text: string): number[] {
 /** Ce qui rend l'heure dite incertaine : une demie, un quart, « du matin », « avant », une durée, une fourchette. */
 const NOT_A_PLAIN_TIME = /(?<![a-z])(?:demie?|quart|moins|matin|nuit|reveil|soir|apres-midi|avant|apres|plus tard|plus tot|entre|pendant|dans|d'ici|au bout|encore|toutes les|tous les|passee?s?|quand|compte|cuisson|minutes?|min|secondes?|minuteur|minuterie|chrono|route|trajet|dure|duree)(?![a-z])/u;
 
+/** « mets un réveil », « pose-moi une alarme » : on en demande un nouveau. */
+const NEW_ONE = /(?<![a-z])(?:mets|met|pose|cree|ajoute|programme|regle|lance|fais)(?:-moi| moi)? (?:un|une) (?:autre |nouveau |nouvelle )?(?:rappel|minuteur|minuterie|reveil|alarme|chrono|timer)(?![a-z])/u;
+/** Tout ce qui parle de bouger celui qui existe. */
+const MOVES_ONE = /(?<![a-z])(?:decal|deplac|repouss|report|avanc|recul|chang|modifi|retard|plus tard|plus tot|au lieu d|a la place)/u;
+
 /**
  * Les trois contrôles ne refusent que le cas mesuré, et laissent passer tout ce qui est moins net : une heure en
  * lettres, une demie, « du matin », « une heure avant », un minuteur.
@@ -181,6 +186,13 @@ function unaskedReminder(tool: string, args: Readonly<Record<string, unknown>>, 
   if (tool === 'rappels_annuler' && args.tous === true && !ALL_OF_THEM.test(said)) {
     return {
       content: 'Échec : je n’ai rien annulé, personne n’a demandé de tout annuler.\nAnnule seulement ce dont parle la phrase, sans « tous ». Si elle ne demande rien d’annuler, ne fais rien et dis-le.',
+      technical: UNASKED_DETAIL,
+    };
+  }
+  // Mesuré : « mets un réveil à 8 heures 15 et non 8 heures 45 », un réveil déjà posé à 6 h 10 : c'est celui-là qui bougeait.
+  if (tool === 'rappels_decaler' && NEW_ONE.test(said) && !MOVES_ONE.test(said)) {
+    return {
+      content: 'Échec : je n’ai rien décalé, la phrase demande d’en poser un nouveau, pas de déplacer celui qui existe.\nPose-le avec l’outil qui crée, à la dernière heure dite.',
       technical: UNASKED_DETAIL,
     };
   }

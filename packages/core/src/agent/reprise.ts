@@ -123,6 +123,18 @@ export function lireReprise(said: string): Reprise | null {
   return { kind: 'corrigee', text: `${debut}${seul[1]}${reste}`.replace(/[\s,;:]+$/, '').trim() };
 }
 
+/** Dit quand la phrase finit par une annulation nette : rien n'a été fait. */
+export const REPRISE_ANNULEE = 'D’accord, je ne fais rien.';
+const ANNULEE = /(?:^| )(?:non|nan|enfin|en fait|finalement|bref)(?: non)? (?:rien|laisse(?: tomber| ca)?|oublie(?: ca)?|tant pis|annule)(?: (?:rien|laisse(?: tomber)?|oublie|tant pis|merci))* ?$/;
+/**
+ * Mesuré par le testeur : « ajoute du miel à la liste, non rien, laisse » ajoutait le miel deux fois sur deux. Une
+ * phrase où l'on se reprend et qui finit par « non, rien », « non, laisse tomber », « en fait oublie » ne demande
+ * plus rien : c'est une règle, aucun modèle ne la lit. « Non, laisse le volume comme ça » continue : pas une annulation.
+ */
+export function repriseAnnulee(said: string): boolean {
+  return ANNULEE.test(toPhrase(said).plain.trim());
+}
+
 /**
  * La réponse à une question de Jarvis, où l'on se reprend : « 10 minutes, non, 12 », « à 7 heures, euh non, 8 heures ».
  * Une réponse n'est qu'une valeur : celle dite en dernier est la bonne. Rend cette valeur, ou `null` si la phrase
