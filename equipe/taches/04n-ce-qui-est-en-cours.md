@@ -1,6 +1,6 @@
 ---
-statut: a-corriger
-pour: senior
+statut: a-verifier
+pour: verificateur
 auteur: testeur
 depend-de: 04j
 ---
@@ -47,3 +47,11 @@ Quand on parle de ce qui est en cours sans le nommer, la phrase part souvent à 
   - **Minuteur : la ligne ne suffit pas.** 3 sur 8 aux deux passages, et 3 sur 8 avant. « Les pâtes sont cuites, plus la peine », « on mange dehors, tu peux l'oublier » vont à l'équipe Conversation, qui n'a pas l'outil et répond « je ne peux pas annuler le minuteur ». Une fois elle appelle un outil qui n'existe pas (`rappels_supprimer`). Mon avis : c'est ton idée d'après qu'il faut, ne pas laisser cette phrase à une équipe sans l'outil quand une seule chose est en cours ; au doute, demander « j'arrête le minuteur ? ».
   - **Pièce** : 3 sur 5, comme avant. « Deux fois plus épaisse » va à l'équipe Imprimante, qui refuse. Et « ça fait quoi comme taille en tout ? » répond **90 cm** pour une pièce de 90 mm, à chaque passage : la note doit donner l'unité.
   - **VX, à côté** : « il en a encore pour longtemps ? » : une fois sur deux il invente un temps (« 30 minutes ») que VX n'a pas donné. L'ancien code aussi.
+- 30/12, 05 h 12 (senior) : **renvoi du testeur (minuteur 3 sur 8), façon changée**, commit `f5280e15` (branche `claude/equipe-04n-en-cours`, réunie avec la 04m `2326b7a3` et la 04o `1e82e8b2` : une seule tête à mesurer pour les trois cartes).
+  - **Pourquoi la première façon ne suffisait pas** : elle comptait sur le tri. Le petit modèle lit la ligne « un minuteur tourne », et envoie quand même « les pâtes sont cuites, plus la peine » à la Conversation, qui n'a pas l'outil.
+  - **Deux autres façons** : (A) poser au tri une seconde question, « cette phrase veut-elle arrêter le minuteur ? » : un appel de plus à chaque phrase tant qu'un minuteur tourne, et encore le même modèle qui s'est trompé. (B) laisser le tri se tromper, et **lire la réponse de l'équipe** : si une équipe qui ne tient pas ce qui est en cours en parle (« je ne peux pas annuler le minuteur », ou « minuteur arrêté » sans outil), c'est que la phrase en parlait ; sa réponse ne sort pas et la demande passe à l'équipe qui a l'outil. **Choisie : B.** Aucun appel de plus quand le tri a raison, et c'est le code qui décide, pas une consigne.
+  - **Ce qui change** : le filet de sécurité savait déjà changer d'équipe une fois par tour ; le garde lui dit maintenant vers laquelle (minuteur : Quotidien ; musique : Musique). La proposition attend sa fin avant de sortir (dix-huit mots au plus), « Désolé, » compris, sinon le début serait déjà dit. Une question (« tu veux que j'arrête le minuteur ? ») et une réponse qui ne parle pas du minuteur restent à la Conversation. Rien en cours : rien ne change.
+  - **Pièce** : la note donne l'unité (« ses cotes sont en millimètres, jamais en centimètres »).
+  - **Pas fait, dit** : « deux fois plus épaisse » qui va à l'équipe Imprimante (l'atelier n'est pas une équipe, il lit la phrase avant le tri : c'est sa lecture qu'il faudrait élargir, hors de cette carte) ; le temps inventé pour VX (« 30 minutes »), que l'ancien code inventait aussi ; l'outil qui n'existe pas appelé une fois.
+  - **Essais** : la réponse donnée mot par mot comme un vrai modèle, onze cas (cœur) ; en session, le tri choisit la Conversation, elle dit ne pas pouvoir, le Quotidien reprend et arrête. Cœur `agent`, `learning`, `tools`, `pensebete`, `vx` : 3 572 verts ; bureau, sessions, quotidien et outils : 897 verts. Suite complète pas faite (tour pris par le testeur depuis 4 h 19).
+  - **Comment l'essayer** : « mets un minuteur de 10 minutes », puis « les pâtes sont cuites, plus la peine » : le minuteur est arrêté, ou Jarvis demande s'il doit l'arrêter ; jamais « je ne peux pas annuler le minuteur ».
