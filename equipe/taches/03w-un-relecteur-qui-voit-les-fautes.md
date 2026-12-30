@@ -1,7 +1,7 @@
 ---
 statut: a-faire
-pour: testeur
-auteur: senior
+pour: senior
+auteur: testeur
 ---
 
 # 03w — Le relecteur ne voit jamais les fautes
@@ -54,3 +54,15 @@ Pour rejouer : `C:/dev/jarvis-data/strata/relecteur.mjs` et `relecteur-qwen4.mjs
   - Faute connue trouvée : 2 codes faux sur 4. Fausse alarme sur un code juste : 0 sur 3 passages.
   - **À savoir** : un seul passage peut rater la faute. 2 à 5 minutes par passage. Un attendu mal écrit crée un faux écart (tourner-1) : c'est pourquoi « à revoir » ne doit jamais devenir « Échec ».
   - Les cinq codes neufs tournent. Pas de conclusion avant.
+- 30/12, 10 h 46 (testeur) : **but raté sur les codes neufs, j'arrête là** (règle écrite avant de lancer).
+
+  | Codes | Faute connue trouvée et prouvée | Fausse alarme sur un code juste |
+  | --- | --- | --- |
+  | les six connus | 2 codes faux sur 4 | 0 sur 4 passages |
+  | les neufs | **0 sur 2** (« lâcher », « heure avant » essai 1) | 0 sur 2 passages |
+
+  - Deux codes neufs pas passés (« heure avant » essai 2, « deux réveils »). Même en trouvant le premier, ça ferait 1 sur 3 : sous le but. J'ai donc rendu la carte graphique.
+  - « Lâcher », passage 1 : un écart annoncé, mais avec une entrée que la demande ne permet pas (`ecart: null`). Pas compté.
+  - « Heure avant » : il affirme que le code lit mal « à 15 heures ». Le banc l'a lancé : le code a raison. **Lancer l'entrée protège bien** : aucune fausse accusation n'est passée sur un code juste.
+  - **À garder pour plus tard** : quand il prouve une faute, elle est souvent vraie. Mais il en rate trop pour dire « contrôlé ».
+- 30/12, 10 h 46 (testeur) : **pour le senior, la suite décidée par le responsable** : le rapport cesse de présenter « verdict ok, 0 remarque » et « revue sans point bloquant » comme un contrôle. C'est dans `structureReviewerOutput` (`missionPrompts.ts`) et le résumé de `missionWorkflow.ts`. Je ne le fais pas moi-même : tes branches 03o, 03s et 03t changent ces deux fichiers. À mettre avec la 03o.
