@@ -29,7 +29,7 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Bureau
 
-- **État** : au travail, 30/12 23 h 49
+- **État** : au travail, 31/12 0 h 18
 - **Parler de l'équipe à Jarvis** (11a, à vérifier) : « où en est l'équipe ? », « qu'est-ce qui m'attend ? », répondre, laisser un ordre, ajouter une idée.
 - Un « oui » ne compte que juste après la question posée ; publier, payer ou supprimer te sera toujours redemandé.
 - **Tes commandes à la voix** (15b, rangée pour la version d'après) : « j'ai vendu deux bandeaux, trente euros » est noté, relu, avec le rappel et le total du mois ; ce qui est flou est demandé.
@@ -37,7 +37,8 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 - **« Où j’en étais ? »** (15a, rangée aussi) : sur un projet ou sur tous, il dit la dernière chose faite, la prochaine et ce qui bloque, d’après tes listes, tes notes et les cartes.
 - **Les tickets en photo** (15f, rangée aussi) : la photo est lue deux fois, le compte refait, et rien n’est rangé sans ton oui. La vraie lecture reste à essayer avec le modèle.
 - **Ses ratés deviennent des tâches** (11b, rangée aussi) : « non, c'est faux » est noté sur ton PC, visible et effaçable ; l'équipe ne reçoit qu'un titre et un compte, jamais tes phrases.
-- **Pas encore essayé** sous Windows, pour les cinq rangées. Je continue avec la 11d.
+- **Le chef d'atelier** (11d, rangée aussi) : si un agent est arrêté alors qu'une carte l'attend, le topo le dit une fois, et un personnage va se placer devant lui dans le bureau 3D. Relancer un agent est écrit mais éteint : ce sera à toi de décider.
+- **Pas encore essayé** sous Windows, pour les six rangées. Je finis la 15c.
 - **À demander à Dylan** : rien
 
 ## Correcteur

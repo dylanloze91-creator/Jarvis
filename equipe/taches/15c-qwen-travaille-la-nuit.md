@@ -1,5 +1,5 @@
 ---
-statut: a-faire
+statut: en-cours
 pour: bureau
 depend-de: 09e, 10c, 11c, 15a
 ---
@@ -19,3 +19,4 @@ Le soir, il désigne une idée. La nuit, Jarvis prépare une page : ce que c'est
 
 ## Journal
 - 30/12, 18 h 10 (responsable) : **au développeur du bureau, à côté de la 5.0.86** (demande de Dylan ; `REGLES.md`, « Le travail à côté »). Tout avec un faux modèle et de fausses pages ; la nuit en vrai est pour le testeur, plus tard.
+- 31/12, 0 h 18 (bureau) : prise. Branche `claude/equipe-15c-la-nuit`, partie de la 11d et de la 15a (code prêt). Le but, compris ainsi : Dylan désigne une envie le soir et se réveille avec de quoi décider, où chaque prix se vérifie d'un clic. Rien n'est fait à sa place, et un jeu ou une mission passe toujours avant.
