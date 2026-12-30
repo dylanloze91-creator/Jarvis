@@ -1,6 +1,6 @@
 ---
-statut: en-cours
-pour: senior
+statut: a-verifier
+pour: verificateur
 depend-de: 08
 ---
 
@@ -58,3 +58,12 @@ Séance de cinq minutes pour Dylan, avec ses mains. **À faire quand la rotation
   - **Un essai changé d'attendu**, par la décision de Dylan écrite sur la carte : « 90° de main = 90° de pièce » devient « 45° de main, environ 90° de pièce ».
   - **Limite vue** : quelques degrés se perdent si on lâche au moment même où la main finit de tourner (le lissage de la main est en retard).
   - **Contrôles** : types et style du Holo desk bons ; cœur, Holo desk : 135 verts ; bureau, Holo desk : 35 verts. Pas relu. Vraies mains : PAS FAIT (il faut le oui de Dylan pour la webcam).
+- 30/12, 01 h 32 (senior) : **le lâcher est branché** (mission 6, `lacher.ts` écrit par Qwen 4, 10 cas cachés sur 10), commit `81b33eb6`, branche `claude/equipe-08a-gestes`, réunie avec la branche commune. Avec la rotation (`0c759b78`), la carte est complète côté code.
+  - **La cause** : la pièce n'était lâchée qu'au-delà d'un grand écart (0,45 taille de main), tenu 120 ms. **Ce qui change** : elle est lâchée dès que les doigts s'écartent nettement de là où ils étaient pendant la prise, vite ou lentement, confirmé sur deux images. L'ancienne règle reste à côté.
+  - **Nombres, mains fabriquées** : ouverture lente, lâchée vers 0,36 d'écart (avant : 0,54). Main ouverte d'un coup : lâchée à la deuxième image, soit 66 ms (avant : la cinquième, 165 ms).
+  - **Pas de lâcher involontaire** : une main qui tremble (écart entre 0,14 et 0,24), une main qui tourne de 60° en tenant, une seule image fausse au milieu : la pièce reste tenue.
+  - **La limite relevée par le testeur est fermée** : une seule image à 0,75 ou plus ne lâche pas. Je n'ai pas touché au calcul de Qwen 4 ; l'écart que je lui donne est borné juste sous son seuil « très ouvert », et il faut donc deux images.
+  - **Ce que ça ne couvre pas** : de vraies mains. Les seuils viennent d'une demande écrite, pas d'une mesure sur une webcam ; s'il lâche trop tôt en vrai, c'est `MARGE_LENTE` (0,22) dans `lacher.ts` qu'il faudra monter.
+  - **Contrôles** : types et style bons ; cœur Holo desk 147 verts (4 nouveaux, plus les 8 de Qwen 4) ; bureau Holo desk 35 verts. Suite complète pas faite (verrou au testeur). Pas relu.
+  - **Comment l'essayer** : sans Windows : `npx vitest run --root packages/core src/holo`. **Avec Dylan** : la séance de cinq minutes de la carte, devant la webcam ; elle demande son oui.
+  - **Testé en vrai** : PAS FAIT.
