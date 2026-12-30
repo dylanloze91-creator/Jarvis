@@ -98,3 +98,4 @@ Vu dans la fenêtre d'essai le 29/12, de 18 h 03 à 18 h 50, mission 8 (`couleur
   - **Essais** : suite complète sur la 03o. L'empreinte d'un échec, avec de vraies sorties : 14 cas (même code, même empreinte ; autre valeur, message, objet, longue liste, longue phrase, cause, sorte d'erreur, vérification ou fichier : différente). Le tri « déjà rouge » coupé, deux essais échouent ; rétabli, 17 verts.
   - **À savoir, sans bloquer** : deux échecs qui ne diffèrent que par une durée écrite « N ms » comptent comme le même.
   - **Testeur** : une mission sur un projet qui a déjà un essai rouge sans rapport : « Réussie », et cet essai nommé dans le résultat.
+- 30/12, 13 h 25 (testeur) : essai demandé commencé à 13 h 25 : mission 8 (`couleurs.ts`) de zéro sur la machine louée, avec `7b77bfe7`, dans un projet qui a déjà un essai rouge sans rapport.
