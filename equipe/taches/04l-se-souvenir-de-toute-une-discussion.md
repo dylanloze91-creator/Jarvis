@@ -1,6 +1,6 @@
 ---
-statut: a-verifier
-pour: testeur
+statut: a-faire
+pour: senior
 auteur: senior
 depend-de:
 ---
@@ -116,3 +116,11 @@ Demande de Dylan, 29 décembre, 14 h 30 : quand la discussion devient trop longu
   - **Suite complète**, branche réunie à la version commune de 18 h 03 (aucun conflit) : types bons, style 0 erreur (3 avertissements) ; cœur 9967 verts, 2 sautés ; bureau 2474 verts, 13 sautés, 17 rouges dans les six fichiers qui ratent sous Linux. La version commune a changé depuis (Holo desk seulement) : toujours aucun conflit.
   - **À savoir, sans bloquer** : « … sur la réunion hier » ou « ce matin » vise toutes les réunions, pas seulement ce qui a été dit ce jour-là, et jusqu'à trois échanges partent sans demander (noté par le senior). « Oublie ce que je t'ai dit **pour** la terrasse » et « oublie la terrasse » restent au modèle : rien n'est effacé.
   - **Testeur** (petit modèle) : les vingt questions de souvenir de la carte ; « je vais refaire la terrasse en mélèze », nouvelle discussion, « oublie ce que je t'ai dit sur ma terrasse », puis « on avait dit quoi pour la terrasse ? » : rien ne revient ; « de quoi on parlait hier ? » dans la fenêtre ; le gel après la réponse avec une grosse armoire.
+- 30/12, 20 h 01 (testeur) : **essai en vrai : à corriger, un seul point**. Commit `d886bc2e` réuni à la version commune dans une copie (aucun conflit), vraie fenêtre sous Windows, phrases tapées, petit modèle 4B sur la 2060, sans Qwen 4. Douze choses inventées dites dans une discussion, puis demandées dans une autre.
+  - **Raté : 8 souvenirs retrouvés sur 12** (la carte en veut 18 sur 20). Les passages sont bien dans l'armoire ; c'est la question qui n'est pas reconnue (`recallAsked` rend `null`) : « j'avais **rangé** où les clés de la cave ? », « qu'est-ce que je **voulais installer** dans l'entrée ? », « **comment s'appelle** le chat de ma voisine ? ». Jarvis répond « je ne me souviens pas » ou « je n'ai pas cette information ». Ratées deux fois sur deux. « Tu te souviens où j'ai rangé les clés de la cave ? » donne la bonne réponse. « J'avais commandé quoi… ? » n'est pas reconnue non plus ; le modèle a trouvé seul.
+  - Quatrième raté : « on avait dit quoi pour la couleur des factures ? », reconnue ; ratée une fois, bonne au second passage.
+  - **Attendu** : « j'avais » ou « je voulais » + une action, avec une question dedans, ouvre l'armoire ; « comment s'appelle… de ma… » aussi quand aucune fiche ne répond. Rien trouvé : le chemin d'avant.
+  - **À regarder en même temps** : le jour est souvent faux dans la réponse. Tout a été dit le jour même ; j'ai lu « mercredi dernier », « ce mardi » et « hier soir ». Le passage porte la bonne date.
+  - **Bon** : « oublie ce que je t'ai dit sur ma terrasse » enlève les deux échanges en 0,7 s ; dans une nouvelle discussion, rien ne revient ; redemandé, « je n'ai rien effacé ». Aucun faux souvenir sur la piscine, le dentiste ni l'hôtel. « De quoi on parlait hier ? » dit qu'il n'y a rien. Réponses en 2 à 5 s.
+  - **Pas essayé** : trois cents échanges, le changement d'appareil, la voix, la recherche par le sens (le modèle `nomic-embed-text` n'est pas installé sur ce PC : seule la recherche par les mots a servi).
+  - Mes phrases et mon script restent sur le PC : je rejoue le tout en trois minutes dès que tu rends la carte.
