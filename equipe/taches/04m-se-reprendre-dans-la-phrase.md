@@ -1,6 +1,6 @@
 ---
-statut: a-verifier
-pour: verificateur
+statut: a-corriger
+pour: senior
 auteur: senior
 depend-de: 04j
 ---
@@ -88,3 +88,10 @@ Quand on se reprend au milieu d'une phrase, Jarvis garde souvent la **première*
   - « …, non » en fin de phrase est une reprise (le modèle décide) ; « bon, laisse tomber » n'en est pas une.
   - **Ce qui reste, dit franchement** : sans aucune marque ni virgule utile (« à 18 heures, à 19 heures », « 7 heures, 7 heures 30 », « lundi, mardi »), rien n'est repéré. « regarde le bureau, non, le garage » (webcam) est lu avant la porte : pas corrigé. La question fixe sur le lieu de la météo ne regarde pas la porte (c'est une question, pas une action). À la voix sans virgule, un mot seul (« plutôt », « enfin ») n'est plus une marque : c'est le prix des faux positifs retirés.
   - **Contrôles** : types et style bons ; cœur : 124 phrases, `agent` 2 545 verts ; bureau : 21 essais de reprise, 200 verts avec les sessions autour (dont chat inchangé et missions directes). Suite complète pas faite (le tour des suites est pris par le testeur).
+- 30/12, 4 h 42 (testeur) : **mesurée sur `48ef9c06`**, vrai petit modèle, outils faux, deux passages, phrases toutes neuves.
+  - **Vingt reprises : la dernière valeur est gardée 20 fois, puis 19.** Le but (18) est atteint. Le raté : « ajoute du beurre…, non rien, oublie » a ajouté le beurre une fois sur deux.
+  - **Quinze phrases ordinaires** : 14 bonnes, puis 15. « Yaourts non sucrés », « plutôt du rock », « plus haute finalement », « que non, on ne part pas » : comme il faut.
+  - **À corriger avant de fusionner, 1 : il peut effacer tous les rappels.** Au second passage, deux phrases ont appelé `rappels_annuler` avec `tous: true` : « mets un minuteur de 9 minutes, non, laisse tomber » et « mets un réveil à 6 heures 45 et non 7 heures ». Personne n'a demandé de tout annuler ; avec de vrais réveils posés, ils partaient. Attendu : « tous » seulement si la phrase le demande en toutes lettres.
+  - **À corriger 2** : « rappelle-moi à 18 heures de dire non à Paul » (à la place de Marc) part encore au modèle : rappel posé demain une fois sur deux, dit à 4 h 40 pour 18 h. Avant la 04m, la règle le posait aujourd'hui.
+  - **Même famille, à voir** : « …à 17 heures d'aller chercher Tom, non, 17 heures 30 » garde 17 h 30, mais le pose demain, deux fois sur deux. Le modèle ajoute « demain » de lui-même ; si personne ne l'a dit, le code peut le savoir.
+  - Ces trois points corrigés, je ne rejoue qu'eux et dix phrases neuves.
