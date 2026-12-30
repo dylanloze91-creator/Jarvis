@@ -52,10 +52,10 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Correcteur
 
-Écrit le 30/12, 2 h 55.
+Écrit le 30/12, 3 h 39.
 
-- **Réparé, à vérifier** : le lâcher de Holo desk ne part plus quand les doigts sont jugés pincés (08a) ; le bureau 3D lit enfin les bons dossiers des missions de Jarvis (13g) ; le moteur de logo refuse au lieu de sortir « prêt » avec un élément perdu ou repeint (15d).
+- **Rendu au senior, rien réparé** : « je me reprends » (04m). La météo part encore sur la première ville et plusieurs façons de se reprendre ne sont pas vues : il faut changer de méthode, pas ajouter des mots.
+- **Rendu au senior, rien réparé** : le logo flou (15d). Il dit encore « prêt » avec de petites lettres perdues, et la comparaison que j'ai essayée ne sait pas les voir.
+- **À dire à Dylan (responsable)** : pour le logo, je propose que Jarvis dise « à vérifier » et montre les endroits qui diffèrent, au lieu de promettre « prêt ».
 - **Toujours à vérifier** : les essais lents (03t).
-- **Rendu à son auteur** : rien.
-- **À regarder** : le contrôle de style du bureau 3D signale une erreur dans `src/sonnettes.js`, ligne 78.
 - **À demander à Dylan** : pour la découpe, quel est le trait le plus fin que ta lame réussit ? J'ai pris 1 mm.

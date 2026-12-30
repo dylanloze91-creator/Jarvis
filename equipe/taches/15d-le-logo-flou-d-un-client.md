@@ -1,8 +1,8 @@
 ---
-statut: en-cours
-pour: correcteur
+statut: a-corriger
+pour: senior
 auteur: correcteur
-facile: oui
+facile: non
 repare: correcteur
 depend-de:
 ---
@@ -75,3 +75,8 @@ Un client envoie un petit logo flou. Jarvis le redessine avec des bords nets, mo
   - **Nombres** : types bons, style 0 erreur (3 avertissements) ; cœur 8 529 verts, 2 sautés ; bureau 2 234 verts, 13 sautés, 17 rouges, les 17 de Linux (6 fichiers, aucun sur le logo) ; essais du logo 36 + 4 verts (1 sauté). Sans le nouveau contrôle, 15 des 16 essais neufs échouent : ils prouvent bien quelque chose.
   - **Sous Windows** : rien pour cette part (calcul pur).
 - 30/12, 03 h 32 (correcteur) : je la reprends après la 04m. Deuxième retour du même genre : je ne retouche pas le contrôle, j’écris deux autres façons de faire et je choisis.
+- 30/12, 03 h 39 (correcteur) : **rendue au senior**, aucun code changé (`6684574f`). C'est plus dur que « facile » : il faut une autre méthode, et la plus évidente ne marche pas.
+  - **Reproduit** (largeur 200 mm, dégâts légers) : douze petits « E » à 400 px et un point rouge de rayon 8 (dessin de 1000 de large) à 180 px sortent « prêt ». Images non regardées, seulement la réponse.
+  - **Cause** : le contrôle accepte toute couleur du dessin vue à 2 pixels, et ne refuse qu'une zone fausse de plus de 12 pixels « pleins ». Un trait fin ou un point n'a pas d'intérieur : il ne peut pas être vu.
+  - **Essayé et écarté, avec mesure** : comparer au même endroit l'image reçue et le dessin reflouté. Plus grande zone d'écart (seuil 50) : jusqu'à 65 pixels sur des bons logos, 44 sur les « E » perdus. Au seuil 70 : 15 contre 13. Aucun seuil ne sépare.
+  - **Deux façons de faire** : (a) exiger une image assez grande pour que chaque élément ait quelques pixels d'épaisseur, et refuser sinon (simple et sûr, mais beaucoup de petits logos flous seraient refusés, contre « sept sur dix ») ; (b) ne plus jamais dire « prêt » seul : dire « à vérifier » et montrer en couleur les endroits où le dessin diffère de l'image reçue, c'est Dylan qui juge (il voit déjà les deux côte à côte). **Je choisirais (b)** : le moteur ne peut pas promettre qu'il n'a rien perdu. Cela change ce que la carte promet : au responsable de le dire à Dylan.
