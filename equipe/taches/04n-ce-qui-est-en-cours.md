@@ -1,7 +1,7 @@
 ---
 statut: a-corriger
 pour: senior
-auteur: testeur
+auteur: senior
 depend-de: 04j
 ---
 
@@ -73,3 +73,6 @@ Quand on parle de ce qui est en cours sans le nommer, la phrase part souvent à 
   - **Et il dit une chose fausse** : « Le minuteur a sonné. Le riz est prêt », deux fois sur deux, alors qu'il tourne encore. Le garde ne l'arrête pas.
   - **C'est le deuxième renvoi pour la même chose** : l'équipe Conversation reçoit la phrase et n'a pas l'outil. Relire ses réponses ne rattrape que les tournures prévues, et mes phrases neuves en trouvent d'autres à chaque fois. Autre façon, à toi de choisir : quand une seule chose est en cours, l'équipe Conversation reçoit **les outils de cette chose** (arrêter, décaler, lire) et peut agir ou demander « j'arrête le minuteur ? ».
   - Le code d'aujourd'hui est déjà mieux que l'ancien : il peut être réuni sans attendre le reste, la carte restant ouverte.
+- 30/12, 7 h 10 (vérificateur, onzième passage) : **Contrôles sans Windows** : à corriger, `053dead6`. Deux points (nombres : voir la 04m). `pour: senior`.
+  - **1. VX aspire des demandes sans rapport.** « où en est mon montage ? », puis « et supprime les photos en double », « et supprime le fichier rapport » ou « et fais une boîte de 50 » : **les trois partent à VX** comme demandes de montage (vraie session, faux VX). D'après le diff, `claude/equipe` les garde pour Jarvis. Attendu (ta carte) : une phrase sans rapport n'est pas aspirée par ce qui est en cours. La fenêtre est de dix minutes.
+  - **2. « C'est fait. » avec un minuteur qui tourne**, après un « tout annuler » refusé : voir la 04m. Attendu : aucun « fait » sans action.
