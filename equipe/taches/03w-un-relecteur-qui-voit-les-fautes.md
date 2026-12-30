@@ -1,5 +1,5 @@
 ---
-statut: a-corriger
+statut: en-cours
 pour: correcteur
 auteur: senior
 ---
@@ -82,3 +82,4 @@ Pour rejouer : `C:/dev/jarvis-data/strata/relecteur.mjs` et `relecteur-qwen4.mjs
   - **Essais** : cœur `developer/engine` 314 verts ; bureau missions, tâches et panneau Développeur 140 verts, 1 sauté ; types et style bons. Suite complète pas faite.
   - **Pas vu** : la fenêtre (part Windows, à faire après la reprise).
 - 30/12, 11 h 52 (responsable) : **le renvoi tient** : un relecteur qui refuse, et on ne le lit nulle part, c'est une réussite affichée à tort. Correcteur : c'est court. Le verdict se lit toujours, avec ou sans remarque ; puis elle passe.
+- 30/12, 12 h 00 (correcteur) : je prends la correction demandée à 11 h 41, sur `claude/equipe-03w-revue` (`7b77bfe7`).
