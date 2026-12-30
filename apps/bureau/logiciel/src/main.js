@@ -137,6 +137,7 @@ const vue = VUES[nomVue];
 document.body.dataset.vue = nomVue;
 document.body.classList.toggle('foule', taillePiece > 1.05); // grande équipe : des étiquettes plus petites
 
+let panneau = 0; // largeur prise à droite par la discussion : la pièce se décale pour rester visible
 function cadrer() {
   const az = THREE.MathUtils.degToRad(vue.azimut);
   const el = THREE.MathUtils.degToRad(vue.hauteur);
@@ -148,12 +149,13 @@ function cadrer() {
   );
   camera.lookAt(c);
   const ratio = innerWidth / innerHeight;
-  // fenêtre étroite : on garde toute la largeur de la pièce
-  const haut = Math.max(vue.haut, (vue.haut * (16 / 9)) / ratio);
+  const visible = (innerWidth - panneau) / innerHeight;
+  // fenêtre étroite : on garde toute la largeur de la pièce ; à côté d'une discussion, sans ses marges
+  const haut = Math.max(vue.haut, (vue.haut * (16 / 9) * (panneau && nomVue === 'ensemble' ? 0.76 : 1)) / visible);
   camera.top = haut / 2;
   camera.bottom = -haut / 2;
-  camera.left = (-haut * ratio) / 2;
-  camera.right = (haut * ratio) / 2;
+  camera.left = (-haut * visible) / 2;
+  camera.right = camera.left + haut * ratio;
   camera.updateProjectionMatrix();
 }
 cadrer();
@@ -178,7 +180,12 @@ let reunion = null;
 let finAnnonce = 0;
 
 let arrive = null;
-const vivant = bureauVivant({ reglages, postes, photo, surArrivee: (cle) => (arrive = cle), surEtat: (etat) => photo || agenda.suivre(etat, Date.now()) });
+let place = false; // la pièce est cadrée une première fois
+const vivant = bureauVivant({ reglages, postes, photo, surArrivee: (cle) => (arrive = cle), surPanneau(large) {
+  if (large === panneau) return;
+  panneau = large;
+  if (place && nomVue === 'ensemble') redimensionner();
+}, surEtat: (etat) => photo || agenda.suivre(etat, Date.now()) });
 
 if (arrive && !immobile.matches) table.arriver(arrive);
 
@@ -224,6 +231,7 @@ function redimensionner() {
 }
 addEventListener('resize', redimensionner);
 redimensionner();
+place = true;
 
 function dessiner(t) {
   animer(t);

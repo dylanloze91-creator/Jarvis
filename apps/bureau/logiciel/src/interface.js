@@ -44,7 +44,7 @@ export async function chargerReglages() {
   }
 }
 
-export function bureauVivant({ reglages, postes, photo, surEtat = () => {}, surArrivee = () => {} }) {
+export function bureauVivant({ reglages, postes, photo, surEtat = () => {}, surArrivee = () => {}, surPanneau = () => {} }) {
   const $ = (id) => document.getElementById(id);
   const etiquettes = {};
   let etat = null;
@@ -96,6 +96,13 @@ export function bureauVivant({ reglages, postes, photo, surEtat = () => {}, surA
   const agents = agentsDuPC({
     heure,
     surChange() {
+      // Son poste vient d'être décidé : son étiquette et les cartes à son nom le suivent.
+      for (const m of reglages.equipe) {
+        const g = m.embauche && agents.de(m.cle);
+        if (!g?.poste || g.poste === m.poste) continue;
+        Object.assign(m, { poste: g.poste, signatures: [g.poste.toLowerCase()] });
+        etiquettes[m.cle].querySelector('small').textContent = g.poste;
+      }
       dessiner();
       if (etat) peutEtreSonner();
     },
@@ -205,6 +212,7 @@ export function bureauVivant({ reglages, postes, photo, surEtat = () => {}, surA
     const m = reglages?.equipe.find((x) => x.cle === ouverte) ?? postes[ouverte];
     $('fiche').hidden = !m || cote !== 'fiche';
     parole.montrer(m && cote === 'discussion' ? ouverte : null);
+    surPanneau(m && cote === 'discussion' ? innerWidth - $('discussion').offsetLeft : 0);
     for (const [cle, e] of Object.entries(etiquettes)) e.classList.toggle('choisi', cle === ouverte);
     if (!m || cote !== 'fiche') return;
     const fermer = el('button', 'fermer', '×');

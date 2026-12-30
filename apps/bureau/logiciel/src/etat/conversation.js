@@ -172,7 +172,7 @@ export function recevoir(c, x, t) {
     for (const e of c.fil) if (e.encours) { delete e.encours; toucher(c, e); }
     if (c.quota) return passer(c, 'quota', t);
     if (x.is_error && x.subtype === 'success') {
-      ajouter(c, { genre: 'note', t, texte: `Claude Code a rendu une erreur : ${court(x.result, 400)}`, alerte: true });
+      ajouter(c, { genre: 'note', t, texte: /\/login|not logged in|authenticat/i.test(x.result ?? '') ? 'Claude Code n’est plus connecté à ton compte sur ce PC. Ouvre-le une fois, connecte-toi, puis écris-lui de nouveau.' : `Claude Code a rendu une erreur : ${court(x.result, 400)}`, alerte: true });
       return passer(c, 'panne', t);
     }
     passer(c, 'repos', t);
@@ -223,6 +223,8 @@ export function lireFiche(message) {
   return { poste, reveil: reveil ?? null, texte, manque };
 }
 export const sansFiche = (texte) => texte.replace(FICHE, '').replace(/\n{3,}/g, '\n\n').trim();
+/** Ce qu'il écrit avant et après sa fiche. */
+export const autourDeFiche = (texte) => texte.split(FICHE).filter((_, i) => i !== 1).map((x) => x.trim());
 
 export const etiquetteFichier = (poste) => poste.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9]+/g, '-').replace(/^-|-$/g, '') || 'AGENT';
 

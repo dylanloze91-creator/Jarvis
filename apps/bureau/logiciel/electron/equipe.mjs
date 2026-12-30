@@ -199,6 +199,7 @@ réveil: aucun
     Object.assign(p, { poste: fiche.poste, etape: 'poste', fiche: fiche.texte, fichier: `${r.depot.dossier}/${nom}`, reveil: fiche.reveil, prochain: prochainReveil(fiche.reveil, this.horloge()) });
     this.noter(`${p.cle} : fiche acceptée`);
     this.signaler(a);
+    await this.garder();
     a.prevenir(`${this.lus.patron} a lu ta fiche et a cliqué « Oui, c’est ton poste ». Elle est écrite dans ${p.fichier}, dans ta copie. Tu peux maintenant travailler, en suivant ${r.depot.dossier}/REGLES.md. Lis-le, envoie ta fiche seule sur ${r.depot.branche}, puis dis en une phrase que tu es prêt et demande ta première petite tâche.`);
     return {};
   }

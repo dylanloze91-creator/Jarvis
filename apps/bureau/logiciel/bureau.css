@@ -305,7 +305,7 @@ pre.rendu { color: #a9bddb; }
 .element :is(.discret, .reponse) { font-size: 12.5px; color: #a9bddb; }
 .element.accord, .element.question, .proposition { padding: 12px 15px 13px; background: rgba(130, 190, 255, 0.06); border: 1px solid rgba(130, 190, 255, 0.22); border-radius: 11px; }
 .element.ouverte { background: rgba(240, 184, 74, 0.08); border-color: #f0b84a; }
-.proposition { margin-top: 9px; }
+.proposition { margin: 9px 0; }
 .element .gestes { margin: 9px 0; }
 .choix { display: grid; gap: 7px; margin: 4px 0 10px; }
 .choix button { padding: 8px 13px 9px; text-align: left; background: rgba(20, 38, 74, 0.9); border: 1px solid rgba(130, 190, 255, 0.35); border-radius: 9px; }

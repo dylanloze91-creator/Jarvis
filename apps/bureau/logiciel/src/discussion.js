@@ -1,5 +1,5 @@
 /** La discussion avec un agent : ce qu'il écrit, ce qu'il fait, ce qu'il demande, et de quoi lui répondre. */
-import { sansFiche } from './etat/conversation.js';
+import { autourDeFiche } from './etat/conversation.js';
 import { mettreEnForme } from './texte.js';
 
 const ETATS = { envoye: 'Envoyé', lu: 'Lu', perdu: 'Pas arrivé' };
@@ -121,8 +121,9 @@ export function discussion({ el, heure, agents, stockage, postes, fermer, voirFi
       return suite;
     },
     lui(e) {
-      const net = e.fiche ? sansFiche(e.texte) : e.texte;
-      return [...(net ? [el('div', 'bulle', ...mettreEnForme(net, el))] : []), ...(e.fiche ? [ficheProposee(e)] : []), e.encours ? null : el('small', 'suivi', heure(e.t))];
+      const [avant, apres] = e.fiche ? autourDeFiche(e.texte) : [e.texte];
+      const bulle = (x) => (x ? el('div', 'bulle', ...mettreEnForme(x, el)) : null);
+      return [bulle(avant), e.fiche ? ficheProposee(e) : null, bulle(apres), e.encours ? null : el('small', 'suivi', heure(e.t))];
     },
     actions(e) {
       const n = e.liste.length;
@@ -135,7 +136,7 @@ export function discussion({ el, heure, agents, stockage, postes, fermer, voirFi
     bureau: (e) => [deplier(e.id, 'Le bureau lui a écrit', el('p', '', e.texte))],
     note: (e) => [el('p', e.alerte ? 'alerte' : '', e.texte)],
     accord(e) {
-      const suite = [el('p', 'quoi', el('b', '', e.reponse ? 'Il demandait ton accord' : 'Il te demande ton accord'), ` : il ${e.phrase}.`), e.raison ? el('p', 'discret', e.raison) : null, el('p', 'discret', 'L’action exacte, en entier :'), el('pre', '', e.exact)];
+      const suite = [el('p', 'quoi', el('b', '', e.reponse ? 'Il demandait ton accord.' : 'Il te demande ton accord.'), ` ${e.reponse ? 'L’action' : 'Si tu acceptes'} : il ${e.phrase}.`), e.raison ? el('p', 'discret', e.raison) : null, el('p', 'discret', 'L’action exacte, en entier :'), el('pre', '', e.exact)];
       if (e.reponse) return [...suite, el('p', 'reponse', REPONSES[e.reponse])];
       const g = el('div', 'gestes', bouton('Refuser', () => repondre({ geste: 'repondre', element: e.id, oui: false }, g)), bouton('Accepter cette fois', () => repondre({ geste: 'repondre', element: e.id, oui: true }, g), 'principal'));
       return [...suite, g, el('p', 'discret', 'Pas clair ? Écris-lui en bas « ça veut dire quoi ? » : rien n’est accepté en attendant.')];

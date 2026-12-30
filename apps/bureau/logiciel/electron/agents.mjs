@@ -103,7 +103,7 @@ const demande = (id, request) => ({ type: 'control_request', request_id: id, req
 export function refusDeCompte(compte = {}) {
   if (compte.apiKeySource && compte.apiKeySource !== 'none') return 'Claude Code se sert d’une clé payante au lieu de ton abonnement. Je n’ai rien envoyé : retire cette clé de ses réglages.';
   if (compte.apiProvider && compte.apiProvider !== 'firstParty') return 'Claude Code passe par un autre fournisseur que ton abonnement. Je n’ai rien envoyé.';
-  if (!compte.subscriptionType) return 'Claude Code n’est pas connecté à ton compte sur ce PC. Ouvre-le une fois et connecte-toi, puis réessaie.';
+  if (compte.tokenSource === 'none' || !Object.values(compte).some(Boolean)) return 'Claude Code n’est pas connecté à ton compte sur ce PC. Ouvre-le une fois et connecte-toi, puis réessaie.';
   return null;
 }
 

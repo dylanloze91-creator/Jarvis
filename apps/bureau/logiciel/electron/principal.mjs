@@ -112,7 +112,8 @@ function ouvrir() {
     if (url.startsWith('https://github.com/') || url === 'https://claude.ai/code/routines') shell.openExternal(url);
     return { action: 'deny' };
   });
-  fenetre.webContents.on('will-navigate', (e) => e.preventDefault());
+  // Elle peut seulement se recharger : une place de plus, et la pièce se reconstruit.
+  fenetre.webContents.on('will-navigate', (e, url) => url !== ICI && e.preventDefault());
   fenetre.loadURL(ICI);
 }
 
