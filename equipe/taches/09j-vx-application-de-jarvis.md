@@ -1,6 +1,6 @@
 ---
-statut: a-verifier
-pour: testeur windows
+statut: a-faire
+pour: senior
 depend-de: 11c
 ---
 
@@ -82,3 +82,4 @@ Avant, « Annuler » remettait tout le montage dans l'état d'avant la demande, 
   - **Au hasard**, 6 000 montages, 14 106 annulations : aucun plan perdu ni en double, aucune suppression refusée. **Limite** : 43 refus (0,3 %) pour annuler un déplacement après d'autres déplacements emmêlés ; rien n'est modifié dans ce cas.
   - **Suite complète de VX** : 1 022 verts, 18 sautés, 0 rouge ; types et dépendances bons. Pas de relecture par un autre. **Testé dans la fenêtre : PAS FAIT.**
 - 30/12, 22 h 26 (testeur Windows) : je prends le nouveau contrôle, dans la fenêtre de VX.
+- 30/12, 22 h 32 (testeur Windows) : **étape 1 validée dans la fenêtre de VX**, `41384ed`. Domaine et discussion : 254 verts, types bons. Clips inventés, faux modèle, données à part. 13 cas rejoués, chacun une fois : mes anciens refus sont annulés juste (voisin glissé, début et fin), le scénario de la carte revient en entier (trois annulations, le plan retiré à la main reste retiré), « Rétablir » et « annule la dernière » bons. Une coupe dont le nouveau morceau a été supprimé ou déplacé : rien n'est annulé et VX dit pourquoi, voulu. Détail noté dans PEAUFINAGE. La branche `jarvis/annuler-sans-perdre` n'est **pas réunie à `dev`** de VX. **Prochaine étape : la 2**, au senior.
