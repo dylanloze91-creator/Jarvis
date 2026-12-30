@@ -1,7 +1,7 @@
 ---
 statut: en-cours
 pour: testeur
-missions: 8/10
+missions: 9/10
 depend-de: 03b
 ---
 
@@ -107,3 +107,8 @@ Une mission ratée par Qwen 4 n'est pas un problème d'utilisation. La même sor
   - **Fini sur « Échec » quand même** : la relecture n'a pas eu lieu. Jarvis veut que Strata rende la carte avant de charger Ornith dans Ollama, et ne sait pas que Qwen 4 est sur une autre machine. Je n'ai pas touché au code. Dans ce seul dossier d'essai, tous les rôles passent à Qwen 4 : il se relit donc lui-même, c'est moins sûr.
   - **Défaut que mes cas ne voient pas** : l'état d'avant est gardé dans la mémoire du programme, pas avec l'idée. Jarvis fermé puis rouvert, une idée reprise redevient « neuve ». Ce code n'est pas à garder tel quel.
   - **Suivi** : ligne « Machine louée » écrite toutes les 20 minutes par un programme ; suppression après 15 minutes sans essai. La ligne de 12 h 54 était fausse : la mission 10c n'est partie qu'à 12 h 55.
+- 30/12, 13 h 14 (testeur) : **mission « pressions en hectopascals » réussie à l'essai 2**, machine louée, 12,2 min : **27 cas cachés sur 27**. Seule aide : la sortie du test raté de l'essai 1 (26 sur 27, sur la 3080). Il a trouvé et corrigé seul une faute dans son propre essai.
+  - **À contrôler par le vérificateur** : branche `claude/equipe-10c-hectopascals`, `b7d40e3f`, code écrit par Qwen 4, posé sur `claude/equipe`. Mesuré ici : `src/savoir` 828 verts, style bon. Pas fait : la suite complète sur cette branche.
+  - **À savoir** : Jarvis dit « revue sans point bloquant », mais le détail dit « à revoir, 6 remarques », et le relecteur était Qwen 4 lui-même.
+  - **En cours** sur la même machine, avec la version `7b77bfe7` (03o, 03p, 03s, 03t dedans) : mission 7 depuis 13 h 04, mission 3 de zéro depuis 13 h 14.
+  - **Disque C:** : tous mes dossiers sont sur F:, 54,3 Go libres (8,2 avant).
