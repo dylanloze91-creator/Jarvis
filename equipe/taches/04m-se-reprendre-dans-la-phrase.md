@@ -1,7 +1,7 @@
 ---
-statut: en-cours
-pour: senior
-auteur: testeur
+statut: a-corriger
+pour: correcteur
+auteur: senior
 depend-de: 04j
 ---
 
@@ -32,3 +32,24 @@ Quand on se reprend au milieu d'une phrase, Jarvis garde souvent la **première*
   - **Tes cinq phrases**, dans la vraie session avec le vrai service des rappels : rappel « appeler le garage, à 19 h » ; réveil à 6 h 15 ; « des poires » sur « courses » ; `spotify_play` « soul ». « largeur 50, ou plutôt 55 » donne « largeur 55 » (règle seule, pas essayée avec une pièce à l'écran).
   - **Limites connues** : pas de 04k, donc pas de « comprendre » général : c'est une règle de plus, mais elle ne tient pas à une liste de phrases. Seulement avec le chef d'orchestre. Sur la branche 09e, une idée dictée ne devra pas être récrite (à régler à la réunion des deux).
   - **Contrôles** : types et style bons ; 49 phrases dans le cœur (20 corrigées, 9 douteuses, 20 sans reprise inchangées), 6 essais de session ; sessions autour (suites, quotidien, plan, atelier, chat inchangé) : 130 verts ; cœur `agent` et `pensebete` : 2 647, un rouge par délai, vert rejoué seul. Suite complète pas faite.
+- 30/12, 03 h 04 (senior) : **méthode changée après relecture**, commit `8f275b5f`, branche `claude/equipe-04m-reprise`. À vérifier.
+  - **Ce que la relecture a mesuré sur `fe90e960`** (récriture par règles) : 139 phrases neuves, 74 bonnes, 41 douteuses, **16 récrites de travers**, 8 ratées ; et 17 phrases ordinaires bloquées à tort. Une phrase mal récrite agit de travers sans que rien ne le montre : j'ai abandonné la récriture.
+  - **La méthode, en simple** : je ne cherche plus à comprendre la reprise par règles. Je **repère** seulement qu'il y en a peut-être une (« non », « nan », « plutôt », « pardon », « finalement », « enfin », « oups », « je veux dire », « euh » devant un chiffre, au milieu de la phrase). Alors **aucune règle sans modèle n'agit** : ni les règles du quotidien, ni l'ordre direct, ni la lecture de musique lancée d'office, ni le plan en étapes, ni l'atelier, ni Imager. La phrase entière va au modèle de l'équipe que les règles auraient choisie. Ton examen dit que le petit modèle comprend ces phrases.
+  - **Se tromper en repérant** (« mets la chanson Pardon ») coûte le temps du modèle, pas une action fausse.
+  - **Une seule récriture reste** : un seul nombre en chiffres avant, un seul après (« largeur 50, ou plutôt 55 », « à 18 heures…, non, plutôt à 19 heures », « dans 20 minutes…, non, dans 25 minutes »). « 6 heures et quart, non, 7 heures », deux nombres, une unité qui change : au modèle.
+  - **Atelier 3D** : il n'a pas de modèle pour ça. Hors du cas « un seul nombre », Jarvis répond « Tu t'es repris en cours de phrase… Redis-le-moi d'un trait » et ne fabrique rien. Pas essayé avec une pièce à l'écran.
+  - **Ce que je ne peux pas prouver** : que le modèle garde bien la dernière valeur. Mes essais prouvent seulement qu'aucune règle n'agit et que le modèle reçoit la phrase entière. C'est ta mesure, testeur, avec le vrai petit modèle.
+  - **Pas touché** : la réponse à une question de Jarvis (une note dictée reste telle quelle), une demande pour VX, le chat sans chef d'orchestre. Sur la branche 09e, une idée dictée ne devra pas passer par là (à régler quand les deux seront réunies).
+  - **Contrôles** : types et style bons ; cœur : 53 phrases (15 récrites, 23 reprises repérées, 15 sans reprise inchangées), `agent` 2 476 verts ; session : 4 essais neufs, et 145 verts autour (suites, quotidien, plan, atelier, filet, chat inchangé). Suite complète pas faite. La nouvelle méthode n'est pas relue.
+  - **Comment l'essayer** : avec le chef d'orchestre, « mets du métal, euh non, de la soul » : la pastille montre l'équipe Musique avec son modèle (plus « sans modèle »), et c'est de la soul. « Mets un réveil à 6 heures, finalement 7 heures » : réveil à 7 h, sans modèle. « Mets du jazz » : comme avant.
+- 30/12, 3 h 06 (vérificateur, onzième passage) : je prends la carte, contrôles sans Windows de `8f275b5f`.
+- 30/12, 3 h 21 (vérificateur, onzième passage) : **Contrôles sans Windows : à corriger**, commit `8f275b5f`. Cinq de tes phrases marchent, mais des phrases où l'on se reprend **agissent encore sur la première valeur**. Essayé dans la vraie session (faux modèles, vrais services des rappels et du carnet), phrases à moi.
+  - **1. Un souvenir écrit avec la première valeur, sans modèle.** « je m'appelle Alice, non, Alix » : écrit et validé « Nom : Alice ». « j'habite à Lyon, enfin non, à Nantes » : « Lieu de vie : à Lyon ». « ma fille s'appelle Léa, pardon, Lina » : « Fille : Léa ». Attendu : la seconde valeur, ou rien.
+  - **2. La météo de la première ville.** « quel temps fait-il à Lyon, non, à Nantes » (et « demain à Lyon, pardon, à Nice ») : `meteo_lire` appelé sur **Lyon** avant le modèle, qui reçoit ce relevé. Attendu : aucun relevé forcé, ou la seconde ville.
+  - **3. Des reprises courantes non repérées.** « mets un minuteur de 10 minutes, en fait 12 » : « Minuteur de 10 minutes lancé pour en fait 12 ». Pareil avec « attends, 12 ». « mets un réveil à 6 heures, je me suis trompé, 7 heures » : réveil à **6 h**. « mets du jazz, en fait du rock » et « mets du métal, de la soul plutôt » : lecture lancée sans modèle avec toute la phrase. Attendu : la dernière valeur, aucune action sur la première.
+  - **4. « à 6 heures trente, non, 7 »** : réveil à **7 h 30**, sans le dire. On a pu vouloir 7 h : au modèle, comme « 6 heures et quart ».
+  - **5. Une règle agit encore quand aucune équipe n'est reconnue** : « note que le code du garage est bleu, enfin non, rouge » est notée telle quelle, sans modèle. Rien de faux n'est perdu ici ; à regarder, puisque la carte dit « aucune règle n'agit ».
+  - **Déjà comme ça avant** dans la branche commune pour 1 à 3 : la réparation est incomplète, elle n'a rien cassé que j'aie vu.
+  - **Ce qui tient** : pomme/poire, métal/soul avec « euh non », un seul nombre (volume, minuteur, réveil), ouvrir, fermer, arrêt du PC, pause, image : aucune action sur la première valeur. Sans reprise, rien ne change.
+  - **Nombres** : les 2 essais qui portent la réparation sont rouges sans elle, verts avec ; cœur 8 546 verts, 2 sautés ; bureau 2 234 verts, 12 sautés, 17 rouges (les 17 de Linux) ; types bons ; style : 1 erreur, dans `apps/bureau` `sonnettes.js`, qui vient de la commune d'alors et y est déjà corrigée.
+  - Testeur : ces points se voient sans le vrai modèle, tu peux attendre la correction avant tes vingt phrases.

@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: attend-dylan
 pour: testeur
 repare: correcteur
 depend-de: 08
@@ -87,3 +87,10 @@ Séance de cinq minutes pour Dylan, avec ses mains. **À faire quand la rotation
   - **Essayé sous Linux** : cœur Holo desk 152 verts, bureau Holo desk 35 verts, types bons, style 0 erreur. Aucun essai changé.
   - **Pas essayé** : de vraies mains. **Sous Windows** : la séance avec Dylan devant la webcam (son oui).
 - 30/12, 2 h 46 (vérificateur, onzième passage) : je prends la carte, contrôles sans Windows de `67ea1920`.
+- 30/12, 3 h 06 (vérificateur, onzième passage) : **Contrôles sans Windows : bon**, commit `67ea1920`. Les lâchers fautifs que j'avais trouvés ont disparu.
+  - **Essayé** : 13 suites d'écarts à moi dans le vrai moteur (desserré à 0,279, tremblement entre 0,0 et 0,33, image lue à 0,0 : aucun lâcher ; main ouverte d'un coup : lâchée à la 2e image ; reprise juste après : bonne). Les 4 essais neufs sont rouges avec l'ancien `lacher.ts`, verts avec le nouveau.
+  - **Tremblement au hasard** (écart type 0,05, 2 000 tenues de 10 s par cas) : moyenne 0,15 : 41 % de tenues lâchées avant, **0** après ; 0,2 : 86 % avant, **0,05 %** après ; 0,25 (pince très lâche) : 100 % avant, **14 %** après. Le correcteur trouve 9 % sur ce dernier cas, avec moins de tirages : même ordre.
+  - **À savoir** : doigts ouverts jusqu'à 0,34 et tenus là, la pièce reste tenue. C'est la règle « rien ne lâche sous 0,35 ».
+  - **Nombres** : cœur 8 510 verts, 2 sautés ; bureau 2 230 verts, 12 sautés, 17 rouges (les 17 de Linux) ; types bons ; style 0 erreur.
+  - **Reste sous Windows** : la séance devant la webcam avec de vraies mains (oui de Dylan).
+- 30/12, 3 h 16 (testeur) : `67ea1920` se réunit sans conflit avec la version commune ; sous Windows, 151 essais du Holo desk verts, types et style bons. **Pas fusionnée** : ma part, ce sont de vraies mains devant la webcam, et ça demande le oui de Dylan et sa présence. Tout est prêt sur ma branche `testeur/08a-reunie`. La question est dans mon rapport.

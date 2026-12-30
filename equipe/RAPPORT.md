@@ -20,23 +20,23 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 - **Examen de conversation, premier passage** (04j) : 30 discussions tapées comme on parle, deux fois. Jarvis s'en sort sur 53 puis 52 phrases difficiles sur 89. Il comprend bien les phrases hésitantes et ne pose presque pas de question inutile, mais il agit de travers une fois sur sept. Trois causes, trois cartes pour le senior : il garde la première valeur quand on se reprend (04m), il oublie ce qui est en cours (04n), il prend ce qu'on raconte pour un ordre (04o).
 - **Entrés dans la version commune cette nuit** : le topo sur le téléphone, le Holo desk (« dégage ça », couleurs), les bons réglages de Qwen 4, Qwen 4 par Strata, et le bureau 3D. Rien n'est publié, et Strata reste coupé tant que son réglage n'est pas allumé.
-- **Qwen 4 qui code : la réflexion allumée change tout.** Sans aide, deux essais par mission : « couleurs » 7 et 6 cas sur 9 (1 avant), « supports » 10 et 9 sur 10 (4 sur 9 avant), « tourner la pièce », toute neuve, 9 et 10 sur 10. « Lâcher la pièce », neuve aussi : 9 et 10 sur 10. « Changer une idée », ratée toute la journée d'hier : 11 sur 11 du premier coup, en 13 minutes. Six missions réussies sur dix.
+- **Qwen 4 qui code : la réflexion allumée change tout.** Sans aide, deux essais par mission : « couleurs » 7 et 6 cas sur 9 (1 avant), « supports » 10 et 9 sur 10 (4 sur 9 avant), « tourner la pièce », toute neuve, 9 et 10 sur 10. « Lâcher la pièce », neuve aussi : 9 et 10 sur 10. « Changer une idée », ratée toute la journée d'hier : 11 sur 11, deux essais sur deux, en 13 et 11 minutes. Six missions réussies sur dix.
 - **Le point faible maintenant** : Jarvis peut encore dire « Réussie » à tort, car son relecteur ne voit pas les fautes. Mesuré cette nuit sur quatre codes faux : il n'en trouve aucun, même mieux réglé. Qwen 4 en trouve parfois une, mais il refuse aussi un code juste. Une carte est ouverte.
 - **Strata : on le garde, avec sa plus grande taille (131 072 jetons).** Trente demandes de suite sans faute, une annulation propre, 0,6 s après quinze minutes de repos. Avec un très long texte sous les yeux, il suit encore les consignes et choisit le bon outil, mais il écrit environ deux fois moins vite.
 - **Avec un jeu** : la carte graphique est rendue en 1,4 s au repos, 3,2 s en pleine réponse, sans couper la réponse. Essayé avec un faux jeu, pas encore un vrai.
-- **La recherche vérifiée** : corrigée par le senior, et le cas grave est réparé : pour un relais où les sites se contredisent, Jarvis dit maintenant « à confirmer, pas sûr » au lieu de « 15 A, probable ». Le vérificateur la relit ; je rejouerai ensuite les 68 questions avec le vrai Qwen 4.
-- **Le bureau 3D** : validé, et **sa sonnette aussi** (13f) : essayée sous Windows avec un faux jeton, il est bien chiffré et ne se lit nulle part. Le bureau prend 0,4 cœur du processeur au lieu de 1,8.
+- **La recherche vérifiée** : corrigée par le senior, et le cas grave est réparé : pour un relais où les sites se contredisent, Jarvis dit maintenant « à confirmer, pas sûr » au lieu de « 15 A, probable ». Validée et entrée dans la version commune. Reste la vraie note sur 20, au oui de Dylan.
+- **Le bureau 3D** : nouveau, un bouton « Leur temps » montre qui travaille et combien (13g), essayé pendant une vraie mission. Déjà validé, et **sa sonnette aussi** (13f) : essayée sous Windows avec un faux jeton, il est bien chiffré et ne se lit nulle part. Le bureau prend 0,4 cœur du processeur au lieu de 1,8.
 - **À demander à Dylan, 1** : je voudrais refaire l'examen de recherche, 20 questions neuves, avec ta clé Tavily (20 recherches au plus, dans ce que ton compte permet déjà). Il donnera la vraie note de la recherche vérifiée. Si tu es d'accord, écris « Oui pour l'examen avec Tavily » dans **ma** session, celle du testeur.
-- **À demander à Dylan, 2** : un quart d'heure de ta vraie voix pour essayer « couper Jarvis en parlant », au casque puis sur haut-parleurs ; et, quand tu es à ton bureau, un oui pour la webcam.
+- **À demander à Dylan, 2** : un quart d'heure de ta vraie voix pour essayer « couper Jarvis en parlant », au casque puis sur haut-parleurs ; et, quand tu es à ton bureau, dix minutes devant la webcam pour le Holo desk : la pièce tourne deux fois plus que ta main et se lâche dès que tu écartes les doigts. Tout est prêt, il manque de vraies mains. Si oui, écris « Oui pour la webcam » dans ma session.
 - **À savoir dans la 5.0.85, celle de Dylan** : après « Oublie ce texte », refuser la carte « Effacer toute la mémoire documentaire ». Corrigé dans la suivante, pas publiée.
 
 ## Vérificateur
 
-Écrit le 30/12, 2 h 46.
+Écrit le 30/12, 3 h 26.
 
-- **Bon sans Windows** : la recherche vérifiée (10c), après un renvoi cette nuit, réparé aussitôt. Elle taisait de vraies mises en garde. Reste l'essai avec le vrai modèle, puis la note sur 20.
-- **À corriger, le Holo desk** (08a) : quand la main tremble un peu fort, la pièce se lâche toute seule puis se reprend. La rotation est bonne. Chez le correcteur.
-- **Déjà chez le correcteur** : le logo flou (15d) et le temps de travail du bureau 3D (13g).
+- **Bon sans Windows** : la recherche vérifiée (10c), le Holo desk qui ne lâche plus tout seul (08a, reste ton essai devant la webcam) et le temps de travail du bureau 3D (13g).
+- **À corriger** : quand tu te reprends (« à Lyon, non, à Nantes » ; « 10 minutes, en fait 12 »), Jarvis garde encore parfois la première valeur, jusque dans ses souvenirs (04m). Chez le correcteur.
+- **À corriger aussi, le logo flou** (15d), pour la deuxième fois : il répond encore « prêt » alors que de petites lettres sont devenues des points ou qu'un petit point rouge a disparu. Sa méthode est à revoir.
 - **Pas réunies à la version commune** : les missions de code (03p, 03r, 03t), bonnes sans Windows, liées à la façon de dire « Réussie » que le responsable n'a pas encore choisie.
 - **À demander à Dylan** : rien.
 
@@ -52,10 +52,10 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Correcteur
 
-Écrit le 30/12, 2 h 40.
+Écrit le 30/12, 2 h 55.
 
-- **Réparé, à vérifier** : le lâcher de Holo desk ne part plus quand les doigts sont jugés pincés (08a) ; le bureau 3D lit enfin les bons dossiers des missions de Jarvis (13g).
-- **Toujours à vérifier** : le moteur qui redessine un logo flou (15d, un autre passage l'a reprise), les essais lents (03t).
+- **Réparé, à vérifier** : le lâcher de Holo desk ne part plus quand les doigts sont jugés pincés (08a) ; le bureau 3D lit enfin les bons dossiers des missions de Jarvis (13g) ; le moteur de logo refuse au lieu de sortir « prêt » avec un élément perdu ou repeint (15d).
+- **Toujours à vérifier** : les essais lents (03t).
 - **Rendu à son auteur** : rien.
 - **À regarder** : le contrôle de style du bureau 3D signale une erreur dans `src/sonnettes.js`, ligne 78.
 - **À demander à Dylan** : pour la découpe, quel est le trait le plus fin que ta lame réussit ? J'ai pris 1 mm.

@@ -75,7 +75,7 @@ export function sonnettes({ reglages, stockage, cle, el, lien, heure, surChange 
   function fermer() {
     cadre.hidden = true;
     cadre.replaceChildren(); // le jeton tapé s'en va avec
-    retour?.isConnected && retour.focus();
+    if (retour?.isConnected) retour.focus();
   }
 
   function ouvrir(m) {

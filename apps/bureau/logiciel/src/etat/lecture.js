@@ -415,6 +415,7 @@ export function calculer({ cartes: lues, rapport, commits = [], envois = [] }, r
       rapport: rubrique?.ecrit ? borne(rubrique.ecrit) : null,
       questions: rubrique?.questions.map(nommer) ?? [],
       missions,
+      bilan: bilan(p.cle, cartes, deSignature, maintenant),
     };
   });
 
@@ -460,6 +461,27 @@ export function calculer({ cartes: lues, rapport, commits = [], envois = [] }, r
       aCorriger: combien('a-corriger'), enCours: combien('en-cours'), aFaire: combien('a-faire'),
     },
   };
+}
+
+const SEMAINE = 7 * 24 * 3600_000;
+/** Ce que ses cartes ont donné sur sept jours : rendues, jugées, bonnes du premier coup, renvoyées ; et celles qu'il a jugées. */
+function bilan(cle, cartes, deSignature, maintenant) {
+  const b = { rendues: 0, jugees: 0, premierCoup: 0, renvoyees: 0, aJuge: 0 };
+  for (const c of cartes) {
+    const j = c.journal.filter((l) => l.precis).sort((x, y) => x.t - y.t);
+    if (j.some((l) => ['validee', 'renvoyee', 'bonne'].includes(l.genre) && deSignature(l.qui) === cle && maintenant - l.t < SEMAINE)) b.aJuge += 1;
+    const siennes = j.filter((l) => l.genre === 'rendue' && deSignature(l.qui) === cle && maintenant - l.t < SEMAINE);
+    if (!siennes.length) continue;
+    b.rendues += 1;
+    // un renvoi est pour celui qui avait rendu la carte juste avant
+    const renvois = j.filter((l, i) => l.genre === 'renvoyee' && deSignature(j.slice(0, i).findLast((x) => x.genre === 'rendue')?.qui ?? '') === cle && maintenant - l.t < SEMAINE);
+    b.renvoyees += renvois.length;
+    const premiere = j.find((l) => l.genre === 'rendue');
+    if (c.statut !== 'validee' && !renvois.length) continue;
+    b.jugees += 1;
+    if (c.statut === 'validee' && deSignature(premiere.qui) === cle && !j.some((l) => l.genre === 'renvoyee')) b.premierCoup += 1;
+  }
+  return b;
 }
 
 /** « 12 min », « 2 h 10 », « 3 jours ». */

@@ -1,8 +1,9 @@
 ---
-statut: en-cours
+statut: a-corriger
 pour: correcteur
 auteur: correcteur
 facile: oui
+repare: correcteur
 depend-de:
 ---
 
@@ -48,3 +49,28 @@ Un client envoie un petit logo flou. Jarvis le redessine avec des bords nets, mo
   - **Ce qui tient** : sans largeur, largeur 0 ou illisible = demandée ; 10 mm = traits trop fins, refusé ; les dix logos de la branche.
   - **Nombres** : essais du logo 20 + 4 verts (1 sauté) ; types bons, style 0 erreur (3 avertissements). Suite complète : cœur 8 513 verts, 2 sautés ; bureau 2 234 verts, 13 sautés, 17 rouges, les 17 de Linux.
 - 30/12, 2 h 23 (correcteur) : je prends la correction, sur `claude/equipe-15d-logo`. Le fond : jamais « prêt » avec un dessin qui a perdu ou repeint quelque chose. Ce que ça ne couvrira pas : un élément trop petit pour laisser une zone pleine d'écart sur l'image reçue.
+- 30/12, 2 h 55 (correcteur) : **réparé, à vérifier**, commit `6684574f` sur `claude/equipe-15d-logo`.
+  - **Cause** : le moteur ne gardait que les couleurs assez présentes et assez différentes, puis personne ne vérifiait le dessin. Un détail ou une couleur proche était donc effacé ou repeint en silence.
+  - **La retouche** : le dessin est rendu à la taille de l'image reçue et comparé à elle (`fidelite.ts`). Une zone pleine qu'aucune couleur voisine du dessin n'explique = refus, avec ce qu'il faut demander au client. Le moteur ne redessine pas mieux : il refuse au lieu de mentir.
+  - **Essayé** : 16 essais neufs (`fidelite.test.ts`), tes lignes et d'autres du même genre (point vert, point jaune, barre dans le O, fond transparent, image abîmée). 15 des 16 premiers échouaient avant. 36 essais du logo verts, 4 du bureau (1 sauté), suite du cœur 8 528 verts et 2 sautés (avant le dernier essai ajouté), types et style sans erreur. Sur 224 bons logos abîmés de huit tailles : 219 « prêt » avant, 219 après, aucun refus de plus.
+  - **Une différence avec toi** : des petites lettres en pavés pleins restaient visibles chez moi (arrondies). En traits fins, elles sortaient « prêt » et sont refusées maintenant.
+  - **Limite** : un trait fin que le flou a pâli (filet rouge reçu rose) sort encore dans la couleur pâle qu'on voit sur l'image reçue, sans refus. Le moteur ne peut pas savoir qu'il était rouge. Un détail de quelques pixels seulement peut aussi passer sous le contrôle.
+  - **Pas essayé** : Windows, un vrai logo de client, une image JPEG, le temps sur une grande image de 1 200 pixels.
+
+- 30/12, 3 h 02 (vérificateur, douzième passage) : je prends la carte, contrôles sans Windows de `6684574f`.
+- 30/12, 3 h 26 (vérificateur, douzième passage) : **Contrôles sans Windows : à corriger**, commit `6684574f`. **Deuxième renvoi pour le même genre de raté** : un élément bien visible sur l'image reçue disparaît ou devient illisible, et la réponse est « prêt », sans un mot.
+  - **Ce que j'ai fait** : le logo ZOKI des essais (fond blanc, lettres noires), un élément ajouté, abîmé avec les dégâts légers des essais neufs, largeur demandée 200 mm. Images avant et après regardées une par une.
+
+    | Ajouté, image reçue | Sorti |
+    | --- | --- |
+    | douze petits « E » sous le mot, image de 300 px (lettres de 8 à 12 px) | « prêt » : **douze points à la place des lettres** |
+    | les mêmes, image de 400 px | « prêt » : lettres déformées en « € » |
+    | quatorze petits traits (une mention), image de 180 px | « prêt » : **tous disparus** |
+    | un point rouge (le « ® »), 1,4 à 2,9 px, image de 180 px (1,6 à 3,2 mm sur le logo fini) | « prêt » : **disparu**, le rouge n'est même plus dans les couleurs |
+    | un point rouge de 3,2 px, image de 400 px | « prêt » : **disparu** |
+
+  - **Attendu** (la carte : « rien n'est inventé en silence, surtout pas une lettre ») : soit l'élément est là, reconnaissable et à sa couleur, soit c'est un refus qui dit quoi demander au client. Comme au premier renvoi.
+  - **À savoir** : la limite notée par le correcteur (« quelques pixels ») va en fait jusqu'à des lettres entières et une ligne de texte lisible. Une bordeaux proche du rouge est aussi fondue dans le rouge (écart très faible à l'œil, sans bloquer). Mon logo d'essai, ses neuf éléments perdus au premier renvoi, les points plus gros et les filets : bons ou refusés.
+  - **Règle « deuxième renvoi »** : la carte reste à son auteur, avec une autre méthode à choisir (deux façons à écrire ici). Si c'est plus dur que « facile », elle revient au senior.
+  - **Nombres** : types bons, style 0 erreur (3 avertissements) ; cœur 8 529 verts, 2 sautés ; bureau 2 234 verts, 13 sautés, 17 rouges, les 17 de Linux (6 fichiers, aucun sur le logo) ; essais du logo 36 + 4 verts (1 sauté). Sans le nouveau contrôle, 15 des 16 essais neufs échouent : ils prouvent bien quelque chose.
+  - **Sous Windows** : rien pour cette part (calcul pur).

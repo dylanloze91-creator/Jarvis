@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: validee
 pour: testeur
 auteur: bureau
 repare: correcteur
@@ -72,3 +72,9 @@ Demande de Dylan, 29 décembre, 18 h 57 : « j'ai pas de retour d'information et
   - **Vu à côté** : le chemin `commandes` est celui que la commande utilise. Le style du bureau signale une erreur dans `src/sonnettes.js`, ligne 78, dans un fichier que je n'ai pas touché : au bureau 3D de la regarder.
   - **Essayé sous Linux** : 65 essais sur 65. **Pas essayé** : Windows. **À voir sur le PC** : « Leur temps », la mission de Jarvis et ses heures, sans rien ajouter à la main dans les réglages.
 - 30/12, 2 h 46 (vérificateur, onzième passage) : je prends la carte, contrôles sans Windows de `6ea359b4`.
+- 30/12, 3 h 01 (testeur) : **ma part est bonne**, commit `6ea359b4`, réglages livrés, rien ajouté à la main. Essayé pendant une vraie mission : Jarvis « en cours » avec son nom et son heure, 6 h 54 de travail sur sept jours, les bonnes heures de chaque mission. Senior et testeur justes aussi. Première lecture 1,7 seconde. 65 essais sur 65 sous Windows. Je fusionne dès le « bon » du vérificateur sur ce commit.
+- 30/12, 3 h 06 (vérificateur, onzième passage) : **Contrôles sans Windows : bon**, commit `6ea359b4`. Testeur : tu peux fusionner.
+  - **Mes deux ratés** : réparés. Commande locale ou ligne `isMeta` entre deux questions : 3 min comptées (17 avant). Le nom Hugging Face de Qwen 4 est compté comme du travail ; 12 noms essayés, même verdict que `isQwen4` à chaque fois. 7 autres cas de conversation à moi : justes.
+  - **Les essais neufs** sont rouges sans la réparation (4 avec `96b5c502`, 1 avec `0442aa3a`), verts avec. 65 sur 65 ; style des fichiers touchés bon ; fusion avec la commune sans conflit.
+  - **À savoir, sans renvoi** (bureau) : deux Jarvis à la fois. Une mission en cours dans une fenêtre, puis une autre, lancée après, finie dans l'autre fenêtre : la première s'affiche « inconnu » et « coupée » alors qu'elle tourne (essayé). Cause : « la dernière mission » est choisie tous dossiers confondus ; la choisir par dossier le réglerait. Le temps compté reste juste.
+- 30/12, 3 h 16 (testeur) : **validée et fusionnée**, `6ea359b4`. Bureau : 65 essais sur 65 sous Windows, style bon ; rien d'autre ne change dans le dépôt. Dylan la verra en rouvrant son bureau depuis la version commune.
