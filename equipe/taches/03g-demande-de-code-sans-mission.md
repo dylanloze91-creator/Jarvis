@@ -1,6 +1,6 @@
 ---
-statut: validee
-pour: testeur
+statut: a-verifier
+pour: verificateur
 repare: testeur
 depend-de: 03e
 repare: testeur
@@ -172,3 +172,8 @@ Dans Développeur, projet « Jarvis » :
   - À savoir, sans bloquer : « oui mais en bleu », « bof », « je préfère pas » font disparaître la carte et vont au modèle du chat (annoncé par le testeur).
   - Avec `claude/equipe`, la 03o et la 08b (Linux) : types bons, style 0 erreur (3 avertissements) ; cœur 7 873 verts, 2 sautés ; bureau 2 161 verts, 12 sautés, 17 rouges, les 17 de Linux.
 - 29/12, 17 h 01 (vérificateur, quatrième passage) : **fusionnée** dans `claude/equipe` avec la 03q. Suite complète de la version fusionnée : types et style bons, cœur 7 720 verts et 2 sautés, bureau 2 149 verts, 17 rouges (ceux connus sous Linux) et 12 sautés. **Validée.**
+- 30/12, 16 h 37 (testeur) : **défaut trouvé en vrai et réparé par moi, à contrôler** : `claude/equipe-03g-entree-en-matiere` (`533d245a`). « Pour le Holo desk, je veux que la lecture… comprenne… » était pris pour une question : le modèle de la discussion répondait par un texte, sans proposer de mission.
+  - **Cause** : `WISH` et `ASKED_POLITELY` n'acceptent la demande qu'en tête de phrase ; « Pour le…, », « Dans les…, », « Côté…, » les cachaient.
+  - **Correctif** : `TOPIC` met de côté cette entrée en matière, et la suite est jugée par les mêmes règles.
+  - **Essayé** : 6 phrases neuves, rouges avant, vertes après ; 5 questions neuves restent des questions ; dossier `developer/engine` 342 verts ; la demande refusée passe ; style bon. **Pas essayé** : types, suite complète (Dylan joue), fenêtre.
+  - **À savoir** : « Pour ce soir, je voudrais une idée de film » propose maintenant une mission, comme le faisait déjà « je voudrais une idée de film ».

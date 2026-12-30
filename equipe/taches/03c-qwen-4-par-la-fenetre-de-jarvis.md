@@ -133,3 +133,4 @@ Une mission ratée par Qwen 4 n'est pas un problème d'utilisation. La même sor
   - Troisième location (A6000, 0,69 $ de l'heure, 15 h 19 à 15 h 47), supprimée, vérifié. **Dépense totale du jour : 1,65 $ sur 5.** Bilan : 5 missions finies, 4 bonnes, 1 ratée.
   - Code sur `claude/equipe-08b-lire-couleurs` (`31980a9b`), limites notées sur la 08b.
 - 30/12, 16 h 23 (testeur) : mission neuve **08b-9** (couleurs : la zone après « à » et « sur »), par la fenêtre, sur la 3080 du PC, version `dc2c02cc`. Neuf cas cachés écrits avant : le code de départ en rate 8, ma solution de contrôle les passe tous.
+- 30/12, 16 h 37 (testeur) : mission 08b-9 **pas commencée** : le premier envoi a été pris pour une question (réparé, voir la 03g), puis un jeu a démarré vers 16 h 34 et j'ai rendu la carte à 16 h 35. Elle repart quand Dylan ne joue plus. Aucun essai compté.
