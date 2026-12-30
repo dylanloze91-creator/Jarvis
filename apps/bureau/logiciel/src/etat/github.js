@@ -1,17 +1,20 @@
 /**
  * Lit l'équipe sur un dépôt GitHub public : adresses fixes, lecture seule, aucun jeton. Sans compte, GitHub accorde
- * 60 demandes par heure : une par lecture, trois quand la branche a changé. Les fichiers n'entrent pas dans ce compte.
+ * 60 demandes par heure : une par lecture, que la branche ait changé ou non (`compare` donne d'un coup les envois et les
+ * fichiers touchés), une de plus toutes les cinq minutes pour les autres branches, trois à la toute première. Les fichiers
+ * n'entrent pas dans ce compte.
  */
 import { cite, cleDeLigne, lireCarte, lireRapport } from './lecture.js';
 
 const API = 'https://api.github.com/repos';
 const BRUT = 'https://raw.githubusercontent.com';
-const VERSION = 5; // à changer quand la lecture des cartes change : la mémoire d'avant est alors relue
+const VERSION = 6; // à changer quand la lecture des cartes change : la mémoire d'avant est alors relue
 const DELAI = 20_000;
 const A_LA_FOIS = 8;
 const RELECTURES = 64; // d'anciennes versions de cartes, au plus, à chaque lecture ; elles se gardent
 const REMONTER = 24 * 3600_000;
 const EN_AVANCE = 15 * 60_000; // une heure écrite à la main est parfois en avance sur son envoi
+const AUTRES_BRANCHES = 5 * 60_000 - 5000;
 const TROP_GROS = 600_000;
 
 export class ErreurLecture extends Error {
@@ -57,6 +60,8 @@ export class SourceGitHub {
     this.cle = `bureau:${VERSION}:${d.proprietaire}/${d.nom}/${d.branche}/${d.dossier}:${reglages.fuseau}`;
     // sans la version : une nouvelle lecture des cartes ne refait pas sonner les vieilles demandes
     this.cleSon = this.cle.replace(`:${VERSION}:`, ':3:');
+    this.quota = { reste: null, remise: null };
+    this.brancheLue = 0; // quand les autres branches ont été lues
     this.memoire = { sha: null, fichiers: {}, commits: [], envois: [], chaine: [], passe: {}, luA: null };
     try {
       const garde = JSON.parse(stockage?.getItem(this.cle) ?? 'null');
@@ -73,6 +78,8 @@ export class SourceGitHub {
     } catch {
       throw new ErreurLecture('GitHub ne répond pas (Internet coupé ?).');
     }
+    const reste = reponse.headers.get('x-ratelimit-remaining');
+    if (url.startsWith(API) && reste !== null) this.quota = { reste: Number(reste), remise: Number(reponse.headers.get('x-ratelimit-reset')) * 1000 };
     if (reponse.status === 429 || (reponse.status === 403 && reponse.headers.get('x-ratelimit-remaining') === '0')) {
       const fin = Number(reponse.headers.get('x-ratelimit-reset')) * 1000;
       throw new ErreurLecture('GitHub limite les lectures sans compte.', { reprise: fin > this.horloge() ? fin : this.horloge() + 10 * 60_000 });
@@ -82,62 +89,108 @@ export class SourceGitHub {
     return reponse;
   }
 
-  async lire() {
-    const d = this.r.depot;
-    const depot = `${API}/${d.proprietaire}/${d.nom}`;
-    const ref = `refs/heads/${d.branche}`;
-    // Les envois de toutes les branches. Si GitHub les refuse, les cartes et le rapport suffisent.
+  /** Les envois de toutes les branches : le dernier de chacune, et où en est celle de l'équipe. Refusés, on s'en passe. */
+  async lireActivite(depot, ref) {
     const activite = await this.demander(`${depot}/activity?per_page=100`).then((r) => r.json(), (e) => {
       if ([401, 403, 404].includes(e.statut)) return [];
       throw e;
     });
     if (!Array.isArray(activite)) throw new ErreurLecture('GitHub a donné une réponse illisible.');
+    const vus = new Set();
     const envois = activite
       .filter((a) => ['push', 'force_push', 'branch_creation'].includes(a.activity_type) && a.ref !== ref && a.ref?.startsWith('refs/heads/'))
       .map((a) => ({ t: Date.parse(a.timestamp), branche: a.ref.slice(11) }))
-      .filter((a) => Number.isFinite(a.t));
-    // Seul le dernier envoi de chaque branche sert.
-    const vus = new Set();
-    const derniers = envois.sort((a, b) => b.t - a.t).filter((e) => !vus.has(e.branche) && vus.add(e.branche));
+      .filter((a) => Number.isFinite(a.t))
+      .sort((a, b) => b.t - a.t).filter((e) => !vus.has(e.branche) && vus.add(e.branche));
+    return { envois, sha: activite.find((a) => a.ref === ref)?.after };
+  }
 
-    let sha = activite.find((a) => a.ref === ref)?.after;
+  /**
+   * Ce qui a changé depuis la dernière lecture, en une demande. `null` : il faut tout relire (branche réécrite, trop de
+   * fichiers, ou jamais rien lu).
+   */
+  async suite(depot) {
+    const { sha, commits = [], chaine = [], fichiers } = this.memoire;
+    if (!sha || !chaine.length) return null;
+    const c = await this.demander(`${depot}/compare/${sha}...${this.r.depot.branche}?per_page=250`).then((r) => r.json().catch(() => null), (e) => {
+      if (e.statut) return null; // cet ancien envoi n'existe plus, ou GitHub ne sait pas comparer
+      throw e;
+    });
+    if (c?.status === 'identical') return { sha, commits, chaine, change: [], fichiers };
+    if (c?.status !== 'ahead' || c.commits?.length !== c.total_commits || !(c.files?.length < 300)) return null;
+    const neuf = c.commits.at(-1).sha;
+    const parSha = new Map(c.commits.map((x) => [x.sha, x]));
+    const ligne = [];
+    for (let x = parSha.get(neuf); x; x = parSha.get(x.parents?.[0]?.sha)) ligne.push(x);
+    if (ligne.at(-1)?.parents?.[0]?.sha !== sha) return null;
+    const reduire = (x) => ({ sha: x.sha, t: Date.parse(x.commit.committer.date), titre: x.commit.message.split('\n')[0].slice(0, 300) });
+    const dossier = `${this.r.depot.dossier}/`;
+    const reste = { ...fichiers };
+    const change = [];
+    for (const f of c.files) {
+      if (f.previous_filename?.startsWith(dossier)) delete reste[f.previous_filename.slice(dossier.length)];
+      if (!f.filename.startsWith(dossier)) continue;
+      const path = f.filename.slice(dossier.length);
+      if (f.status === 'removed') delete reste[path];
+      else change.push({ path, sha: f.sha, type: 'blob', size: 0 });
+    }
+    return {
+      sha: neuf, change, fichiers: reste,
+      commits: [...c.commits.map(reduire).reverse(), ...commits].slice(0, 100),
+      chaine: [...ligne.map(reduire), ...chaine].slice(0, 100),
+    };
+  }
+
+  /** Tout, la première fois : trois demandes. */
+  async entier(depot, sha) {
+    const d = this.r.depot;
     if (!/^[0-9a-f]{40}$/.test(sha ?? ''))
       sha = (await (await this.demander(`${depot}/git/ref/heads/${d.branche}`)).json()).object?.sha;
     if (!/^[0-9a-f]{40}$/.test(sha ?? '')) throw new ErreurLecture('La branche de l’équipe est introuvable.');
+    if (sha === this.memoire.sha) return { ...this.memoire, change: [] };
+    const [histoire, arbre] = await Promise.all([
+      this.demander(`${depot}/commits?sha=${sha}&per_page=100`).then((r) => r.json()),
+      this.demander(`${depot}/git/trees/${encodeURIComponent(`${sha}:${d.dossier}`)}?recursive=1`).then((r) => r.json()),
+    ]);
+    const reduire = (c) => ({ sha: c.sha, t: Date.parse(c.commit.committer.date), titre: c.commit.message.split('\n')[0].slice(0, 300) });
+    // la branche elle-même, envoi par envoi, sans ce qui y a été fusionné
+    const chaine = [];
+    const parSha = new Map(histoire.map((c) => [c.sha, c]));
+    for (let c = parSha.get(sha); c; c = parSha.get(c.parents?.[0]?.sha)) chaine.push(reduire(c));
+    return { sha, commits: histoire.map(reduire), chaine, change: arbre.tree, fichiers: {} };
+  }
 
-    let { fichiers, commits, chaine = [] } = this.memoire;
-    if (sha !== this.memoire.sha) {
-      const [histoire, arbre] = await Promise.all([
-        this.demander(`${depot}/commits?sha=${sha}&per_page=100`).then((r) => r.json()),
-        this.demander(`${depot}/git/trees/${encodeURIComponent(`${sha}:${d.dossier}`)}?recursive=1`).then((r) => r.json()),
-      ]);
-      commits = histoire.map((c) => ({ t: Date.parse(c.commit.committer.date), titre: c.commit.message.split('\n')[0].slice(0, 300) }));
-      // la branche elle-même, envoi par envoi, sans ce qui y a été fusionné
-      chaine = [];
-      const parSha = new Map(histoire.map((c) => [c.sha, c]));
-      for (let c = parSha.get(sha); c; c = parSha.get(c.parents?.[0]?.sha))
-        chaine.push({ sha: c.sha, t: Date.parse(c.commit.committer.date), titre: c.commit.message.split('\n')[0].slice(0, 300) });
-      const prefixe = `${d.cartes}/`;
-      const voulus = arbre.tree.filter((f) => f.type === 'blob' && f.size < TROP_GROS &&
-        (f.path === d.rapport || (f.path.startsWith(prefixe) && /^[\w-]+\.md$/.test(f.path.slice(prefixe.length)))));
-      const suite = {};
-      const manquants = [];
-      for (const f of voulus) {
-        if (fichiers[f.path]?.sha === f.sha) suite[f.path] = fichiers[f.path];
-        else manquants.push(f);
-      }
-      const contexte = { fuseau: this.r.fuseau, maintenant: this.horloge() };
-      for (let i = 0; i < manquants.length; i += A_LA_FOIS)
-        await Promise.all(manquants.slice(i, i + A_LA_FOIS).map(async (f) => {
-          const texte = await (await this.demander(`${BRUT}/${d.proprietaire}/${d.nom}/${sha}/${d.dossier}/${f.path}`)).text();
-          const lu = f.path === d.rapport ? lireRapport(texte, contexte) : lireCarte(f.path.slice(prefixe.length), texte, contexte);
-          suite[f.path] = { sha: f.sha, lu };
-        }));
-      fichiers = suite;
+  async lire() {
+    const d = this.r.depot;
+    const depot = `${API}/${d.proprietaire}/${d.nom}`;
+    let { envois } = this.memoire;
+    let vuSha = null;
+    if (this.horloge() - this.brancheLue >= AUTRES_BRANCHES || !this.memoire.sha) {
+      ({ envois, sha: vuSha } = await this.lireActivite(depot, `refs/heads/${d.branche}`));
+      this.brancheLue = this.horloge();
     }
+    // La liste des envois suffit quand elle dit que rien n'a bougé.
+    const la = (vuSha && vuSha === this.memoire.sha ? { ...this.memoire, change: [] } : await this.suite(depot)) ?? (await this.entier(depot, vuSha));
+    const { sha, commits, chaine } = la;
+    const prefixe = `${d.cartes}/`;
+    const voulus = la.change.filter((f) => f.type === 'blob' && f.size < TROP_GROS &&
+      (f.path === d.rapport || (f.path.startsWith(prefixe) && /^[\w-]+\.md$/.test(f.path.slice(prefixe.length)))));
+    const fichiers = { ...la.fichiers };
+    const manquants = [];
+    for (const f of voulus) {
+      if (this.memoire.fichiers[f.path]?.sha === f.sha) fichiers[f.path] = this.memoire.fichiers[f.path];
+      else manquants.push(f);
+    }
+    const contexte = { fuseau: this.r.fuseau, maintenant: this.horloge() };
+    for (let i = 0; i < manquants.length; i += A_LA_FOIS)
+      await Promise.all(manquants.slice(i, i + A_LA_FOIS).map(async (f) => {
+        const texte = await (await this.demander(`${BRUT}/${d.proprietaire}/${d.nom}/${sha}/${d.dossier}/${f.path}`)).text();
+        const lu = f.path === d.rapport ? lireRapport(texte, contexte) : lireCarte(f.path.slice(prefixe.length), texte, contexte);
+        fichiers[f.path] = { sha: f.sha, lu };
+      }));
     // Rien n'est changé avant que tout soit lu : jamais un état à moitié neuf.
     const passe = await this.relire(fichiers, chaine);
-    this.memoire = { sha, fichiers, commits, envois: derniers, chaine, passe, luA: this.horloge() };
+    this.memoire = { sha, fichiers, commits, envois, chaine, passe, luA: this.horloge() };
     try {
       this.stockage?.setItem(this.cle, JSON.stringify(this.memoire));
     } catch {

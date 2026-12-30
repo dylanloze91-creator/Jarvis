@@ -136,7 +136,8 @@ besoin: discuter
     for (const { p, c, vivant } of this.agents.values())
       gens[p.cle] = {
         nom: p.nom, poste: p.poste, sorte: p.sorte, etape: p.etape, pause: Boolean(p.pause), modele: p.modele, nomModele: p.nomModele ?? p.modele, ia: p.ia ?? 'claude', besoins: besoinsDe(p), jetons: p.jetons ?? 0, rang: p.rang, vivant,
-        maintenant: c.maintenant, quota: c.quota ?? null, nonLu: c.nonLu, demande: c.fil.some((e) => (e.genre === 'accord' || e.genre === 'question') && !e.reponse),
+        maintenant: c.maintenant, quota: c.quota ?? null, nonLu: c.nonLu, demande: c.fil.some((e) => (e.genre === 'accord' || e.genre === 'question') && !e.reponse && !e.part), // sa réponse partie, plus personne n'attend le patron
+       
         reveil: p.reveil ? direReveil(p.reveil) : null, prochain: p.pause || p.etape !== 'poste' || !this.#seReveille(p) ? null : (p.prochain ?? null), fiche: p.fiche ?? null, fichier: p.fichier ?? null, vide: !c.fil.length,
       };
     const a = this.agents.get(ouverte);

@@ -252,8 +252,7 @@ export function horaires({ reglages, el, heure, teinte, surChange }) {
     charger, phrase, partie, dessiner,
     /** Sa mission du moment, pour l'étiquette de celui qui n'a pas de carte. */
     mission: (cle) => (phrase(cle) && de(cle).maintenant.genre !== 'inconnu' ? de(cle).maintenant.mission ?? null : null),
-    /** Vrai ou faux s'il est mesuré, `null` sinon. */
-    travaille: (cle) => (phrase(cle) ? de(cle).maintenant.genre === 'travail' : null),
-    genre: (cle) => (phrase(cle) ? de(cle).maintenant.genre : null),
+    /** { genre, depuis }, `null` si rien ne le mesure en ce moment. */
+    maintenant: (cle) => (phrase(cle) ? de(cle).maintenant : null),
   };
 }

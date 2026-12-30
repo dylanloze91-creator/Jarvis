@@ -1,7 +1,6 @@
 /** La discussion avec un agent : ce qu'il écrit, ce qu'il fait, ce qu'il demande, et de quoi lui répondre. */
 import { autourDeFiche } from './etat/conversation.js';
 import { phraseManques } from './etat/ias.js';
-import { court } from './etat/lecture.js';
 import { mettreEnForme } from './texte.js';
 
 const ETATS = { envoye: 'Envoyé', lu: 'Lu', perdu: 'Pas arrivé' };
@@ -59,23 +58,15 @@ export function discussion({ el, heure, agents, ias, changerIA, stockage, postes
   const pied = el('form', '', rappel, souci, champ, el('div', 'gestes', envoyer, stop, el('small', 'aide', 'Maj + Entrée : aller à la ligne')));
   cadre.append(el('header', '', croix, titre, etat, el('div', 'onglets', el('b', '', 'Discussion'), bouton('Sa fiche', () => voirFiche(cle)), sonIA)), liste, pied);
 
-  /** Il vient d'écrire à quelqu'un dont le rapport demande quelque chose : on propose, on n'efface pas. Il a pu parler d'autre chose. */
-  const aProposer = new Set();
-  let propose = null;
+  /** Ce que son rapport demande, sous les yeux pendant qu'on répond. Le message envoyé, il n'attend plus. */
+  let montre = null;
   function dessinerRappel() {
-    const l = aProposer.has(cle) ? demandesDe(cle) : [];
-    if (!l.length) aProposer.delete(cle);
-    const v = l.length ? JSON.stringify([cle, l.map((q) => q.texte)]) : '';
-    if (v === propose) return;
-    propose = v;
+    const l = demandesDe(cle);
+    const v = l.length ? JSON.stringify([cle, l]) : '';
+    if (v === montre) return;
+    montre = v;
     rappel.hidden = !l.length;
-    rappel.replaceChildren(...(l.length ? [
-      el('p', '', el('b', '', 'Tu viens de répondre à ça ?')),
-      ...l.map((q, i) => el('div', '', el('p', '', court(q.texte, 220)), el('div', 'petits', bouton('J’ai répondu', () => repondu(q), 'petit'), i === l.length - 1 ? bouton('Non, je parlais d’autre chose', () => {
-        aProposer.delete(cle);
-        dessinerRappel();
-      }, 'petit') : null))),
-    ] : []));
+    rappel.replaceChildren(...(l.length ? [el('b', '', 'Il attend ta réponse'), ...l.map((x) => el('p', '', x))] : []));
   }
 
   const grandir = () => {
@@ -97,7 +88,6 @@ export function discussion({ el, heure, agents, ias, changerIA, stockage, postes
     const texte = champ.value.trim();
     if (!texte || envoyer.disabled) return;
     const a = cle; // on répond à celui qui est affiché, même s'il change pendant l'envoi
-    const enDirect = agents.de(a)?.demande; // il répond à une demande posée ici même
     envoyer.disabled = true;
     souci.textContent = '';
     const r = await agents.demander({ geste: 'dire', cle: a, texte });
@@ -106,8 +96,7 @@ export function discussion({ el, heure, agents, ias, changerIA, stockage, postes
       if (cle === a) souci.textContent = `${r.refus} Ton texte est gardé.`;
       return;
     }
-    if (!enDirect) aProposer.add(a);
-    dessinerRappel();
+    repondu(a);
     if (cle === a && champ.value.trim() === texte) {
       champ.value = '';
       garde.ecrire('');
@@ -133,7 +122,7 @@ export function discussion({ el, heure, agents, ias, changerIA, stockage, postes
     if (r.refus) {
       souci.textContent = r.refus;
       for (const b of noeud.querySelectorAll('button')) b.disabled = false;
-    }
+    } else repondu(cle);
   };
 
   const FORMES = {

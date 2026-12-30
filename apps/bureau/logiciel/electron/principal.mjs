@@ -3,7 +3,7 @@
  * quand le patron l'a branchée (`sonnettes.mjs`), et ce qu'il écrit aux agents de ce PC, par le gardien (`lien.mjs`).
  * Fermée, plus rien ne tourne, sauf les agents qu'il a lancés et qui travaillent encore : c'est le gardien qui les tient.
  */
-import { app, BrowserWindow, Menu, net, protocol, safeStorage, screen, session, shell } from 'electron';
+import { app, BrowserWindow, Menu, Notification, net, protocol, safeStorage, screen, session, shell } from 'electron';
 import { readFile } from 'node:fs/promises';
 import { extname, join, resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -102,6 +102,55 @@ async function servirAgents(demande) {
   return GESTES.has(q?.geste) ? json(await lien.demander(q)) : json({}, 400);
 }
 
+/**
+ * « Le testeur a terminé ». La fenêtre décide quand (`src/etat/fins.js`) ; ici, on la montre. Un clic ramène le bureau
+ * devant, puis `/clic` dit à la fenêtre qui montrer. Windows la refuse (réglages, mode « ne pas déranger ») : l'icône clignote.
+ */
+const montrees = new Set(); // gardées, sinon le clic se perd avec elles
+let clic = null; // un clic que la fenêtre n'a pas encore pris
+let attendClic = null;
+async function prevenir(demande) {
+  const { titre, cle } = demande.method === 'POST' ? await demande.json().catch(() => ({})) : {};
+  if (typeof titre !== 'string' || !titre || titre.length > 300) return json({}, 400);
+  const clignoter = () => fenetre && !fenetre.isFocused() && fenetre.flashFrame(true);
+  if (!Notification.isSupported()) {
+    clignoter();
+    return json({ montree: false });
+  }
+  const n = new Notification({ title: titre, body: 'Clique pour voir.', silent: true, icon: join(RACINE, 'electron/icone.png') });
+  montrees.add(n);
+  if (montrees.size > 20) montrees.delete(montrees.values().next().value);
+  n.on('click', () => {
+    montrees.delete(n);
+    if (!fenetre) return;
+    if (fenetre.isMinimized()) fenetre.restore();
+    fenetre.show();
+    fenetre.focus();
+    clic = { cle: typeof cle === 'string' ? cle : null };
+    attendClic?.();
+  });
+  n.on('failed', () => {
+    montrees.delete(n);
+    clignoter();
+  });
+  n.show();
+  return json({ montree: true });
+}
+/** Répond au prochain clic. Une seule attente à la fois : la fenêtre rechargée remplace l'ancienne. */
+async function prochainClic() {
+  attendClic?.();
+  attendClic = null;
+  if (!clic) {
+    let moi;
+    await new Promise((fini) => (moi = attendClic = fini));
+    if (attendClic !== moi) return json({}, 409);
+    attendClic = null;
+  }
+  const la = clic;
+  clic = null;
+  return la ? json(la) : json({}, 409);
+}
+
 async function servir(demande) {
   const chemin = decodeURIComponent(new URL(demande.url).pathname);
   if (chemin === '/jeu') {
@@ -109,6 +158,8 @@ async function servir(demande) {
     await temps.noterJeu(joue);
     return json({ jeu: joue });
   }
+  if (chemin === '/prevenir') return prevenir(demande);
+  if (chemin === '/clic') return prochainClic();
   if (chemin === '/temps') return json(await temps.lire((await reglages()).equipe ?? []));
   if (chemin === '/agents') return servirAgents(demande);
   if (chemin === '/ias') return servirIAs(demande);
@@ -137,6 +188,7 @@ function ouvrir() {
     title: 'Le bureau', backgroundColor: '#070d1d', icon: join(RACINE, 'electron/icone.png'),
     webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: false, autoplayPolicy: 'no-user-gesture-required' },
   });
+  fenetre.on('focus', () => fenetre?.flashFrame(false));
   fenetre.once('ready-to-show', () => fenetre?.show());
   fenetre.on('closed', () => (fenetre = null));
   // Un lien vers une carte, ou vers la page des tâches programmées, s'ouvre dans le navigateur ; la fenêtre, elle, ne va nulle part.

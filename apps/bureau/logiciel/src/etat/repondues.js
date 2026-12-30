@@ -15,34 +15,60 @@ export class Repondues {
   constructor(stockage, cle) {
     this.stockage = stockage;
     this.cle = `${cle}:repondues`;
+    this.parle = {}; // cle → quand il a écrit à cet agent, ou répondu à son accord
     this.liste = []; // { qui, texte } pour le rapport, { carte, depuis, titre } pour une carte
     try {
       const lu = JSON.parse(stockage?.getItem(this.cle) ?? '[]');
+      const parle = JSON.parse(stockage?.getItem(`${this.cle}:parle`) ?? 'null');
+      if (parle && typeof parle === 'object' && !Array.isArray(parle)) this.parle = parle;
       if (Array.isArray(lu)) this.liste = lu.filter((x) => x && (typeof x.carte === 'string' || (typeof x.qui === 'string' && typeof x.texte === 'string')));
     } catch {
       // Mémoire illisible : au pire, une demande revient.
     }
   }
 
-  #garder() {
-    this.liste = this.liste.slice(-GARDER);
+  #ecrire(quoi, x) {
     try {
-      this.stockage?.setItem(this.cle, JSON.stringify(this.liste));
+      this.stockage?.setItem(`${this.cle}${quoi}`, JSON.stringify(x));
     } catch {
       // Plus de place : retenu jusqu'à la fermeture.
     }
   }
+  #garder() {
+    this.liste = this.liste.slice(-GARDER);
+    this.#ecrire('', this.liste);
+  }
 
   repondre(x) {
-    this.liste.push(x.id ? { carte: x.id, depuis: x.depuis ?? 0, titre: x.titre } : { qui: x.qui, texte: x.texte });
+    this.liste.push(x.id ? { carte: x.id, depuis: x.depuis ?? 0, titre: x.titre, a: x.cle ?? null } : { qui: x.qui, texte: x.texte, a: x.cle ?? null });
     this.#garder();
+  }
+  /**
+   * Il vient de lui écrire : plus rien de cet agent ne l'attend, ni ce qui est affiché, ni ce que le rapport disait déjà et
+   * qu'on n'avait pas encore lu. Ça ne revient que si l'agent redemande.
+   */
+  repondreA(cle, etat, t) {
+    this.parle[cle] = t;
+    this.#ecrire(':parle', this.parle);
+    for (const x of [...etat.questions.filter((q) => q.cle === cle && !q.ici), ...etat.enAttente.filter((c) => c.cle === cle)]) this.repondre(x);
   }
   remettre(x) {
     this.liste = this.liste.filter((y) => y !== x);
+    if (x.a && this.parle[x.a]) {
+      delete this.parle[x.a];
+      this.#ecrire(':parle', this.parle);
+    }
     this.#garder();
   }
 
+  /** Écrite avant qu'il lui parle : lue trop tard, déjà répondue. */
+  #avant(cle, t) {
+    return Boolean(cle && t && this.parle[cle] > t);
+  }
   #question(q) {
+    return this.#avant(q.cle, q.ecrit) || this.#dite(q);
+  }
+  #dite(q) {
     const siennes = this.liste.filter((x) => x.qui === q.qui);
     const dit = phrases(q.texte);
     if (!dit.length) return siennes.some((x) => x.texte === q.texte);
@@ -50,7 +76,7 @@ export class Repondues {
     return dit.every((p) => entendues.some((e) => memePhrase(p, e)));
   }
   #carte(c) {
-    return this.liste.some((x) => x.carte === c.id && x.depuis === (c.depuis ?? 0));
+    return this.#avant(c.cle, c.depuis) || this.liste.some((x) => x.carte === c.id && x.depuis === (c.depuis ?? 0));
   }
 
   /** L'état sans ce qui a reçu sa réponse : la liste, l'étiquette, la fiche et le petit son lisent tous celui-là. */
@@ -69,6 +95,8 @@ export class Repondues {
    * jour, elle revient. Une rubrique absente ne prouve rien : le rapport a pu être mal lu.
    */
   suivre(etat) {
+    // Retenue par ses mots aussi : le rapport peut la répéter plus tard, avec une heure neuve.
+    for (const q of etat.questions) if (this.#avant(q.cle, q.ecrit) && !this.#dite(q)) this.repondre(q);
     const encore = (x) => {
       if (x.carte) return !etat.comptes?.total || etat.enAttente.some((c) => c.id === x.carte && (c.depuis ?? 0) === x.depuis);
       if (!etat.rubriques.includes(x.qui)) return true;
