@@ -127,7 +127,7 @@ import { nextPrintWaits, sayInHisRoom, waitingForHim } from './initiative/branch
 import { readPrinterNtfyAddress, sendNtfy } from './initiative/ntfy.js';
 import { homeOnly, phoneReminder } from './initiative/rappels.js';
 import { BourseService } from './bourse/service.js';
-import { IdeesService } from './idees/service.js';
+import { dossierEquipe, IdeesService } from './idees/service.js';
 import { InitiativeService, NEWS_AFTER_TALK_MS } from './initiative/service.js';
 import { readTeam } from './topo/lire.js';
 import { TopoFolder } from './topo/relecture.js';
@@ -857,7 +857,12 @@ const initiativePort: InitiativePort = {
   workDone: (work) => initiative.workDone(work),
 };
 /** Cartes 09d et 09e — la boîte à idées : `userData/idees/idees.json`, jamais dans les réglages. */
-const ideesService = new IdeesService({ dir: () => join(app.getPath('userData'), 'idees'), log: (line) => console.warn(line) });
+const ideesService = new IdeesService({
+  dir: () => join(app.getPath('userData'), 'idees'),
+  log: (line) => console.warn(line),
+  // Le dossier de l'équipe, hors du dépôt : seulement s'il est déjà là, Jarvis ne le crée jamais.
+  teamDir: dossierEquipe,
+});
 const ideesPort = { answer: (said: string) => ideesService.answer(said) };
 const boursePort = { answer: (text: string, device?: string, signal?: AbortSignal) => bourse.answer(text, device, signal) };
 
@@ -1054,6 +1059,8 @@ const phone = new PhoneService({
     act: (action) => selfMemory.act(action),
     latest: () => selfMemory.latest(),
   },
+  // Carte 09e — la boîte à idées : trier depuis le téléphone.
+  ideas: { fresh: () => ideesService.neuves(), decide: (id, choix) => ideesService.decider(id, choix) },
   // Maison ou dehors, et la réponse à la question d'une notification.
   initiative: {
     on: () => initiative.on(),

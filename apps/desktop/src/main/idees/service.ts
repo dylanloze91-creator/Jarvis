@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 /**
  * La boîte à idées (cartes 09d et 09e) : « Jarvis, idée… » est gardé mot pour mot dans `userData/idees/idees.json`.
  *
@@ -26,6 +27,15 @@ export interface IdeesDeps {
 }
 
 /** Le choix de l'utilisateur sur une idée neuve. */
+/**
+ * Le dossier où l'équipe lit ce qui vient de l'utilisateur, hors du dépôt (qui est public). Seulement s'il est
+ * déjà là : sur un PC sans équipe, « donner à l'équipe » dit qu'il n'y a personne, et rien n'est créé.
+ */
+export function dossierEquipe(): string | null {
+  const dir = process.platform === 'win32' ? 'C:\\dev\\jarvis-data' : null;
+  return dir && existsSync(dir) ? dir : null;
+}
+
 export type ChoixIdee = 'garder' | 'ecarter' | 'donner';
 
 /** Ce que l'équipe lit : l'idée telle qu'elle a été dite. Reste sur le PC, jamais dans le dépôt. */
