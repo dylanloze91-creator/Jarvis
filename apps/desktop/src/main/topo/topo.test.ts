@@ -7,7 +7,7 @@ import { sendNtfy } from '../initiative/ntfy.js';
 import { InitiativeService } from '../initiative/service.js';
 import { readTeam } from './lire.js';
 import { TopoFolder } from './relecture.js';
-import { TopoService } from './service.js';
+import { TopoService, type TopoDeps } from './service.js';
 
 /** Carte 11c — fausse horloge, faux dépôt, faux ntfy, faux modèle ; vrais fichiers dans un dossier temporaire. */
 const root = mkdtempSync(join(tmpdir(), 'jarvis-topo-'));
@@ -25,7 +25,7 @@ const GOOD = 'FINI: 01\nCOINCE: 2\nSUITE: 1\nSENIOR: 1\nTESTEUR: 3';
 const LATER = GOOD.replace(/FINI.*\n/, '');
 
 let worlds = 0;
-function setup(options: { now?: number; initiative?: Record<string, unknown>; folder?: string } = {}) {
+function setup(options: { now?: number; initiative?: Record<string, unknown>; folder?: string; atelier?: TopoDeps['atelier'] } = {}) {
   const base = options.folder ?? join(root, `monde-${(worlds += 1)}`);
   const world = {
     now: options.now ?? at(9, 30),
@@ -81,6 +81,7 @@ function setup(options: { now?: number; initiative?: Record<string, unknown>; fo
       busy: () => world.busy,
       folder,
       send: (title, text) => initiative.teamBrief(title, text),
+      ...(options.atelier ? { atelier: options.atelier } : {}),
       now: () => world.now,
       log: (line) => void logs.push(line),
     });
@@ -109,6 +110,38 @@ function setup(options: { now?: number; initiative?: Record<string, unknown>; fo
   };
   return { base, logs, world, asked, sent, until, deposits, restart: () => void (service = make()), sleepUntil: (when: number) => void (world.now = when), during: (work: (() => void) | null) => void (during = work), service: () => service, state: () => JSON.parse(readFileSync(join(base, 'topo.json'), 'utf8')) as { streak: number; slot: string } };
 }
+
+describe('le chef d’atelier dans le topo (carte 11d)', () => {
+  const chef = () => {
+    const vu = { regards: 0, dits: 0, texte: 'Le senior est arrêté.' };
+    return { vu, atelier: async () => ((vu.regards += 1), { texte: vu.texte, dit: async () => void (vu.dits += 1) }) };
+  };
+  it('sa ligne part dans le texte relu, une seule fois regardée, et n’est notée qu’après l’envoi', async () => {
+    const { vu, atelier } = chef();
+    const h = setup({ atelier });
+    await h.until(at(9, 58));
+    expect(JSON.parse(readFileSync(join(h.base, 'topo', h.deposits()[0]!), 'utf8')).texte).toMatch(/^À toi : .*\nBloqué : Le senior est arrêté\.\n/);
+    expect(vu).toMatchObject({ regards: 1, dits: 0 });
+    await h.until(at(10, 5));
+    expect(h.sent[0]!.message).toContain('\nBloqué : Le senior est arrêté.\n');
+    expect(vu).toMatchObject({ regards: 1, dits: 1 });
+  });
+  it('version courte, et « rien de neuf » : la ligne y est aussi ; ntfy en panne : pas notée', async () => {
+    const { vu, atelier } = chef();
+    const h = setup({ atelier });
+    h.world.model = null;
+    await h.until(at(10, 5));
+    expect(h.sent[0]!.message).toMatch(/Version courte[\s\S]*\nBloqué : /);
+    h.world.model = 'qwen4:essai';
+    await h.until(at(13, 5));
+    await h.until(at(16, 5));
+    expect(h.sent.at(-1)!.message).toMatch(/Rien de neuf dans l’équipe[^\n]*\nBloqué : Le senior est arrêté\.$/);
+    h.world.ntfyDown = true;
+    const avant = vu.dits;
+    await h.until(at(19, 30));
+    expect(vu.dits).toBe(avant);
+  });
+});
 
 describe('le topo de l’équipe (carte 11c)', () => {
   it('coupé par défaut : rien n’est lu, ni écrit, ni envoyé', async () => {

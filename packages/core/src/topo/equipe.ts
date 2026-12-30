@@ -17,12 +17,18 @@ export interface TeamCard {
   missions: { done: number; planned: number } | null;
   /** En-tête facultatif « quand: » : remise à plus tard, ou annulée. Personne n'y travaille. */
   when?: 'plus-tard' | 'annulee';
+  /** En-tête « depend-de: » : les cartes à finir avant. */
+  needs?: string[];
   /** La dernière ligne datée de son journal, et qui l'a écrite. */
   news?: WrittenAt & { by: string };
   /** La dernière ligne qui la dit validée : une remarque écrite après ne change pas l'heure où elle a été finie. */
   doneAt?: WrittenAt;
   /** « **Attend Dylan** : … », « Question pour Dylan : … » : la dernière question écrite sur la carte. */
   question?: string;
+  /** La dernière ligne de chacun de ceux qui ont écrit sur la carte (11d). */
+  signs?: (WrittenAt & { by: string })[];
+  /** Combien de fois elle a été renvoyée à corriger, d'après son journal (11d). */
+  sentBack?: number;
 }
 
 /** Une heure écrite à la main (« 30/12, 16 h 45 ») : sans année, et parfois un peu en avance. */
@@ -65,6 +71,34 @@ function lastNews(text: string, about?: RegExp): (WrittenAt & { by: string }) | 
   return last;
 }
 
+/** Une ligne qui renvoie la carte : elle commence par le verdict. « Corrigé » ou « raté compris » n'en sont pas. */
+const SENT_BACK = /^[\s:*—–-]*(?:contrôles sans windows[^:\n]{0,80}:[\s*]*)?(?:à corriger|a corriger|pas bon(?:ne)?|renvoyée?|pas validée?)(?!\p{L})/iu;
+
+/** Deux contrôleurs qui refusent la même version : un seul renvoi. Il en faut un autre après une ligne de quelqu'un d'autre. */
+function roundsBack(text: string): number {
+  let rounds = 0;
+  /** Qui l'a refusée, tant que personne d'autre n'y a retouché. */
+  let refused: string | null = null;
+  for (const found of text.matchAll(JOURNAL)) {
+    const by = found[5]!.split(',')[0]!.trim();
+    if (!SENT_BACK.test(found[6]!)) refused = by === refused ? refused : null;
+    else {
+      if (refused === null) rounds += 1;
+      refused = by;
+    }
+  }
+  return rounds;
+}
+
+function everyone(text: string): (WrittenAt & { by: string })[] {
+  const names = new Set([...text.matchAll(JOURNAL)].map((found) => found[5]!.split(',')[0]!.trim()));
+  return [...names].flatMap((name) => {
+    const own = [...text.matchAll(JOURNAL)].filter((found) => found[5]!.split(',')[0]!.trim() === name).map((found) => found[0]).join('\n');
+    const last = lastNews(own);
+    return last ? [last] : [];
+  });
+}
+
 /** `null` : ce n'est pas une carte (nom de fichier ou en-tête inconnus). */
 export function readTeamCard(file: string, text: string): TeamCard | null {
   const name = /^(\d{2}[a-z]?)-([\w-]+)\.md$/.exec(file);
@@ -76,8 +110,12 @@ export function readTeamCard(file: string, text: string): TeamCard | null {
   if (!STATUSES.includes(status)) return null;
   const missions = /^(\d{1,3})\s*\/\s*(\d{1,3})$/.exec(field('missions'));
   const [done, planned] = [Number(missions?.[1]), Number(missions?.[2])];
-  const when = field('quand');
+  // « apres-5086 » : une version d'après. Toute carte qui porte « quand: » attend, sauf l'annulée.
+  const when = field('quand') && (field('quand') === 'annulee' ? 'annulee' : 'plus-tard');
+  const needs = field('depend-de').match(/\b\d{2}[a-z]?\b/g);
   const news = lastNews(clean);
+  const signs = everyone(clean);
+  const sentBack = roundsBack(clean);
   const finished = status === 'validee' ? lastNews(clean, SAYS_DONE) : null;
   const question = field('question') || [...clean.slice(clean.indexOf('\n---') + 4).matchAll(ASKS_DYLAN)].at(-1)?.[1]?.replace(/\*\*|`/g, '').trim();
   return {
@@ -87,10 +125,13 @@ export function readTeamCard(file: string, text: string): TeamCard | null {
     status: status as CardStatus,
     for: field('pour'),
     missions: missions && planned > 0 && done <= planned ? { done, planned } : null,
-    ...(when === 'plus-tard' || when === 'annulee' ? { when } : {}),
+    ...(when ? { when } : {}),
+    ...(needs ? { needs: [...needs] } : {}),
     ...(news ? { news } : {}),
     ...(finished ? { doneAt: { day: finished.day, month: finished.month, hour: finished.hour, minute: finished.minute } } : {}),
     ...(question ? { question } : {}),
+    ...(signs.length ? { signs } : {}),
+    ...(sentBack ? { sentBack } : {}),
   };
 }
 

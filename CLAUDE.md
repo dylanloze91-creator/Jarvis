@@ -497,6 +497,14 @@ une enceinte non modifiée garde exactement le même comportement ; `orchestra.c
 - effacer efface partout : journal, `.bak`, fichier de l'équipe, fiche de correction qui en venait ; hors de la sauvegarde et de tout jeu d'entraînement ;
 - le tri du soir ne range que si le modèle est déjà chargé, et une réponse illisible ne change rien ; l'équipe reproduit avec une phrase **inventée** avant de corriger, puis `node equipe/rates.mjs --corrige`.
 
+### Le chef d'atelier (carte 11d, branche `claude/equipe-11d-chef-atelier`, 30 décembre 2026)
+
+- les blocages se calculent sans modèle (`packages/core/src/equipe/blocages.ts`) ; le bureau 3D a les siens (`apps/bureau/logiciel/src/etat/blocages.js`, il ne charge pas le cœur) : **mêmes règles, mêmes dix situations** (`situations.json`), à changer des deux côtés ;
+- un travail long n'est pas un blocage : sans la liste des envois (`readPushes`), personne n'est dit silencieux ; dans le doute, rien ;
+- coupé avec le topo (`initiative.topo`) ; il regarde aux heures du topo et une fois entre deux, jamais plus ; sa phrase part dans le topo, une fois par blocage, et une notification à part seulement si toute l'équipe est arrêtée ;
+- **relancer un agent est écrit mais éteint** : `initiative.relancer` est absent, aucune case ne l'allume, Dylan décidera ; il ne change ni une carte, ni un ordre, ni un rôle ;
+- son personnage ne se déplace que pour un blocage de la liste, jamais pour faire joli.
+
 ### Un jeu passe avant tout (carte 09f, branche `claude/equipe-09f-jeu`, 28 décembre 2026)
 
 - `settings.jeu` absent = allumé, sans défaut Zod ; Ollama seulement ; décoché = aucune écoute ;

@@ -135,9 +135,10 @@ import { TriDuSoir } from './idees/triDuSoir.js';
 import { RatesService } from './rates/service.js';
 import { TriDesRates } from './rates/triDesRates.js';
 import { InitiativeService, NEWS_AFTER_TALK_MS } from './initiative/service.js';
-import { readTeam, type TeamMemory } from './topo/lire.js';
+import { readPushes, readStop, readTeam, type TeamMemory } from './topo/lire.js';
 import { TopoFolder } from './topo/relecture.js';
 import { TopoService } from './topo/service.js';
+import { cartesAuRepos, ChefAtelier, lancerAgent } from './equipe/atelier.js';
 import { windowAnnounceChannel } from './pensebete/channels.js';
 import { createGoogleRuntime } from './google/runtime.js';
 import type { PathsPort } from './tools/equipes/chemins.js';
@@ -1453,6 +1454,21 @@ const topo: TopoService = new TopoService({
   busy: () => gameWatch.holds() || gpuInUse() || images.working || recaps.working || selfMemory.working || triDuSoir.working || triDesRates.working,
   folder: new TopoFolder(),
   send: (title, text) => initiative.teamBrief(title, text),
+  atelier: (state) => chefAtelier.pourLeTopo(state),
+  log: (line) => console.info(line),
+});
+
+/** Carte 11d — le chef d'atelier : ce qui bloque l'équipe, dans le topo et une fois entre deux. Coupé avec le topo. */
+const chefAtelier: ChefAtelier = new ChefAtelier({
+  file: () => join(app.getPath('userData'), 'initiative', 'atelier.json'),
+  settings: () => settings,
+  read: () => readTeam(fetch, teamMemory),
+  envois: () => readPushes(fetch),
+  arret: (commit) => readStop(commit, fetch),
+  mots: () => equipe.pourLAtelier(),
+  carteLibre: async () => (gameWatch.holds() || gpuInUse() ? false : cartesAuRepos()),
+  send: (title, text) => initiative.teamBrief(title, text),
+  relancer: lancerAgent,
   log: (line) => console.info(line),
 });
 
@@ -1708,6 +1724,7 @@ async function bootstrap(): Promise<void> {
   void initiative.start(PENSEBETE_FIRST_TICK_MS);
   bourse.start();
   topo.start();
+  chefAtelier.start();
   powerMonitor.on('resume', () => {
     void pensebete.resync();
     initiative.sync();
@@ -2646,6 +2663,7 @@ app.on('will-quit', (event) => {
   printWatch.stop();
   initiative.stop();
   topo.stop();
+  chefAtelier.stop();
   bourse.stop();
   pensebete.stop();
   void phone.stop();

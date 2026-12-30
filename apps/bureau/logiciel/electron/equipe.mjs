@@ -125,7 +125,7 @@ besoin: discuter
       const texte = await readFile(join(dossier, r.depot?.dossier ?? '', r.depot?.rapport ?? ''), 'utf8').catch(() => null);
       this.patron = texte && lireRapport(texte, { fuseau: r.fuseau ?? 'UTC', maintenant: this.horloge() }).patron;
     }
-    this.lus = { patron: r.patron ?? this.patron ?? 'le patron', dossier: r.depot?.dossier ?? 'equipe', branche: r.depot?.branche ?? 'main', equipe: [...(r.equipe ?? []).filter((x) => x.allure !== 'vide'), ...[...this.agents.values()].filter((a) => a.p.sorte === 'embauche' && a.p.etape === 'poste').map((a) => a.p)], r };
+    this.lus = { patron: r.patron ?? this.patron ?? 'le patron', dossier: r.depot?.dossier ?? 'equipe', branche: r.depot?.branche ?? 'main', equipe: [...(r.equipe ?? []).filter((x) => x.allure !== 'vide' && !x.chef), ...[...this.agents.values()].filter((a) => a.p.sorte === 'embauche' && a.p.etape === 'poste').map((a) => a.p)], r };
     return r;
   }
 

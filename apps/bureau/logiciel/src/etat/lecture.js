@@ -442,7 +442,7 @@ export function calculer({ cartes: lues, rapport, commits = [], envois = [] }, r
 
     const frais = Boolean(derniere?.precis) && maintenant - derniere.t < limite;
     return {
-      cle: p.cle, nom: p.nom, poste: p.poste, modele: p.modele ?? null, vide: p.allure === 'vide',
+      cle: p.cle, nom: p.nom, poste: p.poste, modele: p.modele ?? null, vide: p.allure === 'vide' || p.chef === true, // le chef d'atelier n'a pas de carte à lui
       tache: tache && { id: tache.id, titre: nommer(tache.titre), fichier: tache.fichier },
       autres: ouvertes.slice(1).map((c) => ({ id: c.id, titre: nommer(c.titre) })),
       derniere,
@@ -506,6 +506,7 @@ export function calculer({ cartes: lues, rapport, commits = [], envois = [] }, r
 
   const combien = (s) => cartes.filter((c) => c.statut === s && !c.quand).length;
   return {
+    cartes, envois: envois.map((e) => ({ t: e.t, branche: e.branche })), dernierEnvoi: commits[0]?.t ?? null, // pour le chef d'atelier
     patron, personnes, inconnus: [...inconnus.values()], questions, enAttente, rubriques: rapport.rubriques.map((r) => r.titre), echanges: echanges.slice(0, 30),
     passages: echanges.map((e) => passage(e, cartes, equipe, deSignature)).filter(Boolean).map((p) => ({ ...p, titre: nommer(p.titre) })),
     comptes: {

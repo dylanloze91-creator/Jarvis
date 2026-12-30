@@ -47,6 +47,6 @@
         "missions": ["C:\\dev\\jarvis-data\\*\\donnees\\developer\\projects\\*\\missions", "C:\\dev\\jarvis-data\\jarvis-essai\\*\\donnees\\developer\\projects\\*\\missions", "%APPDATA%\\@jarvis\\desktop\\developer\\projects\\*\\missions", "%APPDATA%\\Jarvis\\developer\\projects\\*\\missions"],
         "commandes": "C:\\dev\\jarvis-data\\apprenti\\*"
       } },
-    { "cle": "chef", "nom": "Chef d’atelier", "poste": "pas encore là", "allure": "vide", "signatures": [], "branches": [] }
+    { "cle": "chef", "chef": true, "nom": "Chef d’atelier", "poste": "voit qui est bloqué", "allure": "chef", "signatures": [], "branches": [] }
   ]
 }

@@ -30,6 +30,7 @@ import {
   type TopoSlot,
 } from '@jarvis/core';
 import { jsonParser, readStateFile, writeStateFile } from '../safeFile.js';
+import type { LigneAtelier } from '../equipe/atelier.js';
 import type { TopoFolder } from './relecture.js';
 
 const TICK_MS = 30_000;
@@ -71,6 +72,8 @@ export interface TopoDeps {
   folder: Pick<TopoFolder, 'deposit' | 'answer'>;
   /** Par `InitiativeService`. `false` : pas parti. */
   send(title: string, text: string): Promise<boolean>;
+  /** Le chef d'atelier (carte 11d) : ce qui bloque l'équipe, à dire une fois. */
+  atelier?(state: TeamState): Promise<LigneAtelier>;
   now?(): number;
   tickMs?: number;
   log?(line: string): void;
@@ -96,6 +99,8 @@ interface Run {
   model: string;
   sends: number;
   sendAt: number;
+  /** Regardé une fois, avec l'état lu. */
+  atelier: LigneAtelier | null;
 }
 
 export class TopoService {
@@ -162,7 +167,7 @@ export class TopoService {
     if (!this.run) {
       const slot = topoSlotAt(now, wanted.topoHours ?? TOPO_HOURS);
       if (!slot || (await this.load()).slot >= slot.key) return;
-      this.run = { slot, state: null, title: '', text: null, direct: false, firstTry: false, repaired: false, partial: false, waiting: null, corrections: 0, wrong: [], reply: '', model: '', sends: 0, sendAt: 0 };
+      this.run = { slot, state: null, title: '', text: null, direct: false, firstTry: false, repaired: false, partial: false, waiting: null, corrections: 0, wrong: [], reply: '', model: '', sends: 0, sendAt: 0, atelier: null };
     }
     const run = this.run;
     if (!run.state) await this.readLateAnswers();
@@ -198,11 +203,12 @@ export class TopoService {
         return;
       }
       run.title = topoTitle(run.slot, run.state);
+      run.atelier = (await this.deps.atelier?.(run.state)) ?? null;
     }
     const team = run.state;
     const before = await this.load();
     if (before.seen && before.seen === seenOf(team)) {
-      run.text = nothingNew(team, before.sentAt, this.now());
+      run.text = nothingNew(team, before.sentAt, this.now(), run.atelier?.texte);
       return;
     }
     if (this.deps.busy()) return;
@@ -216,7 +222,7 @@ export class TopoService {
     if (reply.repair) await this.save({ streak: 0 });
     run.repaired = reply.repair;
     run.reply = reply.text;
-    const text = fitsNotification(assembleTopo(readTopoDraft(reply.text), team, before.statuses, this.now()));
+    const text = fitsNotification(assembleTopo(readTopoDraft(reply.text), team, before.statuses, this.now(), run.atelier?.texte));
     if (!(await this.mustBeRead(model.name))) {
       run.text = text;
       run.direct = true;
@@ -275,7 +281,7 @@ export class TopoService {
   private short(run: Run, reason: ShortReason): void {
     run.waiting = null;
     run.partial = true;
-    run.text = fitsNotification(shortTopo(run.state!, reason, this.now()));
+    run.text = fitsNotification(shortTopo(run.state!, reason, this.now(), run.atelier?.texte));
   }
 
   private async leave(run: Run): Promise<void> {
@@ -293,6 +299,7 @@ export class TopoService {
     // Parti : plus rien ne doit le renvoyer, même si la suite rate.
     this.run = null;
     this.deps.log?.('[topo] envoyé.');
+    await run.atelier?.dit().catch(() => undefined);
     const before = await this.load();
     const digest = run.direct ? await this.deps.folder.deposit({ horaire: run.slot.key, titre: run.title, texte: run.text!, commit: run.state!.commit, correction: 0, envoye: true }, this.now()).catch(() => null) : null;
     await this.save({
