@@ -37,7 +37,7 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 - **Tes commandes à la voix** (15b, rangée pour la version d'après) : « j'ai vendu deux bandeaux, trente euros » est noté, relu, avec le rappel et le total du mois ; ce qui est flou est demandé.
 - **Le bandeau sur la photo du client** (15e, rangée aussi) : quatre points à placer, et la même photo sort avec le bandeau. Essayé sur dix photos dessinées, pas encore sur de vraies.
 - **« Où j’en étais ? »** (15a, rangée aussi) : sur un projet ou sur tous, il dit la dernière chose faite, la prochaine et ce qui bloque, d’après tes listes, tes notes et les cartes.
-- **Pas encore essayé** sous Windows, pour les trois rangées. x.
+- **Pas encore essayé** sous Windows, pour les trois rangées. Je continue avec les tickets en photo (15f).
 - **À demander à Dylan** : rien
 
 ## Correcteur
