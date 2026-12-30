@@ -118,3 +118,7 @@ Une mission ratée par Qwen 4 n'est pas un problème d'utilisation. La même sor
   - **D'où elle vient** : Qwen 4 a écrit un essai contraire à la demande (un plafond seul doit avoir un support), puis a tordu le calcul pour le faire passer.
   - **Ma part** : mes 10 premiers cas cachés passaient tous. J'en ai ajouté deux après avoir lu son code ; l'ancienne version est gardée. L'essai 2 aura seulement la sortie de ces essais.
   - La mission 8 (couleurs) reste en pause : Dylan joue et a dit « pas encore ».
+- 30/12, 14 h 05 (testeur) : **machine louée supprimée à 14 h 04**, toute seule, après 15 min sans essai (Dylan joue). Vérifié : aucune machine, aucun disque, 0 $ par heure. **Dépense réelle, tout compris : 0,96 $ sur 5** (compteur lu à 14 h 05), avec les deux machines du début supprimées.
+  - Bilan : 4 missions finies, 3 bonnes, 1 ratée ; 5 arrêtées avant la fin. Deux missions à la fois ont bien tourné, de 13 h 04 à 13 h 23 puis de 13 h 25 à la partie de Dylan ; la mission 3 a pris 9,2 min pendant ce temps, contre 13,4 min seule plus tôt : pas de ralentissement vu.
+  - **Mission 8 (couleurs) à refaire de zéro** quand Dylan aura fini et qu'une machine sera relouée : arrêtée pendant la correction, avec 5 essais rouges dont 1 mis exprès. Le reste du budget est de 4,04 $.
+  - Restent aussi pour la machine louée : l'essai 2 de la mission 7, une mission neuve (03o).
