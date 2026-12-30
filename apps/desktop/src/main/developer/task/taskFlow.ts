@@ -123,6 +123,9 @@ export function failureSignature(failures: readonly string[]): string {
   return [...new Set(failures)].sort().join('\n');
 }
 
+/** Relance d'un plan illisible : deux tours pour relire, un pour répondre. */
+const PLAN_RETRY_ROUNDS = 3;
+
 export class TaskStopped extends Error {
   constructor(message: string) {
     super(message);
@@ -454,10 +457,13 @@ export class TaskRun extends TaskRunBase {
     const retry = await this.limitedRun(
       code,
       {
-        tools: toolView(tools, []),
+        // Il ne garde rien de ses lectures : sans outil, il annonce qu'il va relire et n'écrit aucun plan (03p).
+        // `conclude` : le dernier tour se fait sans outil, avec ce qu'il vient de relire sous les yeux.
+        tools,
         system: planSystemPrompt(this.profile, this.manualText()),
-        prompt: `${this.planRequest()}\n\nDéjà consulté :\n${read || '—'}\n\nTa réponse précédente n’était pas un plan valide (${problem}). Réponds seulement par le bloc JSON du plan, court.`,
-        maxRounds: 1,
+        prompt: `${this.planRequest()}\n\nDéjà consulté :\n${read || '—'}\n\nTa réponse précédente n’était pas un plan valide (${problem}). Relis au plus les fichiers qu’il te faut, puis réponds seulement par le bloc JSON du plan, court.`,
+        maxRounds: PLAN_RETRY_ROUNDS,
+        conclude: true,
         beforeRound: pause,
       },
       retryLimit(STEP_LIMITS.plan),

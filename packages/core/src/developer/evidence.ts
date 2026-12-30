@@ -494,7 +494,9 @@ export function evidenceFromTask(input: TaskEvidenceInput): MissionEvidence {
     };
   });
   // Des tests verts ne suffisent pas : arrêtée en route (panne, revue impossible…), elle n'est pas « Réussie ».
-  if (input.declaredVerdict === 'stopped' && !input.cancelled && input.lastSeriesOk !== false) {
+  // Sans aucune série lancée (plan illisible…), la vraie raison est dite, pas « aucun critère observé » (03p).
+  const neverRan = input.declaredVerdict === 'failed' && Boolean(input.stopReason) && input.runs.length === 0;
+  if ((input.declaredVerdict === 'stopped' || neverRan) && !input.cancelled && input.lastSeriesOk !== false) {
     checks.push({
       name: 'fin de la tâche',
       kind: 'criterion',
