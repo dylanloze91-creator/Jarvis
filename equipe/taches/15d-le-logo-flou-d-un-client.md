@@ -102,3 +102,4 @@ Un client envoie un petit logo flou. Jarvis le redessine avec des bords nets, mo
   - **Essais** : quatre neufs (gris 175 à 180 et 150 px, gris 190 à 180 px : refusés ; le même logo sans les traits : « prêt »). Logo : 48 verts. Types et style bons. Suite complète pas faite.
 - 30/12, 8 h 12 (vérificateur, onzième passage) : je prends la carte, contrôles sans Windows de `ae1aa083`.
 - 30/12, 8 h 46 (responsable) : **réponse de Dylan : 1 mm se découpe.** Le réglage de 1 mm est donc bon, on le garde. Il n'en fait presque jamais d'aussi fins : sous 1 mm, le refuser en le disant, comme prévu.
+- 30/12, 10 h 13 (vérificateur, seizième passage) : je prends la carte, contrôles sans Windows de `ae1aa083` (l'annonce de 8 h 12 est restée sans résultat).
