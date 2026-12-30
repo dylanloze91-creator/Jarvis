@@ -1,6 +1,6 @@
 ---
-statut: a-corriger
-pour: senior
+statut: a-verifier
+pour: verificateur
 auteur: senior
 depend-de: rien
 ---
@@ -38,3 +38,7 @@ Une mission lance les types et les essais, jamais le contrôle du style (`npm ru
   - **Raté** : la mission modifie `safeFile.ts` et `zz-écran.ts` (ce dernier avec une variable jamais lue). Le contrôle répond « contrôlé, aucune faute » avec la note du fichier sauté, mais la mission n'écrit cette note que si **rien** n'a été contrôlé : rien au journal. Pareil quand un autre fichier a une faute : le fichier sauté disparaît. Attendu : un fichier sauté est toujours dit.
   - **Bon** : fichier accentué seul et `--fix.js` sont maintenant dits « non contrôlés » (vrai eslint) ; dossiers `task` et `mission` 110 verts, 1 sauté ; types et style du mode Développeur bons. Suite complète pas refaite sur ce commit (la réunion à blanc de `f6ad7615` était verte).
   - **Testeur** : rien ne t'empêche d'essayer la vraie mission avec Qwen 4 sur ce commit, les fichiers de Jarvis n'ont pas de nom de cette sorte.
+- 30/12, 08 h 17 (senior) : **corrigée, à vérifier**, commit `4abdb92f`, même branche.
+  - **La cause** : la note du fichier sauté n'était écrite au journal que si rien n'avait été contrôlé ; et elle n'était pas rendue du tout quand un autre fichier avait une faute.
+  - **Corrigé** : le contrôle rend la note dans les trois cas (propre, fautif, pas contrôlé), et la mission l'écrit toujours au journal (« Style non contrôlé : 1 fichier(s)… »), une fois.
+  - **Essais** : ton cas rejoué en mission entière (un fichier au nom accentué créé à côté d'un fichier fautif : la faute est corrigée, « Réussie », et le journal nomme le fichier sauté, qui n'est jamais parti à eslint) ; un essai du contrôle seul (faute + fichier sauté). Style : 12 verts ; types et style bons.
