@@ -160,3 +160,35 @@ describe('un nombre que personne n’a dit', () => {
     expect(why('presse_papiers_copier', 'copi la référense ABX 42 dans le press papier', { texte: 'référence ABX 420' })).toBe(INVENTED_DETAIL);
   });
 });
+
+describe('rappels : « tous » et « demain » seulement si la phrase les dit (carte 04m, mesuré par le testeur)', () => {
+  it.each(['pose un minuteur de 7 minutes, non, laisse tomber', 'mets un réveil à 6 heures 30 et non 8 heures', 'arrête le minuteur', 'annule le rappel du garage', 'c’est bon pour le réveil'])(
+    '« %s » : tout annuler est refusé, et ce n’est pas un essai de la demande',
+    (said) => {
+      const why = unaskedCall('rappels_annuler', { tous: true }, turn(said));
+      expect(why?.technical).toBe(UNASKED_DETAIL);
+      expect(why?.content).toContain('personne n’a demandé de tout annuler');
+      // Sans « tous », l'appel passe : seul le tout est gardé.
+      expect(unaskedCall('rappels_annuler', {}, turn(said))).toBeNull();
+    }
+  );
+  it.each(['annule tous mes rappels', 'supprime toutes les alarmes', 'annule mes réveils', 'arrête les deux minuteurs', 'enlève tout', 'annule l’ensemble des rappels', 'annule chaque rappel'])('« %s » : tout annuler est demandé', (said) => {
+    expect(unaskedCall('rappels_annuler', { tous: true }, turn(said))).toBeNull();
+  });
+  it('« oui » après « Je les annule tous ? » : demandé', () => {
+    expect(unaskedCall('rappels_annuler', { tous: true }, turn('oui', { lastReply: 'Tu as trois rappels. Je les annule tous ?' }))).toBeNull();
+    expect(unaskedCall('rappels_annuler', { tous: true }, turn('oui', { lastReply: 'J’annule le rappel du garage ?' }))).not.toBeNull();
+  });
+
+  it.each(['rappelle-moi à 16 heures de passer prendre Zoé, non, 16 heures 30', 'rappelle-moi à 19 heures de dire non à Karim', 'mets un réveil à 7 h'])('« %s » : « demain » ajouté par le modèle est refusé', (said) => {
+    expect(unaskedCall('rappels_creer', { type: 'rappel', quand: 'demain à 16 h 30', texte: 'x' }, turn(said))?.content).toContain('personne n’a dit « demain »');
+    expect(unaskedCall('rappels_creer', { type: 'rappel', quand: 'à 16 h 30', texte: 'x' }, turn(said))).toBeNull();
+  });
+  it.each(['rappelle-moi demain à 9 heures d’appeler Léa', 'mets un réveil mardi à 7 h', 'rappelle-moi le 3 janvier de payer', 'rappelle-moi dans deux jours de rendre le livre', 'rappelle-moi après-demain à midi', 'un réveil pour le lendemain 8 h', 'rappelle-moi ce week-end de tondre'])(
+    '« %s » : un jour est dit, le modèle peut dire « demain »',
+    (said) => {
+      expect(unaskedCall('rappels_creer', { type: 'rappel', quand: 'demain à 9 h', texte: 'x' }, turn(said))).toBeNull();
+    }
+  );
+});
+
