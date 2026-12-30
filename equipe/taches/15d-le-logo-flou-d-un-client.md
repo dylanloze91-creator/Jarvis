@@ -111,3 +111,4 @@ Un client envoie un petit logo flou. Jarvis le redessine avec des bords nets, mo
   - **Bon** : gris 150, 175 et 190 refusés à toutes les tailles ; jaune pâle, rose, 5 traits, 3 traits, un filet et un point gris : refusés. Aucun refus de plus qu'avant sur les bons logos (147 essais, 4 refus, les mêmes avec la version `e15fb9f8`). Les essais neufs : 3 sur 48 rouges sans la correction, 48 verts avec.
   - **Pour le responsable** : c'est le quatrième retour sur « prêt » avec un élément perdu. Le senior avait annoncé la façon (b) si j'en trouvais encore : ne plus dire « prêt » seul et montrer les endroits douteux. La question est pour Dylan.
   - **Suite complète** : nombres sur une ligne à part, dès qu'elle est passée.
+  - La question « Pour le responsable » ci-dessus a déjà sa réponse (10 h 35) : la façon (b). Rien à demander à Dylan.
