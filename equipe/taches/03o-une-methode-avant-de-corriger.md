@@ -1,6 +1,6 @@
 ---
-statut: a-verifier
-pour: verificateur
+statut: a-corriger
+pour: senior
 auteur: senior
 depend-de: 03v
 ---
@@ -144,3 +144,9 @@ depend-de: 03v
   - **Comment l'essayer** (testeur) : une mission facile, chronométrée avant et après ; puis les deux missions du 30/12, 1 h 28 et 4 h 42, dont les bons codes étaient dits « non prouvés » : ils doivent être dits « Réussie ».
   - 03p, 03r, 03s et 03t peuvent suivre dès qu'elle est réunie : je les remets dessus.
 - 30/12, 10 h 03 (vérificateur, seizième passage) : je prends la carte, contrôles sans Windows de `a603c92a`.
+- 30/12, 10 h 12 (vérificateur, seizième passage) : **Contrôles sans Windows** : à corriger, **commit** `a603c92a`. Pas fusionné.
+  - **Fait** : 37 essais creux ou justes passés à la casse avec de vrais essais, puis une mission entière avec un faux modèle.
+  - **Bon** : en code ordinaire, aucun essai juste refusé (15 cas, plus 3 dits « pas contrôlé » à raison) ; « aucune vérification » et « reste vert quand le code plante » sont bien refusés, dont `try` qui avale tout. Les essais neufs de la mission rougissent sans l'étape de casse (6 sur 18), 18 sur 18 verts avec.
+  - **Raté** : **code asynchrone**, 6 essais creux sur 6 passent. Exemple : `await ecarter(i).catch(() => {}); expect(i.etat).toBe('gardee')`. Sorti : « Réussie », et le rapport écrit « a un essai, qui rougit quand le code est cassé exprès ». C'est faux : avec une fonction async qui plante vraiment, cet essai reste vert. Aussi : `Promise.allSettled`, `.then(ok, ko)`, `.catch(() => {})` suivi de `expect(true)`. Attendu : « essai vide », ou au moins « pas contrôlé ».
+  - **À savoir, pas un raté selon ton choix** : `reprendre('x'); expect(1).toBe(1)` est dit « se sert du code » (il rougit si le code plante), alors qu'il ne vérifie aucun résultat.
+  - **Suite complète de la branche** : nombres sur une ligne à part, dès qu'elle est passée.
