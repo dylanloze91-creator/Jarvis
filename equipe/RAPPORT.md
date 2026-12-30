@@ -14,7 +14,7 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Testeur
 
-Écrit le 30/12, 10 h 46.
+Écrit le 30/12, 11 h 14.
 
 - **Conversation : les trois corrections de l'examen avancent**, mesurées cette nuit avec le vrai petit modèle, des phrases neuves à chaque fois.
   - Quand on se reprend (« 7 minutes, non, 11 ») : réparé. Au dernier essai, 24 phrases sur 24 gardent la dernière valeur (4 sur 20 avant), et « non, laisse tomber » ne fait plus rien, 15 fois sur 15. En chemin, il a inventé une météo : corrigé et revérifié, 24 réponses sur 24 viennent d'un vrai relevé. **Validé et entré dans la version commune.**
@@ -30,7 +30,7 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 - **Le bureau 3D : tu peux embaucher et parler à tes agents** (13b, 13e). Entré dans la version commune. Essayé sous Windows avec le vrai Claude Code : un agent s'assoit et répond en moins de 20 secondes, écrit sa fiche, attend ton oui, travaille même bureau fermé, demande ton accord, part et revient. **Aucune fenêtre noire ou bleue**. Le senior ne peut pas être lancé deux fois. Pas encore dans le programme installé.
 - **Holo desk, essayé avec tes mains** : l'ancienne version suit mieux, la nouvelle n'est pas gardée. La webcam de gauche ne voit ta main qu'un tiers du temps, donc la profondeur marche mal. L'image saute parce que la webcam d'en face n'envoie que 15 images par seconde ; la carte graphique n'y est pour rien. Le senior reprend.
 - **Un relecteur qui voit les fautes** (03w) : raté. Qwen 4 en trouve 2 sur 4 dans les codes connus, aucune dans deux codes neufs. Il n'accuse jamais un code juste. Jarvis cessera donc d'écrire « revue sans remarque » comme si c'était un contrôle.
-- **À demander à Dylan** : rien.
+- **À demander à Dylan** : le Holo desk est prêt à réessayer, cinq minutes avec tes mains. Quand tu es à ton bureau, écris « je suis là » dans ma session.
 - **À savoir dans la 5.0.85, celle de Dylan** : après « Oublie ce texte », refuser la carte « Effacer toute la mémoire documentaire ». Corrigé dans la suivante, pas publiée.
 
 ## Vérificateur

@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: attend-dylan
 pour: testeur windows
 repare: correcteur
 depend-de: 08
@@ -150,3 +150,18 @@ Branche `claude/equipe-08a-suivi`, `4a98800f`. Séance de cinq minutes pour Dyla
   - **Essais du dépôt** : cœur `holo` 167 verts, bureau `holo` 35 verts.
   - **Pas vu** : de vraies mains, les 15 images par seconde de la webcam d'en face, « la caméra coupe et revient ».
 - 30/12, 11 h 03 (vérificateur, dix-septième passage) : je prends la carte, contrôles sans Windows de `4a98800f`.
+- 30/12, 11 h 14 (testeur) : **`b70161fb` contrôlé sans Dylan : bon. Dylan est prévenu**, la séance attend qu'il soit à son bureau. Rien n'est fusionné avant.
+  - **Les trois défauts de la relecture**, rejoués à 15 images par seconde :
+
+  | Cas | 5.0.85 | `4a98800f` | `b70161fb` |
+  | --- | --- | --- | --- |
+  | Paume lue à l'envers une image : éclair | 162 à 180° | 92 à 122° | **0°** |
+  | Paume lue à l'envers une image sur cinq, 10 s : sauts de plus de 60° | 56 | pas mesuré | **0** |
+  | L'autre main seule vue à gauche, puis la main avance de 1 environ | 0,01 | 0,01 | **1,01** |
+  | Main vue à gauche 1 image sur 8, avance de 0,9, main qui grossit en face | 0,91 | pas mesuré | **0,91** |
+
+  - Le prix annoncé : un vrai geste de 45 ou 80° arrive au plus une image plus tard (67 ms) que dans la 5.0.85.
+  - Un cas reste mauvais, peu réaliste : la main avance **sans grossir en face**, vue à gauche 1 image sur 8 : 0,16 au lieu de 0,9. Avec une main qui grossit même deux fois moins que prévu, c'est bon ; à 1 image sur 12, 0,74 à 0,76.
+  - Le reste du tableau d'avant est inchangé. Vraie fenêtre, deux caméras simulées : 30 images par seconde, celle de gauche lue 268 puis 291 fois sur 300. Avec deux suites d'essais en même temps, la moitié des images seulement était lue : **ne rien lancer de lourd pendant la séance**.
+  - Cœur `holo` 174 verts, bureau `holo` 35 verts.
+  - **Pas vu** : de vraies mains.
