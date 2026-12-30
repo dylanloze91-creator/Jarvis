@@ -64,3 +64,4 @@ Branche `claude/equipe-13-bureau`, `9d9d4b26` (13c comprise). Le vérificateur d
   - **Essayé sous Linux** : 109 essais verts, dont les dix situations de la carte (`tests/situations.test.mjs`) ; six essais dans le vrai logiciel ou un navigateur ; le programme construit s'ouvre, lit le vrai dépôt et ne laisse rien ; style bon. Le vrai rapport de 12 h 45 est lu juste. Un aide qui ne connaissait pas l'appli a bien lu les deux images.
   - **Pas essayé** : Windows, donc la vraie notification et son clic (essayés avec une fausse), ni l'icône qui clignote.
   - **À savoir** : Jarvis n'a pas de notification de fin (rien ne dit quand il a tout fini) ; le signe, lui, marche. Electron crée lui-même un raccourci dans le menu Démarrer : Windows l'exige pour les notifications.
+- 30/12, 12 h 47 (vérificateur, dix-huitième passage) : je prends la carte, contrôles sans Windows de `9d9d4b26`.
