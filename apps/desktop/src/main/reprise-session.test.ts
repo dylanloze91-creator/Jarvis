@@ -194,3 +194,24 @@ describe('se reprendre au milieu d’une phrase, dans la discussion', () => {
     expect(out.requests.at(-1)!.messages.at(-1)!.content).toBe('mets le volume du PC à 30, euh non, 45');
   });
 });
+
+describe('une lecture du moment où l’on se reprend : jamais de réponse sans relevé (mesuré par le testeur)', () => {
+  const TEAMS = ['QUOTIDIEN', 'MUSIQUE', 'PC', 'FICHIERS', 'INTERNET', 'CONVERSATION', 'MEMOIRE', 'IMAGES', 'CODE'];
+  const DE_TETE = '**Tours, demain** : -4 °C, neige légère le matin, puis des éclaircies.';
+  it('la météo écrite de tête deux fois : rien n’en sort, la phrase honnête à la place', async () => {
+    const jarvis = await talk(core, ChatSession, { brain: ['web'], scripts: Object.fromEntries(TEAMS.map((one) => [one, [{ say: DE_TETE }, { say: DE_TETE }]])) });
+    const out = await jarvis.say('quel temps à Reims demain, non, à Tours ?');
+    expect(out.reply).toBe(core.NOT_READ_REPLY);
+    // La relance dit de lire, avec la valeur dite en dernier.
+    expect(JSON.stringify(out.requests.at(-1))).toContain('dite en dernier');
+  });
+  it('une question en retour sort telle quelle', async () => {
+    const jarvis = await talk(core, ChatSession, { brain: ['web'], scripts: Object.fromEntries(TEAMS.map((one) => [one, [{ say: 'Pour Reims ou pour Tours ?' }]])) });
+    expect((await jarvis.say('quel temps à Reims demain, non, à Tours ?')).reply).toBe('Pour Reims ou pour Tours ?');
+  });
+  it('sans reprise, rien ne change : la lecture d’office d’avant', async () => {
+    const jarvis = await talk(core, ChatSession, { brain: ['web'], scripts: Object.fromEntries(TEAMS.map((one) => [one, [{ say: 'Voilà.' }]])) });
+    const out = await jarvis.say('quel temps à Tours demain ?');
+    expect(out.reply).not.toBe(core.NOT_READ_REPLY);
+  });
+});

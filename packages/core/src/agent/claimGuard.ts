@@ -900,6 +900,10 @@ export const NOT_DONE_REPLY =
 export const NOT_DONE_NO_TOOL_REPLY = "Ce n'est pas fait : je n'ai pas d'outil pour ça.";
 export const NOT_READ_REPLY =
   "En fait, je n'ai rien consulté, et je préfère ne pas inventer. Redemande-le-moi autrement et je regarderai.";
+/** Carte 04m — la lecture a été tentée et a raté : dit, sans rien inventer à la place. */
+export const NOT_READ_AFTER_FAILURE = "Je n'ai pas réussi à le consulter, et je préfère ne pas inventer. Redemande-le-moi dans un instant.";
+export const MUST_READ_RETRY_NOTE =
+  "Tu as répondu sans rien consulter : cette réponse n'a pas été montrée. La demande porte sur une information du moment (météo, cours, actualité). Appelle maintenant l'outil qui la lit, avec la valeur que l'utilisateur a dite en dernier (il s'est repris dans sa phrase). Ne réponds pas de mémoire.";
 /** « Mets du jazz et monte le volume » : le jazz est parti, pas le volume. */
 export function partlyDoneReply(subject: string): string {
   return `Il reste une partie pas faite (${subject}) : redemande-la-moi à part.`;
@@ -1055,6 +1059,11 @@ export interface ClaimGuardOptions {
   before?: readonly string[];
   /** Ce qui a été dit ou lu juste avant : une température qui s'y trouve n'est pas inventée. */
   known?: readonly string[];
+  /**
+   * Carte 04m — la phrase demande une lecture du moment (météo, bourse, actualité) et la lecture d'office a été
+   * coupée parce qu'on s'y reprend : aucune réponse ne sort sans qu'un outil ait réussi dans ce tour.
+   */
+  mustRead?: boolean;
   /** Jarvis a lui-même gardé la phrase (apprentissage local) : « c'est noté » est vrai. */
   remembered?: () => boolean;
   /**
@@ -1116,6 +1125,7 @@ export class ClaimGuard {
   private hop: Hop = { team: 'conversation', canRetry: false };
   private round = 0;
   private retried = false;
+  private heldUnread = '';
   private honestSaid = false;
   private emittedInHop = '';
   // État du message en cours d'écriture.
@@ -1191,9 +1201,14 @@ export class ClaimGuard {
     switch (event.type) {
       case 'assistant_delta':
         // La phrase d'un outil après un ordre direct (`directOrders.ts`) : rien n'y vient du modèle.
-        return event.fromTool ? [event] : this.asDelta(this.read(event.delta));
+        if (event.fromTool) return [event];
+        if (this.unread()) {
+          this.heldUnread += event.delta;
+          return [];
+        }
+        return this.asDelta(this.read(event.delta));
       case 'assistant_message':
-        return this.finishMessage(event);
+        return this.unread() ? this.finishUnread(event) : this.finishMessage(event);
       case 'tool_result':
         // Un geste que la phrase ne demandait pas, arrêté avant l'outil (`askedFor.ts`) : pas un essai de la demande.
         if (!NET_TOOL.test(event.outcome.name) && event.outcome.technicalDetail !== UNASKED_DETAIL) this.results.push({ outcome: event.outcome, round: this.round });
@@ -1206,6 +1221,38 @@ export class ClaimGuard {
       default:
         return [event];
     }
+  }
+
+  /** Carte 04m — une lecture du moment est demandée, et rien n'a encore été lu dans ce tour. */
+  private unread(): boolean {
+    return this.options.mustRead === true && !this.results.some(({ outcome }) => outcome.status === 'ok');
+  }
+
+  /**
+   * La réponse écrite sans avoir rien lu : une question ou un aveu sortent ; un appel d'outil suit : le modèle
+   * reparle après ; sinon une relance qui demande la lecture, puis la phrase honnête. Jamais une météo de tête.
+   */
+  private finishUnread(event: Extract<AgentEvent, { type: 'assistant_message' }>): AgentEvent[] {
+    const calls = event.message.toolCalls?.length ?? 0;
+    const held = this.heldUnread;
+    this.heldUnread = '';
+    this.round += 1;
+    if (calls > 0) return [{ ...event, message: { ...event.message, content: '' } }];
+    const text = plain(held).trim();
+    const failed = this.results.length > 0;
+    const honest = /\?\s*[»"”)*]*$/u.test(text) || (failed && (ADMITS.test(text) || /(?<!\p{L})je (?:ne|n')/u.test(text)));
+    if (honest && text) {
+      this.emitted += held;
+      return [...this.asDelta(held), event];
+    }
+    if (this.hop.canRetry && !failed) {
+      this.written = event.message.content;
+      return this.retry(MUST_READ_RETRY_NOTE);
+    }
+    this.options.onCorrection?.({ how: 'phrase', team: this.hop.team, said: event.message.content.trim().slice(0, 300) });
+    const sentence = failed ? NOT_READ_AFTER_FAILURE : NOT_READ_REPLY;
+    this.emitted += sentence;
+    return [...this.asDelta(sentence), { ...event, message: { ...event.message, content: sentence } }];
   }
 
   /** L'équipe s'est arrêtée sans finir son message (tour arrêté) : le texte ordinaire retenu part quand même. */

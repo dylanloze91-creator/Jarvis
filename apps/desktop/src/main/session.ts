@@ -1555,6 +1555,8 @@ export class ChatSession {
             // Carte 04n : dire arrêté ce qui tourne, sans outil, est faux quelle que soit la demande.
             running: [...(running.musique ? (['musique'] as const) : []), ...(running.minuteurs?.length && !timerJustStopped(conversation.messages) ? (['minuteur'] as const) : [])],
             handable: teamsNow,
+            // Carte 04m : la lecture d'office est coupée quand on se reprend ; une météo ou un cours ne sort alors jamais sans relevé.
+            ...(repaired && planCurrentInfoTurn(input.text, new Date(), settings.homeLocation ?? null).action !== 'none' ? { mustRead: true } : {}),
           },
           // Une équipe veut passer la demande : si une règle connaît la bonne, le modèle ne choisit pas.
           rule: repaired ? undefined : ruleForTurn(asks(), {
