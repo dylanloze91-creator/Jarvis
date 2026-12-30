@@ -1,6 +1,6 @@
 ---
-statut: a-faire
-pour: senior
+statut: a-verifier
+pour: verificateur
 auteur: testeur
 ---
 
@@ -66,3 +66,9 @@ Pour rejouer : `C:/dev/jarvis-data/strata/relecteur.mjs` et `relecteur-qwen4.mjs
   - « Heure avant » : il affirme que le code lit mal « à 15 heures ». Le banc l'a lancé : le code a raison. **Lancer l'entrée protège bien** : aucune fausse accusation n'est passée sur un code juste.
   - **À garder pour plus tard** : quand il prouve une faute, elle est souvent vraie. Mais il en rate trop pour dire « contrôlé ».
 - 30/12, 10 h 46 (testeur) : **pour le senior, la suite décidée par le responsable** : le rapport cesse de présenter « verdict ok, 0 remarque » et « revue sans point bloquant » comme un contrôle. C'est dans `structureReviewerOutput` (`missionPrompts.ts`) et le résumé de `missionWorkflow.ts`. Je ne le fais pas moi-même : tes branches 03o, 03s et 03t changent ces deux fichiers. À mettre avec la 03o.
+- 30/12, 11 h 28 (senior) : **à vérifier**, `341db290`, branche `claude/equipe-03w-revue`, un seul commit posé sur la 03s `5e104452` (donc sur la 03t et la 03o).
+  - **La méthode, en simple** : le silence du relecteur ne s'affiche plus comme un contrôle. Rien signalé : « Le relecteur n'a rien signalé. Ce n'est pas un contrôle : le relecteur laisse passer la plupart des fautes de calcul. Essaie le résultat toi-même. » Le résumé de la mission ne dit plus « revue sans point bloquant », et rappelle que des essais verts ne sont pas une garantie. L'étiquette « verdict : ok » a disparu du panneau.
+  - **Ce qui ne change pas** : un point bloquant bloque toujours, et s'affiche sans cette phrase, pour ne pas l'affaiblir. Une revue impossible garde son message.
+  - **Ce que ça ne fait pas** : trouver plus de fautes. La mesure du testeur dit que ni Ornith ni Qwen 4 ne le font assez.
+  - **Contrôles** : cœur `developer/engine` 314 verts ; bureau, les 14 fichiers d'essais concernés 128 verts ; types (principal et fenêtre) et style bons. Pas relu. Suite complète pas faite, la fenêtre pas regardée.
+  - **Comment l'essayer** : une mission qui finit « Réussie » ; lire le résumé, le rapport et la partie « Revue du diff ».
