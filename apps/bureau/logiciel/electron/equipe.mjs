@@ -118,10 +118,11 @@ besoin: discuter
   async #relire() {
     const r = await this.reglages();
     // Son nom n'est pas dans le code : il se lit dans le rapport de l'équipe (« À demander à … »).
-    for (const { p } of this.agents.values()) {
+    // Qui ne fait que discuter n'a pas de copie du code : le dépôt d'origine le dit aussi.
+    for (const dossier of [...[...this.agents.values()].map((a) => a.p.dossier), variables(r.copies?.depot)]) {
       if (this.patron) break;
-      if (!p.dossier) continue;
-      const texte = await readFile(join(p.dossier, r.depot?.dossier ?? '', r.depot?.rapport ?? ''), 'utf8').catch(() => null);
+      if (!dossier) continue;
+      const texte = await readFile(join(dossier, r.depot?.dossier ?? '', r.depot?.rapport ?? ''), 'utf8').catch(() => null);
       this.patron = texte && lireRapport(texte, { fuseau: r.fuseau ?? 'UTC', maintenant: this.horloge() }).patron;
     }
     this.lus = { patron: r.patron ?? this.patron ?? 'le patron', dossier: r.depot?.dossier ?? 'equipe', branche: r.depot?.branche ?? 'main', equipe: [...(r.equipe ?? []).filter((x) => x.allure !== 'vide'), ...[...this.agents.values()].filter((a) => a.p.sorte === 'embauche' && a.p.etape === 'poste').map((a) => a.p)], r };

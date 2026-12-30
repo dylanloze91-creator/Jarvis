@@ -126,7 +126,7 @@ test('une IA à clé : embauchée, elle discute, puis Claude Code prend sa suite
   await m.repos(cle);
   assert.equal(f.recus.at(-1).model, 'vent-petit');
   assert.match(f.recus.at(-1).messages[0].content, /Toujours là \?/);
-  assert.equal((await m.g({ geste: 'changer', cle, ia: 'jarvis', modele: 'jarvis' })).refus, 'Je ne connais pas cette IA.');
+  assert.match((await m.g({ geste: 'changer', cle, ia: 'jarvis', modele: 'jarvis' })).refus, /a déjà son bureau/);
 
   // Plus de crédit, une réponse interrompue, une clé retirée.
   f.code = 402;
@@ -158,6 +158,7 @@ test('un poste de l’équipe ne reçoit pas une IA qui ne sait pas le tenir ; l
   const f = await fausseCle();
   const m = await monde({ reglages: reglagesIAs(f) });
   m.secrets.mistral = f.cle;
+  await m.lien.confier();
   await m.regler({ equipe: [{ cle: 'senior', traces: { conversations: join(m.racine, 'rien') }, pilote: { dossier: m.depot, modele: 'opus', consigne: 'Tu es le poste senior.' } }] });
   await m.g({ geste: 'demarrer', cle: 'senior' });
   await reponse(m, 'senior', /Bien reçu/);

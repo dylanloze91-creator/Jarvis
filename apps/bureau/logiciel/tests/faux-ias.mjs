@@ -8,7 +8,7 @@ const lire = async (r) => {
   return t ? JSON.parse(t) : {};
 };
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
-const ecouter = (s, port = 0) => new Promise((r) => s.listen(port, '127.0.0.1', () => r(s.address().port)));
+const ecouter = (s, port = 0) => new Promise((r) => s.unref().listen(port, '127.0.0.1', () => r(s.address().port)));
 const FICHE = (besoin) => `Voilà ma fiche :\n\n\`\`\`fiche\nposte: conseiller\nréveil: aucun\nbesoin: ${besoin}\n# Ton poste : conseiller\n\n- Tu donnes ton avis sur les idées que le patron te raconte, avec la raison.\n- Tu ne touches jamais au code.\n- Le patron juge ce que tu proposes.\n\`\`\`\n\nÇa te va ?`;
 
 export async function fausseCle() {
