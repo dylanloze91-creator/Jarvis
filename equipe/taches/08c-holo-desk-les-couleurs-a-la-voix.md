@@ -39,3 +39,4 @@ Avant, le lecteur de phrases cherchait des mots et pouvait n'en comprendre qu'un
   - Relue une fois (Opus) : cinq défauts, corrigés, avec leurs essais. Le plus gros : une demande lue à moitié, avec une fausse couleur, était annoncée comme faite. Corrections pas relues par un autre.
   - Trouvé en plus : juste après une image, « maintenant l'intérieur en jaune » partait chez Imager. Essai dans la vraie session.
   - Essais : `holo` et `atelier` du cœur 794 verts ; bureau (Holo desk, atelier, plans, suites, discussion d'avant) 163 verts ; types, style et construction bons. **Pas de suite complète.** Testé en vrai (à la voix, sur le PC) : PAS FAIT ; la fenêtre n'a pas été ouverte.
+- 30/12, 18 h 34 (testeur Windows, comme vérificateur) : je prends la carte, contrôles.
