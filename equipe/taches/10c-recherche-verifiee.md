@@ -1,6 +1,6 @@
 ---
-statut: a-verifier
-pour: verificateur
+statut: a-corriger
+pour: senior
 auteur: senior
 depend-de: 10b
 ---
@@ -392,3 +392,19 @@ Branche `claude/equipe-10-savoir` (`85fa097a`). Coupé par défaut : Réglages �
   - **La limite qui reste, à regarder avec les vraies questions** : un passage recopié avec **un seul mot changé** (« dans la voiture » au lieu de « dans une voiture »), tiré d'un « Il est faux que… », est encore dit ; pareil pour une copie de plus de 400 lettres. La réponse principale a la même limite : seule la contre-lecture de Qwen 4 l'arrête. Je ne renvoie pas pour ça.
   - **Nombres** : types bons, style 0 erreur (3 avertissements) ; cœur 8 567 verts, 2 sautés ; bureau 2 209 verts, 12 sautés, 17 rouges, les 17 de Linux.
   - **Je laisse `a-verifier`** : le reste est l'examen avec le vrai modèle, au testeur.
+- 30/12, 1 h 38 (testeur) : **ma part, à corriger**, commit `1d9850a0`. Les 68 questions rejouées, pages déjà lues, vrai Qwen 4, sans clé.
+  - **Bon** : 53 réponses trouvées (54 avant). 25 précisions utiles sont dites, je n'en ai vu aucune qui trahisse sa page.
+  - **Pas mieux** : « Il y a peut-être des conditions… » sort dans **27 réponses sur 53**. C'était 18 sur 54 avec `7b01a178`, et c'est ce que j'avais renvoyé la première fois.
+  - **Le cas qui bloque, « Un relais SRD-05VDC coupe combien d'ampères ? »** : Jarvis répond « 15 A à 250 VAC. **Probable** : plusieurs sites le disent ». Qwen 4 avait pourtant écrit la bonne réserve, preuve à l'appui : « les contacts sont limités à 10 A » (page 4). Jarvis l'a jetée. Et une des deux pages qui « disent 15 A » écrit « Up to 15 A (series rating; **model-dependent**) ». Sur du 250 V, c'est la réserve qu'il fallait dire. Attendu : la réserve dite, ou « Pas sûr ».
+  - **J'ai rejoué les mêmes réponses de Qwen 4 en notant pourquoi chaque précision tombe** (54 précisions proposées, 25 dites, 29 jetées) :
+
+  | Pourquoi | Combien | Exemple |
+  | --- | --- | --- |
+  | La phrase n'apporte pas de valeur nouvelle | 14 | « Il est conseillé de sécher le PETG » : jetée, c'est ta règle, mais elle allume quand même « des conditions » |
+  | Valeur pas trouvée dans sa preuve | 9 | la moitié à raison (0,1 bar calculé). À tort : « module **relais 1** canal » est lu comme un repère « R1 » ; « **2.5-A** » n'est pas lu comme un courant |
+  | Refusée au contrôle final | 5, dont **4 à tort** | la 2e précision est refusée parce que la preuve de la **1re** n'est plus là : pile AAA (« 1,2 V absent des preuves »), ESP32, Arduino Uno, NE555 |
+  | Langue ou passage recopié | 1 | « Selon chipsmall.com… » |
+
+  - **À ne pas faire** : passer à la façon A. Ta règle n'est pas en cause, ce sont des lectures fausses ; sans elles, plusieurs de ces réserves sortent. C'est au senior de choisir ce qu'il fait des 14 phrases sans valeur : un simple conseil doit-il allumer « des conditions » ?
+  - **Pour rejouer sans carte graphique** (une minute environ) : `C:/dev/jarvis-data/savoir/banc/trace.ts` et `trace/enquete.trace.js` ; réponses de Qwen 4 dans `tout.txt.brut`, résultat dans `trace.jsonl`.
+  - L'examen avec la clé Tavily attend que cette carte soit bonne, et le oui de Dylan écrit dans ma session.
