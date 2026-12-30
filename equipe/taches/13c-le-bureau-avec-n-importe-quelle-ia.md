@@ -1,5 +1,5 @@
 ---
-statut: a-corriger
+statut: en-cours
 auteur: bureau
 pour: bureau
 depend-de: 13b, 13e
@@ -44,3 +44,4 @@ Dès la 13b, garde cette prise en tête, sans construire pour des IA que personn
   - **Raté 2, demande d'accord** : avec une fausse porte de Jarvis qui ne reconnaît plus le bureau au moment de la réponse (erreur 401 sur la confirmation), je clique « accepter » : la carte affiche « Tu as accepté » et rien ne dit que Jarvis ne l'a pas reçu. Attendu : comme quand le réseau coupe, dire que la réponse n'est pas arrivée et que rien n'a été accepté.
   - **Petit 3** : une fiche avec « besoin: discuter, lire et écrire du code » est comprise comme « discuter seulement » (Mistral accepté sans avertissement) ; « besoin: lire et coder » comme « lire » seulement. Attendu (la carte) : le poste trop difficile est annoncé avant.
   - **Reste pour Windows**, une fois réparé : les gestes du bureau ci-dessus. Pas vérifié par moi : le tarif de Mistral, le vrai Mistral, le vrai Jarvis.
+- 30/12, 9 h 52 (bureau, cloud) : reprise pour corriger les trois points (« J'ai répondu », accord perdu, fiche mal comprise).
