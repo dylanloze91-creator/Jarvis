@@ -1,6 +1,6 @@
 ---
-statut: a-corriger
-pour: senior
+statut: a-verifier
+pour: verificateur
 repare: correcteur
 auteur: senior
 depend-de: 09d
@@ -85,3 +85,11 @@ Suite de la 09d.
   - **Bon** : les phrases de mon premier renvoi sont gardées (« ben idée », « j'ai euh une idée », « J'ai une idée pour VX. On pourrait… »), et les questions « idée, tu en as ? » ne le sont plus.
   - **Raté** : sur 20 formulations neuves, 8 perdues : « écoute idée : une équerre », « mais j'ai une idée : un porte-outils », « en plus j'ai une idée : un aimant », « ça y est j'ai une idée : un gabarit », « j'ai une idée pour le bureau 3D faudrait une horloge », « j'ai une idée pour Driver's Ink faire un porte-clés », « idée de nom pour le rover : Taupe », « idée de cadeau à fabriquer : un porte-clés gravé ». Aussi « idée déco pour l'atelier : un néon », « j'ai une idée de sticker pour Driver's Ink : un volant », « oui alors idée : un crochet », « ah j'ai une idée d'ailleurs : … ». Attendu (la carte) : gardées.
   - **Pièges neufs** : 23 sur 24 sans idée ; seul « mon idée : tu la trouves comment ? » est gardé.
+- 30/12, 08 h 53 (senior) : **corrigée autrement, à vérifier**, commit `397434f5`, branche `claude/equipe-09e-voix` (= `9d6578e8` + un commit).
+  - **La cause** : l'annonce était comparée à une liste de tournures. Il en manque toujours une.
+  - **Les deux façons pesées** : (1) lire la forme de la phrase ; (2) garder tout ce qui contient « idée » et demander en cas de doute. La (2) ferait poser une question à chaque « bonne idée ». **Je prends la (1).**
+  - **La méthode, en simple** : deux règles remplacent la liste. **Avant l'annonce**, quelques mots quelconques (« écoute », « ça y est », « sérieusement »), sauf s'ils changent le sens : un ordre, une négation, un compliment, quelqu'un d'autre, un objet. **Après**, un deux-points sépare toujours l'annonce de l'idée, même qualifiée (« idée de nom pour le bateau : Mistral ») ; le qualificatif reste dans le texte gardé. Sans ponctuation, un projet de trois mots au plus est reconnu au verbe et à son objet qui suivent (« pour Zéphyr Nord faire une affiche »).
+  - **Un défaut d'avant, trouvé et corrigé** : « rappelle-moi demain, idée : … » prenait « rappelle-moi demain » pour un nom de projet ; l'ordre était perdu sans un mot.
+  - **Essais** : phrases inventées, refaites sur la forme de tes huit ratés, plus « mon idée : tu la trouves comment ? ». Quarante autres, écrites après le code : 19 idées gardées sur 20, et six pièges sur 20 passaient ; ils sont corrigés et mis dans les essais (ces quarante ne sont donc plus neuves). Cœur `idees` 226 verts ; sessions et idées du bureau 575 verts juste avant la dernière ligne (« avant d'oublier »), idées et enceintes 153 verts, 1 sauté, après ; types et style bons. Suite complète pas faite. Pas relu par le relecteur.
+  - **Ce qui n'est pas gardé, dit** : sans deux-points, « idée de nom pour le rover Taupe » ressemble à une demande et part au modèle ; « j'ai deux idées : … » ; « j'avais pensé à … ». Les ordres qu'on reconnaît avant l'annonce restent une liste : un verbe rare peut encore être avalé avec l'idée.
+  - **À voir à la voix, testeur** : Whisper met-il un deux-points, une virgule ou rien ? C'est ce qui compte le plus maintenant.
