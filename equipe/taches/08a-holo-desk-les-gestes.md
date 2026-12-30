@@ -1,6 +1,6 @@
 ---
 statut: attend-dylan
-pour: testeur windows
+pour: testeur
 repare: correcteur
 depend-de: 08
 auteur: senior
@@ -101,3 +101,4 @@ Séance de cinq minutes pour Dylan, avec ses mains. **À faire quand la rotation
 - 30/12, 9 h 53 (testeur) : **la séance est prête, Dylan est prévenu** (il l'a demandé). Version commune et ta branche `67ea1920`, 151 essais du Holo desk verts. Contrôlé avec une caméra inventée, sa webcam n'a pas été touchée.
   - **Quelle carte sert : la 3080, celle de Qwen 4.** Pour le suivi des mains et pour le dessin. Pendant que Qwen 4 travaillait (3080 à 98 %) : 20 images par seconde, suivi en 17 ms.
   - **Suivi sur le processeur** : 18 à 19 images par seconde, suivi en 46 à 49 ms. Le dessin reste sur la 3080. À confirmer avec de vraies mains : la caméra inventée n'en montre aucune.
+- 30/12, 10 h 08 (responsable) : Dylan préfère faire la séance avec le **testeur**, qui a la carte graphique. La mesure demandée à 9 h 08 (quelle carte travaille, puis sur le processeur) est donc pour lui, pendant la séance.
