@@ -150,6 +150,21 @@ describe('ce qui est en cours, dans la discussion (carte 04n)', () => {
       await jarvis.say('oui');
       expect(await restent()).toHaveLength(1);
     });
+    // Correcteur, 30/12 : une demande prise par VX sort du tour avant le reste, et « oui » arrêtait le minuteur.
+    it('une demande à VX entre la question et « oui » : rien n’est arrêté', async () => {
+      const service = daily();
+      const vx = { active: () => true, question: async () => 'VX est ouvert.', demander: async () => ({ etat: 'fait' as const, texte: 'C’est fait dans VX.' }) };
+      const jarvis = await talk(core, ChatSession, { deps: { pensebete: service, vx: vx as never }, brain: ['conversation'], scripts: { CONVERSATION: [{ say: 'Bon appétit !' }, { say: 'Il est tard.' }] } });
+      await jarvis.say('mets un minuteur de 10 minutes');
+      expect((await jarvis.say('la soupe est prête')).reply).toContain('Je l’arrête ?');
+      expect((await jarvis.say('VX, raccourcis l’introduction')).reply).toContain('C’est fait dans VX');
+      await jarvis.say('oui');
+      expect((await service.running()).named).toHaveLength(1);
+    });
+    it.each(['le riz n’est pas du tout cuit', 'rien n’est prêt'])('« %s » : rien n’est fini, il ne demande pas', async (phrase) => {
+      const { out } = await demande(['mets un minuteur de 10 minutes'], 'Bon appétit !', phrase);
+      expect(out.reply).not.toContain('Je l’arrête ?');
+    });
     it('deux minuteurs : il demande lequel, « oui » ne suffit pas, « celui de cinq minutes » n’en arrête qu’un', async () => {
       const { jarvis, out, restent } = await demande(['mets un minuteur de 5 minutes', 'mets un minuteur de 25 minutes']);
       expect(out.reply).toMatch(/Les 2 minuteurs tournent toujours\. Lequel j’arrête : minuteur de 5 minutes, minuteur de 25 minutes \?$/);

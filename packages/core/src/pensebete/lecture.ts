@@ -27,7 +27,7 @@ export type PenseBetePending =
   | { kind: 'alarm-time'; label: string; askedAt: number }
   | { kind: 'confirm'; action: PenseBeteAction; askedAt: number }
   /** « Je l'arrête ? » : les minuteurs qui tournaient au moment de la question (carte 04n). */
-  | { kind: 'timer-stop'; timers: readonly RunningTimer[]; askedAt: number };
+  | { kind: 'timer-stop'; timers: readonly RunningTimer[]; askedAt: number; /** La phrase dont la réponse porte la question : une autre dite depuis, et « oui » n'est plus pour elle. */ after?: string };
 
 /** Un minuteur qui tourne, tel qu'on le dit (« minuteur de 10 minutes »). */
 export interface RunningTimer {

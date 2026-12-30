@@ -90,7 +90,7 @@ const FINI =
   /(?<!\p{L})(?:cuite?s?|pr[êe]te?s?(?! pour )(?! [àa] (?!manger|table|servir|d[ée]guster|sortir))|(?:plus|pas) la peine|plus besoin(?! d)|sert plus|sortie?s? (?:\p{L}+ ){0,4}du four|cuisson (?:est )?(?:finie|termin[ée]e)|fini de cuire|c'est (?:fini|termin[ée]|trop tard)(?=\s*(?:[.,!…]|$)))(?!\p{L})/iu;
 /** « Pas encore cuit », « presque prêt », « quand c'est prêt », « je suis prêt », « mon prêt » : rien n'est fini. */
 const PAS_FINI =
-  /(?<!\p{L})(?:(?:pas|presque|bient[ôo]t|jamais)(?: \p{L}+)? (?:cuit|pr[êe]t)|(?:je suis|j'[ée]tais|tu es|t'es|on est|nous sommes|vous [êe]tes|soyez|sois) (?:\p{L}+ )?pr[êe]t|(?:un|le|mon|ton|son|ce|du|au) pr[êe]t|(?:jambon|terre) cuite?|(?:quand|d[èe]s que|si|avant que|sera|seront|serait)(?!\p{L}))/iu;
+  /(?<!\p{L})(?:(?:pas|presque|bient[ôo]t|jamais)(?: \p{L}+){0,3} (?:cuit|pr[êe]t)|(?:rien|aucune?|personne)(?: \p{L}+)? n'(?:est|a)|(?:je suis|j'[ée]tais|tu es|t'es|on est|nous sommes|vous [êe]tes|soyez|sois) (?:\p{L}+ )?pr[êe]t|(?:un|le|mon|ton|son|ce|du|au) pr[êe]t|(?:jambon|terre) cuite?|(?:quand|d[èe]s que|si|avant que|sera|seront|serait)(?!\p{L}))/iu;
 export function ditFini(said: string): boolean {
   const text = said.replace(/[’]/g, "'");
   const found = FINI.exec(text);
