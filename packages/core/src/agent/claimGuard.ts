@@ -412,7 +412,23 @@ interface ClauseContext {
   recent: boolean;
   /** Les mots de la demande : « Voici la calculatrice » après « ouvre la calculatrice ». */
   asked: ReadonlySet<string>;
+  /** Carte 04n — ce qui est en cours (minuteur, musique, pièce) : le dire arrêté sans outil est faux, quelle que soit la demande. */
+  running?: RegExp | null;
 }
+
+/** Les noms de ce qui est en cours, tels qu'une réponse les dit. */
+const RUNNING_NAMES: Record<'musique' | 'minuteur' | 'piece', string> = {
+  musique: 'musiques?|morceaux?|chansons?|titres?|lecture|playlists?|spotify',
+  minuteur: 'minuteurs?|minuteries?|chronos?|chronomètres?|comptes? à rebours',
+  piece: 'pièces?|modèles?',
+};
+/** Carte 04n — la forme que le garde reconnaît pour ce qui est en cours. `null` : rien. */
+export function runningNames(kinds: readonly ('musique' | 'minuteur' | 'piece')[]): RegExp | null {
+  return kinds.length ? new RegExp(`(?<!\\p{L})(?:${kinds.map((kind) => RUNNING_NAMES[kind]).join('|')})(?!\\p{L})`, 'u') : null;
+}
+/** Un participe d'arrêt (« arrêté », « coupée », « enlevés »), où qu'il soit dans la proposition. « Minuteur lancé », lui, est vrai. */
+const ANY_DONE = new RegExp(`(?<!\\p{L})(?:${any(VERBS.filter((verb) => verb.group === 'arret'), 'pp')})${END}`, 'u');
+const DENIES = /(?<!\p{L})(?:ne|n'|pas|jamais|aucun|aucune|impossible|peux pas)(?!\p{L})/u;
 
 type Verdict = { kind: 'claim'; claim: ClaimKind } | { kind: 'free' } | { kind: 'wait' } | { kind: 'lead' };
 const FREE: Verdict = { kind: 'free' };
@@ -660,6 +676,10 @@ const SAVED_IT =
 
 function matchClaim(rest: string, context: ClauseContext): ClaimKind | null {
   if (context.saved && SAVED_IT.test(rest)) return null;
+  // Carte 04n — « Minuteur arrêté. », « Le minuteur est arrêté. », « J'ai coupé la musique. » sans aucun outil appelé,
+  // alors qu'il tourne : faux, même si la demande n'était pas un ordre (« c'est prêt, plus la peine de compter »)
+  // et même dans l'équipe Conversation. Une négation ou une question n'annoncent rien.
+  if (context.untouched && context.running?.test(rest) && ANY_DONE.test(rest) && !DENIES.test(rest) && !/\?\s*$/.test(rest)) return 'action';
   const { request, text, untouched, attempted, readOnly } = context;
   const ordered = request.groups.size > 0 || attempted;
   // Une équipe qui a des outils et n'en a appelé aucun : toute demande y est prise pour un ordre.
@@ -805,6 +825,8 @@ function mayStillClaim(rest: string, said: readonly string[], context: ClauseCon
   // « Je reviens vers… » : « vers vous » n'est pas encore arrivé.
   if (context.failed && /^(?:je(?: (?:vais(?: \p{L}+)?|reviens(?: vers)?))?|laissez?-moi(?: \p{L}+)?|essayons|on va)$/u.test(rest)) return true;
   if (!context.text && !context.request.smallTalk && mayBeUnkept(rest, said, context)) return true;
+  // Carte 04n — « Minuteur… » : « arrêté » n'est peut-être pas encore arrivé.
+  if (context.untouched && context.running?.test(rest)) return true;
   if (context.text && context.untouched && MAKING_IMAGE.test(rest)) return true;
   const fillers = FILLERS.get(said[0]!);
   if (fillers) return said.slice(1).every((word) => fillers.has(word));
@@ -975,6 +997,8 @@ export interface ClaimGuardOptions {
   sources?: () => readonly string[];
   /** Il raconte quelque chose (`readTelling`) ; `only` : il ne demande rien d'autre. */
   told?: { only: boolean };
+  /** Carte 04n — ce qui est en cours (`runningNames`). */
+  running?: RegExp | null;
   onCorrection?: (correction: ClaimCorrection) => void;
 }
 
@@ -1140,7 +1164,9 @@ export class ClaimGuard {
     if (this.confirmed()) return this.request.orders < 2 || this.missing() === null;
     // Le code écrit dans la réponse est le travail : « j'ai créé le fichier », suivi du code, est juste.
     if (this.hop.team === 'code' && this.actions().length === 0) return true;
-    return this.results.length === 0 && this.request.groups.size === 0 && this.options.recent?.acted === true;
+    // Carte 04n — sauf si quelque chose tourne (minuteur, musique) : « Minuteur arrêté. » passait ici sans être lu,
+    // parce que Jarvis venait de le lancer. Les phrases sont alors lues une à une, comme au premier tour.
+    return this.results.length === 0 && this.request.groups.size === 0 && this.options.recent?.acted === true && !this.options.running;
   }
 
   /**
@@ -1210,6 +1236,7 @@ export class ClaimGuard {
       saved: this.actions().some(({ outcome }) => outcome.status === 'ok' && KEEPS_IT.test(outcome.name)),
       recent: this.options.recent?.used === true,
       asked: this.asked,
+      running: this.options.running ?? null,
     };
   }
 

@@ -4,6 +4,7 @@ import {
   Agent,
   derniereValeur,
   enCoursNote,
+  runningNames,
   enCoursPourLeTri,
   type EnCours,
   lireReprise,
@@ -1550,6 +1551,8 @@ export class ChatSession {
                 Boolean(this.deps.knowledge.applyLearning) &&
                 classifyUtterance(asks()) !== 'one-off'),
             ...(narrated || (telling && (telling.plain || telling.facts.length + telling.rest.length > 0)) ? { told: { only: listens } } : {}),
+            // Carte 04n : dire arrêté ce qui tourne, sans outil, est faux quelle que soit la demande.
+            running: runningNames([...(running.musique ? (['musique'] as const) : []), ...(running.minuteurs?.length ? (['minuteur'] as const) : []), ...(running.piece ? (['piece'] as const) : [])]),
           },
           // Une équipe veut passer la demande : si une règle connaît la bonne, le modèle ne choisit pas.
           rule: repaired ? undefined : ruleForTurn(asks(), {

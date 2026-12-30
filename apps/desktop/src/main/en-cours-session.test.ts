@@ -48,6 +48,16 @@ describe('ce qui est en cours, dans la discussion (carte 04n)', () => {
     expect(equipe!.system + JSON.stringify(equipe!.messages)).toContain('sans avoir appelé l’outil');
   });
 
+  it('un minuteur tourne, la Conversation répond « Minuteur arrêté. » sans outil : la phrase ne sort pas, le minuteur tourne toujours', async () => {
+    const service = daily();
+    const jarvis = await talk(core, ChatSession, { deps: { pensebete: service }, brain: ['conversation'], scripts: { CONVERSATION: [{ say: 'Minuteur arrêté.' }, { say: 'Minuteur arrêté.' }] } });
+    await jarvis.say('mets un minuteur de 10 minutes');
+    const out = await jarvis.say('c’est prêt, plus la peine de compter');
+    expect(out.calls).toEqual([]);
+    expect(out.reply).not.toContain('Minuteur arrêté');
+    expect((await service.running()).timers).toHaveLength(1);
+  });
+
   it('rien en cours : ni le tri ni l’équipe ne reçoivent de ligne en plus', async () => {
     const jarvis = await talk(core, ChatSession, { deps: { pensebete: daily() }, brain: ['conversation'] });
     const out = await jarvis.say('c’est bon, tu peux le retirer');
