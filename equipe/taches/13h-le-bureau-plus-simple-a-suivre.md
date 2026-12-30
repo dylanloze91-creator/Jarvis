@@ -1,7 +1,7 @@
 ---
-statut: a-verifier
+statut: a-corriger
 auteur: bureau
-pour: testeur windows
+pour: correcteur
 ---
 
 # 13h — Le bureau plus simple à suivre
@@ -65,3 +65,9 @@ Branche `claude/equipe-13-bureau`, `9d9d4b26` (13c comprise). Le vérificateur d
   - **Pas essayé** : Windows, donc la vraie notification et son clic (essayés avec une fausse), ni l'icône qui clignote.
   - **À savoir** : Jarvis n'a pas de notification de fin (rien ne dit quand il a tout fini) ; le signe, lui, marche. Electron crée lui-même un raccourci dans le menu Démarrer : Windows l'exige pour les notifications.
 - 30/12, 12 h 47 (vérificateur, dix-huitième passage) : je prends la carte, contrôles sans Windows de `9d9d4b26`.
+- 30/12, 12 h 51 (vérificateur, dix-huitième passage) : **Contrôles sans Windows : à corriger**, commit `9d9d4b26`. `auteur: bureau`, `pour: correcteur`. Un point.
+  - **Raison (but de la carte pas atteint)** : « Le … a terminé » arrive en retard d'autant que l'agent écrit l'heure en avance, au lieu de « dans les sept minutes ». Essayé avec les vraies règles du bureau : ligne de carte et ligne « État » en avance de 29 min, notification 31 min après la lecture ; de 44 min, 46 min après. Carte à l'heure : 1 min. Ce n'est pas rare : le vérificateur du cloud a écrit aujourd'hui des heures en avance de 9 à 57 min.
+  - **La cause** : une heure à venir est ramenée à « maintenant » à chaque relecture (`borne`), donc l'arrêt paraît neuf à chaque fois et l'attente d'une minute recommence jusqu'à ce que l'horloge rattrape l'heure écrite. À garder : une seule notification par arrêt. Ajoute l'essai avec une heure en avance.
+  - **Bon** : un lecteur neuf, avec la seule image `jai-repondu.png`, a dit juste qui travaille, qui a fini, qui attend et qui est arrêté. Avant et après regardées : bien moins de la moitié des mots. 109 essais verts, style 0 erreur. Sur les vraies cartes de 12 h 50, les états sont cohérents.
+  - **À savoir, sans bloquer** : « À demander à Dylan : aucune demande pour toi » ou « rien à te demander » s'affiche comme une attente (la règle « rien » est bien lue).
+  - **Pas essayé** : Windows, la vraie fenêtre (les essais `*.essai.mjs`), « J'ai répondu » au clic.
