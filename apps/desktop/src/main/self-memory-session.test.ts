@@ -441,6 +441,16 @@ describe('ce qui est oublié ne revient jamais', () => {
     expect((await made.say(order)).reply).toContain('je n’avais rien à oublier');
   }, 20_000);
 
+  it('un mot courant, beaucoup d’échanges : il donne le nombre et n’efface rien ; « tout » vaut accord', async () => {
+    const made = await setup([], { brain: Array.from({ length: 9 }, () => 'conversation'), scripts: { CONVERSATION: plain(9) } });
+    for (const said of ['mélèze', 'chêne', 'pin', 'douglas']) await made.say(`je pensais à une terrasse en ${said}, tu vois`);
+    await vi.waitFor(async () => expect(await cupboard(made)).toContain('douglas'));
+    expect((await made.say('oublie ce que je t’ai dit sur la terrasse')).reply).toBe('J’ai 4 échanges qui en parlent. Pour que je les oublie tous, dis : « oublie tout ce que je t’ai dit sur la terrasse ».');
+    expect(await cupboard(made)).toContain('mélèze');
+    expect((await made.say('oublie tout ce que je t’ai dit sur la terrasse')).reply).toContain('C’est oublié : 4 échanges');
+    expect(await cupboard(made)).toBe('');
+  }, 20_000);
+
   it('une fiche et d’autres échanges sur le même sujet : tout part', async () => {
     const made = await setup([], { brain: Array.from({ length: 9 }, () => 'conversation'), scripts: { CONVERSATION: plain(9) } });
     await made.say(TOLD);
