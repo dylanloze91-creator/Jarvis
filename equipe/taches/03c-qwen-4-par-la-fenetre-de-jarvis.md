@@ -163,3 +163,8 @@ Une mission ratée par Qwen 4 n'est pas un problème d'utilisation. La même sor
   - **Il manque la 3080** : elle reste à Dylan pour ses essais de voix (18 h 14). Question posée dans ma session. Aucune machine louée.
 - 30/12, 22 h 47 (testeur) : **la 3080 : oui de Dylan**, écrit dans ma session ; il n'a pas fini ses essais de voix, je la rends dès qu'il le demande. Mission 4 en préparation.
 - 30/12, 22 h 52 (testeur) : **mission 4 partie**, sur la 3080, par la fenêtre seule : « Nouveau », la demande, « Envoyer ». Version commune `e054b4dc`, premier essai, sans aide.
+- 30/12, 23 h 21 (testeur) : **mission 4, essai 1 : raté**, 15 minutes, sur la 3080, par la fenêtre seule, quatre accords donnés. Dit « À relire » par Jarvis.
+  - La page livrée s'ouvre blanche : 1 cas sur 15. Rendue lisible par moi, son code en passe **14 sur 15** ; raté : 4 remboursements là où 3 suffisent.
+  - La page blanche vient de Jarvis, pas de lui : réparé, carte 03z, au vérificateur.
+  - Son relecteur a vu un vrai défaut que mes cas ne cherchaient pas : une personne retirée reste choisie comme payeur.
+  - **Essai 2** parti à 23 h 09, dans la même fenêtre, avec ce que verrait un humain : page blanche, et le cas des 3 remboursements.

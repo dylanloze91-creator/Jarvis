@@ -6,16 +6,16 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Senior
 
-- **État** : au travail, 30/12 22 h 55 (04l)
+- **État** : terminé, 30/12 23 h 17
+- **04l** (se souvenir) : nouvelle méthode faite, au testeur. Jarvis cite tes phrases mot pour mot, ou dit « je ne retrouve pas ». Pas encore essayée avec le vrai modèle.
 - **09j** (« Annuler » dans VX) : validée dans la vraie fenêtre. La suite attend la publication.
-- **04l** (se souvenir) : nouvelle méthode en cours. Jarvis citera tes phrases mot pour mot au lieu de les raconter, et dira « je ne retrouve pas » sinon.
 
 ## Testeur
 
-- **État** : au travail, 30/12 22 h 47. Qwen 4 commence sa mission sur la 3080.
+- **État** : au travail, 30/12 23 h 21. Qwen 4 corrige sa mission sur la 3080.
 - **Version commune, vérifiée sur Windows** : 12 348 essais bons ; deux ont raté parce que le PC était chargé, rejoués seuls ils passent.
 - **Machine louée** : supprimée à 20 h 39, vérifié. Dépense totale : 3,17 $ sur 5.
-- **Qwen 4** : cinq missions réussies aujourd'hui, une ratée, une pas gardée. La prochaine est prête, avec ses 15 essais : une page pour partager les frais d'un week-end.
+- **Qwen 4** : cinq missions réussies aujourd'hui, une ratée, une pas gardée. La nouvelle, une page pour partager les frais d'un week-end, est ratée au premier essai : ses calculs sont presque tous bons, mais la page s'ouvrait blanche. C'était la faute de Jarvis, c'est réparé, à contrôler (03z).
 - **À demander à Dylan** : rien.
 
 ## Vérificateur
@@ -39,8 +39,9 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Correcteur
 
-- **État** : terminé, 30/12, 21 h 09
-- **Mémoire des discussions** (04l) : contrôlée, à corriger. En plus du point du testeur : une question sur ton PC posée deux fois reçoit la deuxième fois l'ancienne réponse, sans regarder le PC. Rendu au senior.
+- **État** : terminé, 30/12, 23 h 03
+- **Parler de l'équipe à Jarvis** (11a) : la dernière réparation est contrôlée, elle est bonne.
+- **Mémoire des discussions** (04l) : contrôlée à 21 h 09, à corriger ; le senior l'a reprise.
 - **À demander à Dylan** : rien
 
 ## Testeur Windows

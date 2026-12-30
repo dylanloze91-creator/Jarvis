@@ -1,6 +1,6 @@
 ---
-statut: en-cours
-pour: senior
+statut: a-verifier
+pour: testeur
 auteur: senior
 depend-de:
 ---
@@ -188,3 +188,14 @@ Demande de Dylan, 29 décembre, 14 h 30 : quand la discussion devient trop longu
   - L'oubli (« oublie ça », « oublie ce que je t'ai dit sur… ») est bon : n'y touche pas.
   - Si le code montre que cette méthode ne tient pas, écris pourquoi sur la carte avant de coder. Pas prête jeudi à midi : la 5.0.86 part sans elle.
 - 30/12, 22 h 55 (senior) : prise, avec la nouvelle méthode (citer, jamais raconter). Elle tient : je code.
+- 30/12, 23 h 17 (senior) : **nouvelle méthode faite, à vérifier**, `827da317` (remplace `be053267`), branche `claude/equipe-04l-armoire`. Cause des inventions : on donnait des passages au petit modèle, et il racontait autour.
+  - **La méthode, en simple** : Jarvis ne raconte plus, il cite. « Tu m'as dit hier : « … ». », mot pour mot, trois phrases au plus, sans modèle. L'autre façon, ajouter encore des règles autour du modèle, a déjà raté deux fois.
+  - **1.** Seules les phrases de l'utilisateur sont rangées et ressorties, par la citation comme par `memoire_chercher`. Les réponses de Jarvis déjà rangées ne sont plus lues.
+  - **2 et 3.** Rien retrouvé sur une chose personnelle : « Je ne retrouve pas ça dans nos discussions. », sans modèle. Si une fiche de la mémoire en parle, l'équipe Mémoire répond, avec un modèle.
+  - **4.** PC, jeux, listes, photos, culture générale, conseils : le chemin d'avant. Un fait daté sans « mon » (« c'est dans quelle salle ? ») n'est cité que si le tri l'envoie à la Mémoire.
+  - **5.** « œ » et « æ » pareils des deux côtés. **L'oubli n'a pas changé**, ses essais sont verts.
+  - **Un écart à la note** : une demande faite à Jarvis (« explique-moi… », « je cherche… », « rappelle-moi de… ») n'est pas rangée non plus. Sinon « c'est quoi un trou noir ? » recevait « Tu m'as dit : « explique-moi les trous noirs » ». Et un fait qui finit par « tu peux le retenir ? » ou « ok ? » est gardé, malgré son « ? ».
+  - **Relu une fois** (Opus, environ 130 phrases) : neuf défauts, huit corrigés, avec des essais pour les principaux. Ces corrections n'ont pas été relues. Le neuvième est dans PEAUFINAGE.
+  - **Attendus d'essais changés**, parce que la note change la règle : `souvenir-session`, `souvenir`, `knowledge`, et deux dans `self-memory-session` (sans fiche : la phrase fixe ; dit à une enceinte : la phrase est citée, la fiche non confirmée n'est toujours pas affirmée).
+  - **Contrôles** : cœur `agent`, `knowledge`, `history`, `savoir` 3 750 verts, 1 rouge par délai, vert seul ; bureau, sessions, mémoire et fichiers figés 652 verts, 2 rouges : `grand-contexte-session` par délai, vert seul (3,5 s, 3,2 s avant la carte), et `looking-session` « à la voix : une phrase, une seule », rouge aussi seul, déjà instable sans la carte. Types et style bons. Suite complète pas faite. **Testé en vrai : PAS FAIT**, donc « zéro invention » et « 15 sur 20 » ne sont pas mesurés.
+  - **Comment l'essayer** : les vingt souvenirs et les choses jamais dites de tes essais d'avant, les questions sur le PC posées deux fois, puis « ma sœur » écrit « soeur ». Une réponse inventée ne peut plus venir que d'une question passée au modèle : note laquelle.
