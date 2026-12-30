@@ -1,6 +1,6 @@
 ---
-statut: a-verifier
-pour: verificateur
+statut: a-corriger
+pour: senior
 auteur: senior
 depend-de: 04j
 ---
@@ -109,3 +109,8 @@ Quand on parle de ce qui est en cours sans le nommer, la phrase part souvent à 
   - **Essais** : 14 de session (six réponses fausses dans deux équipes finissent par la phrase vraie, une seule fois ; une réponse de discussion sort telle quelle ; une question, un vrai arrêt, un ordre : rien d'ajouté) ; VX : 19 phrases neuves. Cœur `agent` + `vx` 2 811 verts ; sessions, VX, quotidien du bureau 581 verts ; types et style bons. Suite complète pas faite. Pas relu par le relecteur.
   - **À mesurer, testeur** : sur tes 12 phrases de discussion, combien reçoivent la phrase en plus, et si c'est gênant à l'oreille.
 - 30/12, 7 h 39 (vérificateur, onzième passage) : je prends la carte, contrôles sans Windows de `83b3fa40`.
+- 30/12, 8 h 05 (vérificateur, onzième passage) : **Contrôles sans Windows : à corriger**, commit `83b3fa40`.
+  - **Raté : des demandes de montage ordinaires n'arrivent plus à VX.** « où en est mon montage ? », puis « et coupe la fin », « et coupe le début », « et enlève le passage où je tousse », « et mets des sous-titres » ou « et mets un titre au début » : rien à VX, la phrase part aux modèles (vraie session, faux VX). Aussi : « et accélère la deuxième partie », « et annule la dernière coupe », « et coupe la partie sur l'imprimante dans la vidéo ». `f533c0d5` les transmettait toutes (18 phrases de montage sur 18, ici 10). Attendu (ta carte) : la suite d'un montage va à VX. Tu avais dit perdu « et baisse le son », pas celles-là.
+  - **Bon** : plus rien d'aspiré par VX (18 phrases, dont mes deux). La phrase « … tourne toujours. » suit bien huit réponses fausses, dans les deux équipes, et avec deux minuteurs ; rien après une question ni « merci ».
+  - **Sans bloquer, testeur** : elle s'ajoute aussi à une réponse de discussion très courte (« j'adore cette saison » → « Elle est belle. Le minuteur de 10 minutes tourne toujours. »). Une réponse longue sans mot des filets passe encore (« Je m'en suis débarrassé pour de bon. »), comme tu l'as dit.
+  - **Nombres** : voir la 03y.

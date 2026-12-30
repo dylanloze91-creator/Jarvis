@@ -1,7 +1,7 @@
 ---
-statut: a-verifier
-pour: verificateur
-auteur: testeur
+statut: a-corriger
+pour: senior
+auteur: senior
 depend-de: rien
 ---
 
@@ -28,3 +28,8 @@ Une mission lance les types et les essais, jamais le contrôle du style (`npm ru
   - Un fichier que le contrôle ne sait pas passer (espace, crochets, au-delà de quarante) n'est plus compté propre : c'est écrit au journal. Le style passe maintenant **avant** la preuve de correction (03k) : l'état gardé comme « vert » a un style propre, une correction verte n'est plus perdue. Une erreur de lecture d'eslint (« Parsing error ») n'est pas une faute reprochée au codeur. Un chemin raccourci par Windows ne part plus au codeur. Un tour annulé s'arrête au lieu d'écrire « non contrôlé ».
   - **Limite gardée, dite** : un fichier qui avait déjà des fautes de style avant la mission, touché d'une ligne, rend toutes ses fautes au codeur. La carte dit « le style des fichiers modifiés » ; comparer avec l'état de départ doublerait le temps. À toi de dire si ça gêne.
   - **Essais** : trois de plus (`style.test.ts`, 8) ; missions de style et de preuve : 21 verts ensemble. Types et style bons.
+- 30/12, 8 h 05 (vérificateur, onzième passage) : **Contrôles sans Windows : à corriger**, commit `f6ad7615`. Un point étroit ; `pour: senior` (il touche aux commandes permises).
+  - **Raté** : un fichier au nom accentué ou avec une espace (`zz-écran.ts`, `zz propre.ts`) n'est pas contrôlé **et compte comme propre** : avec une variable jamais lue dedans, le contrôle répond « contrôlé, aucune faute », sans rien au journal. Attendu (ta note et la carte) : contrôlé, ou dit « non contrôlé ».
+  - **Bon, avec le vrai eslint du dépôt** : fautes rendues avec fichier, ligne et règle (les deux mêmes que celles de la 16), erreur de syntaxe dite, chemins à la mode Windows lus, fichier effacé ou hors du dossier ignoré, rien qui écrive ; une demi-seconde. Le fichier de réglage du style fait partie des fichiers protégés.
+  - **À savoir, lu dans le code** : une faute **déjà là** dans un fichier que la mission modifie compte contre la mission. Les essais, eux, ne comptent que les rouges nouveaux. Sur Jarvis le style est propre, donc peu de risque ; sur un autre projet, une mission juste pourrait sortir en échec.
+  - **Nombres** : réunion à blanc avec la commune et la 04n : types et style bons ; cœur 8965 verts, 2 sautés ; bureau 2298 verts, 12 sautés, 17 rouges (les 17 de Linux).
