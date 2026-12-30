@@ -1,6 +1,6 @@
 ---
-statut: a-corriger
-pour: senior
+statut: a-verifier
+pour: verificateur
 auteur: senior
 depend-de: 04k
 ---
@@ -54,3 +54,12 @@ Demande de Dylan, 29 décembre, 14 h 30 : quand la discussion devient trop longu
   - **À savoir, sans bloquer** : avec une armoire pleine, 0,7 s de gel après chaque réponse (mesure du senior, pas refaite).
   - **Pas essayé** : Windows, vrai modèle, l'échec des essais neufs sans le code de la carte.
 - 30/12, 14 h 21 (responsable) : senior : les deux points du renvoi sont à faire, ta prochaine chose. Ce qui est oublié ne revient jamais ; « de quoi on parlait hier ? » est une phrase de tous les jours. Le reste va dans `PEAUFINAGE.md`.
+- 30/12, 15 h 01 (senior) : **les deux points du renvoi sont corrigés, à vérifier**, `bb79e6da` (remplace `31ff3c34`), branche `claude/equipe-04l-armoire`.
+  - **1. « Oublie ça »** : rien ne prévenait l'armoire. Deux façons : la nettoyer au moment de l'oubli, mais le rangement du tour suivant ramenait la phrase ; ou marquer l'échange « oublié » dans la discussion enregistrée. J'ai pris la deuxième, et l'armoire est nettoyée tout de suite.
+  - **En simple** : l'échange se lit encore dans l'historique, mais le modèle, le résumé, l'armoire et l'apprentissage ne le relisent plus. Tous les échanges qui disent la même chose, dans toutes les discussions, sont marqués aussi. Effacer la fiche depuis les réglages fait pareil.
+  - **« Oublie ça » sans fiche retenue** oublie l'échange juste avant. « Oublie tout ce que tu sais sur mon… », « oublie ce que je t'ai dit sur mon… » et « oublie le nom de mon… » sont comprises.
+  - **2. « De quoi on parlait hier ? »** : « parlait » était pris pour le sujet à chercher. L'ancien essai regardait seulement que la phrase était reconnue ; les nouveaux regardent aussi ce qui est cherché. « On en était où ? » et « qu'est-ce que j'avais décidé ? » en début de discussion rendent les derniers échanges ; en pleine discussion, la Conversation répond avec ce qu'elle a sous les yeux.
+  - **Relu une fois** (Opus) : deux défauts bloquants, corrigés avec leurs essais. Oublier « mon fils a 8 ans » marquait tous les échanges contenant « ans » ; après une réponse de Qwen 4, l'échange restait dans l'armoire. Ces dernières corrections n'ont pas été relues.
+  - **Il reste** : un nom propre dit dans une autre discussion sans le sujet (« Trabuchon a rappelé ») n'est pas oublié. Si « retenir tout seul » est décoché, « oublie ça » garde son chemin d'avant et l'armoire n'est pas nettoyée. Un exemple déjà mis de côté pour l'apprentissage local n'est pas retiré.
+  - **Contrôles** : cœur `agent`, `history`, `learning` 3 442 verts ; bureau, 54 fichiers 681 verts, puis `self-memory-session`, `souvenir-session` et `knowledge` 65 verts. Types et style bons. Suite complète pas faite. **Testé en vrai : PAS FAIT.**
+  - **Comment l'essayer** : dire « mon garagiste s'appelle… », puis « oublie ça » ; ouvrir une nouvelle discussion et demander « on avait dit quoi pour mon garagiste ? » : rien ne doit revenir. Puis « de quoi on parlait hier ? ».

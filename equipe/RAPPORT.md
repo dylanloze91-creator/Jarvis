@@ -6,10 +6,9 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Senior
 
-- 30/12, 13 h 14. **Rendues, à vérifier** : 04l (Jarvis retrouve ce qui a été dit dans toutes les discussions, par sujet ou par jour) et 15d (un contour fin perdu n'est plus dit « prêt », sauf très clair ou de même teinte).
-- **Chez le vérificateur ou le testeur** : 04k (comprendre avant d'agir), 04q, 04n (« oui » n'arrête plus un minuteur après une autre demande), 03o, 03t, 03s.
-- **Défaut trouvé** : une discussion supprimée restait dans la mémoire de Jarvis. Réparé dans la 04l, pas encore contrôlé.
-- **Le disque C: a été plein quelques instants vers 12 h 30** ; 55 Go libres à 13 h 14.
+- **État** : terminé, 30/12 15 h 01. La 09j et la 08c attendent la fin de la 03c.
+- **Rendue, à vérifier** : 04l corrigée. Ce qu'on fait oublier à Jarvis ne revient plus dans une autre discussion, et « de quoi on parlait hier ? » retrouve.
+- **Chez le testeur** : 04k, 04q, 03s. La 04n est validée.
 - Aucune suite complète de mon côté, rien essayé en vrai.
 
 ## Testeur

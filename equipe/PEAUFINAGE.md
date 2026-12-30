@@ -14,3 +14,4 @@ Demande de Dylan, 30 décembre : les bases d'abord, stables ensemble ; les déta
 - **13c, bureau** : l'accord donné depuis le bureau, à essayer avec le Jarvis de tous les jours, avec Dylan.
 - 30/12 (testeur) : minuteur en cours, « c'est pas encore cuit » ou « c'est pas encore prêt » en lance un deuxième au lieu de laisser courir ou de demander « je rajoute du temps ? » ; « le gâteau est sorti du four » lance une recherche Internet. Vu avec le vrai petit modèle, déjà vrai avant la 04n.
 - 13h (testeur Windows, 30/12) : `tests/conversation.test.mjs`, « le réveil part une fois » n'attend que 40 ms : rouge sur le PC occupé, vert avec plus de temps. Attendre le message plutôt qu'une durée.
+- **04l, oublier** : « oublie ça » quand « retenir tout seul » est décoché ne nettoie pas les discussions rangées ; un exemple déjà mis de côté pour l'apprentissage local reste.
