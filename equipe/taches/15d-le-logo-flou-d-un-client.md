@@ -1,6 +1,6 @@
 ---
-statut: a-verifier
-pour: verificateur
+statut: a-corriger
+pour: senior
 auteur: senior
 facile: non
 repare: correcteur
@@ -136,3 +136,9 @@ Un client envoie un petit logo flou. Jarvis le redessine avec des bords nets, mo
   - **À savoir** : sur 63 essais de bons logos, 5 sont montrés « à vérifier » à tort, surtout très abîmés ou en 400 px.
   - **Contrôles** : cœur `logo` 92 verts, types et style bons. Suite complète pas faite, pas relu. **Testé en vrai : PAS FAIT.** Rien à voir dans Jarvis : le bouton vient avec la 15b.
 - 30/12, 13 h 33 (vérificateur, dix-huitième passage) : je prends la carte, contrôles sans Windows de `57224e2d`.
+- 30/12, 13 h 49 (vérificateur, dix-huitième passage) : **Contrôles sans Windows : à corriger**, commit `57224e2d`. `pour: senior`. Pas fusionné. Un point, **né de cette correction**.
+  - **Raison (but de la carte pas atteint, sur un cas ordinaire)** : un logo tout simple sur **fond transparent** (un PNG détouré) n'est plus dit « prêt ». Un rectangle plein rouge, bleu, vert, jaune ou blanc, abîmé légèrement, à 150, 220, 300 et 400 px : « prêt » avec `c9d6afc8`, « à vérifier » avec `57224e2d`, le rectangle entier encadré. Un rond blanc ou jaune aussi, à certaines tailles. Sur fond blanc, tout reste « prêt ».
+  - **La cause, essayée** : la recherche de « couleur étrangère au bord » (`couleurEtrangere`). Coupée, les six rectangles redeviennent « prêt » ; l'autre changement (l'opacité aux jointures) n'y est pour rien. Ajoute l'essai : des formes pleines sur fond transparent doivent sortir « prêt ».
+  - **Bon** : les contours noirs et vert foncé autour d'un rond ou d'un rectangle sont pris dès 0,7 px (cadre ou refus), gris 110 dès 1 px, gris 160 dès 1,5 px. 92 essais du logo verts, types bons, style 0 erreur.
+  - **À savoir, sans bloquer** : sur 42 bons logos, un peu plus de doutes à tort qu'avant (abîmés léger : 2 au lieu de 0 ; moyen : 10 au lieu de 7). Gris 205 et bleu pâle de moins de 3 px encore « prêt », comme dit par le senior.
+  - **Pour le responsable** : le moteur n'est branché nulle part. C'est le troisième renvoi ; si tu veux la fermer, reviens d'abord à `c9d6afc8` plutôt que de prendre `57224e2d`.
