@@ -78,10 +78,12 @@ describe('une piste dont la formule est fausse (mission 7, 29 décembre)', () =>
     'Math.max(0, Math.cos(t))', 'Math.max(Math.cos(t), 0)', '!Math.cos(t)', 'Math.cos(t) ** 2', 'Math.cos(t)²', '(Math.cos(t)) / 2', 'Math.cos(t) > 0 ? 1 : 0',
     'Math.cos(t).toFixed(0)', 'x -= Math.cos(t)', 'x *= Math.cos(t)', 'Math.cos(t) puis Math.sin(t)', 'l’opposé de Math.cos(t)', 'Math.cos(t) divisé par deux', 'Math.cos(t) + Math.cos(t)',
     'const a = 90 - Math.cos(t);', 'Math.cos(t)[0]', 'a.Math.cos(t2)', 'Math.cos(t) || 1', 'cible - Math.cos(t)', '√Math.cos(t)',
+    'le tiers de Math.cos(t)', 'la somme de Math.cos(t) et de h', 'augmenter Math.cos(t) de 1', 'le maximum entre 0 et Math.cos(t)', 'borner Math.cos(t)', 'Math.cos(t) au cube', '90 · Math.cos(t)', '½ Math.cos(t)', '2 Math.cos(t)',
+    'Math.cos(t) : 2', 'Math.cos(t) ⁄ 2', 'convertir t en radians avant Math.cos(t)', 't = nz; Math.cos(t)', 'Remplacer Math.cos(t) par hauteur', 'Remplacer Math.cos(t) par Math.PI', 'Math.cos(t) Math.cos(t)',
   ])('« %s » : ce qui reste n’a pas été calculé', (autre) => {
     expect(avis({ cause: 'mauvais calcul', fix: autre, calculs: [calcul] }).text).not.toContain('calculé par Jarvis');
   });
-  it.each(['Math.cos(t)', 'Utiliser `Math.cos(t)`.', '(Math.cos(t))', 'return Math.cos(t);', 'const hauteur = Math.cos(t);', 'Remplacer cette ligne par Math.cos( t ), peut-être dans l’aide.', 'Math.cos(t) * 180 / Math.PI', 'Math.cos(t) * (180 / Math.PI)'])(
+  it.each(['Math.cos(t)', 'Utiliser `Math.cos(t)`.', '(Math.cos(t))', 'return Math.cos(t);', 'const hauteur = Math.cos(t);', 'Remplacer cette ligne par Math.cos( t ).', 'Math.cos(t) * 180 / Math.PI', 'Math.cos(t) * (180 / Math.PI)'])(
     '« %s » : la formule est toute la correction',
     (autre) => {
       expect(avis({ cause: 'mauvais calcul', fix: autre, calculs: [calcul] }).text).toContain('calculé par Jarvis');

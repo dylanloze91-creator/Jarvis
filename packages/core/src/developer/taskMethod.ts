@@ -297,16 +297,24 @@ const compact = (text: string): string => text.replace(/\s+|\bMath\./g, '');
 /** Les phrases qui portent une formule sont retirées ; le reste dit où regarder. */
 const withoutFormula = (cause: string): string => cause.split(/(?<=[.!?])\s+/).filter((part) => !FORMULA.test(part)).join(' ') || 'Un calcul est en cause';
 
-/** Des mots qui changent un résultat sans aucun signe : « l'opposé de », « divisé par deux ». */
-const SAID_MATH = /oppos|invers|moiti|double|tripl|divis|multipl|ajout|soustr|retranch|retir|signe|absolu|arrond|tronqu|carr[ée]|racine|n[ée]gati|(?<!\p{L})(?:moins|plus|fois|puis|ensuite|modulo|sauf)(?!\p{L})/iu;
+/**
+ * Les seuls mots permis autour d'une formule calculée : ils la rangent ou la présentent, ils ne la changent pas. Une
+ * liste de mots interdits (« l'opposé de », « le tiers de », « au cube ») en laissait toujours passer un.
+ */
+const NEUTRAL = new Set(
+  'utiliser utilise utilisons écrire écris mettre mets corriger corrige avec il faut simplement donc ici return renvoyer renvoie retourner retourne const let var number en degrés remplacer remplace remplacez cette ligne la formule le calcul de l angle par use replace this line with'.split(' '),
+);
+/** Au-delà, ce n'est plus une correction qu'on relit : personne ne dit « calculé ». */
+const FIX_MAX = 2_000;
 
 /**
  * Ces formules sont-elles tout le calcul de la correction ? Deux retours du vérificateur (« -sqrt(x) » prouvé par
- * « sqrt(x) ») : regarder ce qui entoure la formule laissait toujours passer un cas. Ici on l'enlève de la correction ;
- * s'il reste un calcul, quel qu'il soit, il n'a pas été vérifié. Seul le passage en degrés peut manquer. Dans le
- * doute, non : le codeur refait alors son calcul lui-même.
+ * « sqrt(x) ») : regarder ce qui entoure la formule laissait toujours passer un cas. Ici on l'enlève de la correction, et
+ * ce qui reste ne doit contenir que des mots neutres : ni signe, ni nombre, ni autre nom. Seul le passage en degrés
+ * peut manquer. Dans le doute, non : le codeur refait alors son calcul lui-même.
  */
 function allComputed(fix: string, formulas: readonly string[]): boolean {
+  if (fix.length > FIX_MAX) return false;
   const degrees = /\*(?:180\/PI|\(180\/PI\))$/;
   const cores = [...new Set(formulas.map((formula) => compact(formula).replace(degrees, '')))].filter((core) => /[-+*/%(<>=?]/.test(core)).sort((a, b) => b.length - a.length);
   let left = fix.replace(/§/g, ' ').replace(/\bMath\./g, '');
@@ -315,14 +323,11 @@ function allComputed(fix: string, formulas: readonly string[]): boolean {
     left = left.replace(new RegExp(`(?<![\\w.$])${spaced}(?![\\w$]|\\.\\w)(?:\\s*\\*\\s*(?:180\\s*/\\s*PI\\b|\\(\\s*180\\s*/\\s*PI\\s*\\)))?`, 'g'), '§');
   }
   if (!left.includes('§')) return false;
-  // « (§) » seul entre parenthèses : la même valeur. Après un nom, c'est un appel : elles restent.
-  for (let before = ''; before !== left; ) {
-    before = left;
-    left = left.replace(/(?<![\w$)\]]\s*)\(\s*§\s*\)/gu, '§');
-  }
-  // Une flèche ou un « = » simple range la valeur, il ne la change pas.
-  left = left.replace(/[-=]>|→/g, ' : ').replace(/(?<![-+*/%<>=!&|^?])=(?!=)/g, ' : ');
-  return !/[+*%^~<>=?&|×÷−²³√!]|[\w$)\]§]\s*\/|\/\s*[\w$(§]|(?<![\p{L}\d])-|-\s*[\d(§]|[\w$]\s*\(\s*[^)]*§|[\w$]\(|§\s*[[(]|§\s*\.\s*\w/u.test(left) && !SAID_MATH.test(left);
+  // « hauteur = § » range la valeur. Un nom rangé puis relu (« t = 2 * t ») garde son « = » : refusé plus bas.
+  left = left.replace(/(?<![\w$.])[\w$]+(?:\.[\w$]+)*\s*(?::\s*number\s*)?=\s*§/g, '§');
+  // Deux formules sans rien entre elles, ou une formule remplacée par autre chose : on ne sait plus laquelle compte.
+  if (/§[\s()]*§|§[^§;\n]*\b(?:par|by|with|avec)\b/iu.test(left) || /[^\p{L}\s§.,;:'’`«»"()]|§\s*[.:]\s*\p{L}|[\p{L}]\(/u.test(left)) return false;
+  return left.toLowerCase().split(/[^\p{L}]+/u).every((word) => !word || NEUTRAL.has(word));
 }
 
 /** Les calculs d'une piste, refaits par Jarvis. */
