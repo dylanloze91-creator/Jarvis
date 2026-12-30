@@ -532,6 +532,18 @@ export class PenseBeteService {
     return result;
   }
 
+  /** Un rappel posé par Jarvis pour autre chose (une livraison, carte 15b) : son identifiant, pour le déplacer ensuite. `null` : pas posé. */
+  poserRappel(dueAt: number, text: string): Promise<string | null> {
+    return this.serial(async () => {
+      const outcome = createReminder(await this.loadReminders(), { kind: 'rappel', dueAt, text }, this.now(), () => this.id());
+      if (!outcome.reminder) return null;
+      await this.saveReminders(outcome.book);
+      this.changed();
+      this.arm();
+      return outcome.reminder.id;
+    }).catch(() => null);
+  }
+
   private async run(action: PenseBeteAction): Promise<PenseBeteResult> {
     const now = this.now();
     const makeId = (): string => this.id();

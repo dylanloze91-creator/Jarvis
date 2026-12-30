@@ -722,3 +722,6 @@ export * from './jeu/jeu.js';
 export * from './vx/index.js';
 // Redessiner le logo flou d'un client : le moteur seul (carte 15d).
 export * from './logo/index.js';
+
+// Les commandes notées à la voix (carte 15b).
+export * from './commandes/index.js';
