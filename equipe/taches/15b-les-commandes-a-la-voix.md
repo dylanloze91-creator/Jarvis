@@ -1,7 +1,7 @@
 ---
-statut: a-verifier
+statut: validee
 code: pret
-controle: a-refaire
+controle: bon
 pour: verificateur
 auteur: bureau
 repare: bureau
@@ -105,3 +105,9 @@ Oui de Dylan le 29 décembre à 12 h 52, **à son tour, en fin de liste**.
   - **À savoir, sans bloquer** : « dans quinze jours » puis « mardi » note le 12 janvier (douze jours).
   - **Reste au vérificateur** : sa part sans Windows, puis la réunion. Elle a des **conflits** avec la version commune depuis la 15a et la 15e (`session.ts`, `index.ts`, `CLAUDE.md`) ; si leur résolution touche au code, redemander un essai Windows.
 - 31/12, 9 h 03 (vérificateur) : je prends le contrôle sans Windows de `110d8956`, puis la réunion si c'est bon.
+- 31/12, 9 h 37 (vérificateur) : **Contrôles sans Windows : bon**, commit `110d8956`. **Validée et réunie** (`6d0ad792`).
+  - **Essais à moi** (vraie session, faux modèle) : environ 150 suites inventées (« la semaine prochaine », « le mois prochain », « en février »… puis un jour, une date, « demain ») ; après « Quel jour exactement ? », une phrase sans rapport qui contient un jour ne change rien à la commande.
+  - **Réunion** : conflits dans `session.ts`, `index.ts` (cœur et bureau), `unifiedChatSubmit.ts` et son essai, `CLAUDE.md` : partout les deux côtés gardés, aucune règle changée. Les phrases pour l'équipe et « où j'en étais ? » ne sont pas prises pour des commandes (essayé).
+  - **Sur la version réunie** : types bons ; style 0 erreur (3 avertissements) ; cœur 10 655 verts, 2 sautés ; bureau 2 576 verts, 13 sautés, 17 rouges dans les six fichiers connus sous Linux.
+  - **Windows** : part faite sur `110d8956` (8 h 45). La réunion n'ajoute que les branchements des deux côtés ; pas réessayée sous Windows : **la suite complète sous Windows reste à passer par le testeur** sur la version commune.
+  - **À savoir, sans bloquer** : « à livrer en mars » puis « le 30 » (ou 29), dit fin décembre ou en janvier, note le 30 janvier (« le 31 » note le 31 décembre). La date est dite à voix haute. Très rare.

@@ -34,10 +34,10 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Vérificateur
 
-- **État** : terminé, 31/12, 6 h 30
-- **Changer de modèle** (14) : l'essai rouge sous Windows est bien réparé. Les huit nouveautés rangées sont contrôlées sans Windows : bonnes.
-- **Avant de les réunir** : « changer de modèle » et « la nuit » doivent reprendre les réparations de « où j'en étais ? » et du chef d'atelier.
-- **Commandes à la voix** : une réponse rare peut encore changer les deux prix d'une commande à deux articles ; détail sur la carte.
+- **État** : terminé, 31/12 9 h 37
+- **Commandes à la voix** (15b) : validées et réunies dans la version d'après. « La semaine prochaine » puis « jeudi » note bien la semaine d'après.
+- **Pour le testeur** : passer la suite complète sous Windows sur la version commune, puis la 15f reprend les commandes.
+- **À savoir** : « en mars » puis « le 30 », dit en ce moment, note le 30 janvier ; rare, et Jarvis dit la date.
 - **À demander à Dylan** : rien.
 
 ## Bureau
