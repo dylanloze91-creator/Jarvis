@@ -21,6 +21,7 @@ type Tour = Reply | ((body: ChatBody) => Reply);
 let tours: Tour[] = [];
 let vus: ChatBody[] = [];
 let etapes: string[] = [];
+let courant: ReturnType<typeof createHarness>;
 let revue = '{"verdict": "ok", "issues": []}';
 const appel = (name: string, args: Record<string, unknown>): Reply => ({ call: { name, arguments: args } });
 const ecrire = (path: string, search: string, replace: string): Reply => appel('dev_edit_file', { path, search, replace });
@@ -90,6 +91,7 @@ async function mission(nom: string, joues: Tour[], options: { answer?: (card: De
   vus = [];
   etapes = [];
   const h = createHarness({ base, repo: join(base, 'Jarvis'), fake, developer: { codeModel: CODE, boucleLibre: true, ...options.developer }, answer: options.answer ?? (() => true) });
+  courant = h;
   await h.instance.validate(join(base, 'Jarvis'));
   const origine = depot(nom, options.prep);
   await h.instance.importProject(origine);
@@ -391,6 +393,24 @@ describe('les limites de la boucle libre', () => {
     expect(m.summary).toContain('aucun essai ne montre ce changement');
     expect(task.report?.markdown).toContain('Aucun essai ne montre ce changement');
     expect(task.runs).toHaveLength(1);
+  }, 90_000);
+
+  it('annulée pendant une commande : arrêt tout de suite, travail gardé dans la copie, rien n’est dit réussi', async () => {
+    const debut = Date.now();
+    const { mission: m, task, dans } = await mission('annulee', [
+      ecrire('src/calcul.mjs', AVANT, JUSTE),
+      appel('dev_create_file', { path: 'src/long.mjs', content: 'setTimeout(() => {}, 60_000);\n' }),
+      () => {
+        setTimeout(() => void courant.instance.cancelMission(), 1_500);
+        return lancer('node src/long.mjs');
+      },
+      FINI,
+    ]);
+    expect(Date.now() - debut).toBeLessThan(30_000);
+    expect(m.status).toBe('cancelled');
+    expect(m.verdict).not.toBe('success');
+    expect(task.status).toBe('cancelled');
+    expect(readFileSync(dans('src/calcul.mjs'), 'utf8')).toContain(JUSTE);
   }, 90_000);
 
   it('une question arrête le travail, garde ce qui est écrit, et se lit', async () => {

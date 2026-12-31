@@ -59,3 +59,26 @@ Réglage `developer.boucleLibre`, **coupé au départ**. Allumé, une mission «
 ## Après
 
 Étape 2 : parler pendant le travail, et répondre à sa question sans relancer. Étape 3 : toutes les applications du PC. Étape 4 : le confort. Chacune attend le résultat de la première.
+
+## Ce qui peut mal tourner, et l'essai qui le surveille
+
+Sauf mention, l'essai est dans `apps/desktop/src/main/developer/task/boucleLibre.test.ts`.
+
+| Ce qui peut mal tourner | Ce que fait Jarvis | L'essai |
+| --- | --- | --- |
+| Le modèle dit « fini » alors que c'est faux | Il vérifie et lui rend l'échec | « fini » alors que c'est faux |
+| Boucle sans fin | Même échec trois fois, rien d'écrit trois fois, 120 tours ou 45 minutes : arrêt, et c'est dit | le même échec trois fois ; rien d'écrit |
+| Une commande dangereuse | Liste fermée ; le reste est refusé avec sa raison | `boucleLibre.test.ts` du cœur ; une commande hors de la liste |
+| Le code écrit touche au réseau, aux processus ou sort de la copie | Une carte avant de le lancer ; refusé, il n'est jamais lancé | un code qui sort de la copie |
+| Du code caché à la relecture (ignoré par Git, « binaire », autre nom) | Il est lu, ou rien n'est lancé | rien n'est lancé sans avoir été relu |
+| Un fichier protégé changé en douce | Remis comme avant, ou comme accepté | un fichier protégé garde sa carte ; un essai qui change un fichier protégé ; une carte acceptée vaut pour ce contenu-là |
+| Le travail effacé par ses propres essais | La copie revient à ce qui a été relu | un essai qui remet l'ancien code |
+| Une reprise casse une correction déjà bonne | Retour à la correction verte | la reprise demandée casse tout |
+| Un rapport d'essai bloque la mission | Il est retiré, ou montré dans les changements | un rapport écrit par les essais |
+| Un énorme fichier | Rien n'est lancé, le modèle est prévenu | trop de changements pour être relus |
+| « Réussi » sans essai du changement | Demandé une fois, puis dit | « modifier » verte sans essai |
+| « Annuler » en plein travail | « Annulée », le travail reste dans la copie isolée | annulée pendant une commande |
+| Ta copie change sans accord | Jamais : seule « Appliquer » y touche | vérifié à la fin de chaque essai |
+| Le PC s'arrête en plein travail | Au redémarrage, la mission est dite interrompue ; ta copie n'a pas bougé | `resume.test.ts`, mêmes missions qu'avant |
+
+**Ce qui n'est pas gardé** : un programme déjà relu peut fabriquer un chemin ou un fichier morceau par morceau, et Windows ne l'enferme pas. C'est la raison de la cage à étudier.
