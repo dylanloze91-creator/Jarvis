@@ -51,6 +51,11 @@ L'abonnement de Dylan sera sans doute épuisé dans la nuit de jeudi à vendredi
 4. **Développeur du bureau** : une carte à lui `controle: a-corriger` pour la deuxième fois, puis la **17** (uniquement des visuels, demande de Dylan), puis la **14**, sur une branche partie de `claude/equipe-15c-la-nuit`. Elle n'attend plus la 09j : elle se range comme les autres, avec `code: pret`.
 5. **Pas cette nuit** : 15g (choix de Dylan entre FreeCAD et Blender, et elle suit la 14), 10a (il faut sa voix), 04k (il faut une autre idée), 11 (à découper avec lui).
 6. À 85 % de l'abonnement, l'arrêt vaut pour tout ce travail à côté.
+7. **Le but de Dylan (1 h 11) : le plus possible de choses faites quand il se lève.** Personne ne s'arrête tant qu'il reste du travail prêt :
+   - **testeur Windows** : la part Windows sans modèle des cartes rangées qui portent `controle: bon`, sur leur branche ;
+   - **testeur**, après la 5.0.86 : leur part avec un vrai modèle (15f, 15c et 11b d'abord) ;
+   - tous deux écrivent « **Essai d'avance** : bon » ou « à corriger » au journal, sans rien réunir. « À corriger » : `controle: a-corriger` ;
+   - coincé, ou un accord de Dylan manque : note-le dans `RAPPORT.md` et prends la suite. Vite ne veut pas dire bâclé.
 
 **Après la publication** (Dylan, 31 décembre, 1 h 07) : une fois la 5.0.86 publiée et son Jarvis mis à jour, le testeur la **lance** et vérifie qu'elle démarre bien sous le bon numéro, avec ses réglages et ses discussions. Il le fait sur le « publie » et l'accord de mise à jour donnés dans sa session, jamais avant, et sans couper un jeu ni une discussion en cours.
 
