@@ -25,7 +25,7 @@ const GOOD = 'FINI: 01\nCOINCE: 2\nSUITE: 1\nSENIOR: 1\nTESTEUR: 3';
 const LATER = GOOD.replace(/FINI.*\n/, '');
 
 let worlds = 0;
-function setup(options: { now?: number; initiative?: Record<string, unknown>; folder?: string; atelier?: TopoDeps['atelier'] } = {}) {
+function setup(options: { now?: number; initiative?: Record<string, unknown>; folder?: string; plus?: TopoDeps['plus'] } = {}) {
   const base = options.folder ?? join(root, `monde-${(worlds += 1)}`);
   const world = {
     now: options.now ?? at(9, 30),
@@ -81,7 +81,7 @@ function setup(options: { now?: number; initiative?: Record<string, unknown>; fo
       busy: () => world.busy,
       folder,
       send: (title, text) => initiative.teamBrief(title, text),
-      ...(options.atelier ? { atelier: options.atelier } : {}),
+      ...(options.plus ? { plus: options.plus } : {}),
       now: () => world.now,
       log: (line) => void logs.push(line),
     });
@@ -113,12 +113,14 @@ function setup(options: { now?: number; initiative?: Record<string, unknown>; fo
 
 describe('le chef d’atelier dans le topo (carte 11d)', () => {
   const chef = () => {
-    const vu = { regards: 0, dits: 0, texte: 'Le senior est arrêté.' };
-    return { vu, atelier: async () => ((vu.regards += 1), { texte: vu.texte, dit: async () => void (vu.dits += 1) }) };
+    const vu = { regards: 0, dits: 0, texte: 'Bloqué : Le senior est arrêté.' };
+    const ligne = async () => ((vu.regards += 1), { texte: vu.texte, dit: async () => void (vu.dits += 1) });
+    // Une seconde qui casse et une troisième vide ne changent rien.
+    return { vu, plus: [ligne, async () => { throw new Error('panne'); }, async () => ({ texte: '', dit: async () => undefined })] };
   };
   it('sa ligne part dans le texte relu, une seule fois regardée, et n’est notée qu’après l’envoi', async () => {
-    const { vu, atelier } = chef();
-    const h = setup({ atelier });
+    const { vu, plus } = chef();
+    const h = setup({ plus });
     await h.until(at(9, 58));
     expect(JSON.parse(readFileSync(join(h.base, 'topo', h.deposits()[0]!), 'utf8')).texte).toMatch(/^À toi : .*\nBloqué : Le senior est arrêté\.\n/);
     expect(vu).toMatchObject({ regards: 1, dits: 0 });
@@ -127,8 +129,8 @@ describe('le chef d’atelier dans le topo (carte 11d)', () => {
     expect(vu).toMatchObject({ regards: 1, dits: 1 });
   });
   it('version courte, et « rien de neuf » : la ligne y est aussi ; ntfy en panne : pas notée', async () => {
-    const { vu, atelier } = chef();
-    const h = setup({ atelier });
+    const { vu, plus } = chef();
+    const h = setup({ plus });
     h.world.model = null;
     await h.until(at(10, 5));
     expect(h.sent[0]!.message).toMatch(/Version courte[\s\S]*\nBloqué : /);

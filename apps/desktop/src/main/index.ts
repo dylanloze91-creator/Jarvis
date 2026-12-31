@@ -79,6 +79,7 @@ import {
   type MarketDataProviderDescriptor,
   type ProviderDescriptor,
   type SearchProviderDescriptor,
+  type LLMProvider,
   type OrchestraTeam,
   sharedDiscussionOn,
   elementsDeLaFiche,
@@ -136,6 +137,7 @@ import { BoiteEquipe } from './equipe/boite.js';
 import { EquipeService } from './equipe/service.js';
 import { DOSSIER_APERCUS, enregistrerApercu } from './bandeau/enregistrer.js';
 import { ProjetsService } from './projets/service.js';
+import { NuitService } from './idees/nuit.js';
 import { TriDuSoir } from './idees/triDuSoir.js';
 import { RatesService } from './rates/service.js';
 import { TriDesRates } from './rates/triDesRates.js';
@@ -418,6 +420,7 @@ const gameWatch = new GameWatch({
     triDuSoir.cancel();
     triDesRates.cancel();
     topo.cancel();
+    nuit.cancel();
     void images.releaseForGame().catch(() => undefined);
     void freeForGame();
     // Strata rend la carte comme Ollama, et revient après la partie.
@@ -827,7 +830,7 @@ function talkingModel(): IdleModel | null {
 const recaps: RecapKeeper = new RecapKeeper({
   store,
   model: talkingModel,
-  busy: () => gpuInUse() || images.working || selfMemory.working || topo.working || triDesRates.working,
+  busy: () => gpuInUse() || images.working || selfMemory.working || topo.working || triDesRates.working || nuit.working,
   log: (line) => console.log(line),
 });
 
@@ -838,7 +841,7 @@ const selfMemory: SelfMemory = new SelfMemory({
   on: () => autoMemoryOn(settings),
   recalls: () => activeOrchestra(settings) !== null,
   model: talkingModel,
-  busy: () => gpuInUse() || images.working || recaps.working || topo.working || triDuSoir.working || triDesRates.working,
+  busy: () => gpuInUse() || images.working || recaps.working || topo.working || triDuSoir.working || triDesRates.working || nuit.working,
   onRetained: (records) => {
     const contents = overlay?.browserWindow.webContents;
     if (contents && !contents.isDestroyed()) contents.send(IpcChannel.memoryRetained, records.filter((item) => !item.retained?.toConfirm).map(({ id, content }) => ({ id, content })));
@@ -885,7 +888,7 @@ const ideesService = new IdeesService({
 const triDuSoir: TriDuSoir = new TriDuSoir({
   idees: ideesService,
   model: talkingModel,
-  busy: () => gpuInUse() || images.working || recaps.working || selfMemory.working || topo.working || triDesRates.working,
+  busy: () => gpuInUse() || images.working || recaps.working || selfMemory.working || topo.working || triDesRates.working || nuit.working,
   log: (line) => console.log(`[jarvis] ${line}`),
 });
 /** Carte 11b — le journal des ratés : `userData/rates`, un titre sans ses phrases pour l'équipe. */
@@ -898,7 +901,7 @@ const rates = new RatesService({
 const triDesRates: TriDesRates = new TriDesRates({
   rates,
   model: talkingModel,
-  busy: () => gpuInUse() || images.working || recaps.working || selfMemory.working || topo.working || triDuSoir.working,
+  busy: () => gpuInUse() || images.working || recaps.working || selfMemory.working || topo.working || triDuSoir.working || nuit.working,
   log: (line) => console.log(`[jarvis] ${line}`),
 });
 const ideesPort = { answer: (said: string, confirmee?: boolean) => ideesService.answer(said, confirmee) };
@@ -930,6 +933,8 @@ const equipe = new EquipeService({
 void equipe.prepare().catch(() => undefined);
 /** Carte 15a — « où j'en étais ? » : listes, notes, mémoire et cartes de l'équipe, en lecture seule. */
 const projets = new ProjetsService({ pensebete, memoire: knowledge, equipe, log: (line) => console.warn(line) });
+/** Carte 15c — « creuse cette idée cette nuit » : le service est créé plus bas, avec le topo. */
+const nuitPort = { answer: (dit: string, how: { oral: boolean }) => nuit.answer(dit, how) };
 const boursePort = { answer: (text: string, device?: string, signal?: AbortSignal) => bourse.answer(text, device, signal) };
 
 const session = new ChatSession({
@@ -981,6 +986,7 @@ const session = new ChatSession({
   equipe,
   projets,
   rates,
+  nuit: nuitPort,
   savoir: internetDuSavoir,
   savoirNotes,
 });
@@ -1040,6 +1046,7 @@ function newPhoneSession(): ChatSession {
     equipe,
     projets,
     rates,
+    nuit: nuitPort,
     savoir: internetDuSavoir,
     savoirNotes,
   });
@@ -1207,7 +1214,10 @@ const modelIdle = new ModelIdleRelease({
 });
 chatActivity.onActivity = () => {
   modelIdle.noteUse();
-  if (chatActivity.busy) topo.cancel();
+  if (chatActivity.busy) {
+    topo.cancel();
+    nuit.cancel();
+  }
   if (gameWaitsForTurn && !chatActivity.busy) void freeForGame();
   for (const work of [recaps, selfMemory, triDuSoir, triDesRates]) {
     if (chatActivity.busy) work.cancel();
@@ -1323,6 +1333,7 @@ const speakers = new SpeakerService({
       equipe,
       projets,
       rates,
+      nuit: nuitPort,
       savoir: internetDuSavoir,
       savoirNotes,
     });
@@ -1429,7 +1440,8 @@ const initiative: InitiativeService = new InitiativeService({
     tellSettingsChanged();
   },
   facts: async () => {
-    const also = await rates.matin().catch(() => '');
+    // L'idée de la nuit : dans le topo s'il est allumé, sinon ici.
+    const also = (await Promise.all([rates.matin(), settings.initiative?.topo === true ? '' : nuit.motDuMatin()].map((one) => Promise.resolve(one).catch(() => '')))).filter(Boolean).join(' ');
     return { ...(await pensebete.ahead()), waiting: waitingForHim(developerIpc?.current()?.state()), ...(also ? { also } : {}) };
   },
   busy: () => windowVoiceBusy || Date.now() - lastRingAt < NEWS_AFTER_TALK_MS || chatActivity.wantsPriority(NEWS_AFTER_TALK_MS),
@@ -1473,21 +1485,43 @@ const bourse: BourseService = new BourseService({
 });
 
 /** Carte 11c — le topo de l'équipe par ntfy : écrit par la tête, confirmé par le testeur. Coupé par défaut. */
+/** La tête (Qwen 4), pour un travail fait sans lui ; `null` : coupée, ou pas installée. */
+async function laTete(): Promise<{ name: string; provider: LLMProvider } | null> {
+  if (!activeOrchestra(settings) || !teteOn(settings.orchestra)) return null;
+  const { model, place } = teteAssignment(settings.orchestra);
+  const baseUrl = ollamaSplit.urlFor(modelServerRole(TETE_TEAM, settings.orchestra)) ?? settings.baseUrl;
+  if (!(await installedModels.has(baseUrl, model))) return null;
+  return { name: model, provider: registry.createOrFallback({ ...orchestraProviderConfig({ ...settings, baseUrl }, model, place, false, headContext.ramBytes()), fetch: qwen4Fetch }).provider };
+}
+
 const topo: TopoService = new TopoService({
   file: () => join(app.getPath('userData'), 'initiative', 'topo.json'),
   settings: () => settings,
   read: () => readTeam(fetch, teamMemory),
-  model: async () => {
-    if (!activeOrchestra(settings) || !teteOn(settings.orchestra)) return null;
-    const { model, place } = teteAssignment(settings.orchestra);
-    const baseUrl = ollamaSplit.urlFor(modelServerRole(TETE_TEAM, settings.orchestra)) ?? settings.baseUrl;
-    if (!(await installedModels.has(baseUrl, model))) return null;
-    return { name: model, provider: registry.createOrFallback({ ...orchestraProviderConfig({ ...settings, baseUrl }, model, place, false, headContext.ramBytes()), fetch: qwen4Fetch }).provider };
-  },
+  // Le topo a une heure : le travail de la nuit lui rend Qwen 4.
+  model: () => (nuit.cancel(), laTete()),
   busy: () => gameWatch.holds() || gpuInUse() || images.working || recaps.working || selfMemory.working || triDuSoir.working || triDesRates.working,
   folder: new TopoFolder(),
   send: (title, text) => initiative.teamBrief(title, text),
-  atelier: (state) => chefAtelier.pourLeTopo(state),
+  plus: [(state) => chefAtelier.pourLeTopo(state), () => nuit.pourLeTopo()],
+  log: (line) => console.info(line),
+});
+
+/** Vingt minutes sans un tour, avant de prendre la carte graphique la nuit. */
+const CALME_NUIT_MS = 20 * 60_000;
+const nuitPrise = (): boolean =>
+  gameWatch.holds() || gpuInUse() || chatActivity.wantsPriority(CALME_NUIT_MS) || images.working || recaps.working || selfMemory.working || topo.working || triDuSoir.working || triDesRates.working;
+/** Carte 15c — une idée creusée la nuit. Un jeu, une discussion, une mission (la nôtre ou celle du testeur) passent avant. */
+const nuit: NuitService = new NuitService({
+  dir: () => join(app.getPath('userData'), 'idees'),
+  idees: ideesService,
+  internet: () => (settings.savoir?.enabled === true ? internetDuSavoir : null),
+  modele: laTete,
+  pris: nuitPrise,
+  libre: async () => {
+    // Une autre fenêtre se sert peut-être de la carte graphique ; on ne sait pas : on laisse la place.
+    return !nuitPrise() && (await cartesAuRepos()) === true;
+  },
   log: (line) => console.info(line),
 });
 
@@ -1762,6 +1796,7 @@ async function bootstrap(): Promise<void> {
   bourse.start();
   topo.start();
   chefAtelier.start();
+  nuit.start();
   powerMonitor.on('resume', () => {
     void pensebete.resync();
     initiative.sync();
@@ -2714,6 +2749,7 @@ app.on('will-quit', (event) => {
   initiative.stop();
   topo.stop();
   chefAtelier.stop();
+  nuit.stop();
   bourse.stop();
   pensebete.stop();
   void phone.stop();

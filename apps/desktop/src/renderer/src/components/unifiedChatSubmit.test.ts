@@ -71,6 +71,7 @@ describe('discussion unifiée : les phrases pour l’équipe passent avant le pa
     'Note une idée : ajouter un bouton dans l’application',
     'Nouvelle idée : créer une application de recettes',
     'J’ai une idée : créer un jeu',
+    'Creuse l’idée d’une application de recettes cette nuit',
   ])('« %s »', (dit) => {
     expect(unifiedChatSubmitTarget(dit, equipe)).toBe('chat');
   });
