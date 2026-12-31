@@ -17,8 +17,10 @@ export function rangerCoins(coins: Coins): Coins {
   const cx = coins.reduce((somme, one) => somme + one.x, 0) / 4;
   const cy = coins.reduce((somme, one) => somme + one.y, 0) / 4;
   const tour = [...coins].sort((a, b) => Math.atan2(a.y - cy, a.x - cx) - Math.atan2(b.y - cy, b.x - cx));
-  // Dans le sens des aiguilles d'une montre ; le premier est celui qui est le plus en haut à gauche.
-  const debut = tour.reduce((mieux, one, index) => (one.x + one.y < tour[mieux]!.x + tour[mieux]!.y ? index : mieux), 0);
+  // Dans le sens des aiguilles d'une montre ; le premier est celui d'où le haut et le bas du bandeau partent le plus vers la
+  // droite. « Le plus en haut à gauche » couchait le texte d'un bandeau penché, à droite de la photo.
+  const versLaDroite = (index: number): number => tour[(index + 1) % 4]!.x - tour[index]!.x + tour[(index + 2) % 4]!.x - tour[(index + 3) % 4]!.x;
+  const debut = [0, 1, 2, 3].reduce((mieux, index) => (versLaDroite(index) > versLaDroite(mieux) ? index : mieux), 0);
   return [0, 1, 2, 3].map((index) => tour[(debut + index) % 4]!) as unknown as Coins;
 }
 

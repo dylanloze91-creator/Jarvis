@@ -46,6 +46,30 @@ describe('les coins et la perspective', () => {
     expect(coinsImpossibles([{ x: 0, y: 0 }, { x: 5, y: 0 }, { x: 5, y: 2 }, { x: 0, y: 2 }])).toContain('trop petit');
   });
 
+  it('les points tirés un par un depuis leur départ finissent à l’endroit, dans tous les ordres, où que soit le pare-brise', () => {
+    const point = ([x, y]: readonly number[]): { x: number; y: number } => ({ x: x!, y: y! });
+    const depart = [[384, 288], [896, 288], [922, 346], [358, 346]].map(point);
+    const pareBrises = [
+      [[300, 380], [900, 380], [940, 460], [260, 460]],
+      [[60, 400], [420, 380], [440, 450], [40, 480]],
+      [[800, 400], [1200, 420], [1220, 500], [790, 470]],
+      [[420, 250], [900, 210], [930, 270], [350, 310]],
+    ];
+    const ordres = [0, 1, 2, 3].flatMap((a) => [0, 1, 2, 3].flatMap((b) => [0, 1, 2, 3].flatMap((c) => [0, 1, 2, 3].map((d) => [a, b, c, d])))).filter((ordre) => new Set(ordre).size === 4);
+    for (const pareBrise of pareBrises) {
+      const but = pareBrise.map(point);
+      for (const ordre of ordres) {
+        let coins = [...depart] as unknown as Coins;
+        for (const role of ordre) {
+          // Le doigt prend le point resté au départ, quel que soit son numéro du moment.
+          coins = coins.map((one) => (one === depart[role] ? but[role]! : one)) as unknown as Coins;
+          coins = rangerCoins(coins);
+        }
+        expect(coins, `${JSON.stringify(pareBrise)} dans l’ordre ${ordre.join('')}`).toEqual(but);
+      }
+    }
+  });
+
   it('l’arrondi fait monter le milieu, pas les bouts', () => {
     const [droit, bombe] = [bordDuBandeau(COINS, 0), bordDuBandeau(COINS, 0.5)];
     expect(bombe[0]).toEqual(droit[0]);

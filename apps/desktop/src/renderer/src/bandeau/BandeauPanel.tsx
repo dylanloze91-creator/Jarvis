@@ -171,10 +171,8 @@ export function BandeauPanel({ photoDepart = null }: { photoDepart?: string | nu
     if (outil === 'flou') setTrait(rectangle(dernier.current, point));
     else if (outil !== 'coins') etaler(point);
   };
-  // Croisés en les déplaçant : remis dans l'ordre. Sinon chacun garde sa place.
-  const ranger = (): void => {
-    if (photo) setMontage((one) => (coinsImpossibles(enPixels(one.coins, photo.vue.width, photo.vue.height)) ? { ...one, coins: rangerCoins(one.coins) } : one));
-  };
+  // Remis dans l'ordre à chaque fois qu'on lâche : une forme acceptée peut aussi être numérotée d'un cran à côté, texte couché.
+  const ranger = (): void => setMontage((one) => ({ ...one, coins: rangerCoins(one.coins) }));
   /** `null` : le geste a été coupé, rien n'est ajouté ni enlevé. */
   const lever = (event: ReactPointerEvent<HTMLDivElement> | null): void => {
     if (tenu.current !== null) {
@@ -259,7 +257,11 @@ export function BandeauPanel({ photoDepart = null }: { photoDepart?: string | nu
                 Voir sans (maintenir)
               </button>
             </div>
-            <p className="text-sm text-slate-400">{probleme ?? aide}</p>
+            {/* La place de l'aide reste réservée : un message plus court faisait sauter la photo sous le doigt. */}
+            <div className="grid text-sm text-slate-400">
+              <p aria-hidden className="invisible col-start-1 row-start-1">{aide}</p>
+              <p className="col-start-1 row-start-1">{probleme ?? aide}</p>
+            </div>
             <div className="flex min-h-0 flex-1 items-start justify-center overflow-hidden" style={{ containerType: 'size' }}>
               <div
                 ref={cadre}
