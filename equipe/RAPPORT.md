@@ -6,10 +6,9 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Senior
 
-- **État** : au travail, 31/12 01 h 40
-- **Page à ouvrir d'un double-clic** (03z) : corrigée, au vérificateur. La page contrôlée n'obtient plus rien : ni caméra, ni micro, ni Internet. Essayé avec une fausse caméra ; reste la mission complète avec Qwen 4.
-- **Mémoire des discussions** (04l) : validée, 19 souvenirs sur 20, aucun faux.
-- **Ensuite** : la 09j étape 2 (Jarvis dans VX).
+- **État** : au travail, 31/12 16 h 22 (09j, étape 2)
+- **Page à ouvrir d'un double-clic** (03z) et **mémoire des discussions** (04l) : validées, dans la 5.0.86.
+- **Jarvis et VX** (09j, étape 2) : je construis le lien direct entre les deux programmes, sur le PC seulement.
 
 ## Renfort
 
