@@ -13,6 +13,7 @@ import {
   type FactoryOutput,
   type ProjectTemplateId,
 } from './templates.js';
+import { asksForSimplePage } from './simplePage.js';
 import {
   DESKTOP_WINDOWS_EXE,
   dotnetTemplateEntryFiles,
@@ -246,7 +247,9 @@ export function fallbackFactory(request: string): FactoryOutput {
       ? 'dotnet-winforms'
       : LIBRARY.test(text)
         ? 'ts-lib'
-        : WEB.test(text)
+        : asksForSimplePage(request)
+          ? 'page-simple'
+          : WEB.test(text)
           ? 'vite-react'
           : 'node-cli';
   return lockFactoryToRequest(request, {
@@ -270,6 +273,11 @@ export function steerFactory(request: string, chosen: FactoryOutput): FactoryOut
     out = { ...chosen, template: 'dotnet-winforms' };
   } else if (chosen.template !== 'web-game' && GAME.test(text) && !DESKTOP_WINDOWS_EXE.test(text)) {
     out = { ...chosen, template: 'web-game' };
+  } else if (
+    ['vite-react', 'node-cli', 'ts-lib'].includes(chosen.template) &&
+    asksForSimplePage(request)
+  ) {
+    out = { ...chosen, template: 'page-simple' };
   }
   return lockFactoryToRequest(request, out);
 }
@@ -331,6 +339,12 @@ const ENTRY_FILES: Partial<Record<ProjectTemplateId, Array<[string, string]>>> =
   'ts-lib': [
     ['src/index.ts', 'fonctions de la bibliothèque'],
     ['src/index.test.ts', 'tests des fonctions'],
+  ],
+  'page-simple': [
+    ['index.html', 'la page'],
+    ['page.js', 'affichage et clics'],
+    ['calculs.js', 'calculs'],
+    ['tests/calculs.test.ts', 'tests des calculs'],
   ],
   'vite-react': [
     ['src/App.tsx', 'interface'],

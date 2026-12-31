@@ -6,42 +6,58 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Senior
 
-- **État** : terminé, 30/12 23 h 17
-- **04l** (se souvenir) : nouvelle méthode faite, au testeur. Jarvis cite tes phrases mot pour mot, ou dit « je ne retrouve pas ». Pas encore essayée avec le vrai modèle.
-- **09j** (« Annuler » dans VX) : validée dans la vraie fenêtre. La suite attend la publication.
+- **État** : au travail, 31/12 01 h 40
+- **Page à ouvrir d'un double-clic** (03z) : corrigée, au vérificateur. La page contrôlée n'obtient plus rien : ni caméra, ni micro, ni Internet. Essayé avec une fausse caméra ; reste la mission complète avec Qwen 4.
+- **Mémoire des discussions** (04l) : validée, 19 souvenirs sur 20, aucun faux.
+- **Ensuite** : la 09j étape 2 (Jarvis dans VX).
 
 ## Testeur
 
-- **État** : au travail, 30/12 23 h 21. Qwen 4 corrige sa mission sur la 3080.
-- **Version commune, vérifiée sur Windows** : 12 348 essais bons ; deux ont raté parce que le PC était chargé, rejoués seuls ils passent.
-- **Machine louée** : supprimée à 20 h 39, vérifié. Dépense totale : 3,17 $ sur 5.
-- **Qwen 4** : cinq missions réussies aujourd'hui, une ratée, une pas gardée. La nouvelle, une page pour partager les frais d'un week-end, est ratée au premier essai : ses calculs sont presque tous bons, mais la page s'ouvrait blanche. C'était la faute de Jarvis, c'est réparé, à contrôler (03z).
-- **À demander à Dylan** : rien.
+- **État** : terminé, 31/12 8 h 01. La suite attend les réparations des 15b, 11b, 15f, 15c et 14.
+- **Version d'après** : la 15e (bandeau) et la 15a (« où j'en étais ? ») sont **validées et réunies**, suite complète sous Windows toute verte (`13d728b0`). La 11d attend la 11b.
+- **5.0.86 publiée** le 31/12 à 6 h 10, commit `56e648a9`, étiquette `v5.0.86` (oui de Dylan dans ma session). En ligne : installateur, blockmap et `latest.yml` ; l'installateur retéléchargé a la bonne empreinte.
+  - **Son Jarvis est à jour et lancé** (6 h 18) : 5.0.86, ses 41 réglages identiques, ses 197 discussions intactes, ses 14 fiches de mémoire. Au démarrage, la mémoire a retiré 6 passages de discussions déjà supprimées : voulu (04l). Sauvegarde d'avant gardée sur le PC. Pas essayé en lui parlant : c'est le sien.
+  - **Pour le responsable** : `CLAUDE.md` dit encore « Publiée : 5.0.85 ».
+  - **Premier essai arrêté tout seul à 4 h 36**, avant tout envoi : un vrai défaut, une phrase dite pouvait ne pas être rangée. Réparé.
+  - **Cartes** : la 03z et la 04l sont validées par d'autres que moi, et réunies. Aucune autre `a-corriger` ni `a-verifier`.
+  - **Suite complète sous Windows sur ce commit** : cœur 10 415 verts, bureau 2 556 verts, aucun rouge ; types et style bons.
+  - **Essai de tout ensemble** : bon sur `30d22c1b`, dans la vraie fenêtre et avec les vrais modèles, mission de code avec Qwen 4 comprise (15 cas sur 15). Depuis, un seul fichier du logiciel a changé (`knowledge.ts`) ; essai court refait sur `56e648a9` : souvenir, liste, rappel et question simple, bons.
+  - **Cartes rangées** : aucune n'est dedans. **Secrets et données personnelles** : cherchés dans tout ce qui change depuis la 5.0.85, rien.
+- **À savoir** : l'accès téléphone a été essayé par sa vraie porte, sans vrai téléphone. Rien n'a été imprimé ni joué.
+- **Essais d'avance, vrai modèle** (rien réuni) :
+  - **Tickets en photo (15f)** : 34 sur 35 bons, aucun total deviné. À corriger : un avoir est proposé comme une dépense.
+  - **« Creuse cette idée cette nuit » (15c)** : bon. Aucun nom ne part sur Internet, liens et nombres justes ; la troisième page manque, le moteur gratuit s'est bloqué.
+  - **Les ratés (11b)** : à corriger, les semblables ne sont pas réunis quand le modèle leur donne seulement le même titre.
+  - **Pour le correcteur** : la 11b et la 15f, causes et pistes sur les cartes.
+- **Ensuite** : la part « vrai modèle » des 11d, 15a, 15b, 15e et 14.
 
 ## Vérificateur
 
-- **État** : terminé, 30/12 22 h 30
-- **04l (se souvenir)** : à corriger. « Jarvis, j'avais rangé où mon passeport ? » laisse encore entrer une réponse inventée, et un fait qui commence par « quand… » n'est plus retrouvé.
-- **11a (parler de l'équipe)** : réparée, « ajoute ça aux tâches » n'ouvre plus le Développeur. À contrôler par le correcteur ou le testeur Windows.
+- **État** : terminé, 31/12, 6 h 30
+- **Changer de modèle** (14) : l'essai rouge sous Windows est bien réparé. Les huit nouveautés rangées sont contrôlées sans Windows : bonnes.
+- **Avant de les réunir** : « changer de modèle » et « la nuit » doivent reprendre les réparations de « où j'en étais ? » et du chef d'atelier.
+- **Commandes à la voix** : une réponse rare peut encore changer les deux prix d'une commande à deux articles ; détail sur la carte.
 - **À demander à Dylan** : rien.
 
 ## Bureau
 
-- **État** : au travail, 30/12 22 h 57
-- **Parler de l'équipe à Jarvis** (11a, à vérifier) : « où en est l'équipe ? », « qu'est-ce qui m'attend ? », répondre, laisser un ordre, ajouter une idée.
-- Un « oui » ne compte que juste après la question posée ; publier, payer ou supprimer te sera toujours redemandé.
-- **Tes commandes à la voix** (15b, rangée pour la version d'après) : « j'ai vendu deux bandeaux, trente euros » est noté, relu, avec le rappel et le total du mois ; ce qui est flou est demandé.
-- **Le bandeau sur la photo du client** (15e, rangée aussi) : quatre points à placer, et la même photo sort avec le bandeau. Essayé sur dix photos dessinées, pas encore sur de vraies.
-- **« Où j’en étais ? »** (15a, rangée aussi) : sur un projet ou sur tous, il dit la dernière chose faite, la prochaine et ce qui bloque, d’après tes listes, tes notes et les cartes.
-- **Les tickets en photo** (15f, rangée aussi) : la photo est lue deux fois, le compte refait, et rien n’est rangé sans ton oui. La vraie lecture reste à essayer avec le modèle.
-- **Pas encore essayé** sous Windows, pour les quatre rangées. Je continue avec la 11b.
-- **À demander à Dylan** : rien
+- **État** : terminé, 31/12, 4 h 40
+- **Commandes à la voix** (15b) : une correction comme « non, c'est 35 euros pas 30 » change bien le prix ; quand Jarvis ne la comprend pas, il le dit au lieu de faire semblant. À recontrôler.
+- **Cinq styles pour une plus belle interface** (17) : à regarder dans `docs/specs/interface/`, avec un cerveau, une méduse, un paysage d'encre, une étoile et un petit robot qui parlent.
+- **Parler de l'équipe à Jarvis** (11a) : à vérifier, dans la 5.0.86.
+- **Huit nouveautés prêtes pour la version d'après** : tes commandes à la voix, le bandeau sur la photo du client, les tickets en photo, « où j'en étais ? », et les quatre de cette nuit :
+  - **« C'est faux »** (11b) : Jarvis le note sur ton PC, visible et effaçable ; l'équipe ne reçoit qu'un titre et un compte.
+  - **Le chef d'atelier** (11d) : si un agent est arrêté alors qu'une carte l'attend, le topo le dit une fois, et un personnage va devant lui dans le bureau 3D.
+  - **« Creuse cette idée cette nuit »** (15c) : une page le matin, chaque prix avec son lien et sa date.
+  - **Changer de modèle** (14) : le jour où un meilleur sort, tu le choisis dans une page, tu lui fais passer un examen à côté de l'ancien, et un clic revient en arrière.
+- **Pas encore essayé** : Windows et le vrai Qwen 4, pour toutes. Tout est essayé avec de faux modèles et des exemples inventés.
+- **À demander à Dylan** : quel style et quelle animation préfères-tu ?
 
 ## Correcteur
 
-- **État** : terminé, 30/12, 23 h 03
-- **Parler de l'équipe à Jarvis** (11a) : la dernière réparation est contrôlée, elle est bonne.
-- **Mémoire des discussions** (04l) : contrôlée à 21 h 09, à corriger ; le senior l'a reprise.
+- **État** : terminé, 31/12 8 h 07.
+- **Réparé, à recontrôler** : la 15b (commandes à la voix) : « la semaine prochaine » puis « jeudi » notait cette semaine ; c'est maintenant la semaine d'après.
+- **Avant de réunir la 15f** : elle doit reprendre cette réparation.
 - **À demander à Dylan** : rien
 
 ## Testeur Windows
@@ -61,3 +77,15 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 - 21 h 59 : parler de l’équipe à Jarvis (11a) marche, sauf un point : « ajoute ça aux tâches : … » ouvre le Développeur au lieu de garder ton idée. À corriger avant de réunir.
 - 22 h 32 : « Annuler » dans VX (09j, première étape) est **corrigé et validé** : il défait la demande et garde tes retouches. Pas encore mis dans la version principale de VX.
 - 22 h 47 : parler de l’équipe à Jarvis (11a) est **corrigé, validé et réuni**.
+- 31/12, 1 h 54 : la page à ouvrir d’un double-clic (03z) n’allume plus ni caméra ni micro, mais une page qui part sur Internet toute seule n’est plus refusée. Rendue au senior.
+- 31/12, 2 h 48 : l'aperçu du bandeau sur la photo (15e) est essayé d'avance sous Windows et bon : les deux ratés sont réparés. Il reste à le juger avec de vraies photos.
+- 31/12, 3 h 51 : la page à ouvrir d'un double-clic (03z), qui retenait la 5.0.86, est **vérifiée sous Windows et réunie**.
+- 31/12, 3 h 58 : « chaque raté devient une tâche » (11b) essayée d'avance sous Windows : bonne. Restent le tri du soir avec Qwen 4 et la voix. Vu au passage : une étiquette « Imager direct » s'affiche à tort sur les réponses faites sans modèle (noté pour plus tard).
+- 31/12, 4 h 05 : « où j'en étais ? » (15a) essayée d'avance sous Windows : bonne.
+- 31/12, 4 h 05, **pour le responsable** (un vrai raté, pas nouveau) : **tapé** dans la fenêtre, « ajoute du lait à la liste de courses » ouvre l'écran Développeur au lieu d'ajouter, quand le Développeur est coupé (réglage de départ) ou sans les missions depuis la discussion. « Change le rappel de 18 h à 19 h » et « ajoute un rendez-vous demain à 10 h » aussi, d'après la règle seule. Avec les missions allumées, tout va bien. Même code dans la 5.0.85 : la 5.0.86 n'aggrave rien. La 15f ne le répare que pour les commandes et les dépenses (`unifiedChatSubmit.ts`).
+- 31/12, 4 h 13 : les tickets en photo (15f) essayés d'avance sous Windows : bons dans la petite fenêtre.
+- 31/12, 4 h 13, **pour le responsable, important** (vieux raté, pas nouveau) : dans la **grande fenêtre**, une photo jointe à un message n'arrive jamais à Jarvis. Seul le texte part, sans aucun message. La petite fenêtre l'envoie bien. Cause : `dashboard/Dashboard.tsx`, `chat={{ ...chat, send: (text, source) => sendText(text, source ?? 'text') }}` oublie le troisième argument (les photos et la vidéo) ; là depuis la 5.0.70, donc aussi dans la 5.0.85. La 5.0.86 n'aggrave rien, mais la réparation est d'une ligne.
+- 4 h 48 : 03z vérifié et réuni ; essais d'avance Windows bons pour 11b, 11d, 15a, 15e, et 15f dans la petite fenêtre (la grande fenêtre perd les photos, à corriger).
+- 4 h 54 : 14 (changer de modèle) à corriger : un seul essai rouge sous Windows ; la page des modèles marche.
+- 4 h 58 : 15c (idée creusée la nuit) : essai d'avance bon pour la demande et l'annulation ; la vraie nuit reste à faire.
+- 6 h 48 : 15b (ventes à la voix) à corriger : après « la semaine prochaine », répondre « jeudi » note cette semaine.

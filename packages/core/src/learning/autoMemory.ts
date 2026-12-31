@@ -236,6 +236,37 @@ const SAID_VERBS = new Set('habite travaille bosse appelle nomme possede aime ad
 export const toldElsewhere = (text: string, { subject, value }: SaidFact): boolean =>
   within([...subjectWords(subject).filter((word) => !SUBJECT_LABELS.has(word)), ...contentTokens(value)], [...subjectWords(text), ...contentTokens(text)]) && negative(text) === negative(`${subject} ${value}`);
 
+/** « J'habite », « je travaille » : le titre de la fiche, dit autrement. */
+const SAID_AS: Readonly<Record<string, string>> = { habite: 'lieu', habites: 'lieu', vis: 'lieu', vit: 'lieu', travaille: 'travail', travailles: 'travail', bosse: 'travail', bosses: 'travail', ans: 'age', parle: 'langue', parles: 'langue' };
+const single = (word: string): string => (word.length > 3 ? word.replace(/[sx]$/u, '') : word);
+const wordList = (text: string): string[] => (foldRequest(text).match(/[a-z\d]+/gu) ?? []).map(single);
+
+/**
+ * Cet échange (ou cette ligne de résumé) dit-il ce que l'utilisateur fait oublier (carte 04l) ? Il en porte la réponse
+ * entière, nombres compris, et tout le sujet ; ou la phrase d'origine. Trop large, il effacerait des échanges sans rapport :
+ * oublier l'âge de mon fils n'ôte pas « une garantie de 8 ans ». `sameTalk` : dans la discussion où ça a été dit, un nom
+ * propre seul suffit (« Trabuchon a rappelé »), sauf une ville.
+ */
+export function saysForgotten(text: string, { subject, value, said }: SaidFact & { said?: string }, sameTalk = false): boolean {
+  const plain = foldRequest(text);
+  if (said && foldRequest(said).length >= 8 && plain.includes(foldRequest(said).replace(/[ .!]+$/u, ''))) return true;
+  const words = new Set(wordList(text));
+  const numbers = sourceOf(text).numbers;
+  const named = /\p{Lu}/u.test(value);
+  const wanted = wordList(value).filter((word) => !LINKS.has(word) && !/^\d+$/u.test(word) && !sourceOf(word).numbers.size);
+  if (![...sourceOf(value).numbers].every((number) => numbers.has(number)) || !wanted.every((word) => words.has(word))) return false;
+  // « De nuit » n'est pas « bonne nuit » : un seul mot courant se lit avec son petit mot.
+  const phrase = foldRequest(value).replace(/^(?:l[ae]s?|l'|une?) ?/u, '');
+  if (!named && wanted.length < 2 && !` ${plain.replace(/[^a-z\d']+/gu, ' ')} `.includes(` ${phrase.replace(/[^a-z\d']+/gu, ' ').trim()}`) && !sourceOf(value).numbers.size) return false;
+  const about = subjectWords(subject);
+  if (sameTalk && named && !about.includes('lieu')) return true;
+  if (!about.length) return /(?<![a-z])(?:(?:m'|t'|s')appel\w*|(?:mon|ton|son) (?:pre)?nom|prenom)(?![a-z])/u.test(plain);
+  // Son âge à lui : « j'ai 40 ans », pas « Netflix a 40 ans ».
+  if (about.length === 1 && about[0] === 'age') return /(?<![a-z])(?:j'ai|tu as|t'as|(?:mon|ton) age)(?![a-z])/u.test(plain);
+  const topics = new Set([...subjectWords(text).map(single), ...(plain.match(/[a-z]+/gu) ?? []).flatMap((word) => SAID_AS[word] ?? [])]);
+  return about.every((word) => topics.has(single(word)));
+}
+
 /**
  * Range une fiche retenue. L'ancienne réponse reste lisible, écartée, et reliée à la nouvelle.
  * `known` : ce que l'utilisateur a déjà demandé de retenir ailleurs (« souviens-toi que… »).
@@ -302,15 +333,74 @@ export type Since = 'jour' | 'semaine' | 'tout';
 export type MemoryOrder =
   | { kind: 'list'; since: Since }
   | { kind: 'forget' }
-  | { kind: 'forgetAbout'; about: string }
+  /** `talks` : « oublie ce que je t'ai dit sur… » vise aussi les discussions ; « tout » : sans demander laquelle des fiches. */
+  | { kind: 'forgetAbout'; about: string; talks?: true; all?: true }
   | { kind: 'correct'; subject: string; value: string };
 
 const LISTS =
   /^(?:et )?(?:(?:qu'est-ce que|qu'est ce que|c'est quoi ce que|(?:dis|montre|liste|donne|rappelle)(?:[- ]moi)? ce que) (?:tu as|t'as|t as)|qu'as[- ]tu|tu as|t'as|as[- ]tu) (?:bien )?(?:retenu|note tout seul|appris)(?: quoi| quelque chose| des choses)?(?: de nouveau)?(?: sur moi| de moi| a mon sujet)?(?<when> aujourd'hui| ce matin| ce soir| cette semaine| ces derniers jours| recemment| depuis hier)?[ ?.!]*$/u;
 const FORGETS =
-  /^(?:(?:ah )?non,? |euh,? )?oublies?(?: tout)? (?:ca|cela|ce que (?:je viens de (?:te )?dire|tu viens de retenir|j'ai dit))(?:,? (?:de ta memoire|tout de suite|s'il te plait|stp|merci|jarvis))*[ .!]*$|^(?:non,? )?(?:ne )?(?:retiens|garde|memorise) (?:pas|surtout pas) (?:ca|cela)(?: (?:en memoire|dans ta memoire))?[ .!]*$|^(?:efface|enleve|retire|supprime) (?:ca|cela) de ta memoire[ .!]*$/u;
+  /^(?:(?:ah )?non,? |euh,? )?oublies?(?: tout)? (?:ca|cela|ce que (?:je viens de (?:te )?dire|tu viens de retenir|j'ai dit|(?<!tout ce que )je t'ai dit))(?:,? (?:de ta memoire|tout de suite|s'il te plait|stp|merci|jarvis))*[ .!]*$|^(?:non,? )?(?:ne )?(?:retiens|garde|memorise) (?:pas|surtout pas) (?:ca|cela)(?: (?:en memoire|dans ta memoire))?[ .!]*$|^(?:efface|enleve|retire|supprime) (?:ca|cela) de ta memoire[ .!]*$/u;
 const FORGETS_ABOUT =
   /^(?:oublie|(?:efface|retire|enleve) de ta memoire) (?:ce que (?:tu sais|tu as retenu|t'as retenu) (?:sur|de|a propos de|pour) |que )?(?<about>(?:mon|ma|mes|notre|nos) .{2,60}?)[ .!]*$/u;
+/**
+ * « Oublie ce que je t'ai dit sur la terrasse », « oublie tout ce qu'on a dit du projet Lilas », « efface de ta mémoire mon
+ * ancien travail ». L'effet est large : seulement les formes qui parlent de ce qui a été dit ou su, jamais « ce que je t'ai dit
+ * de faire », « ce que j'ai dit pour le rappel » (il annule), ni « efface… » sans « de ta mémoire » (des fichiers, une liste).
+ */
+const FORGETS_TALK = new RegExp(
+  "^(?:(?:non|jarvis|euh|bon|ok|finalement|en fait|s'il te plait),? )*" +
+    "(?:oublies?|effaces?|supprimes?|(?:est[- ]ce que )?(?:tu (?:peux|pourrais)|peux[- ]tu|pourrais[- ]tu|il faut|je veux que tu|je voudrais que tu|j'aimerais que tu) (?:oublier|effacer|oublies?|effaces?))(?<all> tout)? " +
+    "(?:ce qu(?:e |')(?:tu sais|tu as retenu|t'as retenu|tu connais|je t'(?:ai|avais) (?:dit|raconte|explique)|je viens de (?:te )?(?:dire|raconter)|j'(?:ai|avais) dit|on (?:a|avait|s'est|s'etait) (?:dit|raconte)) |ce dont on a parle |ce qui |qu'on a parle |(?:la|notre|cette) (?:discussion|conversation) )?" +
+    "(?:sur |concernant |concerne |(?:a propos|au sujet) (?:de |du |des |d')|par rapport (?:a |au |aux )|du |des |de (?=(?:la|l'|mon|ma|mes|notre|nos) ?))(?<about>[^,;:.!?]{2,60}?)" +
+    "(?:,? (?:s'il te plait|stp|merci|jarvis))*[ .!?]*$" +
+    "|^(?:oublie|efface|retire|enleve|supprime) (?:de|dans) ta memoire (?:tout )?(?:ce que tu (?:sais|as retenu) (?:sur|de) )?(?<other>[^,;:.!?]{2,60}?)[ .!]*$",
+  'u',
+);
+/** Ce qui ne nomme pas le sujet : « le projet Lilas » se cherche par « lilas ». */
+const VAGUE = new Set('projet histoire truc chose sujet question affaire propos idee envie discussion conversation'.split(' '));
+/**
+ * Ce qui finit la phrase sans nommer le sujet : quand ça a été dit, à quel point, une politesse. Ôté avant de lire le sujet :
+ * « la terrasse tout de suite » ne se cherche pas, et le « tout » de « tout à l'heure » n'est pas « oublie tout ».
+ * Un moment n'est ôté que s'il est passé et posé seul : « la réunion de lundi », « la soirée d'hier », « mon rendez-vous demain »
+ * nomment la chose. Dans le doute il reste dans le sujet : oublier trop peu se voit et se redit, oublier trop est perdu.
+ */
+const TAIL = new RegExp(
+  "[ ,]+(?<!(?:^|[ '])(?:de|du|des|d'|d|pour|a|en|avant|depuis|apres|jusqu'a|jusqu'au|que|et|ou)[ ,]+)(?:" +
+    "(?:avant[- ])?hier(?: soir| matin)?|ce matin|tout a l'heure|la semaine (?:derniere|passee)|l'autre (?:jour|fois|soir)|la derniere fois|il y a [a-z\\d]+ (?:minutes?|heures?|jours?|semaines?|mois)|a l'instant|recemment|depuis (?:le debut|hier)|" +
+    "tout de suite|(?:des |a partir de )?maintenant|immediatement|desormais|dorenavant|(?:une bonne fois )?pour (?:toutes|de bon|toujours|l'instant|le moment)|a jamais|(?:definitive|complete|entiere|totale|vrai)ment|d'un coup|" +
+    "en fait|finalement|du coup|alors|aussi|egalement|non plus|plutot|hein|quoi|ok|d'accord|vite|veux[- ]tu|tu veux bien|si tu (?:peux|veux)|je te prie|s'il te plait|s'il vous plait|stp|steuplait|merci|jarvis|de ta (?:memoire|tete))[ .!?]*$",
+  'u',
+);
+function withoutTail(plain: string): string {
+  const shorter = plain.replace(TAIL, '');
+  return shorter === plain || !shorter ? plain : withoutTail(shorter);
+}
+const NOBODY = /^(?:moi|toi|lui|elle|eux|nous|cela|ca|tout|dessus|faire|dire)$/u;
+/** Les sujets à oublier, chacun en mots tels que dits : « la boîte » n'est pas ici « le travail ». Vide : rien à chercher. */
+function topicsOf(about: string): string[][] {
+  return withoutTail(foldRequest(about)).split(/ (?:et|ou) /u).flatMap((part) => {
+    const words = wordList(part).filter((word) => !LINKS.has(word) && !NOBODY.test(word));
+    const named = words.filter((word) => !VAGUE.has(word));
+    return named.length ? [named] : words.length ? [words] : [];
+  });
+}
+
+/** Cet échange parle-t-il de ce que l'utilisateur fait oublier, fiche ou non (carte 04l) ? Tous les mots d'un des sujets y sont. */
+export function talksOf(text: string, about: string): boolean {
+  const words = new Set(wordList(text));
+  return topicsOf(about).some((topic) => topic.every((word) => words.has(word)));
+}
+
+/** Les fiches visées par « oublie ce que tu sais sur… » : celle qui porte ce sujet, sinon celles qui en parlent. Jamais une voisine : l'âge du chien n'est pas son nom. */
+export function retainedOn(records: readonly LearningRecord[], about: string, all = false): LearningRecord[] {
+  const kept = records.filter((item) => item.retained && item.status !== 'rejected');
+  // « Ma boîte », c'est le travail ; « la boîte », non.
+  const own = /^(?:mon|ma|mes|notre|nos) /u.test(foldRequest(about)) ? kept.filter((item) => keyOf(item.retained!.subject) === keyOf(about)) : [];
+  if (own.length && !all) return own;
+  return kept.filter((item) => own.includes(item) || talksOf(item.content, about));
+}
+
 /** « Non, c'est faux, mon dentiste c'est le docteur Petit » : ce qui précède la bonne réponse. */
 const WRONG =
   /^(?:(?:ah |mais )?non[ ,.!]+)?(?:(?:non|c['’]est (?:faux|pas (?:[cç]a|vrai))|c['’]est plus (?:[cç]a|vrai)|tu te trompes?|(?:tu as|t['’]as) tort|pas du tout|corrige)[ ,.!:]+)*/iu;
@@ -326,6 +416,17 @@ export function readMemoryOrder(text: string): MemoryOrder | null {
     return { kind: 'list', since: /aujourd'hui|ce matin|ce soir/u.test(when) ? 'jour' : when ? 'semaine' : 'tout' };
   }
   if (FORGETS.test(plain)) return { kind: 'forget' };
+  // « Ce que je t'ai dit hier sur la terrasse » : le moment ne change rien non plus.
+  const asked = withoutTail(plain).replace(/ (?:hier(?: soir| matin)?|avant[- ]hier|tout a l'heure|ce matin|l'autre jour|la semaine derniere|la derniere fois)(?= (?:sur|concernant|a propos|au sujet) )/u, '');
+  const talk = FORGETS_TALK.exec(asked);
+  // « Efface ce que je t'ai dit sur… » vise la mémoire ; « efface tout sur le bureau », des fichiers.
+  const memory = /^(?:\S+,? )*?oubli/u.test(asked) || /ce que (?:tu (?:sais|as retenu)|je t'(?:ai|avais) dit) (?:sur|a propos|concernant) /u.test(asked);
+  const topic = (talk?.groups?.about ?? talk?.groups?.other)?.trim();
+  // « Oublie du pain », « oublie tout du début » : sans « ce que… », il faut « sur » ou « à propos de ».
+  if (talk && topic && topicsOf(topic).length && (talk.groups?.other || (memory && (/(?:ce qu|ce dont|qu'on a parle|(?:discussion|conversation) )/u.test(asked) || / tout (?:sur|a propos|au sujet|concernant)/u.test(asked))))) {
+    // Le « tout » qui vaut accord suit le verbe, nulle part ailleurs.
+    return { kind: 'forgetAbout', about: topic, talks: true, ...(talk.groups?.all || / memoire tout /u.test(asked) ? { all: true as const } : {}) };
+  }
   const about = FORGETS_ABOUT.exec(plain)?.groups?.about;
   if (about) return { kind: 'forgetAbout', about };
   const rest = text.trim().replace(WRONG, '');

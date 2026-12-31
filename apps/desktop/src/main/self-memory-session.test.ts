@@ -90,6 +90,10 @@ const fact = (id: string, content: string, extra: Partial<LearningRecord> = {}):
 const HOBBY = 'Ma femme collectionne les timbres';
 const KEPT = 'Femme : collectionne les timbres';
 
+/** PC chargé par la suite complète : ranger une phrase a pris plus d'une seconde (31/12). */
+const SLOW = { timeout: 10_000 };
+vi.setConfig({ testTimeout: 20_000 });
+
 describe('une forme courante : lue par règles, écrite avant la réponse', () => {
   it('une fiche, un petit signe, aucun modèle pour l’écrire ; la phrase va à la Conversation, sans tri ni outil', async () => {
     const made = await setup([], { scripts: { CONVERSATION: [{ say: 'Joli nom. C’est noté !' }] } });
@@ -153,12 +157,12 @@ describe('« c’est noté » n’est dit que si c’est vrai', () => {
 });
 
 describe('une question à laquelle une fiche répond', () => {
-  it('sans modèle ; sans fiche, le chemin d’avant', async () => {
+  it('sans modèle ; sans fiche, la phrase fixe (carte 04l)', async () => {
     const made = await setup([]);
     await made.say('Ma fille s’appelle Inès');
     const turn = await made.say('Comment s’appelle ma fille ?');
     expect([turn.reply, turn.who, turn.routes]).toEqual(['C’est Inès.', [], [['memoire', 'direct']]]);
-    expect((await made.say('Comment s’appelle ma voisine ?')).who.length).toBeGreaterThan(0);
+    expect((await made.say('Comment s’appelle ma voisine ?')).reply).toBe('Je ne retrouve pas ça dans nos discussions.');
   });
 });
 
@@ -232,7 +236,8 @@ describe('le reste : après la réponse, en arrière-plan', () => {
     expect((await made.selfMemory.view()).items[0]).toMatchObject({ state: 'a-confirmer', device: 'Salon' });
     expect(await made.selfMemory.latest()).toEqual([]);
     const turn = await made.say('Comment s’appelle mon chien ?');
-    expect(turn.requests.at(-1)!.system).not.toContain('Chien : Rex');
+    // La fiche n'est pas affirmée (« C'est Rex ») : seule la phrase dite est citée, sans modèle (carte 04l).
+    expect([turn.requests, turn.reply]).toEqual([[], 'Tu m’as dit aujourd’hui : « Mon chien s’appelle Rex ».']);
   });
 
   it('un nouveau tour arrête la question ; rien n’est perdu', async () => {
@@ -328,10 +333,11 @@ describe('voir, corriger, oublier à la voix', () => {
   it('« oublie ce que tu sais sur mon chien » ; deux fiches : il demande laquelle', async () => {
     const made = await setup([]);
     await made.knowledge.retain([fact('a', 'Chien : Rex'), fact('b', 'Âge du chien : trois ans')]);
-    const turn = await made.say('Oublie ce que tu sais sur l’âge de mon chien');
-    expect(turn.routes[0]?.[0]).not.toBe('memoire');
     expect((await made.say('Oublie ce que tu sais sur mon chien')).reply).toBe('C’est oublié : « Chien : Rex ».');
     expect(await made.facts()).toEqual(['validated Âge du chien : trois ans']);
+    await made.knowledge.retain([fact('c', 'Chien : Rex')]);
+    expect((await made.say('Oublie ce que tu sais sur l’âge de mon chien')).reply).toBe('C’est oublié : « Âge du chien : trois ans ».');
+    expect(await made.facts()).toEqual(['validated Chien : Rex']);
   });
 
   it('sans fiche sur ce sujet, la phrase suit son chemin d’avant', async () => {
@@ -359,5 +365,151 @@ describe('dans la fenêtre et sur le téléphone', () => {
     expect((await selfMemory.view()).items[0]).toMatchObject({ content: 'Chien : Max', said: 'Mon chien s’appelle Rex', state: 'retenu' });
     expect((await selfMemory.act({ type: 'forget', id: 'a' })).ok).toBe(true);
     expect(await selfMemory.act({ type: 'forget', id: 'a' })).toEqual({ ok: false, text: 'Cette fiche n’existe plus.' });
+  });
+});
+
+/** Carte 04l : l'armoire, le résumé et le modèle ne ramènent jamais ce qui a été oublié. Nom inventé. */
+describe('ce qui est oublié ne revient jamais', () => {
+  const NAME = 'Trabuchon';
+  const TOLD = `Mon garagiste s’appelle ${NAME}`;
+  const plain = (count: number) => Array.from({ length: count }, () => ({ say: 'Très bien.' }));
+  const cupboard = async (made: Awaited<ReturnType<typeof setup>>): Promise<string> => (await made.knowledge.listChunks()).map((chunk) => chunk.text).join('\n');
+
+  it.each(['oublie ça', 'oublie ce que tu sais sur mon garagiste'])('« %s » : ni dans une autre discussion, ni au tour suivant', async (order) => {
+    const made = await setup([], { brain: Array.from({ length: 9 }, () => 'conversation'), scripts: { CONVERSATION: plain(9) } });
+    await made.say('la clôture sera peinte en gris ce printemps, tu vois');
+    await made.say(TOLD);
+    await vi.waitFor(async () => expect(await cupboard(made)).toContain(NAME), SLOW);
+    expect((await made.say(order)).reply).toContain('C’est oublié');
+    expect(await cupboard(made)).not.toContain(NAME);
+    expect(await cupboard(made)).toContain('clôture');
+    // Le tour suivant range la discussion de nouveau : rien ne revient, et le modèle ne le voit plus.
+    const next = await made.say('le portail sera refait en bois après les vacances, je crois');
+    expect(JSON.stringify(next.requests)).not.toContain(NAME);
+    await vi.waitFor(async () => expect(await cupboard(made)).toContain('portail'), SLOW);
+    expect(await cupboard(made)).not.toContain(NAME);
+    made.use(null);
+    const asked = await made.say('on avait dit quoi pour mon garagiste ?');
+    expect(JSON.stringify(asked.requests)).not.toContain(NAME);
+    expect(JSON.stringify(asked.requests)).not.toContain('RETROUVÉ DANS');
+  }, 20_000);
+
+  it('dit aussi dans une autre discussion et dans un résumé : les deux sont nettoyés', async () => {
+    const made = await setup([], { brain: Array.from({ length: 9 }, () => 'conversation'), scripts: { CONVERSATION: plain(9) } });
+    await made.say(TOLD);
+    const first = made.id()!;
+    await made.store.update(first, (stored) => ({ ...stored!, recap: { upTo: stored!.messages.at(-1)!.id, decisions: [], sujets: [], aFaire: [], faits: [`Le garagiste est ${NAME}`, 'La clôture sera grise'], updatedAt: 1 } }));
+    made.use(null);
+    await made.say(`je dois rappeler mon garagiste, ${NAME}, demain matin`);
+    await vi.waitFor(async () => expect((await cupboard(made)).split(NAME).length).toBeGreaterThan(2), SLOW);
+    await made.say('oublie ce que tu sais sur mon garagiste');
+    expect(await cupboard(made)).not.toContain(NAME);
+    expect((await made.store.get(first))!.recap!.faits).toEqual(['La clôture sera grise']);
+  }, 20_000);
+
+  it('« oublie ça » sans fiche : l’échange d’avant sort de l’armoire, les autres restent', async () => {
+    const made = await setup([], { brain: Array.from({ length: 9 }, () => 'conversation'), scripts: { CONVERSATION: plain(9) } });
+    await made.say('la clôture sera peinte en gris ce printemps, tu vois');
+    await made.say('je crois que la grange coûtera douze mille euros à refaire');
+    await vi.waitFor(async () => expect(await cupboard(made)).toContain('grange'), SLOW);
+    await made.say('oublie ça');
+    expect(await cupboard(made)).not.toContain('grange');
+    expect(await cupboard(made)).toContain('clôture');
+  }, 20_000);
+
+  it('« oublie ça » après une réponse de Qwen 4 : l’annonce ne garde pas l’échange dans l’armoire', async () => {
+    const made = await setup([], { scripts: { CONVERSATION: plain(3) } });
+    const at = Date.now();
+    const talkOf = [core.createMessage('user', 'mon projet secret est une cabane rouge'), core.createMessage('assistant', core.TETE_HANDOFF_NOTICE), core.createMessage('assistant', 'Belle idée.')];
+    await made.store.save({ id: 'tete', title: 'x', createdAt: at, updatedAt: at, messages: talkOf });
+    await made.knowledge.indexConversation('conversation:tete', '', core.parseSettings({}), [{ at, text: 'user: mon projet secret est une cabane rouge\nassistant: Belle idée.' }]);
+    made.use('tete');
+    await made.say('oublie ça');
+    expect(await cupboard(made)).toBe('');
+  });
+
+  it.each(['oublie ce que je t’ai dit sur ma terrasse', 'oublie tout ce que tu sais sur ma terrasse', 'oublie ce qu’on a dit sur la terrasse', 'oublie tout sur la terrasse'])('« %s », sans fiche : les échanges qui en parlent partent, et c’est dit', async (order) => {
+    const made = await setup([], { brain: Array.from({ length: 9 }, () => 'conversation'), scripts: { CONVERSATION: plain(9) } });
+    await made.say('la clôture sera peinte en gris ce printemps, tu vois');
+    await made.say('je vais refaire la terrasse en mélèze');
+    await made.knowledge.remember('la terrasse fait vingt mètres carrés', core.parseSettings({}));
+    await vi.waitFor(async () => expect(await cupboard(made)).toContain('mélèze'), SLOW);
+    made.use(null);
+    const out = await made.say(order);
+    expect(out.who).toEqual([]);
+    expect(out.reply).toBe('C’est oublié : « la terrasse fait vingt mètres carrés », et un échange qui en parlait.');
+    expect(await cupboard(made)).not.toContain('terrasse');
+    expect(await cupboard(made)).toContain('clôture');
+    made.use(null);
+    expect(JSON.stringify((await made.say('on avait dit quoi pour la terrasse ?')).requests)).not.toContain('mélèze');
+    // Une seconde fois : plus rien, et il le dit au lieu de laisser un modèle répondre « c'est oublié ».
+    expect((await made.say(order)).reply).toContain('je n’ai rien effacé');
+  }, 20_000);
+
+  it('un mot courant, beaucoup d’échanges : il donne le nombre et n’efface rien ; « tout » vaut accord', async () => {
+    const made = await setup([], { brain: Array.from({ length: 9 }, () => 'conversation'), scripts: { CONVERSATION: plain(9) } });
+    for (const said of ['mélèze', 'chêne', 'pin', 'douglas']) await made.say(`je pensais à une terrasse en ${said}, tu vois`);
+    await vi.waitFor(async () => expect(await cupboard(made)).toContain('douglas'), SLOW);
+    expect((await made.say('oublie ce que je t’ai dit sur la terrasse')).reply).toBe('J’ai 4 échanges qui en parlent. Pour que je les oublie tous, dis : « oublie tout ce que je t’ai dit sur la terrasse ».');
+    expect(await cupboard(made)).toContain('mélèze');
+    expect((await made.say('oublie ce que je t’ai dit sur la terrasse tout à l’heure')).reply).toContain('J’ai 4 échanges');
+    expect(await cupboard(made)).toContain('mélèze');
+    expect((await made.say('oublie tout ce que je t’ai dit sur la terrasse tout de suite')).reply).toContain('C’est oublié : 4 échanges');
+    expect(await cupboard(made)).toBe('');
+  }, 20_000);
+
+  it('« la réunion de lundi » : celle de lundi part, les autres réunions restent', async () => {
+    const made = await setup([], { brain: Array.from({ length: 6 }, () => 'conversation'), scripts: { CONVERSATION: plain(6) } });
+    await made.say('je pensais que la réunion de lundi serait pénible, tu vois');
+    await made.say('je crois que la réunion de chantier de jeudi va durer');
+    await made.say('souviens-toi que la réunion des parents est le 14');
+    await vi.waitFor(async () => expect(await cupboard(made)).toContain('chantier'), SLOW);
+    expect((await made.say('oublie ce que je t’ai dit sur la réunion de lundi')).reply).toContain('C’est oublié');
+    const left = await cupboard(made);
+    expect(left).not.toContain('pénible');
+    expect(left).toContain('chantier');
+    expect(left).toContain('la réunion des parents est le 14');
+  }, 20_000);
+
+  it('une fiche et d’autres échanges sur le même sujet : tout part', async () => {
+    const made = await setup([], { brain: Array.from({ length: 9 }, () => 'conversation'), scripts: { CONVERSATION: plain(9) } });
+    await made.say(TOLD);
+    await made.say('je crois que mon garagiste sera fermé tout le mois de février');
+    await vi.waitFor(async () => expect(await cupboard(made)).toContain('février'), SLOW);
+    expect((await made.say('oublie tout ce que tu sais sur mon garagiste')).reply).toBe(`C’est oublié : « Garagiste : ${NAME} », et un échange qui en parlait.`);
+    expect(await cupboard(made)).toBe('');
+  }, 20_000);
+
+  it('« retenir tout seul » coupé : « oublie ça » nettoie quand même l’armoire', async () => {
+    const made = await setup([], { brain: Array.from({ length: 9 }, () => 'conversation'), scripts: { CONVERSATION: plain(9) } });
+    made.state.on = false;
+    Object.assign((made.selfMemory as unknown as { deps: object }).deps, { recalls: () => true });
+    await made.say('je vais refaire la terrasse en mélèze');
+    await vi.waitFor(async () => expect(await cupboard(made)).toContain('mélèze'), SLOW);
+    expect((await made.say('oublie ça')).reply).toBe('D’accord, je ne le retiens pas.');
+    expect(await cupboard(made)).toBe('');
+  });
+
+  it('effacé depuis les réglages : pareil', async () => {
+    const made = await setup([], { scripts: { CONVERSATION: plain(9) } });
+    await made.say(TOLD);
+    await vi.waitFor(async () => expect(await cupboard(made)).toContain(NAME), SLOW);
+    await made.selfMemory.remove((await made.knowledge.listLearning()).find((item) => item.retained)!.id);
+    expect(await cupboard(made)).not.toContain(NAME);
+    expect(await made.facts()).toEqual([]);
+  });
+
+  it('un rangement commencé avant l’oubli ne remet rien', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'jarvis-retenir-'));
+    cleanups.push(() => rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 }));
+    let free = (): void => undefined;
+    const held = new Promise<void>((resolve) => void (free = resolve));
+    const knowledge = new KnowledgeStore({ getUserDataPath: () => dir, fetchImpl: async () => (await held, new Response('', { status: 503 })) });
+    const storing = knowledge.indexConversation('conversation:a', '', core.parseSettings({}), [{ at: 1, text: `user: ${TOLD}` }, { at: 2, text: 'user: la clôture sera grise' }]);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    await knowledge.forgetTalk((exchange) => exchange.includes(NAME));
+    free();
+    await storing;
+    expect((await knowledge.listChunks()).map((chunk) => chunk.text)).toEqual(['user: la clôture sera grise']);
   });
 });

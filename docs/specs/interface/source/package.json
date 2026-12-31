@@ -1,0 +1,26 @@
+{
+  "name": "visuels-interface",
+  "private": true,
+  "type": "module",
+  "description": "Maquettes de l'interface de Jarvis (carte 17). Rien ici n'entre dans l'application.",
+  "scripts": {
+    "build": "node construire.mjs",
+    "photos": "node photos.mjs",
+    "films": "node films.mjs"
+  },
+  "devDependencies": {
+    "@fontsource-variable/bricolage-grotesque": "^6.0.3",
+    "@fontsource-variable/figtree": "^6.0.1",
+    "@fontsource-variable/hanken-grotesk": "^6.0.2",
+    "@fontsource-variable/jetbrains-mono": "^6.0.2",
+    "@fontsource-variable/newsreader": "^6.0.3",
+    "@fontsource-variable/nunito": "^6.0.2",
+    "@fontsource-variable/schibsted-grotesk": "^6.0.2",
+    "@fontsource-variable/syne": "^6.0.1",
+    "@fontsource/b612": "^6.0.0",
+    "@fontsource/b612-mono": "^6.0.0",
+    "@fontsource/chakra-petch": "^6.0.2",
+    "esbuild": "^0.25.12",
+    "three": "^0.180.0"
+  }
+}

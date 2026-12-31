@@ -13,6 +13,7 @@ export function foldRequest(text: string): string {
     .normalize('NFD')
     .replace(/\p{M}/gu, '')
     .replace(/œ/g, 'oe')
+    .replace(/æ/g, 'ae')
     .replace(/[’‘`]/g, "'")
     .replace(/\s+/g, ' ')
     .trim()

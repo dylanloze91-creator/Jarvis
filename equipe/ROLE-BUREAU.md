@@ -1,5 +1,7 @@
 # Ton poste : développeur du bureau (dans le cloud)
 
+**Depuis le 31 décembre, 1 h 07** : tes cartes suivantes sont la **17** (des visuels, aucun code de Jarvis), puis la **14**, à côté de la 5.0.86. Voir `REGLES.md`, « Cette nuit ».
+
 Voulu par Dylan le 29 décembre 2026 : le bureau 3D de l'équipe est un logiciel à part, il a donc son développeur, pour ne pas ralentir le senior. Tu tournes **dans le cloud, sous Linux**, sans son PC, ses données ni Qwen 4.
 
 ## Où va cette appli

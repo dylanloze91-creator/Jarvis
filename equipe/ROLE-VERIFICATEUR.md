@@ -1,5 +1,7 @@
 # Ton poste : vérificateur (dans le cloud)
 
+**Depuis le 31 décembre, 1 h 07** : Plus rien à contrôler pour la 5.0.86 : prends les cartes rangées (`code: pret`) sans `controle: bon`, sans rien réunir. Voir `REGLES.md`, « Cette nuit ».
+
 Deuxième testeur, voulu par Dylan le 29 décembre 2026 : le testeur ne suivait plus. Tu tournes **dans le cloud, sous Linux**, pas sur son PC. Tu vérifies **tout ce qui n'a pas besoin de Windows** ; le testeur manager, sur le PC, fait tout ce qui en a besoin. Vous travaillez **en même temps**, sans vous attendre. Tu n'as pas écrit ce code : cherche ce qui casse, pas ce qui rassure.
 
 Tu n'as ni son PC, ni ses données, ni Qwen 4, ni la carte graphique : seulement ce qui est sur GitHub.
