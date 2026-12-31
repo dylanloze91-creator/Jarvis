@@ -154,3 +154,4 @@ Oui de Dylan le 29 décembre à 12 h 52, **à son tour, en fin de liste**.
   - **À essayer avec le petit modèle** (`qwen3.5:4b`, je n'en ai pas ici), carnet relu après chaque suite : tes trois suites du 12 h 31 ; puis, après une blague, « ok », « il a payé », « décale à lundi » ; puis des phrases sans rapport (une histoire, un rappel, une recherche), qui doivent sortir comme avant.
   - **À savoir, sans bloquer** : c'est un filet de règles, une tournure très tordue du modèle peut encore passer, mais le carnet, lui, ne change jamais par un modèle. « La même pour son frère » n'est pas notée, et Jarvis le dit. « Ce n'est pas fait » après « j'ai payé mes chaussures 30 euros » ou « non, du beurre » vient du garde général (`claimGuard.ts`), qui sert à toute la discussion : pas touché ici.
   - **Pas essayé** : Windows, un vrai modèle, la voix, le téléphone.
+- 31/12, 15 h 25 (vérificateur) : contrôles sans Windows commencés sur `claude/equipe-15b-commandes` @ `edc6de84`.
