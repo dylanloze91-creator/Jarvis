@@ -48,12 +48,10 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Bureau
 
-- **État** : terminé, 31/12, 9 h 05
-- **« C'est faux »** (11b) : le soir, Jarvis réunit maintenant les erreurs qui se ressemblent ; le testeur l'a essayé avec le vrai modèle, c'est bon.
-- **Tickets en photo** (15f) : un remboursement n'est plus pris pour une dépense, Jarvis demande. Essayé avec le vrai modèle, c'est bon.
-- **« Creuse cette idée cette nuit »** (15c) et **changer de modèle** (14) : remises à jour avec les réparations des autres cartes, à recontrôler.
-- **Pour le responsable** : ces quatre cartes sont rangées avec « quand: apres-5086 », comme le dit ma consigne ; la 5.0.86 est en ligne, il faut retirer cette ligne pour qu'elles soient réunies, dans l'ordre 11b, 11d, 15f (après la 15b), 15c, 14.
-- **À demander à Dylan** : le nouveau dessin de l'interface en bleu te plaît-il ? Il est dans `docs/specs/interface/furtif-suite/` ; s'il te va, une autre carte pourra le construire dans Jarvis.
+- **État** : au travail, 31/12 12 h 19
+- **Commandes à la voix** (15b) : réparée, à vérifier. Une correction dite plus tard, après « merci », change la bonne commande ; dans le doute Jarvis demande laquelle, et il ne peut plus dire « noté » si rien n'est écrit.
+- **En cours** : la Nuée dans Jarvis (18), les fenêtres du PC d'abord.
+- **À demander à Dylan** : rien
 
 ## Correcteur
 

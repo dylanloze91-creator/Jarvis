@@ -1,8 +1,6 @@
 ---
-statut: en-cours
-code: pret
-controle: a-corriger
-pour: bureau
+statut: a-verifier
+pour: testeur
 auteur: bureau
 repare: bureau
 repare: correcteur
@@ -124,3 +122,13 @@ Oui de Dylan le 29 décembre à 12 h 52, **à son tour, en fin de liste**.
   - **Lu dans le code** : `session.ts`, après tout tour qui n’est pas une commande, appelle `orders.oublie` ; la commande dont on parlait est alors perdue, et `lireCommande` sans elle ne prend plus « non, 35 euros pas 30 ». Toute phrase au milieu suffit (« merci », « non, c’est faux », une question).
   - **À prévoir dans la méthode** : ne pas seulement rallonger le délai ; une phrase de correction sans commande en main ne doit jamais laisser un modèle répondre « noté » (question « laquelle ? » ou « rien n’a changé »), tout en laissant « non, 35 » parler d’autre chose quand aucune vente n’a été notée dans la discussion.
 - 31/12, 11 h 52 (bureau) : je reprends ma carte (la correction dite « notée » sans l'être), sur `claude/equipe-15b-commandes`. Je choisis une autre méthode, je ne rallonge pas un délai.
+- 31/12, 12 h 18 (bureau) : **réparée, à contrôler** (pas par le bureau), `claude/equipe-15b-commandes`, `a970e772`, à jour de la version commune.
+  - **Cause** : la commande dont on parlait était oubliée à la phrase d'après, comme une question. Toute correction dite plus tard partait donc au modèle, qui voyait la vente dans la discussion et répondait « je le note » sans pouvoir rien écrire.
+  - **La méthode, en simple** : la commande reste celle de la discussion, et c'est écrit dans le carnet (un redémarrage ne l'efface pas). Après « merci », une correction qui la désigne (« pas 30 », le client, l'article) la change. Si on a parlé d'autre chose entre-temps, ou longtemps après, Jarvis demande « tu parles de cette commande ? ». Et quand une phrase qui en parle arrive quand même au modèle, sa réponse est relue avant de sortir : s'il annonce un changement, ou un autre prix, Jarvis dit à la place que rien n'a changé.
+  - **Pourquoi pas autrement** : rallonger le délai aurait changé la mauvaise chose après un rappel ou un volume ; interdire au modèle de voir les ventes l'aurait empêché de répondre aux questions sur elles.
+  - **Aussi** : « non, c'est faux » demande quoi (prix, nombre, jour, client), puis la bonne valeur ; « 85 euros, pas 80 » juste après une autre commande demande laquelle, au lieu de changer la mauvaise.
+  - **Relecture** (une aide, environ 60 suites jouées) : huit points, tous repris, dont une commande changée après « j'ai payé mes chaussures 30 euros », et les corrections du volume et des rappels qui étaient volées.
+  - **Essais** : 18 nouveaux dans la vraie session. Cœur 10 933 verts, 2 sautés ; bureau 17 rouges connus sous Linux (deux autres rouges au premier passage : un faux carnet incomplet, réparé, et « MediaPipe » du Holo desk, vert relancé seul) ; types bons, style 0 erreur.
+  - **À essayer avec le petit modèle** (rien ici n'a de vrai modèle) : le cas du renvoi, « j'ai vendu 2 logos 30 euros chacun à Igor Valtin, à livrer vendredi », « merci », « non, 35 euros pas 30 » (70 € au carnet) ; puis « finalement il en veut trois » : jamais « noté ».
+  - **À savoir, sans bloquer** : « le prix c'est 35 » ou « il en veut trois », dits après « merci », ne corrigent pas : Jarvis dit que rien n'a changé et comment le redire. « mets 35 euros » lance toujours de la musique.
+  - **Pas essayé** : Windows, la voix, le téléphone, deux appareils à la fois.
