@@ -23,7 +23,7 @@ import type { ChatMessage } from '../types.js';
 import type { ProviderConfig } from '../providers/types.js';
 import { NOM_DIT_TETE } from '../modeles/fiches.js';
 import { modelManual } from '../modeles/notice.js';
-import { modeleDe, teteRepondATout, type ReglageTete } from '../modeles/roles.js';
+import { teteAPart, teteRepondATout, type ReglageTete } from '../modeles/roles.js';
 import { extractKnowledgeIntent } from '../knowledge/intent.js';
 import { looksLikePenseBeteIntent } from '../pensebete/intent.js';
 import { looksForOwnPaper } from './fileOrders.js';
@@ -682,7 +682,7 @@ export function orchestraProviderConfig(
   /** Mémoire du PC : la tête reçoit un grand contexte s'il en a assez (`modelNumCtx`). Absente : comme avant. */
   ramBytes = 0,
 ): ProviderConfig {
-  const numCtx = modelNumCtx(model, place, ramBytes, modeleDe('tete', { model: '', orchestra: base.orchestra }));
+  const numCtx = modelNumCtx(model, place, ramBytes, teteAPart({ model: '', orchestra: base.orchestra }));
   return {
     provider: 'ollama',
     model,

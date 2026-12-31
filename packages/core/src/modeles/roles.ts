@@ -15,7 +15,7 @@ export interface ReglageTete {
 interface ReglageEquipes extends ReglageTete {
   enabled?: boolean | undefined;
   brain?: string | undefined;
-  teams?: { tete?: { model: string } | undefined } | undefined;
+  teams?: Partial<Record<string, { model: string; place?: string | undefined }>> | undefined;
 }
 export interface ReglagesModeles {
   provider?: string | undefined;
@@ -34,11 +34,9 @@ export function teteRepondATout(orchestra: { cerveau?: string | undefined } | un
   return orchestra?.cerveau === TETE_REPOND_A_TOUT;
 }
 
-/** Le même bloc avec un autre modèle pour la tête ; vide : celui proposé d'origine. */
-export function avecModeleTete<T extends ReglageTete>(orchestra: T, modele: string): T {
-  const { qwen4Model: _avant, ...reste } = orchestra;
-  const nom = modele.trim();
-  return { ...reste, ...(nom && nom !== MODELE_TETE ? { qwen4Model: nom } : {}) } as T;
+/** Les réglages comme si ce modèle était la tête, à part des autres : pour l'examen seulement, jamais enregistrés. */
+export function avecTete<T extends ReglagesModeles>(settings: T, modele: string): T {
+  return { ...settings, orchestra: { enabled: true, brain: '', qwen4Model: modele } } as T;
 }
 
 /** Le modèle qui tient ce rôle aujourd'hui, d'après les réglages ; vide : aucun n'est choisi. */
@@ -48,4 +46,16 @@ export function modeleDe(role: RoleModele, settings: ReglagesModeles): string {
   if (role === 'tete') return (!teteRepondATout(orchestra) && orchestra?.teams?.tete?.model.trim()) || modeleTete(orchestra);
   if (orchestra?.enabled !== true) return settings.model.trim();
   return teteRepondATout(orchestra) ? modeleTete(orchestra) : orchestra.brain?.trim() || settings.model.trim();
+}
+
+/**
+ * La tête, quand elle a un modèle à elle. Vide si le même modèle sert aussi à parler ou à une équipe sur la carte : il
+ * garde alors le contexte habituel, sinon la discussion entière déborderait de la carte graphique.
+ */
+export function teteAPart(settings: ReglagesModeles): string {
+  const tete = modeleDe('tete', settings);
+  const { orchestra } = settings;
+  if (teteRepondATout(orchestra)) return tete;
+  const ailleurs = [orchestra?.brain, ...Object.entries(orchestra?.teams ?? {}).flatMap(([equipe, une]) => (equipe !== 'tete' && une?.place !== 'processeur' ? [une?.model] : []))];
+  return ailleurs.some((modele) => modele?.trim() === tete) ? '' : tete;
 }

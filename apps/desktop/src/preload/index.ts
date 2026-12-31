@@ -356,6 +356,8 @@ const api: JarvisApi = {
     examen: () => ipcRenderer.invoke(IpcChannel.modelesExamen),
     examiner: (modele: string) => ipcRenderer.invoke(IpcChannel.modelesExaminer, modele),
     arreter: () => ipcRenderer.invoke(IpcChannel.modelesArreter),
+    choisir: (role, modele) => ipcRenderer.invoke(IpcChannel.modelesChoisir, role, modele),
+    revenir: (role) => ipcRenderer.invoke(IpcChannel.modelesRevenir, role),
   },
   rates: {
     vue: () => ipcRenderer.invoke(IpcChannel.ratesVue),

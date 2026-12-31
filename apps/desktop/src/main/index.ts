@@ -28,9 +28,15 @@ import {
   teteOn,
   teteRepondATout,
   BENCH_TASKS,
+  appliquerChangements,
+  avecTete,
+  choisirModele,
   modeleDe,
+  modelNumCtx,
   ROLES_MODELE,
-  codeNumCtx,
+  STRATA_SERT,
+  type ChangementReglage,
+  type RoleModele,
   createCodeAIProvider,
   modelManual,
   activeOrchestra,
@@ -1174,7 +1180,7 @@ const nativeWhisper = createNativeWhisper({
 });
 
 /** Un tour, une mission, un entraînement ou un travail de Développeur est en cours. */
-function gpuInUse(): boolean {
+function travailEnCours(): boolean {
   return (
     chatActivity.busy ||
     (chatMissionHub?.missionBusy() ?? false) ||
@@ -1182,16 +1188,25 @@ function gpuInUse(): boolean {
     (developerIpc?.current()?.workInProgress() ?? false)
   );
 }
+/** La même chose, ou l'examen d'un modèle : rien d'autre ne prend la carte graphique. */
+function gpuInUse(): boolean {
+  return travailEnCours() || examenModeles.passe;
+}
 
 /** L'examen d'un modèle installé (carte 14) : à la main, dans les réglages. Il ne change rien et ne télécharge rien. */
 const examenModeles = new ExamenModeles({
   file: () => join(app.getPath('userData'), 'modeles', 'examens.json'),
   installe: (modele) => installedModels.has(settings.baseUrl, modele),
+  preparer: async (modele) => {
+    // Un seul grand modèle chargé à la fois, où qu'il soit.
+    if (!STRATA_SERT(modele) && !(await strata.release())) throw new Error('Strata garde la carte graphique : réessaie dans un instant.');
+  },
   // Le candidat passe l'examen comme s'il était la tête : même contexte, même transport.
-  fournisseur: (modele) => registry.createOrFallback({ ...orchestraProviderConfig(settings, modele, 'carte', false, headContext.ramBytes()), fetch: teteFetch }).provider,
+  fournisseur: (modele) => registry.createOrFallback({ ...orchestraProviderConfig(avecTete(settings, modele), modele, 'carte', false, headContext.ramBytes()), fetch: teteFetch }).provider,
   banc: async (modele, signal, avance) => {
     let fait = 0;
-    const numCtx = codeNumCtx(modele, headContext.ramBytes());
+    // La même taille que pour parler : sinon Ollama recharge le modèle au milieu de l'examen.
+    const numCtx = modelNumCtx(modele, 'carte', headContext.ramBytes(), modele);
     const ollama = createOllamaApi(settings.baseUrl.trim() || ollamaDescriptor.defaultBaseUrl!, teteFetch);
     const { tasks } = await runCodeBenchmark({
       provider: createCodeAIProvider(registry, { model: modele, baseUrl: ollama.baseUrl, options: { numCtx, keepAlive: '10m', ...modelManual(modele, 'code', numCtx) }, fetch: teteFetch }),
@@ -1207,8 +1222,10 @@ const examenModeles = new ExamenModeles({
     });
     return tasks;
   },
+  // Un modèle dont Jarvis se sert reste chargé : une discussion qui a coupé l'examen l'attend peut-être.
+  garder: (modele) => !gameWatch.holds() && [...ROLES_MODELE.map((role) => modeleDe(role, settings)), ...Object.values(settings.orchestra?.teams ?? {}).map((une) => une?.model)].includes(modele),
   decharger: (modele) => createOllamaApi(settings.baseUrl.trim() || ollamaDescriptor.defaultBaseUrl!, teteFetch).unload(modele),
-  occupe: () => (gameWatch.holds() ? 'Un jeu est ouvert.' : gpuInUse() ? 'Je suis occupé avec toi ou avec un travail.' : settings.provider !== 'ollama' ? 'L’examen ne concerne que les modèles de ce PC (Ollama).' : null),
+  occupe: () => (gameWatch.holds() ? 'Un jeu est ouvert.' : travailEnCours() || images.working || recaps.working || selfMemory.working || topo.working || triDuSoir.working || triDesRates.working || nuit.working ? 'Je suis occupé avec toi ou avec un travail.' : settings.provider !== 'ollama' ? 'L’examen ne concerne que les modèles de ce PC (Ollama).' : null),
   log: (line) => console.info(line),
 });
 
@@ -1258,6 +1275,8 @@ async function warmSpeakerSide(): Promise<void> {
       ? settings.baseUrl.trim()
       : (ollamaDescriptor.defaultBaseUrl ?? 'http://127.0.0.1:11434'));
   if ((speakerStaysAwake(settings) || speakerWarmupEnabled(settings)) && !gameWatch.holds()) {
+    // La liste d'Ollama dit ce que chaque modèle peut lire : à savoir avant de le charger.
+    await installedModels.has(base, settings.model);
     // Mêmes options que le chat, sinon Ollama recharge le modèle (contexte 4 096 par défaut).
     await warmOllamaModels(settings, base, strata.fetch, (model) => ollamaLoadOptions(settings, model, headContext.ramBytes()));
   }
@@ -2099,10 +2118,7 @@ function registerIpc(): void {
     // Les webcams du Holo desk se choisissent dans sa fenêtre : la page des réglages ne les efface pas.
     const { camFace, camGauche } = settings.holo ?? {};
     const holo = patch.holo ? { ...patch.holo, ...(camFace !== undefined ? { camFace } : {}), ...(camGauche !== undefined ? { camGauche } : {}) } : undefined;
-    const modelesAvant = ROLES_MODELE.map((role) => modeleDe(role, settings));
     await queueSettingsSave(() => saveSettingsPatch(holo ? { ...patch, holo } : patch));
-    // Un modèle remplacé est gardé en mémoire : y revenir ne demande qu'un clic (carte 14).
-    await Promise.all(ROLES_MODELE.map((role, i) => (modeleDe(role, settings) !== modelesAvant[i] ? examenModeles.remplace(role, modelesAvant[i]!) : undefined)));
     // Décoché : la fenêtre se ferme, donc la caméra s'éteint.
     if (!holoActif(settings, true)) holoFenetre?.fermer();
     return { settings: settingsForWindow(), status: session.status() };
@@ -2204,6 +2220,23 @@ function registerIpc(): void {
   });
   ipcMain.handle(IpcChannel.modelesExamen, () => examenModeles.etat());
   ipcMain.handle(IpcChannel.modelesExaminer, (_event, modele: unknown) => (typeof modele === 'string' && modele.length <= 200 ? examenModeles.lancer(modele) : examenModeles.etat()));
+  // Un modèle change toujours à partir des réglages enregistrés, et l'état d'avant est gardé pour y revenir d'un clic.
+  const changerModele = async (role: RoleModele, quoi: () => ChangementReglage[] | null | Promise<ChangementReglage[] | null>): Promise<{ settings: Settings; status: RuntimeStatus }> => {
+    await queueSettingsSave(async () => {
+      const changements = await quoi();
+      if (!changements) return;
+      const ancien = modeleDe(role, settings);
+      const { patch, retour } = appliquerChangements(settings, changements);
+      await saveSettingsPatch(patch);
+      if (modeleDe(role, settings) !== ancien) await examenModeles.remplace(role, { modele: ancien, retour });
+    });
+    return { settings: settingsForWindow(), status: session.status() };
+  };
+  const estRole = (role: unknown): role is RoleModele => ROLES_MODELE.includes(role as RoleModele);
+  ipcMain.handle(IpcChannel.modelesChoisir, (_event, role: unknown, modele: unknown) =>
+    changerModele(role as RoleModele, () => (estRole(role) && typeof modele === 'string' && modele.length <= 200 ? choisirModele(settings, role, modele) : null)),
+  );
+  ipcMain.handle(IpcChannel.modelesRevenir, (_event, role: unknown) => changerModele(role as RoleModele, () => (estRole(role) ? examenModeles.retour(role) : null)));
   ipcMain.handle(IpcChannel.modelesArreter, () => {
     examenModeles.arreter();
     return examenModeles.etat();

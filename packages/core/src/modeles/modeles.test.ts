@@ -2,13 +2,19 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { orchestraProviderConfig, withoutHandoffNotices, activeOrchestra, teteAssignment } from '../agent/orchestra.js';
 import { defaultSettings, parseSettings, type Settings } from '../settings.js';
 import { createMessage } from '../types.js';
-import { HEAD_NUM_CTX, modelNumCtx, textRoom } from '../vitesse/contexteTete.js';
+import { codeNumCtx, HEAD_NUM_CTX, modelNumCtx, textRoom } from '../vitesse/contexteTete.js';
 import { ollamaLoadOptions } from '../vitesse/options.js';
-import { ANCIENNES_ANNONCES, MODELE_TETE, choisirModele, comparerExamens, modeleDe, nomLisible, noterModeles, notesDuBanc, oublierModeles, passerParole, savoirFaire, EXAMEN_DISCUTER, EXAMEN_EQUIPE, type ResultatExamen } from './index.js';
+import { ANCIENNES_ANNONCES, MODELE_TETE, appliquerChangements, avecTete, choisirModele, comparerExamens, modeleDe, teteAPart, nomLisible, noterModeles, notesDuBanc, oublierModeles, passerParole, savoirFaire, EXAMEN_DISCUTER, EXAMEN_EQUIPE, type ResultatExamen } from './index.js';
 
 const Go64 = 64 * 1024 ** 3;
 const NEUF = 'nouveau:32b';
 const reglages = (plus: Partial<Settings> = {}): Settings => ({ ...defaultSettings, provider: 'ollama', model: 'petit:7b', orchestra: { enabled: true, brain: 'petit:7b', teams: { musique: { model: 'petit:7b', place: 'carte' }, code: { model: 'codeur:7b', place: 'processeur' } } }, ...plus });
+
+/** Les réglages après un choix, relus comme au redémarrage, et de quoi revenir. */
+function choix(settings: Settings, role: Parameters<typeof choisirModele>[1], modele: string) {
+  const { patch, retour } = appliquerChangements(settings, choisirModele(settings, role, modele)!);
+  return { apres: parseSettings({ ...settings, ...patch }), retour };
+}
 
 afterEach(oublierModeles);
 
@@ -22,30 +28,44 @@ describe('un seul endroit dit quel modèle sert à quoi (carte 14)', () => {
   });
 
   it('changer la tête : un seul réglage, et tout Jarvis demande le nouveau modèle', () => {
-    const neuf = parseSettings({ ...reglages(), ...choisirModele(reglages(), 'tete', NEUF) });
-    expect(modeleDe('tete', neuf)).toBe(NEUF);
-    expect(teteAssignment(neuf.orchestra)).toEqual({ model: NEUF, place: 'carte' });
-    expect(activeOrchestra(neuf)?.teams.tete?.model).toBe(NEUF);
+    const { apres, retour } = choix(reglages(), 'tete', NEUF);
+    expect(modeleDe('tete', apres)).toBe(NEUF);
+    expect(teteAssignment(apres.orchestra)).toEqual({ model: NEUF, place: 'carte' });
+    expect(activeOrchestra(apres)?.teams.tete?.model).toBe(NEUF);
     // Le reste n'a pas bougé, et revenir remet exactement les réglages d'avant.
-    expect(neuf.orchestra?.teams).toEqual(reglages().orchestra?.teams);
-    expect(parseSettings({ ...neuf, ...choisirModele(neuf, 'tete', MODELE_TETE) }).orchestra).toEqual(reglages().orchestra);
+    expect(apres.orchestra?.teams).toEqual(reglages().orchestra?.teams);
+    expect({ ...apres, ...appliquerChangements(apres, retour).patch }).toEqual(reglages());
   });
 
-  it('une tête mise à la main dans la ligne des équipes ne passe pas devant le choix', () => {
+  it('une tête mise à la main dans la ligne des équipes ne passe pas devant le choix, et revient avec sa place', () => {
     const main = reglages();
-    main.orchestra!.teams!.tete = { model: 'ancienne:9b', place: 'carte' };
+    main.orchestra!.teams!.tete = { model: 'ancienne:9b', place: 'processeur' };
     expect(modeleDe('tete', main)).toBe('ancienne:9b');
-    expect(modeleDe('tete', { ...main, ...choisirModele(main, 'tete', NEUF) })).toBe(NEUF);
+    const { apres, retour } = choix(main, 'tete', NEUF);
+    expect(modeleDe('tete', apres)).toBe(NEUF);
+    expect({ ...apres, ...appliquerChangements(apres, retour).patch }).toEqual(main);
   });
 
   it('changer la discussion emmène les équipes qui partageaient ce modèle, pas les autres', () => {
-    const patch = choisirModele(reglages(), 'discussion', NEUF)!;
-    expect(patch.model).toBe(NEUF);
-    expect(patch.orchestra).toMatchObject({ brain: NEUF, teams: { musique: { model: NEUF, place: 'carte' }, code: { model: 'codeur:7b' } } });
+    const { apres } = choix(reglages(), 'discussion', NEUF);
+    expect(apres).toMatchObject({ model: NEUF, orchestra: { brain: NEUF, teams: { musique: { model: NEUF, place: 'carte' }, code: { model: 'codeur:7b', place: 'processeur' } } } });
     expect(choisirModele(reglages({ orchestra: { enabled: true, brain: 'petit:7b', cerveau: 'qwen4' } }), 'discussion', NEUF)).toBeNull();
-    expect(choisirModele(reglages({ orchestra: undefined }), 'discussion', NEUF)).toEqual({ model: NEUF });
+    expect(modeleDe('discussion', choix(reglages({ orchestra: undefined }), 'discussion', NEUF).apres)).toBe(NEUF);
     expect(choisirModele(reglages({ orchestra: undefined }), 'tete', NEUF)).toBeNull();
-    expect(modeleDe('code', { ...reglages(), ...choisirModele(reglages(), 'code', NEUF) })).toBe(NEUF);
+    const code = choix(reglages(), 'code', NEUF);
+    expect(modeleDe('code', code.apres)).toBe(NEUF);
+    expect({ ...code.apres, ...appliquerChangements(code.apres, code.retour).patch }).toEqual(reglages());
+  });
+
+  it('revenir ne mélange pas une équipe qui avait exprès le modèle essayé', () => {
+    // L'équipe Code est sur « codeur:7b » ; on essaie ce modèle pour la discussion, puis on revient.
+    const { apres, retour } = choix(reglages(), 'discussion', 'codeur:7b');
+    expect({ ...apres, ...appliquerChangements(apres, retour).patch }).toEqual(reglages());
+    // Un réglage changé entre-temps ailleurs est gardé.
+    const entre = parseSettings({ ...apres, orchestra: { ...apres.orchestra!, recettes: false } });
+    expect(appliquerChangements(entre, retour).patch.orchestra).toMatchObject({ brain: 'petit:7b', recettes: false });
+    // Le chef d'orchestre a disparu entre-temps : rien n'est recréé à moitié.
+    expect(appliquerChangements(reglages({ orchestra: undefined }), [{ chemin: ['orchestra', 'brain'], valeur: 'x' }])).toEqual({ patch: {}, retour: [] });
   });
 });
 
@@ -66,11 +86,19 @@ describe('ce qu’un modèle inconnu sait faire vient d’Ollama', () => {
 
   it('choisi comme tête, il lit de longs textes ; le même modèle dans un autre rôle garde 8 192', () => {
     noterModeles([{ name: NEUF, supportsTools: true, contextLength: 262_144 }, { name: 'court:9b', supportsTools: true, contextLength: 32_768 }]);
-    const neuf = { ...reglages(), ...choisirModele(reglages(), 'tete', NEUF) };
+    const neuf = choix(reglages(), 'tete', NEUF).apres;
     expect(ollamaLoadOptions(neuf, NEUF, Go64).num_ctx).toBe(65_536);
     expect(orchestraProviderConfig(neuf, NEUF, 'carte', false, Go64).ollama?.numCtx).toBe(65_536);
     expect(ollamaLoadOptions(neuf, 'petit:7b', Go64).num_ctx).toBe(8192);
     expect(modelNumCtx('court:9b', 'carte', Go64, 'court:9b')).toBe(32_768);
+    // Le même modèle sert à parler : il garde 8 192, sinon la discussion déborderait de la petite carte.
+    const partage = choix(reglages(), 'tete', 'petit:7b').apres;
+    noterModeles([{ name: 'petit:7b', supportsTools: true, contextLength: 32_768 }]);
+    expect(teteAPart(partage)).toBe('');
+    expect(ollamaLoadOptions(partage, 'petit:7b', Go64).num_ctx).toBe(8192);
+    // En mission, il garde la taille de la tête ; à l'examen, le candidat a celle qu'il aurait.
+    expect([codeNumCtx(NEUF, Go64, NEUF), codeNumCtx(NEUF, Go64), codeNumCtx('court:9b', 0, 'court:9b')]).toEqual([65_536, 16_384, 16_384]);
+    expect(orchestraProviderConfig(avecTete(reglages(), NEUF), NEUF, 'carte', false, Go64).ollama?.numCtx).toBe(65_536);
     // Un petit PC, ou le processeur : comme avant.
     expect(modelNumCtx(NEUF, 'carte', 16 * 1024 ** 3, NEUF)).toBe(8192);
     expect(modelNumCtx(NEUF, 'processeur', Go64, NEUF)).toBe(8192);
@@ -92,7 +120,7 @@ describe('à l’écran et à la voix, c’est Jarvis', () => {
   });
 
   it('le nom lisible sert au détail', () => {
-    expect([MODELE_TETE, 'qwen3.5:9b', 'autre:7b'].map(nomLisible)).toEqual(['Qwen 4', 'Qwen 3.5', 'autre:7b']);
+    expect([MODELE_TETE, 'qwen2.5-coder:7b', 'autre:7b'].map(nomLisible)).toEqual(['Qwen 4', 'qwen2.5-coder:7b', 'autre:7b']);
   });
 });
 

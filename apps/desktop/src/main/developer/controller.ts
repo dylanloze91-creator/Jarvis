@@ -59,6 +59,7 @@ import {
   whereFileReply,
   type ThoughtTrace,
   STRATA_SERT,
+  teteAPart,
 } from '@jarvis/core';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
@@ -303,6 +304,7 @@ export class DeveloperController {
         chatModel: () =>
           deps.getSettings().provider === 'ollama' ? deps.getSettings().model : null,
         machineProfile: () => deps.getSettings().machine?.profile,
+        head: () => teteAPart(deps.getSettings()),
         system: deps.system,
         onThought: (trace) => this.keepThought(trace),
       },

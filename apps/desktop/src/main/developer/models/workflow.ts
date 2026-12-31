@@ -74,6 +74,8 @@ export interface WorkflowHost {
 }
 
 export interface WorkflowDeps {
+  /** Le modèle de la tête, s'il est à elle seule (`teteAPart`) : le même modèle garde la même taille en mission. */
+  head?: () => string;
   registry: ProviderRegistry;
   run: Runner;
   ollama: () => OllamaApi;
@@ -259,7 +261,7 @@ export class CodeModelWorkflow {
     const validation = this.stored?.validation;
     const base = spec
       ? codeModelOptions(spec, validation?.modelId === modelId && validation.expertsInRam)
-      : { numCtx: codeNumCtx(modelId, headContext.ramBytes() ? (this.deps.system?.totalmem() ?? headContext.ramBytes()) : 0), keepAlive: '30m' };
+      : { numCtx: codeNumCtx(modelId, headContext.ramBytes() ? (this.deps.system?.totalmem() ?? headContext.ramBytes()) : 0, this.deps.head?.() ?? ''), keepAlive: '30m' };
     const { onThought } = this.deps;
     // Strata lit ce qu'il a reçu à son lancement : Jarvis compte avec cette taille, pas avec celle d'Ollama.
     const limit = STRATA_SERT(modelId) ? strata.contextLimit() : null;

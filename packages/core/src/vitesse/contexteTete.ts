@@ -16,6 +16,8 @@ import { OLLAMA_RECOMMENDED_NUM_CTX } from '../providers/ollama.js';
 import type { ChatMessage } from '../types.js';
 
 export const HEAD_NUM_CTX = 131_072;
+/** Ce que reçoit un modèle de code sans autre mesure. */
+export const CODE_NUM_CTX = 16_384;
 /** Un PC vendu « 64 Go » en montre un peu moins à Windows. */
 export const HEAD_MIN_RAM_BYTES = 60 * 1024 ** 3;
 
@@ -36,8 +38,10 @@ export function modelNumCtx(model: string, place: ModelPlace, ramBytes = 0, head
  * Tâche 03r : avec 16 384 jetons, ce qu'il lisait était retiré avant qu'il écrive, et il relisait sans fin. La 03r
  * avait mesuré 65 536 ; la 03v, validée ensuite avec le vrai modèle, lui donne la taille de la tête : c'est elle qui reste.
  */
-export function codeNumCtx(model: string, ramBytes = 0): number {
-  return ficheDe(model)?.contexteMesure && ramBytes >= HEAD_MIN_RAM_BYTES ? HEAD_NUM_CTX : 16_384;
+export function codeNumCtx(model: string, ramBytes = 0, head = ''): number {
+  // Le même modèle parle et code : la même taille des deux côtés, sinon Ollama le recharge à chaque passage.
+  if (head && model.trim() === head) return Math.max(CODE_NUM_CTX, modelNumCtx(model, 'carte', ramBytes, head));
+  return ficheDe(model)?.contexteMesure && ramBytes >= HEAD_MIN_RAM_BYTES ? HEAD_NUM_CTX : CODE_NUM_CTX;
 }
 
 /** Au-delà, le texte ne tient plus, avec les outils et la consigne, chez le petit modèle qui parle. */

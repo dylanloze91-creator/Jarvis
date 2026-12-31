@@ -256,7 +256,7 @@ import {
   waitingNews,
   isWaitingOverdue,
   teteRepondATout,
-  modeleDe,
+  teteAPart,
   textRoom,
   WAITING_EVERY_MS,
   WAITING_QUIET_MS,
@@ -2050,7 +2050,7 @@ export class ChatSession {
    */
   /** Contexte demandé pour ce modèle ; la tête, quel que soit son modèle, lit tout ce qu'elle sait lire. */
   private numCtx(settings: Settings, model: string, place: ModelPlace): number {
-    return modelNumCtx(model, place, this.ramBytes(), modeleDe('tete', settings));
+    return modelNumCtx(model, place, this.ramBytes(), teteAPart(settings));
   }
 
   /** Combien de texte la tête peut garder sous les yeux. */
@@ -3607,7 +3607,11 @@ export class ChatSession {
 
   private async teteReady(settings: Settings, orchestra: OrchestraConfig): Promise<boolean> {
     if (!teteOn(settings.orchestra)) return false;
-    if (teteRepondATout(settings.orchestra)) return true;
+    if (teteRepondATout(settings.orchestra)) {
+      // Elle répond de toute façon ; la liste d'Ollama dit combien elle peut lire, avant de la charger.
+      await this.deps.hasModel?.(teamAssignment(orchestra, TETE_TEAM).model).catch(() => false);
+      return true;
+    }
     if (!this.deps.hasModel) return false;
     try {
       return await this.deps.hasModel(teamAssignment(orchestra, TETE_TEAM).model);

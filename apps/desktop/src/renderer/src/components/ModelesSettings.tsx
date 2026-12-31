@@ -1,9 +1,9 @@
-import { choisirModele, comparerExamens, modeleDe, nomLisible, teteRepondATout, type ResultatExamen, type RoleModele, type Settings } from '@jarvis/core';
+import { choisirModele, comparerExamens, modeleDe, teteAPart, teteRepondATout, type ResultatExamen, type RoleModele, type Settings } from '@jarvis/core';
 import { Undo2 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Field, Select } from '@/components/ui/field';
-import type { EtatExamen } from '../../../shared/ipc';
+import type { EtatExamen, RuntimeStatus } from '../../../shared/ipc';
 
 interface Installe {
   name: string;
@@ -17,7 +17,7 @@ const ROLES: ReadonlyArray<{ role: RoleModele; titre: string; sert: string }> = 
   { role: 'code', titre: 'Le code', sert: 'Celui qui écrit le code des missions (Jarvis Développeur).' },
 ];
 
-const jetons = (n: number): string => `lit ${Math.round(n / 1024)} 000 jetons d’un coup`;
+const jetons = (n: number): string => `lit ${(Math.round(n / 1000) * 1000).toLocaleString('fr-FR')} jetons d’un coup`;
 
 /** Ce qu'Ollama annonce de ce modèle, en mots simples. */
 export function saitFaire(modele: Installe | undefined): string {
@@ -30,7 +30,7 @@ export function saitFaire(modele: Installe | undefined): string {
  * Carte 14 : quel modèle sert à quoi. C'est la seule page où le nom d'un modèle compte ; partout ailleurs, c'est Jarvis.
  * Un choix s'enregistre tout de suite, et « Revenir » le défait d'un clic.
  */
-export function ModelesSettingsSection({ settings, active, onSave }: { settings: Settings; active: boolean; onSave: (patch: Partial<Settings>) => void }) {
+export function ModelesSettingsSection({ settings, active, brouillon = false, onSaved }: { settings: Settings; active: boolean; /** Des réglages changés ne sont pas encore enregistrés. */ brouillon?: boolean; onSaved: (saved: { settings: Settings; status: RuntimeStatus }) => void }) {
   const [installes, setInstalles] = useState<Installe[] | null>(null);
   const [etat, setEtat] = useState<EtatExamen | null>(null);
   const [candidat, setCandidat] = useState('');
@@ -51,8 +51,7 @@ export function ModelesSettingsSection({ settings, active, onSave }: { settings:
 
   const noms = (installes ?? []).map((un) => un.name).filter((nom) => !/embed/i.test(nom)).sort((a, b) => a.localeCompare(b, 'fr'));
   const choisir = (role: RoleModele, modele: string): void => {
-    const patch = choisirModele(settings, role, modele);
-    if (patch) onSave(patch);
+    void window.jarvis.modeles.choisir(role, modele).then(onSaved);
   };
   const tete = modeleDe('tete', settings);
   const note = (modele: string): ResultatExamen | null => etat?.examens.find((un) => un.modele === modele) ?? null;
@@ -61,13 +60,15 @@ export function ModelesSettingsSection({ settings, active, onSave }: { settings:
 
   return (
     <div className="flex flex-col gap-4" data-settings-highlight="modeles-roles">
+      {brouillon ? <p role="status" className="text-xs leading-snug text-amber-200">Enregistre d’abord les réglages que tu viens de changer : les modèles se choisissent ensuite.</p> : null}
       {ROLES.map(({ role, titre, sert }) => {
         const modele = modeleDe(role, settings);
-        const libre = choisirModele(settings, role, modele || 'x') !== null;
+        const possible = choisirModele(settings, role, modele || 'x') !== null;
+        const libre = possible && !brouillon;
         const avant = etat?.avant[role];
         const manque = installes !== null && modele !== '' && !noms.includes(modele);
         const sait = saitFaire(installes?.find((un) => un.name === modele));
-        const pourquoi = libre ? '' : role === 'discussion' && teteRepondATout(settings.orchestra) ? ' La tête répond à tout : elle te parle aussi.' : ' Allume d’abord « Chef d’orchestre », juste en dessous.';
+        const pourquoi = possible ? (role === 'tete' && settings.orchestra?.enabled && !teteAPart(settings) ? ' Le même modèle sert aussi à parler : il ne lira pas de très longs textes.' : '') : role === 'discussion' && teteRepondATout(settings.orchestra) ? ' La tête répond à tout : elle te parle aussi.' : ' Allume d’abord « Chef d’orchestre », juste en dessous.';
         return (
           <Field key={role} label={titre} hint={`${sert}${pourquoi}${manque ? ' Ce modèle n’est pas dans Ollama.' : sait ? ` Il sait : ${sait}.` : ''}`}>
             <div className="flex flex-wrap items-center gap-2">
@@ -79,8 +80,8 @@ export function ModelesSettingsSection({ settings, active, onSave }: { settings:
                 ))}
               </Select>
               {avant && avant !== modele && libre ? (
-                <Button type="button" size="sm" variant="subtle" onClick={() => choisir(role, avant)}>
-                  <Undo2 className="size-3.5" /> Revenir à {nomLisible(avant)}
+                <Button type="button" size="sm" variant="subtle" onClick={() => void window.jarvis.modeles.revenir(role).then(onSaved)}>
+                  <Undo2 className="size-3.5" /> Revenir à {avant}
                 </Button>
               ) : null}
             </div>
@@ -116,7 +117,7 @@ export function ModelesSettingsSection({ settings, active, onSave }: { settings:
             nouveau={nouveau}
             tete={tete}
             onExaminerTete={passe || candidat === tete || ancien ? null : () => void window.jarvis.modeles.examiner(tete).then(setEtat)}
-            onChoisir={candidat === tete || choisirModele(settings, 'tete', candidat) === null ? null : () => choisir('tete', candidat)}
+            onChoisir={brouillon || candidat === tete || choisirModele(settings, 'tete', candidat) === null ? null : () => choisir('tete', candidat)}
           />
         ) : null}
       </div>

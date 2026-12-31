@@ -112,9 +112,7 @@ export function ficheDe(modele: string): FicheModele | undefined {
   return FICHES.find((fiche) => fiche.reconnait.test(nom));
 }
 
-/** « qwen4:35b-a3b » → « Qwen 4 » ; un autre modèle garde son étiquette. Pour les réglages et le détail, jamais pour parler. */
+/** « qwen4:35b-a3b » → « Qwen 4 » ; un autre modèle garde son étiquette entière, avec sa variante. Pour les réglages et le détail, jamais pour parler. */
 export function nomLisible(modele: string): string {
-  const nom = modele.trim();
-  const numero = /^qwen\s*(\d+(?:\.\d+)?)/i.exec(nom);
-  return ficheDe(nom)?.nom || (numero ? `Qwen ${numero[1]}` : nom);
+  return ficheDe(modele)?.nom || modele.trim();
 }

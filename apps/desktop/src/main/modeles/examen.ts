@@ -14,6 +14,7 @@ import {
   type Interroge,
   type LLMProvider,
   ROLES_MODELE,
+  type ChangementReglage,
   type ResultatExamen,
   type RoleModele,
 } from '@jarvis/core';
@@ -21,10 +22,15 @@ import type { EtatExamen } from '../../shared/ipc.js';
 
 const Note = z.object({ reussies: z.number(), total: z.number() });
 const Resultat = z.object({ modele: z.string(), le: z.number(), notes: z.partialRecord(z.enum(EPREUVES), Note), secondes: z.number().nullable(), rates: z.array(z.string()) });
-const Fichier = z.object({ version: z.literal(1), examens: z.array(Resultat), avant: z.partialRecord(z.enum(ROLES_MODELE), z.string()).default({}) });
+const Fichier = z.object({ version: z.literal(1), examens: z.array(Resultat), avant: z.partialRecord(z.enum(ROLES_MODELE), z.object({ modele: z.string(), retour: z.array(z.object({ chemin: z.array(z.string()).min(1), valeur: z.unknown().optional() })) })).default({}) });
+/** Le modèle d'avant, et les champs exacts à remettre. */
+export interface Avant {
+  modele: string;
+  retour: ChangementReglage[];
+}
 interface Garde {
   examens: ResultatExamen[];
-  avant: Partial<Record<RoleModele, string>>;
+  avant: Partial<Record<RoleModele, Avant>>;
 }
 const GARDES = 12;
 
@@ -35,6 +41,10 @@ export interface ExamenDeps {
   fournisseur: (modele: string) => LLMProvider;
   /** Le banc du modèle de code. `null` : pas possible sur ce PC. */
   banc: ((modele: string, signal: AbortSignal, avance: (fait: number, sur: number) => void) => Promise<BenchTaskResult[]>) | null;
+  /** Avant de charger : la carte graphique est-elle rendue par l'autre serveur ? Lève sinon. */
+  preparer?: (modele: string) => Promise<void>;
+  /** Jarvis se sert de ce modèle en ce moment : le laisser chargé. */
+  garder?: (modele: string) => boolean;
   /** Rend la carte graphique. */
   decharger: (modele: string) => Promise<unknown>;
   /** Pourquoi il faut laisser la place maintenant ; `null` : la voie est libre. */
@@ -52,7 +62,17 @@ export class ExamenModeles {
 
   async etat(): Promise<EtatExamen> {
     const { enCours, dit } = this;
-    return { ...(await this.lire()), enCours: enCours && { modele: enCours.modele, texte: enCours.texte }, dit };
+    const { examens, avant } = await this.lire();
+    const noms = Object.fromEntries(Object.entries(avant).map(([role, un]) => [role, un.modele]));
+    return { examens, avant: noms, enCours: enCours && { modele: enCours.modele, texte: enCours.texte }, dit };
+  }
+
+  get passe(): boolean {
+    return this.enCours !== null;
+  }
+
+  async retour(role: RoleModele): Promise<ChangementReglage[] | null> {
+    return (await this.lire()).avant[role]?.retour ?? null;
   }
 
   arreter(): void {
@@ -84,6 +104,7 @@ export class ExamenModeles {
     };
     try {
       const { signal } = arret;
+      await this.deps.preparer?.(modele);
       const parole = await passerParole(this.interroge(modele), signal, (epreuve, fait, sur) => texte(`${NOM_EPREUVE[epreuve]} : ${fait} sur ${sur}`));
       signal.throwIfAborted();
       const banc = this.deps.banc ? notesDuBanc(await this.deps.banc(modele, signal, (fait, sur) => texte(`Outils et code : ${fait} sur ${sur}`))) : { notes: {}, rates: [] };
@@ -97,7 +118,7 @@ export class ExamenModeles {
       this.deps.log?.(`[examen] ${modele} : ${this.dit}`);
     } finally {
       clearInterval(veille);
-      await this.deps.decharger(modele).catch(() => undefined);
+      if (!this.deps.garder?.(modele)) await this.deps.decharger(modele).catch(() => undefined);
       this.enCours = null;
     }
   }
@@ -115,9 +136,9 @@ export class ExamenModeles {
     };
   }
 
-  /** Le modèle de ce rôle vient d'être changé dans les réglages. */
-  async remplace(role: RoleModele, ancien: string): Promise<void> {
-    if (!ancien) return;
+  /** Le modèle de ce rôle vient d'être changé dans cette page. */
+  async remplace(role: RoleModele, ancien: Avant): Promise<void> {
+    if (!ancien.modele) return;
     const { examens, avant } = await this.lire();
     await this.ecrire({ examens, avant: { ...avant, [role]: ancien } });
   }

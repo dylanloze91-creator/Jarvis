@@ -199,12 +199,6 @@ export function SettingsPanel({
     void window.jarvis.settings.set({ developer }).then((payload) => onSavedRef.current(payload));
   }, []);
 
-  /** Quel modèle sert à quoi (carte 14) : enregistré tout de suite, le reste du brouillon n'est pas touché. */
-  const saveModels = (values: Partial<Settings>): void => {
-    setDraft((current) => ({ ...current, ...values }));
-    void window.jarvis.settings.set(values).then((payload) => onSaved(payload));
-  };
-
   const descriptor = providers.find((provider) => provider.id === draft.provider);
   const searchDescriptor = searchProviders.find((provider) => provider.id === draft.searchProvider);
   const marketDataDescriptor = marketDataProviders.find((provider) => provider.id === draft.marketDataProvider);
@@ -557,7 +551,7 @@ export function SettingsPanel({
               'modeles',
               'Les modèles de Jarvis',
               'La tête, la discussion, le code ; l’examen d’un autre modèle',
-              <ModelesSettingsSection settings={settings} active={brainActive && openSections.modeles === true} onSave={saveModels} />,
+              <ModelesSettingsSection settings={settings} active={brainActive && openSections.modeles === true} brouillon={unsaved} onSaved={onSaved} />,
             )
           : null}
         {draft.provider === 'ollama'

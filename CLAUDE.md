@@ -83,6 +83,7 @@ Données utilisateur (Electron `userData`, typiquement `%APPDATA%\Jarvis`) :
   CLAUDE.md                    ce contexte
   packages/core/               logique sans Electron
     src/settings.ts            schéma Zod unique de la config
+    src/modeles/               quel modèle sert à quoi, le seul endroit qui connaît leurs noms
     src/providers/             Ollama, OpenAI, Anthropic, mock
     src/tools/                 ToolManager, risques, confirmations
     src/agent/agent.ts         boucle modèle → outils
@@ -133,7 +134,7 @@ Registre : `packages/core/src/providers/registry.ts` (`createDefaultRegistry`).
 | `anthropic` | `providers/anthropic.ts` | oui | `claude-sonnet-4-5` |
 | `mock` | `providers/mock.ts` | non | `jarvis-demo` |
 
-Ollama : API native `/api/chat` (pas le compat OpenAI), `num_ctx` forcé à 8192 (`OLLAMA_RECOMMENDED_NUM_CTX`), URL `http://127.0.0.1:11434`. Recos RTX 2060 6 Go : `packages/core/src/providers/ollamaModels.ts`. UI dédiée : `apps/desktop/src/renderer/src/components/OllamaSettings.tsx` (liste des modèles installés, test d’appel d’outil).
+Ollama : API native `/api/chat` (pas le compat OpenAI), `num_ctx` forcé à 8192 (`OLLAMA_RECOMMENDED_NUM_CTX`), URL `http://127.0.0.1:11434`. Recos RTX 2060 6 Go : `packages/core/src/modeles/ollamaModels.ts`. UI dédiée : `apps/desktop/src/renderer/src/components/OllamaSettings.tsx` (liste des modèles installés, test d’appel d’outil).
 
 **Où vit la clé :** champ `apiKey` de `settings.json`, lu/écrit par `apps/desktop/src/main/store.ts`. Jamais `process.env`. Commentaire explicite dans `packages/core/src/settings.ts` (Spotify / SiteBlock : même règle). OpenAI et Anthropic : champ « Clé API » du panneau, `type="password"`. Sans clé alors que `requiresApiKey` : `createOrFallback` bascule sur le mock et l’UI affiche « démonstration ».
 
@@ -523,6 +524,15 @@ une enceinte non modifiée garde exactement le même comportement ; `orchestra.c
 - il n'a aucun outil : rien n'est acheté, installé ni modifié ; une idée n'est jamais un accord ;
 - seules les questions partent sur Internet, sans nom propre (`peutSortir`) ; ni l'idée ni son titre ne passent par le topo, le téléphone ou un journal technique ;
 - une ligne de plus dans le topo passe par `TopoDeps.plus` : elle est écrite par le code, et une ligne qui rate ne retient jamais le topo.
+
+### Changer de modèle sans rien casser (carte 14, branche `claude/equipe-14-modeles`, 31 décembre 2026)
+
+- **`packages/core/src/modeles/` est le seul endroit qui connaît un nom de modèle**, avec les réglages et les essais ; `aucunNom.test.ts` lit tout le code et le vérifie. Ailleurs, on demande un rôle (`modeleDe('tete' | 'discussion' | 'code', settings)`) ou un savoir-faire (`saitReflechir`, `grandContexteDe`, `STRATA_SERT`), jamais un nom ;
+- ce qu'un modèle sans fiche sait faire vient d'Ollama (`noterModeles`, à chaque lecture de la liste) ; ce qui n'est pas su n'est pas deviné, les réglages d'avant s'appliquent. Une tête non mesurée lit 65 536 jetons au plus ;
+- les valeurs enregistrées ne changent pas : `orchestra.cerveau: 'qwen4'` veut dire « la tête répond à tout » et `orchestra.qwen4Model` est le modèle de la tête, quel qu'il soit. Le fichier partagé avec VX garde son nom ;
+- à l'écran et à la voix, c'est « Jarvis », « je », « ma tête » ou « mon grand modèle » ; un nom de modèle se lit dans les réglages et dans le détail (info-bulle, panneau Système, missions). « Demande à Qwen 4 » reste compris (`NOM_DIT_TETE`) ; les annonces d'avant restent reconnues (`ANCIENNES_ANNONCES`) ;
+- un choix se fait par `choisirModele` (Réglages → Cerveau → « Les modèles de Jarvis ») : enregistré tout de suite, l'ancien est gardé et un clic y revient ;
+- l'examen (`main/modeles/examen.ts`) reprend des phrases des bancs existants, noté par des règles, jamais par un modèle. Il ne prend qu'un modèle installé, ne télécharge et ne choisit rien ; un jeu, une discussion ou une mission l'arrête, et une moitié d'examen n'est jamais notée.
 
 ### Un jeu passe avant tout (carte 09f, branche `claude/equipe-09f-jeu`, 28 décembre 2026)
 

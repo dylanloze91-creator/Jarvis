@@ -1,6 +1,8 @@
 import {
   CODEUR_DE_LA_PETITE_CARTE,
   GOOGLE_REDIRECT_URI,
+  appliquerChangements,
+  choisirModele,
   MODELE_DISCUSSION_FORT,
   MODELE_TETE,
   defaultSettings,
@@ -579,6 +581,11 @@ export function installPreviewBridge(): void {
       examen: async () => EXAMENS_APERCU,
       examiner: async () => EXAMENS_APERCU,
       arreter: async () => EXAMENS_APERCU,
+      choisir: async (role, modele) => {
+        settings = { ...settings, ...appliquerChangements(settings, choisirModele(settings, role, modele) ?? []).patch };
+        return { settings, status: status() };
+      },
+      revenir: async () => ({ settings, status: status() }),
     },
     rates: {
       vue: async () => RATES_APERCU,

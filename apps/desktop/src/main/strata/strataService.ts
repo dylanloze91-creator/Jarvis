@@ -241,7 +241,7 @@ export class StrataService {
     }
     const inOllama = await this.inOllama();
     if (!inOllama) return void (this.reason = 'Ollama ne dit pas ce qu’il a chargé');
-    if (inOllama.length && this.deps?.mayUnload?.() === false) return void (this.reason = 'la tête est déjà chargée dans Ollama par un autre Jarvis');
+    if (inOllama.length && this.deps?.mayUnload?.() === false) return void (this.reason = 'La tête est déjà chargée dans Ollama par un autre Jarvis');
     // Il va charger Qwen 4 : avant de rien décharger, la mémoire doit suffire une fois Ollama vidé, et 8 Go rester libres.
     const free = (this.deps?.freeRam ?? freemem)() + inOllama.reduce((sum, one) => sum + one.ramBytes, 0);
     if (free < STRATA_RAM_BYTES + FREE_RAM_BYTES) {
@@ -386,9 +386,9 @@ export class StrataService {
           signal: AbortSignal.timeout(20_000),
         });
         await answer.text();
-        if (!answer.ok) return 'la tête ne quitte pas Ollama';
+        if (!answer.ok) return 'La tête ne quitte pas Ollama';
       } catch {
-        return 'la tête ne quitte pas Ollama';
+        return 'La tête ne quitte pas Ollama';
       }
     }
     // Ollama ne décharge qu'après la réponse en cours : on ne croit que sa liste.
@@ -399,7 +399,7 @@ export class StrataService {
       }
       await this.sleep(500);
     }
-    return 'la tête répond encore dans Ollama';
+    return 'La tête répond encore dans Ollama';
   }
 
   /**

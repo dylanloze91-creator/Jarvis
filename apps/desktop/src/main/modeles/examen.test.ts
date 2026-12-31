@@ -73,6 +73,23 @@ describe('l’examen d’un modèle installé (carte 14)', () => {
     expect((await examen.lancer('neuf:32b')).dit).toContain('Un jeu est ouvert.');
   });
 
+  it('le modèle dont Jarvis se sert reste chargé après un examen coupé par une discussion', async () => {
+    let parle = false;
+    const examen = service({ garder: () => true, occupe: () => (parle ? 'Je suis occupé avec toi.' : null), fournisseur: () => modele(async () => { await new Promise((r) => setTimeout(r, 20)); return 'pin'; }) });
+    await examen.lancer('neuf:32b');
+    expect(examen.passe).toBe(true);
+    parle = true;
+    await fini(examen);
+    expect(examen.passe).toBe(false);
+    expect(rendus).toEqual([]);
+  });
+
+  it('la carte graphique n’est pas rendue par l’autre serveur : rien n’est chargé', async () => {
+    const examen = service({ preparer: async () => { throw new Error('Strata garde la carte graphique.'); }, fournisseur: () => { throw new Error('appelé'); } });
+    await examen.lancer('neuf:32b');
+    expect(await fini(examen)).toMatchObject({ examens: [], dit: 'Strata garde la carte graphique.' });
+  });
+
   it('arrêté à la main, ou le modèle tombe en panne : c’est dit, rien n’est noté', async () => {
     const lent = service({ fournisseur: () => modele(async () => { await new Promise((r) => setTimeout(r, 15)); return 'pin'; }) });
     await lent.lancer('neuf:32b');
@@ -85,9 +102,11 @@ describe('l’examen d’un modèle installé (carte 14)', () => {
 
   it('le modèle d’avant est gardé par rôle, et un fichier abîmé ne casse rien', async () => {
     const examen = service();
-    await examen.remplace('tete', 'ancien:35b');
-    await examen.remplace('discussion', '');
+    await examen.remplace('tete', { modele: 'ancien:35b', retour: [{ chemin: ['orchestra', 'qwen4Model'] }] });
+    await examen.remplace('discussion', { modele: '', retour: [] });
     expect((await service().etat()).avant).toEqual({ tete: 'ancien:35b' });
+    expect(await service().retour('tete')).toEqual([{ chemin: ['orchestra', 'qwen4Model'] }]);
+    expect(await service().retour('code')).toBeNull();
     expect(JSON.parse(await readFile(file(), 'utf8'))).toMatchObject({ version: 1 });
     await writeFile(file(), '{');
     expect(await service().etat()).toEqual({ examens: [], avant: {}, enCours: null, dit: null });

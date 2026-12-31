@@ -291,6 +291,8 @@ export const IpcChannel = {
   modelesExamen: 'modeles:examen',
   modelesExaminer: 'modeles:examiner',
   modelesArreter: 'modeles:arreter',
+  modelesChoisir: 'modeles:choisir',
+  modelesRevenir: 'modeles:revenir',
   ratesVue: 'rates:vue',
   ratesFaux: 'rates:faux',
   ratesEffacer: 'rates:effacer',
@@ -1312,6 +1314,10 @@ export interface JarvisApi {
     examen(): Promise<EtatExamen>;
     examiner(modele: string): Promise<EtatExamen>;
     arreter(): Promise<EtatExamen>;
+    /** Enregistré tout de suite, à partir des réglages déjà enregistrés. */
+    choisir(role: RoleModele, modele: string): Promise<{ settings: Settings; status: RuntimeStatus }>;
+    /** Remet exactement ce que le dernier choix de ce rôle avait changé. */
+    revenir(role: RoleModele): Promise<{ settings: Settings; status: RuntimeStatus }>;
   };
   /** Carte 11b : le journal des ratés de Jarvis. */
   rates: {
