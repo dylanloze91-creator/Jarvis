@@ -39,3 +39,4 @@ Demande de Dylan, 30 décembre : les bases d'abord, stables ensemble ; les déta
   - « réfléchis bien : … j'arrive à quelle heure ? » ne va pas à Qwen 4 (le mot « heure »), et le petit modèle se trompe dans le calcul.
   - « écris-moi un mail court… » : le petit modèle écrit mal, une fois sur cinq un texte sans queue ni tête.
   - Téléphone : « crée un fichier tel.txt avec salut dedans » crée « salut.txt », et le dit.
+- **04l, question en attente** (testeur, 31/12) : quand Jarvis vient de poser une question, « j'avais rangé où la perceuse ? » est pris pour la réponse ; le souvenir n'est pas cherché.

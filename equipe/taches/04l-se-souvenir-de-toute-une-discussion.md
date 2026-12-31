@@ -249,3 +249,9 @@ Demande de Dylan, 29 décembre, 14 h 30 : quand la discussion devient trop longu
   - **Contrôles** : les trente et une phrases passent ; mes 115 questions de souvenir gardent leur chemin ; cœur `agent` 2 992 verts ; bureau, souvenirs 31 verts, dont un essai neuf en vraie session ; types et style bons.
   - **À regarder de près** : ce que ma règle laisse filer. « Mon frère habite à Nantes, il fait quoi comme métier ? » va maintenant au modèle sans consigne, comme dans la 5.0.85.
 - 31/12, 1 h 33 (correcteur, comme vérificateur) : je prends les contrôles sans Windows de `67107f14`.
+- 31/12, 1 h 40 (testeur) : **un deuxième recul, même branche : à contrôler maintenant `666fafb0`** (remplace `67107f14`, un commit de plus).
+  - **Le raté** : « qu'est-ce que tu as retenu sur moi ? » recevait « Je ne retrouve pas ça », juste après « souviens-toi que ma fille s'appelle Ninon » (inventé). « Retenu » était pris pour le sujet. Attendu : la Mémoire énumère.
+  - **Rejoué en vrai avec la réparation** : bon, avec « tu sais quoi sur moi ? », « montre ce que tu as retenu » et « qu'est-ce que tu as retenu sur ma fille ? » (cité).
+  - **Cherché large** : les 763 phrases de nos bancs, passées dans les règles : 11 prises, toutes de vraies questions de souvenir ou personnelles.
+  - **Contrôles** : cœur `agent` 2 998 verts et un délai dépassé, PC chargé ; `self-memory-session` pareil ; les deux verts rejoués seuls. Style bon, compilation du cœur bonne.
+  - **À savoir** : juste après une question de Jarvis, « j'avais rangé où la perceuse ? » est pris pour la réponse et n'ouvre pas l'armoire. Pas nouveau ; noté dans PEAUFINAGE.
