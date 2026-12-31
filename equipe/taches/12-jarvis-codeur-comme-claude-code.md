@@ -8,6 +8,12 @@ depend-de:
 
 **Débloquée le 31 décembre (voir le journal).** Avant, Dylan, 29 décembre : on fait simple, on répare d'abord Jarvis Développeur tel qu'il est, à l'usage (carte 03c). Cette carte garde la direction.
 
+> **Une des cartes les plus importantes (Dylan, 31 décembre, 12 h 17).** Il ne veut pas d'erreur et demande qu'on prenne le temps qu'il faut. C'est l'outil qui codera ensuite tout le reste : un défaut ici se retrouve dans chaque travail de Qwen 4, et Qwen 4 ne pourra pas le réparer lui-même.
+> - Personne n'est pressé sur cette carte. Pas de raccourci pour la rendre plus tôt ; un doute se vérifie, il ne se devine pas.
+> - Rendue par petits morceaux, chacun essayé pour le casser, relu par un second agent, puis contrôlé avant le suivant.
+> - Une liste écrite de tout ce qui peut mal tourner (fichier perdu, boucle sans fin, faux « c'est fini », sortie de la copie, arrêt du PC en plein travail), avec un essai pour chaque ligne.
+> - Les missions actuelles restent en place tant que les dix demandes de l'examen ne passent pas mieux avec la nouvelle boucle.
+
 Jarvis doit être l'interface qui permet à Qwen 4 de **développer** : une discussion où l'on dit ce qu'on veut, et Jarvis lit le code, le modifie, lance des commandes, voit ses erreurs, les corrige, et revient avec quelque chose qui marche. En arrière-plan, pendant qu'on continue à lui parler. Pour Jarvis lui-même et pour les autres applications du PC. Le modèle se change ; l'interface reste.
 
 ## Ce qui existe, et ce qui manque
@@ -63,3 +69,4 @@ Dis franchement ce qui rate et si c'est l'outil ou le modèle. Chaque raté de l
 - 30/12, 11 h 53 (responsable) : n'attend plus rien de Dylan (`quand: plus-tard`). Personne ne la prend tant que cette ligne est en tête.
 - 31/12, 1 h 07 (responsable) : **débloquée** par Dylan (on avance toutes les autres tâches) ; les dix missions de Qwen 4 sont faites. Après la 09j : la page qui compare, puis l'étape 1 seulement, à côté de la 5.0.86. Installer un programme attend toujours son oui.
 - 31/12, 12 h 10 (responsable) : au **renfort**, après la 15g. La page qui compare, puis l'étape 1 seulement. Sans Qwen 4 ici : la comparaison se fait sur les documentations et le code, et dit ce que le testeur devra mesurer avant de trancher pour de bon.
+- 31/12, 12 h 20 (responsable) : Dylan a relu la carte, elle correspond à ce qu'il veut. Il ajoute : une des plus importantes, sans erreur, en prenant le temps (encadré en tête). Vérificateur et testeur : même exigence.
