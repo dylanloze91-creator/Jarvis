@@ -9,6 +9,7 @@ Décidées avec Dylan, le patron, le 28 décembre 2026. Elles valent pour les tr
 - **Dans le cloud, on finit ce qui est commencé, puis on s'arrête** : le renfort finit la **12** (elle compte comme commencée, même marquée `en-cours`) ; le bureau ou le renfort répare une carte qui lui revient ; le vérificateur ou le correcteur fait la part sans Windows de la **12**, de la **15g** et de la **09j**. Pas de carte neuve, même facile.
 - **Une carte bonne sans Windows reste `a-verifier`** et attend le PC. Ne la contrôle pas une seconde fois, ne cherche pas à côté.
 - Rien de tout ça à faire : arrête-toi tout de suite, sans rien relire ni écrire.
+- **En pause depuis le 31/12, 21 h 35** (responsable) : les quatre tâches du cloud (vérificateur, correcteur, bureau, renfort). Tout ce qui était commencé est fini, 12, 15g et 09j bonnes sans Windows. Au « reprends » de Dylan, le responsable les rallume et retire la ligne ARRÊT.
 - **Rien n'est réuni ni publié** sans l'essai sur le PC.
 - **Au retour** : testeur : 12, 15b, 15g, 18b ; testeur Windows : 09j étape 2, puis la fin de la 18c : la suppression est essayée et bonne (oui écrit de Dylan), restent les 22 essais rouges à relancer sur un PC calme, en cherchant la cause, avant de réunir. Senior : les trois remarques du correcteur sur la 09j. Puis tout ensemble.
 
