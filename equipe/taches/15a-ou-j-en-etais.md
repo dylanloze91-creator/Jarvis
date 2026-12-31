@@ -31,3 +31,4 @@ Pour un projet, ou pour tous : la dernière chose faite, la prochaine, ce qui bl
   - **Essais** : cœur 10 046 verts avant les corrections de la relecture, puis les essais du domaine rejoués, verts. Bureau : tout vert sauf les 17 déjà rouges sous Linux, et un essai du Holo desk rouge dans la suite complète, vert rejoué seul. Types et style bons ; l'appli se construit (sans l'étape des fichiers de voix, bloquée ici par le réseau).
   - **Pas essayé** : Windows, la vraie fenêtre, la voix, le téléphone. Sans modèle à charger : c'est un essai pour le testeur Windows.
   - **À savoir** : `quand:` avec n'importe quelle valeur compte maintenant comme « plus tard » dans la lecture des cartes. Pas construit, à peaufiner un jour : « et VX ? » juste après, deux projets dans la même question, un nom de projet mal entendu.
+- 31/12, 2 h 39 (correcteur, comme vérificateur) : je prends les contrôles d'avance de `6407512b`.
