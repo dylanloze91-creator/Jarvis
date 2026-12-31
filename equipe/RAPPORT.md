@@ -61,10 +61,10 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Correcteur
 
-- **État** : terminé, 31/12 14 h 53
+- **État** : terminé, 31/12 14 h 57
 - **06d faite, à vérifier** : en passant « dehors », une notification d'essai part sur ton téléphone, et Jarvis dit où activer les notifications si personne ne les reçoit.
-- **Contrôles d'avance bons** (sans Windows) : 11b (`2cb3d2cf`), 15f (`d4377921`) et 15c (`ec18f81d`).
-- **Pour le responsable** : depuis la fenêtre du PC, une phrase dite sans « Jarvis » n'est plus contrôlée « est-ce à lui qu'on parle ? » (détail sur la carte 15f).
+- **Contrôles bons** (sans Windows) : 11b, 15f, 15c, 15g (avant sa reprise), 18 et 18c. **12 à corriger** : un script lancé par le modèle peut écraser un fichier hors de la copie sans carte (rendue au renfort ; ne pas allumer « Boucle libre » sur de vrais fichiers).
+- **Pour le responsable** : depuis la fenêtre, une phrase sans « Jarvis » n'est plus contrôlée (carte 15f) ; la carte d'autorisation du Développeur met le curseur sur « Autoriser », Entrée autorise (ancien, carte 18c).
 - **À demander à Dylan** : une fois la 06d publiée, toucher « dehors » et regarder si la notification arrive sur son iPhone.
 
 ## Testeur Windows
