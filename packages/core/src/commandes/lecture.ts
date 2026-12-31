@@ -726,7 +726,7 @@ const FAUX = /^(?:(?:ah|euh|oups|mais|bah|ben|non|nan) )*(?:(?:c est|c etait|tou
  */
 export function viseCommande(text: string, contenu: ContenuCommande): boolean {
   const phrase = toPhrase(marquer(text));
-  const { text: dit, offset } = trimRequest(phrase);
+  const { offset } = trimRequest(phrase);
   const ancien = lireAncien(phrase, offset);
   if (ancien?.valeur != null) {
     if (ancien.sorte !== 'quantite' && ancienPrix(contenu, ancien.valeur) !== null) return true;
