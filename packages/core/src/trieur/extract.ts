@@ -162,6 +162,7 @@ const TEAM_LABEL: Record<OrchestraTeam, string> = {
   quotidien: 'Quotidien',
   imprimante: 'Imprimante 3D',
   maison: 'Maison',
+  logiciels: 'Logiciels branchés',
 };
 
 export { TEAM_LABEL as trieurTeamLabels };

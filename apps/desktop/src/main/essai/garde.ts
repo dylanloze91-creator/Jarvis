@@ -7,9 +7,10 @@ import { ToolManager, isReadOnlyTool, type RegisteredTool, type ToolResult } fro
  * robot, blocage de sites, presse-papiers et écran ne sont jamais touchés. L'appel est noté (nom et
  * arguments : c'est ce qui se mesure), puis refusé avec une phrase vraie. Liste fermée : un outil
  * nouveau est arrêté tant que personne ne l'a ajouté ici.
+ * `logiciel_` (carte 15g) : un logiciel branché à la main dans les réglages de l'essai, avec sa carte à chaque geste.
  */
 const ECRIT_CHEZ_LUI =
-  /^(?:taches_|rappels_|carnet_|remember_|memoire_|index_|dossier_indexer$|clear_jarvis_memory$|(?:set|reset|forget|add)_jarvis_personalization|cao_|changer_de_famille$|demander_precision$|proposer_mission$)/;
+  /^(?:taches_|rappels_|carnet_|remember_|memoire_|index_|dossier_indexer$|clear_jarvis_memory$|(?:set|reset|forget|add)_jarvis_personalization|cao_|changer_de_famille$|demander_precision$|proposer_mission$|logiciel_)/;
 
 /** Outils de fichiers : permis dans le dossier d'essai seulement. */
 const FICHIERS = /^(?:create_folder|move_file|copy_file|delete_file|fichier_ecrire|fichier_renommer|zip_creer)$/;
@@ -63,5 +64,14 @@ export function garderOutil(outil: RegisteredTool, racine: string): RegisteredTo
 }
 
 export function garderOutils(outils: ToolManager, racine: string): ToolManager {
-  return new ToolManager().registerAll(outils.list().map((outil) => garderOutil(outil, racine)));
+  const branches = new Set(outils.branches().map((outil) => outil.name));
+  const gardes = new WeakMap<RegisteredTool, RegisteredTool>();
+  const garder = (outil: RegisteredTool): RegisteredTool => {
+    const deja = gardes.get(outil) ?? garderOutil(outil, racine);
+    gardes.set(outil, deja);
+    return deja;
+  };
+  return new ToolManager()
+    .registerAll(outils.list().filter((outil) => !branches.has(outil.name)).map(garder))
+    .brancher(() => outils.branches().map(garder));
 }

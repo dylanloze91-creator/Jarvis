@@ -17,6 +17,7 @@
  */
 import { directMissionRequest } from '../developer/chatMissions/detect.js';
 import { isCodeChangeRequest } from '../developer/engine/codeChangeRequest.js';
+import { logicielsVises, suiteDuLogiciel } from '../prises/intention.js';
 import { EXPRESS_RULES, matchExpressRules } from './expressRules.js';
 import { isProcessListRequest, requestsBefore } from './forcedReads.js';
 import type { ChatMessage } from '../types.js';
@@ -283,6 +284,8 @@ export interface ExpressInput {
   speakerVoice?: boolean;
   /** Les contacts Google sont autorisés : `contact_trouver` est proposé (équipe Google). */
   contacts?: boolean;
+  /** Carte 15g — les logiciels branchés (`prisesBranchees`). Absent ou vide : rien n'est reconnu. */
+  logiciels?: readonly string[];
 }
 
 /** Changer le code de Jarvis lui-même : il est nommé (« dans Jarvis », un de ses fichiers) et la phrase demande un travail. */
@@ -296,6 +299,11 @@ export function expressTeam(input: ExpressInput): OrchestraTeam | null {
   if (!text) return null;
   const pick = (team: OrchestraTeam) => (input.available.has(team) ? team : null);
   if (extractYoutubeUrl(text)) return pick('web');
+  // « Dans Blender, ajoute un cube » : le logiciel est nommé, et il est branché (carte 15g).
+  if (input.logiciels?.length && logicielsVises(text, input.logiciels).length) {
+    const software = pick('logiciels');
+    if (software) return software;
+  }
   // Tâche 03g : « Ajoute un bouton dans Jarvis… Aujourd'hui, … » partait à Internet pour un mot du détail.
   if (asksToChangeJarvis(text)) {
     const code = pick('code');
@@ -430,7 +438,9 @@ export function expressTeam(input: ExpressInput): OrchestraTeam | null {
   // Elles passent après les règles en place, et ne décident rien dans le doute.
   const rule = matchExpressRules(EXPRESS_RULES, text, input.available)?.team;
   // « Enlève le chien », juste après une image, quand personne d'autre ne l'a pris.
-  return rule ?? (afterImage && imageRepaint(text) ? pick('images') : null);
+  const image = afterImage && imageRepaint(text) ? pick('images') : null;
+  // « Et mets-le en rouge », juste après un travail dans un logiciel branché.
+  return rule ?? image ?? (input.logiciels && suiteDuLogiciel(text, input.history, input.logiciels) ? pick('logiciels') : null);
 }
 
 const MOOD =
@@ -553,7 +563,7 @@ export const ROUTER_FOLLOW_UP = 'suite';
  * d'envoyer la phrase à une équipe. Absent : la consigne d'avant, mot pour mot (le trieur entraîné
  * ne connaît pas ce mot, il garde la sienne).
  */
-export function routerSystemPrompt(available: readonly OrchestraTeam[], options: { incompris?: boolean; suite?: boolean; /** Carte 04n — ce qui est en cours (`enCoursPourLeTri`). */ enCours?: readonly string[] } = {}): string {
+export function routerSystemPrompt(available: readonly OrchestraTeam[], options: { incompris?: boolean; suite?: boolean; /** Carte 04n — ce qui est en cours (`enCoursPourLeTri`). */ enCours?: readonly string[]; /** Carte 15g — les logiciels branchés. */ logiciels?: readonly string[] } = {}): string {
   return [
     'Tu es le chef d’orchestre de Jarvis, l’assistant de l’utilisateur sur son PC.',
     'Tu ne réponds jamais à la demande : tu choisis l’équipe qui va la traiter.',
@@ -571,6 +581,7 @@ export function routerSystemPrompt(available: readonly OrchestraTeam[], options:
       ? [`Si la phrase corrige ou complète seulement ce que Jarvis vient de faire (« celui de l’an dernier », « en plus court »), réponds : ${ROUTER_FOLLOW_UP}`]
       : []),
     ...(options.enCours ?? []),
+    ...(options.logiciels?.length ? [`Logiciels branchés, pour l’équipe logiciels : ${options.logiciels.join(', ')}. En parler sans rien y faire n’est pas pour elle.`] : []),
     'Réponds par un seul mot : le nom de l’équipe, sans rien d’autre.',
   ].join('\n');
 }

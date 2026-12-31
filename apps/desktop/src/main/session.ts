@@ -167,6 +167,9 @@ import {
   looksLikeHealthIntent,
   musicDoubt,
   musicSoundOrder,
+  logicielsVises,
+  prisesBranchees,
+  sansReponsesDeLogiciels,
   CANCEL_POWER_TOOL,
   stopsPowerAction,
   vagueOffDoubt,
@@ -1106,19 +1109,26 @@ export class ChatSession {
       !repair && !replayed && !pasted && !attachments.length && !how.instead && !how.team && asked === undefined && !this.memory.dailyQuestions.has(conversation.id) &&
       Boolean(activeOrchestra(settings)) && tellsOfOthers(input.text);
     const unsure = pasted || repaired;
-    const noRules = unsure || narrated;
+    /**
+     * Carte 15g — « dans Blender, ajoute un cube » : la phrase nomme un logiciel branché. Même porte : aucune règle
+     * (atelier, lumières, listes, suites) ne la prend, elle va à l'équipe Logiciels.
+     */
+    const software =
+      !repair && !replayed && !pasted && !narrated && !attachments.length && !how.instead && !how.team && asked === undefined && !this.memory.dailyQuestions.has(conversation.id) &&
+      Boolean(activeOrchestra(settings)) && logicielsVises(input.text, this.software()).length > 0;
+    const noRules = unsure || narrated || software;
     const repairTeam = !repaired
       ? undefined
       : looksLikePenseBeteIntent(input.text)
         ? ('quotidien' as OrchestraTeam)
-        : (expressTeam({ text: input.text, history: [], available: new Set(availableTeams(this.deps.tools.teamSchemas().map((tool) => tool.name))) }) ??
+        : (expressTeam({ text: input.text, history: [], available: new Set(availableTeams(this.deps.tools.teamSchemas().map((tool) => tool.name))), logiciels: this.software() }) ??
           directOrder(input.text)?.team ??
           undefined);
     // L'atelier 3D n'a pas de modèle pour une reprise, et Imager dessine la phrase mot pour mot : Jarvis demande de redire.
     const unsureRepair =
       repaired &&
       (repairTeam === 'images' || (!repairTeam && Boolean(this.deps.atelier) && pourAtelier(input.text, conversation.messages)));
-    const precisionTeam = askedTeam ?? repairTeam;
+    const precisionTeam = askedTeam ?? repairTeam ?? (software ? ('logiciels' as OrchestraTeam) : undefined);
     // Mode direct de Jarvis Imager : `/image …` ou une demande repérée par règles part à Imager sans
     // aucun modèle de langage ; le tour est marqué `direct` et jamais renvoyé au modèle ensuite.
     // Atelier 3D : une demande de pièce passe avant (« dessine-moi un boîtier… »).
@@ -1609,8 +1619,10 @@ export class ChatSession {
           ...(turn.learningReview ? { learningReview: turn.learningReview } : {}),
           ...(turn.learningFinalize ? { learningFinalize: turn.learningFinalize } : {}),
         });
+        // Carte 15g — ce qu'un logiciel branché a écrit n'est relu que par l'équipe qui s'en sert.
+        const ownMessages = team === 'logiciels' ? modelMessages : sansReponsesDeLogiciels(modelMessages);
         // La Conversation ne relit pas les détails des images quand il parle d'autre chose (tâche 04a).
-        const runTeam = (): AsyncGenerator<AgentEvent> => agent.run(team === 'conversation' ? talkHistory(modelMessages, input.text) : modelMessages, {
+        const runTeam = (): AsyncGenerator<AgentEvent> => agent.run(team === 'conversation' ? talkHistory(ownMessages, input.text) : ownMessages, {
           signal: controller.signal,
           policies: settings.toolPolicies,
           debug: settings.debugLogging,
@@ -1752,7 +1764,7 @@ export class ChatSession {
         ...(turn.learningReview ? { learningReview: turn.learningReview } : {}),
         ...(turn.learningFinalize ? { learningFinalize: turn.learningFinalize } : {}),
       });
-      run = agent.run(modelMessages, {
+      run = agent.run(sansReponsesDeLogiciels(modelMessages), {
         signal: controller.signal,
         policies: settings.toolPolicies,
         debug: settings.debugLogging,
@@ -2079,13 +2091,18 @@ export class ChatSession {
   }
 
   /** Le tour est fini : plus rien à arrêter, sauf si un plan joue encore ses étapes. */
+  /** Carte 15g — les logiciels branchés dont au moins un outil est proposé. Aucun : rien ne change. */
+  private software(): string[] {
+    return prisesBranchees(this.deps.tools.teamSchemas().map((tool) => tool.name));
+  }
+
   private release(controller: AbortController): void {
     if (this.controller === controller && this.planController !== controller) this.controller = null;
   }
 
   /** La mémoire et l'apprentissage lisent la discussion, sans rien de privé. */
   private learnFrom(updated: Conversation, settings: Settings): void {
-    const open = withoutHandoffNotices(withoutPrivateTurns(settledMessages(updated.messages)));
+    const open = sansReponsesDeLogiciels(withoutHandoffNotices(withoutPrivateTurns(settledMessages(updated.messages))));
     const exchanges: ExchangeToKeep[] = toldHere(updated.messages).map((message) => ({
       text: `user: ${message.content}`,
       at: message.createdAt,
@@ -2167,6 +2184,8 @@ export class ChatSession {
     if (this.deps.idees && !isLongText(text) && (this.ideaReply ? this.ideaReply.kept !== 'non' : lireIdeeDictee(text))) return null;
     // Carte 04m — une phrase où l'on se reprend ne se coupe pas en étapes : la première moitié serait faite.
     if (!isLongText(text) && (lireReprise(text) || tellsOfOthers(text))) return null;
+    // Carte 15g — « dans Blender, crée un cube et mets-le en rouge » : un seul travail, pour l'équipe Logiciels.
+    if (!isLongText(text) && logicielsVises(text, this.software()).length) return null;
     if (isLongText(text)) return (await this.longTextForHead(settings, orchestra, input)) ? { kind: 'tete' } : null;
     const initiative = this.deps.initiative?.on() === true;
     const vx = this.vxOrder(input);
@@ -3291,6 +3310,7 @@ export class ChatSession {
             speakerScreen: toolNames.includes(SPEAKER_SCREEN_TOOL),
             speakerVoice: toolNames.includes(SPEAKER_VOLUME_TOOL),
             contacts: toolNames.includes(CONTACT_TOOL),
+            logiciels: prisesBranchees(toolNames),
             fromSpeaker: saidFrom === 'enceinte',
           });
     // Un long texte encore sous les yeux de la tête ; le petit modèle ne l'a jamais eu.
@@ -3838,7 +3858,7 @@ export class ChatSession {
     let reply = '';
     try {
       for await (const event of provider.streamChat({
-        system: routerSystemPrompt(teams, { incompris: true, ...(maybeFollows ? { suite: true } : {}), ...(running.length ? { enCours: running } : {}) }),
+        system: routerSystemPrompt(teams, { incompris: true, ...(maybeFollows ? { suite: true } : {}), ...(running.length ? { enCours: running } : {}), ...(teams.includes('logiciels') ? { logiciels: this.software() } : {}) }),
         messages: [createMessage('user', routerUserPrompt(text, history, notice))],
         temperature: 0,
         maxTokens: 12,

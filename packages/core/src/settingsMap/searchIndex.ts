@@ -22,6 +22,7 @@ export const SETTINGS_SEARCH_INDEX: SettingsSearchEntry[] = [
   { category: 'services', subcategory: 'siteblock', label: 'Blocage de sites', keywords: ['siteblock', 'distraction'] },
   { category: 'services', subcategory: 'robot', label: 'Robot', keywords: ['rover', 'voiture'] },
   { category: 'services', subcategory: 'yeux', label: 'Les yeux', keywords: ['photo', 'regarder', 'image', 'caméra', 'webcam', 'vision'] },
+  { category: 'services', subcategory: 'prises', label: 'Logiciels branchés', keywords: ['mcp', 'prise', 'blender', 'freecad', 'logiciel', 'brancher', 'relier'] },
   { category: 'services', subcategory: 'maison', label: 'Maison', keywords: ['lumière', 'lampe', 'led', 'elgato', 'ruban', 'bureau'] },
   { category: 'services', subcategory: 'phone', label: 'Téléphone', keywords: ['tailscale', 'mobile'] },
   { category: 'services', subcategory: 'speakers', label: 'Enceintes', keywords: ['esp32', 'enceinte', 'brancher', 'ajouter', 'usb', 'wi-fi', 'pare-feu', 'vitesse', 'piper', 'rapide'] },

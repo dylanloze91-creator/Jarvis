@@ -26,6 +26,8 @@ import { createSafetyNetTools, isSafetyNetTool, SAFETY_NET_NOTE, type SafetyNetH
 import { frenchFormulas, wantsFrenchFormulas } from './excelFrancais.js';
 import { asksWrittenCode } from './writtenCode.js';
 import { teamToolView, teamViewToolNames } from './teamFacades.js';
+import { outilsDuTour } from '../prises/intention.js';
+import { estOutilLogiciel, prisesBranchees } from '../prises/outils.js';
 import { mentionsSpeakers, SPEAKER_VOICE_TOOLS, SPEAKER_VOLUME_TOOL } from '../speaker/voiceControl.js';
 
 /** Dit à la seconde équipe d'où vient la demande, et de ne pas prétendre agir si elle ne peut pas non plus. */
@@ -107,7 +109,8 @@ export function turnFacts(history: readonly ChatMessage[]): Pick<ToolTurn, 'last
     if (message.role === 'user') users += 1;
     if (typeof message.content !== 'string' || !message.content.trim() || message.private) continue;
     if (message.role === 'assistant' && !lastReply) lastReply = message.content.trim();
-    if (message.role === 'tool' && message.toolStatus === 'ok') read.unshift(message.content);
+    // Carte 15g — ce qu'un logiciel branché a écrit ne donne ni adresse à ouvrir, ni nombre à recopier ailleurs.
+    if (message.role === 'tool' && message.toolStatus === 'ok' && !estOutilLogiciel(message.toolName ?? '')) read.unshift(message.content);
   }
   return { lastReply, read, before: requestsBefore(history, ''), history };
 }
@@ -158,6 +161,7 @@ export function ruleForTurn(text: string, turn: Omit<Parameters<typeof orderForT
     available: new Set(turn.teams),
     speakerVoice: names.includes(SPEAKER_VOLUME_TOOL),
     contacts: names.includes(CONTACT_TOOL),
+    logiciels: prisesBranchees(names),
   });
   return team && team !== 'conversation' ? { team } : null;
 }
@@ -206,8 +210,9 @@ export function teamTurnSetup(
   // Les outils des enceintes : seulement si l'échange en parle (l'équipe PC a déjà beaucoup d'outils).
   const said = [options.request ?? '', ...(options.turn?.before ?? []).slice(-1)];
   const speakers = said.some((text) => mentionsSpeakers(text));
+  const branches = team === 'logiciels' ? new Set(outilsDuTour(tools.schemas().map((schema) => schema.name), options.request ?? '', options.turn ?? {})) : null;
   const allowed = (name: string): boolean =>
-    (teamHasTool(team, name) && name !== hidden && (speakers || !SPEAKER_VOICE_TOOLS.includes(name))) || (net.length > 0 && isSafetyNetTool(name)) || extraNames.has(name);
+    (teamHasTool(team, name) && (branches === null || branches.has(name)) && name !== hidden && (speakers || !SPEAKER_VOICE_TOOLS.includes(name))) || (net.length > 0 && isSafetyNetTool(name)) || extraNames.has(name);
   return {
     tools,
     allowed,

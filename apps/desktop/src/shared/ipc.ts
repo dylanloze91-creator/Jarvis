@@ -7,6 +7,7 @@ import type {
   Conversation,
   ConversationRecap,
   ConversationSummary,
+  FormulairePrise,
   GoogleAccessMode,
   GoogleServiceAccess,
   MarketDataProviderDescriptor,
@@ -18,6 +19,7 @@ import type {
   LearningRecord,
   SkillTrainRow,
   ProviderDescriptor,
+  ReglageOutil,
   RiskLevel,
   SearchProviderDescriptor,
   Settings,
@@ -254,6 +256,13 @@ export const IpcChannel = {
   maisonBlink: 'maison:blink',
   maisonRename: 'maison:rename',
   maisonForget: 'maison:forget',
+  prisesListe: 'prises:liste',
+  prisesAjouter: 'prises:ajouter',
+  prisesRegler: 'prises:regler',
+  prisesAccepter: 'prises:accepter',
+  prisesActiver: 'prises:activer',
+  prisesRetirer: 'prises:retirer',
+  prisesEssayer: 'prises:essayer',
   speakerStatus: 'speaker:status',
   speakerSetEnabled: 'speaker:set-enabled',
   speakerAdd: 'speaker:add',
@@ -327,6 +336,35 @@ export interface KnowSummaryItem {
 export interface KnowLine {
   id: string;
   text: string;
+}
+
+/** Carte 15g — un logiciel branché, tel que les réglages le montrent. Ni valeur de variable, ni chemin caché. */
+export interface PriseVue {
+  id: string;
+  nom: string;
+  commande: string;
+  auteur: string;
+  licence: string;
+  version: string;
+  active: boolean;
+  /** Les noms des variables gardées, jamais leurs valeurs. */
+  variables: string[];
+  souci?: string;
+  outils: {
+    nom: string;
+    description: string;
+    reglage: ReglageOutil;
+    possibles: ReglageOutil[];
+    aRevoir?: true;
+    suspect?: true;
+    imprimante?: true;
+  }[];
+}
+
+export interface ReponsePrise {
+  prises: PriseVue[];
+  /** Ce qui n'a pas pu être fait, en une phrase. */
+  souci?: string;
 }
 
 /** Lot 4 — une lumière du bureau, telle que montrée dans Réglages → Maison. */
@@ -1214,6 +1252,17 @@ export interface JarvisApi {
     onChanged(listener: () => void): () => void;
     /** La fenêtre écoute ou parle : une nouvelle attend. */
     voice(busy: boolean): void;
+  };
+  /** Carte 15g — les logiciels branchés par la prise universelle. Chaque geste rend la liste à jour. */
+  prises: {
+    liste(): Promise<PriseVue[]>;
+    /** Montre d'abord l'accord sur la commande exacte. `variables` : jamais relues par la fenêtre. */
+    ajouter(formulaire: FormulairePrise, variables: Record<string, string>): Promise<ReponsePrise>;
+    regler(id: string, outil: string, reglage: ReglageOutil): Promise<ReponsePrise>;
+    accepter(id: string): Promise<ReponsePrise>;
+    activer(id: string, active: boolean): Promise<ReponsePrise>;
+    retirer(id: string): Promise<ReponsePrise>;
+    essayer(id: string): Promise<ReponsePrise>;
   };
   /** Lot 4 — les lumières du bureau. */
   maison: {
