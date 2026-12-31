@@ -1799,8 +1799,8 @@ export class TaskRun extends TaskRunBase {
     }
     if (state.proof.proven !== false) return run;
     this.host.log(`Correction non prouvée : ${state.proof.note}.`);
-    // Sans essai prévu au plan, le lui demander ne ferait que buter sur la carte « hors du plan ».
-    const canTest = tests.length > 0 || this.reviewed!.files.some((file) => isTestFile(file.path));
+    // Sans essai prévu au plan, le lui demander ne ferait que buter sur la carte « hors du plan ». La boucle libre n'a pas de plan.
+    const canTest = this.hooks.libre === true || tests.length > 0 || this.reviewed!.files.some((file) => isTestFile(file.path));
     if (this.proofAsked || !canTest || state.attempts >= state.maxAttempts) return run;
     this.proofAsked = true;
     await this.checkpoint('Correction verte, preuve demandée', signal);

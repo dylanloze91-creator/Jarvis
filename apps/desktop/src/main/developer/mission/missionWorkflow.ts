@@ -2915,6 +2915,8 @@ export class MissionWorkflow {
         ? 'Plan refusé : rien n’a été écrit.'
         : task?.nothingWritten
           ? `Échec : ${task.nothingWritten.said}`
+        : this.libre() && task?.report?.verdict === 'failed' && task.failureReason
+          ? `Échec : ${task.failureReason}`
         : reviewSkipped
           ? `${REVIEW_SKIPPED_VERDICT}. ${task?.diff.length ?? 0} fichier(s) modifié(s), tests OK, mais le relecteur n’a pas pu relire le diff (${task?.review?.skipReason ?? 'revue non faite'}).${task?.proof && !task.proof.proven ? ` De plus, la correction n’est pas prouvée : ${task.proof.note}.` : ''} Relis-le avant d’appliquer.`
         : contradicts

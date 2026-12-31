@@ -630,6 +630,14 @@ une enceinte non modifiée garde exactement le même comportement ; `orchestra.c
 - un Jarvis d'essai garde le dossier choisi, mais ne travaille jamais dans la copie de la Live (`reservedRepo`, `copieDeLaLive`) ;
 - le champ de demande et « Envoyer » restent visibles à 720 × 520.
 
+### La boucle libre du Développeur, étape 1 (carte 12, branche `claude/equipe-12-codeur`, 31 décembre 2026)
+
+- `developer.boucleLibre` absent = coupé, les étapes d'avant à l'identique ; `parseSettings({})` ne gagne aucune clé ; seulement « modifier » et « corriger » ;
+- une seule conversation (`packages/core/src/developer/boucleLibre.ts`, `TaskFlow.boucleLibre`) : le modèle lit, écrit, lance et corrige ; c'est Jarvis, jamais lui, qui dit « réussi », après les essais, la preuve, le style et le relecteur ;
+- `dev_lancer` ne lance qu'une liste fermée (`lireLancement`), sans console, et rien n'est lancé avant `relireAvantDeLancer` : un programme lancé n'est **pas** enfermé par Windows, élargir la liste ou sauter la relecture est interdit ;
+- dans la copie isolée, pas de carte pour un fichier ordinaire ; un fichier protégé garde la sienne, et un programme qui en change un en douce est défait (`rendreLesProteges`) ;
+- un code sensible refusé retourne au modèle et n'est pas redemandé ; le même échec trois fois, ou rien d'écrit trois fois, arrête et le dit.
+
 ## Sections détaillées
 
 Titres à chercher dans `docs/historique/CLAUDE-complet-2026-12-28.md` :
