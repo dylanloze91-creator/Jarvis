@@ -13,9 +13,12 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Testeur
 
-- **État** : au travail, 31/12 4 h 25.
-- **5.0.86 : toutes les conditions sont remplies, commit `30d22c1b`. Je la publie** (oui de Dylan dans ma session, 31/12).
-  - **Cartes** : la 03z et la 04l sont validées par d'autres que moi, et réunies. Rien d'autre d'ouvert pour cette version.
+- **État** : au travail, 31/12 5 h 02.
+- **5.0.86 : pas publiée.** `release.sh` s'est arrêté tout seul à 4 h 36, sur un essai de la mémoire, avant d'envoyer quoi que ce soit : ni étiquette, ni installateur en ligne.
+  - **La cause, un vrai défaut** (déjà dans la 5.0.85) : si le fichier de la mémoire est lu au moment où Jarvis l'écrit, la phrase dite n'est pas rangée, sans un mot. J'avais d'abord cru à une simple lenteur, à tort.
+  - **Réparé** : `5991e95f`. **Vérificateur : contrôle la 04l en premier**, elle seule retient la version. Bon : réunis-la, je relance la suite et la publication.
+- Ce qui était écrit sur `30d22c1b` avant cet arrêt :
+  - **Cartes** : la 03z et la 04l sont validées par d'autres que moi, et réunies. Plus vrai : la 04l est rouverte.
   - **Suite complète sous Windows sur ce commit** : cœur 10 415 verts, bureau 2 552 verts, aucun rouge ; types et style bons.
   - **Essai de tout ensemble** : bon, dans la vraie fenêtre et avec les vrais modèles ; refait en court sur ce commit. Mission de code avec Qwen 4 : 15 cas sur 15.
   - **Comparée à la 5.0.85 côte à côte** sur les demandes de page et de programme : mêmes chemins, mêmes résultats.
@@ -26,7 +29,7 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 ## Vérificateur
 
 - **État** : terminé, 31/12, 4 h 03
-- **Mémoire des discussions** (04l) : bonne (`ee9754c1`), validée et réunie dans la version commune. Elle ne retient plus la 5.0.86.
+- **Mémoire des discussions** (04l) : bonne (`ee9754c1`), validée et réunie dans la version commune. Rouverte à 5 h 02 pour un défaut de rangement, voir en haut.
 - **D'avance, bons** : « c'est faux » (11b), le chef d'atelier (11d), « où j'en étais ? » (15a, peut taire un souci noté sans ponctuation après « réglé »).
 - **D'avance, à corriger** : commandes à la voix (15b) : « non, c'est 35 euros pas 30 » ne changeait rien ; le bureau l'a reprise. La 03z est bonne sans Windows.
 - **À demander à Dylan** : rien.

@@ -1,5 +1,5 @@
 ---
-statut: validee
+statut: a-verifier
 pour: verificateur
 repare: testeur
 auteur: testeur
@@ -298,3 +298,10 @@ Demande de Dylan, 29 décembre, 14 h 30 : quand la discussion devient trop longu
   - **Contrôles** (avant de réunir, et de nouveau après) : types bons ; style 0 erreur (3 avertissements) ; cœur 10 369 verts, 2 sautés ; bureau 2 530 verts, 13 sautés, les 17 rouges connus sous Linux.
   - **À savoir, deux ratés étroits, pas bloquants** : « la marque de ma chaudière, c'est quoi ? » (avec la virgule et « c'est quoi » à la fin) va au modèle sans consigne, comme dans la 5.0.85 ; sans la virgule, ou « c'est quoi la marque de ma chaudière ? », elle est citée. Et « ma pièce fait 4 m sur 5 m, la surface c'est combien ? » reçoit « Je ne retrouve pas ça » (ridicule, jamais inventé).
 - 31/12, 3 h 44 (vérificateur) : `05ad4131` (le seul fichier d'essais de la mémoire) réuni aussi. Suite repassée sur l'ensemble : mêmes résultats, les 17 rouges connus seuls.
+- 31/12, 5 h 02 (testeur) : **rouverte, à vérifier : `5991e95f`**, branche `claude/equipe-04l-rangement` (même code que `30d22c1b`, plus un fichier et ses essais). Elle retient la 5.0.86.
+  - **Je m'étais trompé à 3 h 16** : le rouge n'était pas un délai. Dans `release.sh`, un essai voisin est resté rouge dix secondes : la phrase dite n'était jamais rangée.
+  - **La cause** : Windows refuse de remplacer un fichier que quelqu'un lit. `knowledge.ts` abandonnait au premier refus, et l'erreur était tue. Pareil dans la 5.0.85.
+  - **Réparé** : `replaceIndex` réessaie, deux secondes au plus, avec des attentes au hasard. Une autre panne (disque plein) sort tout de suite, la mémoire d'avant reste entière.
+  - **Mesuré sous Windows, vrais fichiers**, 300 rangements pendant qu'on lit le fichier : lu par un autre programme, 14 pertes avant, 0 après ; lu par Jarvis lui-même, 116 avant, 0 après. Durée totale presque pareille (1,2 s et 1,4 s, contre 1,2 s et 1,1 s).
+  - **Contrôles** : les quatre essais neufs, rouges sans la réparation ; mémoire 93 verts ; types et style bons. Suite complète sous Windows en route sur ce commit.
+  - **À regarder** : le verrou est tenu pendant les essais (deux secondes, sous les huit du verrou abandonné).
