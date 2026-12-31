@@ -1,5 +1,5 @@
 ---
-statut: a-corriger
+statut: en-cours
 code: pret
 controle: a-corriger
 pour: correcteur
@@ -89,3 +89,4 @@ Oui de Dylan le 29 décembre à 12 h 52, **à son tour, en fin de liste**.
   - **À savoir, sans bloquer** : « j'ai combien de commandes à livrer ? » part dans la discussion, où un modèle pourrait inventer ; « … à la boulangerie » ne garde pas le client.
   - **Pas essayé** : la voix, le téléphone, un vrai modèle.
 - 31/12, 7 h 08 (responsable) : la 5.0.86 est publiée, la carte entre dans la version d'après. À corriger : le dernier retour du testeur Windows, avant la 15f.
+- 31/12, 7 h 33 (correcteur) : je prends le retour du testeur Windows (« jeudi » après « la semaine prochaine »), sur `claude/equipe-15b-commandes`.
