@@ -165,6 +165,8 @@ function split(words: readonly string[], aside: (word: string) => boolean = () =
   return subjects.length && hints.length ? { subjects, hints } : { subjects: [...words] };
 }
 
+/** « Ce que tu as retenu », « tu as noté quoi », « montre ce que… » : ce que fait Jarvis n'est pas un sujet ; « ma montre » et « ma note » le sont. */
+const HE_KEEPS = /(?<![a-z])(?:(?:tu |t')(?:l'|les |en )?(?:as |avais )?(?:bien |deja )?(?:notee?s?|retenue?s?|retiens|appris|memorise|enregistre|sais)(?![a-z])|(?:as|avais)[- ]tu (?:note|retenu|appris|memorise)(?![a-z])|montre(?:[- ]moi)? (?=ce qu|tout ce|les? souvenir|tes ))/g;
 /**
  * La phrase demande-t-elle de se souvenir d'une discussion ? `null` : elle suit son chemin. `talking` : la discussion est déjà
  * commencée ; « on en était où ? » parle alors d'elle, et le modèle l'a sous les yeux.
@@ -175,7 +177,8 @@ export function recallAsked(text: string, now: Date, talking = false): RecallAsk
   const kind = OUR_TALKS.test(plain) || WHERE_WE_WERE.test(plain) || (EVER.test(plain) && /\?\s*$/u.test(text)) || (REMEMBERS.test(plain) && new RegExp(WHO_SAID).test(plain)) ? 'ours' : REMEMBERS.test(plain) ? 'souviens' : asksAboutEarlier(text) && !new RegExp(WHO_SAID).test(plain) ? 'deja' : null;
   if (!kind) return null;
   const moment = kind === 'deja' ? null : pastMoment(text, now);
-  const subjects = wordsOf(text).filter((word) => !moment || !(MOMENT_WORDS.has(word) || /^\d+$/.test(word)));
+  // « Qu'est-ce que tu as retenu sur moi ? » : la Mémoire énumère, « retenu » n'est pas un sujet (essai de tout ensemble du 31/12).
+  const subjects = wordsOf(kind === 'ours' ? text : foldRequest(text).replace(HE_KEEPS, ' ')).filter((word) => !moment || !(MOMENT_WORDS.has(word) || /^\d+$/.test(word)));
   if (!subjects.length && !moment) return kind === 'ours' && !talking ? { subjects, moment, kind, latest: true } : null;
   if (!subjects.length && kind !== 'ours') return null;
   const trait = kind === 'deja' ? null : traitOf(plain);
@@ -221,12 +224,12 @@ export interface PersonalAsked {
  */
 export function personalAsked(text: string, now: Date): PersonalAsked | null {
   const plain = foldRequest(text).replace(/[ .!?…]+$/u, '');
-  if (!plain || plain.length > 200 || ON_AIR.test(plain) || PLANNED.test(plain) || !ABOUT_ME.test(plain) || recallAsked(text, now)) return null;
+  if (!plain || plain.length > 200 || ON_AIR.test(plain) || PLANNED.test(plain) || !ABOUT_ME.test(plain) || givesItsData(text) || recallAsked(text, now)) return null;
   const first = !READ_NOW.test(plain) && !PUBLIC.test(plain) && (PAST_ASKED.test(plain) || NAME_OF.test(plain)) && !/ ou (?:pas|non)(?![a-z])/.test(plain);
   if (!first && !/\?\s*$/u.test(text) && !ASKS.test(plain)) return null;
   const verb = (first ? PAST_VERB.exec(plain)?.slice(1).find(Boolean) : ITS_VERB.exec(plain)?.[1])?.slice(0, 5);
   const dated = pastMoment(text, now) !== null;
-  const all = wordsOf(text).filter((word) => !dated || !MOMENT_WORDS.has(word));
+  const all = wordsOf(plain.replace(HE_KEEPS, ' ')).filter((word) => !dated || !MOMENT_WORDS.has(word));
   const nouns = all.filter((word) => !HELPERS.has(word) && word !== verb);
   const subjects = nouns.length ? nouns : all.filter((word) => word === verb);
   if (!subjects.length) return null;
@@ -248,6 +251,48 @@ const FACT_ASKED =
   /(?<![a-z])(?:(?:c'est|c'etait) (?:(?:dans|a|de|chez|pour) )?(?:quoi|quand|qui|ou|d'ou|quel(?:le)?s?|combien)|(?:quel(?:le)?s?|ou|qui|quand) (?:est|sont|etait|etaient|se trouve|habite|travaille|a lieu)|(?:est|sont|etait|vient|viennent|habite|travaille|s'appelle|s'appelait|(?:est|sont) nee?s?) (?:deja )?(?:ou|d'ou|quand|comment|quel(?:le)?s?|qui)|comment (?:il |elle )?s'appel[a-z]+|(?:veut|voulait|voudrait|aime|aimait|prefere|preferait|collectionne|collectionnait|a|avait|fait|mesure|pese|mange|chausse) (?:du )?(?:quoi|quel(?:le)?s?|combien))(?![a-z])/;
 /** « Qu'est-ce que tu sais sur moi ? », « tu as retenu quoi ? » : la Mémoire énumère, il n'y a pas de sujet à chercher. */
 const ABOUT_MEMORY = /(?<![a-z])(?:sais|retenue?s?|retiens|souvenirs?|memoire|memorise|oublie|appris|fiches?)(?![a-z])/;
+
+const DATES = new RegExp(`\\d{1,2}(?:er)? (?:${MONTHS.join('|')})(?: \\d{4})?|(?<!\\d)(?:19|20)\\d{2}(?!\\d)`, 'g');
+const TEXT_ORDER = /^(?:(?:et|bon|dis|jarvis|alors|euh|ok|stp|reflechis bien|s'il te plait) ?[,:]? )*(?:tu peux (?:me )?)?(?:corrige|traduis|reformule|conjugue|resume|calcule|complete|corriger|traduire|reformuler|calculer)(?![a-z])/;
+const UNIT = '(?:h|heures?|mn|min|minutes?|secondes?|jours?|semaines?|mois|ans|km|kilometres?|cm|centimetres?|mm|millimetres?|m|metres?|pieds?|pouces?|miles?|kg|kilos?|g|grammes?|livres?|onces?|l|litres?|cl|centilitres?|ml|millilitres?|euros?|€|dollars?|francs?|degres?|celsius|fahrenheit|%|pour cent|watts?|kwh|m2|metres? carres?|m3|metres? cubes?)(?![a-z])';
+const MEASURE = new RegExp(`\\d ?${UNIT}|\\d (?:[a-z]+ )?(?:par|sur|fois|x) \\d|\\d[.,]\\d|(?<![a-z])a \\d+ pendant`);
+/** Une quantité demandée au présent, d'un sujet déjà posé (« j'arrive quand », « ça fait combien »). Pas « le concert, c'est quand ? ». */
+const QUANTITY = 'combien|quelle heure|quel(?:le)? (?:est )?(?:age|volume|surface|taille|duree|vitesse|distance|hauteur|largeur|longueur|poids|prix|total|pourcentage|moyenne|budget|quantite)';
+const RESULT = 'allure|imc|moyenne|vitesse|pourcentage|total|taux|volume|surface';
+const RECKONED = new RegExp(`^(?:(?:et|donc|alors|du coup) )?(?:(?:j'|je |on |il |elle |ils |elles |ca |nous )(?!.*(?<![a-z])(?:avais|(?!fait|sait|lait|refait)[a-z]{2,}ait|deja)(?![a-z])).*(?:${QUANTITY})|(?:j'|je |on |il |elle |ca ).*(?:arriv|par[st]|fini|termin|pret|rentre|sor[st]|commence).*quand|(?:quel(?:le)? est|c'est quoi|ca fait quoi comme|c'est quel(?:le)?) ?(?:mon |ma |le |la |l'|son |sa )?(?:${RESULT})|(?:mon |ma |le |la |l')?(?:${RESULT}) c'est combien|c'est combien (?:le |la |l'|par )(?:litre|kilo|metre|unite|piece|personne|mois|jour|an|heure)|a quelle heure (?:je|j'|on|il|elle)|(?:il (?:me |m'en |en |nous )?(?:faut|reste)) )`);
+const OF_MINE = new RegExp(`(?<![a-z])m(?:on|a|es) (?!${RESULT})`);
+const SHARE = /(?<![a-z])(?:double|triple|moitie|tiers|de plus|de moins)(?![a-z])|\d ?(?:%|pour cent)/;
+const CONVERT = new RegExp(`(?<![a-z])(?:c'est quoi|combien|ca (?:fait|donne)|equivaut|converti[a-z]*)(?![a-z]).*(?<![a-z])en ${UNIT}`);
+/** « C'est quoi le problème ? », « c'est dû à quoi ? » : un avis sur ce qui vient d'être raconté. */
+const DIAGNOSE =
+  /^(?:(?:et|mais|du coup|alors|donc) )?(?:(?:c'est|ca (?:peut|pourrait) etre) quoi (?:(?:le|la|l'|les) ?(?:problemes?|soucis?|hic|remede|traitement|cause|panne|solution|astuce)|(?:mon |l')erreur|(?:la bonne|le bon|la meilleure?|le meilleur) (?!code|mot|numero|nom|prenom|adresse|date|jour|heure|modele|taille|cote)[a-z ]+)$|ca (?:sert|correspond|equivaut|veut dire) (?:a |quoi)|c'est (?:grave|normal|du a|cause par|a cause de)|ca (?:vient|viendrait) (?:de|d'ou)|d'ou ca vient|a quoi c'est du|c'est quoi qui (?:cloche|va pas)|qu'est[- ]ce (?:que j'ai$|qui (?:cloche|se passe|va pas|ne va pas|deconne)|que ca (?:peut|pourrait|veut)))/;
+/** « …, c'est quoi ? » tout court demande presque toujours une chose à soi (« ma pointure, c'est quoi ? »). Seulement après un symptôme, ou un mot entendu. */
+const WHAT_IS_IT = /^(?:(?:et|mais|du coup|alors|donc) )?(?:c'est|ca (?:peut|pourrait) etre) quoi(?: (?:ca|ce truc|a ton avis|d'apres toi|au juste|exactement|en gros|au fond))?$/;
+const SYMPTOM = /(?<![a-z])(?:mal (?:a|au|aux|dans|partout)|douleurs?|boutons?|plaques? rouges?|bruits?|fumee|odeurs?|sent (?:le|la|mauvais|bizarre)|voyants?|gratte|brule|pique|clignote|bizarres?|fuit|(?:me|nous|m'a) parle (?:de|d')|entendu parler|marque|ecrit)(?![a-z])/;
+/**
+ * « Je pars à 8 h et je roule 3 h, j'arrive à quelle heure ? », « je mesure 1 m 80, c'est quoi en pieds ? » : la réponse se
+ * calcule avec ce qui vient d'être dit, ou c'est un avis. C'est la question qui décide, jamais le récit d'avant : « ma voisine est
+ * passée ce matin, elle voulait quoi ? », « j'avais mis où les 2 clés de ma 208 ? » restent des souvenirs (contrôle du 31/12).
+ */
+export function givesItsData(text: string): boolean {
+  const plain = foldRequest(text).replace(/[ .!?…]+$/u, '');
+  if (TEXT_ORDER.test(plain) || (/\d/.test(plain) && CONVERT.test(plain))) return true;
+  const cut = Math.max(...[', ', '; ', ': ', '. ', '? ', '! ', '\n'].map((mark) => plain.lastIndexOf(mark)));
+  const tail = plain.slice(cut + 1).trim();
+  if (cut > 0 && (DIAGNOSE.test(tail) || (WHAT_IS_IT.test(tail) && SYMPTOM.test(plain.slice(0, cut)) && !/(?<![a-z])(?:codes?|numero|mots? de passe|nom|prenom)(?![a-z])/.test(plain)))) return true;
+  // Ce qui est dit avant la question : jusqu'à la dernière virgule, sinon jusqu'à son sujet (« … et je roule 3 h j'arrive quand ? »).
+  const asks = plain.search(new RegExp(`(?<![a-z])(?:quand$|${QUANTITY})(?![a-z])`));
+  const last = Math.max(cut, ...[...plain.slice(0, Math.max(0, asks)).matchAll(/ (?:j'|je |il |elle |on |ca |c'est )/g)].map((hit) => hit.index));
+  const [said, asked] = [plain.slice(0, Math.max(0, last)), plain.slice(Math.max(0, last)).replace(/^[ ,;:.?!\n]+/, '')];
+  // « … ma nièce, elle a quel âge ? », « … le concert c'est quand ? » : la question porte sur autre chose que les mesures.
+  if (!RECKONED.test(asked) || /(?<![a-z])(?:ou|qui|comment)(?![a-z])/.test(asked) || OF_MINE.test(asked) || (cut > 0 && !/\d/.test(tail) && (OF_MINE.test(tail) || /^(?:et )?(?:l[ea]s? |l')[a-z' -]+ (?:je |j'|il |elle |on |ils |elles )/.test(tail)))) return false;
+  if (/(?<![a-z])nee? /.test(said) && /(?:19|20)\d{2}/.test(said) && /(?<![a-z])age(?![a-z])/.test(asked)) return true;
+  const numbers = (said.replace(DATES, '').match(/\d+(?:h\d+|m\d+|[.,]\d+)?/g) ?? []).length;
+  if (!numbers) return false;
+  // « J'ai pris 2 planches de 3 mètres, j'ai payé combien ? » : sans prix, cela ne se calcule pas.
+  if (/(?<![a-z])(?:paye|coute|depense)(?![a-z])/.test(asked)) return numbers >= 2 && /combien$/.test(asked) && /\d ?(?:euros?|€)|\d[.,]\d/.test(said);
+  return SHARE.test(plain) || /(?<![a-z])(?:chacun|reste)(?![a-z])/.test(asked) || / ca (?:me |nous |lui |leur |m')?(?:fait|donne|revient)(?! .*temps)/.test(` ${asked.trim()}`) || (numbers >= 2 && MEASURE.test(said));
+}
 
 /** « J'avais rangé où mon passeport ? », « c'est quoi le code de mon portail ? » : seul l'utilisateur a pu le dire. */
 export function asksOwnFact(text: string, now: Date): boolean {
@@ -272,7 +317,7 @@ export function mayBeTold(text: string): boolean {
 /** La demande que le tri a donnée à la Mémoire : « c'est dans quelle salle la réunion ? ». `null` : pas un fait précis. */
 export function memoryFactAsked(text: string): RecallAsked | null {
   const plain = foldRequest(text);
-  if (!/\?\s*$/u.test(text) || ADVICE.test(plain) || READ_NOW.test(plain) || PUBLIC.test(plain) || ABOUT_MEMORY.test(plain) || !FACT_ASKED.test(plain) || PLANNED.test(plain)) return null;
+  if (!/\?\s*$/u.test(text) || ADVICE.test(plain) || READ_NOW.test(plain) || PUBLIC.test(plain) || ABOUT_MEMORY.test(plain) || !FACT_ASKED.test(plain) || PLANNED.test(plain) || givesItsData(text)) return null;
   const subjects = wordsOf(text).filter((word) => !HELPERS.has(word));
   // « Dans quelle salle la réunion ? » : « elle est au Colibri » suffit, sans le mot « salle ».
   const trait = /quel(?:le)?s? ([a-z]+)/.exec(plain)?.[1]?.slice(0, 5);
@@ -292,7 +337,7 @@ export function sharedFactAsked(text: string): RecallAsked | null {
 
 const ASKING = new RegExp(`(?<![a-z])(?:${WHICH}|est[- ]ce)(?![a-z])`);
 /** « Explique-moi les trous noirs », « je cherche un hôtel » : une demande faite à Jarvis, pas un fait à lui resservir. */
-const ORDER = /^(?:(?:et|bon|dis|jarvis|sinon|au fait|alors|euh|ok|stp),? )*(?:(?!note)[a-z]{3,}[- ]moi (?!que |qu')|je cherche |oublie )/;
+const ORDER = /^(?:(?:et|bon|dis|jarvis|sinon|au fait|alors|euh|ok|stp),? )*(?:(?!note)[a-z]{3,}[- ]moi (?!que |qu')|montre (?:ce qu|tout ce)|je cherche |oublie )/;
 /** « …, c'est 4512, ok ? », « … et tu peux le retenir ? » : un fait, avec une petite question au bout. */
 const TAIL = /(?:, ?|\s+et |\s+)(?:ok|d'accord|hein|non|c'est bon|ca (?:te )?va|n'est[- ]ce pas|tu (?:le |la |les |t'en |te |en )?(?:notes?|gardes?|retiens|vois|savais|sais|connais|souviendras|rappelleras|souviens)|tu (?:peux|pourras|pourrais|veux) [a-z' -]{2,40}|t'en penses quoi|tu en penses quoi)$/;
 const TELLS = /(?:^|[ ,])(?:j'|je |c'est|s'appel|n'|est |sont |a |ont |va |part |habite|vient|aime|collectionne|preferes? )/;
