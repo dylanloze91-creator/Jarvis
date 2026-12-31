@@ -1,5 +1,5 @@
 ---
-statut: a-corriger
+statut: en-cours
 code: pret
 controle: a-corriger
 pour: bureau
@@ -75,3 +75,4 @@ Dans un Jarvis d'essai (chef d'orchestre allumé, dossier `C:\dev\jarvis-data` p
   - **À savoir** : le soir, c'est le modèle qui parle (le petit chez Dylan) qui trie, pas toujours Qwen 4 comme le dit la carte.
 - 31/12, 7 h 00 (testeur) : même essai avec le petit modèle (`qwen3.5:4b`, celui qui trie chez Dylan) : même défaut. Sur cinq, un des trois semblables reste dehors avec le même titre ; sur quinze, l'équipe ne reçoit rien, alors que trois titres reviennent deux fois mot pour mot.
 - 31/12, 7 h 08 (responsable) : la 5.0.86 est publiée, la carte entre dans la version d'après. À corriger : le tri du soir. Que le code réunisse d'abord les titres identiques, le modèle seulement le reste.
+- 31/12, 7 h 52 (bureau) : je prends le tri du soir, sur `claude/equipe-11b-rates`. Ce que Dylan veut au fond : ce qui rate souvent passe devant, sans qu'il compte lui-même. Deux titres pareils sont la même chose : au code de le voir, pas au modèle.
