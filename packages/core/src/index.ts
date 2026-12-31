@@ -719,9 +719,15 @@ export * from './initiative/index.js';
 export * from './topo/index.js';
 // Piloter l'équipe en parlant à Jarvis (carte 11a).
 export * from './equipe/index.js';
+// « Où j'en étais ? » sur un projet, ou sur tous (carte 15a).
+export * from './projets/index.js';
 // Un jeu tourne : il passe avant tout (carte 09f).
 export * from './jeu/jeu.js';
 // VX, le logiciel de montage : où il en est, et ce qu'on lui demande.
 export * from './vx/index.js';
 // Redessiner le logo flou d'un client : le moteur seul (carte 15d).
 export * from './logo/index.js';
+
+// L'aperçu d'un bandeau sur la photo d'une voiture (carte 15e).
+export { bordDuBandeau, coinsImpossibles, masquerZone, poserBandeau, rangerCoins, repererDevant, tailleDe as tailleDuBandeau } from './bandeau/index.js';
+export type { BandeauPose, Coins, Devant, ImageRgba as PhotoRgba, Point as PointPhoto, Peint, ReglagesBandeau, Zone as ZonePhoto } from './bandeau/index.js';

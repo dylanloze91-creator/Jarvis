@@ -1,6 +1,6 @@
 // Toujours en premier : un Jarvis d'essai prend ses propres dossiers avant tout le reste.
 import './essai/boot.js';
-import { readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { readRouterScore } from './orchestra/routerScore.js';
 import { join } from 'node:path';
 import {
@@ -131,6 +131,8 @@ import { BourseService } from './bourse/service.js';
 import { dossierEquipe, IdeesService } from './idees/service.js';
 import { BoiteEquipe } from './equipe/boite.js';
 import { EquipeService } from './equipe/service.js';
+import { DOSSIER_APERCUS, enregistrerApercu } from './bandeau/enregistrer.js';
+import { ProjetsService } from './projets/service.js';
 import { TriDuSoir } from './idees/triDuSoir.js';
 import { InitiativeService, NEWS_AFTER_TALK_MS } from './initiative/service.js';
 import { readTeam, type TeamMemory } from './topo/lire.js';
@@ -889,6 +891,8 @@ const equipe = new EquipeService({
   log: (line) => console.warn(line),
 });
 void equipe.prepare().catch(() => undefined);
+/** Carte 15a — « où j'en étais ? » : listes, notes, mémoire et cartes de l'équipe, en lecture seule. */
+const projets = new ProjetsService({ pensebete, memoire: knowledge, equipe, log: (line) => console.warn(line) });
 const boursePort = { answer: (text: string, device?: string, signal?: AbortSignal) => bourse.answer(text, device, signal) };
 
 const session = new ChatSession({
@@ -936,6 +940,7 @@ const session = new ChatSession({
   bourse: boursePort,
   idees: ideesPort,
   equipe,
+  projets,
   savoir: internetDuSavoir,
   savoirNotes,
 });
@@ -991,6 +996,7 @@ function newPhoneSession(): ChatSession {
     bourse: boursePort,
     idees: ideesPort,
     equipe,
+    projets,
     savoir: internetDuSavoir,
     savoirNotes,
   });
@@ -1267,6 +1273,7 @@ const speakers = new SpeakerService({
       bourse: boursePort,
       idees: ideesPort,
       equipe,
+      projets,
       savoir: internetDuSavoir,
       savoirNotes,
     });
@@ -2350,6 +2357,17 @@ function registerIpc(): void {
     typeof name === 'string' && name.length > 0 && name.length <= 120 ? pensebete.readNote(name) : null,
   );
   // Le dossier ouvert est toujours celui des notes : rien ne vient de la fenêtre.
+  // Carte 15e — l'aperçu d'un bandeau : nom et dossier fixés ici, rien ne vient de la fenêtre que l'image.
+  ipcMain.handle(IpcChannel.bandeauEnregistrer, (_event, octets: unknown, publier: unknown) => enregistrerApercu(app.getPath('documents'), octets, publier));
+  ipcMain.handle(IpcChannel.bandeauDossier, async () => {
+    const dossier = join(app.getPath('documents'), DOSSIER_APERCUS);
+    try {
+      await mkdir(dossier, { recursive: true });
+      return (await shell.openPath(dossier)) === '';
+    } catch {
+      return false;
+    }
+  });
   ipcMain.handle(IpcChannel.pensebeteOpenNotes, async () => {
     try {
       return (await shell.openPath(await pensebete.ensureNotesFolder())) === '';

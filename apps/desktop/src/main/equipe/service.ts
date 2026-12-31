@@ -189,6 +189,13 @@ export class EquipeService {
     }
   }
 
+  /** Carte 15a — « où j'en étais sur Jarvis ? » : le même état, lu une seule fois. `null` : pas d'équipe ici. */
+  async pourLePoint(): Promise<{ state: TeamState; vieux: number | null; repondues: ReadonlySet<string>; enPause: number | null } | null> {
+    if (!this.deps.dossier()) return null;
+    const [lu, { mots }] = await Promise.all([this.state(), this.mots()]);
+    return { ...lu, repondues: repondues(mots), enPause: pauseDepuis(mots) };
+  }
+
   private avertit(vieux: number | null): string {
     return vieux === null ? '' : `GitHub ne répond pas : voici ce que j’ai lu à ${quand(vieux, this.now())}. `;
   }
