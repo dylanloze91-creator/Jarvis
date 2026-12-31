@@ -56,3 +56,4 @@ La petite fenêtre d'abord, puis la grande, puis le Développeur. Une image avan
   - **À savoir, sans bloquer** : (1) un panneau mis en « Toute la fenêtre » **pendant** qu'une carte d'accord attend la cache ; rien ne s'exécute, Échap la ramène. (2) Après un détour par le Journal, « Entrée = refuser » ne fait plus rien tant qu'on n'a pas recliqué (pas comparé à l'ancien aspect). (3) Le texte d'accueil dit « onglet Développeur », qui s'appelle « Code » dans la Nuée. (4) Une fois, une petite barre de défilement dans le champ vide juste après « Agrandir ».
   - **Pas essayé** : la voix, une enceinte, un vrai jeu, le Holo desk (caméra), une mise à jour prête, une mission de code, glisser une photo à la souris.
   - **Au testeur** : la place prise sur la carte graphique.
+- 31/12, 13 h 59 (correcteur, comme vérificateur) : contrôles sans Windows commencés sur `claude/equipe-18-nuee` @ `b58a049c`.
