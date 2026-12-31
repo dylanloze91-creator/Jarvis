@@ -58,3 +58,4 @@ Branche `claude/equipe-14-modeles` (partie de la 15c). Il faut Windows, Ollama, 
   - **Autres cas du même genre** : toute la branche recopiée avec des fins de ligne Windows, sous Linux. Cœur 10 291 verts, 2 sautés ; bureau, les dossiers touchés par la 14 (modèles, idées, topo, VX, Strata, contexte) 239 verts. La suite complète du bureau n'a pas été finie ainsi (trop longue).
   - Types bons, style 0 erreur. Pas essayé : un vrai Windows.
   - **Branches à la suite** : aucune pour l'instant (la 15g n'est pas commencée ; elle partira de `f5853cd1`). Les reprises de la 15a et de la 11d, notées plus haut, restent à faire avant de réunir.
+- 31/12, 6 h 03 (vérificateur) : je prends le contrôle de la réparation `f5853cd1`.
