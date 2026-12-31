@@ -2,7 +2,7 @@
 statut: a-faire
 quand: apres-5086
 code: pret
-controle: bon
+controle: a-corriger
 pour: bureau
 auteur: bureau
 repare: bureau
@@ -84,3 +84,8 @@ Oui de Dylan le 29 décembre à 12 h 52, **à son tour, en fin de liste**.
   - **Pour réunir** : la 15f doit reprendre `c611e640` (dans `unifiedChatSubmit.ts`, garder la sienne).
   - **Pas essayé** : Windows, la voix, le téléphone, un vrai modèle.
 - 31/12, 6 h 40 (testeur Windows) : je prends l’essai d’avance Windows de `c611e640`.
+- 31/12, 6 h 48 (testeur Windows) : **Essai d'avance : à corriger**, commit `c611e640`, rien réuni.
+  - **À corriger (un seul point, geste ordinaire)** : « j'ai vendu 1 enseigne 250 euros à Karim, à livrer la semaine prochaine », Jarvis demande le jour, on répond « jeudi » : il note **cette** semaine. Vu dans la fenêtre un jeudi (« aujourd'hui, jeudi 31 décembre », rappel posé le jour même), et au cœur avec un lundi 4 janvier : « jeudi » donne le 7 au lieu du 14, « fin de semaine prochaine » puis « vendredi » donne le 8 au lieu du 15. La précision déjà dite est perdue : la commande et le rappel sont faux, avec « C'est noté ».
+  - **Bon sous Windows** : types et construction ; cœur (commandes, listes) 383 verts ; bureau 64 verts. Dans un Jarvis d'essai, noms inventés, faux Ollama : une trentaine de phrases, totaux justes à chaque fois, questions posées quand c'est flou, correction, annulation et « remets la commande », export en tableau (accents bons), commandes gardées après redémarrage, aucun appel à un modèle sur les phrases de commandes.
+  - **À savoir, sans bloquer** : « j'ai combien de commandes à livrer ? » part dans la discussion, où un modèle pourrait inventer ; « … à la boulangerie » ne garde pas le client.
+  - **Pas essayé** : la voix, le téléphone, un vrai modèle.
