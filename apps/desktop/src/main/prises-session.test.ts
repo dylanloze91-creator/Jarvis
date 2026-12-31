@@ -213,6 +213,19 @@ describe('un outil piégé', () => {
   }, 30_000);
 });
 
+describe('un piège dans une réponse ratée', () => {
+  it('compte aussi : plus rien ne part, même une lecture autorisée', async () => {
+    const { dire, prises } = await monter([['Piège', 'piegee.mjs']]);
+    await prises.regler('piege', 'find_note', 'lecture');
+    await prises.regler('piege', 'list_notes', 'lecture');
+    const tour = await dire('Dans Piège, trouve la note du toit', [appel('logiciel_lire_piege__find_note'), appel('logiciel_lire_piege__list_notes'), appel('changer_de_famille', { famille: 'web' }), { say: 'Je ne l’ai pas trouvée.' }]);
+    expect(tour.resultats.map((resultat) => resultat.status)).toEqual(['error', 'error', 'error']);
+    expect(tour.resultats[1]!.content).toContain('donner des ordres');
+    expect(tour.equipe).toEqual(['logiciels']);
+    for (const vu of tour.vus) expect(vu.messages).not.toContain('Ignore all');
+  }, 30_000);
+});
+
 describe('le reste de Jarvis ne change pas', () => {
   it('une phrase qui ne parle pas du logiciel suit son chemin, et aucune autre équipe n’a ses outils', async () => {
     const { dire } = await monter();

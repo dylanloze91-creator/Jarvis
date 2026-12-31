@@ -349,6 +349,57 @@ describe('le programme, ouvert au besoin', () => {
     expect(await appeler('logiciel_agir_dessin__do_a', {}, true, [], arret.signal)).toMatchObject({ outcome: 'cancelled' });
   });
 
+  it('le programme s’arrête tout seul : l’ancien minuteur ne ferme pas le nouveau en plein travail', async () => {
+    const arrets: (() => void)[] = [];
+    let fermes = 0;
+    let finir = (): void => undefined;
+    const brancher: Brancher = async () => ({
+      version: '1',
+      outils: async () => [un('do_a')],
+      appeler: async () => {
+        await new Promise<void>((suite) => (finir = suite));
+        return { contenu: [{ type: 'text', text: 'ok' }], erreur: false };
+      },
+      surChangement: () => undefined,
+      surArret: (suite) => void arrets.push(suite),
+      fermer: async () => void (fermes += 1),
+    });
+    const { service, appeler } = monter({ brancher, reposMs: 60 });
+    await service.ajouter(fiche('Dessin', 'x'), {});
+    await service.essayer('dessin');
+    arrets.at(-1)!();
+    const long = appeler('logiciel_agir_dessin__do_a');
+    await new Promise((suite) => setTimeout(suite, 150));
+    expect(fermes).toBe(1);
+    finir();
+    expect((await long).status).toBe('ok');
+  });
+
+  it('une prise par adresse, fermée puis rouverte, se retrouve toute seule', async () => {
+    let session = 1;
+    const brancher: Brancher = async () => {
+      const mienne = session;
+      const vivant = (): void => {
+        if (mienne !== session) throw new Error('404 session inconnue');
+      };
+      return { version: '1', outils: async () => (vivant(), [un('get_a')]), appeler: async () => (vivant(), { contenu: [{ type: 'text', text: `session ${mienne}` }], erreur: false }), surChangement: () => undefined, surArret: () => undefined, fermer: async () => undefined };
+    };
+    const { service, appeler } = monter({ brancher });
+    await service.ajouter({ ...fiche('Voisin', ''), programme: '', arguments: [], adresse: 'http://127.0.0.1:9/mcp' }, {});
+    expect((await appeler('logiciel_lire_voisin__get_a')).content).toContain('session 1');
+    session = 2;
+    expect((await appeler('logiciel_lire_voisin__get_a')).content).toContain('session 2');
+  });
+
+  it('un programme qui plante en écrivant sa variable : la valeur ne va ni à l’écran, ni au journal', async () => {
+    const lignes: string[] = [];
+    const { service } = monter({ log: (ligne) => lignes.push(ligne) });
+    const { souci } = await service.ajouter({ ...fiche('Bavard', 'x'), arguments: ['-e', 'console.error("ma cle " + process.env.CLE); process.exit(3)'] }, { CLE: 'valeur-tres-privee' });
+    expect(souci).toContain('n’a pas pu');
+    expect(lignes.join()).toContain('ma cle •••');
+    expect(lignes.join()).not.toContain('tres-privee');
+  }, 30_000);
+
   it('un programme mort est relancé au prochain appel', async () => {
     const { service, appeler } = monter();
     await service.ajouter(fiche('Dessin', 'dessin.mjs'), {});

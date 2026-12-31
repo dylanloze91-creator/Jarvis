@@ -15,9 +15,13 @@ const plat = (texte: string): string =>
 const motif = (id: string): string => id.split('').join('[ -]?');
 const nomme = (phrase: string, id: string): boolean => new RegExp(`(?<![a-z0-9])${motif(id)}(?![a-z0-9])`, 'u').test(phrase);
 
-/** Parler du logiciel n'est pas s'en servir : l'ouvrir, l'installer, l'apprendre, en chercher la documentation. */
+/** Parler du logiciel n'est pas s'en servir : l'installer, l'apprendre, s'en souvenir plus tard. */
 const PARLE_DU_LOGICIEL =
-  /\b(?:c'est quoi|qu'est-ce que|comment|pourquoi|tutos?|tutoriels?|(?:un|des|les) cours|videos?|apprendre|appren\w*|telecharg\w*|install\w*|mise a jour|mets? a jour|version|gratuit|prix|internet|google|web|youtube|meilleur|compar\w*|difference|connais|rappel\w*|retiens|souviens|(?:ma|mes) (?:listes?|notes?)|taches?|minuteur|reveil|mail|agenda)\b|^(?:jarvis[ ,]+)?note[ sz]/u;
+  /\b(?:c'est quoi|qu'est-ce que|comment|pourquoi|tutos?|tutoriels?|(?:un|des|les) cours|formations?|coute\w*|apprendre|appren\w*|telecharg\w*|install\w*|mise a jour|mets? a jour|compar\w*|difference|connais|rappel\w*|retiens|souviens|(?:ma|mes) (?:listes?|notes?)|minuteur)\b|^(?:jarvis[ ,]+)?note[ sz]/u;
+/** Ces mots-là peuvent aussi être ce qu'on y écrit : ils ne comptent que si la phrase ne dit pas « dans … ». */
+const PARLE_PEUT_ETRE = /\b(?:videos?|version|gratuit|prix|internet|google|web|youtube|meilleur|taches?|reveil|mail|agenda)\b/u;
+/** « Éteins la lumière, je suis sur Blender » : le logiciel n'est que le décor. */
+const DECOR = (id: string): RegExp => new RegExp(`\\b(?:je|on|j')(?: |')?(?:suis|serai|travaill\\w*|bosse|dessine|modelise|joue|passe|utilise|reste|etais|ouvre)\\b[^.;]{0,50}${motif(id)}`, 'u');
 /** « Je travaille dans Blender depuis deux ans » : il raconte. « Je voudrais que… » demande. */
 const RACONTE = /^(?:jarvis[ ,]+)?(?:hier|ce matin|mon |ma |mes |il |elle |ils |elles |on (?!peut|pourrait)|j'(?!aimerais|ai besoin)|je (?!veux|voudrais|souhait))/u;
 const PROGRAMME = (id: string): RegExp => new RegExp(`^(?:jarvis[ ,]+)?(?:(?:tu )?(?:peux|veux|pourrais)(?:[ -]tu)? )?(?:ouvr\\w*|lanc\\w*|demarr\\w*|ferm\\w*|quitt\\w*|relanc\\w*|arret\\w*)(?:[ -]moi)? (?:le logiciel |l'appli(?:cation)? )?${motif(id)}[ .!?]*$`, 'u');
@@ -37,24 +41,40 @@ function sEnSert(phrase: string, id: string): boolean {
 /** Les logiciels branchés dont la phrase demande de se servir. `branches` : `prisesBranchees`. */
 export function logicielsVises(texte: string, branches: readonly string[]): string[] {
   if (!branches.length) return [];
-  const phrase = plat(texte);
+  // Ce qui est entre guillemets est à écrire, pas à comprendre.
+  const phrase = plat(texte.replace(/«[^»]*»|"[^"]*"|“[^”]*”/gu, ' '));
   // Une longue demande n'est jamais jugée sur un mot du milieu : seul son début dit à qui elle parle.
   const debut = phrase.slice(0, 400);
   if (IMPRIME.test(debut)) return [];
   return branches.filter((id) => {
-    const nom = new RegExp(motif(id), 'gu');
-    return sEnSert(debut, id) && !PROGRAMME(id).test(debut) && !RACONTE.test(debut) && !PARLE_DU_LOGICIEL.test(debut.replace(nom, ' '));
+    const reste = debut.replace(new RegExp(motif(id), 'gu'), ' ');
+    const dedans = new RegExp(`\\bdans(?: le logiciel| mon| ma)? ${motif(id)}(?![a-z0-9])`, 'u').test(debut);
+    return sEnSert(debut, id) && !PROGRAMME(id).test(debut) && !RACONTE.test(debut) && !DECOR(id).test(debut) && !PARLE_DU_LOGICIEL.test(reste) && (dedans || !PARLE_PEUT_ETRE.test(reste));
   });
 }
 
-/** « Mets-le en rouge », « et supprime la lampe », juste après un travail dans un logiciel branché. */
-const SUITE =
-  /^(?:jarvis[ ,]+)?(?:(?:et|puis|maintenant|ensuite|non)[ ,]+)*(?:\p{L}+-(?:le|la|les|lui|leur|en|y)(?![\p{L}])|(?:ajout|supprim|enlev|retir|effac|cree|chang|deplac|renomm|tourn|agrandi|redui|modifi)\w* |(?:fais|mets) (?:un |une |le |la |les )|combien )/u;
+/**
+ * « Mets-le en rouge », « et supprime la lampe », juste après un travail dans un logiciel branché. Seulement un
+ * geste qu'on fait sur un objet : « éteins-les », « mets-le plus fort », « ajoute du lait » vont au tri, qui lit
+ * les derniers échanges.
+ */
+const COULEUR = '(?:rouge|bleu|vert|jaune|noir|blanc|orange|rose|violet|gris|marron|metal|bois|verre)\\w*';
+const SUITE = new RegExp(
+  "^(?:jarvis[ ,]+)?(?:(?:et|puis|maintenant|ensuite|non)[ ,]+)*(?:" +
+    [
+      "(?:renomm|supprim|effac|enlev|retir|deplac|tourn|agrandi|redui|color|pein|dupliqu|align|centr|pivot|etir)\\w*-(?:le|la|les)(?![a-z])",
+      `(?:mets|met|passe|fais|peins)-(?:le|la|les) (?:en |tout en )?${COULEUR}(?![a-z])`,
+      "(?:mets|met|fais)-(?:le|la|les) (?:un peu |beaucoup |deux fois )?(?:plus |moins )(?:grand|petit|gros|haut|large|long|epais|fin)\\w*",
+      "(?:ajout|cre|supprim|enlev|retir|effac|deplac|renomm|dupliqu|fai)\\w* (?:un|une|le|la|les|l'|deux|trois) ?(?:autre |petit |petite |grand |grande )?(?:cubes?|spheres?|cylindres?|cones?|tores?|objets?|lampes?|cameras?|plans?|plaques?|pieces?|boites?|trous?|percages?|materiaux?|esquisses?|calques?)(?![a-z])",
+    ].join('|') +
+    ')',
+  'u',
+);
 
 export function suiteDuLogiciel(texte: string, history: readonly ChatMessage[], branches: readonly string[]): boolean {
   if (!branches.length) return false;
   const phrase = plat(texte);
-  return phrase.length <= 120 && SUITE.test(phrase) && !PARLE_DU_LOGICIEL.test(phrase) && !IMPRIME.test(phrase) && logicielDAvant(history) !== null;
+  return phrase.length <= 120 && SUITE.test(phrase) && !PARLE_DU_LOGICIEL.test(phrase) && !PARLE_PEUT_ETRE.test(phrase) && !IMPRIME.test(phrase) && logicielDAvant(history) !== null;
 }
 
 /** Le logiciel dont on s'est servi au dernier échange. `history` peut finir par la phrase du tour. */

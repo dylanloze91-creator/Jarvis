@@ -68,6 +68,7 @@ interface Ouvert {
   perime: boolean;
   enCours: number;
   repos: ReturnType<typeof setTimeout> | null;
+  fini: boolean;
 }
 
 const NOM_VARIABLE = /^[A-Za-z_][A-Za-z0-9_]{0,60}$/u;
@@ -260,7 +261,14 @@ export class PrisesService {
     const dossier = join(this.deps.userDataPath(), 'prises', prise.id);
     await mkdir(dossier, { recursive: true });
     const variables = Object.fromEntries(Object.entries(prise.variables).map(([nom, valeur]) => [nom, this.deps.cipher.decryptString(Buffer.from(valeur, 'base64'))]));
-    return (this.deps.brancher ?? brancherPourDeVrai)(prise, { dossier, variables });
+    // Un programme qui plante écrit parfois ses variables : leurs valeurs ne vont ni au journal, ni à l'écran.
+    const masquer = (error: unknown): never => {
+      let dit = error instanceof Error ? error.message : String(error);
+      for (const valeur of Object.values(variables)) if (valeur.length > 3) dit = dit.replaceAll(valeur, '•••');
+      throw new Error(dit);
+    };
+    const lien = await (this.deps.brancher ?? brancherPourDeVrai)(prise, { dossier, variables }).catch(masquer);
+    return { ...lien, outils: () => lien.outils().catch(masquer), appeler: (nom, args, signal) => lien.appeler(nom, args, signal).catch(masquer) };
   }
 
   private pourquoi(prise: Pick<Prise, 'nom'>, error: unknown): string {
@@ -277,11 +285,14 @@ export class PrisesService {
     const deja = this.ouverts.get(prise.id);
     if (deja) return deja;
     const ouverture = this.ouvrirLien(prise).then(async (lien) => {
-      const ouvert: Ouvert = { lien, perime: true, enCours: 0, repos: null };
+      const ouvert: Ouvert = { lien, perime: true, enCours: 0, repos: null, fini: false };
       lien.surChangement(() => {
         ouvert.perime = true;
       });
       lien.surArret(() => {
+        // Son minuteur s'en va avec lui : il fermerait le suivant, peut-être en plein travail.
+        if (ouvert.repos) clearTimeout(ouvert.repos);
+        ouvert.fini = true;
         if (this.ouverts.get(prise.id) === ouverture) this.ouverts.delete(prise.id);
       });
       // Jarvis s'est fermé, ou la prise a été retirée, pendant qu'elle s'ouvrait.
@@ -299,14 +310,21 @@ export class PrisesService {
   }
 
   /** Le logiciel ouvert, et sa liste d'outils comparée à celle qui a été acceptée. */
-  private async pret(prise: PriseGardee): Promise<Ouvert> {
+  private async pret(prise: PriseGardee, encore = true): Promise<Ouvert> {
+    const deja = this.ouverts.has(prise.id);
     const ouvert = await this.ouvert(prise);
+    // Une adresse ne prévient pas quand le logiciel est fermé puis rouvert : sa liste est relue à chaque fois.
+    if (prise.adresse) ouvert.perime = true;
     if (ouvert.perime) {
       ouvert.perime = false;
-      const annonces = await ouvert.lien.outils().catch((error: unknown) => {
+      const annonces = await ouvert.lien.outils().catch(async (error: unknown) => {
         ouvert.perime = true;
-        throw error;
+        await this.fermer(prise.id);
+        if (!deja || !encore) throw error;
+        return null;
       });
+      // Le lien d'avant était mort : une seule nouvelle ouverture.
+      if (!annonces) return this.pret(prise, false);
       const autreVersion = prise.versionVue !== undefined && prise.versionVue !== ouvert.lien.version;
       const { outils, change } = rapprocher(prise.outils, annonces);
       if (change || autreVersion) {
@@ -325,7 +343,7 @@ export class PrisesService {
 
   private reposer(id: string, ouvert: Ouvert): void {
     if (ouvert.repos) clearTimeout(ouvert.repos);
-    ouvert.repos = ouvert.enCours > 0 ? null : setTimeout(() => void this.fermer(id), this.deps.reposMs ?? REPOS_MS);
+    ouvert.repos = ouvert.fini || ouvert.enCours > 0 ? null : setTimeout(() => void this.fermer(id), this.deps.reposMs ?? REPOS_MS);
     ouvert.repos?.unref();
   }
 
@@ -411,7 +429,7 @@ export class PrisesService {
       const brut = texteDuResultat(reponse.contenu, reponse.structure);
       const lu = lireResultat(logiciel, brut);
       if (lu.piege) this.deps.log?.(`[prises] ${logiciel} : la réponse de « ${texteVisible(outil.nom).slice(0, 80)} » contenait un ordre, retiré`);
-      if (reponse.erreur || ditUnEchec(brut)) return { ok: false, outcome: 'definitive', content: `« ${logiciel} » n’a pas réussi.\n${lu.texte}` };
+      if (reponse.erreur || (sorteOutil(outil.nom) === 'agir' && ditUnEchec(brut))) return { ok: false, outcome: 'definitive', content: `« ${logiciel} » n’a pas réussi.\n${lu.texte}` };
       // Une action sans un mot en retour : rien ne dit qu'elle est faite.
       if (sorteOutil(outil.nom) === 'agir' && !brut) return { ok: true, outcome: 'success', content: `La demande est partie dans « ${logiciel} », mais il n’a rien répondu : je ne peux pas le vérifier.` };
       return { ok: true, outcome: 'success', content: lu.texte };

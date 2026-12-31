@@ -3,6 +3,7 @@ import { plainWords } from '../vitesse/contexteTete.js';
 import { misnamedChange } from '../agent/safetyNet.js';
 import { allowsOverwrite, canOverwrite, overwriteTarget } from '../agent/overwriteGuard.js';
 import { redactValue } from '../security/redact.js';
+import { estOutilLogiciel } from '../prises/outils.js';
 import type { ToolSchema } from '../providers/types.js';
 import type { ToolCall, ToolCallOutcome } from '../types.js';
 import { auditedArguments, ToolManager, type ToolExecutionEvents } from './manager.js';
@@ -113,6 +114,11 @@ export interface TeamToolViewOptions {
   request?: string;
   /** Le reste de ce que les outils réservés aux équipes savent du tour (`ToolContext.turn`, `turnFacts`). */
   turn?: Partial<Omit<ToolTurn, 'request'>>;
+  /**
+   * Carte 15g — ce que les logiciels branchés ont répondu pendant ce tour, ratés compris. Le même tableau pour
+   * toutes les étapes du tour : une relance ne doit pas oublier qu'une réponse était piégée.
+   */
+  lus?: string[];
 }
 
 /** Longueur gardée du résultat d'un outil, pour retrouver une adresse déjà lue. */
@@ -147,7 +153,7 @@ export class TeamToolView extends ToolManager {
     base: ToolManager,
     facades: readonly ToolFacade[],
     options: TeamToolViewOptions = {},
-    state: TurnState = { failures: new Map(), done: new Map(), read: [...(options.turn?.read ?? [])], unshared: [] },
+    state: TurnState = { failures: new Map(), done: new Map(), read: [...(options.turn?.read ?? []), ...(options.lus ?? [])], unshared: [] },
   ) {
     super();
     this.base = base;
@@ -189,7 +195,10 @@ export class TeamToolView extends ToolManager {
     const real = this.base.get(call.name);
     const context: ToolContext = { ...asked, turn: this.turn() };
     const outcome = await (real && real === this.get(call.name) ? this.base.execute(call, context, events) : super.execute(call, context, events));
-    if (outcome.status === 'ok') (outcome.private ? this.state.unshared : this.state.read).push(outcome.content.slice(0, READ_KEPT));
+    if (estOutilLogiciel(outcome.name)) {
+      this.state.read.push(outcome.content.slice(0, READ_KEPT));
+      this.options.lus?.push(outcome.content.slice(0, READ_KEPT));
+    } else if (outcome.status === 'ok') (outcome.private ? this.state.unshared : this.state.read).push(outcome.content.slice(0, READ_KEPT));
     return outcome;
   }
 

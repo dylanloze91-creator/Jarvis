@@ -41,14 +41,14 @@ export function sorteOutil(nom: string): SorteOutil {
 
 /** L'imprimante reste à l'atelier 3D : un outil qui en parle n'est jamais proposé. */
 const NOM_IMPRIME = new Set(['print', 'printer', 'printing', 'imprimer', 'imprime', 'imprimante', 'impression', 'gcode', 'octoprint', 'moonraker', 'klipper', 'bambu', 'prusa', 'orca', 'cura', 'slicer', 'slice']);
-const PARLE_IMPRIMANTE = /\b(?:3d[- ]?print\w*|printers?|imprimantes?|g-?code|octoprint|moonraker|klipper|bambu(?:lab)?|prusa\w*|orca ?slicer|cura|slicers?)\b/iu;
+const PARLE_IMPRIMANTE = /\b(?:3d[- ]?print\w*|printers?|imprimantes?|g-?code|octoprint|moonraker|klipper|bambu(?:lab)?|prusa\w*|orca ?slicer|cura|slicers?|imprim\w*|impressions?)\b/iu;
 
 export function toucheImprimante(outil: Pick<OutilAnnonce, 'nom' | 'description'>): boolean {
   return motsDuNom(outil.nom).some((mot) => NOM_IMPRIME.has(mot)) || PARLE_IMPRIMANTE.test(outil.description);
 }
 
 /** Un appel qui vise l'imprimante par un détour (du code, une adresse) : arrêté avant la carte. */
-const APPEL_IMPRIMANTE = /octoprint|moonraker|klipper|\/printer\/|job_queue|\.gcode\b|bambu(?:lab)?/iu;
+const APPEL_IMPRIMANTE = /octoprint|moonraker|klipper|\/printer\/|job_queue|:7125\b|\/api\/files\/|\/server\/files\/|\.gcode\b|bambu(?:lab)?/iu;
 
 export function appelImprimante(args: unknown, adresses: readonly string[] = []): boolean {
   const texte = JSON.stringify(args ?? {}).toLowerCase();

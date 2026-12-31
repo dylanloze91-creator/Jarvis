@@ -1509,6 +1509,8 @@ export class ChatSession {
       const teamsNow = route.teams ?? [];
       const afterQuestion = endsWithQuestion(conversation.messages);
       const facts = turnFacts(conversation.messages);
+      /** Carte 15g — ce que les logiciels branchés ont répondu pendant ce tour, relances comprises. */
+      const softwareSaid: string[] = [];
       /** Les consignes du tour (fiches, préférences, résumé), sans les phrases d'exemple du recueil. */
       let toldToModel = '';
       /** Le tour d'une équipe sur la demande : la première (choisie par le tri), ou celle à qui on l'a passée. */
@@ -1556,6 +1558,7 @@ export class ChatSession {
               ...(withoutScreen(input.place) ? { noCard: true as const } : {}),
               ...facts,
             },
+            ...(team === 'logiciels' ? { lus: softwareSaid } : {}),
             // La tête qui a un long texte sous les yeux répond elle-même : aucune autre équipe ne l'a. Toujours les
             // mêmes outils d'une question à l'autre, sinon Ollama relit tout le texte.
             net: !listens && !holdsText,
