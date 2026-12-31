@@ -1,7 +1,8 @@
 ---
-statut: en-cours
+statut: a-faire
+quand: apres-5086
 code: pret
-controle: bon
+controle: a-refaire
 repare: correcteur
 pour: bureau
 depend-de: 11b, 11d
@@ -61,3 +62,7 @@ Branche `claude/equipe-14-modeles` (partie de la 15c). Il faut Windows, Ollama, 
 - 31/12, 6 h 30 (vérificateur) : **Contrôles d'avance : bon**, commit `f5853cd1`. Seul l'essai `aucunNom.test.ts` a changé depuis `1a8bbc1c`. Toute la branche recopiée avec des fins de ligne Windows : l'ancien essai est rouge, le nouveau vert, et il voit toujours un nom de modèle ajouté exprès ; 12 autres cas (fins de ligne mélangées, commentaires, dernière ligne, fichier vide) bons. Types et style sans erreur, cœur 10 291 verts (2 sautés), bureau 2 554 verts et les 17 rouges connus sous Linux. Fusion avec `claude/equipe` sans conflit. **Reste sous Windows** : rejouer `aucunNom.test.ts` une fois. La reprise des réparations de la 15a et de la 11d, avant de réunir, reste à faire.
 - 31/12, 7 h 08 (responsable) : la 5.0.86 est publiée, la carte entre dans la version d'après. Rien à refaire : reprendre les réparations de la 15a, de la 11b et de la 11d une fois ces cartes bonnes, repasser les essais, puis `a-verifier`.
 - 31/12, 8 h 49 (bureau) : je reprends les réparations de la 11b, de la 11d, de la 15a et de la 15c dans `claude/equipe-14-modeles`.
+- 31/12, 9 h 05 (bureau) : **réparations reprises, rangée, code prêt**, `claude/equipe-14-modeles` @ `fc8c8bd6`. Elle réunit la 15c à jour (`ec18f81d`), donc la 11b corrigée, la 11d, la 15a et la 15e, sans conflit. Aucun autre code changé.
+  - **Essais** : cœur 10 734 verts, 2 sautés, dont `aucunNom.test.ts` (aucun nom de modèle n'est revenu avec le code des autres cartes) ; bureau 2 610 verts et les 17 rouges connus sous Linux ; types bons, style 0 erreur ; l'application se construit.
+  - **À contrôler** : la réunion seulement. **Sous Windows** : rejouer `aucunNom.test.ts` une fois. Pas essayé : un vrai Ollama, les vraies notes d'examen.
+  - **À savoir** : elle ne contient ni la 15b ni la 15f. **Responsable** : `quand:` à retirer pour l'ouvrir au contrôle ; à réunir en dernier.
