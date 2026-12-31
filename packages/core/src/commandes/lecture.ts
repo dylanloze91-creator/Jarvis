@@ -756,6 +756,17 @@ export function demandeSaCommande(text: string, contenu: ContenuCommande): boole
   return new RegExp(`(?:^| )(?:me|m|nous) (?:doit|doivent)(?: .*)? ${n}$|(?:^| )${n} (?:me|m|nous) (?:doit|doivent)|(?:^| )(?:commandes?|vente) (?:de|d|pour|a) ${n}(?: .*)?$|(?:^| )${n} (?:m )?a (?:command|pris|achet)[a-z]*(?: (?:quoi|combien))?$|(?:^| )(?:m )?a (?:command|achet|pris)[a-z]* ${n}$|(?:^| )prix pour ${n}$|(?:^| )(?:livrer|livraison|livre)(?: (?:de|d|a|pour|chez))? ${n}$`).test(dit);
 }
 
+const SANS_NOM = /^(?:(?:et|alors|du coup|donc|bon|jarvis|dis moi) )*(?:(?:ca|cela) (?:me |nous )?fait combien|combien (?:ca|cela) (?:me )?fait|combien|(?:il|elle|ils|elles) (?:me |m )?doi(?:t|vent) combien|combien (?:il|elle|ils|elles) (?:me |m )?doi(?:t|vent)|(?:je|on) (?:le |la |les |lui )?livre (?:quand|quel jour)|quand (?:est ce que |c est que )?(?:je|on) (?:le |la |les |lui |dois |doit )*livrer?|c est (?:a livrer |pour )(?:quand|quel jour)|(?:il|elle|ils|elles) en (?:a|ont|veut|voulait) (?:pris |commande |achete |voulu )?combien|combien (?:il|elle|ils|elles) en (?:a pris|ont pris|veut|voulait|a commande)|(?:il|elle|ils|elles) (?:a|ont) (?:pris|commande|achete) quoi|(?:c est )?quoi (?:le total|la commande)|(?:quel est |c est quoi )le (?:total|prix total|jour de livraison))(?: (?:au total|en tout|deja|maintenant|du coup|la|alors|la commande|la livraison))*$/;
+
+/** « Combien au total ? », « je livre quand ? » : une question sur la commande dont on parle, sans la nommer. */
+export function demandeSansNom(text: string): boolean {
+  const dit = toPhrase(text.replace(/[?!.]/gu, ' ')).plain.trim();
+  return dit !== 'combien' && SANS_NOM.test(dit);
+}
+
+/** « Mets à jour la commande », sans dire quoi. */
+export const demandeMiseAJour = (text: string): boolean => /^(?:(?:jarvis|et|bon|alors) )*(?:mets|met|corrige|modifie|change|tu peux (?:mettre|corriger|modifier|changer))(?: a jour)? (?:la commande|le carnet|la vente|mon carnet)$/.test(toPhrase(text.replace(/[?!.]/gu, ' ')).plain.trim());
+
 /** Le client ou un article de cette commande est nommé. */
 export function nommeCommande(text: string, contenu: ContenuCommande): boolean {
   const mots = ` ${trimRequest(toPhrase(marquer(text))).text} `;
@@ -763,7 +774,7 @@ export function nommeCommande(text: string, contenu: ContenuCommande): boolean {
   return client.some((mot) => mots.includes(` ${mot} `)) || contenu.lignes.some((one) => new RegExp(` ${cleArticle(one.quoi)}[sx]? `).test(mots));
 }
 
-const EN_VEUT = new RegExp(`^(?:(?:non|finalement|en fait|du coup|ah|bon|et) )*(il|elle|ils|elles|le client|la cliente|(?:[a-z]+ ){0,2}[a-z]+) en (?:veut|veulent|voudrait|voudraient|prend|prendra|prennent|aimerait|faut)(?: (?:plutot|finalement|juste|en fait))? (${NOMBRE})(?: (?:en fait|finalement|plutot|maintenant|du coup|en tout|pas ${NOMBRE}|au lieu de ${NOMBRE}))*$`);
+const EN_VEUT = new RegExp(`^(?:(?:non|finalement|en fait|du coup|ah|bon|et) )*(il|elle|ils|elles|le client|la cliente|(?:[a-z]+ ){0,2}[a-z]+) en (?:veut|veulent|voudrait|voudraient|prend|prendra|prennent|aimerait)(?: (?:plutot|finalement|juste|en fait))? (${NOMBRE})(?: (?:en fait|finalement|plutot|maintenant|du coup|en tout|pas ${NOMBRE}|au lieu de ${NOMBRE}))*$`);
 
 /** « Elle en veut 4 en fait », « finalement Igor en veut trois » : le nouveau nombre. « Maman en veut 3 » ne parle pas du client. */
 export function lireEnVeut(text: string, contenu: ContenuCommande | null = null): number | null {

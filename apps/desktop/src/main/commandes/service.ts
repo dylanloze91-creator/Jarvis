@@ -29,6 +29,8 @@ import {
   demandeSiCestFait,
   lireEnVeut,
   demandeSaCommande,
+  demandeSansNom,
+  demandeMiseAJour,
   demandeSiCestSur,
   VENTE_PAS_NOTEE,
   nommeCommande,
@@ -245,6 +247,12 @@ export class CommandesService {
     if (ici.length && (demandeSiCestFait(dit) || (demandeSiCestSur(dit) && this.calme(conversation!, ici)))) {
       const nommees = ici.filter((one) => nommeCommande(dit, one));
       if (nommees.length || parole) return { sorte: 'carnet', ids: (nommees.length ? nommees : ici.slice(0, 1)).map((one) => one.id), paye: false };
+    }
+    if (parole && ici.length && demandeMiseAJour(dit)) return { sorte: 'champ', champ: null, id: ici[0]!.id };
+    const recente = ici.length > 0 && (parole || (this.now() - ici[0]!.discussion!.le < CORRECTION_MS && /(?<!\p{L})(?:ils?|elles?|livr\p{L}*)(?!\p{L})/iu.test(dit)));
+    if (recente && demandeSansNom(dit)) {
+      const vivantes = ici.filter((one) => one.etat !== 'annulee');
+      return { sorte: 'carnet', ids: (vivantes.length ? vivantes : ici).slice(0, DITES).map((one) => one.id), paye: /(?<!\p{L})doi(?:t|vent)(?!\p{L})/iu.test(dit) };
     }
     if (!demandeUneReponse(dit) || demandeUnTexte(dit)) return null;
     const siennes = (this.carnet?.commandes ?? []).filter((one) => one.etat !== 'annulee' && demandeSaCommande(dit, one));

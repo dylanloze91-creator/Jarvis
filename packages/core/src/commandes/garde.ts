@@ -16,10 +16,10 @@ import { plainOf, toPhrase } from '../pensebete/phrase.js';
 
 const JOURS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
 const NOTE = String.raw`(?:not|reten|retien|enregistr|mémoris|inscri|pris (?:bonne )?note|prends (?:bonne )?note)`;
-const CHANGE = String.raw`(?:corrig|modifi|chang|rectifi|ajust|ajout|rajout|actualis|remplac|annul|supprim|enlev|retir|remis|mis(?:e|es)? |mets |déplac|décal|repouss|report|avanc|marqu|valid|confirm|effectu|réglé|livré|payé|pris(?:e|es)? en compte|prends en compte|(?:en )?tiens compte|occupe|fait(?:e|es|s)?(?=[\s.,!:]|$)(?! (?:pour|partie|que|de)(?!\p{L})))`;
+const CHANGE = String.raw`(?:corrig|modifi|chang|rectifi|ajust|ajout|rajout|actualis|remplac|annul|supprim|effac|précisé|passée?s? à |enlev|retir|remis|mis(?:e|es)? |mets |déplac|décal|repouss|report|avanc|marqu|valid|confirm|effectu|réglé|livré|payé|pris(?:e|es)? en compte|prends en compte|(?:en )?tiens compte|occupe|fait(?:e|es|s)?(?=[\s.,!:]|$)(?! (?:pour|partie|que|de|avec)(?!\p{L})))`;
 const PETITS = String.raw`(?:(?:bien|donc|aussi|tout|déjà|maintenant|désormais|tout de suite|y|en|le|la|les|l['’]|m['’]en) ?)*`;
 const annonceDe = (mots: string): RegExp => new RegExp(
-  String.raw`(?<!\p{L})(?:(?:je l['’]ai|je les ai|j['’]ai|j['’]en|je viens de|je vais|je l['’]|j['’]|je m['’]en|je) ?${PETITS}${mots}|(?:c['’]est|est|sont|sera|a été|ont été|a bien été|voilà,?) ${PETITS}${mots}|(?:commande|vente|prix|livraison|quantité|date|devis|total|correction|modification|changement)s? ${PETITS}${mots})|^\P{L}*(?:(?:oui|ok|bon|parfait|d['’]accord|très bien|voilà|super|et)\P{L}+)*(?:bien )?${mots}`,
+  String.raw`(?<!\p{L})(?:(?:je l['’]ai|je les ai|je (?:lui|leur) (?:en )?ai|j['’]ai|j['’]en|je viens de|je vais|je l['’]|j['’]|je m['’]en|je) ?${PETITS}${mots}|(?:c['’]est|est|sont|sera|a été|ont été|a bien été|voilà,?) ${PETITS}${mots}|(?:commande|vente|prix|livraison|quantité|date|devis|total|correction|modification|changement)s? ${PETITS}${mots})|^\P{L}*(?:(?:oui|ok|bon|parfait|d['’]accord|très bien|voilà|super|et)\P{L}+)*(?:bien )?${mots}`,
   'iu',
 );
 const ANNONCE_NOTE = annonceDe(NOTE);
@@ -47,6 +47,7 @@ function montantsDe(reponse: string): number[] {
   return [
     ...lireMontants(mots.trim()).map((one) => one.centimes),
     ...[...mots.matchAll(new RegExp(`(?<= )((?:${NOMBRES} )+)(?=(?:la piece|piece|chacune?|l unite|la paire) )|(?<= prix (?:est|passe|sera|est maintenant) (?:de|a) )((?:${NOMBRES} )+)`, 'g'))]
+      .concat([...mots.matchAll(new RegExp(`(?<= )${NOMBRES} a ((?:${NOMBRES} )+)`, 'g'))])
       .flatMap((one) => { const lu = lireNombre((one[1] ?? one[2])!.trim()); return lu === null ? [] : [Math.round(lu * 100)]; }),
   ];
 }
@@ -66,6 +67,8 @@ function autreNombre(reponse: string, commandes: readonly ContenuCommande[]): bo
   const mots = simple(reponse).trim().split(' ');
   const quantite = /(?<= )(?:quantite|nombre) (?:[a-z]+ ){0,3}(?:de|a) ([a-z0-9]+) /.exec(simple(reponse));
   if (quantite && lireNombre(quantite[1]!) !== null && !lignes.some((one) => one.quantite === lireNombre(quantite[1]!))) return true;
+  const fait = new RegExp(` ca (?:en )?fait (${NOMBRES}) (?!euros|centimes|pour cent|${NOMBRES})`).exec(simple(reponse));
+  if (fait && !lignes.some((one) => one.quantite === lireNombre(fait[1]!)) && !uniques(commandes).includes(lireNombre(fait[1]!)! * 100)) return true;
   return mots.some((mot, place) => {
     if (!new RegExp(`^${NOMBRES}$`).test(mot)) return false;
     const nombre = lireNombre(mot);
@@ -77,8 +80,10 @@ function autreNombre(reponse: string, commandes: readonly ContenuCommande[]): bo
 /** Un autre jour de livraison que celui du carnet. */
 function autreJour(reponse: string, commandes: readonly ContenuCommande[]): boolean {
   const vrais = commandes.flatMap((one) => (one.livraison ? [JOURS[new Date(one.livraison.at).getDay()]!] : []));
-  return reponse.split(/(?<=[.!?\n])\s*/u).some((phrase) => /(?<!\p{L})(?:livr\p{L}*|command\p{L}*|report\p{L}*|décal\p{L}*|repouss\p{L}*)(?!\p{L})/iu.test(phrase)
-    && [...simple(phrase).matchAll(new RegExp(`(?<= )(?:${JOURS.join('|')})(?= )`, 'g'))].some(([jour]) => !vrais.includes(jour)));
+  return reponse.split(/(?<=[.!?\n])\s*/u).some((phrase) => {
+    const jours = [...simple(phrase).matchAll(new RegExp(`(?<= )(?:${JOURS.join('|')})(?= )`, 'g'))].map(([jour]) => jour);
+    return /(?<!\p{L})(?:livr\p{L}*|command\p{L}*|report\p{L}*|décal\p{L}*|repouss\p{L}*)(?!\p{L})/iu.test(phrase) && jours.length > 0 && !jours.some((jour) => vrais.includes(jour));
+  });
 }
 
 const autrePrix = (reponse: string, commandes: readonly ContenuCommande[]): boolean => {
@@ -87,7 +92,13 @@ const autrePrix = (reponse: string, commandes: readonly ContenuCommande[]): bool
 };
 
 /** La réponse cite-t-elle un prix, un nombre d'articles ou un jour qui n'est celui d'aucune de ces commandes ? */
-export const reditAutrement = (reponse: string, commandes: readonly ContenuCommande[]): boolean => autrePrix(reponse, commandes) || autreNombre(reponse, commandes) || autreJour(reponse, commandes);
+export function reditAutrement(reponse: string, commandes: readonly ContenuCommande[]): boolean {
+  const dite = sansConseil(reponse);
+  return autrePrix(dite, commandes) || autreNombre(dite, commandes) || autreJour(dite, commandes);
+}
+
+/** « Tu peux proposer 25 € pièce », « beaucoup prennent 40 € » : un conseil, pas ce qui est au carnet. */
+const sansConseil = (reponse: string): string => reponse.split(/(?<=[.!?\n])\s*/u).filter((phrase) => !/(?<!\p{L})(?:tu (?:peux|pourrais)|propose|demande-lui|beaucoup|en général|souvent|en moyenne)(?!\p{L})/iu.test(phrase)).join(' ');
 
 /** Une question, ou un texte à écrire (« un message pour Igor ») : la réponse peut parler de la commande librement. */
 export function demandeUneReponse(dit: string): boolean {
@@ -107,8 +118,11 @@ export const demandeSiCestFait = (dit: string): boolean =>
 /** « Tu es sûr ? », juste après une commande. */
 export const demandeSiCestSur = (dit: string): boolean => /\?/.test(dit) && /^(?:(?:alors|et|donc|bon|jarvis|euh) )*(?:(?:tu es|t es|c est) (?:bien |vraiment )?(?:sure?|certaine?|bon)|sur|vraiment)$/.test(plainOf(dit).trim());
 
-const AILLEURS = /(?<= )(?:volume|son|lumieres?|lampes?|musique|chanson|morceau|minuteurs?|reveils?|rappels?|rappelle|alarmes?|listes?|courses|images?|meteo|mails?|pain|colis|internet)(?= )/;
-const AUTRE_SUJET = /^ (?:(?:jarvis|et|bon|alors|dis) )*(?:cherche|trouve|lis|raconte|explique|parle|donne moi|montre|lance|joue|ouvre|ferme|allume|eteins|bonjour|salut|coucou|bonsoir|bonne|ca va|comment|bravo|bien joue|super|genial|excellent|je vais|je sors|je pars|j ai|encore une|t es|tu es|sinon|qui|pourquoi|c est quoi)(?= )|(?<= )(?:en general|en moyenne|idees?|achetee?|commande une?|colis)(?= )/;
+/** « C'est corrigé », « j'ai annulé », « la commande est à jour » : sans outil qui a agi, c'est faux, quoi qu'il ait dit. */
+const CHANGE_NET = new RegExp(String.raw`^\P{L}*(?:(?:oui|ok|bon|parfait|d['’]accord|très bien|voilà|super|top)\P{L}+)*(?:(?:et |voilà )?(?:c['’]est|je l['’]ai|je les ai|j['’]ai) ${PETITS}(?:corrig|modifi|rectifi|annul|supprim|effac|décal|repouss|report|mis à jour|passée?s? à )|(?:la|sa|cette|votre) (?:commande|vente|livraison)[^.!?]{0,30} est ${PETITS}(?:corrig|modifi|annul|supprim|effac|décal|report|repouss|livré|payé|réglé|confirm|marqu|à jour|au nom|remis))`, 'iu');
+
+const AILLEURS = /(?<= )(?:volume|le son|lumieres?|lampes?|musique|chanson|morceau|minuteurs?|reveils?|rappels?|rappelle|alarmes?|listes?|courses|images?|meteo|mails?|pain|colis|internet)(?= )/;
+const AUTRE_SUJET = /^ (?:(?:jarvis|et|bon|alors|dis) )*(?:cherche|trouve|lis|raconte|explique|parle|donne moi|montre|lance|joue|ouvre|ferme|allume|eteins|bonjour|salut|coucou|bonsoir|bonne|ca va|comment|bravo|bien joue|super|genial|excellent|je vais|je sors|je pars|j ai|encore une|t es|tu es|sinon|qui|pourquoi|c est quoi)(?= )|(?<= )(?:ma commande|mon (?:paquet|train|vol|match)|mes commandes|j attends|amazon|le (?:train|match|film)|rendez vous|en general|en moyenne|idees?|achetee?|commande une?|colis)(?= )/;
 
 /**
  * La phrase parle-t-elle de la commande ? `nette` : « il en veut un de plus », « le prix », « décale à lundi » ; `courte` :
@@ -116,13 +130,17 @@ const AUTRE_SUJET = /^ (?:(?:jarvis|et|bon|alors|dis) )*(?:cherche|trouve|lis|ra
  */
 export function suiteDeCommande(dit: string): 'nette' | 'courte' | null {
   const mots = simple(dit.replace(/[?!.]/gu, ' '));
-  if (/^ (?:non |nan |bon |jarvis )*(?:oui|ouais|non|ok|okay|d accord|vas y|fais (?:le|la|ca)|on fait comme ca|c est ca|ca marche|parfait|exact|exactement|voila|je confirme|confirme|comme ca|si|entendu|bien sur|enfin bref|tu (?:as|peux) (?:compris|repeter)|et pour|c est bon|(?:tu es|t es) sure?)(?: [a-z0-9]+){0,3} $/.test(mots) && !AILLEURS.test(mots)) return 'courte';
+  if (/^ (?:non |nan |bon |jarvis )*(?:oui|ouais|non|ok|okay|top|allez|alors|nickel|impec|impeccable|go|yes|carrement|ca roule|bah (?:oui|si)|ben (?:oui|si)|d accord|vas y|fais (?:le|la|ca)|on fait comme ca|c est ca|ca marche|parfait|exact|exactement|voila|je confirme|confirme|comme ca|si|entendu|bien sur|enfin bref|tu (?:as|peux) (?:compris|repeter)|et pour|c est bon|(?:tu es|t es) sure?)(?: [a-z0-9]+){0,3} $/.test(mots) && !AILLEURS.test(mots)) return 'courte';
   if (AILLEURS.test(mots) || AUTRE_SUJET.test(mots)) return null;
   const nombre = new RegExp(`(?<= )${NOMBRES}(?= )`).test(mots);
-  return /(?<= )(?:ils?|elles?|le client|la cliente|lui|l autre)(?= ).*(?<= )(?:en|la|l|les|prefere|payee?|paye|regle|annule|doit|prix|euros|avis|remise|plus)(?= )/.test(mots)
+  const jour = new RegExp(`(?<= )(?:demain|${JOURS.join('|')})(?= )`).test(mots);
+  const ordre = mots.replace(/^ (?:(?:tu (?:peux|pourrais)|peux tu|il faut|faut)(?= ))?/, '').replace(/^ ?(?:(?:la|le|les|l) )?/, ' ');
+  return /(?<= )(?:ils?|elles?|le client|la cliente|lui|l autre)(?= ).*(?<= )(?:en|la|l|les|prefere|payee?|paye|regle|annule|doit|livree?s?|desistee?|appelle|prix|euros|avis|remise|plus)(?= )/.test(mots)
+    || /(?<= )(?:lui (?:ai|fais|fait|offre|mets)|la meme (?:chose )?pour|pareil pour|reduc|reduction|ristourne|rabais|precise que|(?:c est|je (?:l |les )(?:ai )?) ?(?:bien )?(?:livree?s?|payee?|reglee?)|vire (?:la|le)|efface (?:la|le)|jette (?:la|le))(?= )/.test(mots)
+    || ((nombre || jour || / pas /.test(mots)) && /(?<= )(?:finalement|en fait|plutot|pret|prete)(?= )/.test(mots))
     || /(?<= )(?:de plus|de moins|en plus|au lieu de|remise|balles|la piece|la paire|chacune?|euros)(?= )/.test(mots)
     || /^(?: [a-z0-9]+){0,4} (?:prix|quantite|nombre|total|livraison|commande|vente|date|client)(?: [a-z0-9]+){0,3} $/.test(mots)
-    || (new RegExp(`^ (?:(?:non|en fait|finalement|plutot|bon|et|jarvis) )*(?:decale|repousse|reporte|avance|change|corrige|modifie|rectifie|annule|rajoute|ajoute|retire|enleve|supprime|livre|passe|mets|compte|note|baisse|monte)(?: (?:le|la|les|ca|l))?(?: |$)`).test(mots) && (nombre || mots.trim().split(' ').length <= 3 || new RegExp(`(?<= )(?:demain|${JOURS.join('|')})(?= )`).test(mots)))
+    || (new RegExp(`^ (?:(?:non|en fait|finalement|plutot|bon|et|jarvis) )*(?:(?:decale|repousse|reporte|avance|change|corrige|modifie|rectifie|annule|rajoute|ajoute|retire|enleve|supprime|livre|passe|compte|note|baisse|monte|efface)r?|mets|mettre)(?: (?:le|la|les|ca|l))?(?: |$)`).test(ordre) && (nombre || jour || ordre.trim().split(' ').length <= 3))
     || (nombre && (revientDessus(dit) || /(?<= )je prefere(?= )/.test(mots) || mots.trim().split(' ').length <= 2))
     ? 'nette' : null;
 }
@@ -151,9 +169,10 @@ export interface CommandesIci {
 }
 
 /** La phrase parle de la commande, ou en parle peut-être : tout est relu avant de sortir. */
-function lien({ dit = '', calme = false, present = calme }: CommandesIci): { suite: boolean; calme: boolean } {
+function lien({ commandes, dit = '', calme = false, present = calme }: CommandesIci): { suite: boolean; calme: boolean } {
   const sorte = suiteDeCommande(dit);
-  return { suite: sorte === 'nette' || (sorte === 'courte' && present), calme: calme && !AUTRE_SUJET.test(simple(dit)) && !AILLEURS.test(simple(dit)) };
+  const deLui = commandes.some((one) => nommeClient(dit, one)) && /(?<= )(?:payee?|reglee?|livree?s?|annulee?|desistee?|pas|change|rappelee?)(?= )/.test(simple(dit)) && !AUTRE_SUJET.test(simple(dit)) && !AILLEURS.test(simple(dit));
+  return { suite: deLui || sorte === 'nette' || (sorte === 'courte' && present), calme: calme && !AUTRE_SUJET.test(simple(dit)) && !AILLEURS.test(simple(dit)) };
 }
 
 /** Cette réponse dit-elle quelque chose de faux sur les commandes de la discussion ? `agi` : un outil a vraiment agi. */
@@ -171,14 +190,15 @@ export function reponseFausse(reponse: string, ici: CommandesIci, agi = false): 
   if (agi) return parle && commandes.length > 0 && (autrePrix(reponse, nommees) || autreNombre(reponse, nommees)) && annonces(reponse, ANNONCE_CHANGE);
   const { suite, calme } = lien(ici);
   if (autrement && (parle || (suite && (article || client || duCarnet || annonceUnChangement(reponse))) || (calme && (article || duCarnet)) || (article && montant && autreNombre(reponse, commandes) && autrePrix(reponse, commandes)))) return true;
-  if (!(suite || calme || parle || (ici.inachevee && ici.present))) return false;
+  const autreChose = AUTRE_SUJET.test(simple(dit)) || AILLEURS.test(simple(dit));
+  if (!autreChose && commandes.length > 0 && annonces(reponse, CHANGE_NET)) return true;
+  // « C'est noté » tout seul, juste après : il peut parler d'autre chose ; avec un prix, un jour ou l'article, non.
+  const precise = montant || article || client || duCarnet || new RegExp(` (?:${JOURS.join('|')}) `).test(simple(reponse));
+  if (!(suite || parle || (calme && precise) || (ici.inachevee && ici.present))) return !autreChose && article && autrement && annonces(reponse, ANNONCE_NOTE);
   // « Oui, c'est noté » répond juste à une question, ou à « merci », tant qu'aucun chiffre ne change.
   const juste = !ici.inachevee && (demandeUneReponse(dit) || isThanks(dit));
-  return annonces(reponse, ANNONCE_CHANGE) || (!juste && annonces(reponse, ANNONCE_NOTE)) || (suite && commandes.length > 0 && DIT_PAYEE.test(reponse));
+  return annonces(reponse, ANNONCE_CHANGE) || (!juste && annonces(reponse, ANNONCE_NOTE));
 }
-
-/** Les paiements ne sont pas notés : « la commande est payée » n'est écrit nulle part. */
-const DIT_PAYEE = /(?<!\p{L})(?:commande|vente)[^.!?]{0,30} est (?:bien |déjà |maintenant )?(?:payée|réglée|livrée|annulée|supprimée|confirmée)/iu;
 
 /** Ce qui est écrit, à la place de ce qui a été inventé. */
 export function direLeCarnet(reponse: string, { commandes, dit = '', inachevee, now = Date.now() }: CommandesIci): string {

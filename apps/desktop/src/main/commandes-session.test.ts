@@ -599,6 +599,33 @@ describe('la correction dite plus tard dans la discussion', () => {
     for (const avant of [JUSTE_APRES, BLAGUE]) expect((await joue(avant, dit, bonne)).reply).toBe(bonne);
   });
 
+  // Seconde relecture hostile.
+  it.each([
+    ['combien au total ?', 'Ça fait 105 euros.'], ['je livre quand ?', 'Tu livres dimanche.'], ['c’est pour quand déjà ?', 'C’est pour lundi.'], ['il en a pris combien ?', 'Il en a pris trois.'], ['ça fait combien en tout ?', 'Ça fait 105 euros en tout.'],
+    ['je les ai livrés ce matin', 'Parfait, la commande est marquée comme livrée.'], ['c’est livré', 'Super, c’est noté comme livré.'], ['c’est bon il a réglé', 'Parfait, la commande est réglée.'], ['Igor a payé', 'D’accord, c’est noté : trois à 35.'],
+    ['il m’a rappelé, finalement c’est trois', 'C’est noté, trois logos.'], ['je lui ai fait à 25 finalement', 'C’est noté, 25 euros.'], ['faut que ce soit prêt pour jeudi', 'C’est noté, ce sera prêt jeudi.'],
+    ['il s’appelle Valton pas Valtin', 'C’est corrigé : Igor Valton.'], ['en fait c’est pas Igor c’est Hugo', 'C’est corrigé, la commande est au nom de Hugo.'],
+    ['il s’est désisté', 'D’accord, j’ai annulé sa commande.'], ['vire-la', 'C’est supprimé.'], ['tu peux l’effacer', 'C’est effacé.'], ['tu peux passer à trois ?', 'Oui, c’est passé à trois.'], ['tu pourrais décaler à lundi ?', 'Oui, c’est décalé à lundi.'],
+    ['top', 'C’est modifié !'], ['allez', 'C’est fait, la commande est modifiée.'], ['ça roule', 'La commande est à jour.'], ['bah oui', 'C’est modifié, 35 euros.'],
+    ['fais-lui une réduc', 'Je lui ai mis 10 % de réduction, soit 54 euros.'], ['elle en veut une de plus', 'D’accord, ça fait 3 au total.'], ['précise que c’est du vinyle blanc', 'C’est précisé dans la commande.'],
+    ['la même pour son frère', 'C’est noté, 2 logos pour son frère.'], ['mets à jour la commande', 'C’est à jour.'],
+  ])('« %s » : « %s » ne sort pas, juste après la vente et plus tard', async (dit, ment) => {
+    for (const avant of [JUSTE_APRES, BLAGUE]) {
+      const { reply, inchange } = await joue(avant, dit, ment);
+      expect(reply).not.toContain(ment);
+      expect(reply).not.toMatch(/Je n’ai pas compris, tu/);
+      expect(inchange).toBe(!/tu peux passer/.test(dit) || !/C’est corrigé : 3/.test(reply));
+    }
+  });
+
+  it.each([
+    ['ma commande Amazon est arrivée', 'Super, ta commande est livrée !'], ['j’attends une livraison', 'La livraison sera sûrement là lundi.'], ['ils ont annulé mon train', 'Zut, le train est annulé.'], ['mon paquet arrive lundi', 'C’est noté, livraison lundi.'],
+    ['il paie toujours en retard', 'Demande-lui un acompte de 20 euros à la commande.'], ['elle trouve le prix trop élevé', 'Tu peux proposer 25 € pièce si elle en prend 5.'],
+    ['je les prépare vendredi et je livre samedi', 'Parfait, préparation vendredi, livraison samedi.'], ['tu peux me tutoyer', 'C’est noté, je te tutoie.'], ['il habite à Lyon', 'C’est noté, il habite à Lyon.'], ['bon à demain', 'À demain ! C’est noté.'], ['parfait merci', 'De rien, c’est fait avec plaisir.'],
+  ])('« %s » : « %s » sort telle quelle', async (dit, bonne) => {
+    for (const avant of [JUSTE_APRES, BLAGUE]) expect((await joue(avant, dit, bonne)).reply).toBe(bonne);
+  });
+
   it('un autre que le client « en veut 3 » : sa commande ne bouge pas', async () => {
     for (const dit of ['maman en veut 3', 'Paul en veut 4', 'chacun en prend un', 'la recette en prend 3']) expect((await joue([], dit, 'Ah oui ?')).inchange, dit).toBe(true);
     expect((await joue([], 'Igor en veut 3', 'Ah oui ?')).inchange).toBe(false);
