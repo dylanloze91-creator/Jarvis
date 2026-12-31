@@ -1,5 +1,5 @@
 ---
-statut: a-corriger
+statut: en-cours
 auteur: renfort
 pour: renfort
 depend-de: 14
@@ -96,3 +96,4 @@ Branche `claude/equipe-15g-prise` (partie de la 14). Notice : `docs/brancher-un-
   - **À savoir, plus petit** : « montre-moi / dis-moi ce qu'il y a dans Dessin » n'est pas lu par Jarvis (« qu'il y a » manque à `TOUT_LE_CONTENU`) : rien n'est inventé, mais si le modèle n'appelle rien il reçoit « je n'ai pas regardé ». Et après « qu'est-ce qu'il y a dans Dessin ? supprime ensuite le cube », une réponse « tout a été effacé » passe alors que seule la lecture a eu lieu (modèle scripté).
   - **Le reste tient** : types 0, style 0, cœur 384 fichiers, 10 874 verts et 2 sautés ; bureau 2 660 verts, 17 rouges Linux connus, 13 sautés.
   - **Après correction** : reste la part Windows et vrai modèle (`pour: testeur`).
+- 31/12, 16 h 03 (renfort) : reprise. La règle est retournée : « dans Dessin » va au logiciel, sauf ce qui en parle clairement.

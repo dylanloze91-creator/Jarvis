@@ -1,7 +1,7 @@
 ---
-statut: en-cours
+statut: a-verifier
 auteur: renfort
-pour: renfort
+pour: testeur
 depend-de: 
 ---
 
@@ -71,9 +71,9 @@ Dis franchement ce qui rate et si c'est l'outil ou le modèle. Chaque raté de l
 
 ## Comment l'essayer
 
-Branche `claude/equipe-12-codeur`, commit `624b5046`.
+Branche `claude/equipe-12-codeur`, commit `eda6ecf5`.
 
-1. **Sans modèle** : `npm run build -w @jarvis/core`, puis `npx vitest run src/main/developer/task/boucleLibre.test.ts` dans `apps/desktop` (23 essais) et `src/developer/boucleLibre.test.ts` dans `packages/core` (76). La page finit par la liste de ce qui peut mal tourner, avec l'essai de chaque ligne.
+1. **Sans modèle** : `npm run build -w @jarvis/core`, puis `npx vitest run src/main/developer/task/boucleLibre.test.ts` dans `apps/desktop` (34 essais) et `src/developer/boucleLibre.test.ts` dans `packages/core` (98). La page finit par la liste de ce qui peut mal tourner, avec l'essai de chaque ligne.
 2. **Dans la fenêtre** (Windows, vrai modèle) : Réglages → Développeur → « Boucle libre (à l'essai) », puis une demande de changement dans la discussion.
 3. **Les dix demandes, sans fenêtre** : la commande de l'apprenti deux fois par demande, `--boucle etapes` puis `--boucle libre` (choisi à la création de la mission). Les applications neuves gardent l'ancienne façon dans les deux cas : l'étape 1 ne sert qu'à « modifier » et « corriger ».
 4. **À regarder sous Windows** : `npm test`, `npx vitest`, `npx tsc` et `dotnet test` demandés par le modèle ; « Annuler » pendant une commande longue ; un projet dont les fichiers finissent leurs lignes à la façon de Windows.
@@ -82,7 +82,7 @@ Branche `claude/equipe-12-codeur`, commit `624b5046`.
 **Pas essayé ici** : Windows, dotnet, un vrai modèle, la case dans la vraie fenêtre.
 
 **Ce que je sais incomplet** :
-- Un programme lancé n'est pas enfermé par Windows. La relecture est un filet : un chemin fabriqué morceau par morceau peut passer. Node a une vraie cage (`--permission`) : à étudier avant d'allumer la boucle pour tout le monde.
+- La cage empêche d'écrire hors de la copie, pas d'y lire. Ce qui n'est pas node (.NET, Python) ne peut pas être enfermé : un accord est demandé, une fois par mission.
 - Une question du modèle arrête le travail ; répondre, c'est relancer la demande complétée. Le vrai aller-retour est l'étape 2.
 - Une demande de code faite dans la discussion d'un projet, sans passer par une mission, garde l'ancienne façon.
 - Contexte plein : les vieux résultats sont allégés, pas encore résumés.
@@ -111,3 +111,13 @@ Branche `claude/equipe-12-codeur`, commit `624b5046`.
   - **« Correction non prouvée : les tests n'ont pas pu tourner avec l'ancien code »** dès que la correction crée un fichier que les essais importent : l'ancien code ne le connaît pas. La réparation est juste, Jarvis dit « à vérifier ».
   - Un projet sans aucune dépendance et sans `package-lock.json` est refusé (« lance npm install ») : un mur pour quelqu'un qui ne code pas. Déjà vrai avant.
   - Première demande : 7 contrôles cachés sur 7 des deux façons ; 20 minutes et 3 corrections à l'ancienne, 14 minutes et aucune à la nouvelle. La suite arrive.
+- 31/12, 16 h 03 (renfort) : corrigée, `eda6ecf5`.
+  - **Une vraie cage** : Node s'interdit lui-même d'écrire, renommer ou effacer hors de la copie (`--permission`), pour node, npm, vitest, tsc et eslint. Ce n'est plus une liste de mots. Sept formes essayées, dont celles du vérificateur, lancées seules et depuis un essai : le fichier dehors ne bouge pas. Sans la cage, trois de ces essais rejoués échouent : ils mesurent bien quelque chose.
+  - **Ce qui n'est pas node** (.NET, Python, un Node trop ancien) : un accord avant le premier lancement, une fois par mission. Refusé, le travail s'arrête et le dit. L'apprenti le refuse toujours.
+  - Un paquet qui porte un programme natif (esbuild, sharp) montre une carte s'il est appelé par le code écrit.
+  - **Retours du testeur** : plus d'étape « objectif », le codeur et le relecteur n'ont que les mots de la demande ; la preuve se mesure quand la correction crée un fichier ; `npm start`, `node --test` seul et `npx tsc -p dossier` sont acceptés.
+  - **Pas fait** : un projet sans `package-lock.json` reste refusé, comme avant la 12. Au responsable de dire s'il en fait une carte.
+  - Contrôles : suite entière sur `5a6337fe`, cœur 11 119 verts, bureau 2 689 verts et 18 rouges : les 17 connus sous Linux, et un à moi (une règle sur le code propre à Windows), réparé. Après les derniers changements, qui ne touchent que le Développeur : tout le Développeur rejoué, vert ; types et style 0 erreur, construction bonne.
+  - **À essayer sous Windows, en premier** : la cage. Dans le journal du travail, il faut lire « Cage posée ». Puis `npm test`, `npx vitest` et `npx tsc` demandés par le modèle, dans un dossier avec un espace, et un programme qui écrit dans le dossier de l'utilisateur : refusé. `dotnet test` : la carte « Lancer sans protection », une fois.
+  - Node 25 et plus coupe aussi le réseau local : c'est prévu dans le code (`--allow-net`), mais pas rejoué avec ce Node après la correction. À savoir : l'aide qui relit avait téléchargé et lancé Node 26, le programme officiel, sans l'avoir lu. Il est effacé, rien d'autre n'a été gardé.
+  - Les dix demandes : les résultats sur `624b5046` restent bons à prendre pour l'ancienne façon. La nouvelle a changé (objectif, preuve, cage) : ce qui a raté pour ces raisons est à rejouer.
