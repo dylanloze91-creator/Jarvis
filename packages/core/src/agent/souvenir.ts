@@ -165,6 +165,7 @@ function split(words: readonly string[], aside: (word: string) => boolean = () =
   return subjects.length && hints.length ? { subjects, hints } : { subjects: [...words] };
 }
 
+const KEEPING = new Set(['reten', 'retie', 'note', 'appri', 'montr', 'sais', 'memor']);
 /**
  * La phrase demande-t-elle de se souvenir d'une discussion ? `null` : elle suit son chemin. `talking` : la discussion est déjà
  * commencée ; « on en était où ? » parle alors d'elle, et le modèle l'a sous les yeux.
@@ -175,7 +176,8 @@ export function recallAsked(text: string, now: Date, talking = false): RecallAsk
   const kind = OUR_TALKS.test(plain) || WHERE_WE_WERE.test(plain) || (EVER.test(plain) && /\?\s*$/u.test(text)) || (REMEMBERS.test(plain) && new RegExp(WHO_SAID).test(plain)) ? 'ours' : REMEMBERS.test(plain) ? 'souviens' : asksAboutEarlier(text) && !new RegExp(WHO_SAID).test(plain) ? 'deja' : null;
   if (!kind) return null;
   const moment = kind === 'deja' ? null : pastMoment(text, now);
-  const subjects = wordsOf(text).filter((word) => !moment || !(MOMENT_WORDS.has(word) || /^\d+$/.test(word)));
+  // « Qu'est-ce que tu as retenu sur moi ? » : la Mémoire énumère, « retenu » n'est pas un sujet (essai de tout ensemble du 31/12).
+  const subjects = wordsOf(text).filter((word) => (!moment || !(MOMENT_WORDS.has(word) || /^\d+$/.test(word))) && (kind === 'ours' || !KEEPING.has(word)));
   if (!subjects.length && !moment) return kind === 'ours' && !talking ? { subjects, moment, kind, latest: true } : null;
   if (!subjects.length && kind !== 'ours') return null;
   const trait = kind === 'deja' ? null : traitOf(plain);

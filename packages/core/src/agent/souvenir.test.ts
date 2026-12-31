@@ -131,6 +131,8 @@ describe('une question sur l’utilisateur, quelle que soit sa tournure (essai e
     'le 14 mars 2025 j’avais acheté quoi ?',
     'dis, mon garagiste, c’est quoi son nom ?',
   ])('reste un souvenir : « %s »', (said) => expect(givesItsData(said)).toBe(false));
+  it.each(['qu’est-ce que tu as retenu sur moi ?', 'tu as retenu quoi sur moi ?', 'qu’est-ce que tu as retenu ?', 'montre ce que tu as retenu', 'rappelle-moi ce que tu sais de moi', 'tu as noté quoi sur moi ?'])('la Mémoire énumère, rien à chercher (essai de tout ensemble du 31/12) : « %s »', (said) => expect(recallAsked(said, NOW)).toBeNull());
+  it('« retenu sur ma fille » cherche la fille', () => expect(recallAsked('qu’est-ce que tu as retenu sur ma fille ?', NOW)?.subjects).toEqual(['fille']));
   it('« j’ai vu que… » ne passe pas devant Internet', () => expect(personalAsked('j’ai vu que le match est fini, quel score pour mon équipe ?', NOW)?.first).toBe(false));
   it('un fait suivi d’une petite question est toujours rangé (relecture)', () => {
     expect(isRecallQuestion('on avait dit quoi pour le vin ?', NOW)).toBe(true);
