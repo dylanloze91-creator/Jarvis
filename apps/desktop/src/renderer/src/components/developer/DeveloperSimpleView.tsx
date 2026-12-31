@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import {
   chosenCodeModel,
+  codeModelWarning,
   MISSION_LABELS,
   REPO_PLACE,
   summarizeOllamaModelForDeveloper,
@@ -137,7 +138,8 @@ export function DeveloperSimpleView({
   const project = projects.find((p) => p.id === activeId) ?? null;
   const codeModel = settings ? chosenCodeModel(settings.developer) : '';
   const chatModel = settings?.developer.chatModel ?? '';
-  const tiroir = tiroirChoisi ?? (!compactChrome && state !== null && (!codeModel || projects.length === 0));
+  // Petite fenêtre : le tiroir couvre la discussion, donc jamais une carte à valider ni les réglages.
+  const tiroir = compactChrome && (state?.confirmation || settingsOpen) ? false : tiroirChoisi ?? (!compactChrome && state !== null && (!codeModel || projects.length === 0));
 
   const activeProject = projects.find((p) => p.id === activeId) ?? null;
   const workspaceActive = activeProject?.origin === 'workspace';
@@ -613,6 +615,14 @@ export function DeveloperSimpleView({
       ) : (
         embeddedToolsStrip
       )}
+      {nuee && !tiroir && settings && state.model.ollamaModelsAt && (!codeModel || codeModelWarning(settings.developer, state.model.ollamaModels)) ? (
+        <p className="no-drag" role="alert" data-dev-notice>
+          {(codeModel && codeModelWarning(settings.developer, state.model.ollamaModels)) || 'Aucun modèle choisi pour écrire le code : une mission ne partira pas.'}
+          <Button type="button" size="sm" variant="subtle" className="ml-2 h-6 text-[11px]" onClick={() => setTiroir(true)}>
+            Choisir
+          </Button>
+        </p>
+      ) : null}
       {state.notice ? (
         <p className="no-drag px-3 py-1.5 text-xs text-amber-200" data-dev-notice>
           {state.notice}

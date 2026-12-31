@@ -2355,7 +2355,8 @@ function registerIpc(): void {
   });
   ipcMain.handle(IpcChannel.systemSnapshot, () => ({
     ...readMachineSnapshot(app.getVersion()),
-    jeu: gameWatch.holds(),
+    // La partie, même quand il a dit « réponds quand même » : la sphère, elle, attend.
+    jeu: gameWatch.playing(),
     cachee: !overlay || !overlay.browserWindow.isVisible() || overlay.browserWindow.isMinimized(),
   }));
   ipcMain.handle(IpcChannel.systemCopyText, (_event, text: unknown) => {

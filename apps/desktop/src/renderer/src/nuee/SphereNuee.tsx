@@ -21,6 +21,9 @@ export interface MesureSphere {
 /** Au-delà, chercher les arêtes prendrait trop longtemps dans la fenêtre. */
 const TRIANGLES_MAX = 80_000;
 
+/** Une carte graphique qui lâche la toile à répétition a mieux à faire. */
+const PERTES_MAX = 5;
+
 type EtatPiece = Extract<AtelierEtat, { etape: 'piece' }>;
 
 /** La pièce de l'atelier dont la discussion parle : la dernière montrée, la version choisie. Rien d'autre n'est inventé. */
@@ -49,6 +52,8 @@ export function SphereNuee({
   const courante = useRef({ situation, voix });
   courante.current = { situation, voix };
   const vie = useRef({ vaut: 0, vise: 0 });
+  /** Combien de fois la carte graphique a repris la toile (pilote relancé, mémoire pleine) ; au-delà, la fenêtre s'en passe. */
+  const [pertes, setPertes] = useState(0);
   const reveiller = useRef<() => void>(() => undefined);
 
   useEffect(() => {
@@ -67,6 +72,16 @@ export function SphereNuee({
       return;
     }
     setGl(dessin);
+    let reprise = 0;
+    const perdue = (): void => {
+      if (demande) cancelAnimationFrame(demande);
+      demande = 0;
+      reveiller.current = () => undefined;
+      node.remove();
+      mesure.current = { ...mesure.current, imagesParSeconde: 0, absente: pertes >= PERTES_MAX };
+      if (pertes < PERTES_MAX) reprise = window.setTimeout(() => setPertes(pertes + 1), 4_000);
+    };
+    node.addEventListener('webglcontextlost', perdue);
     // Le temps de la sphère n'avance que quand elle se dessine : elle repart d'où elle s'était figée.
     let temps = 12;
     let poids: Record<Moment, number> = { attend: 1, ecoute: 0, reflechit: 0, parle: 0 };
@@ -85,6 +100,7 @@ export function SphereNuee({
       dessin.dessiner({ temps, voix: niveau, poids, piece: v.vaut });
     };
     const mesurer = (): void => {
+      if (!node.isConnected) return;
       const box = lieu.getBoundingClientRect();
       const densite = Math.min(window.devicePixelRatio || 1, NUEE.densiteEcranMax);
       dessin.taille(box.width * densite, box.height * densite);
@@ -133,6 +149,8 @@ export function SphereNuee({
     observer.observe(lieu);
     reveiller.current();
     return () => {
+      node.removeEventListener('webglcontextlost', perdue);
+      window.clearTimeout(reprise);
       observer.disconnect();
       if (demande) cancelAnimationFrame(demande);
       reveiller.current = () => undefined;
@@ -140,7 +158,7 @@ export function SphereNuee({
       node.remove();
       setGl(null);
     };
-  }, [mesure]);
+  }, [mesure, pertes]);
 
   useEffect(() => reveiller.current(), [situation]);
 

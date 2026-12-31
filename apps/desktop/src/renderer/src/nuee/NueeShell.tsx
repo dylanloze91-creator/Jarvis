@@ -99,6 +99,24 @@ export function NueeShell(props: NueeShellProps) {
     if (view !== 'chat') setPropre(null);
   }, [view]);
 
+  // Une carte à valider passe devant : le panneau étalé se range à côté, et dans la petite fenêtre il se ferme.
+  const [accordCode, setAccordCode] = useState(false);
+  useEffect(() => window.jarvis.developer.onEvent((etat) => setAccordCode(etat.confirmation !== null)), []);
+  const accord = chat.confirmation !== null || accordCode;
+  useEffect(() => {
+    if (!accord) return;
+    setLarge(null);
+    if (grand) return;
+    setPropre(null);
+    if (view !== 'developer') setView('chat');
+    // À l'arrivée de la carte seulement : ensuite, il ouvre ce qu'il veut.
+  }, [accord]);
+  useEffect(() => {
+    if (volet === null) setLarge(null);
+  }, [volet]);
+  // L'enceinte montre une réponse : elle se lit, quel que soit le panneau ouvert.
+  useEffect(() => window.jarvis.speaker.onShow(() => setPropre(null)), []);
+
   const moment = momentDe(voice, chat.busy);
   // Le panneau « Machine » dit ce que la sphère coûte : elle continue dessous.
   const couverte = volet !== null && volet !== 'machine' && !developpeur;
@@ -214,6 +232,8 @@ export function NueeShell(props: NueeShellProps) {
             <HealthBanner
               onOpen={() => {
                 openSettingsAt(SETTINGS_SPECIAL_LINKS.health);
+                // Déjà ouverts à côté, les réglages y vont aussi.
+                window.dispatchEvent(new CustomEvent('jarvis-settings-navigate', { detail: SETTINGS_SPECIAL_LINKS.health }));
                 setPropre(null);
                 setView('settings');
               }}
