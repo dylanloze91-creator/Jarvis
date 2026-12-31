@@ -55,9 +55,9 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Correcteur
 
-- **État** : terminé, 31/12 5 h 51.
-- **Réparé, à recontrôler** : la 14 (changer de modèle) : un essai était rouge sous Windows seulement, ce qui aurait bloqué une publication.
-- **Avant de réunir la 15c et la 14** : elles doivent reprendre les réparations de la 15a et de la 11d.
+- **État** : terminé, 31/12 8 h 07.
+- **Réparé, à recontrôler** : la 15b (commandes à la voix) : « la semaine prochaine » puis « jeudi » notait cette semaine ; c'est maintenant la semaine d'après.
+- **Avant de réunir la 15f** : elle doit reprendre cette réparation.
 - **À demander à Dylan** : rien
 
 ## Testeur Windows

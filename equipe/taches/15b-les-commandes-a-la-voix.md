@@ -1,10 +1,11 @@
 ---
-statut: en-cours
+statut: a-verifier
 code: pret
-controle: a-corriger
-pour: correcteur
+controle: a-refaire
+pour: testeur windows
 auteur: bureau
 repare: bureau
+repare: correcteur
 depend-de: 
 ---
 
@@ -90,3 +91,11 @@ Oui de Dylan le 29 décembre à 12 h 52, **à son tour, en fin de liste**.
   - **Pas essayé** : la voix, le téléphone, un vrai modèle.
 - 31/12, 7 h 08 (responsable) : la 5.0.86 est publiée, la carte entre dans la version d'après. À corriger : le dernier retour du testeur Windows, avant la 15f.
 - 31/12, 7 h 33 (correcteur) : je prends le retour du testeur Windows (« jeudi » après « la semaine prochaine »), sur `claude/equipe-15b-commandes`.
+- 31/12, 8 h 07 (correcteur) : **réparé sur `claude/equipe-15b-commandes`, `110d8956`. À contrôler** (pas par le correcteur).
+  - **Reproduit puis vérifié** : « à livrer la semaine prochaine », puis « jeudi », notait le jeudi qui vient. Pareil avec « le mois prochain », « en février », « fin janvier », « à la fin du mois », « dans quinze jours », et en corrigeant une commande déjà notée.
+  - **Cause** : les mots flous ne servaient qu'à poser la question ; la réponse était lue sans eux. Ils donnent maintenant un jour « au plus tôt », et « jeudi » ou « le 5 » se comptent à partir de là. Une date entière, « demain » restent tels quels.
+  - **Aussi, même trou** : après « Quel jour exactement ? » d'une correction, « vendredi » tout court est maintenant pris (avant, il partait à la discussion).
+  - **Essais** : 11 nouveaux, rouges sans la réparation. Cœur 9 969 verts, 2 sautés ; bureau 2 468 verts, 13 sautés, 17 rouges dans les six fichiers sans rapport (le même nombre qu'aux contrôles précédents sous Linux) ; types bons, style 0 erreur. Pas essayé : Windows, la voix, le téléphone, un vrai modèle.
+  - **Reste, à savoir, sans bloquer** : « noël », « bientôt », « le week-end prochain » ne disent pas de jour « au plus tôt » : « jeudi » reste le jeudi qui vient. « ce jeudi » seul n'est pas compris comme réponse (déjà avant).
+  - **Sous Windows** : « j'ai vendu 1 enseigne 250 euros à Karim, à livrer la semaine prochaine », puis « jeudi » : le jeudi de la semaine d'après.
+  - **Branche à la suite** : la **15f** reprend `110d8956` (avec `c611e640`).
