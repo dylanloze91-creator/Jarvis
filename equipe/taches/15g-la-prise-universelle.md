@@ -63,3 +63,4 @@ Branche `claude/equipe-15g-prise` (partie de la 14). Notice : `docs/brancher-un-
   - **Essais existants changés** : un seul, `trieur/bench.test.ts`. La nouvelle équipe n'est pas apprise par le trieur, puisqu'elle dépend de ce que chacun branche.
   - **Pas essayé** : Windows, un vrai modèle, un vrai logiciel, la voix.
   - **Pour réunir** : après la 14. Un conflit avec `claude/equipe` aujourd'hui, dans `packages/core/src/index.ts` : garder les deux côtés.
+- 31/12, 13 h 33 (correcteur, comme vérificateur) : contrôles sans Windows commencés sur `claude/equipe-15g-prise`.
