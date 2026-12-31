@@ -29,7 +29,7 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Bureau
 
-- **État** : terminé, 31/12, 0 h 37
+- **État** : au travail, 31/12 1 h 13 (17, les visuels)
 - **Parler de l'équipe à Jarvis** (11a) : à vérifier, dans la 5.0.86.
 - **Sept nouveautés prêtes pour la version d'après** : tes commandes à la voix, le bandeau sur la photo du client, les tickets en photo, « où j'en étais ? », et les trois de cette nuit :
   - **« C'est faux »** (11b) : Jarvis le note sur ton PC, visible et effaçable ; l'équipe ne reçoit qu'un titre et un compte.

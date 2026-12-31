@@ -1,5 +1,5 @@
 ---
-statut: a-faire
+statut: en-cours
 pour: bureau
 depend-de:
 ---
@@ -53,3 +53,4 @@ Chacune montre quatre moments : il attend, il écoute, il réfléchit, il parle.
 ## Journal
 - 31/12, 1 h 08 (responsable) : écrite à la demande de Dylan, qui rouvre la liste pour celle-ci seulement.
 - 31/12, 1 h 12 (responsable) : précisée par Dylan : discussion trop petite, mode appel animé, carte blanche, recherche sur Internet permise, aucun contrôle.
+- 31/12, 1 h 13 (bureau) : prise. Compris ainsi : Dylan veut ouvrir Jarvis et avoir envie d'y rester ; la discussion occupe la place, et un appel est vivant. Je regarde l'interface d'aujourd'hui, puis je dessine.
