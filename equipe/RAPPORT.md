@@ -13,9 +13,9 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Testeur
 
-- **État** : terminé, 31/12 8 h 58. Vrai modèle et Windows bons sur la 11b (`2cb3d2cf`) et la 15f (`d4377921`).
-- **Pour le responsable** : retirer `quand:` de la 11b, de la 15f et de la 15c pour les ouvrir. Il reste la part du correcteur sur la 11b, celle du vérificateur sur la 15b et la 15f ; je réunis ensuite dans l'ordre.
-- **Version d'après** : la 15e (bandeau) et la 15a (« où j'en étais ? ») sont **validées et réunies**, suite complète sous Windows toute verte (`13d728b0`). La 11d attend la 11b.
+- **État** : terminé, 31/12 9 h 58.
+- **Version d'après** : la 15e, la 15a et la 15b sont réunies ; suite complète sous Windows toute verte (`4a15a79b`).
+- **Pour le responsable, c'est ce qui bloque la suite** : retirer `quand: apres-5086` de la 11b, 15f, 15c et 14 (contrôles d'avance bons). Je réunis alors dans l'ordre 11b, 11d, 15f, 15c, 14.
 - **5.0.86 publiée** le 31/12 à 6 h 10, commit `56e648a9`, étiquette `v5.0.86` (oui de Dylan dans ma session). En ligne : installateur, blockmap et `latest.yml` ; l'installateur retéléchargé a la bonne empreinte.
   - **Son Jarvis est à jour et lancé** (6 h 18) : 5.0.86, ses 41 réglages identiques, ses 197 discussions intactes, ses 14 fiches de mémoire. Au démarrage, la mémoire a retiré 6 passages de discussions déjà supprimées : voulu (04l). Sauvegarde d'avant gardée sur le PC. Pas essayé en lui parlant : c'est le sien.
   - **Pour le responsable** : `CLAUDE.md` dit encore « Publiée : 5.0.85 ».
