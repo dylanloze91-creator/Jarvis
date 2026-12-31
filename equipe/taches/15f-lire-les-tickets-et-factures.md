@@ -83,3 +83,4 @@ Une photo depuis le téléphone : Jarvis lit le fournisseur, la date, le total e
   - **Pour le testeur Windows** : grande fenêtre, joindre une photo de ticket, « range ce ticket » ; puis une vidéo et une question. **Pour le vérificateur** : la part sans Windows de `29c4af24`.
   - **Vu à côté, pas réparé** (ancien, hors de cette carte, touche une protection) : **pour le responsable**. Une phrase dite sans « Jarvis » juste après une réponse perd, depuis la fenêtre de discussion du PC, la marque « à vérifier » : Jarvis ne contrôle alors pas qu'elle lui est adressée. Lu dans le code (`App.tsx` `onVoiceTranscript` → `deliverVoiceTranscript` → `UnifiedJarvisChat`), pas essayé à la voix.
 - 31/12, 10 h 42 (testeur Windows) : je prends l’essai de la grande fenêtre (photo et vidéo jointes), `claude/equipe-15f-tickets` @ `29c4af24`.
+- 31/12, 10 h 47 (testeur Windows, comme vérificateur) : je prends la part sans Windows de `29c4af24`.
