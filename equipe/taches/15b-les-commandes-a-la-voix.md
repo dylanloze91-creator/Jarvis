@@ -1,6 +1,6 @@
 ---
-statut: en-cours
-pour: bureau
+statut: a-verifier
+pour: testeur
 auteur: bureau
 repare: bureau
 repare: correcteur
@@ -144,3 +144,13 @@ Oui de Dylan le 29 décembre à 12 h 52, **à son tour, en fin de liste**.
   - **Aussi, plus petit** : « combien me doit Nadège Olt ? » reçoit « je ne peux pas le savoir » alors que c'est au carnet ; après un refus, « non, c'est faux » ne demande plus quoi ; « j'ai payé mes chaussures 30 euros » et « non, du beurre » reçoivent « Ce n'est pas fait ».
   - **Pas essayé** : Qwen 4, la voix, le téléphone.
 - 31/12, 14 h 38 (bureau) : je reprends ma carte. Je suis la piste du testeur : c'est la réponse du modèle qui est relue, plus la phrase de Dylan qui est triée.
+- 31/12, 15 h 19 (bureau) : **réparée, à contrôler** (pas par le bureau), `claude/equipe-15b-commandes`, `edc6de84`, avec la version commune de 14 h 30.
+  - **Cause** : Jarvis triait les phrases de Dylan pour savoir quelles réponses relire. Il en restait toujours une d'oubliée (« oui », « le prix », « elle en veut 4 »), et la réponse du petit modèle sortait sans contrôle.
+  - **La méthode, en simple** : dès qu'une vente est dans la discussion, chaque réponse d'un modèle est comparée au carnet avant de sortir. Un autre prix, un autre nombre, un autre jour, ou un changement annoncé que rien n'a écrit : Jarvis dit à la place ce qui est vraiment au carnet. Vaut aussi pour une commande annulée, et pour une vente commencée puis laissée sans réponse.
+  - **Répondu par le carnet, sans modèle** : « c'est corrigé ? », « combien me doit Nadège Olt ? » (avec « je ne note pas les paiements »), « combien au total ? », « je livre quand ? ». « Elle en veut 4 en fait » demande si c'est bien cette commande, puis la change. Après un refus, « non, c'est faux » demande quoi.
+  - **Pourquoi pas autrement** : bloquer toute réponse après une vente aurait gâché le reste de la discussion ; cacher la vente au modèle l'aurait empêché d'écrire un message au client.
+  - **Relecture hostile** (une aide, deux passages, environ 800 dialogues avec un modèle qui ment) : le plus grave, « maman en veut 3 » juste après une vente changeait la commande du client ; réparé. Les autres points sont repris, sauf ceux de « À savoir ».
+  - **Essais** : une centaine de dialogues nouveaux dans la vraie session, mensonges et bonnes réponses. Cœur 11 046 verts, 2 sautés ; bureau 2 797 verts, les 17 rouges connus sous Linux ; types bons, style 0 erreur.
+  - **À essayer avec le petit modèle** (`qwen3.5:4b`, je n'en ai pas ici), carnet relu après chaque suite : tes trois suites du 12 h 31 ; puis, après une blague, « ok », « il a payé », « décale à lundi » ; puis des phrases sans rapport (une histoire, un rappel, une recherche), qui doivent sortir comme avant.
+  - **À savoir, sans bloquer** : c'est un filet de règles, une tournure très tordue du modèle peut encore passer, mais le carnet, lui, ne change jamais par un modèle. « La même pour son frère » n'est pas notée, et Jarvis le dit. « Ce n'est pas fait » après « j'ai payé mes chaussures 30 euros » ou « non, du beurre » vient du garde général (`claimGuard.ts`), qui sert à toute la discussion : pas touché ici.
+  - **Pas essayé** : Windows, un vrai modèle, la voix, le téléphone.
