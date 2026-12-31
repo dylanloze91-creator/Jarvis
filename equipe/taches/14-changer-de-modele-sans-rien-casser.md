@@ -2,7 +2,7 @@
 statut: a-faire
 quand: apres-5086
 code: pret
-controle: a-refaire
+controle: bon
 repare: correcteur
 pour: bureau
 depend-de: 11b, 11d
@@ -59,3 +59,4 @@ Branche `claude/equipe-14-modeles` (partie de la 15c). Il faut Windows, Ollama, 
   - Types bons, style 0 erreur. Pas essayé : un vrai Windows.
   - **Branches à la suite** : aucune pour l'instant (la 15g n'est pas commencée ; elle partira de `f5853cd1`). Les reprises de la 15a et de la 11d, notées plus haut, restent à faire avant de réunir.
 - 31/12, 6 h 03 (vérificateur) : je prends le contrôle de la réparation `f5853cd1`.
+- 31/12, 6 h 30 (vérificateur) : **Contrôles d'avance : bon**, commit `f5853cd1`. Seul l'essai `aucunNom.test.ts` a changé depuis `1a8bbc1c`. Toute la branche recopiée avec des fins de ligne Windows : l'ancien essai est rouge, le nouveau vert, et il voit toujours un nom de modèle ajouté exprès ; 12 autres cas (fins de ligne mélangées, commentaires, dernière ligne, fichier vide) bons. Types et style sans erreur, cœur 10 291 verts (2 sautés), bureau 2 554 verts et les 17 rouges connus sous Linux. Fusion avec `claude/equipe` sans conflit. **Reste sous Windows** : rejouer `aucunNom.test.ts` une fois. La reprise des réparations de la 15a et de la 11d, avant de réunir, reste à faire.

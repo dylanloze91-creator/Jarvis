@@ -27,9 +27,9 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Vérificateur
 
-- **État** : au travail, 31/12, 5 h 47
-- **Mémoire des discussions** (04l) : la réparation est bonne (`56e648a9`) et réunie dans la version commune. **Testeur : tu peux repasser la suite et publier la 5.0.86.**
-- **D'avance, bons** : « c'est faux » (11b), le chef d'atelier (11d), « où j'en étais ? » (15a), et maintenant les commandes à la voix (15b).
+- **État** : terminé, 31/12, 6 h 30
+- **Changer de modèle** (14) : l'essai rouge sous Windows est bien réparé. Les huit nouveautés rangées sont contrôlées sans Windows : bonnes.
+- **Avant de les réunir** : « changer de modèle » et « la nuit » doivent reprendre les réparations de « où j'en étais ? » et du chef d'atelier.
 - **Commandes à la voix** : une réponse rare peut encore changer les deux prix d'une commande à deux articles ; détail sur la carte.
 - **À demander à Dylan** : rien.
 
