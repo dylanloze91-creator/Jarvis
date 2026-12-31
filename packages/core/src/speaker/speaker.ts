@@ -6,6 +6,7 @@
  * Le serveur, les jetons et la synthèse vivent dans `apps/desktop/src/main/speaker/`.
  */
 import { stripSourcesFooter } from '../agent/citations.js';
+import { stripScreenDetail } from '../projets/point.js';
 import { decodeWav, encodeWav } from '../speech/wav.js';
 
 /** Port fixe du pont (toutes les interfaces, adresses privées seulement). */
@@ -161,7 +162,7 @@ export const SPEAKER_MISSION_PROPOSAL =
   'Je peux lancer une mission pour ça, valide-la sur le PC ou le téléphone.';
 
 export function speechTextForSpeaker(text: string, limit = SPEAKER_MAX_SPEECH_CHARS): string {
-  let out = stripSourcesFooter(text);
+  let out = stripScreenDetail(stripSourcesFooter(text));
   out = out.replace(/```[\s\S]*?```/g, ' ');
   out = out.replace(/```[\s\S]*$/g, ' ');
   out = out.replace(/`([^`\n]*)`/g, '$1');
@@ -184,7 +185,7 @@ export function speechTextForSpeaker(text: string, limit = SPEAKER_MAX_SPEECH_CH
  * commande reste à l'écran). Une réponse qui n'est qu'un bloc de code est lue comme avant.
  */
 export function windowSpeechText(text: string): string {
-  const reply = stripSourcesFooter(text);
+  const reply = stripScreenDetail(stripSourcesFooter(text));
   // Un lien se lit par son nom, jamais son adresse.
   const prose = reply.replace(/```[\s\S]*?(?:```|$)/g, ' ').replace(/(?<!!)\[([^\]\n]+)\]\(https?:[^)\s]*\)/g, '$1').replace(/\s*\n\s*\n\s*/g, '\n\n').trim();
   return prose || reply;

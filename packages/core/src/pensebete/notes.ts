@@ -84,6 +84,15 @@ export function entryText(line: string): string {
   return (match ? match[6]! : line).trim();
 }
 
+/** Quand une entrée a été écrite. `null` : une ligne sans date (tapée à la main, ou d'un autre logiciel). */
+export function noteLineAt(line: string): number | null {
+  const match = ENTRY.exec(line.trim());
+  if (!match) return null;
+  const [day, month, year, hour, minute] = match.slice(1, 6).map(Number) as [number, number, number, number, number];
+  const at = new Date(year, month - 1, day, hour, minute);
+  return at.getDate() === day && at.getMonth() === month - 1 ? at.getTime() : null;
+}
+
 /** Les lignes utiles d'une note. */
 export function noteLines(content: string): string[] {
   return content
