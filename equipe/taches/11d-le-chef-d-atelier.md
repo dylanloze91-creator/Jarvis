@@ -58,3 +58,4 @@ Personne ne remarque aujourd'hui qu'un agent s'est arrêté ou qu'une tâche tra
   - **Contrôles** (réuni à la version commune, sans rien enregistrer) : types bons ; style 0 erreur (3 avertissements) ; cœur 10 516 verts, 2 sautés ; bureau de Jarvis 2 555 verts, 13 sautés, les 17 rouges connus sous Linux ; bureau 3D 127 verts, un fichier d'essais non lancé ici (`three` pas installé).
   - **À savoir, pas bloquant** : un verdict écrit après un point (« … il en fallait 16. À corriger. ») n'est toujours pas compté comme un renvoi.
   - **Pas essayé** : Windows, le vrai ntfy, le lanceur.
+- 31/12, 4 h 40 (testeur Windows) : je prends l’essai d’avance Windows de `ba78a73d`.
