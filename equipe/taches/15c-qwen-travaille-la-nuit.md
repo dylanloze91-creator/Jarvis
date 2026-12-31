@@ -2,7 +2,7 @@
 statut: a-faire
 quand: apres-5086
 code: pret
-controle: a-refaire
+controle: bon
 pour: bureau
 auteur: bureau
 depend-de: 09e, 10c, 11c, 15a
@@ -68,3 +68,9 @@ Dans un Jarvis d'essai : chef d'orchestre allumé, Qwen 4 installé, « Réponse
   - **À contrôler** : le commit `ec18f81d` et les réunions seulement, le reste n'a pas changé. **Pas essayé** : une vraie nuit, Windows.
   - **Responsable** : `quand:` à retirer pour l'ouvrir au contrôle ; à réunir après la 11b et la 11d.
 - 31/12, 9 h 20 (correcteur, comme vérificateur) : je prends les contrôles d'avance de `ec18f81d`.
+- 31/12, 9 h 39 (correcteur, comme vérificateur) : **Contrôles d'avance : bon**, commit `ec18f81d`. Rien réuni.
+  - **Fait** : le commit `ec18f81d` et les quatre réunions relus ; 15 phrases à moi sur les actions inventées : aucune phrase ordinaire jetée à tort. Les essais neufs ratent bien sans la retouche (1 bureau, 2 cœur).
+  - **Contrôles** : types bons ; style 0 erreur (3 avertissements) ; cœur 10 711 verts, 2 sautés ; bureau 2 602 verts, 13 sautés, et 17 rouges, le nombre déjà connu sous Linux.
+  - **À savoir, sans bloquer** : « J'en ai commandé » et « Je vous l'ai commandé » passent encore le filtre.
+  - **Pas jugé** : les réparations de la 11d et de la 15a reprises ici, qui sont les miennes (jugées sur leurs cartes).
+  - **Pas essayé** : une vraie nuit, le vrai Qwen 4, Windows.
