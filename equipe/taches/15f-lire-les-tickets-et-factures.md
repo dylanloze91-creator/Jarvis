@@ -2,7 +2,7 @@
 statut: a-faire
 quand: apres-5086
 code: pret
-controle: bon
+controle: a-corriger
 pour: bureau
 auteur: bureau
 depend-de: 15b
@@ -42,3 +42,9 @@ Une photo depuis le téléphone : Jarvis lit le fournisseur, la date, le total e
   - **À corriger avant de réunir, mais pas propre à cette carte** : dans la **grande** fenêtre, la photo jointe est perdue à l'envoi, « range ce ticket » part à la discussion (voir mon rapport).
   - **Pas essayé** : la vraie lecture d'une photo (testeur, avec le modèle), le téléphone, la voix.
 - 31/12, 6 h 47 (testeur) : je prends l'essai d'avance avec le vrai modèle, `f2de7983`.
+- 31/12, 6 h 57 (testeur) : **Essai d'avance avec le vrai modèle des yeux : à corriger, un seul point**, `f2de7983`, rien réuni. `qwen3-vl:4b-instruct` sur la 2060, 10 à 14 s par ticket (54 s le premier, chargement compris).
+  - **Les vingt tickets du banc : aucun montant, TVA ni date faux.** 16 prêts à ranger, 4 totaux demandés par prudence alors qu'ils étaient bien lus.
+  - **Quinze tickets à moi, plus durs** (délavé à 22 %, presque noir, en biais, taché ou déchiré sur le total, pourboire, acompte, deux TVA, cumul de fidélité, péage minuscule) : quatorze bons. Total caché ou déchiré : demandé, jamais deviné. Le cumul de 245 €, pris pour le total par le modèle, est arrêté par le contrôle.
+  - **À corriger : un avoir est proposé comme une dépense.** Ticket « AVOIR, Retour lampe -24,90, TOTAL -24,90 €, Remboursé sur CB 24,90 » : Jarvis lit 24,90 € et propose de ranger la dépense (« regarde-le bien »). Un oui distrait, et le mois est faux de 49,80 €. Attendu : une question.
+  - **La cause** : le modèle recopie bien les lignes avec leur signe, mais rend `total_ttc: "24,90"`. `lirePrixEcrit` refuse un « - » dans le total, mais `prixDesLignes` retire le signe des lignes : le montant « se retrouve » donc. **Une piste** : un montant négatif sur la ligne du total, ou « avoir », « remboursé », « retour » dans les lignes ou le nom, rend le total douteux.
+  - **Pas essayé** : la photo prise par un vrai téléphone ; la photo couchée, que ce banc ne sait pas tourner.
