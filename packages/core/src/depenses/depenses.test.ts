@@ -85,6 +85,15 @@ describe('un avoir n’est jamais proposé comme une dépense', () => {
     ['retour, sans signe', simple('24,90', { lignes: ['RETOUR LAMPE 24,90', 'TOTAL 24,90'] })],
     ['une facture d’avoir, tout en positif', { titre: 'FACTURE D’AVOIR N° 12' }],
     ['le titre pris pour le magasin', { fournisseur: 'AVOIR' }],
+    ['« NET » au lieu de « TOTAL »', simple('24,90', { lignes: ['Pull -24,90', 'NET -24,90', 'CB 24,90'] })],
+    ['« MONTANT EUR »', simple('24,90', { lignes: ['MONTANT EUR -24,90', 'CARTE BANCAIRE 24,90'] })],
+    ['un article rendu, le reste en positif', simple('24,90', { lignes: ['Pull -24,90', 'TOTAL 24,90', 'Crédit CB 24,90'] })],
+    ['à rembourser', simple('24,90', { lignes: ['TOTAL À REMBOURSER 24,90'] })],
+    ['à votre crédit', simple('120,00', { lignes: ['Net à votre crédit 120,00'] })],
+    ['entre parenthèses', simple('24,90', { lignes: ['TOTAL (24,90)'] })],
+    ['un nombre en moins', { ...simple('24,90', { lignes: ['CB 24,90'] }), total_ttc: -24.9 }],
+    ['pas de total rendu, mais écrit en moins', simple('', { lignes: ['TOTAL -24,90'] })],
+    ...['TICKET DE RETOUR', 'Bon de retour', 'RETOUR', 'ANNULATION', 'FACTURE - AVOIR', 'DUPLICATA AVOIR', 'Votre avoir', 'Reçu de remboursement'].map((titre): [string, Rendu & { titre?: string }] => [`titre « ${titre} »`, { titre }]),
     ['le titre recopié dans les lignes', { lignes: ['Note de crédit n° 7', ...BASE.lignes] }],
   ])('%s', (nom, rendu) => {
     const b = nom.startsWith('une seule') ? ticket(rendu, simple('24,90')) : ticket(rendu);
@@ -102,6 +111,14 @@ describe('un avoir n’est jamais proposé comme une dépense', () => {
       simple('45,00', { lignes: ['A 30,00', 'B 20,00', 'REMISE -5,00', 'TOTAL 45,00'] }),
       simple('39,00', { lignes: ['BILLET ALLER RETOUR 39,00', 'Non remboursable 39,00', 'TOTAL 39,00'] }),
       simple('39,00', { lignes: ['RETOUR GARE DE LYON 39,00', 'TOTAL 39,00'] }),
+      { titre: 'Billet aller-retour' },
+      ...['Remboursement sous 30 jours avec ticket', 'Avoir ou échange sous 30 jours', 'Merci d’avoir choisi notre magasin', 'CREDIT', 'Crédit 3X sans frais'].map((bas) => ({ lignes: [...BASE.lignes, bas] })),
+      { fournisseur: 'Le Retour du Marché' },
+      simple('45,00', { lignes: ['TOTAL ------ 45,00'] }),
+      simple('30,00', { lignes: ['TOTAL 30,00', 'Total paiements -30,00'] }),
+      simple('24,90', { lignes: ['TOTAL 24,90', 'Réglé par avoir 24,90'] }),
+      simple('30,00', { lignes: ['Retour pull -30,00', 'Veste 60,00', 'TOTAL 30,00'] }),
+      simple('25,00', { lignes: ['TOTAL 25,00', 'Base de remboursement 25,00'] }),
       simple('15,10', { lignes: ['Lampe neuve 40,00', 'Retour lampe -24,90', 'TOTAL 15,10'] }),
       simple('12,00', { lignes: ['A PAYER : 12,00', 'CB-12,00'] }),
     ];
@@ -110,9 +127,11 @@ describe('un avoir n’est jamais proposé comme une dépense', () => {
   it('ses réponses : « oui » et « c’est un avoir » laissent de côté ; seul un montant redit le range', () => {
     const b = ticket(avoir);
     const repond = (text: string) => completerDepense(b, 'total', text, NOW);
-    for (const text of ['oui', 'Oui, c’est un avoir', 'laisse tomber', 'ok']) expect(repond(text), text).toBe('laisse');
-    for (const text of ['-24,90', 'le total c’est -24,90 €', '− 24,90']) expect(repond(text), text).toBe('encore');
-    for (const text of ['24,90', 'le total c’est 24,90']) expect(repond(text), text).toMatchObject({ total: 2490, avoir: false, pourquoi: null });
+    for (const text of ['oui', 'Oui, c’est un avoir', 'laisse tomber', 'ok', 'laisse-le de côté', 'oui laisse-le de côté', 'oui laisse', 'oui laisse tomber', 'un avoir', 'c’est un avoir, 24,90', 'ce n’est pas une dépense', 'ne le range pas', 'remboursement']) expect(repond(text), text).toBe('laisse');
+    for (const text of ['-24,90', 'le total c’est -24,90 €', '− 24,90', '24,90-']) expect(repond(text), text).toBe('encore');
+    for (const text of ['24,90', 'le total c’est 24,90', 'c’est une dépense de 24,90', 'non, c’est une dépense de 24,90 euros', 'si, c’est un achat, 24,90']) expect(repond(text), text).toMatchObject({ total: 2490, avoir: false, pourquoi: null });
+    for (const text of ['non', 'range-le quand même', 'oui range-le', 'garde-le', 'c’est pas un avoir', 'non ce n’est pas un avoir', 'oui, c’est quand même une dépense']) expect(repond(text), text).toMatchObject({ total: null, avoir: false });
+    for (const text of ['c’est un avoir ?', 'quelle heure est-il ?', 'j’ai fait un achat à Lyon hier']) expect(repond(text), text).toBeNull();
     const si = repond('non, c’est une dépense') as BrouillonDepense;
     expect(demande(si)).toEqual({ question: 'total', dite: 'D’accord, c’est une dépense. Quel est le total ?' });
   });
@@ -133,6 +152,10 @@ describe('ses réponses', () => {
     for (const text of ['oui', 'Oui, range-la', 'ok vas-y', 'c’est bon', 'range']) expect(repond(ticket(), 'ranger', text), text).toBe('ranger');
     for (const text of ['non', 'c’est faux', 'non, c’est pas ça']) expect(repond(ticket(), 'ranger', text), text).toBe('quoi');
     for (const text of ['laisse tomber', 'annule', 'non laisse']) expect(repond(ticket(), 'ranger', text), text).toBe('laisse');
+  });
+  it('un tiret de ponctuation n’est pas un signe moins', () => {
+    for (const text of ['Non - 45 euros', 'le total - 45,00']) expect(repond(ticket(), 'ranger', text), text).toMatchObject({ total: 4500 });
+    expect(repond(ticket(), 'ranger', 'non, -45 euros')).toBe('encore');
   });
   it('des réponses naturelles ne perdent pas le ticket', () => {
     for (const text of ['ça marche', 'nickel', 'oui enregistre la dépense', 'oui merci']) expect(repond(ticket(), 'ranger', text), text).toBe('ranger');

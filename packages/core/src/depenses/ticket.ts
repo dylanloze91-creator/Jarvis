@@ -49,8 +49,8 @@ export function lirePrixEcrit(valeur: unknown): number | null {
   return centimes > 0 && centimes < 100_000_000 ? centimes : null;
 }
 
-/** « -24,90 », « - 24,90 € », « 24,90- » : les montants écrits en moins. */
-const PRIX_EN_MOINS = new RegExp(`[-−–][\\s€]*(?:${PRIX.source})|(?:${PRIX.source})[-−–](?!\\s?\\d)`, 'g');
+/** « -24,90 », « - 24,90 € », « 24,90- », « (24,90) » : les montants écrits en moins ; pas « TOTAL ----- 24,90 ». */
+const PRIX_EN_MOINS = new RegExp(`(?<![-−–])[-−–][\\s€]*(?:${PRIX.source})|(?:${PRIX.source})[-−–](?!\\s?\\d)|\\(\\s*(?:${PRIX.source})[\\s€]*\\)`, 'g');
 const enMoins = (ligne: string): Set<number> => prixDesLignes([...ligne.matchAll(PRIX_EN_MOINS)].map(([bout]) => bout));
 
 function prixDesLignes(lignes: readonly string[]): Set<number> {
@@ -94,21 +94,33 @@ const LIGNE_AUTRE = /espece|rendu|monnaie|sous.?total|(?<![a-z])ht(?![a-z])|hors
 const LIGNE_TOTAL = /total|a payer|ttc|montant du/;
 const LIGNE_REMISE = /remise|reduction|promo|bon d.achat|avantage|-\s?\d+[.,]\d{2}/;
 
-/** Le titre du papier, ou une ligne sans montant : « AVOIR », « Facture d'avoir n° 12 », « Note de crédit ». */
-const TITRE_AVOIR = /^\W*(?:(?:ticket|bon|facture|facturette|recu|note)s? )?(?:(?:d['’ ]|de |en )?avoir(?![a-z])|(?:de )?remboursement|(?:de )?credit(?! (?:agricole|mutuel|lyonnais|du ))(?=\W*(?:n|\d|$))|credit note|(?:de )?retour (?:article|marchandise|produit|client))/;
-/** « Remboursé sur CB 24,90 », « Retour lampe 24,90 » ; pas « non remboursable », ni un aller-retour. */
-const LIGNE_AVOIR = /(?<![a-z])(?:avoir|rembourse(?:ment|e|es)?|refund)(?![a-z])|^\W*retour (?!.*(?:trajet|train|billet|vol|km|gare|aller))/;
+const MOT_AVOIR = /(?<![a-z])(?:avoir|rembourse(?:ment|e|es|r)?|refund|note de credit|credit note|(?:a|en) votre (?:credit|faveur))(?![a-z])/;
+const MOT_RETOUR = /(?<![a-z])(?:retours?|annulation|annule)(?![a-z])/;
+const VOYAGE = /aller|trajet|train|billet|voyage|(?<![a-z])(?:vol|km|gare)(?![a-z])/;
+/** « Remboursement sous 30 jours avec ticket », « merci d'avoir choisi… » : un bas de ticket, pas un titre. */
+const PHRASE = /sous|jour|echange|(?<![a-z])(?:ou|avec|sans|pour|pas|non|ni|aucun|vous|merci|plaisir|base|delai|apres)(?![a-z])/;
+/** « Réglé par avoir », « Total paiements -30,00 » : une façon de payer. */
+const LIGNE_REGLEMENT = /regle|paye|paiement|(?<![a-z])(?:cb|carte)(?![a-z])/;
+
+const titreAvoir = (dit: string): boolean => dit.length <= 60 && !PHRASE.test(dit) && MOT_AVOIR.test(dit);
 
 /**
- * Un avoir ? Le total est écrit en moins, le papier en porte le nom, ou la somme du total est celle d'un remboursement. Une
- * erreur ici ne coûte qu'une question ; un avoir rangé comme une dépense fausse le mois deux fois.
+ * Un avoir ? Le papier en porte le nom, son total est écrit en moins, ou sa somme est celle d'un article rendu ou d'un
+ * remboursement. Une erreur ici ne coûte qu'une question ; un avoir rangé comme une dépense fausse le mois deux fois.
  */
-function estAvoir(lignes: readonly string[], titres: readonly unknown[], rendu: unknown, total: number | null): boolean {
-  if (typeof rendu === 'string' && enMoins(rendu).size) return true;
-  if ([...titres, ...lignes.filter((ligne) => !prixDesLignes([ligne]).size)].some((one) => typeof one === 'string' && TITRE_AVOIR.test(sansAccent(one)))) return true;
+function estAvoir(lignes: readonly string[], titre: unknown, fournisseur: unknown, rendu: unknown, total: number | null): boolean {
+  if (typeof rendu === 'number' ? rendu < 0 : typeof rendu === 'string' && enMoins(rendu).size > 0) return true;
+  const dits = lignes.map((ligne) => ({ dit: sansAccent(ligne), prix: prixDesLignes([ligne]), moins: enMoins(ligne) }));
+  const haut = typeof titre === 'string' ? sansAccent(titre) : '';
+  if (titreAvoir(haut) || (MOT_RETOUR.test(haut) && !VOYAGE.test(haut) && !PHRASE.test(haut)) || (typeof fournisseur === 'string' && titreAvoir(sansAccent(fournisseur)))) return true;
+  if (dits.some(({ dit, prix }) => !prix.size && (titreAvoir(dit) || /^\W*(?:(?:ticket|bon) )?(?:de )?(?:retour|annulation)\W*$/.test(dit)))) return true;
+
+  const utiles = dits.filter(({ dit }) => !LIGNE_AUTRE.test(dit) && !LIGNE_REGLEMENT.test(dit));
+  if (utiles.some(({ dit, moins }) => moins.size > 0 && (total === null || moins.has(total)) && /total|a payer|ttc|(?<![a-z])(?:net|montant)(?![a-z])/.test(dit))) return true;
   if (total === null) return false;
-  const avec = lignes.filter((ligne) => prixDesLignes([ligne]).has(total)).map((ligne) => ({ dit: sansAccent(ligne), moins: enMoins(ligne).has(total) }));
-  return avec.some(({ dit, moins }) => LIGNE_AVOIR.test(dit) || (moins && LIGNE_TOTAL.test(dit) && !LIGNE_AUTRE.test(dit))) || (avec.length > 0 && avec.every((one) => one.moins));
+  if (dits.some(({ dit, prix }) => prix.has(total) && ((MOT_AVOIR.test(dit) && !/regle|paye|paiement|base|(?<![a-z])non(?![a-z])/.test(dit)) || (/^\W*(?:retour|annulation) /.test(dit) && !VOYAGE.test(dit) && !enMoins(dit).size)))) return true;
+  // Un article rendu fait tout le total. Dans un échange, un article gardé vaut plus que ce qui reste à payer.
+  return utiles.some(({ moins }) => moins.has(total)) && !utiles.some(({ prix, moins }) => [...prix].some((one) => one > total && !moins.has(one)));
 }
 
 /** `null` : ce n'est pas le JSON demandé. */
@@ -142,7 +154,7 @@ export function lireReponseTicket(brut: string): TicketLu | null {
     totaux: prixDesLignes(lignes.filter((ligne) => !autres.includes(ligne) && LIGNE_TOTAL.test(sansAccent(ligne)))),
     autres: new Set([...ecrits].filter((prix) => !ordinaires.has(prix))),
     remise: lignes.some((ligne) => LIGNE_REMISE.test(sansAccent(ligne))),
-    avoir: estAvoir(lignes, [lu.titre, lu.fournisseur], lu.total_ttc, total),
+    avoir: estAvoir(lignes, lu.titre, lu.fournisseur, lu.total_ttc, total),
     autreMonnaie: signe ?? (devise && !/EUR|€/.test(devise) ? devise.slice(0, 5) : null),
   };
 }

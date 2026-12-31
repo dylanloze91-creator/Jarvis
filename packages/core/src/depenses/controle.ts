@@ -122,8 +122,6 @@ const OUI = seul('(?:(?:merci|jarvis|s il te plait) )*(?:(?:oui|ouais|ok|okay|d 
 const NON = seul('(?:non|nan|c est (?:faux|pas ca|pas bon|pas (?:le|la) bonn?e? (?:montant|total|date|magasin|nom|prix))|(?:oui |non )?sauf .+|pas (?:bon|du tout)|ne (?:la |le )?range pas(?: ca)?)(?: (?:merci|jarvis|c est (?:faux|pas ca|pas bon)))*');
 const LAISSE = seul('(?:(?:non )?(?:laisse(?: tomber| ca)?|annule(?: (?:ca|tout))?|oublie(?: (?:ca|la|le))?|tant pis|pas la peine|abandonne|jette (?:ca|la|le)|ne (?:la |le )?garde(?: rien)?(?: pas)?))(?: (?:merci|jarvis))*');
 const INCONNU = seul('(?:(?:je|j) (?:ne )?(?:sais|en sais) (?:pas|rien)|aucune idee|(?:c est )?(?:inconnue?|illisible)|passe|on s en fiche|laisse vide)(?: (?:merci|jarvis))*');
-const UN_AVOIR = seul('(?:(?:oui|ouais|exact|si|bah|ben) )*c est (?:bien )?(?:un |une )?(?:avoir|remboursement|retour|note de credit)(?: (?:merci|jarvis))*');
-const UNE_DEPENSE = seul('(?:(?:non|nan|si|bah|ben) )*c est (?:bien |quand meme |vraiment )*(?:une depense|un achat|pas (?:un |une )?(?:avoir|remboursement|retour|note de credit))(?: (?:merci|jarvis))*');
 const SANS_TVA = seul('(?:(?:il n y a |y a |il y a )?(?:pas|aucune|sans) (?:de )?tva|zero|0|sans)');
 
 /** Une phrase qui commence ainsi parle d'autre chose : jamais un nom de magasin, ni un montant. */
@@ -248,6 +246,27 @@ export function appliquerDit(b: BrouillonDepense, change: Exclude<ReturnType<typ
   return neuf;
 }
 
+const MOTS_AVOIR = new Set(
+  'oui non ne nan si ouais ok bah ben mais en fait c est ce n etait bien quand meme vraiment pas une un le la les ca cette de d depense achat avoir remboursement rembourse retour note credit euro euros range ranger enregistre enregistrer garde garder laisse laisser cote tomber merci jarvis s il te plait moi tu peux d accord'.split(' '),
+);
+const connus = (dit: string): boolean => dit.split(' ').every((mot) => MOTS_AVOIR.has(mot));
+
+/** À « on dirait un avoir, je le laisse de côté ? Sinon, dis-moi son total ». `null` : une autre réponse, ou autre chose. */
+function reponseAvoir(b: BrouillonDepense, dit: string): BrouillonDepense | 'laisse' | null {
+  const depense: BrouillonDepense = { ...b, avoir: false, pourquoi: 'D’accord, c’est une dépense.' };
+  const nomme = /^(?<tete>(?:.* )?(?<mot>depense|achat|avoir|remboursement|rembourse|retour|credit))(?: (?:de )?(?<suite>.+))?$/.exec(dit)?.groups;
+  if (nomme && connus(nomme.tete!)) {
+    const achat = /depense|achat/.test(nomme.mot!) !== / pas /.test(` ${nomme.tete} `);
+    const montant = nomme.suite ? lireMontantDit(nomme.suite) : null;
+    if (nomme.suite && montant === null && !connus(nomme.suite)) return null;
+    return achat ? (montant === null ? depense : appliquerDit(b, { total: montant })) : 'laisse';
+  }
+  if (connus(dit) && /(?:^| )(?:laisse|cote)/.test(dit)) return 'laisse';
+  // « Range-le quand même » : c'est une dépense ; il reste à dire combien.
+  if (connus(dit) && /(?:^| )(?:range|enregistre|garde)/.test(dit)) return / pas /.test(` ${dit} `) ? 'laisse' : depense;
+  return OUI.test(dit) ? 'laisse' : NON.test(dit) ? depense : null;
+}
+
 /**
  * La réponse à `question`. `ranger` : il est d'accord. `encore` : pas comprise, la question est redite. `quoi` : il dit que
  * c'est faux, sans dire quoi. `null` : la phrase parle d'autre chose.
@@ -256,14 +275,13 @@ export function completerDepense(b: BrouillonDepense, question: QuestionDepense,
   const dit = plainOf(text).replace(/^(?:(?:ok|hey|bon|euh) )*jarvis /, '');
   if (!dit) return null;
   if (LAISSE.test(dit)) return 'laisse';
-  if (b.avoir && question === 'total') {
-    if (OUI.test(dit) || UN_AVOIR.test(dit)) return 'laisse';
-    // « Non, c'est une dépense » : il reste à dire combien.
-    if (NON.test(dit) || UNE_DEPENSE.test(dit)) return { ...b, avoir: false, pourquoi: 'D’accord, c’est une dépense.' };
-  }
-  // « -24,90 » : un avoir ne devient pas une dépense parce que le signe s'est perdu.
-  if (/(?:^|\s)[-−–]\s?\d/u.test(text) && lireMontantDit(dit.replace(/^.*?(?=\d)/, '')) !== null) return 'encore';
   const ordre = estUnOrdre(text);
+  // « -24,90 » : un avoir ne devient pas une dépense parce que le signe s'est perdu. « Non - 45 euros » n'est pas un signe.
+  if (/(?:^|\s)[-−–]\d|^\s*[-−–]\s?\d|\d[-−–]\s*(?:€|euros?)?\s*$/iu.test(text) && lireMontantDit(dit.replace(/^\D*/, '')) !== null) return 'encore';
+  if (b.avoir && question === 'total' && !ordre && !/\?\s*$/.test(text)) {
+    const reponse = reponseAvoir(b, dit);
+    if (reponse) return reponse;
+  }
   const corrige = ordre ? null : lireCorrection(text, now, b.total);
   if (corrige) return corrige === 'faux' ? 'encore' : appliquerDit(b, corrige);
   if (/\?\s*$/.test(text)) return null;
