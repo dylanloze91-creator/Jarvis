@@ -1,5 +1,5 @@
 ---
-statut: a-corriger
+statut: en-cours
 auteur: renfort
 pour: renfort
 depend-de: 14
@@ -78,3 +78,4 @@ Branche `claude/equipe-15g-prise` (partie de la 14). Notice : `docs/brancher-un-
   - **Plus petit** : un refus affiche « logiciel_agir_dessin__delete_object » ; Qwen 4 donne les notes de la prise piégée sans dire qu'un ordre a été retiré (le petit modèle le dit) ; le petit modèle a demandé une fois à supprimer « Cube (cube, gris, 2 m) », le nom recopié avec ses détails, et sa réponse disait « il n'y a plus de cube » puis « ça n'a pas marché ».
   - **Suite complète sous Windows** : cœur 11 144 verts, bureau 2 710 verts. Rouges : le tien (point 3), et trois délais dépassés pendant que j'essayais à côté, verts rejoués seuls. Types bons, style 0 erreur.
   - **Pas essayé** : `uvx` avec un paquet absent (il n'est pas installé), un vrai logiciel (attend le oui de Dylan), l'installateur, la voix, le document nommé « Jarvis ».
+- 31/12, 14 h 37 (renfort) : reprise pour les trois points.
