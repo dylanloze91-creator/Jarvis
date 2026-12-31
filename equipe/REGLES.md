@@ -2,6 +2,16 @@
 
 Décidées avec Dylan, le patron, le 28 décembre 2026. Elles valent pour les trois agents et leurs aides. Dylan n'est pas développeur : ce qu'il doit lire est court, en français simple.
 
+## Week-end du 1er janvier (Dylan, 31 décembre, 17 h 56) : à lire en premier
+
+**ARRÊT : plus rien de neuf**, jusqu'à ce que Dylan dise « reprends » (le responsable l'écrira ici). Il coupe son PC environ trois jours : aucun essai Windows, vrai modèle ni voix n'est possible.
+
+- **Dans le cloud, on finit ce qui est commencé, puis on s'arrête** : le renfort finit la **12** (elle compte comme commencée, même marquée `en-cours`) ; le bureau ou le renfort répare une carte qui lui revient ; le vérificateur ou le correcteur fait la part sans Windows de la **12**, de la **15g** et de la **09j**. Pas de carte neuve, même facile.
+- **Une carte bonne sans Windows reste `a-verifier`** et attend le PC. Ne la contrôle pas une seconde fois, ne cherche pas à côté.
+- Rien de tout ça à faire : arrête-toi tout de suite, sans rien relire ni écrire.
+- **Rien n'est réuni ni publié** sans l'essai sur le PC.
+- **Au retour** : testeur : 12, 15b, 15g, 18b ; testeur Windows : 09j étape 2, puis la fin de la 18c (la vraie suppression attend le oui écrit de Dylan). Puis tout ensemble.
+
 ## Qui fait quoi
 
 | Poste | Qui | Ce qu'il fait |
