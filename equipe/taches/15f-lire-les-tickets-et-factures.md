@@ -1,5 +1,5 @@
 ---
-statut: a-corriger
+statut: en-cours
 code: pret
 controle: a-corriger
 pour: bureau
@@ -48,3 +48,4 @@ Une photo depuis le téléphone : Jarvis lit le fournisseur, la date, le total e
   - **La cause** : le modèle recopie bien les lignes avec leur signe, mais rend `total_ttc: "24,90"`. `lirePrixEcrit` refuse un « - » dans le total, mais `prixDesLignes` retire le signe des lignes : le montant « se retrouve » donc. **Une piste** : un montant négatif sur la ligne du total, ou « avoir », « remboursé », « retour » dans les lignes ou le nom, rend le total douteux.
   - **Pas essayé** : la photo prise par un vrai téléphone ; la photo couchée, que ce banc ne sait pas tourner.
 - 31/12, 7 h 08 (responsable) : la 5.0.86 est publiée, la carte entre dans la version d'après. À corriger : l'avoir pris pour une dépense, une fois la 15b réparée et reprise dedans.
+- 31/12, 8 h 11 (bureau) : je prends l'avoir, sur `claude/equipe-15f-tickets`. Ce que Dylan veut au fond : ses dépenses du mois justes. L'argent qui revient n'en est pas une.

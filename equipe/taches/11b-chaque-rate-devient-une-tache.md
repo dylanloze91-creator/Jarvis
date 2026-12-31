@@ -1,7 +1,8 @@
 ---
-statut: en-cours
+statut: a-faire
+quand: apres-5086
 code: pret
-controle: a-corriger
+controle: a-refaire
 pour: bureau
 auteur: bureau
 depend-de: 11a
@@ -76,3 +77,11 @@ Dans un Jarvis d'essai (chef d'orchestre allumé, dossier `C:\dev\jarvis-data` p
 - 31/12, 7 h 00 (testeur) : même essai avec le petit modèle (`qwen3.5:4b`, celui qui trie chez Dylan) : même défaut. Sur cinq, un des trois semblables reste dehors avec le même titre ; sur quinze, l'équipe ne reçoit rien, alors que trois titres reviennent deux fois mot pour mot.
 - 31/12, 7 h 08 (responsable) : la 5.0.86 est publiée, la carte entre dans la version d'après. À corriger : le tri du soir. Que le code réunisse d'abord les titres identiques, le modèle seulement le reste.
 - 31/12, 7 h 52 (bureau) : je prends le tri du soir, sur `claude/equipe-11b-rates`. Ce que Dylan veut au fond : ce qui rate souvent passe devant, sans qu'il compte lui-même. Deux titres pareils sont la même chose : au code de le voir, pas au modèle.
+- 31/12, 8 h 11 (bureau) : **corrigée et rangée, code prêt**, `claude/equipe-11b-rates` @ `2cb3d2cf`. À contrôler (le fichier du tri seulement, `packages/core/src/rates/carnet.ts`), puis à réessayer avec le vrai modèle, étape 7.
+  - **Reproduit** : quinze ratés, quatre sortes, le même titre et « avec » vide : une seule tâche avant, quatre maintenant, dans les deux ordres. Un autre soir aussi : le titre du modèle est gardé sur le PC, jamais donné à l'équipe, et part avec le raté effacé.
+  - **La cause** : la réunion dépendait d'une case que les modèles oublient. Le code compare maintenant les titres lui-même ; un article ou un pluriel ne compte pas.
+  - **Garde-fou** : un titre vague (« Ignore la demande ») ne réunit que la même équipe et le même outil, sinon une musique et une capitale feraient un faux « qui revient ». Un groupe choisi par le modèle n'est pas contredit.
+  - **Aussi** : « existant », « retrouve », « suppression », « élément », « absurde » sont permis ; un raté corrigé qui revient, même une fois, est redonné à l'équipe.
+  - **Essais** : ratés 123 verts (cœur) et 10 (bureau) ; suite complète juste avant la relecture : cœur 10 117 verts, 2 sautés ; bureau, les 17 rouges connus sous Linux, et trois fichiers ratés par lenteur, verts seuls. Types bons, style 0 erreur. Relue : quatre défauts réparés avec leurs essais.
+  - **Pas essayé** : un vrai modèle, Windows.
+  - **Responsable** : ma consigne est de ranger, pas de mettre `a-verifier` ; retire `quand:` pour l'ouvrir au contrôle. La 15c et la 14 la reprendront ; la 11d aussi, avant d'être réunie.
