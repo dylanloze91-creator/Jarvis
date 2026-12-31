@@ -127,3 +127,4 @@ Branche `claude/equipe-15g-prise` (partie de la 14). Notice : `docs/brancher-un-
   - Un outil du logiciel ne part plus jamais d'une autre équipe, même si le modèle en écrit le nom.
   - Contrôles : cœur 10 954 verts, 2 sautés ; bureau 2 699 verts et les 17 rouges connus sous Linux ; types et style 0 erreur, construction bonne. Un second agent a joué 61 phrases nouvelles en vraie session sur le commit d'avant ; ce qu'il a trouvé de courant est réparé et en essais.
   - **Reste** : la part Windows et vrai modèle.
+- 31/12, 18 h 07 (correcteur, comme vérificateur) : je prends le nouveau contrôle sans Windows de `09a1d228`.
