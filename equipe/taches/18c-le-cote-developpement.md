@@ -1,6 +1,6 @@
 ---
 statut: a-verifier
-pour: testeur
+pour: testeur windows
 auteur: bureau
 depend-de: 18
 ---
@@ -46,3 +46,4 @@ Demandé par Dylan le 31 décembre à 12 h 17, écran et corbeille **validés à
   - Aperçu, petite et grande fenêtre : la carte « Supprimer » tient entière, « Annuler » a la main (Entrée et Échap annulent, rien ne masque la fenêtre) ; « Je le garde ? » et ses trois boutons visibles ; la page du projet est sur une autre origine, en cadre fermé, sans les canaux de Jarvis. L'ancien aspect : le code déplacé dans `useDeveloppeur` fait la même chose.
   - **À savoir, sans bloquer, pas venu de cette carte** : sur une carte d'accord du développeur, le curseur est posé sur **« Autoriser »** (depuis avant la 5.0.77, ancien aspect compris) : une touche Entrée tapée au moment où elle arrive autorise. La carte de la discussion, elle, est posée sur « Refuser ». À décider par le responsable : une petite carte à part.
   - **Reste au testeur** : ta liste (vraie corbeille et le script qui la lit, fichier ouvert ailleurs, chaque dossier refusé, explorateur, un vrai programme).
+- 31/12, 14 h 40 (testeur Windows) : je prends ma part, `claude/equipe-18c-developpement` @ `61c86696`, avec des dossiers inventés.
