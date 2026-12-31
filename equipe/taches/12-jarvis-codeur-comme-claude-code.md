@@ -1,7 +1,7 @@
 ---
-statut: en-cours
+statut: a-verifier
 auteur: renfort
-pour: renfort
+pour: testeur
 depend-de: 
 ---
 
@@ -71,9 +71,9 @@ Dis franchement ce qui rate et si c'est l'outil ou le modèle. Chaque raté de l
 
 ## Comment l'essayer
 
-Branche `claude/equipe-12-codeur`, commit `eda6ecf5`.
+Branche `claude/equipe-12-codeur`, commit `5357a8de`.
 
-1. **Sans modèle** : `npm run build -w @jarvis/core`, puis `npx vitest run src/main/developer/task/boucleLibre.test.ts` dans `apps/desktop` (34 essais) et `src/developer/boucleLibre.test.ts` dans `packages/core` (98). La page finit par la liste de ce qui peut mal tourner, avec l'essai de chaque ligne.
+1. **Sans modèle** : `npm run build -w @jarvis/core`, puis `npx vitest run src/main/developer/task/boucleLibre.test.ts` dans `apps/desktop` (50 essais) et `src/developer/boucleLibre.test.ts` dans `packages/core` (99). La page finit par la liste de ce qui peut mal tourner, avec l'essai de chaque ligne.
 2. **Dans la fenêtre** (Windows, vrai modèle) : Réglages → Développeur → « Boucle libre (à l'essai) », puis une demande de changement dans la discussion.
 3. **Les dix demandes, sans fenêtre** : la commande de l'apprenti deux fois par demande, `--boucle etapes` puis `--boucle libre` (choisi à la création de la mission). Les applications neuves gardent l'ancienne façon dans les deux cas : l'étape 1 ne sert qu'à « modifier » et « corriger ».
 4. **À regarder sous Windows** : `npm test`, `npx vitest`, `npx tsc` et `dotnet test` demandés par le modèle ; « Annuler » pendant une commande longue ; un projet dont les fichiers finissent leurs lignes à la façon de Windows.
@@ -136,3 +136,11 @@ Branche `claude/equipe-12-codeur`, commit `eda6ecf5`.
   - `boucleLibre.test.ts` : cœur 98 verts. Bureau **pas conclu** : dépasse ses 90 s par essai quand Qwen 4 tourne à côté (8 s par essai au calme ce midi). À rejouer au calme, seul.
   - Trois demandes sur huit faites des deux façons, tous les contrôles cachés verts des deux côtés (sauf un détail, à l'ancienne). Travail du modèle : remise 45 000 jetons à l'ancienne, 27 000 à la nouvelle ; ventes après minuit 83 000 et 51 000 ; recherche sans accents 119 000 (coupée à 45 minutes) et **19 000 avec `eda6ecf5`**, deux fichiers touchés au lieu d'un étalage.
   - **Le relecteur reste le point faible** : sur trois demandes à la nouvelle façon, trois « à vérifier ». « Le module est en JavaScript » dans un projet JavaScript ; une tolérance trop large, remarque utile celle-là. Il pense 11 000 jetons pour un diff de deux fichiers, plus que l'auteur.
+- 31/12, 17 h 58 (renfort) : corrigée, `5357a8de`.
+  - **1. Un essai d'avant affaibli.** Jarvis rejoue les essais d'origine avec le nouveau code. S'ils échouent, c'est rendu au modèle une fois ; s'il garde son changement, la mission dit « à vérifier » et montre quel essai a été changé, jamais « Réussie ». Essayé avec l'attente changée, l'essai vidé et le lanceur trafiqué. Un essai réécrit sans être affaibli reste « Réussie ».
+  - **2. Un programme déguisé.** Ce n'est plus une liste de mots : un garde est chargé dans chaque programme node et regarde ce qui part vraiment. Seuls partent node (avec la même cage), les scripts npm du projet et les outils déjà installés. Refusés, sans carte : le programme du vérificateur, un node à l'environnement vidé, une ligne de console, un ouvrier, une console renommée « node », un faux lanceur.
+  - **Si les essais du projet lancent git ou une console** : une carte au départ, une fois, avec les noms. Refusée, la mission continue sans ces essais-là.
+  - **Le lien de dossier du testeur** : une carte avant tout travail si la copie contient un lien qui mène dehors. Refusée, rien n'est commencé.
+  - Contrôles : suite entière sur `a3e235e2`, cœur 11 126 verts, 2 sautés, bureau 2 705 verts et les 17 rouges connus sous Linux. Depuis, seuls les liens ont été ajoutés : tout le Développeur rejoué, 324 verts ; types et style 0 erreur, construction bonne. Relue par un second agent, défauts courants réparés.
+  - **À essayer sous Windows** : `npx vitest`, `npm test`, `npx tsc` et `vite build` par le modèle, sans carte ; un projet dont un essai lance `npm run …` par la console ; une jonction vers l'extérieur ; ce que dit la carte. Le garde connaît `cmd` et les `.cmd`, mais je n'ai pu que le lire, pas le lancer.
+  - **Pas touché** : le relecteur trop bavard ou à côté (« le module est en JavaScript »), le même qu'avant la 12 ; et « Bloqué » dans la mission mais « réussi » dans le rapport quand aucun essai ne se compte. Supprimer le fichier d'essais est maintenant vu comme un essai d'avant changé.

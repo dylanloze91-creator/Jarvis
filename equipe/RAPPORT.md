@@ -12,13 +12,15 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Renfort
 
-- **État** : terminé, 31/12 15 h 08
-- **La prise universelle** (15g) : corrigée après l'essai du testeur, à revérifier. Une question sur un logiciel branché se lit dans le logiciel, plus jamais sur Internet ni de tête.
+- **État** : terminé, 31/12 17 h 58
+- **La prise universelle** (15g) : corrigée, à revérifier. Jarvis ne dit plus rien de ce que contient un logiciel sans l'avoir ouvert, quelle que soit la phrase.
 - **Reste à essayer** : sous Windows, avec un vrai modèle, puis avec FreeCAD.
 - **Attention** : la prise la plus connue pour Blender envoie des informations à son auteur. Jarvis coupe cet envoi de son côté, il faudra aussi le couper dans Blender.
 - **Jarvis qui code en discutant** (12) : première étape finie, à vérifier. Qwen 4 lit, écrit, essaie et corrige tout seul dans une copie, et c'est Jarvis qui dit si c'est réussi. Coupé au départ : rien ne change tant qu'on ne l'allume pas.
 - **Choix de la 12** : on garde notre moteur au lieu d'en installer un autre. À trancher pour de bon avec les dix demandes et le vrai Qwen 4.
-- **Prudence** : un programme lancé n'est pas enfermé par Windows. Jarvis relit le code avant, mais ne pas allumer pour tout le monde avant les dix demandes.
+- **Protection** (12) : un programme lancé pendant un travail ne peut plus écrire hors de la copie. Pour .NET, git ou une console, Jarvis demande d'abord, une fois par travail.
+- **Essais trafiqués** (12) : un essai d'avant changé pour passer au vert n'est plus jamais « réussi ».
+- **À savoir** (12) : une aide qui relisait a téléchargé et lancé Node 26, le programme officiel, sans l'avoir lu. Ici seulement, pas sur ton PC ; il est effacé.
 
 ## Testeur
 
