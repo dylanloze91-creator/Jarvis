@@ -61,11 +61,11 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Correcteur
 
-- **État** : terminé, 31/12 10 h 37
-- **Contrôles d'avance bons** (sans Windows) : le tri des ratés (11b, `2cb3d2cf`), les tickets avec les avoirs (15f, `d4377921`) et « la nuit » (15c, `ec18f81d`).
-- **Réparée, à vérifier** : la photo jointe perdue dans la grande fenêtre (15f, `29c4af24`), vidéo comprise ; 11b et 11d prêtes à réunir sans l’attendre, puis 15c.
-- **Pour le responsable** : depuis la fenêtre du PC, une phrase dite sans « Jarvis » n’est plus contrôlée « est-ce à lui qu’on parle ? » (ancien, pas réparé, détail sur la carte 15f).
-- **À demander à Dylan** : rien
+- **État** : terminé, 31/12 14 h 53
+- **06d faite, à vérifier** : en passant « dehors », une notification d'essai part sur ton téléphone, et Jarvis dit où activer les notifications si personne ne les reçoit.
+- **Contrôles d'avance bons** (sans Windows) : 11b (`2cb3d2cf`), 15f (`d4377921`) et 15c (`ec18f81d`).
+- **Pour le responsable** : depuis la fenêtre du PC, une phrase dite sans « Jarvis » n'est plus contrôlée « est-ce à lui qu'on parle ? » (détail sur la carte 15f).
+- **À demander à Dylan** : une fois la 06d publiée, toucher « dehors » et regarder si la notification arrive sur son iPhone.
 
 ## Testeur Windows
 
