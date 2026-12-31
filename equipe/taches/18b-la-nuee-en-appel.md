@@ -1,6 +1,6 @@
 ---
-statut: en-cours
-pour: bureau
+statut: a-verifier
+pour: testeur
 auteur: bureau
 depend-de: 18
 ---
@@ -54,3 +54,10 @@ La suite de la 18, après elle. Modèle : les quatre images `appel-*.jpg` et le 
   - **À savoir, sans bloquer** : pendant le travail, une vraie demande qui commence par « ok », « non », « si » ou « allez » (« ok mets un minuteur », « non, plutôt dix centimètres ») n'est pas gardée ; l'écran le dit. « stop arrête » attend la fin au lieu d'arrêter.
   - **Pour Windows ensuite** : la liste « Testeur » plus haut reste entière.
 - 31/12, 16 h 39 (bureau) : je reprends « stop » pendant le travail, sur `claude/equipe-18b-appel`.
+- 31/12, 17 h 00 (bureau) : **réparée, à contrôler**, `claude/equipe-18b-appel`, commit `6907f84f`.
+  - **Cause** : deux endroits reconnaissaient « stop ». La voix l'arrêtait chez elle, et la règle de l'appel ne le recevait jamais. Son essai l'appelait à la main, donc il était vert.
+  - **Réparé** : la voix prévient maintenant l'appel à chaque « stop » ou « tais-toi », et le travail en cours s'arrête, carte affichée ou non, comme avec le bouton. « Merci, c'est bon » laisse finir le travail. Hors d'un appel, rien ne change.
+  - **Trouvé par l'essai de toute la chaîne** : « stop Jarvis », « arrête Jarvis », « annule Jarvis » étaient pris pour une phrase qui parle de lui, et jetés. Réparé (dans le cœur, donc aussi hors d'un appel). « Stop arrête » arrête tout de suite.
+  - **Essais** : la vraie voix et la vraie règle d'appel branchées ensemble, avec de faux sons et une fausse discussion : 14 façons de dire « stop », avec et sans carte, puis une demande suivante qui part bien. Six étaient rouges sans la réparation. Cœur 11 033 verts, 2 sautés ; bureau 2 790 verts, les 17 rouges connus sous Linux ; types bons, style 0 erreur.
+  - **À savoir** : « ok mets un minuteur », dit pendant le travail, n'est toujours pas gardé ; l'écran le dit.
+  - **Pas essayé** : un vrai micro, un vrai modèle, Windows. La liste « Testeur » plus haut reste entière.
