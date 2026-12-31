@@ -8,7 +8,9 @@ Images de l'aperçu de l'interface sous Linux, avec des conversations inventées
 | `avant-apres-grande.jpg` | la grande fenêtre, 1360 × 860 : comme avant, puis la Nuée |
 | `petite.jpg` | la petite fenêtre : rien encore dit, le menu, une carte à valider, une question de mission |
 | `grande.jpg` | la grande : « Aujourd'hui » ouvert à côté, « Machine », une carte à valider, une pièce de l'atelier dans la sphère |
-| `developpement.jpg` | Jarvis Développeur avant et après. Sa vraie forme est la carte 18c |
+| `developpement.jpg` | le côté développement (18c) : avant, puis l'accueil, un travail en cours, un travail à garder |
+| `developpement-suite.jpg` | une question, la carte « Supprimer », un refus, le code replié ouvert |
+| `developpement-petite.jpg` | la petite fenêtre : accueil, projets, à garder, supprimer |
 
 ## Tout ce que les fenêtres d'avant permettent, et où c'est dans la Nuée
 
@@ -45,6 +47,18 @@ Coché = regardé dans l'aperçu (Linux). Les lignes « à essayer sous Windows 
 - [x] Les boutons de Windows (réduire, plein écran, fermer) : à leur place, sur fond noir — à essayer sous Windows
 
 Pas repris : la pastille avec l'initiale de Dylan. Elle ne faisait rien.
+
+### Le côté développement (18c)
+
+- [x] Choisir un projet : la colonne de gauche ; ☰ dans la petite fenêtre
+- [x] Nouveau projet, avec son idée : « Nouveau », puis le champ. Dossier vide choisi ou projet à importer : « Ouvrir un dossier du PC »
+- [x] Raccourcis (appli Windows, site, outil) : sous le champ de l'accueil. Ils préparent la phrase, rien ne part avant « Envoyer »
+- [x] Retirer de la liste : « Fermer » (il se rouvre) ou « Supprimer »
+- [x] Modèle qui code, modèle qui discute, relire la liste, tous les réglages : « Modèles et réglages »
+- [x] Plan à valider, questions, mission proposée, mission trop grande, carte à valider, rapport, garder, annuler, revenir en arrière : dans la discussion
+- [x] Agents, suivi, essais : « Tout le suivi ». Code : « Voir le code »
+- [x] Aperçu d'une page : à droite, tout seul ; « La relancer », « En grand ». Envoyer avec une capture : l'appareil photo du champ (jeux)
+- [x] Écrire et parler à la voix
 
 ### Ce qui vient d'ailleurs que d'un bouton
 
