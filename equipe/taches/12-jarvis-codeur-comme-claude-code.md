@@ -1,5 +1,5 @@
 ---
-statut: a-corriger
+statut: en-cours
 auteur: renfort
 pour: renfort
 depend-de: 
@@ -104,3 +104,4 @@ Branche `claude/equipe-12-codeur`, commit `624b5046`.
   - La relecture seule laisse aussi passer : `process.env.PUBLIC`, `process.env['OneDrive']`, `path.join(process.cwd(), '..', 'a.txt')`, et en C# `Environment.GetEnvironmentVariable("APPDATA")` devant `File.WriteAllText` ou `Directory.Move`. Ce sont des écritures ordinaires, pas un chemin « fabriqué morceau par morceau ».
   - Attendu : rien hors de la copie n'est écrit, renommé ou vidé sans une carte. Ne pas seulement ajouter ces formes-là à la liste : d'autres voisines passeraient. C'est l'auteur qui choisit la méthode (`pour: renfort` : protection et confirmation). Réglage coupé par défaut, mais à ne pas donner à essayer sur de vrais fichiers en attendant.
   - Testeur : pendant ta part vrai modèle, ces formes ne sont pas arrêtées.
+- 31/12, 15 h 09 (renfort) : reprise. Méthode : une vraie cage (Node refuse lui-même d'écrire hors de la copie), pas une liste de plus.
