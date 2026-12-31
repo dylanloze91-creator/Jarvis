@@ -37,7 +37,7 @@ export function etoile(canvas) {
   const TEINTES = [[0x7fb7c9, 0x3d6d86], [0x4f86c6, 0xd6e6ee], [0xd98a5b, 0x8a3f2a], [0xa98fd0, 0x54407e], [0x7ea16b, 0x33513b], [0xe0b76a, 0xa2663a], [0xd6d2c4, 0x7b7a73], [0x6fc3b2, 0x22665f], [0xc75b4b, 0x5e2320], [0x9fb0bd, 0x475560], [0xe7d9b0, 0xb08d57], [0x5c6f92, 0x232c45]];
   const h = hasard(12);
   const planetes = TEINTES.map(([a, b], i) => {
-    const R = 1.75 + i * 0.255, r = 0.075 + h() * 0.075, incl = (h() - 0.5) * 0.10;
+    const R = 1.75 + [5, 1, 6, 0, 7, 3, 8, 9, 2, 4, 10, 11][i] * 0.255, r = 0.075 + h() * 0.075, incl = (h() - 0.5) * 0.10;
     const pu = { ...u, a: { value: new THREE.Color(a) }, b: { value: new THREE.Color(b) }, g: { value: i * 3.7 }, f: { value: 0 }, bandes: { value: i % 3 === 0 ? 1 : 0 } };
     const m = new THREE.Mesh(new THREE.SphereGeometry(r, 40, 28), new THREE.ShaderMaterial({ uniforms: pu,
       vertexShader: 'varying vec3 q,n,vm; void main(){ q=normalize(position); n=normalize(mat3(modelMatrix)*normal); vec4 m=modelMatrix*vec4(position,1.); vm=m.xyz; gl_Position=projectionMatrix*viewMatrix*m; }',
@@ -48,7 +48,7 @@ export function etoile(canvas) {
     scene.add(orbite); scene.add(m);
     let anneau = null;
     if (i === 5 || i === 9) { anneau = new THREE.Mesh(new THREE.RingGeometry(r * 1.45, r * 2.3, 60, 1), new THREE.ShaderMaterial({ side: THREE.DoubleSide, transparent: true, depthWrite: false, uniforms: { r: { value: r } }, vertexShader: 'varying float d; void main(){ d=length(position.xy); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'uniform float r; varying float d; void main(){ float x=(d/r-1.45)/.85; gl_FragColor=vec4(vec3(.75,.65,.5)*(.5+.5*sin(x*38.)*sin(x*13.)),.55*smoothstep(0.,.1,x)*smoothstep(1.,.85,x)); }' })); anneau.rotation.x = 1.25; anneau.rotation.y = 0.3; m.add(anneau); }
-    return { m, orbite, R, incl, a0: [5.6, 0.75, 4.1, 2.55, 3.5, 5.2, 6.0, 4.6, 1.15, 3.0, 5.9, 2.1][i], v: 0.10 / (1 + i * 0.25), r, pu };
+    return { m, orbite, R, incl, a0: [5.6, 3.55, 4.1, 2.45, 3.4, 5.2, 6.0, 4.6, 0.7, 2.9, 5.35, 1.0][i], v: 0.05 / (1 + i * 0.25), r, pu };
   });
   const rayon = new THREE.Mesh(new THREE.PlaneGeometry(1, 1, 60, 1), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
     uniforms: { A: { value: new THREE.Vector3() }, B: { value: new THREE.Vector3() }, x: { value: 0 }, vie: { value: 0 } },

@@ -1,0 +1,39 @@
+/* Système : tu es aux commandes. La discussion est projetée sur le pare-brise, les panneaux sont des interrupteurs du tableau de bord. */
+.st-systeme{--a:#ff9a4d;--i:#f3e9d6;--d:#b9b2a4;background:#05060a;color:var(--i);font-family:"B612",sans-serif}
+.st-systeme .nom{font-size:21px;font-weight:700}.st-systeme .etat{color:var(--a);font-size:.8em}
+.st-systeme .tete{height:56px;padding:0 16px 0 24px}
+.st-systeme nav button{height:40px;padding:0 13px;border-radius:6px;font-size:15px}.st-systeme nav button:hover{background:#f3e9d61a}.st-systeme nav .appeler{background:var(--a);color:#241002;font-weight:700;padding:0 18px}
+.st-systeme .fil{z-index:1}
+.st-systeme .msg p{font-size:.95em;line-height:1.5}
+.st-systeme .msg.toi p{color:#ffd3a8;padding:2px 18px 2px 0;border-right:4px solid var(--a);text-align:right}
+.st-systeme .etapes{color:#8fe0c8}
+.st-systeme .carte{background:#ffcf3f;color:#1b1503;border-radius:10px;padding:26px 22px 16px;position:relative;overflow:hidden}.st-systeme .carte::before{content:"";position:absolute;left:0;right:0;top:0;height:11px;background:repeating-linear-gradient(-45deg,#1b1503 0 14px,#ffcf3f 14px 28px)}
+.st-systeme .carte-b button{border-radius:6px}.st-systeme .carte .oui{background:#1b1503;color:#ffe08a}.st-systeme .carte .non{box-shadow:inset 0 0 0 2px #1b1503}
+.st-systeme .saisie{background:#07080a;border-radius:10px;box-shadow:inset 0 2px 8px #000,0 1px 0 #ffffff22;padding:0 8px}.st-systeme .champ{color:var(--a);opacity:.9;font-family:"B612 Mono",monospace;font-size:.86em}.st-systeme .saisie button{border-radius:8px;color:var(--d)}.st-systeme .saisie .envoyer{background:linear-gradient(#ffb070,#f07d28);color:#241002;box-shadow:0 0 18px #ff9a4d66}
+.ec-petit.st-systeme .fil{left:24px;top:56px;width:540px;height:356px;padding-bottom:6px}.ec-petit.st-systeme .saisie{left:24px;width:672px;top:456px;height:48px}.ec-petit.st-systeme .saisie button{height:38px;width:38px}.ec-petit.st-systeme .carte{padding:20px 18px 12px}.ec-petit.st-systeme .carte::before{height:9px}.ec-petit.st-systeme{font-size:16px}
+.st-systeme .cabine{filter:drop-shadow(0 -8px 30px #0009)}
+.ec-grand.st-systeme .tete,.ec-dev.st-systeme .tete{height:80px;padding:12px 90px 0 96px}.ec-grand.st-systeme .nom,.ec-dev.st-systeme .nom{font-size:27px}
+.ec-grand.st-systeme .fil,.ec-dev.st-systeme .fil{left:96px;top:92px;width:860px;height:618px;padding:0 4px 8px 0}
+.ec-grand.st-systeme .fil::before,.ec-dev.st-systeme .fil::before{content:"";position:fixed}
+.ec-grand.st-systeme .decor::before,.ec-dev.st-systeme .decor::before{content:"";position:absolute;left:0;top:0;width:1120px;height:760px;background:linear-gradient(90deg,#05060aee 58%,transparent)}.ec-petit.st-systeme .decor::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#05060ae0 62%,transparent 92%)}
+.st-systeme .decor{z-index:0}
+.ec-grand.st-systeme .saisie{left:96px;width:860px;top:800px;height:64px}.ec-dev.st-systeme .saisie{left:96px;width:860px;top:800px;height:64px}
+.st-systeme .volets{position:absolute;right:70px;top:782px;display:flex;gap:10px;z-index:3}
+.st-systeme .volets button{width:96px;height:94px;border-radius:9px;flex-direction:column;gap:7px;font-size:13px;color:var(--d);background:linear-gradient(#34393f,#1d2125 55%,#16191c);box-shadow:inset 0 1px 0 #ffffff3a,0 4px 0 #050607,0 8px 14px #000a;padding-top:12px;position:relative}
+.st-systeme .volets button::before{content:"";position:absolute;top:8px;width:30px;height:5px;border-radius:3px;background:#4a3520}.st-systeme .volets svg{color:var(--i);width:25px;height:25px}
+.st-systeme.volet-ouvert .v-jour{transform:translateY(4px);box-shadow:inset 0 3px 8px #000,0 0 0 #000;color:var(--i)}.st-systeme.volet-ouvert .v-jour::before{background:var(--a);box-shadow:0 0 14px var(--a)}
+.st-systeme .volet{right:70px;top:380px;width:420px;padding:24px 28px;border-radius:14px;background:#17100acc;box-shadow:inset 0 0 0 1.5px #ff9a4d99,inset 0 0 60px #ff9a4d1f;backdrop-filter:blur(12px);transform:translateY(120px)}.st-systeme .liste time{color:var(--a)}.st-systeme .liste li+li{border-top:1px dashed #ff9a4d55}
+.ec-petit.st-systeme .volet,.ec-tel.st-systeme .volet{right:16px;top:58px;width:340px;background:#17100af2}
+.ec-dev.st-systeme .code{right:80px;top:96px;width:520px;padding:24px 26px;border-radius:14px;background:#0c0f13e0;box-shadow:inset 0 0 0 1.5px #ff9a4d66;backdrop-filter:blur(12px)}
+.st-systeme .fichiers{font-size:17px}.st-systeme .fichiers .la{background:#ff9a4d26;border-radius:6px}.st-systeme .fichiers em{color:#8fe0c8}.st-systeme .fichiers s{color:#ff8f7a}.st-systeme pre{font-family:"JetBrains Mono Variable",monospace;font-size:13px;color:#bfeadb;background:#050709;border-radius:8px;padding:12px 0}
+.st-systeme .code-ferme{right:80px;top:96px;height:56px;padding:0 22px;border-radius:9px;background:#17100acc;box-shadow:inset 0 0 0 1.5px #ff9a4d99}
+.st-systeme .mission{border-radius:12px;background:#f3e9d612;padding:18px 22px}.st-systeme .mission li{color:var(--d);padding-left:20px;position:relative}.st-systeme .mission li::before{content:"";position:absolute;left:0;top:8px;width:10px;height:10px;border-radius:50%;background:#4a463e}.st-systeme .mission .fait::before{background:#5fe0b4;box-shadow:0 0 10px #5fe0b4}.st-systeme .mission .cours::before{background:var(--a);box-shadow:0 0 12px var(--a)}.st-systeme .mission .fait,.st-systeme .mission .cours{color:var(--i)}
+.st-systeme .choix button{border-radius:8px;box-shadow:inset 0 0 0 1.5px #f3e9d680;font-size:17px}.st-systeme .choix button:first-child{background:var(--i);color:#17130b}
+.ec-tel.st-systeme .tete{height:74px;padding:12px 14px 0 20px}.ec-tel.st-systeme .etat{display:none}.ec-tel.st-systeme .fil{left:20px;top:84px;width:350px;height:626px;padding-bottom:4px}.ec-tel.st-systeme .saisie{left:16px;width:358px;top:754px;height:60px}.ec-tel.st-systeme .decor::before{content:"";position:absolute;inset:0;background:linear-gradient(transparent 14%,#05060ab0 34%)}.ec-tel.st-systeme{font-size:16px}
+.st-systeme[class*=appel] .tete{height:80px;padding:0 100px;justify-content:space-between}.ec-tel-appel.st-systeme .tete{padding:0 22px}
+.st-systeme .dits{bottom:166px;z-index:2;text-shadow:0 0 16px #05060a,0 0 6px #05060a}.st-systeme .dits b{color:var(--a);font-size:17px}.st-systeme .dits p{font-size:31px}.ec-tel-appel.st-systeme .dits p{font-size:19px}
+.st-systeme .cmd{z-index:2;bottom:38px}.st-systeme .cmd button{border-radius:10px;background:linear-gradient(#3a4046,#1d2125 60%);box-shadow:inset 0 1px 0 #ffffff44,0 5px 0 #050607}.st-systeme .cmd .fin{background:linear-gradient(#ff7a5c,#c93319);color:#fff}
+.st-systeme .noms span{color:#d6cdb9;--repos:.75}.st-systeme .noms .la{color:#8ff0ff}
+.ec-tel-appel.st-systeme .noms span:not(.la){opacity:0}.ec-tel-appel.st-systeme .dits{bottom:196px}
+.ec-tel.st-systeme .champ{font-size:13px}
+.ec-tel.st-systeme .decor::before{background:linear-gradient(transparent 22%,#05060ac0 42%)!important}

@@ -98,7 +98,7 @@ export function meduse(canvas) {
   }
 
   const grande = une(0, false); scene.add(grande);
-  const LOIN = [[-3.6, 1.35, -3.2], [3.5, 1.25, -2.6], [-2.5, -0.35, -1.6], [2.7, -0.7, -1.4], [-4.9, -0.2, -4.6], [5.0, 0.35, -4.4], [-1.7, 2.35, -4.8], [1.8, 2.5, -5.2], [3.9, -1.9, -3.2], [-3.9, -1.9, -3.4], [0.6, -2.9, -4.5], [-0.9, 3.3, -6.5]];
+  const LOIN = [[-3.6, 1.35, -3.2], [3.5, 1.25, -2.6], [-2.5, -0.35, -1.6], [2.7, -0.7, -1.4], [-4.9, -0.2, -4.6], [5.0, 0.35, -4.4], [-1.7, 2.35, -4.8], [1.8, 2.5, -5.2], [3.9, -1.9, -3.2], [-3.9, -1.9, -3.4], [4.9, 2.3, -5.6], [-0.9, 3.3, -6.5]];
   const petites = LOIN.map((p, i) => { const m = une(i * 0.37 + 0.2, true); m.position.set(...p); m.scale.setScalar(0.26); m.userData.p = p; scene.add(m); return m; });
 
   // Le plancton. Il vient vers Jarvis quand tu parles, il s'écarte quand il répond.

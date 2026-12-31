@@ -1,0 +1,52 @@
+/* Furtif : le hub posé sur l'écran. Facettes de graphite, un seul cadre de lumière, tout le reste s'efface. */
+.st-furtif{--g:#5fe3ff;--t:#e6eef2;--d:#9fb0b9;background:#0d1013;color:var(--t);font-family:"Hanken Grotesk Variable",sans-serif}
+.st-furtif .nom,.st-furtif h3,.st-furtif .volets span,.st-furtif .dits b,.st-furtif .noms span{font-family:"Chakra Petch",sans-serif}
+.st-furtif .nom{font-size:23px;font-weight:600;letter-spacing:.01em}
+.st-furtif .etat{color:var(--d);font-size:.86em}
+.st-furtif .tete{height:58px;padding:0 16px 0 78px}
+.st-furtif nav button{height:40px;padding:0 13px;color:var(--d);clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px)}
+.st-furtif nav button:hover{color:var(--t);background:#ffffff12}
+.st-furtif nav .appeler{color:#081114;background:var(--g);font-weight:600;padding:0 18px}
+.st-furtif .tour{position:absolute}
+.st-furtif .cadre{overflow:visible}.st-furtif .cadre .fond{fill:#0a0d10;fill-opacity:.93}
+.st-furtif .cadre .lueur{fill:none;stroke:var(--g);stroke-width:12;opacity:.42;filter:blur(13px)}.st-furtif .cadre .trait{fill:none;stroke:#b9f4ff;stroke-width:3.2;filter:drop-shadow(0 0 5px var(--g))}
+.st-furtif .msg.toi p{background:linear-gradient(115deg,#26323a,#1a2329);padding:10px 18px;clip-path:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,14px 100%,0 calc(100% - 14px))}
+.st-furtif .etapes{color:var(--g)}
+.st-furtif .carte{background:linear-gradient(120deg,#ffb84a,#ff9d2e);color:#1c1204;padding:16px 20px;clip-path:polygon(0 0,calc(100% - 22px) 0,100% 22px,100% 100%,22px 100%,0 calc(100% - 22px))}
+.st-furtif .carte-b button{clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px)}.st-furtif .carte .oui{background:#1c1204;color:#ffdca3}.st-furtif .carte .non{background:#1c120424}
+.st-furtif .saisie{background:linear-gradient(180deg,#20282e,#151b1f);padding:0 8px 0 6px;clip-path:polygon(16px 0,100% 0,100% calc(100% - 16px),calc(100% - 16px) 100%,0 100%,0 16px)}
+.st-furtif .joindre,.st-furtif .parler{color:var(--d)}.st-furtif .envoyer{background:#e6eef2;color:#0b1013!important;clip-path:polygon(9px 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%,0 9px)}
+.st-furtif .scene{-webkit-mask:radial-gradient(closest-side,#000 62%,transparent)}
+.ec-petit.st-furtif .scene{left:8px;top:2px;width:72px;height:56px}
+.ec-petit.st-furtif .fil{left:36px;top:70px;width:648px;height:380px;padding:6px 0 8px}.ec-petit.st-furtif .saisie{left:12px;width:696px;top:468px;height:44px}.ec-petit.st-furtif .saisie button{height:36px;width:40px}
+.ec-petit.st-furtif .carte{padding:12px 18px}
+.ec-grand.st-furtif .tete,.ec-dev.st-furtif .tete{height:76px;padding:0 40px 0 48px}
+.ec-grand.st-furtif .fil{left:104px;top:112px;width:900px;height:624px}
+.ec-grand.st-furtif .saisie{left:104px;width:900px;top:762px;height:62px;padding:0 12px 0 10px}
+.ec-grand.st-furtif .scene{left:1016px;top:210px;width:440px;height:420px}
+.st-furtif .volets{position:absolute;right:16px;top:120px;display:flex;flex-direction:column;gap:8px;z-index:3}
+.st-furtif .volets button{width:104px;height:124px;flex-direction:column;gap:10px;font-size:15px;color:var(--d);background:linear-gradient(150deg,#262e34,#14191d);clip-path:polygon(26px 0,100% 0,100% 100%,26px 100%,0 calc(100% - 26px),0 26px)}
+.st-furtif .volets svg{width:28px;height:28px;color:var(--g)}.st-furtif .volets button:hover{color:var(--t);background:#303a41}
+.st-furtif.volet-ouvert .volets .v-jour{background:var(--g);color:#081114}.st-furtif.volet-ouvert .volets .v-jour svg{color:#081114}
+.st-furtif .volet{right:150px;top:112px;width:392px;padding:26px 30px;background:linear-gradient(140deg,#242d33,#141a1e);clip-path:polygon(0 0,calc(100% - 30px) 0,100% 30px,100% 100%,30px 100%,0 calc(100% - 30px));transform:translateX(60px)}
+.st-furtif .liste li+li{border-top:1px solid #ffffff14}.st-furtif .liste time{color:var(--g)}
+.ec-petit.st-furtif .volet,.ec-tel.st-furtif .volet{right:22px;top:68px;width:330px}
+.ec-dev.st-furtif .fil{left:100px;top:112px;width:812px;height:624px}.ec-dev.st-furtif .saisie{left:100px;width:812px;top:762px;height:62px;padding:0 12px 0 10px}
+.ec-dev.st-furtif .scene{left:1130px;top:560px;width:330px;height:280px}
+.st-furtif .code{left:1006px;top:96px;width:560px;padding:26px 28px;background:linear-gradient(150deg,#222a30,#12171b);clip-path:polygon(0 0,calc(100% - 34px) 0,100% 34px,100% 100%,34px 100%,0 calc(100% - 34px))}
+.st-furtif .fichiers .la{background:#5fe3ff1c}.st-furtif .fichiers em{color:#8ff0c0}.st-furtif .fichiers s{color:#ff9d8a}.st-furtif pre{background:#0a0d10;padding:10px 0;color:#bfeccf;font-family:"JetBrains Mono Variable",monospace;font-size:13px}
+.st-furtif .code-ferme{right:16px;top:120px;width:150px;height:56px;color:var(--t);background:#26303690}
+.st-furtif .mission{background:#ffffff0b;padding:18px 20px;clip-path:polygon(0 0,calc(100% - 18px) 0,100% 18px,100% 100%,0 100%)}
+.st-furtif .mission li{border-top:4px solid #38444c;padding-top:8px;color:var(--d)}.st-furtif .mission .fait{border-color:var(--g);color:var(--t)}.st-furtif .mission .cours{border-image:linear-gradient(90deg,var(--g) 75%,#38444c 75%) 1;color:var(--t)}
+.st-furtif .choix button{background:#26323a;clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px)}.st-furtif .choix button:first-child{background:#e6eef2;color:#0b1013}
+.ec-tel.st-furtif .tete{height:92px;padding:10px 14px 0 92px;gap:0;flex-wrap:wrap;align-content:center}.ec-tel.st-furtif .etat{display:none}.ec-tel.st-furtif .scene{left:4px;top:12px;width:92px;height:76px}
+.ec-tel.st-furtif .fil{left:30px;top:106px;width:330px;height:624px;padding-bottom:8px}.ec-tel.st-furtif .saisie{left:12px;width:366px;top:762px;height:58px}
+.ec-appel.st-furtif .scene,.ec-tel-appel.st-furtif .scene{-webkit-mask:none}
+.ec-appel.st-furtif .decor,.ec-tel-appel.st-furtif .decor{display:none}
+.st-furtif[class*=appel] .tete{height:76px;padding:0 40px;justify-content:space-between}.ec-tel-appel.st-furtif .tete{padding:0 22px}
+.st-furtif .dits{bottom:128px}.st-furtif .dits b{color:var(--g);font-weight:600;font-size:18px}.st-furtif[data-moment=reflechit] .dits b{color:#ffb24d}
+.st-furtif .noms span{color:#a9dbe6;--repos:.0;margin-top:-24px}.st-furtif .noms .la{color:#ffcf8a;text-shadow:0 0 18px #000}
+.st-furtif .cmd button{background:#222b31;clip-path:polygon(16px 0,100% 0,100% calc(100% - 16px),calc(100% - 16px) 100%,0 100%,0 16px)}.st-furtif .cmd .fin{background:#ff5d4a;color:#200502}
+.ec-tel-appel.st-furtif .dits{bottom:176px}.ec-tel-appel.st-furtif .cmd button{clip-path:none;border-radius:0;overflow:visible;background:none}.ec-tel-appel.st-furtif .cmd button::before{content:"";position:absolute;inset:0;z-index:-1;background:#222b31;clip-path:polygon(50% 0,100% 28%,100% 72%,50% 100%,0 72%,0 28%)}.ec-tel-appel.st-furtif .cmd .fin{color:#fff}.ec-tel-appel.st-furtif .cmd .fin::before{background:#e8452f}
+.st-furtif .decor{z-index:-2}
+.st-furtif .noms .la{background:#0b0e11d9;padding:4px 14px;clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px);margin-top:-46px}
