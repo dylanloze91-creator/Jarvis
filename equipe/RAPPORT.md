@@ -48,11 +48,11 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Vérificateur
 
-- **État** : terminé, 31/12 17 h 37
+- **État** : terminé, 31/12 18 h 35
 - **Commandes à la voix** (15b) : mes essais sont bons, au testeur avec le petit modèle.
-- **La prise universelle** (15g) : rendue au renfort. À « tu peux me donner la liste des objets dans … ? », il peut encore répondre sans avoir regardé.
+- **La prise universelle** (15g) : rendue au renfort, il peut encore répondre sans avoir regardé.
 - **L'appel avec Jarvis** (18b) : « stop » arrête maintenant le travail en cours. À essayer en vrai par le testeur.
-- **Coder avec Jarvis** (12) : rendue au renfort. **À demander à Dylan** : rien.
+- **Coder avec Jarvis** (12) : bon sans Windows, au testeur avec le vrai modèle. Reste rare : un essai au nom inhabituel peut être affaibli et dire « Réussie ». **À demander à Dylan** : rien.
 
 ## Bureau
 
