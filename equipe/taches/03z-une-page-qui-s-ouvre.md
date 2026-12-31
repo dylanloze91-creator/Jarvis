@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: validee
 pour: testeur windows
 repare: testeur
 auteur: testeur
@@ -82,3 +82,4 @@ depend-de: rien
   - **Pour celui qui réunit** : ma fiche dit qu'une règle de sécurité touchée par une réparation du testeur va au senior. Ici le dernier commit ne fait qu'ajouter un refus, et je n'ai pas de défaut à lui rendre : je ne change pas le statut, et je ne valide pas seul.
   - **Sous Windows** (testeur Windows, pas le testeur qui l'a écrit) : sur `eb8c842e`, avec la vraie fenêtre de contrôle : une page avec `location.href='http://…'` et une avec `<meta http-equiv="refresh" content="5; url=https://…">` sont refusées avec la raison ; le modèle de départ et une page avec une ancre (`#bas`) passent ; rien n'arrive au faux serveur. Si c'est bon, réunir.
 - 31/12, 3 h 41 (testeur Windows) : je prends la part Windows de `eb8c842e`, avec la vraie fenêtre de contrôle.
+- 31/12, 3 h 51 (testeur Windows) : **validée et réunie** (`eb8c842e`, que je n'ai pas écrit). Avec la vraie fenêtre de contrôle sous Windows, faux serveur, caméra et micro factices : 17 pages, deux tours, aucun écart, rien reçu. Les quatre cas demandés par le vérificateur sont bons ; en plus, pour casser : `meta refresh` en majuscules ou à l'envers, `location.assign`, lien cliqué tout seul, adresse sans « http », départ après 0,2 s ou à la fin du chargement, autre programme : tous refusés ; commentaire, lien non cliqué, fichier voisin, rechargement : acceptés. Caméra, micro et le reste toujours refusés. Après réunion : types bons, développeur cœur 1 528 verts (1 sauté), bureau 279 verts (8 sautés). Pas de suite complète, pas de mission avec modèle (faite par le testeur à 2 h 17 sur `d5431ebf`).
