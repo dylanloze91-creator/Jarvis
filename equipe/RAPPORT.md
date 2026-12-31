@@ -60,6 +60,8 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Testeur Windows
 
+- 31/12, 10 h 46 : 15f, les photos arrivent bien depuis la grande fenêtre : bon. Pas encore réunie (conflits) : au vérificateur.
+
 30 décembre, 14 h 57.
 - **Le bureau plus simple est validé et réuni** (13h et 13c) : tu as vu la notification, le bureau revient devant.
 - Un essai automatique sur 109 rate quand le PC est occupé (il n’attend pas assez longtemps). Noté, sans gravité.

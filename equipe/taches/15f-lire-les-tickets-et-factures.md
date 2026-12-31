@@ -1,8 +1,8 @@
 ---
 statut: a-verifier
 code: pret
-controle: a-refaire
-pour: testeur windows
+controle: bon
+pour: verificateur
 auteur: bureau
 depend-de: 15b
 repare: correcteur
@@ -84,3 +84,9 @@ Une photo depuis le téléphone : Jarvis lit le fournisseur, la date, le total e
   - **Vu à côté, pas réparé** (ancien, hors de cette carte, touche une protection) : **pour le responsable**. Une phrase dite sans « Jarvis » juste après une réponse perd, depuis la fenêtre de discussion du PC, la marque « à vérifier » : Jarvis ne contrôle alors pas qu'elle lui est adressée. Lu dans le code (`App.tsx` `onVoiceTranscript` → `deliverVoiceTranscript` → `UnifiedJarvisChat`), pas essayé à la voix.
 - 31/12, 10 h 42 (testeur Windows) : je prends l’essai de la grande fenêtre (photo et vidéo jointes), `claude/equipe-15f-tickets` @ `29c4af24`.
 - 31/12, 10 h 47 (testeur Windows, comme vérificateur) : je prends la part sans Windows de `29c4af24`.
+- 31/12, 10 h 46 (testeur Windows) : **grande fenêtre réparée : bon**, `29c4af24`. Jarvis d'essai sous Windows, sans modèle (faux serveur, tickets dessinés, dossiers à part).
+  - **Vu** : grande fenêtre, la photo arrive (lue, demandée, rangée après « oui », total du mois juste à 12,50 puis 20,50 €) ; la vidéo arrive (une image reçue), et une photo avec une question aussi. Petite fenêtre : ticket et vidéo arrivent. La même photo est repérée. « oui » donné après avoir changé de taille : bien rangé. Bureau 63 verts (1 sauté), cœur dépenses 125 verts, types et construction bons.
+  - **Vu à côté, ancien, pas bloquant (pour le responsable)** : une photo jointe mais pas encore envoyée disparaît si on change la taille de la fenêtre. Et une question de suite après une vidéo (« et après, il se passe quoi ? ») part en recherche sur Internet.
+  - **Pas essayé** : la voix, le téléphone, un vrai modèle.
+- 31/12, 10 h 46 (testeur Windows, comme vérificateur) : **part sans Windows de `29c4af24` : bon**. Sans la réparation, les deux essais de la grande fenêtre ratent ; avec, ils passent. Style 0 erreur (3 avertissements anciens).
+  - **Pas réunie** : la réunion avec `claude/equipe` (@ `087a52d3`) a des conflits dans six fichiers (`CLAUDE.md`, `main/index.ts`, `main/session.ts`, `unifiedChatSubmit.ts` et son essai, `core/src/index.ts`). Dans les deux fichiers principaux, ce que j'ai lu, ce sont les mêmes lignes dans un autre ordre. Démêler du code n'est pas mon poste : **au vérificateur**.
