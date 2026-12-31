@@ -168,6 +168,7 @@ import {
   musicDoubt,
   musicSoundOrder,
   lectureDuContenu,
+  logicielDAvant,
   logicielsVises,
   NOTE_AUTRE_EQUIPE,
   nommeUnLogiciel,
@@ -1579,7 +1580,7 @@ export class ChatSession {
         const blocExemples = this.deps.exemplesStyle?.(asks(), team, nomsOutils) ?? '';
         const exemples = blocExemples ? `\n\n${blocExemples}` : '';
         const note = first ? route.note : hopNote(hop, startTeam);
-        const softwareNote = team !== 'logiciels' && nommeUnLogiciel(asks(), this.software()) ? `\n\n${NOTE_AUTRE_EQUIPE}` : '';
+        const softwareNote = team !== 'logiciels' && this.software().length > 0 && (nommeUnLogiciel(asks(), this.software()) || logicielDAvant(messages) !== null) ? `\n\n${NOTE_AUTRE_EQUIPE}` : '';
         const net = softwareNote + (setup.safetyNetNote ? `\n\n${setup.safetyNetNote}` : '');
         toldToModel = [turn.systemPrompt, recap, character, note].filter(Boolean).join('\n');
         const clockNote = clockLinePrompt(new Date());
@@ -1736,7 +1737,8 @@ export class ChatSession {
             ...(repaired && planCurrentInfoTurn(input.text, new Date(), settings.homeLocation ?? null).action !== 'none' ? { mustRead: true } : {}),
           },
           // Une équipe veut passer la demande : si une règle connaît la bonne, le modèle ne choisit pas.
-          rule: repaired ? undefined : ruleForTurn(asks(), {
+          // Une suite dans un logiciel branché ne se comprend qu'avec l'échange d'avant : la règle, elle, ne lit que la phrase.
+          rule: repaired || startTeam === 'logiciels' ? undefined : ruleForTurn(asks(), {
             history: messages,
             teams: teamsNow,
             toolNames: this.deps.tools.teamSchemas().map((tool) => tool.name),
@@ -3887,6 +3889,8 @@ export class ChatSession {
     }
     if (maybeFollows && routerSaysFollowUp(reply, teams)) return 'suite';
     const team = parseRouterReply(reply, teams);
+    // « Merci », « ça va ? » juste après un travail dans un logiciel : il n'y a rien à y regarder.
+    if (team === 'logiciels' && (isPlainChat(text) || isThanks(text))) return 'conversation';
     if (team || !routerSaysNotUnderstood(reply, teams)) return team;
     // « incompris » : seulement si le cerveau confirme qu'on ne peut pas deviner ce qui est demandé.
     // Une demande claire que personne ne sait faire va à l'équipe Conversation, qui le dit.

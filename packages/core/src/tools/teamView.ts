@@ -119,6 +119,8 @@ export interface TeamToolViewOptions {
    * toutes les étapes du tour : une relance ne doit pas oublier qu'une réponse était piégée.
    */
   lus?: string[];
+  /** Une autre équipe que « logiciels » : aucun outil d'un logiciel branché ne part. */
+  withoutSoftware?: true;
 }
 
 /** Longueur gardée du résultat d'un outil, pour retrouver une adresse déjà lue. */
@@ -192,6 +194,10 @@ export class TeamToolView extends ToolManager {
    * Manager reste le seul passage. Les outils ajoutés pour ce tour (`compose`) s'exécutent ici.
    */
   private async once(call: ToolCall, asked: ToolContext, events: ToolExecutionEvents): Promise<ToolCallOutcome> {
+    // Carte 15g — les outils d'un logiciel branché ne partent que de son équipe, même si un modèle en écrit le nom.
+    if (estOutilLogiciel(call.name) && this.options.withoutSoftware) {
+      return { callId: call.id, name: call.name, status: 'error', content: 'Cet outil n’est pas disponible ici.', arguments: call.arguments, decision: 'blocked', durationMs: 0, outcome: 'definitive' };
+    }
     const real = this.base.get(call.name);
     const context: ToolContext = { ...asked, turn: this.turn() };
     const outcome = await (real && real === this.get(call.name) ? this.base.execute(call, context, events) : super.execute(call, context, events));

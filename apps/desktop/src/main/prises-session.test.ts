@@ -251,6 +251,35 @@ describe('une question sur ce que contient le logiciel', () => {
     expect((await dire('Dans Dessin, ajoute un objet', [{ say: 'Tu veux un cube ou une sphère ?' }])).reponse).toContain('Tu veux un cube');
   }, 30_000);
 
+  it.each(['Ma scène est vide ?', 'Et les lampes ?', 'Il en reste combien ?', 'Elle est de quelle couleur ?', 'C’est tout ?', 'T’es sûr ?', 'Revérifie', 'Redis-moi tout', 'Et à part le cube ?', 'Merci, et il reste quoi ?', 'Super merci, c’est quoi la taille du cube ?', 'Pareil pour la caméra ?', 'Et maintenant ?', 'Vire-le', 'Il y a des lampes dans Dessin ?', 'Dessin a combien de sphères là', 'La sphère de Dessin, elle est grosse ?', 'Fais-moi un résumé de Dessin', 'Alors, Dessin ?'])('juste après un travail dans Dessin : « %s » y va, et rien n’est inventé', async (phrase) => {
+    const { dire } = await monter();
+    await dire('Dans Dessin, ajoute un cube', [appel(CREER, { type: 'cube', name: 'Boîte' }), { say: 'Le cube est là.' }]);
+    const invente = { say: 'Il y a une sphère rouge et deux lampes.' };
+    const tour = await dire(phrase, [invente, invente], { carte: false });
+    expect(tour.equipe).toEqual(['logiciels']);
+    expect(tour.reponse).not.toContain('sphère rouge');
+    expect(tour.resultats.some((resultat) => resultat.toolName.startsWith('web'))).toBe(false);
+  }, 30_000);
+
+  it('une réponse juste n’est pas retenue : question polie, outil qui manque, objet absent, merci', async () => {
+    const { dire, prises } = await monter();
+    await prises.regler('dessin', 'get_object_info', 'lecture');
+    expect((await dire('Dans Dessin, supprime le truc', [{ say: 'D’accord. Quel objet veux-tu que je supprime ?' }])).reponse).toContain('Quel objet veux-tu');
+    expect((await dire('Dans Dessin, fais tourner le cube', [{ say: 'Dessin ne sait pas faire tourner un objet, je n’ai pas cet outil.' }])).reponse).toContain('ne sait pas faire tourner');
+    expect((await dire('Dans Dessin, quelle est la taille de la lampe ?', [appel(INFO, { name: 'Lampe' }), { say: 'Il n’y a pas de lampe dans la scène.' }])).reponse).toBe('Il n’y a pas de lampe dans la scène.');
+    const merci = await dire('Merci beaucoup', [{ say: 'Avec plaisir !' }], { tri: 'logiciels' });
+    expect(merci.equipe).toEqual(['conversation']);
+    expect(merci.reponse).toBe('Avec plaisir !');
+  }, 30_000);
+
+  it('une autre équipe n’exécute jamais un outil du logiciel, même si le modèle en écrit le nom', async () => {
+    const { dire } = await monter();
+    const tour = await dire('Que penses-tu des voyages en train ?', [appel(SUPPRIMER, { name: 'Cube' }), { say: 'J’aime bien.' }]);
+    expect(tour.equipe).toEqual(['conversation']);
+    expect(tour.cartes).toEqual([]);
+    expect(tour.resultats.every((resultat) => resultat.status !== 'ok')).toBe(true);
+  }, 30_000);
+
   it('une autre équipe qui entend le nom du logiciel sait qu’elle ne le voit pas', async () => {
     const { dire } = await monter();
     const { vus } = await dire('C’est quoi Dessin ?', [{ say: 'Un logiciel de dessin.' }]);

@@ -26,7 +26,7 @@ const PARLE_DU_LOGICIEL = new RegExp(`\\b(?:c'est quoi|qu'est-ce que|comment|pou
  * Dans l'autre sens, chaque tournure oubliée partait sur Internet ou recevait une réponse de tête.
  */
 const PAS_POUR_LUI = new RegExp(
-  `\\b(?:${AUTOUR}|comment (?:on|je|tu|ca marche|fai\\w+|(?!dire)\\w+(?:er|ir|re))|qu'est[- ]ce qu\\w*[^?]{0,20}\\b(?:peu[xt]|sai[st]|pourrai[st])\\b[^?]{0,12}\\bfaire|(?:tu en |en )?penses?|a quoi (?:ca |il |elle )?sert|expliqu\\w*|(?:c'est|est-ce) possible d(?:e|')[^?]*|combien de temps|jamais quoi faire)(?![a-z])|${NOTE}`,
+  `\\b(?:${AUTOUR}|comment (?:on|je|tu|ca marche|fai\\w+|(?!dire)\\w+(?:er|ir|re))|qu'est[- ]ce qu\\w*[^?]{0,20}\\b(?:peu[xt]|sai[st]|pourrai[st])\\b[^?]{0,12}\\bfaire|(?:tu en |en )?penses?|a quoi (?:ca |il |elle )?sert|expliqu\\w*|(?:c'est|est-ce) possible d(?:e|')[^?]*|combien de temps|jamais quoi faire|(?:peu[xt]|sai[st]) faire quoi|a ton avis|on arrete la|bravo|c'est (?:tres |trop |super )?(?:joli|beau|parfait|genial|top)|nouvelle version)(?![a-z])|${NOTE}`,
   'u',
 );
 /** Ces mots-là peuvent aussi être ce qu'on y écrit : ils ne comptent que si la phrase ne dit pas « dans … ». */
@@ -34,7 +34,7 @@ const PARLE_PEUT_ETRE = /\b(?:videos?|version|gratuit|prix|internet|google|web|y
 /** « Éteins la lumière, je suis sur Blender » : le logiciel n'est que le décor. */
 const DECOR = (id: string): RegExp => new RegExp(`\\b(?:je|on|j')(?: |')?(?:suis|serai|travaill\\w*|bosse|dessine|modelise|joue|passe|utilise|reste|etais|ouvre)\\b[^.;]{0,50}${motif(id)}`, 'u');
 /** « Je travaille dans Blender depuis deux ans » : il raconte. « Je voudrais que… » demande. */
-const RACONTE = /^(?:jarvis[ ,]+)?(?:hier|ce matin|mon |ma |mes |il (?!(?:y a|reste) (?:quoi|combien|quel))|elle |ils |elles |on (?!peut|pourrait)|j'(?!aimerais|ai besoin)|je (?!veux|voudrais|souhait))/u;
+const RACONTE = /^(?:jarvis[ ,]+)?(?:hier|ce matin|mon |ma |mes |il (?!(?:y a|reste)(?![a-z]))|elle |ils |elles |on (?!peut|pourrait)|j'(?!aimerais|ai besoin)|je (?!veux|voudrais|souhait))/u;
 /** « Mon cube il est où dans Dessin ? », « il faut un cube dans Dessin » : le début raconte, la suite demande. */
 const DEMANDE_QUAND_MEME = /\b(?:quoi|comment|combien|quel\w*|lesquel\w*|contient|(?:est|sont) ou|il faut|on va|(?:vois|sais|trouve) pas)\b/u;
 /** « Dans le film ils ont tout fait avec Blender », « ce soir j'ai modélisé un truc dans Blender ». */
@@ -42,6 +42,8 @@ const RECIT = /\b(?:ils? ont|elles ont|j'ai (?:modelis|fait|dessin|passe|travail
 const ORDRE = "(?:ajoute|cree|supprime|enleve|retire|efface|vire|mets|met|fais|renomme|deplace|bouge|tourne|agrandis|reduis|colore|peins|montre|liste|dis|regarde|ouvre)";
 const PROGRAMME = (id: string): RegExp => new RegExp(`^(?:jarvis[ ,]+)?(?:(?:tu )?(?:peux|veux|pourrais)(?:[ -]tu)? )?(?:ouvr\\w*|lanc\\w*|demarr\\w*|ferm\\w*|quitt\\w*|relanc\\w*|arret\\w*)(?:[ -]moi)? (?:le logiciel |l'appli(?:cation)? )?${motif(id)}[ .!?]*$`, 'u');
 const IMPRIME = /\b(?:imprim\w*|impression|plateau|filament|gcode)\b/u;
+
+const OBJET = String.raw`(?:cubes?|spheres?|billes?|cylindres?|cones?|tores?|objets?|lampes?|cameras?|plans?|pieces?|boites?|scene|materiaux?|calques?)`;
 
 /** « Dans Blender, ajoute un cube », « avec FreeCAD… », « Blender, supprime la lampe », « demande à Blender… ». */
 function sEnSert(phrase: string, id: string): boolean {
@@ -93,7 +95,7 @@ export function lectureDuContenu(outils: readonly { name: string; parameters: un
 export const nommeUnLogiciel = (texte: string, branches: readonly string[]): boolean => branches.some((id) => nomme(plat(texte), id));
 
 /** Pour une autre équipe, quand la phrase nomme un logiciel branché. */
-export const NOTE_AUTRE_EQUIPE = 'La phrase nomme un logiciel branché à Jarvis, mais tu ne le vois pas. Ne dis jamais ce qu’il contient ni que tu y as fait quelque chose : si on te le demande, dis que tu ne l’as pas regardé.';
+export const NOTE_AUTRE_EQUIPE = 'La discussion parle d’un logiciel branché à Jarvis, mais tu ne le vois pas. Ne dis jamais ce qu’il contient ni que tu y as fait quelque chose : si on te le demande, dis que tu ne l’as pas regardé.';
 
 /** Les logiciels branchés dont la phrase demande de se servir. `branches` : `prisesBranchees`. */
 export function logicielsVises(texte: string, branches: readonly string[]): string[] {
@@ -106,7 +108,7 @@ export function logicielsVises(texte: string, branches: readonly string[]): stri
   return branches.filter((id) => {
     const reste = debut.replace(new RegExp(motif(id), 'gu'), ' ');
     const nom = `${motif(id)}(?![a-z0-9])`;
-    const dedans = new RegExp(`\\bdans(?: le logiciel| mon| ma)? ${nom}|\\b(?:scene|document|projet|fichier|objets?|pieces?|modele)s?(?: ouverte?)?(?: de| d')? ?${nom}|\\b(?:contient|contenu (?:de |d')?|est-ce que ${motif(id)} a) ?${nom}|\\best-ce que ${motif(id)} a (?:encore|toujours|un)|(?<![a-z0-9])${nom} (?:il |elle )?(?:contient|y a|a (?:quoi|encore|toujours))\\b`, 'u').test(debut);
+    const dedans = new RegExp(`\\bdans(?: le logiciel| mon| ma)? ${nom}|\\b(?:scene|document|projet|fichier|objets?|pieces?|modele)s?(?: ouverte?)?(?: de| d')? ?${nom}|\\b(?:contient|contenu (?:de |d')?|est-ce que ${motif(id)} a) ?${nom}|\\best-ce que ${motif(id)} a (?:encore|toujours|un)|(?<![a-z0-9])${nom} (?:il |elle )?(?:contient|y a|a (?:quoi|combien|encore|toujours|des|une?))\\b|\\b(?:${OBJET}|inventaire|resume|etat|reste) (?:de |d')${nom}|^(?:jarvis[ ,]+)?(?:(?:et|alors|bon)[ ,]+)?${nom} ?[?]$`, 'u').test(debut);
     if (!(dedans || sEnSert(debut, id)) || PROGRAMME(id).test(debut) || DECOR(id).test(debut)) return false;
     if ((RACONTE.test(debut) || RECIT.test(debut)) && !(dedans && DEMANDE_QUAND_MEME.test(reste))) return false;
     return dedans ? !PAS_POUR_LUI.test(reste) : !PARLE_DU_LOGICIEL.test(reste) && !PARLE_PEUT_ETRE.test(reste);
@@ -130,6 +132,26 @@ const SUITE = new RegExp(
     ')',
   'u',
 );
+
+/** Une question courte qui ne tient que par ce qu'on vient de faire : « il en reste combien ? », « et les lampes ? », « t'es sûr ? ». */
+const QUESTION_DE_SUITE = new RegExp(
+  "^(?:jarvis[ ,]+)?(?:(?:et|puis|non|alors|bon|ok|super|parfait|merci|ah bon|donc)[ ,]+)*(?:" +
+    [
+      'maintenant ?[?]?$',
+      `(?:pas d'|pas de |(?:et |avec |sans |pour )?(?:ma |la |le |les |l'|des |une? |autres? )*)${OBJET}(?![a-z])`,
+      "(?:il |y )?en reste|il reste (?:quoi|combien(?! de temps))|(?:elles?|ils?) (?:est|sont|fait|font|mesure\\w*) (?:de quelle|quelle|comment|ou|encore|combien|la(?![a-z]))",
+      "c'est tout ?[?]?$|t'es sur|tu es sur|reverifie|regarde (?:encore|mieux|a nouveau)|redis|a part l|pareil (?:pour|avec)|encore une? ?[.!]?$|(?:vire|bouge)-(?:le|la|les)(?![a-z])",
+      "c'est quoi (?:la|le|sa|son) (?:taille|couleur|nom|position|hauteur|largeur|longueur|matiere)",
+    ].join('|') +
+    ')',
+  'u',
+);
+
+/** Passe avant les autres règles : « et maintenant ? » partait sinon sur Internet. */
+export function questionDeSuite(texte: string, history: readonly ChatMessage[], branches: readonly string[]): boolean {
+  const phrase = plat(texte);
+  return branches.length > 0 && phrase.length <= 120 && QUESTION_DE_SUITE.test(phrase) && !IMPRIME.test(phrase) && logicielDAvant(history) !== null;
+}
 
 export function suiteDuLogiciel(texte: string, history: readonly ChatMessage[], branches: readonly string[]): boolean {
   if (!branches.length) return false;

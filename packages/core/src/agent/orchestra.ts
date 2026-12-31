@@ -17,7 +17,7 @@
  */
 import { directMissionRequest } from '../developer/chatMissions/detect.js';
 import { isCodeChangeRequest } from '../developer/engine/codeChangeRequest.js';
-import { logicielsVises, suiteDuLogiciel } from '../prises/intention.js';
+import { logicielsVises, questionDeSuite, suiteDuLogiciel } from '../prises/intention.js';
 import { EXPRESS_RULES, matchExpressRules } from './expressRules.js';
 import { isProcessListRequest, requestsBefore } from './forcedReads.js';
 import type { ChatMessage } from '../types.js';
@@ -300,7 +300,7 @@ export function expressTeam(input: ExpressInput): OrchestraTeam | null {
   const pick = (team: OrchestraTeam) => (input.available.has(team) ? team : null);
   if (extractYoutubeUrl(text)) return pick('web');
   // « Dans Blender, ajoute un cube » : le logiciel est nommé, et il est branché (carte 15g).
-  if (input.logiciels?.length && logicielsVises(text, input.logiciels).length) {
+  if (input.logiciels?.length && (logicielsVises(text, input.logiciels).length || questionDeSuite(text, input.history, input.logiciels))) {
     const software = pick('logiciels');
     if (software) return software;
   }

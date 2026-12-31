@@ -906,6 +906,11 @@ export const NOT_READ_REPLY =
 export const NOT_READ_AFTER_FAILURE = "Je n'ai pas réussi à le consulter, et je préfère ne pas inventer. Redemande-le-moi dans un instant.";
 const NOT_A_READING = /memo|memory|souvenir|carnet|personal|liste|rappels?_|notes?_/iu;
 const GIVES_A_VALUE = /\d|°|(?<!\p{L})(?:degrés?|euros?|dollars?|pour cent|points?|zéro|un|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze|treize|quatorze|quinze|seize|vingt|trente|quarante|cinquante|soixante|cent|mille)(?!\p{L})|(?<!\p{L})(?:soleil|ensoleillé|pleut|pluie|pluvieux|nuageux|neige|orage|brouillard|couvert|en hausse|en baisse)(?!\p{L})/iu;
+/** « D'accord. Quel objet veux-tu que je supprime ? » : une question, avec au plus un mot de politesse devant. */
+const ASKS_ONLY = /^(?:(?:d'accord|ok|volontiers|bien sûr|oui|avec plaisir|pas de problème|compris|très bien|parfait|entendu|désolée?)[^.!?]{0,20}[.!,] ?)?[^.!?]*\?[\s»"”)*]*$/u;
+/** « Dessin ne sait pas faire tourner un objet, je n'ai pas cet outil. » */
+const CANNOT = /(?<!\p{L})ne (?:sai[st]|peu[xt]|permet) pas(?!\p{L})|(?<!\p{L})n'(?:ai|a) (?:pas|aucun) (?:cet |d'|l'|cette )?(?:outil|commande|moyen)/u;
+const TELLS_CONTENT = /(?<!\p{L})(?:il n'y a|il y a|contient|il reste|plus d'objets?|plus rien)(?!\p{L})|\d/u;
 /** Carte 15g — ce qu'il y a dans un logiciel ne se devine pas. */
 export const NOT_LOOKED_REPLY = "Je n'ai pas regardé dans le logiciel et je n'y ai rien changé : je préfère ne pas inventer. Redemande-le-moi autrement et je regarderai.";
 export const NOT_DONE_IN_SOFTWARE = "Ce n'est pas fait : je n'ai rien lancé dans le logiciel. Redemande-le-moi avec le nom exact de l'objet.";
@@ -1260,7 +1265,8 @@ export class ClaimGuard {
    */
   private unlooked(): boolean {
     if (this.hop.team !== 'logiciels') return false;
-    return !this.results.some(({ outcome }) => outcome.status === 'ok' && estOutilLogiciel(outcome.name));
+    // Une erreur écrite par le logiciel (« pas de lampe ») est aussi une réponse : le modèle a regardé.
+    return !this.results.some(({ outcome }) => estOutilLogiciel(outcome.name) && (outcome.status === 'ok' || outcome.content.includes(ENTETE_RESULTAT)));
   }
 
   private unread(): boolean {
@@ -1287,7 +1293,7 @@ export class ClaimGuard {
     // demain ? », « je n'ai pas pu, mais il fait environ 8 degrés ») ne sont pas honnêtes : la valeur vient de tête.
     // Refusé par lui : la phrase de Jarvis le dit déjà. Dans un logiciel, « il n'y a plus rien, je t'aide ? » n'est pas une question.
     const software = this.unlooked();
-    const honest = software ? /^d'accord, je n'ai rien fait : tu as refusé/u.test(text) || (!failed && (/^[^.!?]*\?[\s»"”)*]*$/u.test(text) || /^(?:désolé[^.!]*[,.] )?je ne (?:peux|sais) pas [^.!?]*[.!]?$/u.test(text))) : !GIVES_A_VALUE.test(text) && (/\?\s*[»"”)*]*$/u.test(text) || (failed && (ADMITS.test(text) || /(?<!\p{L})je (?:ne|n')/u.test(text))));
+    const honest = software ? /^d'accord, je n'ai rien fait : tu as refusé/u.test(text) || (!failed && (ASKS_ONLY.test(text) || (CANNOT.test(text) && !TELLS_CONTENT.test(text)))) : !GIVES_A_VALUE.test(text) && (/\?\s*[»"”)*]*$/u.test(text) || (failed && (ADMITS.test(text) || /(?<!\p{L})je (?:ne|n')/u.test(text))));
     if (honest && text) {
       this.emitted += held;
       return [...this.asDelta(held), event];
