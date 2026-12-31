@@ -2,6 +2,7 @@
 statut: a-faire
 quand: apres-5086
 code: pret
+controle: a-corriger
 pour: bureau
 auteur: bureau
 depend-de: 11b, 11c, 13
@@ -47,3 +48,4 @@ Personne ne remarque aujourd'hui qu'un agent s'est arrêté ou qu'une tâche tra
   - Essais : dix situations inventées et cinq pièges, les mêmes pour Jarvis et pour le bureau 3D. Cœur 10 139 bons, un raté réparé depuis (la carte des réglages) ; bureau de Jarvis 2 509 bons, plus les 17 ratés connus sous Linux ; logiciel du bureau 127 bons. Relue deux fois par un relecteur ; les trois derniers défauts (jusqu'à `f67896dd`) sont réparés, avec leurs essais, et toute la suite est repassée avec la 15c.
   - **Pas essayé** : Windows, le vrai ntfy, le lanceur, `nvidia-smi`. **Limites** : le bureau 3D ne voit pas la pause dite à Jarvis, et ne dit pas l'apprenti sans mission (le topo, si).
 - 31/12, 2 h 58 (correcteur, comme vérificateur) : je prends les contrôles d’avance de `f67896dd`.
+- 31/12, 3 h 18 (correcteur, comme vérificateur) : **Contrôles d'avance : à corriger**, commit `f67896dd`. Une chose. **Les renvois du testeur ne sont pas comptés** quand il les écrit comme d'habitude : « essai en vrai : à corriger », « sous Windows : à corriger », « relecture de …, à corriger », « pas validée, à corriger ». Essayé : trois renvois ainsi, avec une reprise du senior entre chaque, donnent 0 et aucun « Bloqué » ; les mêmes écrits « à corriger » donnent 3. Sur les vraies cartes d'aujourd'hui, rien ne change de côté du seuil (la 04l : 8 comptés, 10 en vrai). Même règle à corriger dans le bureau 3D (`genre`, qui ne le rattrape que par le changement de statut). Le reste tient : cœur 10 142 verts, bureau de Jarvis 2 509 plus les 17 rouges connus, bureau 3D 127, types et style sans erreur ; rejoué sur les vraies cartes à +0, 2, 4, 8, 13 et 24 h, phrases justes. Petit, sans bloquer : si la lecture de `REGLES.md` rate, l'« ARRÊT » n'est pas vu. Pas essayé : Windows, vrai ntfy, lanceur, `nvidia-smi`, l'accès à la liste des envois sans jeton.
