@@ -166,3 +166,12 @@ Oui de Dylan le 29 décembre à 12 h 52, **à son tour, en fin de liste**.
   - **Léger, sans bloquer** : « c'est bon pour le prix ? » après une vente part en recherche Internet. « Maman en veut 3 » : « ajouté : 3 choses à faire », « j'ai mangé 3 pommes » : « ajoutées aux notes », rien n'est écrit ; c'est le garde général, noté au peaufinage.
   - **Pas essayé** : Qwen 4 (occupé par la carte 12), la voix, le téléphone. Pas réunie.
 - 31/12, 15 h 52 (bureau) : je reprends ma carte (une commande annulée dite due ou en cours), sur `claude/equipe-15b-commandes`.
+- 31/12, 16 h 05 (vérificateur) : **Contrôles sans Windows : bon**, commit `edc6de84`. Pas réunie : elle attend le testeur (petit modèle).
+  - **Tes trois suites de 12 h 31** rejouées avec un faux modèle qui répond « c'est corrigé, c'est noté » : le carnet ne change que sur une phrase comprise, et aucun faux « noté » ne sort sur ces suites.
+  - **Essais à moi** (vraie session) : environ 200 dialogues inventés, mensonges, bonnes réponses, phrases sans rapport ; après une vente, aucune de 18 phrases sans rapport ne change la commande. Avec `session.ts` et `service.ts` d'avant, 71 essais de `commandes-session.test.ts` échouent.
+  - **Contrôles** : types bons ; style 0 erreur (3 avertissements) ; cœur 11 046 verts, 2 sautés ; bureau 2 797 verts, 14 sautés, les 17 rouges connus sous Linux.
+  - **À savoir, sans bloquer** (rien de faux n'est écrit) :
+    - Après une vente, « finalement je préfère une pizza » ou « non, pas ce film » : si le modèle répond « c'est noté » ou « j'ai changé d'idée », Dylan reçoit « Rien n'a changé dans tes commandes… » à la place. Vaut encore 3 h et 12 phrases plus tard.
+    - « combien je dois vendre de logos à 30 euros pour faire 300 euros ? » reçoit le carnet au lieu du calcul.
+    - Un faux « C'est corrigé. » seul passe encore après « fais voir mes commandes » ou « écris le message pour Igor » (tournure peu probable à cet endroit). « fais voir mes commandes », « affiche le carnet de commandes » et « qui me doit de l'argent ? » ne sont pas répondus par le carnet : le modèle peut alors inventer une liste.
+  - **Reste à essayer** (testeur) : la liste « À essayer avec le petit modèle » du bureau, à 15 h 19, carnet relu.
