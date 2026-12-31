@@ -199,7 +199,7 @@ export function InitiativeSettingsSection({
       <div className="flex flex-col gap-2 rounded-lg border border-white/8 px-3 py-2.5" data-settings-highlight="initiative-ntfy">
         <Field
           label="Adresse ntfy"
-          hint="Facultative : https://, le serveur, puis ton sujet. Sert quand tu es dehors et pour le topo de l’équipe ; sans elle, Jarvis utilise les notifications de sa page du téléphone. Gardée avec les clés, jamais montrée."
+          hint="Facultative : https://, le serveur, puis ton sujet. Dehors, Jarvis passe d’abord par les notifications de sa page du téléphone ; ntfy sert quand aucun téléphone ne les reçoit, et pour le topo de l’équipe. Gardée avec les clés, jamais montrée."
         >
           <SecretInput value={address} placeholder="https://ntfy.sh/mon-sujet" onChange={(ntfyAddress) => patch({ ntfyAddress })} />
         </Field>
