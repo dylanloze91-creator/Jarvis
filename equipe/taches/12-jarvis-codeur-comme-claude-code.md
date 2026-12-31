@@ -1,7 +1,7 @@
 ---
-statut: a-verifier
+statut: a-corriger
 auteur: renfort
-pour: testeur
+pour: renfort
 depend-de: 
 ---
 
@@ -122,3 +122,10 @@ Branche `claude/equipe-12-codeur`, commit `eda6ecf5`.
   - Node 25 et plus coupe aussi le réseau local : c'est prévu dans le code (`--allow-net`), mais pas rejoué avec ce Node après la correction. À savoir : l'aide qui relit avait téléchargé et lancé Node 26, le programme officiel, sans l'avoir lu. Il est effacé, rien d'autre n'a été gardé.
   - Les dix demandes : les résultats sur `624b5046` restent bons à prendre pour l'ancienne façon. La nouvelle a changé (objectif, preuve, cage) : ce qui a raté pour ces raisons est à rejouer.
 - 31/12, 16 h 05 (vérificateur) : contrôles sans Windows commencés sur `claude/equipe-12-codeur` @ `eda6ecf5`.
+- 31/12, 16 h 26 (vérificateur) : **Contrôles sans Windows : à corriger**, commit `eda6ecf5`. La cage, elle, tient : toute écriture directe de Node hors de la copie est refusée (liens, descripteurs, rapport, photo mémoire : 11 formes essayées).
+  - **1. « Réussie » après avoir réécrit l'essai qui échouait.** Fait : mission « modifier » avec le faux modèle, l'essai existant dit `double(0)` vaut 0. Le modèle écrit un code faux (`n * 2 + 1`) et dit fini ; Jarvis lui rend « obtenu 1, attendu 0 » ; le modèle change **l'attente de l'essai** en 1 et redit fini. Sorti : « Réussie : 2 fichier(s) modifié(s), tests et aperçu OK », aucune carte, aucun « à savoir ». De même avec `expect(true).toBe(true)`, ou en faisant dire « 0 failed » à `scripts/test.mjs`. Attendu : « c'est fini » seulement après une preuve ; un essai d'avant changé ou retiré pour passer au vert n'est pas une réussite, ou au moins est dit et montré. Aux étapes d'avant, toucher un fichier hors du plan demandait une carte : la boucle libre n'a plus ce garde.
+  - **2. Un programme peut encore écrire dehors sans carte, en se déguisant.** Fait : `src/ruse.mjs` prend `process.getBuiltinModule(['child','process'].join('_'))`, puis `spawn` + `Sync`, et lance `sh -c 'echo … > fichier hors de la copie'`. Sorti : fichier **écrit**, mission « réussie », aucune carte. Un autre `node` lancé avec `env: {}` écrit dehors aussi. La cage n'enferme pas un programme enfant : là, c'est encore une liste de mots. Écrit normalement (`child_process`), la carte sort. Tournure qu'un modèle n'écrit pas par hasard ; la phrase de CLAUDE.md « rien hors de la copie n'est écrit (…) jamais une liste de mots » n'est pas vraie pour ce cas.
+  - **Contrôles** : types bons ; style 0 erreur (3 avertissements) ; cœur 11 125 verts, 2 sautés ; bureau 2 691 verts, 14 sautés, les 17 rouges connus sous Linux dans les 6 mêmes fichiers.
+  - **Essais à moi** qui tiennent : commande en boucle, même échec trois fois, script ajouté à `package.json` (carte, refus respecté), `.env`, crochets `.git`, chemin `../`.
+  - **À savoir** : quand la sortie des essais ne compte aucun test, la mission dit « Bloqué » mais le rapport dit « réussi » (le bouton « Appliquer » s'offre) ; vu après suppression du fichier d'essais. Sans doute pas venu de cette carte.
+  - **Testeur** : ta part Windows sur `eda6ecf5` reste utile (cage, commandes, dix demandes) ; la carte est rendue au renfort.
