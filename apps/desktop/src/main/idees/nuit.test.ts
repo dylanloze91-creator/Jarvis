@@ -215,7 +215,8 @@ describe('elle rend la place tout de suite', () => {
     let finir: () => void = () => undefined;
     h.world.avantReponse = () => new Promise<void>((resolve) => (finir = resolve));
     const passage = h.service.tick();
-    await new Promise((resolve) => setTimeout(resolve, 30));
+    // Le modèle est vraiment en train de répondre : un délai fixe ratait sur un PC occupé.
+    while (!h.demandes.length) await new Promise((resolve) => setTimeout(resolve, 5));
     expect((await h.service.pourLeTopo()).texte).toBe('');
     h.service.cancel();
     finir();
