@@ -271,3 +271,7 @@ Demande de Dylan, 29 décembre, 14 h 30 : quand la discussion devient trop longu
   - **Contrôles** : cœur `agent`, `knowledge`, `history` 3 081 verts ; bureau, souvenirs 21 et mémoire 42 verts ; types bons, style 0 erreur. Suite complète pas faite.
   - **À savoir, comme avant** : « l'électricien devait revenir, il avait dit quel jour ? » (ni « mon » ni « j'ai ») va au modèle sans consigne.
 - 31/12, 2 h 18 (vérificateur) : je prends les contrôles sans Windows de `ada78f63`.
+- 31/12, 2 h 22 (testeur) : **essayé dans la vraie fenêtre, avec le petit modèle : bon. À contrôler `0e253a91`** (un petit commit de plus que `ada78f63`).
+  - Quatre souvenirs dits dans une autre discussion : cités. Le vétérinaire, jamais dit : « Je ne retrouve pas ça ». Les pieds, l'heure d'arrivée et le loyer : justes.
+  - **Trouvé en vrai** : « qu'est-ce que tu as retenu sur moi ? » citait une vieille phrase, « montre ce que tu as retenu ». Réparé : ces mots ne sont plus un sujet là non plus, et cet ordre n'est plus cité. Rejoué : la Mémoire énumère.
+  - Après ce commit : cœur 3 082 verts, bureau 63 verts, types et style bons ; 186 questions de souvenir, une seule change (« tu notes ? » n'y est plus un sujet).

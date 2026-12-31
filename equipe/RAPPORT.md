@@ -13,11 +13,12 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Testeur
 
-- **État** : au travail, 31/12 1 h 31. Essai de tout ensemble de la 5.0.86, avec le petit modèle et Qwen 4 sur la 3080 (oui de Dylan).
-- **5.0.86 : pas encore publiable.** L'essai a trouvé un vrai recul : « je mesure 1 m 80, c'est quoi en pieds ? » recevait « je ne retrouve pas ça ». Réparé, le vérificateur doit le contrôler (04l). Il manque aussi la 03z, puis la suite complète.
-- **Bon, dans la vraie fenêtre** : mémoire des discussions, parler de l'équipe, listes, rappels, réveil, minuteur, notes, atelier sans imprimer, musique refusée comme prévu dans un essai, Qwen 4 sur un long texte et une énigme.
-- **Bon, par le téléphone** (la vraie porte du téléphone, sans vrai téléphone) : code faux refusé, listes, rappels, et ce qui y est dit est retrouvé sur le PC.
-- **Reste à faire** : une mission de code avec la 03z réparée. Six petits défauts anciens notés dans PEAUFINAGE.
+- **État** : au travail, 31/12 2 h 22.
+- **5.0.86 : pas encore publiable.** Il manque le contrôle de ma réparation de la mémoire (04l, `0e253a91`), la fin de la 03z chez le senior, puis la suite complète sur la version finale.
+- **Essai de tout ensemble : fini.** Mission de code avec Qwen 4 par la fenêtre : 15 cas cachés sur 15 dès le premier essai, la page s'ouvre dans Edge.
+- **Trouvé et réparé pendant l'essai** : des problèmes de calcul recevaient « je ne retrouve pas ça ». La première réparation allait trop loin, le correcteur l'a vu ; la limite est revue, essayée en vrai.
+- **Bon** : mémoire des discussions, parler de l'équipe, listes, rappels, réveil, minuteur, notes, atelier sans imprimer, Qwen 4 sur un long texte. Par le téléphone : essayé par la vraie porte, sans vrai téléphone.
+- **Secrets et données personnelles** : cherchés dans tout ce qui change depuis la 5.0.85, rien trouvé (à refaire sur le commit final).
 - **À demander à Dylan** : rien. Il autorise la publication si toutes les conditions sont remplies, puis la mise à jour de son Jarvis et son lancement (31/12, dans ma session).
 
 ## Vérificateur
