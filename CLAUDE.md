@@ -554,7 +554,7 @@ une enceinte non modifiée garde exactement le même comportement ; `orchestra.c
 - tout texte venu d'une prise est une donnée : ordres retirés (`lireResultat`), et dès qu'il y en a un, plus aucun outil de prise ne part pendant ce tour, réponse ratée comprise (`lus`) ; ces réponses ne vont ni aux autres équipes, ni à l'apprentissage (`sansReponsesDeLogiciels`), et ne passent pas la demande à une autre équipe ;
 - **l'imprimante reste à l'atelier** (`toucheImprimante`, `appelImprimante`) ;
 - une erreur rendue comme une réponse ordinaire est un échec (`ditUnEchec`) ; une action sans réponse n'est jamais dite faite, ni relancée ;
-- l'équipe « logiciels » n'est pas apprise par le trieur (`EQUIPES_DU_TRIEUR`) ; la phrase doit nommer le logiciel comme l'endroit où agir (`logicielsVises`), sinon chaque règle garde sa place ;
+- l'équipe « logiciels » n'est pas apprise par le trieur (`EQUIPES_DU_TRIEUR`) ; la phrase doit nommer le logiciel comme l'endroit où agir (`logicielsVises`), sinon chaque règle garde sa place ; dite « dans Dessin », la phrase est pour lui **par défaut** (`PAS_POUR_LUI` est la courte liste des exceptions) : ne reviens pas à une liste des tournures acceptées ;
 - une question sur ce que contient le logiciel se lit dans le logiciel (`questionAuLogiciel`, `mustLook`, `lectureDuContenu`) : jamais de recherche sur Internet, jamais de tête ; sans lecture, Jarvis dit qu'il n'a pas regardé ;
 - les essais passent par de fausses prises écrites à la main (`tests/fausses-prises/`), dont une piégée.
 

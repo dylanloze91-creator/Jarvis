@@ -15,9 +15,20 @@ const plat = (texte: string): string =>
 const motif = (id: string): string => id.split('').join('[ -]?');
 const nomme = (phrase: string, id: string): boolean => new RegExp(`(?<![a-z0-9])${motif(id)}(?![a-z0-9])`, 'u').test(phrase);
 
-/** Parler du logiciel n'est pas s'en servir : l'installer, l'apprendre, s'en souvenir plus tard. */
-const PARLE_DU_LOGICIEL =
-  /\b(?:c'est quoi|qu'est-ce que|comment|pourquoi|tutos?|tutoriels?|(?:un|des|les) cours|formations?|coute\w*|apprendre|appren\w*|telecharg\w*|install\w*|mise a jour|mets? a jour|compar\w*|difference|connais|rappel\w*|retiens|souviens|(?:ma|mes) (?:listes?|notes?)|minuteur)\b|^(?:jarvis[ ,]+)?note[ sz]/u;
+/** Installer le logiciel, l'apprendre, s'en souvenir plus tard : jamais pour lui, même s'il est dit « dans … ». */
+const AUTOUR = String.raw`tutos?|tutoriels?|(?:un|des|les) cours|formations?|coute\w*|apprendre|appren\w*|telecharg\w*|install\w*|mise a jour|mets? a jour|rappel\w*|retiens|souviens|(?:ma|mes) (?:listes?|notes?)|minuteur`;
+const NOTE = String.raw`^(?:jarvis[ ,]+)?note[ sz]`;
+/** « C'est quoi Dessin ? », « tu connais Dessin ? » : parler du logiciel n'est pas s'en servir. */
+const PARLE_DU_LOGICIEL = new RegExp(`\\b(?:c'est quoi|qu'est-ce que|comment|pourquoi|compar\\w*|difference|connais|${AUTOUR})\\b|${NOTE}`, 'u');
+/**
+ * « … dans Dessin », « Dessin contient … » : la phrase dit où regarder. Elle est alors pour lui, quelle que soit la
+ * tournure (« c'est quoi les objets dans Dessin ? »), sauf demande d'aide (« comment on fait un cube dans Dessin ? »).
+ * Dans l'autre sens, chaque tournure oubliée partait sur Internet ou recevait une réponse de tête.
+ */
+const PAS_POUR_LUI = new RegExp(
+  `\\b(?:${AUTOUR}|comment (?!s'appel|est\\b|sont\\b)|qu'est[- ]ce qu\\w*[^?]{0,20}\\b(?:peu[xt]|sai[st]|pourrai[st])\\b[^?]{0,12}\\bfaire|(?:tu en |en )?penses?|a quoi (?:ca |il |elle )?sert)\\b|${NOTE}`,
+  'u',
+);
 /** Ces mots-là peuvent aussi être ce qu'on y écrit : ils ne comptent que si la phrase ne dit pas « dans … ». */
 const PARLE_PEUT_ETRE = /\b(?:videos?|version|gratuit|prix|internet|google|web|youtube|meilleur|taches?|reveil|mail|agenda)\b/u;
 /** « Éteins la lumière, je suis sur Blender » : le logiciel n'est que le décor. */
@@ -38,17 +49,13 @@ function sEnSert(phrase: string, id: string): boolean {
   );
 }
 
-/** Seulement si la phrase dit « dans … » : « tu connais Dessin ? » parle du logiciel, « tu connais la taille du cube ? » non. */
-const REGARDE_UN_OBJET = /\b(?:comment s'appel\w*|(?:tu connais|connais[- ]tu) (?:la|le|les|l')|qu'est[- ]ce que j'ai)(?![a-z])/gu;
-const REGARDE_DEDANS = /\bqu'est[- ]ce que (?:tu (?:vois|trouves|lis)|contient|j'ai(?= dans))\b/gu;
-
 /** Une question sur ce qu'il y a dans le logiciel : la réponse se lit là-bas, jamais de tête. */
 const QUESTION =
   /\b(?:qu'est[- ]ce qu\w*|qu'y a|y a[- ]t[- ]il|est[- ]ce qu\w*|quoi|quel\w*|combien|que contient|que reste|qu'as[- ]tu|liste|lister|enumere|montre\w*|regarde\w* (?:ce qu\w*|si|dans|combien|quel\w*)|savoir|me dire|dis[- ]moi (?:ce|si|quel\w*|combien)|ou (?:est|sont)|(?:est|sont)-(?:il|elle)s?)\b|\b(?:il|elle|ils|elles) (?:est|sont|fait|mesure\w*)\b[^.!]*\?|\?\s*$/u;
 const DEMANDE_D_AGIR = /\b(?:peux|pourrais|veux|voudrais|faudrait|faut)\b/u;
 /** « Tu peux me dire ce qu'il y a ? » : poli, mais c'est bien une question. */
 const VEUT_SAVOIR = /\b(?:dire|montrer|savoir|lister|regarder|voir)\b/u;
-const AVIS = /\b(?:conseill\w*|proposes?|idees?|comment(?! s'appel)|pourquoi|outils?|(?:sais|peux)[- ]tu faire|tu (?:sais|peux) faire)\b/u;
+const AVIS = /\b(?:conseill\w*|proposes?|idees?|comment(?! (?:s'appel|est\b|sont\b))|outils?|(?:sais|peux)[- ]tu faire|tu (?:sais|peux) faire)\b/u;
 
 export function questionAuLogiciel(texte: string): boolean {
   const phrase = plat(texte.replace(/«[^»]*»|"[^"]*"|“[^”]*”/gu, ' '));
@@ -59,7 +66,7 @@ export function questionAuLogiciel(texte: string): boolean {
  * « Qu'est-ce qu'il y a dans Dessin ? » : la lecture que Jarvis fait lui-même avant que le modèle parle. Seulement
  * un outil qui regarde, sans rien à remplir, dont le nom dit qu'il liste ou décrit tout ; dans le doute, `null`.
  */
-const TOUT_LE_CONTENU = /\b(?:qu'est[- ]ce qu\w*|qu'y|que|quoi)\b[^?]*\b(?:y a|a[- ]t[- ]il|contient|reste|vois|trouves)\b|\b(?:y a quoi|contient quoi|reste quoi)\b|\b(?:liste|lister|enumere|combien)\b/u;
+const TOUT_LE_CONTENU = /\b(?:qu'est[- ]ce qu\w*|qu'y|que|quoi)\b[^?]*\b(?:y a|a[- ]t[- ]il|contient|reste|vois|trouves)\b|\bce qu(?:'il (?:y a|reste)|e contient)\b|\b(?:c'est quoi|quels sont|montre\w*(?:[- ]moi)?|montrer|donne(?:[- ]moi)?|dis[- ]moi) (?:tous |toutes )?les (?:objets?|pieces?|documents?|notes?|elements?|calques?)\b|\b(?:y a quoi|contient quoi|reste quoi)\b|\b(?:liste|lister|enumere|combien)\b/u;
 
 export function lectureDuContenu(outils: readonly { name: string; parameters: unknown }[], texte: string): string | null {
   if (!questionAuLogiciel(texte) || !TOUT_LE_CONTENU.test(plat(texte))) return null;
@@ -83,10 +90,11 @@ export function logicielsVises(texte: string, branches: readonly string[]): stri
   const debut = phrase.slice(0, 400);
   if (IMPRIME.test(debut)) return [];
   return branches.filter((id) => {
-    // « Qu'est-ce que tu vois dans Dessin ? » demande d'y regarder ; « qu'est-ce que Dessin ? » en parle.
-    const reste = debut.replace(new RegExp(motif(id), 'gu'), ' ').replace(REGARDE_DEDANS, ' ');
-    const dedans = new RegExp(`\\bdans(?: le logiciel| mon| ma)? ${motif(id)}(?![a-z0-9])`, 'u').test(debut);
-    return sEnSert(debut, id) && !PROGRAMME(id).test(debut) && !RACONTE.test(debut) && !DECOR(id).test(debut) && !PARLE_DU_LOGICIEL.test(dedans ? reste.replace(REGARDE_UN_OBJET, ' ') : reste) && (dedans || !PARLE_PEUT_ETRE.test(reste));
+    const reste = debut.replace(new RegExp(motif(id), 'gu'), ' ');
+    const nom = `${motif(id)}(?![a-z0-9])`;
+    const dedans = new RegExp(`\\bdans(?: le logiciel| mon| ma)? ${nom}|\\bcontient ${nom}|(?<![a-z0-9])${nom} contient\\b`, 'u').test(debut);
+    if (!(dedans || sEnSert(debut, id)) || PROGRAMME(id).test(debut) || RACONTE.test(debut) || DECOR(id).test(debut)) return false;
+    return dedans ? !PAS_POUR_LUI.test(reste) : !PARLE_DU_LOGICIEL.test(reste) && !PARLE_PEUT_ETRE.test(reste);
   });
 }
 

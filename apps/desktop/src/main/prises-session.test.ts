@@ -194,7 +194,7 @@ describe('dix demandes simples dans un logiciel branché', () => {
 });
 
 describe('une question sur ce que contient le logiciel', () => {
-  it.each(['Qu’est-ce qu’il y a dans Dessin maintenant ?', 'Qu’est-ce qu’il y a dans Dessin en ce moment ?', 'Dans Dessin, combien d’objets y a-t-il aujourd’hui ?', 'Dans Dessin, quel est le prix écrit sur le cube actuellement ?'])('%s : jamais de recherche sur Internet', async (phrase) => {
+  it.each(['Qu’est-ce qu’il y a dans Dessin maintenant ?', 'Qu’est-ce qu’il y a dans Dessin en ce moment ?', 'Dans Dessin, combien d’objets y a-t-il aujourd’hui ?', 'Dans Dessin, quel est le prix écrit sur le cube actuellement ?', 'C’est quoi les objets dans Dessin maintenant ?', 'Dans Dessin, c’est quoi la couleur du cube maintenant ?', 'Dessin contient quoi en ce moment ?'])('%s : jamais de recherche sur Internet', async (phrase) => {
     const { dire, prises } = await monter();
     await prises.regler('dessin', 'list_objects', 'lecture');
     const tour = await dire(phrase, [appel(LISTER), { say: 'Il y a un cube gris.' }]);
@@ -222,6 +222,16 @@ describe('une question sur ce que contient le logiciel', () => {
     expect(tour.reponse).not.toContain('plus d’objets');
     const mieux = await dire('Dans Dessin, quelle est la taille du cube ?', [invente, appel(INFO, { name: 'Cube' }), { say: 'Le cube fait 2 mètres.' }]);
     expect(mieux.reponse).toBe('Le cube fait 2 mètres.');
+  }, 30_000);
+
+  it('« c’est quoi … dans Dessin ? » : jamais « tout a été effacé » de tête', async () => {
+    const { dire } = await monter();
+    const invente = { say: 'Tout a été effacé, il n’y a plus rien.' };
+    for (const phrase of ['Dans Dessin, c’est quoi la couleur du cube ?', 'Dans Dessin, pourquoi c’est vide ?']) {
+      const tour = await dire(phrase, [invente, invente]);
+      expect(tour.equipe, phrase).toEqual(['logiciels']);
+      expect(tour.reponse, phrase).toContain('pas regardé dans le logiciel');
+    }
   }, 30_000);
 
   it('le logiciel est fermé : la raison est dite, sans rien inventer', async () => {

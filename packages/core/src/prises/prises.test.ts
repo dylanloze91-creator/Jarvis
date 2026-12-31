@@ -302,6 +302,22 @@ describe('une question sur ce que contient le logiciel', () => {
     expect(lectureDuContenu([outil('logiciel_lire_x__list_objects'), outil('logiciel_lire_y__list_objects')], 'Il y a quoi ?')).toBeNull();
   });
 
+  const DEDANS = [
+    'C’est quoi les objets dans Dessin', 'Dans Dessin, c’est quoi la couleur du cube', 'Peux-tu me dire ce que contient Dessin', 'Dessin contient quoi', 'Montre-moi ce qu’il y a dans Dessin', 'Dis-moi ce qu’il y a dans Dessin',
+    'Quels sont les objets dans Dessin', 'Dans Dessin, pourquoi la scène est vide', 'Dans Dessin, comment est le cube', 'Dans Dessin, quelle différence entre le cube et la bille', 'Dans Dessin, il reste quoi', 'Tu connais les objets dans Dessin',
+    'Le cube est où dans Dessin', 'Est-ce que le cube est rouge dans Dessin', 'Y a-t-il une sphère dans Dessin', 'Combien d’objets dans Dessin',
+  ];
+  it.each(DEDANS.flatMap((phrase) => [`${phrase} ?`, `${phrase} maintenant ?`]))('« %s » se lit dans Dessin', (phrase) => {
+    expect(logicielsVises(phrase, ['dessin'])).toEqual(['dessin']);
+    expect(questionAuLogiciel(phrase)).toBe(true);
+  });
+  it.each(['C’est quoi Dessin ?', 'C’est quoi Dessin maintenant ?', 'Pourquoi Dessin coûte si cher ?', 'Qu’est-ce que je peux faire dans Dessin ?', 'Comment créer un cube dans Dessin ?', 'Tu penses quoi de Dessin ?', 'Quelle différence entre Dessin et Blender ?', 'Un tuto pour débuter dans Dessin', 'J’ai fait une maison dans Dessin hier'])('« %s » parle du logiciel', (phrase) => expect(logicielsVises(phrase, ['dessin'])).toEqual([]));
+
+  it('« ce qu’il y a », « les objets » : Jarvis lit la liste lui-même', () => {
+    const liste = [outil('logiciel_lire_dessin__list_objects')];
+    for (const phrase of ['Montre-moi ce qu’il y a dans Dessin', 'Dis-moi ce qu’il y a dans Dessin', 'C’est quoi les objets dans Dessin maintenant ?', 'Peux-tu me dire ce que contient Dessin ?', 'Dessin contient quoi ?']) expect(lectureDuContenu(liste, phrase), phrase).toBe('logiciel_lire_dessin__list_objects');
+  });
+
   it('« qu’est-ce que tu vois dans Dessin ? » va dans Dessin, « qu’est-ce que Dessin ? » non', () => {
     expect(logicielsVises('Qu’est-ce que tu vois dans Dessin ?', ['dessin'])).toEqual(['dessin']);
     for (const phrase of ['Il y a quoi dans Dessin ?', 'Il y a combien de cubes dans Dessin maintenant ?', 'Regarde ce qu’il y a dans Dessin', 'Dans Dessin, comment s’appelle le cube ?', 'Dans Dessin, tu connais la taille du cube ?', 'Qu’est-ce que j’ai sélectionné dans Dessin ?', 'Est-ce que tu peux me montrer les objets de Dessin ?'])
