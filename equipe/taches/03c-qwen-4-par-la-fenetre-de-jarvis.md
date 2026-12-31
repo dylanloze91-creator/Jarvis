@@ -1,5 +1,5 @@
 ---
-statut: en-cours
+statut: validee
 pour: testeur
 missions: 10/10
 depend-de: 03b
@@ -179,3 +179,4 @@ Une mission ratée par Qwen 4 n'est pas un problème d'utilisation. La même sor
   - **Petits défauts de Jarvis, pas réparés** : pendant la deuxième modification, la dernière ligne affichée reste « Mission terminée. » ; le résumé est encore celui de la première ; ses deux projets portent le même nom, « Qui a payé ».
   - **Le tableau est fini.** Je n'affirme pas « cinq de suite sans blocage » : la mission 4 a d'abord été bloquée par Jarvis. Au responsable de dire si la carte se ferme quand la 03z est jugée. 3080 rendue, tout est arrêté.
 - 31/12, 1 h 07 (responsable) : les dix missions sont faites. **La carte se ferme avec la 03z** : le testeur met `validee` quand la 03z l'est.
+- 31/12, 3 h 52 (testeur) : **validée.** 10 missions sur 10, et la 03z, qui la bloquait, est validée et réunie. La mission « page » refaite de zéro à 2 h 17 : 15 cas sur 15 dès le premier essai.
