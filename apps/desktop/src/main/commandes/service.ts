@@ -30,6 +30,7 @@ import {
   toPhrase,
   moisDe,
   questionVente,
+  recaler,
   tableauCsv,
   totalCommande,
   type Brouillon,
@@ -111,8 +112,23 @@ export class CommandesService {
     if (sorte) return { sorte: 'ordre', ordre: { sorte: 'corriger', cible: '', change: { ...suite!.change, nombre: undefined, prix: { centimes: suite!.prix!, sorte } } } };
     const choix = suite?.nombre !== undefined ? choisirPrixOuNombre(dit, suite.nombre) : null;
     if (choix) return { sorte: 'ordre', ordre: { sorte: 'corriger', cible: '', change: { ...suite!.change, nombre: undefined, ...choix } } };
+    const jour = suite?.change?.jourFlou ? this.jourRepondu(suite, dit) : null;
+    if (jour) return { sorte: 'ordre', ordre: jour };
     const ordre = lireCommande(dit, new Date(this.now()), this.contenu(suite?.derniere));
     return ordre && { sorte: 'ordre', ordre };
+  }
+
+  /**
+   * La réponse à « quel jour exactement ? » d'une correction : « jeudi » ou « non, jeudi », compté à partir de ce qui
+   * avait été dit (« la semaine prochaine »), avec le reste de la correction. `null` : la phrase parle d'autre chose.
+   */
+  private jourRepondu(suite: Suite, dit: string): OrdreCommande | null {
+    const now = new Date(this.now());
+    const correction = /^\s*(?:non|en fait|plut[ôo]t)(?![\p{L}])/iu.test(dit) ? dit : `non, ${dit}`;
+    const ordre = lireCommande(correction, now, this.contenu(suite.derniere));
+    if (ordre?.sorte !== 'corriger' || !ordre.change.livraison) return null;
+    const { jourFlou, ...reste } = suite.change!;
+    return { ...ordre, change: { ...reste, ...ordre.change, livraison: recaler(jourFlou!, ordre.change.livraison, dit, now) } };
   }
 
   /** La commande dont on vient de parler, déjà lue du disque par le tour d'avant. */
@@ -294,6 +310,7 @@ export class CommandesService {
       this.juste(appareil, conversation, commande.id);
       if ('flou' in lu) {
         if (lu.prix !== undefined) this.suites.set(appareil, { conversation, jusqua: now + QUESTION_MS, derniere: commande.id, prix: lu.prix, change: ordre.change });
+        else if (ordre.change.jourFlou) this.suites.set(appareil, { conversation, jusqua: now + QUESTION_MS, derniere: commande.id, change: ordre.change });
         else if (ordre.change.nombre !== undefined) this.suites.set(appareil, { conversation, jusqua: now + QUESTION_MS, derniere: commande.id, nombre: ordre.change.nombre, change: ordre.change });
         return lu.flou;
       }

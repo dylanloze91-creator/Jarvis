@@ -265,3 +265,15 @@ it('le tableau : un vrai fichier dans Documents, son nom est dit', async () => {
   expect(reply).toContain('pas une comptabilité officielle');
   expect(readFileSync(join(jarvis.base, 'documents', DOSSIER_EXPORT, nom!), 'utf8')).toContain('30/12/2026;Camille;1;logo;80,00;en tout;80,00;;à livrer');
 });
+
+it('« la semaine prochaine » puis « jeudi » : la semaine d’après, à la vente comme à la correction', async () => {
+  const jarvis = await start();
+  await jarvis.say('j’ai vendu 1 enseigne 250 euros à Karim, à livrer la semaine prochaine');
+  // Mercredi 30 décembre : la semaine prochaine commence le lundi 4 janvier.
+  expect((await jarvis.say('jeudi')).reply).toContain('à livrer jeudi 7 janvier');
+  expect((await jarvis.say('non, à livrer la semaine prochaine')).reply).toContain('Quel jour exactement ?');
+  expect((await jarvis.say('vendredi')).reply).toContain('C’est corrigé : 1 enseigne pour Karim, 250 €, à livrer vendredi 8 janvier.');
+  await jarvis.say('non, à livrer en février');
+  expect((await jarvis.say('non, mardi')).reply).toContain('à livrer mardi 2 février');
+  expect(jarvis.rappels().map(([, jour]) => jour)).toEqual([2]);
+});

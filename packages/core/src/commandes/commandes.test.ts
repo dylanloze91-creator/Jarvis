@@ -297,3 +297,42 @@ describe('corriger, annuler, compter', () => {
     ]);
   });
 });
+
+describe('« quel jour exactement ? » : la réponse se compte à partir de ce qui avait été dit', () => {
+  // Lundi 4 janvier 2027, 10 h.
+  const LUNDI = new Date(2027, 0, 4, 10);
+  const repondu = (flou: string, reponse: string): string | null => {
+    const lu = lireCommande(`j’ai vendu 1 enseigne 250 euros à Karim, à livrer ${flou}`, LUNDI);
+    if (lu?.sorte !== 'vente') throw new Error(`pas une vente : ${flou}`);
+    const suite = completerVente(lu.brouillon, questionVente(lu.brouillon, LUNDI)!.question, reponse, LUNDI);
+    if (!suite || typeof suite === 'string' || !suite.livraison) return null;
+    const at = new Date(suite.livraison.at);
+    return `${at.getDate()}/${at.getMonth() + 1}`;
+  };
+
+  it.each([
+    ['la semaine prochaine', 'jeudi', '14/1'],
+    ['la semaine prochaine', 'non, jeudi', '14/1'],
+    ['en fin de semaine prochaine', 'vendredi', '15/1'],
+    ['le mois prochain', 'le 5', '5/2'],
+    ['le mois prochain', 'lundi', '1/2'],
+    ['en février', 'jeudi', '4/2'],
+    ['fin janvier', 'vendredi', '22/1'],
+    ['jeudi en huit', 'jeudi', '14/1'],
+    ['dans quinze jours', 'lundi', '18/1'],
+    // Rien à recompter : une date entière, « demain », ou des mots qui ne disent aucun jour.
+    ['la semaine prochaine', 'le 7', '7/1'],
+    ['la semaine prochaine', 'demain', '5/1'],
+    ['en février', 'le 12 janvier', '12/1'],
+    ['le mois prochain', 'jeudi prochain', '7/1'],
+    ['cette semaine', 'jeudi', '7/1'],
+    ['bientôt', 'jeudi', '7/1'],
+  ])('« %s » puis « %s » → %s', (flou, reponse, jour) => expect(repondu(flou, reponse)).toBe(jour));
+
+  it('le jour dit avec le prix se compte pareil', () => {
+    const lu = lireCommande('j’ai vendu 1 enseigne à Karim, à livrer la semaine prochaine', LUNDI);
+    if (lu?.sorte !== 'vente') throw new Error('pas une vente');
+    const suite = completerVente(lu.brouillon, questionVente(lu.brouillon, LUNDI)!.question, '250 euros jeudi', LUNDI);
+    expect(typeof suite === 'object' && suite?.livraison && new Date(suite.livraison.at).getDate()).toBe(14);
+  });
+});

@@ -358,6 +358,52 @@ const NON = /^(?:non|nan|pas du tout|pas exactement|c est faux|c est pas ca|ce n
 const OUI = /^(?:(?:oui|ouais|ok|exact|exactement|parfait|voila|c est (?:bien )?(?:ca|bon)|tout a fait|d accord|note(?: la| le| ca)?|merci|jarvis) ?)+$/;
 
 /**
+ * Le premier jour que « la semaine prochaine », « fin janvier »… peuvent désigner ; `null` : ces mots n'en disent pas.
+ * `semaine` : une semaine précise, où « le 5 » reste une date.
+ */
+function auPlusTot(flou: string, now: Date): { jour: Date; semaine: boolean } | null {
+  const [a, m, j] = [now.getFullYear(), now.getMonth(), now.getDate()];
+  const apres = (jours: number): { jour: Date; semaine: boolean } => ({ jour: new Date(a, m, j + jours), semaine: true });
+  if (/semaine prochaine/.test(flou)) return apres(7 - ((now.getDay() + 6) % 7));
+  if (/ en huit/.test(flou)) return apres(7);
+  if (/^(?:(?:a livrer|livraison|pour) )?dans (?:huit jours|quinze jours|un mois)/.test(flou)) return apres(/huit/.test(flou) ? 4 : /quinze/.test(flou) ? 11 : 25);
+  const mois = (dans: number, quantieme: number): { jour: Date; semaine: boolean } => ({ jour: new Date(Math.max(new Date(a, m + dans, quantieme).getTime(), new Date(a, m, j).getTime())), semaine: false });
+  if (/le mois prochain/.test(flou)) return mois(1, 1);
+  const quand = /(?:^| )(mi|en|debut|fin)(?: du)?(?: de)? (mois|janvier|fevrier|mars|avril|mai|juin|juillet|aout|septembre|octobre|novembre|decembre)$/.exec(flou);
+  if (!quand) return null;
+  const [, partie, nom] = quand;
+  const quantieme = partie === 'fin' ? 20 : partie === 'mi' ? 10 : 1;
+  if (nom === 'mois') return mois(partie === 'debut' && j > 10 ? 1 : 0, quantieme);
+  return mois((MOIS.indexOf(nom!) - m + 12) % 12, quantieme);
+}
+
+/**
+ * La réponse à « quel jour exactement ? » se compte à partir de ce qu'il avait déjà dit : après « la semaine prochaine »,
+ * « jeudi » est celui de la semaine prochaine. Une date entière, « demain », « ce jeudi » restent tels quels.
+ */
+export function recaler(flou: string, livraison: NonNullable<ContenuCommande['livraison']>, text: string, now: Date): NonNullable<ContenuCommande['livraison']> {
+  const debut = auPlusTot(flou, now);
+  const dit = toPhrase(marquer(text)).plain;
+  if (!debut || livraison.at >= debut.jour.getTime()) return livraison;
+  if (new RegExp(`(?:^| )(?:demain|aujourd hui|ce (?:${SEMAINE.join('|')})|${MOIS.join('|')})(?= |$)`).test(dit)) return livraison;
+  if (!debut.semaine && / prochain(?= |$)/.test(dit)) return livraison;
+  const jour = new Date(livraison.at);
+  DATE.lastIndex = 0;
+  const date = DATE.exec(dit)?.groups;
+  if (date) {
+    if (date.js || date.mm || debut.semaine) return livraison;
+    const quantieme = jour.getDate();
+    while (jour < debut.jour) jour.setMonth(jour.getMonth() + 1);
+    // Un « 31 » qui n'existe pas ce mois-là : laissé tel qu'il a été dit.
+    if (jour.getDate() !== quantieme) return livraison;
+  } else {
+    if (!dit.split(' ').includes(SEMAINE[jour.getDay()]!)) return livraison;
+    while (jour < debut.jour) jour.setDate(jour.getDate() + 7);
+  }
+  return { ...livraison, at: jour.getTime() };
+}
+
+/**
  * La réponse à `question` ; `laisse` : il abandonne ; `encore` : une réponse, mais pas comprise ; `null` : la phrase parle
  * d'autre chose. Chaque mot doit être compris : « rappelle-moi de payer 50 euros » n'est pas un prix de vente.
  */
@@ -366,7 +412,11 @@ export function completerVente(brouillon: Brouillon, question: QuestionCommande,
   if (LAISSE.test(dit) || (question.sorte === 'relire' && NON.test(dit))) return 'laisse';
   if (!dit || dit.split(' ').length > 20 || /\?\s*$/.test(text)) return null;
   const reponse = lireReponse(brouillon, question, text, dit, now) ?? lireRetouche(brouillon, question, text, now);
-  if (reponse) return reponse;
+  if (reponse === 'encore') return reponse;
+  if (reponse) {
+    const neuf = reponse.livraison && reponse.livraison.at !== brouillon.livraison?.at;
+    return brouillon.jourFlou && neuf ? { ...reponse, livraison: recaler(brouillon.jourFlou, reponse.livraison!, text, now) } : reponse;
+  }
   // Courte, avec un nombre ou « tout » : c'était sans doute la réponse. Redemander vaut mieux que perdre la vente.
   return dit.split(' ').length <= (/^(?:non|pas|en fait|c est)(?= )/.test(dit) ? 12 : 6) && /(?:^| )(?:tout|tous|chacune?|chaque|piece|euros?|\d+)(?= |$)/.test(dit) && !/(?:^| )(?:minutes?|heures?|combien|font|fois|degres?|dollars?|dois|cent|du tout|volume|minuteur|rappelle|mets|met|monte|baisse)(?= |$)/.test(dit) ? 'encore' : null;
 }
