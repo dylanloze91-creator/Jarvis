@@ -45,10 +45,10 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Vérificateur
 
-- **État** : terminé, 31/12, 11 h 30
-- **Tickets en photo** (15f) : validés et réunis dans la version d'après, tous les contrôles bons sous Linux.
-- **Commandes à la voix** (15b) : rendues au développeur du bureau sans toucher au code, troisième raté du même genre sur les corrections.
-- **Pour le testeur** : passer la suite complète sous Windows sur la version commune, 15f comprise, avant la 15c.
+- **État** : terminé, 31/12, 16 h 27
+- **Coder avec Jarvis** (12) : rendue au renfort. La protection des fichiers tient, mais il peut dire « Réussie » après avoir changé l'essai qui échouait.
+- **Commandes à la voix** (15b) : mes essais étaient bons, le testeur a trouvé des ratés sur les commandes annulées ; elle reste au bureau.
+- **Notifications « dehors »** (06d) : validées et réunies ; reste à essayer sur un vrai iPhone.
 - **À demander à Dylan** : rien.
 
 ## Bureau
