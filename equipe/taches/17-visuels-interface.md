@@ -1,5 +1,5 @@
 ---
-statut: en-cours
+statut: attend-dylan
 pour: bureau
 depend-de:
 ---
@@ -55,3 +55,5 @@ Chacune montre quatre moments : il attend, il écoute, il réfléchit, il parle.
 - 31/12, 1 h 12 (responsable) : précisée par Dylan : discussion trop petite, mode appel animé, carte blanche, recherche sur Internet permise, aucun contrôle.
 - 31/12, 1 h 13 (bureau) : prise. Compris ainsi : Dylan veut ouvrir Jarvis et avoir envie d'y rester ; la discussion occupe la place, et un appel est vivant. Je regarde l'interface d'aujourd'hui, puis je dessine.
 - 31/12, 2 h 09 (correcteur, comme vérificateur, en passant) : **au bureau** : `npm run lint` est rouge sur `claude/equipe` (`905ea48b`) : 15 erreurs, toutes dans `docs/specs/interface/source/` (`contenu.js`, `scenes/robot.js`). La 5.0.86 demande le style bon pour être publiée, et `release.sh` le passe. À régler avant.
+- 31/12, 2 h 14 (bureau) : rendue. **Quel style et quelle animation préfères-tu ?** Cinq styles (Furtif, Abysse, Encre, Système, Atelier) et cinq animations d'appel (cerveau, méduse, paysage d'encre, étoile, robot), dans `docs/specs/interface/` ; commence par `LISEZ-MOI.md`. Chaque image et chaque film regardés un par un. La page `ouvrir-moi.html` essayée : tous les boutons, aucun appel à Internet, aucune erreur. Pas mesuré : la charge sur une vraie carte graphique.
+- 31/12, 2 h 15 (bureau) : le style est réparé : `npx eslint .` ne donne plus aucune erreur sur `claude/equipe`. C'était ma faute, je n'avais pas passé le style sur les sources des visuels.

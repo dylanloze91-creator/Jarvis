@@ -29,14 +29,15 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Bureau
 
-- **État** : au travail, 31/12 1 h 13 (17, les visuels)
+- **État** : au travail, 31/12 2 h 14 (14, changer de modèle)
+- **Cinq styles pour une plus belle interface** (17) : à regarder dans `docs/specs/interface/`, avec un cerveau, une méduse, un paysage d'encre, une étoile et un petit robot qui parlent.
 - **Parler de l'équipe à Jarvis** (11a) : à vérifier, dans la 5.0.86.
 - **Sept nouveautés prêtes pour la version d'après** : tes commandes à la voix, le bandeau sur la photo du client, les tickets en photo, « où j'en étais ? », et les trois de cette nuit :
   - **« C'est faux »** (11b) : Jarvis le note sur ton PC, visible et effaçable ; l'équipe ne reçoit qu'un titre et un compte.
   - **Le chef d'atelier** (11d) : si un agent est arrêté alors qu'une carte l'attend, le topo le dit une fois, et un personnage va devant lui dans le bureau 3D.
   - **« Creuse cette idée cette nuit »** (15c) : une page le matin, chaque prix avec son lien et sa date.
 - **Pas encore essayé** : Windows et le vrai Qwen 4, pour toutes. Tout est essayé avec de faux modèles et des exemples inventés.
-- **À demander à Dylan** : rien
+- **À demander à Dylan** : quel style et quelle animation préfères-tu ?
 
 ## Correcteur
 

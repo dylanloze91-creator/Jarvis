@@ -37,3 +37,4 @@
 .ec-tel-appel.st-systeme .noms span:not(.la){opacity:0}.ec-tel-appel.st-systeme .dits{bottom:196px}
 .ec-tel.st-systeme .champ{font-size:13px}
 .ec-tel.st-systeme .decor::before{background:linear-gradient(transparent 22%,#05060ac0 42%)!important}
+.st-systeme .noms .la{text-shadow:0 0 10px #000,0 0 4px #000}

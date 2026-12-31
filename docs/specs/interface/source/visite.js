@@ -2,9 +2,10 @@
 import { monter, STYLES, ECRANS } from './page.js';
 import { voixInventee } from './scenes/noyau.js';
 const $ = (x) => document.getElementById(x);
-const etat = { style: 'furtif', ecran: 'appel', auto: true };
+const etat = { style: 'furtif', ecran: innerWidth < 700 ? 'tel-appel' : 'appel', auto: true };
 try { const d = JSON.parse(decodeURIComponent(location.hash.slice(1) || '{}')); if (STYLES[d.style]) etat.style = d.style; if (ECRANS[d.ecran]) etat.ecran = d.ecran; } catch { /* adresse sans choix */ }
 const MOTS = { attend: 'Il attend', ecoute: 'Il écoute', reflechit: 'Il réfléchit', parle: 'Il parle' };
+window.__vue = () => vue;
 let vue = null, micro = null, dit = false, debut = 0, t = 0;
 const boutons = (hote, liste, choisi, clic) => { hote.innerHTML = ''; for (const [k, n] of liste) { const b = document.createElement('button'); b.textContent = n; b.setAttribute('aria-pressed', String(k === choisi)); b.onclick = () => clic(k); hote.append(b); } };
 function caler() { const [, l, h] = ECRANS[etat.ecran], c = $('cadre'); const k = Math.min((c.clientWidth - 12) / l, (c.clientHeight - 6) / h, 1.35); $('hote').style.cssText = `width:${l}px;height:${h}px;transform:scale(${k}) translate(-50%,-50%)`; return k; }
@@ -16,7 +17,7 @@ function commandes() {
   boutons($('options'), estAppel() ? [['micro', micro ? 'Couper mon micro' : 'Essayer avec ma voix'], ['dire', 'Le faire parler']] : [], micro ? 'micro' : '', (k) => (k === 'micro' ? ecouter() : dire()));
   $('mot').textContent = estAppel() ? (micro ? 'Parle : l’animation suit ta voix. Rien n’est enregistré ni envoyé.' : '') : 'Clique dans l’image : Appeler, Agrandir, Réduire et les volets marchent. Échap replie.';
 }
-function ouvrir() { vue?.jeter(); const k = caler(); const [, l] = ECRANS[etat.ecran]; vue = monter($('hote'), { ...etat, densite: Math.min(1.5, Math.max(0.6, k * devicePixelRatio)), va: (e) => { etat.ecran = e; ouvrir(); } }); etat.auto = true; debut = t; void l; commandes(); try { history.replaceState(null, '', `#${encodeURIComponent(JSON.stringify({ style: etat.style, ecran: etat.ecran }))}`); } catch { /* ouverte d'un fichier */ } }
+function ouvrir() { vue?.jeter(); const k = caler(); vue = monter($('hote'), { ...etat, densite: Math.min(1.5, Math.max(0.6, k * devicePixelRatio)), va: (e) => { etat.ecran = e; ouvrir(); } }); etat.auto = true; debut = t; commandes(); try { history.replaceState(null, '', `#${encodeURIComponent(JSON.stringify({ style: etat.style, ecran: etat.ecran }))}`); } catch { /* ouverte d'un fichier */ } }
 async function ecouter() {
   if (micro) { micro.flux.getTracks().forEach((x) => x.stop()); micro.ctx.close(); micro = null; etat.auto = true; debut = t; return commandes(); }
   try { const flux = await navigator.mediaDevices.getUserMedia({ audio: true }), ctx = new AudioContext(), a = ctx.createAnalyser(); a.fftSize = 1024; ctx.createMediaStreamSource(flux).connect(a); micro = { flux, ctx, a, d: new Float32Array(1024), v: 0 }; etat.auto = false; vue.vers('ecoute'); commandes(); } catch { $('mot').textContent = 'Le micro n’a pas voulu s’ouvrir. L’animation continue avec une voix inventée.'; }
@@ -34,6 +35,6 @@ function boucle(ms) {
   let v = null; if (micro) { micro.a.getFloatTimeDomainData(micro.d); let s = 0; for (const x of micro.d) s += x * x; const n = Math.min(1, Math.sqrt(s / 1024) * 9); micro.v += (n - micro.v) * (n > micro.v ? 0.6 : 0.2); v = micro.v; } else if (dit) v = Math.max(0.15, voixInventee(t));
   vue.image(t, dt, v);
 }
-addEventListener('resize', () => { caler(); });
+new ResizeObserver(() => caler()).observe($('cadre'));
 addEventListener('keydown', (e) => { if (e.key === 'Escape') vue?.racine.classList.remove('volet-ouvert'); });
 document.fonts.ready.then(() => { ouvrir(); requestAnimationFrame(boucle); });
