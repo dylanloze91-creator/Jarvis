@@ -2,6 +2,7 @@
 statut: a-faire
 quand: apres-5086
 code: pret
+controle: bon
 pour: bureau
 auteur: bureau
 depend-de: 11a
@@ -54,3 +55,8 @@ Dans un Jarvis d'essai (chef d'orchestre allumé, dossier `C:\dev\jarvis-data` p
   - Essais : cœur 10 113 bons, 2 sautés ; bureau 2 494 bons, et les 17 ratés connus sous Linux, sans rapport. Types, style et fabrication de la fenêtre bons. Relue deux fois par un relecteur : 16 défauts trouvés, corrigés, sauf « c'est faux, m'a dit Julie » dit autrement, laissé de côté.
   - **Pas essayé** : Windows, la voix, le vrai tri par Qwen 4. **Limites** : pas de bouton sur le téléphone ; le journal n'est pas dans la sauvegarde, exprès.
 - 31/12, 2 h 42 (vérificateur) : je prends les contrôles d'avance de `5008aeb3`.
+- 31/12, 2 h 58 (vérificateur) : **Contrôles d'avance : bon**, commit `5008aeb3`. Rien réuni.
+  - **Fait** : relecture du code ; une soixantaine de phrases inventées dans le repérage : aucune retouche ni phrase ordinaire prise pour un raté, environ 85 à 90 plaintes sur 100 repérées ; les plaintes tapées vont bien à la discussion.
+  - **Contrôles** (réuni à la version commune, sans rien enregistrer) : types bons ; style 0 erreur (3 avertissements) ; cœur 10 375 verts, 2 sautés ; bureau 2 538 verts, 13 sautés, les 17 rouges connus sous Linux.
+  - **À savoir** : non repérées, sans dégât (rien n'est noté) : « tu confonds », « tu as répondu à côté », « c'est pas vrai, tu te trompes », « la musique s'est pas lancée », « non, pas du tout ». Et un raté corrigé qui ne revient qu'une fois n'est pas redonné à l'équipe (il en faut deux), alors que `rates.mjs --corrige` dit qu'il reviendra.
+  - **Pas essayé** : Windows, voix, vrai tri par Qwen 4, l'écran des réglages.
