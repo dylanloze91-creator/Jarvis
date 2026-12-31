@@ -87,6 +87,8 @@ describe('page simple à ouvrir d’un double-clic', () => {
     expect(simplePageProblem('<script src="/src/a.js"></script>', tout)).toMatch(/relatif/);
     expect(simplePageProblem('<script src="https://cdn.test/a.js"></script>', tout)).toMatch(/Internet/);
     expect(simplePageProblem('<script src="a.js"></script>', () => false)).toMatch(/n’existe pas/);
+    expect(simplePageProblem('<meta http-equiv="refresh" content="5; url=https://x.test/a">', tout)).toMatch(/part toute seule/);
+    expect(simplePageProblem('<meta http-equiv="refresh" content="60"><meta name="description" content="url=https://x.test">', tout)).toBeNull();
     expect(simplePageProblem('<!-- <script type="module"> --><p>ok</p><a href="https://x.test">x</a>', tout)).toBeNull();
   });
 

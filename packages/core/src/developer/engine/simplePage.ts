@@ -41,6 +41,9 @@ export function simplePageProblem(html: string, has: (path: string) => boolean):
     /<!--[\s\S]*?-->|(<script\b[^>]*>)[\s\S]*?<\/script\s*>|<(template|textarea)\b[\s\S]*?<\/\2\s*>/gi,
     (_all, script?: string) => script ?? '',
   );
+  // Retardé de cinq secondes, le départ échapperait à l'ouverture d'essai : il se lit.
+  const leaves = /<meta\b(?=[^>]*http-equiv\s*=\s*["']?refresh)[^>]*url\s*=\s*["']?((?:https?:)?\/\/[^"'\s>]+)/i.exec(live)?.[1];
+  if (leaves) return `index.html part toute seule vers « ${leaves} » : la page doit marcher sans connexion.`;
   for (const [tag] of live.matchAll(/<(?:script|link|img)\b[^>]*>/gi)) {
     if (/^<script/i.test(tag) && /\btype\s*=\s*["']?module/i.test(tag))
       return 'index.html charge un script en type="module" : la page s’ouvre blanche d’un double-clic. Utilise <script src="…"> simple.';

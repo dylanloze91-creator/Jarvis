@@ -64,9 +64,10 @@ export async function verifySimplePage(
   // Une session neuve, en mémoire, fermée avant que la page existe.
   const alone = session.fromPartition(`page-${randomUUID()}`, { cache: false });
   const refused = new Set<string>();
+  const outside = (url: string): void => void errors.push(`La page appelle Internet ou le réseau : ${url.slice(0, 160)}`);
   await refuseEverything(
     alone,
-    (url) => errors.push(`La page appelle Internet ou le réseau : ${url.slice(0, 160)}`),
+    outside,
     (permission) => refused.add(permission),
   );
   const win = new BrowserWindow({
@@ -77,7 +78,11 @@ export async function verifySimplePage(
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
-    win.webContents.on('will-navigate', (event) => event.preventDefault());
+    // Arrêtée ici, la page n'atteint pas `webRequest` : sans le dire, une page qui part sur Internet passait pour bonne.
+    win.webContents.on('will-navigate', (event, url) => {
+      event.preventDefault();
+      if (!staysOnDisk(url)) outside(url);
+    });
     win.webContents.setWebRTCIPHandlingPolicy('disable_non_proxied_udp');
     win.webContents.setAudioMuted(true);
     win.webContents.on('console-message', (event) => {

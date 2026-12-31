@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 /** Carte 03z : la page écrite par un modèle est ouverte sans clic, elle ne doit rien obtenir. */
-const made = vi.hoisted(() => ({ order: [] as string[], handlers: {} as Record<string, (...args: never[]) => unknown>, preferences: {} as Record<string, unknown> }));
+const made = vi.hoisted(() => ({ order: [] as string[], handlers: {} as Record<string, (...args: never[]) => unknown>, preferences: {} as Record<string, unknown>, goes: '' }));
 
 vi.mock('electron', () => {
   const keep = (name: string) => (handler: (...args: never[]) => unknown) => {
@@ -27,7 +27,7 @@ vi.mock('electron', () => {
         setWindowOpenHandler: () => undefined,
         setWebRTCIPHandlingPolicy: () => undefined,
         setAudioMuted: () => undefined,
-        on: () => undefined,
+        on: (name: string, handler: (...args: never[]) => unknown) => void (made.handlers[name] = handler),
         executeJavaScript: async () => 'Bonjour',
         debugger: { attach: () => undefined, sendCommand: async (name: string) => void (name.startsWith('Page.add') && made.order.push('sans impression')) },
       };
@@ -35,7 +35,10 @@ vi.mock('electron', () => {
         made.order.push('fenêtre');
         made.preferences = { ...options.webPreferences, show: options.show, session: options.webPreferences.session === alone };
       }
-      loadURL = async (url: string) => void made.order.push(url === 'about:blank' ? 'vide' : 'page');
+      loadURL = async (url: string) => {
+        made.order.push(url === 'about:blank' ? 'vide' : 'page');
+        if (url !== 'about:blank' && made.goes) made.handlers['will-navigate']!({ preventDefault: () => made.order.push('retenue') } as never, made.goes as never);
+      };
       destroy = () => void made.order.push('fermée');
     },
   };
@@ -44,7 +47,10 @@ vi.mock('electron', () => {
 const { staysOnDisk, verifySimplePage } = await import('./simplePageCheck.js');
 const root = mkdtempSync(join(tmpdir(), 'jarvis-page-'));
 afterAll(() => rmSync(root, { recursive: true, force: true }));
-beforeEach(() => (made.order.length = 0));
+beforeEach(() => {
+  made.order.length = 0;
+  made.goes = '';
+});
 
 describe('la page vérifiée n’obtient rien', () => {
   it('tout est refusé avant que la page s’ouvre, dans une session à part, puis la fenêtre est fermée', async () => {
@@ -63,6 +69,15 @@ describe('la page vérifiée n’obtient rien', () => {
     const event = { preventDefault: vi.fn() };
     made.handlers['will-download']!(event as never);
     expect(event.preventDefault).toHaveBeenCalled();
+  });
+
+  it('une page qui part toute seule sur Internet est retenue et refusée ; vers une page du disque, non (contrôle du 31/12)', async () => {
+    writeFileSync(join(root, 'index.html'), '<p>Bonjour</p>');
+    made.goes = 'https://x.test/a';
+    expect(await verifySimplePage(root)).toEqual({ ok: false, detail: 'La page appelle Internet ou le réseau : https://x.test/a' });
+    expect(made.order).toContain('retenue');
+    made.goes = 'file:///C:/projets/page/index.html#bas';
+    expect(await verifySimplePage(root)).toMatchObject({ ok: true });
   });
 
   it('le disque de ce PC, rien d’autre', () => {
