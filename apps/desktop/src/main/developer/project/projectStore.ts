@@ -108,6 +108,17 @@ export class ProjectStore {
     return true;
   }
 
+  /** Range un projet, ou le rouvre. */
+  async close(id: string, fermeLe: number | null): Promise<boolean> {
+    const registry = await this.registry();
+    const entry = registry.projects.find((p) => p.id === id);
+    if (!entry) return false;
+    if (fermeLe === null) delete entry.fermeLe;
+    else entry.fermeLe = fermeLe;
+    await this.saveRegistry(registry);
+    return true;
+  }
+
   private memoryPath(id: string): string {
     if (id !== JARVIS_PROJECT_ID && !PROJECT_ID_PATTERN.test(id))
       throw new Error(`Projet invalide : ${id}`);

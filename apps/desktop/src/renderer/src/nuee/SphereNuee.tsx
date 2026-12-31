@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { lireStl, type AtelierEtat } from '@jarvis/core';
 import type { ChatItem } from '@/hooks/useChat';
 import { avancerMoments, cadence, type Situation } from './cadence';
-import { pointsPiece } from './points';
+import { maillageCode, pointsPiece } from './points';
 import { NUEE, type Moment } from './reglages';
 import { SphereGl } from './sphereGl';
 
@@ -37,6 +37,7 @@ export function SphereNuee({
   situation,
   voix,
   piece,
+  code = false,
   mesure,
   className,
 }: {
@@ -44,6 +45,8 @@ export function SphereNuee({
   /** Niveau du micro ou de la voix, de 0 à 1. */
   voix: number;
   piece: { dossier: string; stl: string } | null;
+  /** Le côté développement : le signe du code au milieu, à la place de la pièce. */
+  code?: boolean;
   mesure: { current: MesureSphere };
   className?: string;
 }) {
@@ -162,10 +165,16 @@ export function SphereNuee({
 
   useEffect(() => reveiller.current(), [situation]);
 
-  const nom = piece ? `${piece.dossier}/${piece.stl}` : '';
+  const nom = code ? '{/}' : piece ? `${piece.dossier}/${piece.stl}` : '';
   useEffect(() => {
     if (!gl) return;
     vie.current.vise = 0;
+    if (code) {
+      gl.montrerPiece(pointsPiece(maillageCode(), NUEE.piece), true);
+      vie.current = { vaut: 0, vise: 1 };
+      reveiller.current();
+      return;
+    }
     const api = window.jarvis.atelier;
     if (!piece || !api) {
       reveiller.current();

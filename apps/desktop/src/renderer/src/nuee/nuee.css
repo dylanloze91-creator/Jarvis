@@ -180,10 +180,10 @@ html[data-native-win-caption='yes'] .nuee-tete { padding-right: 152px; }
 .nuee-volet-tete svg { width: 18px; height: 18px; }
 .nuee-volet-corps { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: auto; font-size: 14px; }
 /* Les panneaux d'avant gardent leur dessin ; seuls leur fond et leurs bleus s'accordent. */
-.nuee-volet-corps, .nuee-dev-cote { --color-accent: #6db4ff; --color-accent-soft: #6db4ff26; }
+.nuee-volet-corps, .nuee-dev-vue { --color-accent: #6db4ff; --color-accent-soft: #6db4ff26; }
 
 /* Leurs textes étaient petits : un dixième de plus. Le bandeau, lui, lit la place de la souris. */
-.nuee-volet:is(.nuee-volet-settings, .nuee-volet-quotidien, .nuee-volet-history, .nuee-volet-audit, .nuee-volet-imager, .nuee-volet-setup-guide) .nuee-volet-corps, .nuee-dev-cote > * { zoom: 1.1; }
+.nuee-volet:is(.nuee-volet-settings, .nuee-volet-quotidien, .nuee-volet-history, .nuee-volet-audit, .nuee-volet-imager, .nuee-volet-setup-guide) .nuee-volet-corps { zoom: 1.1; }
 
 .nuee-machine { display: flex; flex-direction: column; gap: 20px; padding: 4px 24px 24px 22px; }
 .nuee-machine section { display: flex; flex-direction: column; gap: 10px; }
@@ -208,51 +208,5 @@ html[data-native-win-caption='yes'] .nuee-tete { padding-right: 152px; }
 .nuee-demandes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .nuee-demandes button { display: flex; align-items: center; gap: 8px; padding: 7px 13px; background: var(--bulle); color: var(--texte); }
 .nuee-demandes svg { width: 16px; height: 16px; }
-
-/* --- Jarvis Développeur : la mission et ses questions à gauche, en grand ; les projets, les modèles et le code à côté. --- */
-.nuee-grand.nuee-dev .nuee-fil { width: 100%; padding-right: 0; }
-.nuee .developer-cursor { flex: 1; width: var(--discussion); }
-.nuee-petit .developer-cursor { width: 100%; }
-.nuee .developer-cursor-toolbar { padding: 0 0 8px; border: 0; }
-.nuee .developer-cursor-toolbar > span { display: none; }
-.nuee .developer-cursor-body { flex: 1; display: flex; flex-direction: column; border: 0; overflow: hidden; }
-.nuee .developer-cursor-chat { flex: 1 1 0px; min-height: 118px; padding: 0; }
-.nuee .developer-cursor [data-dev-notice], .nuee .developer-cursor [data-dev-mission-status] { padding: 4px 0; border: 0; font-size: 13.5px; }
-.nuee .developer-cursor-chat > [class*="border-b"] { flex: 0 1 auto; min-height: 0; overflow: auto; zoom: 1.12; border: 0; }
-/* Le champ reste à l’écran, même sous un long plan à valider. */
-.nuee .developer-cursor-chat > div:has(.developer-cursor-composer) { flex: 1 1 auto; min-height: 84px; }
-.nuee [data-project-chat-simple] { flex: 1 1 auto; overflow-y: auto; }
-.nuee [data-project-chat-simple] .developer-cursor-messages { flex: 1 1 0px; }
-.nuee [data-project-chat-simple] .developer-cursor-messages:has(> :nth-child(2)) { min-height: 110px; }
-.nuee [data-project-chat-simple] > .developer-cursor-composer { position: sticky; z-index: 2; bottom: 0; order: 3; background: var(--fond); }
-/* Petite fenêtre : une carte à valider prend la place des avis et du code replié. */
-.nuee-petit .developer-cursor:has([data-developer-confirmation-dock]) :is(.nuee-dev-cote, [data-dev-notice], .developer-cursor-messages ~ details) { display: none; }
-.nuee [data-plan-card] > :has([data-plan-approve]) { position: sticky; bottom: 0; margin: 0 -14px -12px; padding: 10px 14px 12px; background: #06141c; }
-.nuee .developer-cursor-messages { gap: 14px; padding: 18px 6px 8px 0; }
-.nuee .developer-cursor-messages > div { padding: 0; border-radius: 0; background: none; color: var(--texte); font-size: 1em; line-height: 1.55; }
-.nuee .developer-cursor-messages > div[class*='bg-cyan'] { align-self: flex-end; max-width: 82%; padding: 10px 18px; background: var(--bulle); clip-path: polygon(0 0, calc(100% - var(--coin)) 0, 100% var(--coin), 100% 100%, var(--coin) 100%, 0 calc(100% - var(--coin))); }
-.nuee .developer-cursor-composer { position: relative; margin: 6px 0 0; padding: 0; border: 0; }
-.nuee .developer-cursor-input { min-height: 58px; height: 58px; padding: 16px 120px 12px 18px; border: 0; border-radius: 0; background: var(--champ); color: #fff; font: inherit; font-size: 1em; clip-path: polygon(var(--coin) 0, 100% 0, 100% calc(100% - var(--coin)), calc(100% - var(--coin)) 100%, 0 100%, 0 var(--coin)); }
-.nuee .developer-cursor-input::placeholder { color: var(--discret); }
-.nuee .developer-cursor-input:focus { box-shadow: inset 0 -2px 0 var(--bleu); outline: 0; }
-.nuee .developer-cursor-composer > div { position: absolute; right: 9px; top: 11px; padding: 0; }
-.nuee .developer-cursor-composer button { height: 36px; border-radius: 0; background: var(--texte); color: #0a0f12; font-weight: 600; opacity: 1; clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px); }
-.nuee .developer-cursor-composer button:disabled { background: #2a3a4d; color: var(--discret); }
-.nuee .developer-confirmation-dock { position: static; order: 2; flex: 0 1 auto; display: flex; flex-direction: column; width: auto; max-width: none; min-height: 150px; max-height: none; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; }
-/* Elle défile en entier (commande et code compris) ; ses boutons restent en vue. */
-.nuee .developer-confirmation-dock-inner { display: block; flex: 0 1 auto; min-height: 0; max-height: none; overflow: auto; padding-bottom: 0; }
-.nuee .developer-confirmation-dock-inner pre { max-height: none; }
-.nuee .developer-confirmation-dock-inner > :last-child { position: sticky; bottom: 0; margin: 0 -20px; padding: 10px 20px 14px; background: #ffa63d; }
-.nuee-dev-cote { position: absolute; z-index: 2; top: 0; right: 24px; bottom: 20px; width: calc(100% - var(--discussion) - 52px); overflow: auto; background: var(--panneau); font-size: 14px; clip-path: polygon(0 0, calc(100% - 24px) 0, 100% 24px, 100% 100%, 24px 100%, 0 calc(100% - 24px)); }
-.nuee-dev-cote[hidden] { display: none; }
-.nuee [data-nuee-tiroir='ferme'] .nuee-dev-cote { bottom: auto; max-height: calc(100% - 20px); }
-.nuee-dev-cote .developer-cursor-projects { width: auto; max-height: none; padding: 16px 20px; border: 0; background: none; }
-.nuee-dev-cote > div { border: 0; border-top: 1px solid #ffffff1c; padding: 14px 20px 20px; }
-.nuee-dev-code { padding: 14px 20px; border-bottom: 1px solid #ffffff1c; }
-.nuee-dev-code summary { cursor: pointer; font: 600 1.05em/1.5 var(--police-titre); }
-/* Petite fenêtre : le tiroir se pose sur la discussion, et se referme quand un projet est choisi. */
-.nuee-petit .nuee-dev-cote { position: static; flex: none; width: auto; max-height: 100%; clip-path: none; background: none; }
-.nuee-petit [data-nuee-tiroir='ouvert'] .developer-cursor-body { display: none; }
-.nuee-petit [data-nuee-tiroir='ouvert'] .nuee-dev-cote { flex: 1; min-height: 0; }
 
 @media (prefers-reduced-motion: reduce) { .nuee *, .nuee *::before, .nuee *::after { animation: none !important; transition: none !important; } }

@@ -51,6 +51,13 @@ export function createDeveloperApi(ipc: IpcRenderer): DeveloperApi {
     prepareWorkspace: (path?: string) => ipc.invoke(DeveloperChannel.projectPrepareWorkspace, path),
     pickProjectFolder: () => ipc.invoke(DeveloperChannel.projectPickFolder),
     forgetProject: (id: string) => ipc.invoke(DeveloperChannel.projectForget, id),
+    closeProject: (id, closed) => ipc.invoke(DeveloperChannel.projectClose, id, closed),
+    askProjectRemoval: (id) => ipc.invoke(DeveloperChannel.projectRemovalAsk, id),
+    answerProjectRemoval: (ficheId, choice) => ipc.invoke(DeveloperChannel.projectRemovalAnswer, ficheId, choice),
+    openProjectFolder: (id) => ipc.invoke(DeveloperChannel.projectFolder, id),
+    tryProject: (id) => ipc.invoke(DeveloperChannel.projectTry, id),
+    showProjectPage: (id) => ipc.invoke(DeveloperChannel.projectPage, id),
+    openProjectFromPc: () => ipc.invoke(DeveloperChannel.projectOpenFromPc),
     saveProjectMemory: (id: string, notes: string) =>
       ipc.invoke(DeveloperChannel.projectMemory, id, notes),
     buildProject: (id: string) => ipc.invoke(DeveloperChannel.projectBuild, id),

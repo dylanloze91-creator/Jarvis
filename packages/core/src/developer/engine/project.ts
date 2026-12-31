@@ -27,6 +27,8 @@ export const projectEntrySchema = z.object({
   template: z.enum(PROJECT_TEMPLATE_IDS).optional(),
   description: z.string().max(400).default(''),
   createdAt: z.number(),
+  /** « Fermer » (carte 18c) : rangé, rien ne bouge sur le PC. Absent : ouvert. */
+  fermeLe: z.number().optional(),
 });
 export type ProjectEntry = z.infer<typeof projectEntrySchema>;
 

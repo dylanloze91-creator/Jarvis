@@ -191,6 +191,15 @@ export function registerDeveloperIpc(
     DeveloperChannel.projectForget,
     (_event, id: unknown) => get()?.forgetProject(projectId(id) ?? '') ?? refused(),
   );
+  ipcMain.handle(DeveloperChannel.projectClose, (_event, id: unknown, closed: unknown) => get()?.closeProject(projectId(id) ?? '', closed === true) ?? refused());
+  ipcMain.handle(DeveloperChannel.projectRemovalAsk, (_event, id: unknown) => get()?.askProjectRemoval(projectId(id) ?? '') ?? refused());
+  ipcMain.handle(DeveloperChannel.projectRemovalAnswer, (_event, fiche: unknown, choice: unknown) =>
+    get()?.answerProjectRemoval(typeof fiche === 'string' ? fiche.slice(0, 80) : '', choice === 'supprimer' || choice === 'fermer' ? choice : 'annuler') ?? refused(),
+  );
+  ipcMain.handle(DeveloperChannel.projectFolder, (_event, id: unknown) => get()?.openProjectFolder(projectId(id) ?? '') ?? refused());
+  ipcMain.handle(DeveloperChannel.projectTry, (_event, id: unknown) => get()?.tryProject(projectId(id) ?? '') ?? refused());
+  ipcMain.handle(DeveloperChannel.projectPage, (_event, id: unknown) => get()?.showProjectPage(projectId(id) ?? null) ?? refused());
+  ipcMain.handle(DeveloperChannel.projectOpenFromPc, () => get()?.openProjectFromPc() ?? refused());
   ipcMain.handle(
     DeveloperChannel.projectMemory,
     (_event, id: unknown, notes: unknown) =>
