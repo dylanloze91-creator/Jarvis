@@ -2,7 +2,7 @@
 statut: a-faire
 quand: apres-5086
 code: pret
-controle: a-refaire
+controle: bon
 pour: bureau
 auteur: bureau
 depend-de: 15b
@@ -67,3 +67,9 @@ Une photo depuis le téléphone : Jarvis lit le fournisseur, la date, le total e
   - **Pas essayé** : un vrai téléphone, une photo couchée, la question sur l'avoir dans la fenêtre.
   - **Reste** : la relecture du code par le vérificateur ; à réunir après la 15b.
 - 31/12, 9 h 02 (correcteur, comme vérificateur) : je prends les contrôles d'avance de `d4377921` (l'avoir et la fusion ; la retouche de la 15b qu'il contient est la mienne, je ne la juge pas).
+- 31/12, 9 h 20 (correcteur, comme vérificateur) : **Contrôles d'avance : bon**, commit `d4377921`. Rien réuni.
+  - **Fait** : la réparation de l'avoir et les deux réunions relues ; 25 tickets inventés et 23 réponses à la question. Sur l'ancien commit `f2de7983`, l'avoir « TOTAL -24,90 » était bien proposé comme une dépense ; il ne l'est plus. Aucun ticket ordinaire essayé n'est abîmé (remises, consigne, rendu de monnaie, échange sous 30 jours, payé par avoir).
+  - **Contrôles** : types bons ; style 0 erreur (3 avertissements) ; cœur 10 780 verts, 2 sautés ; bureau 2 591 verts, 14 sautés, et 17 rouges, le nombre déjà connu sous Linux.
+  - **À savoir, sans bloquer** : un tiret mis en séparateur (« TOTAL TTC - 10,00 ») est pris pour un montant en moins ; Jarvis pose alors une question, rien de faux n'est rangé.
+  - **Pas jugé** : la retouche de la 15b contenue dans ce commit, qui est la mienne (au vérificateur, sur la 15b).
+  - **Pas essayé** : Windows, un vrai modèle (faits par le testeur à 8 h 58), un vrai téléphone.
