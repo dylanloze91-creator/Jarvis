@@ -2,9 +2,10 @@
 statut: a-faire
 quand: apres-5086
 code: pret
-controle: a-corriger
+controle: a-refaire
 pour: bureau
 auteur: bureau
+repare: correcteur
 depend-de: 
 ---
 
@@ -44,3 +45,12 @@ Oui de Dylan le 29 décembre à 12 h 52, **à son tour, en fin de liste**.
   - **Branches à la suite** : la 15f part de la 15b et devra reprendre la réparation.
   - **Pas essayé** : Windows, la voix, le téléphone.
 - 31/12, 2 h 32 (correcteur) : je prends la réparation du contrôle d’vance (« non, 35 » et les deux autres phrases), sur `claude/equipe-15b-commandes`.
+- 31/12, 2 h 57 (correcteur) : **réparé sur `claude/equipe-15b-commandes`, `e2e25481`. À contrôler** (pas par le correcteur).
+  - **Reproduit puis vérifié** dans le service. « non, 35 » demande maintenant « 35 : le prix, ou le nombre ? » ; « le prix » ou « le nombre » l'applique. Sans demander : « trois, pas deux » après « non » (nombre), « 35, pas 30 » (prix), « le prix c'est 35 », « 35 chacun », « 35 en tout ».
+  - **Cause** : un nombre dit seul était rangé d'office dans la quantité. Et « et » seul comptait comme un nombre (« Combien de et un »).
+  - **Une attente changée exprès** : « non, trois » ne change plus la quantité sans demander.
+  - **Les deux phrases secondaires** : « un à 30 et un à 35 » et « à 30 et 35 euros » demandent « À combien ? » (avant, un des deux prix pouvait être noté seul) ; « … et mets de la musique » ou « lance du jazz » répond « Une chose à la fois ».
+  - **Repris de la 15f** : « ajoute / change / modifie une commande » tapé dans la fenêtre reste dans la discussion.
+  - **Essais** : cœur 372 fichiers verts ; bureau 2 465 verts, 13 sautés, les 17 rouges connus sous Linux ; types bons, style 0 erreur. Les retouches de dernière minute (« prix », « quantité » en réponse) sont dans le commit essayé. Pas essayé : Windows, la voix, le téléphone.
+  - **Reste, à savoir** : « deux bandeaux 30 et 35 euros » (sans « à ») note l'article « bandeaux 30 » et demande « 35 € en tout, ou chacun ? ». « trois, pas deux » sans « non » part à la discussion, comme avant.
+  - **Branche à la suite** : la **15f** doit reprendre `e2e25481`. Elle a déjà la ligne de `unifiedChatSubmit.ts` avec les dépenses en plus : au conflit, garder la sienne.
