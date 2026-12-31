@@ -38,6 +38,37 @@ function sEnSert(phrase: string, id: string): boolean {
   );
 }
 
+const REGARDE_DEDANS = /\bqu'est[- ]ce que (?:tu (?:vois|trouves|lis)|contient|j'ai(?= dans))\b/gu;
+
+/** Une question sur ce qu'il y a dans le logiciel : la réponse se lit là-bas, jamais de tête. */
+const QUESTION =
+  /\b(?:qu'est[- ]ce qu\w*|qu'y a|y a[- ]t[- ]il|est[- ]ce qu\w*|quoi|quel\w*|combien|que contient|que reste|qu'as[- ]tu|liste|lister|enumere|montre\w*|dis[- ]moi (?:ce|si|quel\w*|combien)|ou (?:est|sont)|(?:est|sont)-(?:il|elle)s?)\b|\b(?:il|elle|ils|elles) (?:est|sont|fait|mesure\w*)\b[^.!]*\?|\?\s*$/u;
+const DEMANDE_D_AGIR = /\b(?:peux|pourrais|veux|voudrais|faudrait|faut|conseill\w*|proposes?|idees?|comment|pourquoi)\b/u;
+
+export function questionAuLogiciel(texte: string): boolean {
+  const phrase = plat(texte.replace(/«[^»]*»|"[^"]*"|“[^”]*”/gu, ' '));
+  return phrase.length <= 300 && QUESTION.test(phrase) && !DEMANDE_D_AGIR.test(phrase);
+}
+
+/**
+ * « Qu'est-ce qu'il y a dans Dessin ? » : la lecture que Jarvis fait lui-même avant que le modèle parle. Seulement
+ * un outil qui regarde, sans rien à remplir, dont le nom dit qu'il liste ou décrit tout ; dans le doute, `null`.
+ */
+const TOUT_LE_CONTENU = /\b(?:qu'est[- ]ce qu\w*|qu'y|que|quoi)\b[^?]*\b(?:y a|a[- ]t[- ]il|contient|reste|vois|trouves)\b|\b(?:y a quoi|contient quoi|reste quoi)\b|\b(?:liste|lister|enumere|combien)\b/u;
+
+export function lectureDuContenu(outils: readonly { name: string; parameters: unknown }[], texte: string): string | null {
+  if (!questionAuLogiciel(texte) || !TOUT_LE_CONTENU.test(plat(texte))) return null;
+  const candidats = outils.filter((outil) => outil.name.startsWith('logiciel_lire_') && !((outil.parameters as { required?: unknown[] } | null)?.required?.length));
+  if (new Set(outils.map((outil) => priseDeLOutil(outil.name)).filter(Boolean)).size !== 1) return null;
+  const note = (nom: string): number => {
+    const mots = motsDuNom(nom.slice(nom.indexOf('__') + 2));
+    const objets = mots.some((mot) => /^(?:objects?|scene|documents?|parts?|items?|elements?|notes?|layers?|contents?|objets?|pieces?)$/u.test(mot));
+    return (mots[0] === 'list' || mots[0] === 'lister' ? 2 : 0) + (objets ? 1 : 0) + (mots.includes('scene') ? 1 : 0) + (mots.includes('objects') || mots.includes('objets') ? 1 : 0);
+  };
+  const [premier] = [...candidats].sort((a, b) => note(b.name) - note(a.name));
+  return premier && note(premier.name) >= 2 ? premier.name : null;
+}
+
 /** Les logiciels branchés dont la phrase demande de se servir. `branches` : `prisesBranchees`. */
 export function logicielsVises(texte: string, branches: readonly string[]): string[] {
   if (!branches.length) return [];
@@ -47,7 +78,8 @@ export function logicielsVises(texte: string, branches: readonly string[]): stri
   const debut = phrase.slice(0, 400);
   if (IMPRIME.test(debut)) return [];
   return branches.filter((id) => {
-    const reste = debut.replace(new RegExp(motif(id), 'gu'), ' ');
+    // « Qu'est-ce que tu vois dans Dessin ? » demande d'y regarder ; « qu'est-ce que Dessin ? » en parle.
+    const reste = debut.replace(new RegExp(motif(id), 'gu'), ' ').replace(REGARDE_DEDANS, ' ');
     const dedans = new RegExp(`\\bdans(?: le logiciel| mon| ma)? ${motif(id)}(?![a-z0-9])`, 'u').test(debut);
     return sEnSert(debut, id) && !PROGRAMME(id).test(debut) && !RACONTE.test(debut) && !DECOR(id).test(debut) && !PARLE_DU_LOGICIEL.test(reste) && (dedans || !PARLE_PEUT_ETRE.test(reste));
   });

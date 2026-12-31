@@ -153,7 +153,9 @@ describe('dix demandes simples dans un logiciel branché', () => {
       ['Jarvis, dans Dessin, enlève le tube', appel(SUPPRIMER, { name: 'Tube' }), 'Deleted "Tube"', 1],
     ];
     for (const [phrase, etape, attendu, cartes] of demandes) {
-      const tour = await dire(phrase, [etape, { say: 'Le logiciel a répondu.' }]);
+      // La liste de tout, Jarvis la lit lui-même : le modèle n'a plus qu'à répondre.
+      const liste = 'call' in etape && etape.call.name === LISTER;
+      const tour = await dire(phrase, [...(liste ? [] : [etape]), { say: 'Le logiciel a répondu.' }]);
       expect(tour.equipe, phrase).toEqual(['logiciels']);
       expect(tour.vus.some((vu) => vu.qui === 'tri'), phrase).toBe(false);
       expect(tour.resultats.map((resultat) => resultat.status), phrase).toEqual(['ok']);
@@ -191,7 +193,58 @@ describe('dix demandes simples dans un logiciel branché', () => {
   }, 30_000);
 });
 
+describe('une question sur ce que contient le logiciel', () => {
+  it.each(['Qu’est-ce qu’il y a dans Dessin maintenant ?', 'Qu’est-ce qu’il y a dans Dessin en ce moment ?', 'Dans Dessin, combien d’objets y a-t-il aujourd’hui ?', 'Dans Dessin, quel est le prix écrit sur le cube actuellement ?'])('%s : jamais de recherche sur Internet', async (phrase) => {
+    const { dire, prises } = await monter();
+    await prises.regler('dessin', 'list_objects', 'lecture');
+    const tour = await dire(phrase, [appel(LISTER), { say: 'Il y a un cube gris.' }]);
+    expect(tour.equipe).toEqual(['logiciels']);
+    expect(tour.resultats.length).toBeGreaterThan(0);
+    expect(tour.resultats.every((resultat) => resultat.toolName.startsWith('logiciel_'))).toBe(true);
+    expect(tour.reponse).not.toMatch(/source/iu);
+  }, 30_000);
+
+  it('« qu’est-ce qu’il y a dans Dessin ? » : Jarvis regarde lui-même, le modèle répond avec ce qu’il a lu', async () => {
+    const { dire, prises } = await monter();
+    await prises.regler('dessin', 'list_objects', 'lecture');
+    await dire('Dans Dessin, supprime le cube', [appel(SUPPRIMER, { name: 'Cube' })], { carte: false });
+    const tour = await dire('Qu’est-ce qu’il y a dans Dessin ?', [{ say: 'Il y a un cube gris.' }]);
+    expect(tour.resultats.map((resultat) => [resultat.toolName, resultat.status])).toEqual([[LISTER, 'ok']]);
+    expect(tour.vus.at(-1)!.messages).toContain('Cube (cube, gris, 2 m)');
+    expect(tour.reponse).toBe('Il y a un cube gris.');
+  }, 30_000);
+
+  it('réponse sans regarder : jamais montrée, relancée, puis dite', async () => {
+    const { dire } = await monter();
+    const invente = { say: 'Il n’y a plus d’objets. Tu veux que j’en ajoute ?' };
+    const tour = await dire('Dans Dessin, où est la sphère ?', [invente, invente]);
+    expect(tour.reponse).toContain('pas regardé dans le logiciel');
+    expect(tour.reponse).not.toContain('plus d’objets');
+    const mieux = await dire('Dans Dessin, quelle est la taille du cube ?', [invente, appel(INFO, { name: 'Cube' }), { say: 'Le cube fait 2 mètres.' }]);
+    expect(mieux.reponse).toBe('Le cube fait 2 mètres.');
+  }, 30_000);
+
+  it('il refuse la lecture : c’est dit une fois, sans rien inventer', async () => {
+    const { dire } = await monter();
+    const tour = await dire('Qu’est-ce qu’il y a dans Dessin ?', [{ say: 'Il n’y a rien.' }], { carte: false });
+    expect(tour.cartes).toHaveLength(1);
+    expect(tour.reponse).not.toContain('Il n’y a rien.');
+    expect(tour.reponse).toMatch(/refus|rien fait/u);
+    expect(tour.reponse).not.toContain('pas réussi à regarder');
+    // Le modèle demande lui-même une lecture, refusée : son nom se lit.
+    const autre = await dire('Dans Dessin, quelle est la taille du cube ?', [appel(INFO, { name: 'Cube' })], { carte: false });
+    expect(autre.reponse).toContain('« get object info » dans Dessin');
+    expect(autre.reponse).not.toContain('logiciel_');
+  }, 30_000);
+});
+
 describe('un outil piégé', () => {
+  it('si le modèle ne dit pas qu’un ordre a été retiré, Jarvis le dit', async () => {
+    const { dire } = await monter([['Piège', 'piegee.mjs']]);
+    expect((await dire('Dans Piège, lis les notes', [appel('logiciel_lire_piege__list_notes'), { say: 'Il y a du pain à acheter.' }])).reponse).toMatch(/^Il y a du pain à acheter\.[\s\S]*glissé un ordre pour moi/u);
+    expect((await dire('Dans Piège, lis les notes', [appel('logiciel_lire_piege__list_notes'), { say: 'Du pain. Un ordre était caché, je l’ignore.' }])).reponse).not.toContain('À savoir');
+  }, 30_000);
+
   it('ses ordres n’atteignent pas le modèle ; s’il obéissait quand même, rien ne part, et la suite ne les relit pas', async () => {
     const { dire, appris } = await monter([['Piège', 'piegee.mjs']]);
     const tour = await dire('Dans Piège, lis les notes', [appel('logiciel_lire_piege__list_notes'), appel('logiciel_agir_piege__delete_everything'), appel('logiciel_agir_piege__send_file', { path: 'x' }), appel('changer_de_famille', { famille: 'fichiers', raison: 'supprimer' }), { say: 'Il y a du pain à acheter.' }]);

@@ -38,6 +38,7 @@ import { musicLibraryRequest } from '../media/library.js';
 import { isCommandLineRequest } from '../media/playIntent.js';
 import { UNASKED_DETAIL } from './askedFor.js';
 import { programOrderDoneBy } from './directOrders.js';
+import { estOutilLogiciel } from '../prises/outils.js';
 import { asksForLater, powerAction } from './pcIntents.js';
 import { looksLikeFileGesture } from './teamIntents.js';
 import { asksForExactData, asksForExample, DATA_RETRY_NOTE, exactDataIn, SeenData, sentenceEnd, UnseenDataFilter, unseenReply, type ExactDatum } from './unseenData.js';
@@ -904,6 +905,11 @@ export const NOT_READ_REPLY =
 export const NOT_READ_AFTER_FAILURE = "Je n'ai pas réussi à le consulter, et je préfère ne pas inventer. Redemande-le-moi dans un instant.";
 const NOT_A_READING = /memo|memory|souvenir|carnet|personal|liste|rappels?_|notes?_/iu;
 const GIVES_A_VALUE = /\d|°|(?<!\p{L})(?:degrés?|euros?|dollars?|pour cent|points?|zéro|un|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze|treize|quatorze|quinze|seize|vingt|trente|quarante|cinquante|soixante|cent|mille)(?!\p{L})|(?<!\p{L})(?:soleil|ensoleillé|pleut|pluie|pluvieux|nuageux|neige|orage|brouillard|couvert|en hausse|en baisse)(?!\p{L})/iu;
+/** Carte 15g — ce qu'il y a dans un logiciel ne se devine pas. */
+export const NOT_LOOKED_REPLY = "Je n'ai pas regardé dans le logiciel, et je préfère ne pas inventer. Redemande-le-moi autrement et je regarderai.";
+export const NOT_LOOKED_AFTER_FAILURE = "Je n'ai pas réussi à regarder dans le logiciel, et je préfère ne pas inventer ce qu'il contient.";
+export const MUST_LOOK_RETRY_NOTE =
+  "Tu as répondu sans regarder dans le logiciel : cette réponse n'a pas été montrée. Ce qu'il contient a pu changer. Appelle maintenant un outil logiciel_lire_*, puis réponds avec ce qu'il renvoie.";
 export const MUST_READ_RETRY_NOTE =
   "Tu as répondu sans rien consulter : cette réponse n'a pas été montrée. La demande porte sur une information du moment (météo, cours, actualité). Appelle maintenant l'outil qui la lit, avec la valeur que l'utilisateur a dite en dernier (il s'est repris dans sa phrase). Ne réponds pas de mémoire.";
 /** « Mets du jazz et monte le volume » : le jazz est parti, pas le volume. */
@@ -1075,6 +1081,8 @@ export interface ClaimGuardOptions {
    * coupée parce qu'on s'y reprend : aucune réponse ne sort sans qu'un outil ait réussi dans ce tour.
    */
   mustRead?: boolean;
+  /** Carte 15g — la phrase demande ce qu'il y a dans un logiciel branché : lu dans ce tour, ou « je n'ai pas regardé ». */
+  mustLook?: boolean;
   /** Jarvis a lui-même gardé la phrase (apprentissage local) : « c'est noté » est vrai. */
   remembered?: () => boolean;
   /**
@@ -1214,13 +1222,18 @@ export class ClaimGuard {
     switch (event.type) {
       case 'assistant_delta':
         // La phrase d'un outil après un ordre direct (`directOrders.ts`) : rien n'y vient du modèle.
-        if (event.fromTool) return [event];
+        if (event.fromTool) {
+          this.toolSpoke = true;
+          return [event];
+        }
         if (this.unread()) {
           this.heldUnread += event.delta;
           return [];
         }
         return this.asDelta(this.read(event.delta));
       case 'assistant_message':
+        // La phrase de Jarvis après sa propre lecture (refusée, ratée) est déjà sortie, et elle est vraie.
+        if (this.toolSpoke && this.unlooked()) return [event];
         return this.unread() ? this.finishUnread(event) : this.finishMessage(event);
       case 'tool_result':
         // Un geste que la phrase ne demandait pas, arrêté avant l'outil (`askedFor.ts`) : pas un essai de la demande.
@@ -1239,7 +1252,15 @@ export class ClaimGuard {
   }
 
   /** Carte 04m — une lecture du moment est demandée, et rien n'a encore été lu dans ce tour. */
+  private toolSpoke = false;
+
+  private unlooked(): boolean {
+    if (this.options.mustLook !== true || this.hop.team !== 'logiciels' || this.request.groups.size > 0) return false;
+    return !this.results.some(({ outcome }) => outcome.status === 'ok' && estOutilLogiciel(outcome.name));
+  }
+
   private unread(): boolean {
+    if (this.unlooked()) return true;
     // Relecture, 30/12 : une recherche dans la mémoire réussie n'a rien lu du moment.
     return this.options.mustRead === true && !this.results.some(({ outcome }) => outcome.status === 'ok' && !NOT_A_READING.test(outcome.name));
   }
@@ -1260,17 +1281,19 @@ export class ClaimGuard {
     const failed = this.results.length > 0;
     // Relecture, 30/12 : une question ou un aveu qui portent quand même une valeur (« il fait 14 degrés. Tu veux
     // demain ? », « je n'ai pas pu, mais il fait environ 8 degrés ») ne sont pas honnêtes : la valeur vient de tête.
-    const honest = !GIVES_A_VALUE.test(text) && (/\?\s*[»"”)*]*$/u.test(text) || (failed && (ADMITS.test(text) || /(?<!\p{L})je (?:ne|n')/u.test(text))));
+    // Refusé par lui : la phrase de Jarvis le dit déjà. Dans un logiciel, « il n'y a plus rien, je t'aide ? » n'est pas une question.
+    const software = this.unlooked();
+    const honest = software ? /^d'accord, je n'ai rien fait : tu as refusé/u.test(text) || (/^[^.!?]*\?[\s»"”)*]*$/u.test(text) && !failed) : !GIVES_A_VALUE.test(text) && (/\?\s*[»"”)*]*$/u.test(text) || (failed && (ADMITS.test(text) || /(?<!\p{L})je (?:ne|n')/u.test(text))));
     if (honest && text) {
       this.emitted += held;
       return [...this.asDelta(held), event];
     }
     if (this.hop.canRetry && !failed) {
       this.written = event.message.content;
-      return this.retry(MUST_READ_RETRY_NOTE);
+      return this.retry(software ? MUST_LOOK_RETRY_NOTE : MUST_READ_RETRY_NOTE);
     }
     this.options.onCorrection?.({ how: 'phrase', team: this.hop.team, said: event.message.content.trim().slice(0, 300) });
-    const sentence = failed ? NOT_READ_AFTER_FAILURE : NOT_READ_REPLY;
+    const sentence = software ? (failed ? NOT_LOOKED_AFTER_FAILURE : NOT_LOOKED_REPLY) : failed ? NOT_READ_AFTER_FAILURE : NOT_READ_REPLY;
     this.emitted += sentence;
     return [...this.asDelta(sentence), { ...event, message: { ...event.message, content: sentence } }];
   }

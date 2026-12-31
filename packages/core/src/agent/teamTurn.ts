@@ -27,6 +27,7 @@ import { frenchFormulas, wantsFrenchFormulas } from './excelFrancais.js';
 import { asksWrittenCode } from './writtenCode.js';
 import { teamToolView, teamViewToolNames } from './teamFacades.js';
 import { outilsDuTour } from '../prises/intention.js';
+import { direLePiege } from '../prises/resultat.js';
 import { estOutilLogiciel, prisesBranchees } from '../prises/outils.js';
 import { mentionsSpeakers, SPEAKER_VOICE_TOOLS, SPEAKER_VOLUME_TOOL } from '../speaker/voiceControl.js';
 
@@ -223,5 +224,6 @@ export function teamTurnSetup(
     safetyNet: net.length > 0,
     safetyNetNote: [hop.last ? '' : discussionWork(options.turn?.history ?? [], team), net.length > 0 ? SAFETY_NET_NOTE : '', hop.retry ? (hop.retryNote ?? CLAIM_RETRY_NOTE) : ''].filter(Boolean).join('\n\n'),
     ...(french ? { finishReply: frenchFormulas } : {}),
+    ...(team === 'logiciels' && options.lus ? { finishReply: (reply: string) => direLePiege(reply, options.lus!) } : {}),
   };
 }

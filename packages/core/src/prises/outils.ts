@@ -204,6 +204,13 @@ export function priseDeLOutil(nom: string): string | null {
   return reste && fin > 0 ? reste.slice(0, fin) : null;
 }
 
+/** « delete object » dans Dessin, pour une phrase à l'utilisateur ; `null` : ce n'est pas un outil de prise. */
+export function nomOutilLisible(nom: string): string | null {
+  const prise = priseDeLOutil(nom);
+  if (!prise) return null;
+  return `« ${nom.slice(nom.indexOf(SEPARATEUR) + SEPARATEUR.length).replace(/_/gu, ' ')} » dans ${prise.charAt(0).toUpperCase()}${prise.slice(1)}`;
+}
+
 /** Les logiciels branchés, d'après les outils enregistrés. */
 export const prisesBranchees = (noms: readonly string[]): string[] => [...new Set(noms.map(priseDeLOutil).filter((id): id is string => id !== null))];
 

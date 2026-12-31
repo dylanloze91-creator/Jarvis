@@ -167,7 +167,9 @@ import {
   looksLikeHealthIntent,
   musicDoubt,
   musicSoundOrder,
+  lectureDuContenu,
   logicielsVises,
+  questionAuLogiciel,
   prisesBranchees,
   sansReponsesDeLogiciels,
   CANCEL_POWER_TOOL,
@@ -1566,6 +1568,7 @@ export class ChatSession {
         );
         const turnTools = setup.tools;
         shownTools = turnTools;
+        const looks = team === 'logiciels' ? lectureDuContenu(turnTools.schemas().filter((tool) => setup.allowed(tool.name) && tool.name.startsWith('logiciel_')), asks()) : null;
         // La tête qui a les outils 3D dessine elle-même : elle reçoit leur mode d'emploi, pas la note
         // « ce n'est pas toi qui dessines » des autres équipes.
         const nomsOutils = turnTools.schemas().map((tool) => tool.name);
@@ -1616,7 +1619,11 @@ export class ChatSession {
           ...(setup.finishReply ? { finishReply: setup.finishReply } : {}),
           context: longText ? { limit, covered: new Set([...coveredBefore(modelMessages, covered, longText.id), ...droppedAfterText(modelMessages, longText.id, room)]), tail } : { limit, covered: left },
           // Une règle qui sait quoi faire de la demande passée (`ruleForTurn`) appelle l'outil elle-même.
-          directOrder: hop.retry ? null : ((first ? route.order : hop.order) ?? null),
+          directOrder: hop.retry
+            ? null
+            : ((first ? route.order : hop.order) ??
+              // Carte 15g — « qu'est-ce qu'il y a dans Dessin ? » : Jarvis regarde lui-même, le modèle répond avec ce qu'il a lu.
+              (looks ? { team: 'logiciels' as const, tool: looks, arguments: {}, explain: 'toujours' as const } : null)),
           spotifyAskDevice: settings.spotifyAskDevice === true,
           spotifyVoiceSessionId: this.spotifyVoiceSessionId,
           ...(turn.learningReview ? { learningReview: turn.learningReview } : {}),
@@ -1704,6 +1711,7 @@ export class ChatSession {
           // outils ont vraiment réussi, avant l'écran et avant la voix.
           guard: {
             request: asks(),
+            ...(questionAuLogiciel(asks()) ? { mustLook: true } : {}),
             recent: recentTools(messages.slice(0, -1)),
             before: facts.before ?? [],
             known: [facts.lastReply, ...facts.read],

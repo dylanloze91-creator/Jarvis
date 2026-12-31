@@ -39,7 +39,7 @@ import {
 } from '@jarvis/core';
 import type { PriseVue, ReponsePrise } from '../../shared/ipc.js';
 import { jsonParser, readStateFile, writeStateFile } from '../safeFile.js';
-import { brancher as brancherPourDeVrai, type Brancher, type Branchement } from './connexion.js';
+import { brancher as brancherPourDeVrai, programmePresent, type Brancher, type Branchement } from './connexion.js';
 
 export const PRISES_FILE = 'prises.json';
 const REPOS_MS = 10 * 60_000;
@@ -271,10 +271,11 @@ export class PrisesService {
     return { ...lien, outils: () => lien.outils().catch(masquer), appeler: (nom, args, signal) => lien.appeler(nom, args, signal).catch(masquer) };
   }
 
-  private pourquoi(prise: Pick<Prise, 'nom'>, error: unknown): string {
+  private pourquoi(prise: Pick<Prise, 'nom'> & Partial<Pick<Prise, 'programme'>>, error: unknown): string {
     const detail = redactSecrets(error instanceof Error ? error.message : String(error));
     this.deps.log?.(`[prises] ${prise.nom} : ${detail.replace(/\s+/gu, ' ').slice(0, 400)}`);
-    if (/ENOENT|not recognized|introuvable/iu.test(detail)) return `Le programme de « ${prise.nom} » est introuvable sur ce PC. Rien n’a été installé.`;
+    // Windows le dit dans sa langue : on regarde aussi si le programme existe.
+    if (/ENOENT|not recognized|introuvable|pas reconnu/iu.test(detail) || (prise.programme && !programmePresent(prise.programme))) return `Le programme de « ${prise.nom} » est introuvable sur ce PC. Rien n’a été installé.`;
     if (/ENOTCACHED|offline|not found in the cache|only-if-cached/iu.test(detail)) return `« ${prise.nom} » n’est pas encore installé sur ce PC. Jarvis ne le télécharge pas tout seul.`;
     if (/ECONNREFUSED|fetch failed/iu.test(detail)) return `« ${prise.nom} » ne répond pas : ouvre le logiciel et sa prise, puis réessaie.`;
     if (/timed? ?out/iu.test(detail)) return `« ${prise.nom} » n’a pas répondu à temps.`;
@@ -413,7 +414,7 @@ export class PrisesService {
     try {
       await this.pret(this.prises.find((une) => une.id === id)!);
     } catch (error) {
-      return refus(this.pourquoi({ nom: logiciel }, error), 'missing_dependency', error instanceof Error ? error.message : String(error));
+      return refus(this.pourquoi({ nom: logiciel, programme: this.prises.find((une) => une.id === id)?.programme ?? '' }, error), 'missing_dependency', error instanceof Error ? error.message : String(error));
     }
     return actuel() ? null : retire;
   }

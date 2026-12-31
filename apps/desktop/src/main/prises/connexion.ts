@@ -4,6 +4,7 @@
  * demander ni modèle, ni dossier, ni question à l'utilisateur.
  */
 import { execFile } from 'node:child_process';
+import { existsSync } from 'node:fs';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
@@ -49,6 +50,15 @@ function arreterFamille(pid: number | null): Promise<void> {
   return new Promise((resolve) => {
     execFile('taskkill', ['/PID', String(pid), '/T', '/F'], { windowsHide: true, timeout: 5_000 }, () => resolve());
   });
+}
+
+/** Le programme est-il sur ce PC, par son chemin ou par le PATH ? Sans le lancer. */
+export function programmePresent(programme: string, env: NodeJS.ProcessEnv = process.env, windows = process.platform === 'win32', existe: (chemin: string) => boolean = existsSync): boolean {
+  const fins = windows ? ['', ...(env.PATHEXT ?? '.COM;.EXE;.BAT;.CMD').split(';')] : [''];
+  const trouve = (base: string): boolean => fins.some((fin) => existe(base + fin));
+  if (/[\\/]/u.test(programme)) return trouve(programme);
+  const chemins = Object.entries(env).find(([nom]) => nom.toUpperCase() === 'PATH')?.[1] ?? '';
+  return chemins.split(windows ? ';' : ':').filter(Boolean).some((dossier) => trouve(`${dossier.replaceAll('"', '').replace(/[\\/]+$/u, '')}${windows ? '\\' : '/'}${programme}`));
 }
 
 export const brancher: Brancher = async (fiche, options) => {

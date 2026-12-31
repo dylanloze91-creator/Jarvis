@@ -6,7 +6,7 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
 import { isUnverifiedContent, ToolManager, type FormulairePrise, type OutilAnnonce, type ToolCallOutcome, type ToolTurn } from '@jarvis/core';
-import type { Branchement, Brancher } from './connexion.js';
+import { programmePresent, type Branchement, type Brancher } from './connexion.js';
 import { parametresAffiches, PrisesService, type PrisesDeps } from './service.js';
 
 /** De vrais programmes, écrits pour l'essai (`tests/fausses-prises`) : la bibliothèque et le protocole sont essayés pour de vrai. */
@@ -140,6 +140,23 @@ describe('brancher un logiciel', () => {
     expect(muet.souci).toContain('n’a pas pu être branché');
     expect(muet.prises).toEqual([]);
   }, 30_000);
+
+  it('un programme absent est « introuvable » quelle que soit la langue de Windows', async () => {
+    const rate = (detail: string): Brancher => async () => { throw new Error(detail); };
+    for (const detail of ["'uvx' n’est pas reconnu en tant que commande interne", 'MCP error -32000: Connection closed', 'uvx wird nicht erkannt'])
+      expect((await monter({ brancher: rate(detail) }).service.ajouter({ ...fiche('Outil', 'x'), programme: 'uvx-absent' }, {})).souci, detail).toContain('introuvable');
+    // Présent, mais muet : ce n'est pas « introuvable ».
+    expect((await monter({ brancher: rate('MCP error -32000: Connection closed') }).service.ajouter(fiche('Outil', 'x'), {})).souci).toContain('n’a pas parlé comme prévu');
+  });
+
+  it('chercher un programme comme Windows : le PATH, puis les fins connues', () => {
+    const la = new Set(['C:\\node\\npx.CMD', 'D:\\mes outils\\prise.exe']);
+    const windows = (programme: string) => programmePresent(programme, { Path: '"C:\\node\\";C:\\rien', PATHEXT: '.EXE;.CMD' }, true, (chemin) => la.has(chemin));
+    expect(windows('npx')).toBe(true);
+    expect(windows('uvx')).toBe(false);
+    expect(windows('D:\\mes outils\\prise.exe')).toBe(true);
+    expect(windows('D:\\absent.exe')).toBe(false);
+  });
 
   it('un second logiciel, d’une autre forme, se branche sans toucher au code', async () => {
     const { service, appeler, noms } = monter();

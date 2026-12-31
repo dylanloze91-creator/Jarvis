@@ -19,7 +19,9 @@ import {
   ficheSuspecte,
   idDePrise,
   lireResultat,
+  lectureDuContenu,
   logicielsVises,
+  questionAuLogiciel,
   nomsPourJarvis,
   outilsDuTour,
   priseDeLOutil,
@@ -281,6 +283,28 @@ describe('à qui parle la phrase', () => {
     const vus = outilsDuTour(noms, 'dans Blender, mets le cube en rouge');
     expect(vus).toHaveLength(10);
     expect(vus).toEqual(expect.arrayContaining(['logiciel_agir_blender__set_material', 'logiciel_lire_blender__get_scene']));
+  });
+});
+
+describe('une question sur ce que contient le logiciel', () => {
+  it.each(['Qu’est-ce qu’il y a dans Dessin ?', 'Dans Dessin, combien d’objets ?', 'Que contient Dessin ?', 'Dans Dessin, le cube est-il rouge ?', 'Demande à Dessin la liste des objets', 'Dans Dessin, où est la sphère ?', 'Dans Dessin, montre-moi les documents'])('question : %s', (texte) => expect(questionAuLogiciel(texte)).toBe(true));
+  it.each(['Dans Dessin, ajoute un cube', 'Dessin, mets la bille en rouge', 'Tu peux ajouter un cube dans Dessin ?', 'Dans Dessin, tu me conseilles quelle couleur ?', 'Dans Dessin, écris « combien ça coûte ? »'])('demande d’agir : %s', (texte) => expect(questionAuLogiciel(texte)).toBe(false));
+
+  const outil = (name: string, required: string[] = []) => ({ name, parameters: { type: 'object', properties: {}, required } });
+  it('Jarvis ne lit lui-même que la liste entière, avec un outil sans rien à remplir', () => {
+    const dessin = [outil('logiciel_lire_dessin__get_object_info', ['name']), outil('logiciel_lire_dessin__list_objects'), outil('logiciel_agir_dessin__delete_object')];
+    expect(lectureDuContenu(dessin, 'Qu’est-ce qu’il y a dans Dessin ?')).toBe('logiciel_lire_dessin__list_objects');
+    expect(lectureDuContenu([outil('logiciel_lire_blender__get_scene_info'), outil('logiciel_lire_blender__get_status')], 'Il y a quoi dans Blender ?')).toBe('logiciel_lire_blender__get_scene_info');
+    expect(lectureDuContenu(dessin, 'Dans Dessin, quelle est la taille du cube ?')).toBeNull();
+    expect(lectureDuContenu(dessin, 'Dans Dessin, ajoute un cube')).toBeNull();
+    expect(lectureDuContenu([outil('logiciel_lire_x__get_status')], 'Qu’est-ce qu’il y a dans X ?')).toBeNull();
+    expect(lectureDuContenu([outil('logiciel_lire_x__list_objects', ['doc'])], 'Qu’est-ce qu’il y a dans X ?')).toBeNull();
+    expect(lectureDuContenu([outil('logiciel_lire_x__list_objects'), outil('logiciel_lire_y__list_objects')], 'Il y a quoi ?')).toBeNull();
+  });
+
+  it('« qu’est-ce que tu vois dans Dessin ? » va dans Dessin, « qu’est-ce que Dessin ? » non', () => {
+    expect(logicielsVises('Qu’est-ce que tu vois dans Dessin ?', ['dessin'])).toEqual(['dessin']);
+    expect(logicielsVises('Qu’est-ce que Dessin ?', ['dessin'])).toEqual([]);
   });
 });
 
