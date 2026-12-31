@@ -5,6 +5,7 @@
  * « il est dans quel pays ? » cherchait un pays dans le dessin. Deux causes : l'équipe Conversation relisait
  * les détails des images, et une petite phrase qui prolonge une réponse partait chez l'équipe d'avant.
  */
+import { NOM_DIT_TETE, NOM_LISIBLE_DIT } from '../modeles/fiches.js';
 import { lastAction, readChange } from './suites.js';
 import { startsWithOrder } from './plan.js';
 import { foldRequest } from './teamIntents.js';
@@ -149,7 +150,7 @@ export function namedThing(reply: string, talk: string): string | null {
   return known ? name : null;
 }
 
-const HEAD = String.raw`(?:qwen ?4|(?:ta|la) t[êe]te)`;
+const HEAD = String.raw`(?:${NOM_DIT_TETE}|(?:ta|la) t[êe]te)`;
 const TO_THE_HEAD = new RegExp(
   String.raw`^(?:(?:jarvis|euh+|ok|bon|alors|dis|et)[ ,]+)*(?:(?:tu peux |peux-tu |est-ce que tu peux )?(?:demande[rsz]?|dis|dire)(?:[- ]moi)? [àa] ${HEAD}|(?:passe|laisse) la main [àa] ${HEAD} pour)[ ,:]*(.+)$`,
   'iu',
@@ -175,4 +176,4 @@ export function headRequest(text: string): string | null {
 
 /** « Réfléchis bien » (tâche 04e) : c'est déjà lui qui répond. */
 export const HEAD_CALLED_NOTE =
-  'TU ES QWEN 4, la tête de Jarvis. L’utilisateur a demandé que ce soit toi : sa demande t’a déjà été transmise, tu n’as personne d’autre à joindre. « Demande à Qwen 4 de… », « réfléchis bien » : fais toi-même ce qui suit. Ne dis jamais que tu ne peux pas communiquer avec Qwen 4.';
+  `TU ES LA TÊTE DE JARVIS, celle que l’utilisateur appelle aussi ${NOM_LISIBLE_DIT}. Il a demandé que ce soit toi : sa demande t’a déjà été transmise, tu n’as personne d’autre à joindre. « Demande à ta tête de… », « demande à ${NOM_LISIBLE_DIT} de… », « réfléchis bien » : fais toi-même ce qui suit. Ne dis jamais que tu ne peux pas joindre quelqu’un, et parle de toi comme de Jarvis.`;

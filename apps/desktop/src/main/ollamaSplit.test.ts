@@ -149,7 +149,7 @@ describe('deux serveurs de modèles, un par carte', () => {
     expect(instance.status()).toEqual({
       wanted: true,
       state: 'pret',
-      detail: 'Le cerveau qui parle sur la RTX 2060, Qwen 4 seul sur la RTX 3080.',
+      detail: 'Le cerveau qui parle sur la RTX 2060, la tête seule sur la RTX 3080.',
     });
     // Un second appel ne relance rien.
     await instance.sync();
@@ -239,7 +239,7 @@ describe('deux serveurs de modèles, un par carte', () => {
         ['127.0.0.1:11436', UUID_2060],
       ]);
       expect(instance.status().detail).toBe(
-        'Le cerveau qui parle sur la RTX 3080, Qwen 4 seul sur la RTX 2060 (le cerveau qui parle ne tient pas en entier dans la RTX 2060).',
+        'Le cerveau qui parle sur la RTX 3080, la tête seule sur la RTX 2060 (le cerveau qui parle ne tient pas en entier dans la RTX 2060).',
       );
     });
 
@@ -255,7 +255,7 @@ describe('deux serveurs de modèles, un par carte', () => {
         ['127.0.0.1:11435', UUID_2060],
         ['127.0.0.1:11436', UUID_3080],
       ]);
-      expect(instance.status().detail).toBe('Le cerveau qui parle sur la RTX 2060, Qwen 4 seul sur la RTX 3080.');
+      expect(instance.status().detail).toBe('Le cerveau qui parle sur la RTX 2060, la tête seule sur la RTX 3080.');
     });
 
     it('Qwen 4 choisi comme cerveau de tout : il a la grande carte, aucune taille n’est demandée', async () => {

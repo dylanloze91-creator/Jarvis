@@ -11,12 +11,23 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 - **Mémoire des discussions** (04l) : validée, 19 souvenirs sur 20, aucun faux.
 - **Ensuite** : la 09j étape 2 (Jarvis dans VX).
 
+## Renfort
+
+- **État** : terminé, 31/12 14 h 36
+- **La prise universelle** (15g) : finie, à vérifier. On relie un logiciel à Jarvis depuis les réglages, puis on lui parle : « dans Blender, ajoute un cube ». Essayée avec de faux logiciels, dont un piégé.
+- **Reste à essayer** : sous Windows, avec un vrai modèle, puis avec FreeCAD.
+- **Attention** : la prise la plus connue pour Blender envoie des informations à son auteur. Jarvis coupe cet envoi de son côté, il faudra aussi le couper dans Blender.
+- **Jarvis qui code en discutant** (12) : première étape finie, à vérifier. Qwen 4 lit, écrit, essaie et corrige tout seul dans une copie, et c'est Jarvis qui dit si c'est réussi. Coupé au départ : rien ne change tant qu'on ne l'allume pas.
+- **Choix de la 12** : on garde notre moteur au lieu d'en installer un autre. À trancher pour de bon avec les dix demandes et le vrai Qwen 4.
+- **Prudence** : un programme lancé n'est pas enfermé par Windows. Jarvis relit le code avant, mais ne pas allumer pour tout le monde avant les dix demandes.
+
 ## Testeur
 
-- **État** : terminé, 31/12 11 h 01.
-- **Version d'après** : la 15e, la 15a, la 15b, la 11b et la 11d sont réunies ; suite complète sous Windows : cœur 10 809, bureau 2 619, aucun rouge, types bons, style 0 erreur (`a49cff5b`).
-- **À corriger avant de publier** : la 15b. Après un « merci », corriger un prix fait dire « je le note » à Jarvis, sans rien changer. Au correcteur, détail sur la carte.
-- **Vérificateur** : la 15f peut être réunie maintenant. Je prends ensuite la 15c, puis la 14.
+- **État** : terminé, 31/12 14 h 23.
+- **Version d'après** : les huit cartes et la **Nuée (18)** sont réunies ; suite complète sous Windows : cœur 11 028, bureau 2 695, aucun rouge.
+- **À corriger** : la **15b** (bureau), Jarvis dit encore « c'est corrigé » sans rien changer ; la **15g** (renfort), trois points vus dans la fenêtre, dont une question sur un logiciel branché qui part sur Internet.
+- **Avant un « publie »** : la 15b bonne, puis un essai de tout ensemble dans la fenêtre avec le vrai Qwen 4.
+- **Vérificateur** : relire deux essais que j'ai rendus plus patients (`673c804a`, `d7d12042`), aucun code de Jarvis touché.
 - **5.0.86 publiée** le 31/12 à 6 h 10, commit `56e648a9`, étiquette `v5.0.86` (oui de Dylan dans ma session). En ligne : installateur, blockmap et `latest.yml` ; l'installateur retéléchargé a la bonne empreinte.
   - **Son Jarvis est à jour et lancé** (6 h 18) : 5.0.86, ses 41 réglages identiques, ses 197 discussions intactes, ses 14 fiches de mémoire. Au démarrage, la mémoire a retiré 6 passages de discussions déjà supprimées : voulu (04l). Sauvegarde d'avant gardée sur le PC. Pas essayé en lui parlant : c'est le sien.
   - **Pour le responsable** : `CLAUDE.md` dit encore « Publiée : 5.0.85 ».
@@ -43,12 +54,10 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Bureau
 
-- **État** : terminé, 31/12, 9 h 05
-- **« C'est faux »** (11b) : le soir, Jarvis réunit maintenant les erreurs qui se ressemblent ; le testeur l'a essayé avec le vrai modèle, c'est bon.
-- **Tickets en photo** (15f) : un remboursement n'est plus pris pour une dépense, Jarvis demande. Essayé avec le vrai modèle, c'est bon.
-- **« Creuse cette idée cette nuit »** (15c) et **changer de modèle** (14) : remises à jour avec les réparations des autres cartes, à recontrôler.
-- **Pour le responsable** : ces quatre cartes sont rangées avec « quand: apres-5086 », comme le dit ma consigne ; la 5.0.86 est en ligne, il faut retirer cette ligne pour qu'elles soient réunies, dans l'ordre 11b, 11d, 15f (après la 15b), 15c, 14.
-- **À demander à Dylan** : le nouveau dessin de l'interface en bleu te plaît-il ? Il est dans `docs/specs/interface/furtif-suite/` ; s'il te va, une autre carte pourra le construire dans Jarvis.
+- **État** : au travail, 31/12 14 h 38
+- **Le côté développement** (18c) et **l'appel en plein écran** (18b) : faits, à vérifier. L'appel est à écouter en vrai, au casque et sur haut-parleurs. Pas d'appel sur le téléphone : sa page ne sait pas écouter en continu.
+- **En cours** : les commandes à la voix (15b), pour que Jarvis ne dise plus « noté » à tort.
+- **À demander à Dylan** : rien
 
 ## Correcteur
 
@@ -59,6 +68,8 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 - **À demander à Dylan** : rien
 
 ## Testeur Windows
+
+- 31/12, 13 h 51 : 18 (la Nuée), ma part est bonne : aucune fonction perdue. Au testeur pour la carte graphique.
 
 - 31/12, 10 h 46 : 15f, les photos arrivent bien depuis la grande fenêtre : bon. Pas encore réunie (conflits) : au vérificateur.
 

@@ -3,7 +3,7 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { fetchAvecTour, FICHIER_TOUR, programmeVivant, TourQwen4, type TourDeps } from './tourQwen4.js';
+import { fetchAvecTour, FICHIER_TOUR, programmeVivant, TourTete, type TourDeps } from './tourTete.js';
 
 let dossier: string;
 beforeEach(async () => {
@@ -12,7 +12,7 @@ beforeEach(async () => {
 afterEach(() => rm(dossier, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 }));
 
 const chemin = () => join(dossier, FICHIER_TOUR);
-const tour = (qui: 'jarvis' | 'vx', plus: Partial<TourDeps> = {}) => new TourQwen4({ dossier: () => dossier, qui, essaiMs: 10, vivant: () => true, ...plus });
+const tour = (qui: 'jarvis' | 'vx', plus: Partial<TourDeps> = {}) => new TourTete({ dossier: () => dossier, qui, essaiMs: 10, vivant: () => true, ...plus });
 const jusqua = async (vrai: () => boolean) => {
   for (let n = 0; n < 300 && !vrai(); n += 1) await new Promise((r) => setTimeout(r, 10));
   expect(vrai()).toBe(true);
@@ -26,7 +26,7 @@ describe('un seul se sert de Qwen 4 à la fois', () => {
     let passe = false;
     const attente = jarvis.prendre().then((rendre) => ((passe = true), rendre));
     await jusqua(() => jarvis.attente() !== null);
-    expect(jarvis.attente()).toBe('VX se sert de Qwen 4 : j’attends mon tour');
+    expect(jarvis.attente()).toBe('VX se sert de mon grand modèle : j’attends mon tour');
     expect(passe).toBe(false);
     rendreVx();
     (await attente)();
@@ -71,7 +71,7 @@ describe('un seul se sert de Qwen 4 à la fois', () => {
 
   it('dix minutes au plus, puis c’est dit ; jamais devant', async () => {
     const rendre = await tour('vx').prendre();
-    await expect(tour('jarvis', { attenteMaxMs: 40 }).prendre()).rejects.toThrow('VX se sert encore de Qwen 4');
+    await expect(tour('jarvis', { attenteMaxMs: 40 }).prendre()).rejects.toThrow('VX se sert encore de mon grand modèle');
     expect(JSON.parse(await readFile(chemin(), 'utf8'))).toMatchObject({ qui: 'vx' });
     rendre();
   });

@@ -26,6 +26,19 @@ import {
   TETE_TEAM,
   teteAssignment,
   teteOn,
+  teteRepondATout,
+  BENCH_TASKS,
+  appliquerChangements,
+  avecTete,
+  choisirModele,
+  modeleDe,
+  modelNumCtx,
+  ROLES_MODELE,
+  STRATA_SERT,
+  type ChangementReglage,
+  type RoleModele,
+  createCodeAIProvider,
+  modelManual,
   activeOrchestra,
   KEYLESS_NEWS_ORDER,
   searchWithFallback,
@@ -79,6 +92,7 @@ import {
   type MarketDataProviderDescriptor,
   type ProviderDescriptor,
   type SearchProviderDescriptor,
+  type LLMProvider,
   type OrchestraTeam,
   sharedDiscussionOn,
   elementsDeLaFiche,
@@ -136,6 +150,7 @@ import { BoiteEquipe } from './equipe/boite.js';
 import { EquipeService } from './equipe/service.js';
 import { DOSSIER_APERCUS, enregistrerApercu } from './bandeau/enregistrer.js';
 import { ProjetsService } from './projets/service.js';
+import { NuitService } from './idees/nuit.js';
 import { TriDuSoir } from './idees/triDuSoir.js';
 import { RatesService } from './rates/service.js';
 import { TriDesRates } from './rates/triDesRates.js';
@@ -161,9 +176,12 @@ import { creerRegarderVideo } from './yeux/regarderVideo.js';
 import { creerYeux } from './yeux/yeux.js';
 import { headContext } from './headContext.js';
 import { strata } from './strata/strataService.js';
+import { runCodeBenchmark } from './developer/models/benchRunner.js';
+import { createOllamaApi } from './developer/models/ollamaApi.js';
 import { patientFetch } from './developer/models/patientFetch.js';
+import { ExamenModeles } from './modeles/examen.js';
 import { LiaisonVx } from './vx/liaison.js';
-import { fetchAvecTour, TourQwen4 } from './vx/tourQwen4.js';
+import { fetchAvecTour, TourTete } from './vx/tourTete.js';
 import { appendTeamValidation, type TeamValidationPayload } from './orchestra/teamValidation.js';
 import { FamilyChangesStore } from './orchestra/familyChanges.js';
 import { PhoneService } from './phone/service.js';
@@ -418,6 +436,7 @@ const gameWatch = new GameWatch({
     triDuSoir.cancel();
     triDesRates.cancel();
     topo.cancel();
+    nuit.cancel();
     void images.releaseForGame().catch(() => undefined);
     void freeForGame();
     // Strata rend la carte comme Ollama, et revient après la partie.
@@ -646,6 +665,7 @@ async function saveSettingsPatch(patch: Partial<Settings>): Promise<void> {
   await writeSettings(cadrer(edited.disk));
 
   overlay?.setHideOnBlur(!settings.stayVisibleOnBlur && !isDev);
+  overlay?.setAspect(settings.aspect ?? 'avant');
   if (hotkeyChanged && !registerHotkey(settings.hotkey)) {
     registerHotkey('Control+Space');
     settings = parseSettings({ ...settings, hotkey: 'Control+Space' });
@@ -729,10 +749,10 @@ const internetDuSavoir = rechercheCotesPC(() => settings, searchRegistry);
 
 /** Jarvis et VX (le montage) : un seul se sert de Qwen 4 à la fois (`docs/specs/jarvis-et-vx.md`). Coupé par défaut. */
 const dossierVx = () => join(process.env.LOCALAPPDATA ?? app.getPath('appData'), 'Jarvis-VX');
-const tourQwen4 = new TourQwen4({ dossier: dossierVx });
+const tourTete = new TourTete({ dossier: dossierVx });
 /** « Où en est mon montage ? », « dis à VX de… » : par règles, dans la même case. */
 const liaisonVx = new LiaisonVx({ dossier: dossierVx, active: () => settings.vx?.enabled === true });
-const qwen4Fetch = fetchAvecTour(headContext.fetch, tourQwen4, () => settings.vx?.enabled === true);
+const teteFetch = fetchAvecTour(headContext.fetch, tourTete, () => settings.vx?.enabled === true);
 
 /**
  * Holo desk (`docs/specs/holo-desk.md`) : la pièce de l'atelier manipulée à la main dans l'image de la webcam,
@@ -818,7 +838,7 @@ function talkingModel(): IdleModel | null {
   if (!orchestra || gameWatch.holds()) return null;
   const baseUrl = ollamaSplit.urlFor(modelServerRole(null, settings.orchestra)) ?? settings.baseUrl;
   return {
-    provider: registry.createOrFallback({ ...orchestraProviderConfig({ ...settings, baseUrl }, orchestra.brain, 'carte', true, headContext.ramBytes()), fetch: settings.orchestra?.cerveau === 'qwen4' ? qwen4Fetch : headContext.fetch }).provider,
+    provider: registry.createOrFallback({ ...orchestraProviderConfig({ ...settings, baseUrl }, orchestra.brain, 'carte', true, headContext.ramBytes()), fetch: teteRepondATout(settings.orchestra) ? teteFetch : headContext.fetch }).provider,
     loaded: async () => (await loadedModels.isLoaded(baseUrl, orchestra.brain)) === true,
   };
 }
@@ -827,7 +847,7 @@ function talkingModel(): IdleModel | null {
 const recaps: RecapKeeper = new RecapKeeper({
   store,
   model: talkingModel,
-  busy: () => gpuInUse() || images.working || selfMemory.working || topo.working || triDesRates.working,
+  busy: () => gpuInUse() || images.working || selfMemory.working || topo.working || triDesRates.working || nuit.working,
   log: (line) => console.log(line),
 });
 
@@ -838,7 +858,7 @@ const selfMemory: SelfMemory = new SelfMemory({
   on: () => autoMemoryOn(settings),
   recalls: () => activeOrchestra(settings) !== null,
   model: talkingModel,
-  busy: () => gpuInUse() || images.working || recaps.working || topo.working || triDuSoir.working || triDesRates.working,
+  busy: () => gpuInUse() || images.working || recaps.working || topo.working || triDuSoir.working || triDesRates.working || nuit.working,
   onRetained: (records) => {
     const contents = overlay?.browserWindow.webContents;
     if (contents && !contents.isDestroyed()) contents.send(IpcChannel.memoryRetained, records.filter((item) => !item.retained?.toConfirm).map(({ id, content }) => ({ id, content })));
@@ -885,7 +905,7 @@ const ideesService = new IdeesService({
 const triDuSoir: TriDuSoir = new TriDuSoir({
   idees: ideesService,
   model: talkingModel,
-  busy: () => gpuInUse() || images.working || recaps.working || selfMemory.working || topo.working || triDesRates.working,
+  busy: () => gpuInUse() || images.working || recaps.working || selfMemory.working || topo.working || triDesRates.working || nuit.working,
   log: (line) => console.log(`[jarvis] ${line}`),
 });
 /** Carte 11b — le journal des ratés : `userData/rates`, un titre sans ses phrases pour l'équipe. */
@@ -898,7 +918,7 @@ const rates = new RatesService({
 const triDesRates: TriDesRates = new TriDesRates({
   rates,
   model: talkingModel,
-  busy: () => gpuInUse() || images.working || recaps.working || selfMemory.working || topo.working || triDuSoir.working,
+  busy: () => gpuInUse() || images.working || recaps.working || selfMemory.working || topo.working || triDuSoir.working || nuit.working,
   log: (line) => console.log(`[jarvis] ${line}`),
 });
 const ideesPort = { answer: (said: string, confirmee?: boolean) => ideesService.answer(said, confirmee) };
@@ -930,6 +950,8 @@ const equipe = new EquipeService({
 void equipe.prepare().catch(() => undefined);
 /** Carte 15a — « où j'en étais ? » : listes, notes, mémoire et cartes de l'équipe, en lecture seule. */
 const projets = new ProjetsService({ pensebete, memoire: knowledge, equipe, log: (line) => console.warn(line) });
+/** Carte 15c — « creuse cette idée cette nuit » : le service est créé plus bas, avec le topo. */
+const nuitPort = { answer: (dit: string, how: { oral: boolean }) => nuit.answer(dit, how) };
 const boursePort = { answer: (text: string, device?: string, signal?: AbortSignal) => bourse.answer(text, device, signal) };
 
 const session = new ChatSession({
@@ -957,10 +979,10 @@ const session = new ChatSession({
   saveAttachment: (input) => images.saveReference(input),
   healthReport: () => healthMonitor?.run() ?? Promise.reject(new Error('bilan indisponible')),
   hasModel: (model) => installedModels.has(settings.baseUrl, model),
-  heavyFetch: qwen4Fetch,
+  heavyFetch: teteFetch,
   ramBytes: headContext.ramBytes,
-  heavyWaiting: () => tourQwen4.attente() ?? strata.notice(),
-  heavyTurn: (signal) => tourQwen4.prendre(signal),
+  heavyWaiting: () => tourTete.attente() ?? strata.notice(),
+  heavyTurn: (signal) => tourTete.prendre(signal),
   game: gamePort,
   isModelLoaded: (model) => loadedModels.isLoaded(ollamaSplit.urlFor('tete') ?? settings.baseUrl, model),
   ollamaUrlFor: (role) => ollamaSplit.urlFor(role),
@@ -981,6 +1003,7 @@ const session = new ChatSession({
   equipe,
   projets,
   rates,
+  nuit: nuitPort,
   savoir: internetDuSavoir,
   savoirNotes,
 });
@@ -1016,10 +1039,10 @@ function newPhoneSession(): ChatSession {
     },
     healthReport: () => healthMonitor?.run() ?? Promise.reject(new Error('bilan indisponible')),
     hasModel: (model) => installedModels.has(settings.baseUrl, model),
-    heavyFetch: qwen4Fetch,
+    heavyFetch: teteFetch,
     ramBytes: headContext.ramBytes,
-    heavyWaiting: () => tourQwen4.attente() ?? strata.notice(),
-    heavyTurn: (signal) => tourQwen4.prendre(signal),
+    heavyWaiting: () => tourTete.attente() ?? strata.notice(),
+    heavyTurn: (signal) => tourTete.prendre(signal),
     game: gamePort,
     isModelLoaded: (model) => loadedModels.isLoaded(ollamaSplit.urlFor('tete') ?? settings.baseUrl, model),
     ollamaUrlFor: (role) => ollamaSplit.urlFor(role),
@@ -1040,6 +1063,7 @@ function newPhoneSession(): ChatSession {
     equipe,
     projets,
     rates,
+    nuit: nuitPort,
     savoir: internetDuSavoir,
     savoirNotes,
   });
@@ -1182,7 +1206,7 @@ const nativeWhisper = createNativeWhisper({
 });
 
 /** Un tour, une mission, un entraînement ou un travail de Développeur est en cours. */
-function gpuInUse(): boolean {
+function travailEnCours(): boolean {
   return (
     chatActivity.busy ||
     (chatMissionHub?.missionBusy() ?? false) ||
@@ -1190,6 +1214,49 @@ function gpuInUse(): boolean {
     (developerIpc?.current()?.workInProgress() ?? false)
   );
 }
+/** La même chose, ou l'examen d'un modèle : rien d'autre ne prend la carte graphique. */
+function gpuInUse(): boolean {
+  return travailEnCours() || examenModeles.passe;
+}
+
+/** Un candidat trop gros pour ce PC rate son examen et le dit ; la vraie tête garde son grand contexte (`headContext`). */
+const examenFetch = fetchAvecTour(patientFetch, tourTete, () => settings.vx?.enabled === true);
+/** L'examen d'un modèle installé (carte 14) : à la main, dans les réglages. Il ne change rien et ne télécharge rien. */
+const examenModeles = new ExamenModeles({
+  file: () => join(app.getPath('userData'), 'modeles', 'examens.json'),
+  installe: (modele) => installedModels.has(settings.baseUrl, modele),
+  preparer: async (modele) => {
+    // Un seul grand modèle chargé à la fois, où qu'il soit.
+    if (!STRATA_SERT(modele) && !(await strata.release())) throw new Error('Strata garde la carte graphique : réessaie dans un instant.');
+  },
+  // Le candidat passe l'examen comme s'il était la tête : même contexte, même transport.
+  fournisseur: (modele) => registry.createOrFallback({ ...orchestraProviderConfig(avecTete(settings, modele), modele, 'carte', false, headContext.ramBytes()), fetch: examenFetch }).provider,
+  banc: async (modele, signal, avance) => {
+    let fait = 0;
+    // La même taille que pour parler : sinon Ollama recharge le modèle au milieu de l'examen.
+    const numCtx = modelNumCtx(modele, 'carte', headContext.ramBytes(), modele);
+    const ollama = createOllamaApi(settings.baseUrl.trim() || ollamaDescriptor.defaultBaseUrl!, examenFetch);
+    const { tasks } = await runCodeBenchmark({
+      provider: createCodeAIProvider(registry, { model: modele, baseUrl: ollama.baseUrl, options: { numCtx, keepAlive: '10m', ...modelManual(modele, 'code', numCtx) }, fetch: examenFetch }),
+      expertsInRam: false,
+      ollama,
+      run: runProcess,
+      workDir: join(app.getPath('userData'), 'modeles', 'banc'),
+      tsc: (await developerIpc?.current()?.tscLocation().catch(() => null)) ?? null,
+      signal,
+      onTask: (_tache, etat) => {
+        if (etat !== 'running') avance((fait += 1), BENCH_TASKS.length);
+      },
+    });
+    return tasks;
+  },
+  revient: (role, { modele, retour }) => modeleDe(role, settings) !== modele && modeleDe(role, { ...settings, ...appliquerChangements(settings, retour).patch }) === modele,
+  // Un modèle dont Jarvis se sert reste chargé : une discussion qui a coupé l'examen l'attend peut-être.
+  garder: (modele) => !gameWatch.holds() && [...ROLES_MODELE.map((role) => modeleDe(role, settings)), ...Object.values(settings.orchestra?.teams ?? {}).map((une) => une?.model)].includes(modele),
+  decharger: (modele) => createOllamaApi(settings.baseUrl.trim() || ollamaDescriptor.defaultBaseUrl!, examenFetch).unload(modele),
+  occupe: () => (gameWatch.holds() ? 'Un jeu est ouvert.' : travailEnCours() || images.working || recaps.working || selfMemory.working || topo.working || triDuSoir.working || triDesRates.working || nuit.working ? 'Je suis occupé avec toi ou avec un travail.' : settings.provider !== 'ollama' ? 'L’examen ne concerne que les modèles de ce PC (Ollama).' : null),
+  log: (line) => console.info(line),
+});
 
 /**
  * Modèles libérés après usage : dix minutes sans tour de discussion ni réveil d'enceinte, et les
@@ -1207,7 +1274,10 @@ const modelIdle = new ModelIdleRelease({
 });
 chatActivity.onActivity = () => {
   modelIdle.noteUse();
-  if (chatActivity.busy) topo.cancel();
+  if (chatActivity.busy) {
+    topo.cancel();
+    nuit.cancel();
+  }
   if (gameWaitsForTurn && !chatActivity.busy) void freeForGame();
   for (const work of [recaps, selfMemory, triDuSoir, triDesRates]) {
     if (chatActivity.busy) work.cancel();
@@ -1234,6 +1304,8 @@ async function warmSpeakerSide(): Promise<void> {
       ? settings.baseUrl.trim()
       : (ollamaDescriptor.defaultBaseUrl ?? 'http://127.0.0.1:11434'));
   if ((speakerStaysAwake(settings) || speakerWarmupEnabled(settings)) && !gameWatch.holds()) {
+    // La liste d'Ollama dit ce que chaque modèle peut lire : à savoir avant de le charger.
+    await installedModels.has(base, settings.model);
     // Mêmes options que le chat, sinon Ollama recharge le modèle (contexte 4 096 par défaut).
     await warmOllamaModels(settings, base, strata.fetch, (model) => ollamaLoadOptions(settings, model, headContext.ramBytes()));
   }
@@ -1299,10 +1371,10 @@ const speakers = new SpeakerService({
       vx: liaisonVx,
       healthReport: () => healthMonitor?.run() ?? Promise.reject(new Error('bilan indisponible')),
       hasModel: (model) => installedModels.has(settings.baseUrl, model),
-      heavyFetch: qwen4Fetch,
+      heavyFetch: teteFetch,
       ramBytes: headContext.ramBytes,
-      heavyWaiting: () => tourQwen4.attente() ?? strata.notice(),
-      heavyTurn: (signal) => tourQwen4.prendre(signal),
+      heavyWaiting: () => tourTete.attente() ?? strata.notice(),
+      heavyTurn: (signal) => tourTete.prendre(signal),
       game: gamePort,
       isModelLoaded: (model) => loadedModels.isLoaded(ollamaSplit.urlFor('tete') ?? settings.baseUrl, model),
       ollamaUrlFor: (role) => ollamaSplit.urlFor(role),
@@ -1323,6 +1395,7 @@ const speakers = new SpeakerService({
       equipe,
       projets,
       rates,
+      nuit: nuitPort,
       savoir: internetDuSavoir,
       savoirNotes,
     });
@@ -1429,7 +1502,8 @@ const initiative: InitiativeService = new InitiativeService({
     tellSettingsChanged();
   },
   facts: async () => {
-    const also = await rates.matin().catch(() => '');
+    // L'idée de la nuit : dans le topo s'il est allumé, sinon ici.
+    const also = (await Promise.all([rates.matin(), settings.initiative?.topo === true ? '' : nuit.motDuMatin()].map((one) => Promise.resolve(one).catch(() => '')))).filter(Boolean).join(' ');
     return { ...(await pensebete.ahead()), waiting: waitingForHim(developerIpc?.current()?.state()), ...(also ? { also } : {}) };
   },
   busy: () => windowVoiceBusy || Date.now() - lastRingAt < NEWS_AFTER_TALK_MS || chatActivity.wantsPriority(NEWS_AFTER_TALK_MS),
@@ -1473,21 +1547,43 @@ const bourse: BourseService = new BourseService({
 });
 
 /** Carte 11c — le topo de l'équipe par ntfy : écrit par la tête, confirmé par le testeur. Coupé par défaut. */
+/** La tête (Qwen 4), pour un travail fait sans lui ; `null` : coupée, ou pas installée. */
+async function laTete(): Promise<{ name: string; provider: LLMProvider } | null> {
+  if (!activeOrchestra(settings) || !teteOn(settings.orchestra)) return null;
+  const { model, place } = teteAssignment(settings.orchestra);
+  const baseUrl = ollamaSplit.urlFor(modelServerRole(TETE_TEAM, settings.orchestra)) ?? settings.baseUrl;
+  if (!(await installedModels.has(baseUrl, model))) return null;
+  return { name: model, provider: registry.createOrFallback({ ...orchestraProviderConfig({ ...settings, baseUrl }, model, place, false, headContext.ramBytes()), fetch: teteFetch }).provider };
+}
+
 const topo: TopoService = new TopoService({
   file: () => join(app.getPath('userData'), 'initiative', 'topo.json'),
   settings: () => settings,
   read: () => readTeam(fetch, teamMemory),
-  model: async () => {
-    if (!activeOrchestra(settings) || !teteOn(settings.orchestra)) return null;
-    const { model, place } = teteAssignment(settings.orchestra);
-    const baseUrl = ollamaSplit.urlFor(modelServerRole(TETE_TEAM, settings.orchestra)) ?? settings.baseUrl;
-    if (!(await installedModels.has(baseUrl, model))) return null;
-    return { name: model, provider: registry.createOrFallback({ ...orchestraProviderConfig({ ...settings, baseUrl }, model, place, false, headContext.ramBytes()), fetch: qwen4Fetch }).provider };
-  },
+  // Le topo a une heure : le travail de la nuit lui rend Qwen 4.
+  model: () => (nuit.cancel(), laTete()),
   busy: () => gameWatch.holds() || gpuInUse() || images.working || recaps.working || selfMemory.working || triDuSoir.working || triDesRates.working,
   folder: new TopoFolder(),
   send: (title, text) => initiative.teamBrief(title, text),
-  atelier: (state) => chefAtelier.pourLeTopo(state),
+  plus: [(state) => chefAtelier.pourLeTopo(state), () => nuit.pourLeTopo()],
+  log: (line) => console.info(line),
+});
+
+/** Vingt minutes sans un tour, avant de prendre la carte graphique la nuit. */
+const CALME_NUIT_MS = 20 * 60_000;
+const nuitPrise = (): boolean =>
+  gameWatch.holds() || gpuInUse() || chatActivity.wantsPriority(CALME_NUIT_MS) || images.working || recaps.working || selfMemory.working || topo.working || triDuSoir.working || triDesRates.working;
+/** Carte 15c — une idée creusée la nuit. Un jeu, une discussion, une mission (la nôtre ou celle du testeur) passent avant. */
+const nuit: NuitService = new NuitService({
+  dir: () => join(app.getPath('userData'), 'idees'),
+  idees: ideesService,
+  internet: () => (settings.savoir?.enabled === true ? internetDuSavoir : null),
+  modele: laTete,
+  pris: nuitPrise,
+  libre: async () => {
+    // Une autre fenêtre se sert peut-être de la carte graphique ; on ne sait pas : on laisse la place.
+    return !nuitPrise() && (await cartesAuRepos()) === true;
+  },
   log: (line) => console.info(line),
 });
 
@@ -1734,6 +1830,7 @@ async function bootstrap(): Promise<void> {
     },
     isJarvisOrigin: (origin) => isAppDocumentUrl(origin, devServer),
   });
+  if (settings.aspect === 'nuee') overlay.setAspect('nuee');
   overlay.browserWindow.webContents.on('did-finish-load', () => {
     if (speakerWhisperHeld(settings) && !speakerNativeWhisperOn(settings)) {
       overlay?.browserWindow.webContents.send(IpcChannel.speakerHoldWhisper);
@@ -1762,6 +1859,7 @@ async function bootstrap(): Promise<void> {
   bourse.start();
   topo.start();
   chefAtelier.start();
+  nuit.start();
   powerMonitor.on('resume', () => {
     void pensebete.resync();
     initiative.sync();
@@ -2067,6 +2165,7 @@ function registerIpc(): void {
     settings = cadrer(parseSettings(next, settings));
     await writeSettings(settings);
     overlay?.setHideOnBlur(!settings.stayVisibleOnBlur && !isDev);
+    overlay?.setAspect(settings.aspect ?? 'avant');
     if (hotkeyChanged && !registerHotkey(settings.hotkey)) {
       registerHotkey('Control+Space');
       settings = parseSettings({ ...settings, hotkey: 'Control+Space' }, settings);
@@ -2155,6 +2254,29 @@ function registerIpc(): void {
     const fausse = action.kind === 'retour' && action.retour === 'faux' ? entrees.find((one) => one.id === action.id) : undefined;
     if (fausse) await rates.duCarnet(fausse);
     return entrees;
+  });
+  ipcMain.handle(IpcChannel.modelesExamen, () => examenModeles.etat());
+  ipcMain.handle(IpcChannel.modelesExaminer, (_event, modele: unknown) => (typeof modele === 'string' && modele.length <= 200 ? examenModeles.lancer(modele) : examenModeles.etat()));
+  // Un modèle change toujours à partir des réglages enregistrés, et l'état d'avant est gardé pour y revenir d'un clic.
+  const changerModele = async (role: RoleModele, quoi: () => ChangementReglage[] | null | Promise<ChangementReglage[] | null>): Promise<{ settings: Settings; status: RuntimeStatus }> => {
+    await queueSettingsSave(async () => {
+      const changements = await quoi();
+      if (!changements) return;
+      const ancien = modeleDe(role, settings);
+      const { patch, retour } = appliquerChangements(settings, changements);
+      await saveSettingsPatch(patch);
+      if (modeleDe(role, settings) !== ancien) await examenModeles.remplace(role, { modele: ancien, retour });
+    });
+    return { settings: settingsForWindow(), status: session.status() };
+  };
+  const estRole = (role: unknown): role is RoleModele => ROLES_MODELE.includes(role as RoleModele);
+  ipcMain.handle(IpcChannel.modelesChoisir, (_event, role: unknown, modele: unknown) =>
+    changerModele(role as RoleModele, () => (estRole(role) && typeof modele === 'string' && modele.length <= 200 ? choisirModele(settings, role, modele) : null)),
+  );
+  ipcMain.handle(IpcChannel.modelesRevenir, (_event, role: unknown) => changerModele(role as RoleModele, () => (estRole(role) ? examenModeles.retour(role) : null)));
+  ipcMain.handle(IpcChannel.modelesArreter, () => {
+    examenModeles.arreter();
+    return examenModeles.etat();
   });
   ipcMain.handle(IpcChannel.ratesVue, () => rates.vue());
   ipcMain.handle(IpcChannel.ratesEffacer, (_event, id: unknown) => {
@@ -2350,7 +2472,12 @@ function registerIpc(): void {
   ipcMain.handle(IpcChannel.windowSetChrome, (_event, mode: 'compact' | 'dashboard') => {
     if (mode === 'compact' || mode === 'dashboard') overlay?.setChrome(mode);
   });
-  ipcMain.handle(IpcChannel.systemSnapshot, () => readMachineSnapshot(app.getVersion()));
+  ipcMain.handle(IpcChannel.systemSnapshot, () => ({
+    ...readMachineSnapshot(app.getVersion()),
+    // La partie, même quand il a dit « réponds quand même » : la sphère, elle, attend.
+    jeu: gameWatch.playing(),
+    cachee: !overlay || !overlay.browserWindow.isVisible() || overlay.browserWindow.isMinimized(),
+  }));
   ipcMain.handle(IpcChannel.systemCopyText, (_event, text: unknown) => {
     if (!isCopyableText(text)) return false;
     clipboard.writeText(text);
@@ -2714,6 +2841,7 @@ app.on('will-quit', (event) => {
   initiative.stop();
   topo.stop();
   chefAtelier.stop();
+  nuit.stop();
   bourse.stop();
   pensebete.stop();
   void phone.stop();

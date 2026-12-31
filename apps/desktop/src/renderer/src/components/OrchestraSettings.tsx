@@ -1,8 +1,9 @@
 import {
   ORCHESTRA_TEAMS,
-  QWEN4_DEFAULT_MODEL,
-  qwen4ModelOf,
-  SUGGESTED_ORCHESTRA,
+  modeleTete,
+  REPARTITION_PROPOSEE,
+  TETE_REPOND_A_TOUT,
+  teteRepondATout,
   TEAM_SPECS,
   type ModelPlace,
   type OrchestraTeam,
@@ -83,10 +84,10 @@ export function OrchestraSettingsSection({ baseUrl, chatModel, value, onChange, 
 
   const suggestion = (): Orchestra => {
     const has = (model: string) => installed.length === 0 || installed.includes(model);
-    const brain = has(SUGGESTED_ORCHESTRA.brain) ? SUGGESTED_ORCHESTRA.brain : chatModel;
+    const brain = has(REPARTITION_PROPOSEE.brain) ? REPARTITION_PROPOSEE.brain : chatModel;
     const teams: Orchestra['teams'] = {};
     for (const team of ORCHESTRA_TEAMS) {
-      const assignment = SUGGESTED_ORCHESTRA.teams[team];
+      const assignment = REPARTITION_PROPOSEE.teams[team];
       if (assignment && has(assignment.model)) teams[team] = { ...assignment };
     }
     return { enabled: value?.enabled ?? true, brain, teams };
@@ -119,32 +120,32 @@ export function OrchestraSettingsSection({ baseUrl, chatModel, value, onChange, 
         <>
           <Field
             label="Quel cerveau ?"
-            hint={`« 7B actuel » : les réglages ci-dessous, comme avant. « Qwen 4 » : un seul grand modèle (${QWEN4_DEFAULT_MODEL}, environ 37 Go, réparti sur les cartes graphiques et la mémoire) trie et répond pour toutes les équipes ; les réglages ci-dessous sont gardés pour le retour au 7B.`}
+            hint={`« Un modèle rapide et ses équipes » : les réglages ci-dessous. « La tête seule » : un seul grand modèle trie et répond pour toutes les équipes ; plus lent, et les réglages ci-dessous sont gardés pour le retour. Le modèle de chacun se choisit dans « Les modèles de Jarvis ».`}
           >
             <Select
               data-settings-highlight="orchestra-cerveau"
               value={current.cerveau ?? 'actuel'}
               onChange={(event) => {
                 const choice = event.target.value;
-                if (choice === 'qwen4') {
-                  onChange({ ...current, cerveau: 'qwen4' });
+                if (choice === TETE_REPOND_A_TOUT) {
+                  onChange({ ...current, cerveau: TETE_REPOND_A_TOUT });
                   return;
                 }
                 const { cerveau: _removed, ...rest } = current;
                 onChange(rest as Orchestra);
               }}
             >
-              <option value="actuel">7B actuel ({current.brain || SUGGESTED_ORCHESTRA.brain})</option>
-              <option value="qwen4">
-                Qwen 4 ({qwen4ModelOf(current)}){missing(qwen4ModelOf(current)) ? ' (non installé)' : ''}
+              <option value="actuel">Un modèle rapide et ses équipes ({current.brain || REPARTITION_PROPOSEE.brain})</option>
+              <option value={TETE_REPOND_A_TOUT}>
+                La tête seule ({modeleTete(current)}){missing(modeleTete(current)) ? ' (non installé)' : ''}
               </option>
             </Select>
           </Field>
-          {current.cerveau !== 'qwen4' ? (
+          {!teteRepondATout(current) ? (
             <div data-settings-highlight="orchestra-tete">
               <Toggle
-                label="Qwen 4 pour le travail lourd"
-                hint={`Le 7B garde la parole ; pour un travail lourd où la vitesse ne compte pas (pièce 3D à concevoir, projet vidéo VX, comparer avant un achat, tâche pour la nuit), il passe la main à Qwen 4 (${qwen4ModelOf(current)}) et le dit. La première réponse peut prendre une à deux minutes.${missing(qwen4ModelOf(current)) ? ' Qwen 4 n’est pas installé : rien ne change tant qu’il manque.' : ''}`}
+                label="La tête pour le travail lourd"
+                hint={`Le modèle rapide garde la parole ; pour un travail lourd où la vitesse ne compte pas (pièce 3D à concevoir, projet vidéo VX, comparer avant un achat, tâche pour la nuit), Jarvis prend son grand modèle (${modeleTete(current)}) et te dit d’attendre. La première réponse peut prendre une à deux minutes.${missing(modeleTete(current)) ? ' Il n’est pas installé : rien ne change tant qu’il manque.' : ''}`}
                 checked={current.tete !== false}
                 onChange={(on) => {
                   if (on) {
@@ -160,7 +161,7 @@ export function OrchestraSettingsSection({ baseUrl, chatModel, value, onChange, 
           <div data-settings-highlight="orchestra-outils3d">
             <Toggle
               label="Outils 3D"
-              hint="Qwen 4 dessine lui-même les pièces que l’atelier ne sait pas faire (queue d’aronde, patte de fixation, inserts…), avec FreeCAD, les jeux d’emboîtement du rover et le tranchage. L’atelier garde ses pièces et l’envoi à l’imprimante. Éteint : seulement l’atelier, comme avant."
+              hint="La tête dessine elle-même les pièces que l’atelier ne sait pas faire (queue d’aronde, patte de fixation, inserts…), avec FreeCAD, les jeux d’emboîtement du rover et le tranchage. L’atelier garde ses pièces et l’envoi à l’imprimante. Éteint : seulement l’atelier, comme avant."
               checked={current.outils3d !== false}
               onChange={(on) => {
                 if (on) {
@@ -227,7 +228,7 @@ export function OrchestraSettingsSection({ baseUrl, chatModel, value, onChange, 
           <div data-settings-highlight="orchestra-cartes">
             <Toggle
               label="Une carte graphique par modèle"
-              hint={`Pour un PC à deux cartes graphiques. Le cerveau qui parle et Qwen 4 ont chacun leur carte : ils ne se gênent plus. Le cerveau qui parle prend la petite carte s’il y tient en entier, sinon la grande ; Qwen 4 prend l’autre. Jarvis lance pour ça deux serveurs de modèles à lui, après « Enregistrer » ; ton Ollama habituel n’est pas touché. Éteint : un seul serveur, comme avant.${
+              hint={`Pour un PC à deux cartes graphiques. Le cerveau qui parle et la tête ont chacun leur carte : ils ne se gênent plus. Le cerveau qui parle prend la petite carte s’il y tient en entier, sinon la grande ; la tête prend l’autre. Jarvis lance pour ça deux serveurs de modèles à lui, après « Enregistrer » ; ton Ollama habituel n’est pas touché. Éteint : un seul serveur, comme avant.${
                 current.cartes === 'separees' && cartes?.wanted ? ` État : ${cartes.detail}` : ''
               }`}
               checked={current.cartes === 'separees'}

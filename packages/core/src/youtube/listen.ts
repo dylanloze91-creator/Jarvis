@@ -110,7 +110,7 @@ export async function summarizeYoutubeVideo(
       ok: false,
       content:
         detail === 'modèle local indisponible'
-          ? "Le modèle local n'a pas pu rédiger le condensé. Vérifie qu'Ollama tourne (qwen2.5:3b par défaut)."
+          ? "Le modèle local n'a pas pu rédiger le condensé. Vérifie qu'Ollama tourne (un modèle de discussion installé suffit)."
           : `Le condensé n'a pas pu être rédigé : ${detail}`,
     };
   }

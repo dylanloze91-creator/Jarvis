@@ -8,29 +8,20 @@
  * Le bloc `teams` et `router` restent dans `settings.json` : revenir à `'actuel'` les retrouve.
  */
 import { ANNONCE_PIECE_3D } from '../cao/aiguillage.js';
+import { ANCIENNES_ANNONCES, CERVEAUX, type Cerveau } from '../modeles/fiches.js';
+import { modeleTete, teteRepondATout, type ReglageTete } from '../modeles/roles.js';
 import type { ChatMessage } from '../types.js';
 import type { AgentEvent } from './agent.js';
 import type { ModelPlace, OrchestraTeam, TeamAssignment } from './orchestraTeams.js';
 
-export const BRAIN_CHOICES = ['actuel', 'qwen4'] as const;
-export type BrainChoice = (typeof BRAIN_CHOICES)[number];
+export const BRAIN_CHOICES = CERVEAUX;
+export type BrainChoice = Cerveau;
 
-/** Étiquette Ollama de Qwen 4 35B-A3B (Q4_K_M, bibliothèque Ollama). */
-export const QWEN4_DEFAULT_MODEL = 'qwen4:35b-a3b';
-
-export interface BrainChoiceOrchestra {
+export interface BrainChoiceOrchestra extends ReglageTete {
   enabled: boolean;
   brain: string;
   teams?: Partial<Record<OrchestraTeam, TeamAssignment>> | undefined;
   router?: { model: string; place: ModelPlace } | undefined;
-  cerveau?: BrainChoice | undefined;
-  /** Autre étiquette pour Qwen 4 (un autre réglage de compression). Vide : `QWEN4_DEFAULT_MODEL`. */
-  qwen4Model?: string | undefined;
-}
-
-/** Modèle Qwen 4 utilisé quand il est choisi. */
-export function qwen4ModelOf(orchestra: { qwen4Model?: string | undefined } | undefined): string {
-  return orchestra?.qwen4Model?.trim() || QWEN4_DEFAULT_MODEL;
 }
 
 /**
@@ -41,14 +32,14 @@ export function qwen4ModelOf(orchestra: { qwen4Model?: string | undefined } | un
 export function applyBrainChoice<T extends BrainChoiceOrchestra>(orchestra: T): T;
 export function applyBrainChoice<T extends BrainChoiceOrchestra>(orchestra: T | undefined): T | undefined;
 export function applyBrainChoice<T extends BrainChoiceOrchestra>(orchestra: T | undefined): T | undefined {
-  if (!orchestra || orchestra.cerveau !== 'qwen4') return orchestra;
+  if (!orchestra || !teteRepondATout(orchestra)) return orchestra;
   const { router: _router, teams: _teams, ...rest } = orchestra;
-  return { ...rest, brain: qwen4ModelOf(orchestra), teams: {} } as unknown as T;
+  return { ...rest, brain: modeleTete(orchestra), teams: {} } as unknown as T;
 }
 
-/** Vrai si le cerveau choisi est Qwen 4 (orchestre allumé). */
-export function usesQwen4(orchestra: BrainChoiceOrchestra | undefined): boolean {
-  return orchestra?.enabled === true && orchestra.cerveau === 'qwen4';
+/** Vrai si la tête répond à tout (orchestre allumé). */
+export function headIsBrain(orchestra: BrainChoiceOrchestra | undefined): boolean {
+  return orchestra?.enabled === true && teteRepondATout(orchestra);
 }
 
 /* ------------------------------------------------------------------ */
@@ -60,9 +51,9 @@ export const TETE_TEAM = 'tete' as const;
 
 /** Phrase dite avant que la tête réponde (son premier chargement prend une à deux minutes). */
 export const TETE_HANDOFF_NOTICE =
-  'Je passe la main à Qwen 4, ma tête pour le travail lourd : sa réponse peut prendre une à deux minutes.';
+  'Je prends le temps d’y réfléchir : ma réponse peut prendre une à deux minutes.';
 
-const NOTICES: readonly string[] = [TETE_HANDOFF_NOTICE, ANNONCE_PIECE_3D];
+const NOTICES: readonly string[] = [TETE_HANDOFF_NOTICE, ANNONCE_PIECE_3D, ...ANCIENNES_ANNONCES];
 
 /** Une annonce de Jarvis, pas une réponse. */
 export function isHandoffNotice(text: string): boolean {
@@ -134,12 +125,12 @@ export function teteOn(orchestra: TeteOrchestra | undefined): boolean {
 
 /**
  * Modèle de la tête : celui choisi pour l'équipe `tete` dans les réglages, sinon Qwen 4
- * (`qwen4Model`, sinon `QWEN4_DEFAULT_MODEL`), toujours sur la carte.
+ * d'origine (`modeleTete`), toujours sur la carte.
  */
 export function teteAssignment(orchestra: TeteOrchestra | undefined): TeamAssignment {
   const chosen = orchestra?.teams?.tete;
   if (chosen?.model.trim()) return { model: chosen.model.trim(), place: chosen.place };
-  return { model: qwen4ModelOf(orchestra), place: 'carte' };
+  return { model: modeleTete(orchestra), place: 'carte' };
 }
 
 /**

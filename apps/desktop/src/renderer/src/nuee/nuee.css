@@ -1,0 +1,258 @@
+/* La Nuée (carte 18). Tout est rangé sous `.nuee` : sans le réglage « Aspect », rien d'ici ne s'applique.
+   Les couleurs et les tailles de la fenêtre sont juste dessous ; celles de la sphère, dans `reglages.ts`.
+   Polices Hanken Grotesk et Chakra Petch, licence SIL OFL 1.1 (dossier `polices`). */
+@font-face { font-family: 'Hanken Nuee'; src: url('./polices/hanken-grotesk-latin-wght-normal.woff2') format('woff2'); font-weight: 100 900; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215; }
+@font-face { font-family: 'Hanken Nuee'; src: url('./polices/hanken-grotesk-latin-ext-wght-normal.woff2') format('woff2'); font-weight: 100 900; font-display: swap; unicode-range: U+0100-0130, U+0132-0151, U+0154-02BA, U+1E00-1E9F, U+20A0-20AB; }
+@font-face { font-family: 'Chakra Nuee'; src: url('./polices/chakra-petch-latin-600-normal.woff2') format('woff2'); font-weight: 600; font-display: swap; }
+
+.nuee {
+  --fond: #030405;
+  --bleu: #6db4ff;
+  --bleu-clair: #8cc4ff;
+  --texte: #eaf2f5;
+  --discret: #9db4cc;
+  --bulle: #13233ad9;
+  --champ: #0f1a28e6;
+  --panneau: #081424f5;
+  --creux: #ffffff0f;
+  --ambre: linear-gradient(118deg, #ffc05a, #ff9c2c);
+  --ambre-encre: #1b1103;
+  --rouge: #ff8f80;
+  --marge: 48px;
+  --taille-texte: 17px;
+  --coin: 12px;
+  --police-titre: 'Chakra Nuee', 'Segoe UI', sans-serif;
+  /* La part de la discussion : toujours plus de la moitié. */
+  --discussion: 58%;
+
+  position: relative;
+  isolation: isolate;
+  height: 100%;
+  /* `clip` et non `hidden` : rien ne peut faire glisser la fenêtre de côté. */
+  overflow: clip;
+  background: var(--fond);
+  color: var(--texte);
+  font-family: 'Hanken Nuee', 'Segoe UI', system-ui, sans-serif;
+  font-size: var(--taille-texte);
+  line-height: 1.5;
+}
+.nuee-petit { --marge: 22px; --taille-texte: 15px; --coin: 9px; --discussion: 100%; }
+
+.nuee-sphere { position: absolute; z-index: -2; pointer-events: none; }
+.nuee-sphere canvas { display: block; width: 100%; height: 100%; }
+/* Au milieu de la colonne de droite. */
+.nuee-grand .nuee-sphere { top: 0; right: calc(var(--discussion) / -2 + 25%); bottom: 72px; width: 50%; }
+/* Petite fenêtre : à côté du nom quand on parle ; en grand, à droite, quand il n'y a encore rien à lire. */
+.nuee-petit .nuee-sphere { top: -13px; left: -4px; width: 80px; height: 80px; }
+.nuee-petit[data-vide] .nuee-sphere { top: 44px; left: auto; right: -20px; width: 400px; height: 340px; }
+/* L'ombre fond la sphère dans le noir du côté des mots : le texte reste lisible. */
+.nuee-ombre { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.nuee-grand .nuee-ombre { background: linear-gradient(90deg, var(--fond) 50%, #030405b3 56%, transparent 66%); }
+.nuee-petit .nuee-ombre { display: none; }
+.nuee-petit[data-vide] .nuee-ombre { display: block; background: linear-gradient(90deg, var(--fond) 34%, transparent 62%); }
+
+/* --- La tête : le nom, ce que Jarvis fait, la fenêtre. --- */
+.nuee-tete { position: absolute; z-index: 3; inset: 0 0 auto; display: flex; align-items: center; gap: 12px; height: 72px; padding: 0 30px 0 var(--marge); }
+.nuee-petit .nuee-tete { height: 54px; padding: 0 10px 0 78px; }
+.nuee-petit[data-vide] .nuee-tete { padding-left: var(--marge); }
+/* Les trois boutons de Windows sont posés en haut à droite (36 px de haut). */
+html[data-native-win-caption='yes'] .nuee-tete { padding-right: 152px; }
+.nuee-tete h1 { margin: 0; font: 600 1.42em/1 var(--police-titre); color: #fff; }
+.nuee-etat { margin: 0; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--discret); font-size: 0.9em; }
+.nuee-etat span { opacity: 0.75; }
+.nuee-alerte { color: #ffcd8a; }
+/* « Redémarrer pour mettre à jour » : une ligne ; une icône dans la petite fenêtre, où la place manque. */
+.nuee-tete > button { flex: none; white-space: nowrap; }
+.nuee-petit .nuee-tete > button { width: 30px; height: 30px; padding: 0; justify-content: center; font-size: 0; }
+.nuee-petit .nuee-tete > button svg { width: 16px; height: 16px; }
+.nuee-tete nav { display: flex; align-items: center; gap: 4px; margin-left: auto; flex: none; }
+.nuee-tete nav button { display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 9px; color: var(--discret); font-size: 0.92em; }
+.nuee-tete nav svg { width: 18px; height: 18px; }
+.nuee-tete nav button[aria-pressed='true'] { color: var(--bleu); }
+
+/* --- Tous les boutons : coin coupé, contour de lumière au clavier. --- */
+.nuee-tete nav button, .nuee-volet-tete button, .nuee-invite button, .nuee-machine button, .nuee-tout button, .nuee-outils button { border: 0; background: none; cursor: pointer; font: inherit; }
+.nuee button:focus-visible, .nuee summary:focus-visible { outline: 2px solid var(--bleu); outline-offset: -2px; }
+.nuee-tete nav button:hover, .nuee-volet-tete button:hover, .nuee-outils button:hover { color: #fff; background: #ffffff14; }
+
+/* --- La discussion, pièce principale. --- */
+.nuee-fil { position: absolute; z-index: 1; left: 0; top: 72px; bottom: 0; width: var(--discussion); display: flex; flex-direction: column; min-height: 0; padding: 0 0 22px var(--marge); }
+.nuee-petit .nuee-fil { top: 54px; padding: 0 var(--marge) 10px; }
+.nuee .dash-chat { flex: 1; border: 0; border-radius: 0; background: none; overflow: visible; margin: 0; }
+.nuee .dash-chat-head { display: none; }
+.nuee .dash-unified-body { overflow: hidden; flex-shrink: 100; }
+.nuee .dash-unified-scroll { padding: 0 4px 8px 0; mask-image: linear-gradient(transparent, #000 26px); }
+.nuee .messages-list { display: flex; flex-direction: column; justify-content: flex-end; gap: 14px; min-height: 100%; padding: 26px 0 6px; }
+.nuee .user-bubble { max-width: 82%; padding: 10px 18px; border: 0; border-radius: 0; background: var(--bulle); color: var(--texte); font-size: 1em; clip-path: polygon(0 0, calc(100% - var(--coin)) 0, 100% var(--coin), 100% 100%, var(--coin) 100%, 0 calc(100% - var(--coin))); }
+.nuee .assistant-avatar { display: none; }
+.nuee .assistant-row { max-width: 92%; }
+.nuee .assistant-copy { padding: 0; color: var(--texte); font-size: 1em; }
+.nuee .markdown { font-size: 1em; line-height: 1.55; }
+.nuee .markdown a { color: var(--bleu-clair); }
+.nuee .tool-row { padding-left: 0; }
+.nuee .tool-chip { padding: 0; border: 0; background: none; color: var(--bleu-clair); font-size: 0.86em; }
+.nuee button.tool-chip { padding: 5px 10px; background: var(--creux); border-radius: 0; }
+.nuee .tool-chip svg { color: var(--bleu); }
+.nuee .tool-chip.denied { color: #ffcd8a; }
+.nuee .tool-chip.failed { color: var(--rouge); }
+.nuee .tool-status { color: var(--discret); }
+.nuee .dash-empty { min-height: 100%; place-items: end start; padding: 0 12% 24px 0; text-align: left; color: var(--discret); font-size: 1.12em; line-height: 1.5; }
+.nuee-petit[data-vide] .dash-empty { padding-right: 47%; font-size: 1em; }
+.nuee-petit[data-vide] .nuee-invite { width: 50%; }
+.nuee .dash-loading { color: var(--discret); font-size: 1em; }
+.nuee .dash-learning-hint { padding: 4px 0 0; color: var(--discret); font-size: 12px; }
+
+/* --- Le champ : toujours visible. --- */
+.nuee .composer-wrap { flex: none; margin: 10px 0 0; padding: 0; }
+.nuee .composer-box { min-height: 58px; border: 0; border-radius: 0; background: var(--champ); box-shadow: none; clip-path: polygon(var(--coin) 0, 100% 0, 100% calc(100% - var(--coin)), calc(100% - var(--coin)) 100%, 0 100%, 0 var(--coin)); }
+.nuee .composer-box:focus-within { background: #13233af0; box-shadow: inset 0 -2px 0 var(--bleu); }
+.nuee .composer-spark { display: none; }
+.nuee .composer-box textarea { padding-left: 18px; color: #fff; font: inherit; font-size: 1em; }
+.nuee .composer-box textarea::placeholder { color: var(--discret); }
+.nuee .composer-meta { left: 28px; right: 104px; color: #7f97b0; font-size: 11.5px; }
+.nuee .composer-meta span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.nuee .composer-meta span:last-child:not(:first-child) { flex: none; max-width: 70%; }
+.nuee .composer-thinking { color: var(--bleu-clair); }
+.nuee .composer-box > button { border-radius: 0 !important; background: none; color: var(--discret); clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px); }
+.nuee .composer-box > button:hover { background: #ffffff1a; color: #fff; }
+.nuee .composer-box > button:last-child { background: var(--texte); color: #0a0f12; opacity: 1; }
+.nuee .composer-box > button:last-child:disabled { background: #2a3a4d; color: #9db4cc; }
+.nuee .voice-strip { flex: none; min-height: 28px; padding: 6px 0 0; border: 0; background: none; color: var(--discret); font-size: 13px; }
+.nuee .voice-strip button { color: var(--bleu-clair); font-size: 13px; }
+
+/* --- Une carte à valider passe devant tout : entière, en ambre, ses boutons toujours visibles. --- */
+.nuee [data-confirmation], .nuee [data-developer-confirmation], .nuee .developer-confirmation-dock-inner {
+  position: relative; z-index: 4; flex: none; display: flex; flex-direction: column; flex-shrink: 1; min-height: 150px; margin: 12px 0 0; padding: 16px 20px; border: 0; border-radius: 0; background: var(--ambre); color: var(--ambre-encre);
+  clip-path: polygon(0 0, calc(100% - 20px) 0, 100% 20px, 100% 100%, 20px 100%, 0 calc(100% - 20px));
+}
+.nuee [data-confirmation] > :first-child, .nuee [data-developer-confirmation] > :first-child { min-height: 0; overflow: auto; }
+.nuee [data-confirmation] > :last-child, .nuee [data-developer-confirmation] > :last-child { flex: none; }
+.nuee :is([data-confirmation], [data-developer-confirmation], .developer-confirmation-dock-inner) :is(p, span, svg, li):not([data-diff-view] *) { color: var(--ambre-encre); }
+.nuee :is([data-confirmation], [data-developer-confirmation], .developer-confirmation-dock-inner) [data-diff-view] { background: #0b0f14; }
+.nuee .developer-confirmation-dock-inner > div:has([data-diff-view]) { max-height: none; padding: 0; border: 0; border-radius: 0; background: none; }
+.nuee :is([data-confirmation], [data-developer-confirmation]) p:first-child { font: 600 1.06em/1.3 var(--police-titre); }
+.nuee :is([data-confirmation], [data-developer-confirmation], .developer-confirmation-dock-inner) pre { border: 0; border-radius: 0; background: var(--ambre-encre); color: #ffdca3; font-size: 13px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.nuee :is([data-confirmation], [data-developer-confirmation], .developer-confirmation-dock-inner) button { height: 36px; border-radius: 0; background: #1b110326; color: var(--ambre-encre); font-weight: 600; clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px); }
+.nuee :is([data-confirmation], [data-developer-confirmation], .developer-confirmation-dock-inner) button:last-child { background: var(--ambre-encre); color: #ffdca3; }
+.nuee :is([data-confirmation], [data-developer-confirmation], .developer-confirmation-dock-inner) button:focus-visible { outline: 3px solid #fff; outline-offset: -3px; }
+.nuee [data-confirmation] :is([class*='rounded-full']) { background: #1b110326; }
+
+/* « 2 choses à régler » */
+.nuee-fil > button { flex: none; align-self: flex-start; margin: 4px 0 0; padding: 5px 14px; border: 0; border-left: 3px solid #ffb44d; border-radius: 0; background: #ffb44d1f; color: #ffe0b0; font: inherit; font-size: 0.9em; }
+/* Petite fenêtre : une carte à valider a toute la place. */
+.nuee-petit:has([data-confirmation], [data-developer-confirmation]) .nuee-fil > button { display: none; }
+
+/* La mission est dans la discussion, en grand. */
+.nuee [data-chat-mission] { width: 100%; padding: 16px 20px; border: 0; border-radius: 0; background: var(--creux); clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 0 100%); }
+.nuee .messages-list > :has(> [data-chat-mission]), .nuee .messages-list :has(> [data-chat-mission]) { width: 100%; max-width: 100%; }
+.nuee .assistant-copy:has([data-chat-mission]) { flex: 1; max-width: none; }
+.nuee [data-chat-mission] label :is(span, small) { font-size: 0.94em; }
+.nuee [data-chat-mission='track'] > button:first-child { padding: 0; font: 600 1.05em/1.4 var(--police-titre); }
+.nuee [data-chat-mission='proposal'] button:first-of-type:not(:disabled) { background: var(--bleu); color: #071014; font-weight: 600; }
+.nuee [data-chat-mission='declined'] { width: auto; padding: 0; background: none; }
+.nuee [data-chat-mission] :is(p, li, label, button, input, select, pre, ul, form) { font-size: 0.94em; }
+.nuee [data-chat-mission] :is(ul li, label > *, form > p) { font-size: 1em; }
+.nuee [data-chat-mission] .text-cyan-200, .nuee [data-chat-mission] .text-slate-500 { color: var(--bleu-clair); }
+.nuee [data-chat-mission] pre { max-height: none; font-family: inherit; }
+.nuee [data-chat-mission-questions] { margin-top: 14px; padding: 14px 16px; border: 0; background: #ffb44d1f; }
+.nuee [data-chat-mission-questions] input { padding: 9px 12px; border: 0; border-radius: 0; background: #00000066; }
+.nuee [data-chat-mission] button:not(:first-child:last-child) { padding: 7px 14px; border: 0; border-radius: 0; }
+.nuee [data-chat-mission] :is(button[type='submit'], .bg-accent) { background: var(--bleu); color: #071014; font-weight: 600; }
+
+.nuee-invite { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; padding: 12px 16px; background: var(--creux); }
+.nuee-invite p { flex: 1 1 100%; margin: 0; }
+.nuee-invite button { padding: 6px 14px; background: var(--bulle); color: var(--texte); font-size: 0.92em; }
+.nuee-invite button:first-of-type { background: var(--bleu); color: #071014; font-weight: 600; }
+
+/* --- Les outils, en bas ; ouverts, à côté de la discussion. --- */
+.nuee-outils { position: absolute; z-index: 2; right: 18px; bottom: 20px; width: calc(100% - var(--discussion) - 36px); display: flex; justify-content: center; gap: 2px; }
+.nuee-outils button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; flex: 0 1 92px; min-width: 0; height: 68px; color: var(--discret); font: 600 13.5px/1 var(--police-titre); }
+.nuee-outils svg { width: 23px; height: 23px; color: var(--bleu); }
+.nuee-outils button[aria-pressed='true'] { color: #fff; box-shadow: inset 0 -2px 0 var(--bleu); }
+.nuee-volet { position: absolute; z-index: 2; display: flex; flex-direction: column; min-height: 0; background: var(--panneau); }
+.nuee-grand .nuee-volet { top: 72px; right: 24px; bottom: 104px; width: calc(100% - var(--discussion) - 52px); clip-path: polygon(0 0, calc(100% - 24px) 0, 100% 24px, 100% 100%, 24px 100%, 0 calc(100% - 24px)); }
+/* Étalé à la demande, sur toute la fenêtre : la discussion garde sa taille dessous. */
+.nuee-grand .nuee-volet-large { left: 24px; right: 24px; bottom: 24px; width: auto; z-index: 3; background: #050b13; }
+.nuee-petit .nuee-volet { inset: 54px 0 0; background: #050b13f7; }
+.nuee-volet-tete { flex: none; display: flex; align-items: center; gap: 12px; padding: 14px 26px 8px 22px; }
+.nuee-volet-tete h2 { flex: 1; margin: 0; font: 600 1.18em/1.2 var(--police-titre); }
+.nuee-volet-tete button { display: grid; place-items: center; width: 34px; height: 34px; color: var(--discret); }
+.nuee-volet-tete svg { width: 18px; height: 18px; }
+.nuee-volet-corps { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: auto; font-size: 14px; }
+/* Les panneaux d'avant gardent leur dessin ; seuls leur fond et leurs bleus s'accordent. */
+.nuee-volet-corps, .nuee-dev-cote { --color-accent: #6db4ff; --color-accent-soft: #6db4ff26; }
+
+/* Leurs textes étaient petits : un dixième de plus. Le bandeau, lui, lit la place de la souris. */
+.nuee-volet:is(.nuee-volet-settings, .nuee-volet-quotidien, .nuee-volet-history, .nuee-volet-audit, .nuee-volet-imager, .nuee-volet-setup-guide) .nuee-volet-corps, .nuee-dev-cote > * { zoom: 1.1; }
+
+.nuee-machine { display: flex; flex-direction: column; gap: 20px; padding: 4px 24px 24px 22px; }
+.nuee-machine section { display: flex; flex-direction: column; gap: 10px; }
+.nuee-machine section + section { padding-top: 16px; border-top: 1px solid #ffffff1c; }
+.nuee-machine h3, .nuee-tout h3 { margin: 0; font: 600 1.05em/1.3 var(--police-titre); }
+.nuee-machine p { margin: 0; color: var(--discret); }
+.nuee-machine .metric { padding: 0; }
+.nuee-machine .metric-label { font-size: 14px; }
+.nuee-machine .metric-sub { color: var(--discret); font-size: 12.5px; }
+.nuee-machine .meter span { background: var(--bleu); }
+.nuee-machine button { align-self: flex-start; padding: 7px 16px; background: var(--bulle); color: var(--texte); }
+.nuee-machine button:hover { background: #1d3557; }
+
+.nuee-tout { padding: 4px 22px 24px; }
+.nuee-tout ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 4px 10px; margin: 0 0 18px; padding: 0; list-style: none; }
+.nuee-tout li button { display: flex; align-items: center; gap: 14px; width: 100%; padding: 10px 12px; text-align: left; }
+.nuee-tout li button:hover:not(:disabled), .nuee-demandes button:hover:not(:disabled) { background: #ffffff14; color: #fff; }
+.nuee-tout button:disabled { opacity: 0.5; cursor: default; }
+.nuee-tout svg { flex: none; width: 20px; height: 20px; color: var(--bleu); }
+.nuee-tout b { display: block; font-weight: 600; }
+.nuee-tout small { color: var(--discret); font-size: 12.5px; }
+.nuee-demandes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.nuee-demandes button { display: flex; align-items: center; gap: 8px; padding: 7px 13px; background: var(--bulle); color: var(--texte); }
+.nuee-demandes svg { width: 16px; height: 16px; }
+
+/* --- Jarvis Développeur : la mission et ses questions à gauche, en grand ; les projets, les modèles et le code à côté. --- */
+.nuee-grand.nuee-dev .nuee-fil { width: 100%; padding-right: 0; }
+.nuee .developer-cursor { flex: 1; width: var(--discussion); }
+.nuee-petit .developer-cursor { width: 100%; }
+.nuee .developer-cursor-toolbar { padding: 0 0 8px; border: 0; }
+.nuee .developer-cursor-toolbar > span { display: none; }
+.nuee .developer-cursor-body { flex: 1; display: flex; flex-direction: column; border: 0; overflow: hidden; }
+.nuee .developer-cursor-chat { flex: 1 1 0px; min-height: 118px; padding: 0; }
+.nuee .developer-cursor [data-dev-notice], .nuee .developer-cursor [data-dev-mission-status] { padding: 4px 0; border: 0; font-size: 13.5px; }
+.nuee .developer-cursor-chat > [class*="border-b"] { flex: 0 1 auto; min-height: 0; overflow: auto; zoom: 1.12; border: 0; }
+/* Le champ reste à l’écran, même sous un long plan à valider. */
+.nuee .developer-cursor-chat > div:has(.developer-cursor-composer) { flex: 1 1 auto; min-height: 84px; }
+.nuee [data-project-chat-simple] { flex: 1 1 auto; overflow-y: auto; }
+.nuee [data-project-chat-simple] .developer-cursor-messages { flex: 1 1 0px; }
+.nuee [data-project-chat-simple] .developer-cursor-messages:has(> :nth-child(2)) { min-height: 110px; }
+.nuee [data-project-chat-simple] > .developer-cursor-composer { position: sticky; z-index: 2; bottom: 0; order: 3; background: var(--fond); }
+/* Petite fenêtre : une carte à valider prend la place des avis et du code replié. */
+.nuee-petit .developer-cursor:has([data-developer-confirmation-dock]) :is(.nuee-dev-cote, [data-dev-notice], .developer-cursor-messages ~ details) { display: none; }
+.nuee [data-plan-card] > :has([data-plan-approve]) { position: sticky; bottom: 0; margin: 0 -14px -12px; padding: 10px 14px 12px; background: #06141c; }
+.nuee .developer-cursor-messages { gap: 14px; padding: 18px 6px 8px 0; }
+.nuee .developer-cursor-messages > div { padding: 0; border-radius: 0; background: none; color: var(--texte); font-size: 1em; line-height: 1.55; }
+.nuee .developer-cursor-messages > div[class*='bg-cyan'] { align-self: flex-end; max-width: 82%; padding: 10px 18px; background: var(--bulle); clip-path: polygon(0 0, calc(100% - var(--coin)) 0, 100% var(--coin), 100% 100%, var(--coin) 100%, 0 calc(100% - var(--coin))); }
+.nuee .developer-cursor-composer { position: relative; margin: 6px 0 0; padding: 0; border: 0; }
+.nuee .developer-cursor-input { min-height: 58px; height: 58px; padding: 16px 120px 12px 18px; border: 0; border-radius: 0; background: var(--champ); color: #fff; font: inherit; font-size: 1em; clip-path: polygon(var(--coin) 0, 100% 0, 100% calc(100% - var(--coin)), calc(100% - var(--coin)) 100%, 0 100%, 0 var(--coin)); }
+.nuee .developer-cursor-input::placeholder { color: var(--discret); }
+.nuee .developer-cursor-input:focus { box-shadow: inset 0 -2px 0 var(--bleu); outline: 0; }
+.nuee .developer-cursor-composer > div { position: absolute; right: 9px; top: 11px; padding: 0; }
+.nuee .developer-cursor-composer button { height: 36px; border-radius: 0; background: var(--texte); color: #0a0f12; font-weight: 600; opacity: 1; clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px); }
+.nuee .developer-cursor-composer button:disabled { background: #2a3a4d; color: var(--discret); }
+.nuee .developer-confirmation-dock { position: static; order: 2; flex: 0 1 auto; display: flex; flex-direction: column; width: auto; max-width: none; min-height: 150px; max-height: none; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; }
+/* Elle défile en entier (commande et code compris) ; ses boutons restent en vue. */
+.nuee .developer-confirmation-dock-inner { display: block; flex: 0 1 auto; min-height: 0; max-height: none; overflow: auto; padding-bottom: 0; }
+.nuee .developer-confirmation-dock-inner pre { max-height: none; }
+.nuee .developer-confirmation-dock-inner > :last-child { position: sticky; bottom: 0; margin: 0 -20px; padding: 10px 20px 14px; background: #ffa63d; }
+.nuee-dev-cote { position: absolute; z-index: 2; top: 0; right: 24px; bottom: 20px; width: calc(100% - var(--discussion) - 52px); overflow: auto; background: var(--panneau); font-size: 14px; clip-path: polygon(0 0, calc(100% - 24px) 0, 100% 24px, 100% 100%, 24px 100%, 0 calc(100% - 24px)); }
+.nuee-dev-cote[hidden] { display: none; }
+.nuee [data-nuee-tiroir='ferme'] .nuee-dev-cote { bottom: auto; max-height: calc(100% - 20px); }
+.nuee-dev-cote .developer-cursor-projects { width: auto; max-height: none; padding: 16px 20px; border: 0; background: none; }
+.nuee-dev-cote > div { border: 0; border-top: 1px solid #ffffff1c; padding: 14px 20px 20px; }
+.nuee-dev-code { padding: 14px 20px; border-bottom: 1px solid #ffffff1c; }
+.nuee-dev-code summary { cursor: pointer; font: 600 1.05em/1.5 var(--police-titre); }
+/* Petite fenêtre : le tiroir se pose sur la discussion, et se referme quand un projet est choisi. */
+.nuee-petit .nuee-dev-cote { position: static; flex: none; width: auto; max-height: 100%; clip-path: none; background: none; }
+.nuee-petit [data-nuee-tiroir='ouvert'] .developer-cursor-body { display: none; }
+.nuee-petit [data-nuee-tiroir='ouvert'] .nuee-dev-cote { flex: 1; min-height: 0; }
+
+@media (prefers-reduced-motion: reduce) { .nuee *, .nuee *::before, .nuee *::after { animation: none !important; transition: none !important; } }

@@ -49,7 +49,10 @@ export function Composer({ busy, waiting, onSend, onCancel }: ComposerProps) {
   }, [value]);
 
   useEffect(() => {
-    const focus = (): void => textarea.current?.focus();
+    // Nuée : un outil ouvert à côté de la discussion garde le clavier quand la fenêtre revient devant.
+    const focus = (): void => {
+      if (!document.activeElement?.closest('[data-nuee-volet]')) textarea.current?.focus();
+    };
     focus();
     window.addEventListener('focus', focus);
     return () => window.removeEventListener('focus', focus);

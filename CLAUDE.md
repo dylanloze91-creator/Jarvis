@@ -83,6 +83,7 @@ Données utilisateur (Electron `userData`, typiquement `%APPDATA%\Jarvis`) :
   CLAUDE.md                    ce contexte
   packages/core/               logique sans Electron
     src/settings.ts            schéma Zod unique de la config
+    src/modeles/               quel modèle sert à quoi, le seul endroit qui connaît leurs noms
     src/providers/             Ollama, OpenAI, Anthropic, mock
     src/tools/                 ToolManager, risques, confirmations
     src/agent/agent.ts         boucle modèle → outils
@@ -133,7 +134,7 @@ Registre : `packages/core/src/providers/registry.ts` (`createDefaultRegistry`).
 | `anthropic` | `providers/anthropic.ts` | oui | `claude-sonnet-4-5` |
 | `mock` | `providers/mock.ts` | non | `jarvis-demo` |
 
-Ollama : API native `/api/chat` (pas le compat OpenAI), `num_ctx` forcé à 8192 (`OLLAMA_RECOMMENDED_NUM_CTX`), URL `http://127.0.0.1:11434`. Recos RTX 2060 6 Go : `packages/core/src/providers/ollamaModels.ts`. UI dédiée : `apps/desktop/src/renderer/src/components/OllamaSettings.tsx` (liste des modèles installés, test d’appel d’outil).
+Ollama : API native `/api/chat` (pas le compat OpenAI), `num_ctx` forcé à 8192 (`OLLAMA_RECOMMENDED_NUM_CTX`), URL `http://127.0.0.1:11434`. Recos RTX 2060 6 Go : `packages/core/src/modeles/ollamaModels.ts`. UI dédiée : `apps/desktop/src/renderer/src/components/OllamaSettings.tsx` (liste des modèles installés, test d’appel d’outil).
 
 **Où vit la clé :** champ `apiKey` de `settings.json`, lu/écrit par `apps/desktop/src/main/store.ts`. Jamais `process.env`. Commentaire explicite dans `packages/core/src/settings.ts` (Spotify / SiteBlock : même règle). OpenAI et Anthropic : champ « Clé API » du panneau, `type="password"`. Sans clé alors que `requiresApiKey` : `createOrFallback` bascule sur le mock et l’UI affiche « démonstration ».
 
@@ -527,6 +528,15 @@ une enceinte non modifiée garde exactement le même comportement ; `orchestra.c
 - « c'est noté » n'est dit qu'après relecture du fichier ; un carnet illisible n'est jamais remplacé ; rien n'est effacé (annulée, elle reste ; une correction garde la version d'avant) ;
 - le tour est privé (`PenseBeteTurn.private`) : ni mémoire, ni apprentissage, ni service en ligne ; aucun nom, article ni prix dans un journal ; les essais inventent leurs clients.
 
+### La Nuée, l'aspect des fenêtres (carte 18, branche `claude/equipe-18-nuee`, 31 décembre 2026)
+
+- réglage `aspect` (Réglages → Application → Fenêtre) : absent ou `avant`, les fenêtres d'avant à l'identique ; `parseSettings({})` ne gagne aucune clé ;
+- un habillage (`renderer/src/nuee/`) : `NueeShell` place les mêmes composants que `App.tsx` et `Dashboard.tsx` ; un seul chemin pour envoyer (`UnifiedJarvisChat`, `useAccueil().sendText`), mêmes canaux, même preload ; ce qui se partage avec la grande fenêtre d'avant est dans `dashboard/useAccueil.ts` et `dashboard/cartes.tsx` ;
+- une fonction qui a un bouton dans une fenêtre d'avant en a un ici (`outils.ts`, avec son essai) ; la discussion garde plus de la moitié de la grande fenêtre ;
+- couleurs, tailles et densité de la sphère : `nuee/reglages.ts` seulement ; couleurs de la fenêtre : en tête de `nuee.css`, dont tout est sous `.nuee` ;
+- la sphère (`cadence.ts`) : trente images par seconde au plus, rien fenêtre cachée, pendant un jeu, sous un panneau, ou si Windows demande moins d'animations ; `jeu` et `cachee` viennent de `system:snapshot` (la page se croit toujours visible, `backgroundThrottling: false`) ; ce qu'elle coûte se lit dans le panneau « Machine » ;
+- au milieu de la sphère, seulement la vraie pièce de l'atelier ; rien d'inventé.
+
 ### Les ratés de Jarvis (carte 11b, branche `claude/equipe-11b-rates`, 30 décembre 2026)
 
 - repérés par règles (`packages/core/src/rates/reperer.ts`), avec le chef d'orchestre seulement, en silence : aucune question, et la phrase suit son chemin ; dans le doute rien n'est noté ; « non, en jaune » est une retouche ;
@@ -543,6 +553,24 @@ une enceinte non modifiée garde exactement le même comportement ; `orchestra.c
 - coupé avec le topo (`initiative.topo`) ; il regarde aux heures du topo et une fois entre deux, jamais plus ; sa phrase part dans le topo, une fois par blocage, et une notification à part seulement si toute l'équipe est arrêtée ;
 - **relancer un agent est écrit mais éteint** : `initiative.relancer` est absent, aucune case ne l'allume, Dylan décidera ; il ne change ni une carte, ni un ordre, ni un rôle ;
 - son personnage ne se déplace que pour un blocage de la liste, jamais pour faire joli.
+
+### « Creuse cette idée cette nuit » (carte 15c, branche `claude/equipe-15c-la-nuit`, 31 décembre 2026)
+
+- par règles (`packages/core/src/idees/creuser.ts`, `main/idees/nuit.ts`), avec le chef d'orchestre ; il faut Qwen 4 et « Réponses vérifiées », sinon c'est dit tout de suite et rien n'est promis ;
+- une idée par nuit, de 23 h à 6 h 30, seulement au calme et si la carte graphique ne sert à personne (`libre` : « on ne sait pas » = non) ; un jeu, une discussion ou une mission l'arrête net, et ce qui est trouvé est gardé après chaque question ;
+- chaque prix et chaque valeur vient de `enqueter`, avec son lien et sa date ; le reste est dit « de mémoire » et ne porte **aucun nombre** (`lireMemoire`) ; affaiblir ce filtre est interdit ;
+- il n'a aucun outil : rien n'est acheté, installé ni modifié ; une idée n'est jamais un accord ;
+- seules les questions partent sur Internet, sans nom propre (`peutSortir`) ; ni l'idée ni son titre ne passent par le topo, le téléphone ou un journal technique ;
+- une ligne de plus dans le topo passe par `TopoDeps.plus` : elle est écrite par le code, et une ligne qui rate ne retient jamais le topo.
+
+### Changer de modèle sans rien casser (carte 14, branche `claude/equipe-14-modeles`, 31 décembre 2026)
+
+- **`packages/core/src/modeles/` est le seul endroit qui connaît un nom de modèle**, avec les réglages et les essais ; `aucunNom.test.ts` lit tout le code et le vérifie. Ailleurs, on demande un rôle (`modeleDe('tete' | 'discussion' | 'code', settings)`) ou un savoir-faire (`saitReflechir`, `grandContexteDe`, `STRATA_SERT`), jamais un nom ;
+- ce qu'un modèle sans fiche sait faire vient d'Ollama (`noterModeles`, à chaque lecture de la liste) ; ce qui n'est pas su n'est pas deviné, les réglages d'avant s'appliquent. Une tête non mesurée lit 65 536 jetons au plus ;
+- les valeurs enregistrées ne changent pas : `orchestra.cerveau: 'qwen4'` veut dire « la tête répond à tout » et `orchestra.qwen4Model` est le modèle de la tête, quel qu'il soit. Le fichier partagé avec VX garde son nom ;
+- à l'écran et à la voix, c'est « Jarvis », « je », « ma tête » ou « mon grand modèle » ; un nom de modèle se lit dans les réglages et dans le détail (info-bulle, panneau Système, missions). « Demande à Qwen 4 » reste compris (`NOM_DIT_TETE`) ; les annonces d'avant restent reconnues (`ANCIENNES_ANNONCES`) ;
+- un choix se fait par `choisirModele` (Réglages → Cerveau → « Les modèles de Jarvis ») : enregistré tout de suite, l'ancien est gardé et un clic y revient ;
+- l'examen (`main/modeles/examen.ts`) reprend des phrases des bancs existants, noté par des règles, jamais par un modèle. Il ne prend qu'un modèle installé, ne télécharge et ne choisit rien ; un jeu, une discussion ou une mission l'arrête, et une moitié d'examen n'est jamais notée.
 
 ### Un jeu passe avant tout (carte 09f, branche `claude/equipe-09f-jeu`, 28 décembre 2026)
 

@@ -14,6 +14,8 @@ const WIDE_MIN = 1100;
 /** Barre de titre Windows native (réduire, agrandir, fermer) + redimensionnement par les bords. */
 const NATIVE_WIN_CAPTION = process.platform === 'win32';
 const TITLE_BAR_OVERLAY_HEIGHT = 36;
+/** Le fond des trois boutons de Windows : celui de la fenêtre, dans chaque aspect (carte 18). */
+const FOND = { avant: '#090f1b', nuee: '#030405' } as const;
 
 export type WindowChrome = 'compact' | 'dashboard';
 
@@ -76,6 +78,7 @@ export interface OverlayWindow {
   showInactive(): void;
   hide(): void;
   setHideOnBlur(enabled: boolean): void;
+  setAspect(aspect: 'nuee' | 'avant'): void;
   resize(height: number): void;
   setChrome(mode: WindowChrome): void;
 }
@@ -212,6 +215,9 @@ export function createOverlayWindow(
     showInactive,
     hide: () => browserWindow.hide(),
     toggle: () => (browserWindow.isVisible() ? browserWindow.hide() : show()),
+    setAspect: (aspect) => {
+      if (NATIVE_WIN_CAPTION) browserWindow.setTitleBarOverlay({ color: FOND[aspect], symbolColor: '#f4f7fb', height: TITLE_BAR_OVERLAY_HEIGHT });
+    },
     setHideOnBlur: (enabled) => {
       hideOnBlurEnabled = enabled;
     },

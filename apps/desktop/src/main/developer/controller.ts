@@ -58,7 +58,8 @@ import {
   unusableReply,
   whereFileReply,
   type ThoughtTrace,
-  isQwen4,
+  STRATA_SERT,
+  teteAPart,
 } from '@jarvis/core';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
@@ -235,11 +236,11 @@ export class DeveloperController {
     return {
       ...api,
       prepareFor: async (model) => {
-        if (!isQwen4(model) && !(await strata.release())) throw new Error('Strata n’a pas rendu la carte graphique : Qwen 4 y est encore chargé.');
+        if (!STRATA_SERT(model) && !(await strata.release())) throw new Error('Strata n’a pas rendu la carte graphique : la tête y est encore chargée.');
       },
       unload: async (model, signal) => {
         const freed = await api.unload(model, signal);
-        return isQwen4(model) ? (await strata.release()) && freed : freed;
+        return STRATA_SERT(model) ? (await strata.release()) && freed : freed;
       },
     };
   }
@@ -304,6 +305,7 @@ export class DeveloperController {
         chatModel: () =>
           deps.getSettings().provider === 'ollama' ? deps.getSettings().model : null,
         machineProfile: () => deps.getSettings().machine?.profile,
+        head: () => teteAPart(deps.getSettings()),
         system: deps.system,
         onThought: (trace) => this.keepThought(trace),
       },
@@ -2336,6 +2338,11 @@ export class DeveloperController {
 
   async pullOllamaModel(model: string): Promise<DeveloperState> {
     return this.guard() ?? this.models.pullOllamaModel(model);
+  }
+
+  /** Carte 14 : l'examen d'un modèle vérifie le code qu'il écrit avec le TypeScript de la copie de travail. */
+  tscLocation(): ReturnType<CodeModelWorkflow['tscLocation']> {
+    return this.models.tscLocation();
   }
 
   async benchmark(modelId: string): Promise<DeveloperState> {

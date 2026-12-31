@@ -1,4 +1,5 @@
 import {
+  OLLAMA_DEFAULT_MODEL,
   createCodeAIProvider,
   type CalibrationRun,
   type InstalledModel,
@@ -10,7 +11,7 @@ export const CALIBRATION_PROMPT =
   'Écris dix phrases courtes et différentes sur la météo, numérotées de 1 à 10.';
 const CALIBRATION_TOKENS = 160;
 
-/** Modèle d'étalonnage : celui du chat s'il est installé, sinon qwen2.5:3b, sinon le plus petit modèle de dialogue installé. */
+/** Modèle d'étalonnage : celui du chat s'il est installé, sinon celui proposé d'origine, sinon le plus petit modèle de dialogue installé. */
 export function pickCalibrationModel(
   installed: InstalledModel[],
   chatModel: string | null,
@@ -18,7 +19,7 @@ export function pickCalibrationModel(
   const chatCapable = installed.filter((model) => !/embed/i.test(model.name));
   return (
     chatCapable.find((model) => model.name === chatModel) ??
-    chatCapable.find((model) => model.name === 'qwen2.5:3b') ??
+    chatCapable.find((model) => model.name === OLLAMA_DEFAULT_MODEL) ??
     [...chatCapable].sort((a, b) => a.sizeBytes - b.sizeBytes)[0] ??
     null
   );

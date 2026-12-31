@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import {
   chosenCodeModel,
+  codeModelWarning,
   MISSION_LABELS,
   REPO_PLACE,
   summarizeOllamaModelForDeveloper,
@@ -33,6 +34,7 @@ import { DeveloperTabSettingsSheet } from './DeveloperTabSettingsSheet';
 import { DeveloperInlineMissionPrompts } from './DeveloperInlineMissionPrompts';
 import { CodeModelPicker } from './model/CodeModelPicker';
 import { MissionGateCard } from './mission/MissionGateCard';
+import { DiffView } from './task/DiffView';
 import { messagesSince, ProjectChatPanel } from './project/ProjectChatPanel';
 
 function projectPreviewable(project: ProjectView): boolean {
@@ -91,6 +93,7 @@ export function DeveloperSimpleView({
   onPendingVoiceConsumed,
   embedded = false,
   compactChrome = false,
+  nuee = false,
 }: {
   settings: Settings | null;
   status: RuntimeStatus | null;
@@ -105,6 +108,8 @@ export function DeveloperSimpleView({
   embedded?: boolean;
   /** Fenêtre compacte (overlay) : layout resserré pour garder le chat visible. */
   compactChrome?: boolean;
+  /** Aspect « Nuée » (carte 18) : la discussion en grand, les projets et les modèles dans un tiroir à côté. */
+  nuee?: boolean;
 }) {
   const { state, error, act } = useDeveloper(settings?.developer.enabled);
   const devBootedRef = useRef(false);
@@ -115,8 +120,10 @@ export function DeveloperSimpleView({
   const [modelsOpen, setModelsOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   // Petite fenêtre (520 à 700 de haut) : la liste des projets se déplie, pour que le champ reste visible.
-  const [projectsOpen, setProjectsOpen] = useState(!compactChrome);
+  const [projectsOpen, setProjectsOpen] = useState(!compactChrome || nuee);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  /** Nuée : le tiroir s'ouvre de lui-même tant qu'il manque un projet ou un modèle pour travailler. */
+  const [tiroirChoisi, setTiroir] = useState<boolean | null>(null);
   const projects = useMemo(() => state?.projects ?? [], [state?.projects]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const activeId = useMemo(() => {
@@ -131,6 +138,8 @@ export function DeveloperSimpleView({
   const project = projects.find((p) => p.id === activeId) ?? null;
   const codeModel = settings ? chosenCodeModel(settings.developer) : '';
   const chatModel = settings?.developer.chatModel ?? '';
+  // Petite fenêtre : le tiroir couvre la discussion, donc jamais une carte à valider ni les réglages.
+  const tiroir = compactChrome && (state?.confirmation || settingsOpen) ? false : tiroirChoisi ?? (!compactChrome && state !== null && (!codeModel || projects.length === 0));
 
   const activeProject = projects.find((p) => p.id === activeId) ?? null;
   const workspaceActive = activeProject?.origin === 'workspace';
@@ -384,13 +393,184 @@ export function DeveloperSimpleView({
     return <div className="dash-loading">Chargement…</div>;
   }
 
+  const projets = (
+    <aside className="developer-cursor-projects no-drag" aria-label="Projets">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+        {compactChrome ? (
+          <button
+            type="button"
+            className="no-drag flex min-w-0 flex-1 items-center gap-1.5 text-left text-xs text-slate-300"
+            aria-expanded={projectsOpen}
+            data-dev-projects-toggle
+            onClick={() => setProjectsOpen((open) => !open)}
+          >
+            <ChevronDown className={cn('size-3.5 shrink-0 text-slate-400', !projectsOpen && '-rotate-90')} />
+            <span className="truncate">Projet : {project?.name ?? 'aucun'}</span>
+          </button>
+        ) : (
+          <p className="developer-cursor-projects-title mb-0">Projets</p>
+        )}
+        <div className="flex flex-wrap gap-1">
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            className="h-7 text-[11px]"
+            disabled={state.busy}
+            data-dev-new-project
+            onClick={() => runNouveau()}
+          >
+            <FolderPlus className="size-3.5" /> Nouveau
+          </Button>
+        </div>
+      </div>
+      {projectsOpen ? (
+      <>
+      <div className="mt-2 flex flex-col gap-1.5 px-1">
+        <Button
+          type="button"
+          size="sm"
+          variant="ghost"
+          className="h-7 text-[11px]"
+          disabled={state?.busy}
+          onClick={() =>
+            void window.jarvis.developer.pickProjectFolder().then((picked) => {
+              if (picked.path) setNewFolderPath(picked.path);
+            })
+          }
+        >
+          Choisir un dossier…
+        </Button>
+        <input
+          className="rounded-md border border-white/10 bg-black/30 px-2 py-1 font-mono text-[11px] text-slate-100"
+          placeholder="Dossier vide (optionnel, chemin complet)"
+          value={newFolderPath}
+          maxLength={400}
+          disabled={state.busy}
+          aria-label="Dossier pour le nouvel espace de travail"
+          onChange={(e) => setNewFolderPath(e.target.value)}
+        />
+        <input
+          className="rounded-md border border-white/10 bg-black/30 px-2 py-1 text-[11px] text-slate-100"
+          placeholder="Idée du nouveau projet (optionnel)"
+          value={newProjectBrief}
+          maxLength={500}
+          disabled={state.busy}
+          aria-label="Brève description du nouveau projet"
+          onChange={(e) => setNewProjectBrief(e.target.value)}
+        />
+        <div className="flex flex-wrap gap-1">
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            className="h-8 shrink-0 text-[11px]"
+            disabled={state?.busy}
+            onClick={() =>
+              void window.jarvis.developer.pickProjectFolder().then((picked) => {
+                if (picked.path) setImportPath(picked.path);
+              })
+            }
+          >
+            Parcourir…
+          </Button>
+          <input
+            className="min-w-0 flex-1 rounded-md border border-white/10 bg-black/30 px-2 py-1 font-mono text-[11px] text-slate-100"
+            placeholder="Chemin d’un projet existant à importer"
+            value={importPath}
+            maxLength={400}
+            disabled={state.busy}
+            aria-label="Dossier du projet à importer"
+            onChange={(e) => setImportPath(e.target.value)}
+          />
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            className="h-8 shrink-0 text-[11px]"
+            disabled={state.busy}
+            data-dev-import-project
+            onClick={() => {
+              const path = importPath.trim();
+              act((api) => api.importProject(path));
+              if (path.length >= 3) setImportPath('');
+            }}
+          >
+            <FolderInput className="size-3.5" /> Importer
+          </Button>
+        </div>
+      </div>
+      <ul className="developer-cursor-project-list">
+        {projects.length === 0 ? (
+          <li className="text-xs text-slate-500 px-2 py-3">
+            Aucun projet : décris ton idée dans le chat à droite pour lancer une mission.
+          </li>
+        ) : (
+          projects.map((p) => (
+            <li key={p.id} className="developer-cursor-project-row">
+              <button
+                type="button"
+                className={cn(
+                  'developer-cursor-project-btn',
+                  p.id === activeId && 'is-active',
+                )}
+                onClick={() => {
+                  setSelectedId(p.id);
+                  if (nuee && compactChrome) setTiroir(false);
+                      else if (compactChrome) setProjectsOpen(false);
+                }}
+              >
+                <span className="font-medium text-slate-100">{p.name}</span>
+                <span className="text-[11px] text-slate-500">
+                  {p.ok ? 'prêt' : 'à vérifier'}
+                </span>
+              </button>
+              {p.kind !== 'jarvis' ? (
+                <button
+                  type="button"
+                  className="developer-project-forget no-drag"
+                  disabled={state.busy}
+                  title="Retirer de la liste (le dossier reste sur le disque)"
+                  aria-label={`Retirer ${p.name} de la liste`}
+                  data-dev-forget-project={p.id}
+                  onPointerDown={(event) => event.stopPropagation()}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    if (p.id === activeId) setSelectedId(null);
+                    act((api) => api.forgetProject(p.id));
+                  }}
+                >
+                  <Trash2 className="size-3.5" />
+                </button>
+              ) : null}
+            </li>
+          ))
+        )}
+      </ul>
+      </>
+      ) : null}
+    </aside>
+  );
+  const change = state.codeTask?.diff ?? [];
+
   return (
     <div
       className="developer-cursor flex min-h-0 flex-1 flex-col overflow-hidden"
+      data-nuee-tiroir={nuee ? (tiroir ? 'ouvert' : 'ferme') : undefined}
       data-developer-cursor
       data-developer-compact={compactChrome ? 'yes' : undefined}
     >
       <div className="developer-cursor-toolbar no-drag flex flex-wrap items-center gap-2 px-3 py-2">
+        {nuee && onBack ? (
+          <>
+            <Button type="button" size="sm" variant="ghost" onClick={onBack}>
+              <ArrowLeft className="size-3.5" /> Discussion
+            </Button>
+            <Button type="button" size="sm" variant="subtle" aria-expanded={tiroir} data-dev-tiroir onClick={() => setTiroir(!tiroir)}>
+              <ChevronDown className={cn('size-3.5', !tiroir && '-rotate-90')} /> {project?.name ?? 'Choisir un projet'}
+            </Button>
+          </>
+        ) : null}
         {!embedded && onBack ? (
           <Button type="button" size="sm" variant="ghost" onClick={onBack}>
             <ArrowLeft className="size-3.5" /> Changer de mode
@@ -417,7 +597,32 @@ export function DeveloperSimpleView({
           </Button>
         ) : null}
       </div>
-      {embeddedToolsStrip}
+      {nuee ? (
+        <div className="nuee-dev-cote no-drag" hidden={!tiroir && change.length === 0}>
+          {change.length ? (
+            <details className="nuee-dev-code" open={!compactChrome}>
+              <summary>Ce qui change · {change.length > 1 ? `${change.length} fichiers` : '1 fichier'}</summary>
+              <DiffView files={change} />
+            </details>
+          ) : null}
+          {tiroir ? (
+            <>
+              {projets}
+              {embeddedToolsStrip}
+            </>
+          ) : null}
+        </div>
+      ) : (
+        embeddedToolsStrip
+      )}
+      {nuee && !tiroir && settings && state.model.ollamaModelsAt && (!codeModel || codeModelWarning(settings.developer, state.model.ollamaModels)) ? (
+        <p className="no-drag" role="alert" data-dev-notice>
+          {(codeModel && codeModelWarning(settings.developer, state.model.ollamaModels)) || 'Aucun modèle choisi pour écrire le code : une mission ne partira pas.'}
+          <Button type="button" size="sm" variant="subtle" className="ml-2 h-6 text-[11px]" onClick={() => setTiroir(true)}>
+            Choisir
+          </Button>
+        </p>
+      ) : null}
       {state.notice ? (
         <p className="no-drag px-3 py-1.5 text-xs text-amber-200" data-dev-notice>
           {state.notice}
@@ -478,161 +683,7 @@ export function DeveloperSimpleView({
             onClose={() => setSettingsOpen(false)}
           />
         ) : null}
-        <aside className="developer-cursor-projects no-drag" aria-label="Projets">
-          <div className="flex flex-wrap items-center justify-between gap-2 px-1">
-            {compactChrome ? (
-              <button
-                type="button"
-                className="no-drag flex min-w-0 flex-1 items-center gap-1.5 text-left text-xs text-slate-300"
-                aria-expanded={projectsOpen}
-                data-dev-projects-toggle
-                onClick={() => setProjectsOpen((open) => !open)}
-              >
-                <ChevronDown className={cn('size-3.5 shrink-0 text-slate-400', !projectsOpen && '-rotate-90')} />
-                <span className="truncate">Projet : {project?.name ?? 'aucun'}</span>
-              </button>
-            ) : (
-              <p className="developer-cursor-projects-title mb-0">Projets</p>
-            )}
-            <div className="flex flex-wrap gap-1">
-              <Button
-                type="button"
-                size="sm"
-                variant="ghost"
-                className="h-7 text-[11px]"
-                disabled={state.busy}
-                data-dev-new-project
-                onClick={() => runNouveau()}
-              >
-                <FolderPlus className="size-3.5" /> Nouveau
-              </Button>
-            </div>
-          </div>
-          {projectsOpen ? (
-          <>
-          <div className="mt-2 flex flex-col gap-1.5 px-1">
-            <Button
-              type="button"
-              size="sm"
-              variant="ghost"
-              className="h-7 text-[11px]"
-              disabled={state?.busy}
-              onClick={() =>
-                void window.jarvis.developer.pickProjectFolder().then((picked) => {
-                  if (picked.path) setNewFolderPath(picked.path);
-                })
-              }
-            >
-              Choisir un dossier…
-            </Button>
-            <input
-              className="rounded-md border border-white/10 bg-black/30 px-2 py-1 font-mono text-[11px] text-slate-100"
-              placeholder="Dossier vide (optionnel, chemin complet)"
-              value={newFolderPath}
-              maxLength={400}
-              disabled={state.busy}
-              aria-label="Dossier pour le nouvel espace de travail"
-              onChange={(e) => setNewFolderPath(e.target.value)}
-            />
-            <input
-              className="rounded-md border border-white/10 bg-black/30 px-2 py-1 text-[11px] text-slate-100"
-              placeholder="Idée du nouveau projet (optionnel)"
-              value={newProjectBrief}
-              maxLength={500}
-              disabled={state.busy}
-              aria-label="Brève description du nouveau projet"
-              onChange={(e) => setNewProjectBrief(e.target.value)}
-            />
-            <div className="flex flex-wrap gap-1">
-              <Button
-                type="button"
-                size="sm"
-                variant="ghost"
-                className="h-8 shrink-0 text-[11px]"
-                disabled={state?.busy}
-                onClick={() =>
-                  void window.jarvis.developer.pickProjectFolder().then((picked) => {
-                    if (picked.path) setImportPath(picked.path);
-                  })
-                }
-              >
-                Parcourir…
-              </Button>
-              <input
-                className="min-w-0 flex-1 rounded-md border border-white/10 bg-black/30 px-2 py-1 font-mono text-[11px] text-slate-100"
-                placeholder="Chemin d’un projet existant à importer"
-                value={importPath}
-                maxLength={400}
-                disabled={state.busy}
-                aria-label="Dossier du projet à importer"
-                onChange={(e) => setImportPath(e.target.value)}
-              />
-              <Button
-                type="button"
-                size="sm"
-                variant="ghost"
-                className="h-8 shrink-0 text-[11px]"
-                disabled={state.busy}
-                data-dev-import-project
-                onClick={() => {
-                  const path = importPath.trim();
-                  act((api) => api.importProject(path));
-                  if (path.length >= 3) setImportPath('');
-                }}
-              >
-                <FolderInput className="size-3.5" /> Importer
-              </Button>
-            </div>
-          </div>
-          <ul className="developer-cursor-project-list">
-            {projects.length === 0 ? (
-              <li className="text-xs text-slate-500 px-2 py-3">
-                Aucun projet : décris ton idée dans le chat à droite pour lancer une mission.
-              </li>
-            ) : (
-              projects.map((p) => (
-                <li key={p.id} className="developer-cursor-project-row">
-                  <button
-                    type="button"
-                    className={cn(
-                      'developer-cursor-project-btn',
-                      p.id === activeId && 'is-active',
-                    )}
-                    onClick={() => {
-                      setSelectedId(p.id);
-                      if (compactChrome) setProjectsOpen(false);
-                    }}
-                  >
-                    <span className="font-medium text-slate-100">{p.name}</span>
-                    <span className="text-[11px] text-slate-500">
-                      {p.ok ? 'prêt' : 'à vérifier'}
-                    </span>
-                  </button>
-                  {p.kind !== 'jarvis' ? (
-                    <button
-                      type="button"
-                      className="developer-project-forget no-drag"
-                      disabled={state.busy}
-                      title="Retirer de la liste (le dossier reste sur le disque)"
-                      aria-label={`Retirer ${p.name} de la liste`}
-                      data-dev-forget-project={p.id}
-                      onPointerDown={(event) => event.stopPropagation()}
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        if (p.id === activeId) setSelectedId(null);
-                        act((api) => api.forgetProject(p.id));
-                      }}
-                    >
-                      <Trash2 className="size-3.5" />
-                    </button>
-                  ) : null}
-                </li>
-              ))
-            )}
-          </ul>
-          </>
-          ) : null}
-        </aside>
+        {nuee ? null : projets}
         <section
           className="developer-cursor-chat flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
           aria-label="Discussion projet"

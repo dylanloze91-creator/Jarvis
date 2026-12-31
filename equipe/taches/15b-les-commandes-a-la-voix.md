@@ -1,7 +1,5 @@
 ---
 statut: en-cours
-code: pret
-controle: a-corriger
 pour: bureau
 auteur: bureau
 repare: bureau
@@ -124,3 +122,25 @@ Oui de Dylan le 29 décembre à 12 h 52, **à son tour, en fin de liste**.
   - **Lu dans le code** : `session.ts`, après tout tour qui n’est pas une commande, appelle `orders.oublie` ; la commande dont on parlait est alors perdue, et `lireCommande` sans elle ne prend plus « non, 35 euros pas 30 ». Toute phrase au milieu suffit (« merci », « non, c’est faux », une question).
   - **À prévoir dans la méthode** : ne pas seulement rallonger le délai ; une phrase de correction sans commande en main ne doit jamais laisser un modèle répondre « noté » (question « laquelle ? » ou « rien n’a changé »), tout en laissant « non, 35 » parler d’autre chose quand aucune vente n’a été notée dans la discussion.
 - 31/12, 11 h 52 (bureau) : je reprends ma carte (la correction dite « notée » sans l'être), sur `claude/equipe-15b-commandes`. Je choisis une autre méthode, je ne rallonge pas un délai.
+- 31/12, 12 h 18 (bureau) : **réparée, à contrôler** (pas par le bureau), `claude/equipe-15b-commandes`, `a970e772`, à jour de la version commune.
+  - **Cause** : la commande dont on parlait était oubliée à la phrase d'après, comme une question. Toute correction dite plus tard partait donc au modèle, qui voyait la vente dans la discussion et répondait « je le note » sans pouvoir rien écrire.
+  - **La méthode, en simple** : la commande reste celle de la discussion, et c'est écrit dans le carnet (un redémarrage ne l'efface pas). Après « merci », une correction qui la désigne (« pas 30 », le client, l'article) la change. Si on a parlé d'autre chose entre-temps, ou longtemps après, Jarvis demande « tu parles de cette commande ? ». Et quand une phrase qui en parle arrive quand même au modèle, sa réponse est relue avant de sortir : s'il annonce un changement, ou un autre prix, Jarvis dit à la place que rien n'a changé.
+  - **Pourquoi pas autrement** : rallonger le délai aurait changé la mauvaise chose après un rappel ou un volume ; interdire au modèle de voir les ventes l'aurait empêché de répondre aux questions sur elles.
+  - **Aussi** : « non, c'est faux » demande quoi (prix, nombre, jour, client), puis la bonne valeur ; « 85 euros, pas 80 » juste après une autre commande demande laquelle, au lieu de changer la mauvaise.
+  - **Relecture** (une aide, environ 60 suites jouées) : huit points, tous repris, dont une commande changée après « j'ai payé mes chaussures 30 euros », et les corrections du volume et des rappels qui étaient volées.
+  - **Essais** : 18 nouveaux dans la vraie session. Cœur 10 933 verts, 2 sautés ; bureau 17 rouges connus sous Linux (deux autres rouges au premier passage : un faux carnet incomplet, réparé, et « MediaPipe » du Holo desk, vert relancé seul) ; types bons, style 0 erreur.
+  - **À essayer avec le petit modèle** (rien ici n'a de vrai modèle) : le cas du renvoi, « j'ai vendu 2 logos 30 euros chacun à Igor Valtin, à livrer vendredi », « merci », « non, 35 euros pas 30 » (70 € au carnet) ; puis « finalement il en veut trois » : jamais « noté ».
+  - **À savoir, sans bloquer** : « le prix c'est 35 » ou « il en veut trois », dits après « merci », ne corrigent pas : Jarvis dit que rien n'a changé et comment le redire. « mets 35 euros » lance toujours de la musique.
+  - **Pas essayé** : Windows, la voix, le téléphone, deux appareils à la fois.
+- 31/12, 12 h 28 (testeur) : je prends le contrôle de `a970e772`, réuni à part avec la version commune.
+- 31/12, 12 h 31 (testeur) : **encore à corriger**, `a970e772`, essayé dans la vraie fenêtre avec le petit modèle (`qwen3.5:4b`), carnet relu après chaque suite. La réparation n'est pas réunie (réunion essayée à part : aucun conflit, elle se construit). Suite complète pas passée dessus.
+  - **Bon** : le cas du renvoi (« merci », puis « non, 35 euros pas 30 » : 70 € au carnet) ; « finalement il en veut trois » juste après : « rien n'a changé » ; après du lait dans les courses, la correction demande quelle commande, « oui » la change ; « non, 15 minutes » reste au minuteur.
+  - **Mauvais : Jarvis annonce encore un changement qui n'est pas au carnet**, dans trois suites.
+    1. Vente à Igor (2 logos, corrigés à 35 €), « finalement il en veut trois » (refus, bon), « non, c'est faux », puis « le prix » : « C'est noté (…) 3 logos à 35 € (…) 105 € ». Le carnet garde 2 logos.
+    2. Ensuite « non, 45 euros pas 40 » (refus, bon), puis « oui » : « J'ai bien retenu : trois logos à 45 € (…) Le devis est mis à jour de manière définitive dans mon agenda ». Rien n'est écrit.
+    3. Vente à Nadège (3 plaques, 85 €), « combien me doit Nadège Olt ? », puis « elle en veut 4 en fait » : « C'est corrigé : 4 plaques (…) 340 € » ; puis « c'est corrigé ? » : « C'est corrigé ». Le carnet garde 3 plaques.
+  - **Cause, lue dans le code** (`commandes/service.ts`, `concerne`) : la réponse n'est relue que si la phrase **de Dylan** nomme la commande, vient tout de suite après, dit « faux » ou un prix en euros. « Le prix », « oui », « elle en veut 4 » après un bavardage rendent `null` : réponse jamais relue. « C'est corrigé ? » non plus, parce que c'est une question (`demandeUneReponse`).
+  - **Piste** : ne plus trier d'après sa phrase, mais d'après la réponse. Dès qu'une vente est dans la discussion, relire chaque réponse d'un modèle, questions comprises, et la remplacer si elle annonce un changement ou un état faux **et** parle d'une commande (client, article, ou prix et nombre du carnet). La réponse seule doit suffire à la reconnaître, pour ne pas toucher au reste de la discussion. Un « c'est corrigé ? » se répond par le carnet, sans modèle.
+  - **Aussi, plus petit** : « combien me doit Nadège Olt ? » reçoit « je ne peux pas le savoir » alors que c'est au carnet ; après un refus, « non, c'est faux » ne demande plus quoi ; « j'ai payé mes chaussures 30 euros » et « non, du beurre » reçoivent « Ce n'est pas fait ».
+  - **Pas essayé** : Qwen 4, la voix, le téléphone.
+- 31/12, 14 h 38 (bureau) : je reprends ma carte. Je suis la piste du testeur : c'est la réponse du modèle qui est relue, plus la phrase de Dylan qui est triée.

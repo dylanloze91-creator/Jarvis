@@ -36,12 +36,23 @@ import type {
   FicheMonde,
   Rate,
   TacheRate,
+  ResultatExamen,
+  RoleModele,
 } from '@jarvis/core';
 import type { LocalLearningRuntimeStatus } from '@jarvis/core';
 import type { AtelierEtat, VideoJointe } from '@jarvis/core';
 import type { ImportLine, PenseBeteAction, PenseBeteSnapshot, RecipeAction, RecipeView, ReminderKind, RetainedAction, RetainedView } from '@jarvis/core';
 import type { DirectProjectDefaults, ImageFormat, ImageProject } from '@jarvis/core';
 import type { DeveloperApi } from './developerIpc.js';
+
+/** Carte 14 : les examens gardés, celui qui passe, et ce qu'il faut dire (arrêté, refusé). */
+export interface EtatExamen {
+  examens: ResultatExamen[];
+  enCours: { modele: string; texte: string } | null;
+  dit: string | null;
+  /** Le modèle d'avant, par rôle : pour y revenir d'un clic. */
+  avant: Partial<Record<RoleModele, string>>;
+}
 
 /** Exemple étiqueté envoyé au main : caractéristiques + extrait de 2 s (aucun extrait pour un fond sonore). */
 export interface WakeLearningSampleInput {
@@ -279,6 +290,11 @@ export const IpcChannel = {
   savoirGet: 'savoir:get',
   savoirFiche: 'savoir:fiche',
   savoirAct: 'savoir:act',
+  modelesExamen: 'modeles:examen',
+  modelesExaminer: 'modeles:examiner',
+  modelesArreter: 'modeles:arreter',
+  modelesChoisir: 'modeles:choisir',
+  modelesRevenir: 'modeles:revenir',
   ratesVue: 'rates:vue',
   ratesFaux: 'rates:faux',
   ratesEffacer: 'rates:effacer',
@@ -783,6 +799,10 @@ export interface MachineSnapshot {
   ramUsedBytes: number | null;
   ramTotalBytes: number | null;
   version: string | null;
+  /** Un jeu est ouvert : rien ne s'anime (carte 18). Absent de l'aperçu hors Electron. */
+  jeu?: boolean;
+  /** La fenêtre est masquée ou réduite : rien ne se dessine. La page, elle, se croit toujours visible (écoute du réveil). */
+  cachee?: boolean;
 }
 
 export interface RuntimeStatus {
@@ -1299,6 +1319,16 @@ export interface JarvisApi {
     /** Contrôlée par Jarvis : une plaque ou un numéro de série la fait refuser, avec la raison. */
     setFiche(fiche: unknown): Promise<ControleFiche>;
     act(action: CarnetAction): Promise<EntreeCarnet[]>;
+  };
+  /** Carte 14 : l'examen d'un modèle déjà installé. Il ne change aucun réglage. */
+  modeles: {
+    examen(): Promise<EtatExamen>;
+    examiner(modele: string): Promise<EtatExamen>;
+    arreter(): Promise<EtatExamen>;
+    /** Enregistré tout de suite, à partir des réglages déjà enregistrés. */
+    choisir(role: RoleModele, modele: string): Promise<{ settings: Settings; status: RuntimeStatus }>;
+    /** Remet exactement ce que le dernier choix de ce rôle avait changé. */
+    revenir(role: RoleModele): Promise<{ settings: Settings; status: RuntimeStatus }>;
   };
   /** Carte 11b : le journal des ratés de Jarvis. */
   rates: {

@@ -1,5 +1,10 @@
 import {
+  CODEUR_DE_LA_PETITE_CARTE,
   GOOGLE_REDIRECT_URI,
+  appliquerChangements,
+  choisirModele,
+  MODELE_DISCUSSION_FORT,
+  MODELE_TETE,
   defaultSettings,
   describeGoogleAccess,
   emptyPersonalization,
@@ -7,10 +12,12 @@ import {
   formatMailForConfirmation,
   googleScopesFor,
   summarizeMailSend,
+  type OllamaStatusResult,
   type Settings,
 } from '@jarvis/core';
 import type {
   ChatEvent,
+  EtatExamen,
   GoogleStatus,
   JarvisApi,
   MachineSnapshot,
@@ -23,10 +30,28 @@ import type {
 } from '../../../shared/ipc';
 import type { PenseBeteSnapshot } from '@jarvis/core';
 import desktopPackage from '../../../../package.json' with { type: 'json' };
+import { atelierSampleVersions } from './atelierSample';
 import { createPreviewDeveloperApi } from './developerBridge';
 
 /** Carte 11b : ratés inventés, pour l'aperçu. */
 const rateApercu = (id: string, demande: string, reponse: string, dit: string, voulu: string | null, groupe: string | null) => ({ id, le: Date.now() - 86_400_000, genre: 'compris' as const, dit, demande, reponse, outils: [{ nom: 'spotify_play', ok: true }], equipe: 'musique', voulu, groupe });
+/** `?scene=modeles` : des modèles et des notes inventés, pour regarder la page « Les modèles de Jarvis ». */
+const modeleApercu = (name: string, sizeBytes: number, capabilities: string[], contextLength: number) => ({ name, sizeBytes, parameterSize: '?', quantizationLevel: 'Q4_K_M', supportsTools: capabilities.includes('tools'), capabilities, contextLength });
+const MODELES_APERCU: OllamaStatusResult = {
+  status: 'detected',
+  baseUrl: 'http://127.0.0.1:11434',
+  message: '4 modèles installés.',
+  models: [modeleApercu(MODELE_TETE, 24e9, ['completion', 'tools', 'vision', 'thinking'], 262_144), modeleApercu(MODELE_DISCUSSION_FORT, 4.7e9, ['completion', 'tools'], 32_768), modeleApercu('nouveau-modele:32b', 20e9, ['completion', 'tools', 'thinking'], 131_072), modeleApercu(CODEUR_DE_LA_PETITE_CARTE, 4.7e9, ['completion', 'tools'], 32_768)],
+};
+const EXAMENS_APERCU: EtatExamen = {
+  examens: [
+    { modele: MODELE_TETE, le: 1, notes: { discuter: { reussies: 8, total: 9 }, equipe: { reussies: 18, total: 20 }, outils: { reussies: 3, total: 3 }, code: { reussies: 1, total: 2 } }, secondes: 4.2, rates: [] },
+    { modele: 'nouveau-modele:32b', le: 2, notes: { discuter: { reussies: 9, total: 9 }, equipe: { reussies: 15, total: 20 }, outils: { reussies: 3, total: 3 }, code: { reussies: 2, total: 2 } }, secondes: 6.8, rates: ['« un truc calme pour bosser » confié à la mauvaise équipe.', '« trouve mon CV » confié à la mauvaise équipe.'] },
+  ],
+  enCours: null,
+  dit: null,
+  avant: { discussion: 'ancien-modele:8b' },
+};
 const RATES_APERCU = {
   taches: [
     {
@@ -54,6 +79,8 @@ export function installPreviewBridge(): void {
   let settings: Settings = {
     ...defaultSettings,
     stayVisibleOnBlur: true,
+    // `?aspect=nuee` : l'aspect de la carte 18.
+    ...(new URLSearchParams(window.location.search).get('aspect') === 'nuee' ? { aspect: 'nuee' as const } : {}),
   };
   const listeners = new Set<(event: ChatEvent) => void>();
   let phone: PhoneStatus = {
@@ -94,6 +121,9 @@ export function installPreviewBridge(): void {
       googleClientId: '123456789012-jarvisdesktop.apps.googleusercontent.com',
       googleClientSecret: 'GOCSPX-apercu',
     };
+  }
+  if (search.get('scene') === 'modeles') {
+    settings = { ...settings, provider: 'ollama', model: MODELE_DISCUSSION_FORT, orchestra: { enabled: true, brain: MODELE_DISCUSSION_FORT, teams: {} } };
   }
   if (search.get('scene') === 'backup') {
     settings = { ...settings, backup: { directory: 'Disque de sauvegarde', frequency: 'weekly', keep: 4 } };
@@ -308,7 +338,7 @@ export function installPreviewBridge(): void {
       marketDataProviders: async () => [
         { id: 'yahoo-finance', label: 'Yahoo Finance', requiresApiKey: false },
       ],
-      ollamaStatus: async () => ({
+      ollamaStatus: async () => (search.get('scene') === 'modeles' ? MODELES_APERCU : {
         status: 'absent',
         baseUrl: 'http://127.0.0.1:11434',
         models: [],
@@ -551,6 +581,16 @@ export function installPreviewBridge(): void {
       setFiche: async () => ({ ok: false as const, raisons: ['Indisponible dans l’aperçu.'] }),
       act: async () => [],
     },
+    modeles: {
+      examen: async () => EXAMENS_APERCU,
+      examiner: async () => EXAMENS_APERCU,
+      arreter: async () => EXAMENS_APERCU,
+      choisir: async (role, modele) => {
+        settings = { ...settings, ...appliquerChangements(settings, choisirModele(settings, role, modele) ?? []).patch };
+        return { settings, status: status() };
+      },
+      revenir: async () => ({ settings, status: status() }),
+    },
     rates: {
       vue: async () => RATES_APERCU,
       faux: async () => ({ ok: true, text: 'Noté.' }),
@@ -602,6 +642,16 @@ export function installPreviewBridge(): void {
     },
   };
 
+  // `?scene=piece` : les fichiers d'une pièce inventée, pour voir l'écran 3D et la sphère. Ailleurs, comme avant.
+  if (new URLSearchParams(window.location.search).get('scene') === 'piece') {
+    api.atelier = {
+      fichier: async (_dossier, fichier) => {
+        const data = atelierSampleVersions().find((one) => `v${one.numero}.stl` === fichier)?.stl;
+        return data ? { ok: true, data: new Uint8Array(data) } : { ok: false, error: 'absent' };
+      },
+      ouvrirDossier: async () => ({ ok: true }),
+    };
+  }
   window.jarvis = api;
 }
 

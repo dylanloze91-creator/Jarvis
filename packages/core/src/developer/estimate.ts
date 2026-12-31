@@ -1,4 +1,4 @@
-import type { CodeModelSpec } from './codeModels.js';
+import type { CodeModelSpec } from '../modeles/codeModels.js';
 import { mainGpu, type HardwareFacts } from './hardware.js';
 
 /**

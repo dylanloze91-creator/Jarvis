@@ -2,7 +2,7 @@ import { codeModelById, type CodeModelRole } from './codeModels.js';
 import {
   OLLAMA_RTX2060_6GB_RECOMMENDATIONS,
   type OllamaRecommendationRole,
-} from '../providers/ollamaModels.js';
+} from './ollamaModels.js';
 import type { OllamaModelInfo } from '../providers/ollamaStatus.js';
 
 const CODE_ROLE_SUMMARY: Record<CodeModelRole, string> = {

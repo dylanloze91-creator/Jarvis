@@ -388,6 +388,23 @@ describe('« compare », « quel est le meilleur », « avant d’acheter » : u
   });
 });
 
+describe('un autre modèle comme tête, par ce seul réglage (carte 14)', () => {
+  it('« demande à Qwen 4 » reste compris et part au nouveau modèle ; son nom ne se lit que dans le détail', async () => {
+    const { say, requests } = build({ qwen4: true, orchestra: { enabled: true, brain: 'petit:7b', qwen4Model: 'nouveau:32b' } });
+    for (const phrase of ['Demande à Qwen 4 de me faire un plan pour ranger l’atelier', 'Demande à ta tête de me faire un plan pour ranger l’atelier', 'Réfléchis bien, compare-moi deux alimentations de 1000 watts']) {
+      const turn = await say(phrase);
+      expect([phrase, turn.route?.team, turn.route?.model]).toEqual([phrase, 'tete', 'nouveau:32b']);
+      expect(turn.requests.at(-1)?.model).toBe('nouveau:32b');
+      expect(turn.reply).toContain('Voici ma réponse.');
+      const dit = [turn.reply, ...turn.waiting.map((event) => event.message)].join(' ');
+      expect(dit).not.toMatch(/qwen|nouveau:32b/i);
+    }
+    // La discussion ordinaire garde son petit modèle, et l'ancien nom n'est plus demandé à personne.
+    expect((await say('Bonjour, comment vas-tu ?')).requests.at(-1)?.model).toBe('petit:7b');
+    expect(new Set(requests.map((request) => request.model))).toEqual(new Set(['petit:7b', 'nouveau:32b']));
+  });
+});
+
 describe('des nouvelles pendant que Qwen 4 travaille', () => {
   it('« Je charge Qwen 4… » puis « Qwen 4 réfléchit… », et plus rien dès que la réponse arrive', async () => {
     let asked = 0;
@@ -403,8 +420,8 @@ describe('des nouvelles pendant que Qwen 4 travaille', () => {
     expect(turn.route).toMatchObject({ team: 'tete' });
     const news = turn.waiting.map((event) => event.message);
     expect(news.length).toBeGreaterThanOrEqual(3);
-    expect(news[0]).toMatch(/^Je charge Qwen 4… \(\d+ s\)$/);
-    expect(news.some((message) => message.startsWith('Qwen 4 réfléchit…'))).toBe(true);
+    expect(news[0]).toMatch(/^Je charge mon grand modèle… \(\d+ s\)$/);
+    expect(news.some((message) => message.startsWith('Je réfléchis…'))).toBe(true);
     expect(turn.waiting.every((event) => event.overdue === undefined)).toBe(true);
     // La première nouvelle part tout de suite, avant même la réponse du modèle.
     const types = turn.events.map((event) => event.type);
@@ -427,7 +444,7 @@ describe('des nouvelles pendant que Qwen 4 travaille', () => {
     });
     const turn = await say('Réfléchis bien, compare-moi deux alimentations de 1000 watts');
     const news = turn.waiting.map((event) => event.message);
-    expect(news[0]).toMatch(/^Qwen 4 réfléchit…/);
+    expect(news[0]).toMatch(/^Je réfléchis…/);
     expect(news[1]).toMatch(/^VX se sert de Qwen 4 : j’attends mon tour… \(\d+ s\)$/);
     expect(turn.reply).toContain('Voici ma réponse.');
   });
@@ -493,7 +510,7 @@ describe('des nouvelles pendant que Qwen 4 travaille', () => {
     expect(turn.reply).toContain('Voici ma réponse.');
     const news = turn.waiting.map((event) => event.message);
     expect(news[0]).toMatch(/^VX se sert de Qwen 4/);
-    expect(news.at(-1)).toMatch(/^Qwen 4 réfléchit…/);
+    expect(news.at(-1)).toMatch(/^Je réfléchis…/);
   });
 
   it('pendant que la réponse de Qwen 4 s’écrit, plus de « Qwen 4 réfléchit… » (essai réel du 23 décembre : il continuait)', async () => {
@@ -535,7 +552,7 @@ describe('des nouvelles pendant que Qwen 4 travaille', () => {
     const { say } = build({ qwen4: true, never: true, waitingClock: { everyMs: 50, deadlineMs: 300 } });
     const turn = await say('Réfléchis bien, compare-moi deux alimentations de 1000 watts');
     expect(turn.errors).toHaveLength(1);
-    expect(turn.errors[0]?.message).toContain('Qwen 4 n’a pas fini');
+    expect(turn.errors[0]?.message).toContain('Je n’ai pas fini');
     expect(turn.events.at(-1)?.type).toBe('done');
   });
 });

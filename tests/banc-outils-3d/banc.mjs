@@ -20,7 +20,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const repo = resolve(here, '..', '..');
 const core = await import(pathToFileURL(join(repo, 'packages', 'core', 'dist', 'index.js')).href);
 
-const args = { modele: core.QWEN4_DEFAULT_MODEL, seulement: '', sortie: join(here, 'resultats'), ollama: 'http://127.0.0.1:11434', exemples: 'non' };
+const args = { modele: core.MODELE_TETE, seulement: '', sortie: join(here, 'resultats'), ollama: 'http://127.0.0.1:11434', exemples: 'non' };
 for (let i = 2; i < process.argv.length; i += 2) {
   const key = process.argv[i].replace(/^--/, '');
   if (key in args) args[key] = process.argv[i + 1] ?? '';

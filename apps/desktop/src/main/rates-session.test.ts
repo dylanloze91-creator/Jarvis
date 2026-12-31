@@ -119,6 +119,8 @@ async function trier(jarvis: Awaited<ReturnType<typeof start>>, reponse: string,
   });
   tri.turnEnded();
   await new Promise((resolve) => setTimeout(resolve, 60));
+  // De vrais fichiers : sous Windows, écrire prend parfois plus longtemps.
+  while (tri.working) await new Promise((resolve) => setTimeout(resolve, 5));
   return demandes;
 }
 

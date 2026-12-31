@@ -1,4 +1,4 @@
-import { CODE_MODEL_PLACE } from '../codeModels.js';
+import { CODE_MODEL_PLACE } from '../../modeles/codeModels.js';
 import { fallbackFactory } from './fallbacks.js';
 import type { RealBenchResult } from './realBench.js';
 import type { MissionKind } from './router.js';

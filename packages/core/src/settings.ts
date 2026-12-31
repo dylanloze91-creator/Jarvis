@@ -1,3 +1,4 @@
+import { MODELE_DISCUSSION } from './modeles/fiches.js';
 import { z } from 'zod';
 import { DEFAULT_SYSTEM_PROMPT } from './agent/agent.js';
 import { FIX_ATTEMPTS_MAX, FIX_ATTEMPTS_MIN } from './developer/taskPlan.js';
@@ -200,7 +201,7 @@ export const settingsSchema = z.object({
    * reste `qwen2.5:3b` : `qwen3.5:4b` est recommandé, mais l'appel d'outils
    * sur une RTX 2060 6 Go n'est pas encore vérifié.
    */
-  fallbackModel: z.string().min(1).default('qwen2.5:3b'),
+  fallbackModel: z.string().min(1).default(MODELE_DISCUSSION),
   /** Journal technique. Les secrets restent masqués même quand il est actif. */
   debugLogging: z.boolean().default(false),
   /** Fournisseur utilisé par l'outil `web_search`. Google HTML sans clé par défaut. */
@@ -395,7 +396,7 @@ export const settingsSchema = z.object({
        * comme avant. `qwen4` : Qwen 4 trie et répond pour toutes les équipes. Pas de défaut Zod.
        */
       cerveau: z.enum(BRAIN_CHOICES).optional(),
-      /** Étiquette Ollama de Qwen 4. Absente : `qwen4:35b-a3b`. */
+      /** Modèle de la tête (étiquette Ollama), quel qu'il soit : le nom du champ date de Qwen 4 et reste, pour les réglages déjà enregistrés. Absent : `MODELE_TETE`. */
       qwen4Model: z.string().max(200).optional(),
       /**
        * La « tête » (Qwen 4) pour le travail lourd, quand le cerveau est le 7B. Absent : proposée
@@ -446,6 +447,11 @@ export const settingsSchema = z.object({
       humour: z.boolean().default(true),
     })
     .optional(),
+  /**
+   * L'aspect des fenêtres du PC (carte 18). Absent ou `avant` : exactement celui d'avant ; `nuee` : la discussion en grand
+   * et la sphère de points bleus. Pas de défaut Zod. Une valeur inconnue ne touche à rien d'autre.
+   */
+  aspect: z.enum(['nuee', 'avant']).optional(),
   /**
    * VX, le logiciel de montage (`docs/specs/jarvis-et-vx.md`) : où il en est, ses demandes, chacun son tour sur Qwen 4. Absent ou coupé :
    * aucun fichier partagé, rien ne change. Pas de défaut Zod.
