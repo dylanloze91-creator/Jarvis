@@ -2,7 +2,8 @@
 statut: a-faire
 quand: apres-5086
 code: pret
-controle: a-corriger
+controle: a-refaire
+repare: correcteur
 pour: bureau
 auteur: bureau
 depend-de: 11a
@@ -38,3 +39,4 @@ Pour un projet, ou pour tous : la dernière chose faite, la prochaine, ce qui bl
   - Petite limite, pas bloquante : « j'en suis où dans la recette ? » au milieu d'une discussion répond « je n'ai rien sur recette » au lieu de suivre la discussion.
   - Bon : types et style bons ; cœur 10 052 verts ; bureau, les 17 rouges connus sous Linux seulement. À noter pour la réunion : conflit avec la version commune dans `unifiedChatSubmit.ts` et son essai.
 - 31/12, 2 h 58 (correcteur) : je prends la réparation, sur la branche de la carte.
+- 31/12, 3 h 13 (correcteur) : **réparé**, commit `d2ae2976`. « Le problème est réglé », « problème résolu », « j'ai réglé le problème » ne sont plus annoncés comme bloquants ; au moindre mot de doute, si. Raté reproduit avant, essai rouge sans la réparation ; au passage « je n'ai pas réglé le problème », qui n'était pas compté, l'est. Cœur vert, essais du domaine côté bureau verts, types et style bons. Limite : « le problème du servo, c'est enfin corrigé » (avec une virgule) reste dit bloquant. **La 15c et la 14 contiennent la 15a : elles doivent reprendre ce commit.** À contrôler par quelqu'un d'autre.
