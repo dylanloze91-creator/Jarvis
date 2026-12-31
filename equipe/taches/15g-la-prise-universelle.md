@@ -16,9 +16,10 @@ MCP est une prise standard entre une IA et un logiciel. Aujourd'hui, chaque logi
 - Un outil branché n'est montré qu'à l'équipe qui en a besoin : trop d'outils perdent un petit modèle.
 - **L'imprimante reste à l'atelier** : aucune impression par cette prise.
 - Aucune prise branchée : Jarvis est exactement celui d'avant.
-- **Un seul logiciel pour commencer**, FreeCAD ou Blender : Dylan choisit quand la carte arrive.
+- **La prise sert à tout ce qui a déjà une prise MCP** (rappelé par Dylan le 31 décembre) : elle n'est faite pour aucun logiciel en particulier. FreeCAD, puis Blender, ne sont que les deux essais qui le prouvent.
 
 **Réussi si** : dix demandes simples sur ce premier logiciel marchent, un deuxième se branche sans toucher au code, et un outil piégé qui donne des ordres est ignoré.
 
 ## Journal
 - 29/12, 17 h 40 (responsable) : écrite, d'après ses choix dans le rapport d'idées.
+- 31/12, 11 h 20 (responsable) : Dylan rappelle le but, une prise vers beaucoup d'outils. **Plus de choix à attendre de lui** : essais avec FreeCAD d'abord, Blender ensuite. Installer l'un ou l'autre, ou leur prise, attend toujours son oui. La carte part dès que la 14 est validée.
