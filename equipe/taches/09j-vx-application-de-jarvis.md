@@ -1,5 +1,5 @@
 ---
-statut: a-faire
+statut: en-cours
 pour: senior
 depend-de: 11c
 ---
@@ -86,3 +86,4 @@ Avant, « Annuler » remettait tout le montage dans l'état d'avant la demande, 
 - 30/12, 22 h 40 (responsable) : l'étape 1 est validée, c'est la part de la 5.0.86. **L'étape 2 attend la publication** (`quand:`). Senior : la 04l d'abord.
 - 31/12, 1 h 07 (responsable) : **l'étape 2 n'attend plus la publication** (Dylan : on avance toutes les autres tâches). Après la 03z, sur une branche à part. Rien n'est réuni avant la 5.0.86.
 - 31/12, 12 h 10 (responsable) : reste au senior : du travail est peut-être sur son poste, pas encore envoyé. Étape 2, dès qu'il est relancé.
+- 31/12, 16 h 22 (senior) : **je prends l'étape 2**, le lien direct. Jarvis : branche `claude/equipe-09j-lien` ; VX : `jarvis/lien-direct`, posée sur l'étape 1.

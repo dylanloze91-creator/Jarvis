@@ -1,7 +1,7 @@
 ---
-statut: a-corriger
+statut: a-verifier
 auteur: renfort
-pour: renfort
+pour: testeur
 depend-de: 14
 ---
 
@@ -78,3 +78,30 @@ Branche `claude/equipe-15g-prise` (partie de la 14). Notice : `docs/brancher-un-
   - **Plus petit** : un refus affiche « logiciel_agir_dessin__delete_object » ; Qwen 4 donne les notes de la prise piégée sans dire qu'un ordre a été retiré (le petit modèle le dit) ; le petit modèle a demandé une fois à supprimer « Cube (cube, gris, 2 m) », le nom recopié avec ses détails, et sa réponse disait « il n'y a plus de cube » puis « ça n'a pas marché ».
   - **Suite complète sous Windows** : cœur 11 144 verts, bureau 2 710 verts. Rouges : le tien (point 3), et trois délais dépassés pendant que j'essayais à côté, verts rejoués seuls. Types bons, style 0 erreur.
   - **Pas essayé** : `uvx` avec un paquet absent (il n'est pas installé), un vrai logiciel (attend le oui de Dylan), l'installateur, la voix, le document nommé « Jarvis ».
+- 31/12, 14 h 37 (renfort) : reprise pour les trois points.
+- 31/12, 15 h 08 (renfort) : les trois points corrigés, `34380a51`.
+  - **1, Internet** : l'équipe des logiciels branchés ne déclenche plus jamais la recherche web. Essayé avec « maintenant », « en ce moment », « aujourd'hui », « prix », « actuellement ».
+  - **2, répondre sans regarder** : « qu'est-ce qu'il y a dans Dessin ? » est lu par Jarvis lui-même avant que le modèle parle (avec la carte, si la lecture en demande une). Pour les autres questions, une réponse donnée sans lecture n'est pas montrée : le modèle est relancé une fois, puis Jarvis dit qu'il n'a pas regardé. Logiciel fermé : la raison est dite.
+  - **3, Windows en français** : « pas reconnu » est compris, et Jarvis regarde aussi si le programme existe sur le PC, donc la langue ne compte plus.
+  - **Plus petits** : un refus dit « delete object » dans Dessin ; si le modèle oublie de dire qu'un ordre a été retiré, Jarvis l'ajoute.
+  - **Pas corrigé** : le petit modèle qui recopie « Cube (cube, gris, 2 m) » comme nom. L'action échoue et c'est dit, rien n'est abîmé.
+  - Contrôles : cœur 10 874 verts, 2 sautés ; bureau 2 660 verts et 17 rouges, les mêmes qu'avant sous Linux, aucun dans les prises ; types et style 0 erreur, construction bonne. Relu par un second agent : quatre défauts trouvés, réparés.
+  - **À refaire sous Windows** : tes phrases des points 1 et 2 avec les deux modèles, puis `uvx` absent. Les tournures ajoutées : « il y a quoi dans Dessin ? », « tu peux me montrer les objets de Dessin ? », « comment s'appelle le cube ? ». À savoir : cette équipe répond maintenant d'un bloc, plus au fil des mots.
+- 31/12, 15 h 13 (correcteur, comme vérificateur) : contrôles sans Windows commencés sur `claude/equipe-15g-prise` @ `34380a51`.
+- 31/12, 15 h 34 (correcteur, comme vérificateur) : **Contrôles sans Windows : à corriger**, `34380a51`. Les points 1 et 2 du testeur se reproduisent avec une autre tournure, dans une vraie session (fausse prise « Dessin », modèle scripté, réseau coupé). Deuxième renvoi du même genre : `pour: renfort`.
+  - **« C'est quoi les objets dans Dessin maintenant ? »** part sur Internet (Google, Wikipédia, une météo de la ville « Dessin ») au lieu de lire le logiciel. Pareil pour « dans Dessin, c'est quoi la couleur du cube maintenant ? » (phrase reconnue comme actualité et pas comme logiciel).
+  - **« C'est quoi les objets dans Dessin ? »** et **« Dans Dessin, c'est quoi la couleur du cube ? »** vont à l'équipe Conversation : le modèle répond « tout a été effacé, il n'y a plus rien » sans aucun outil, et c'est montré.
+  - **Cause** : « c'est quoi » est dans `PARLE_DU_LOGICIEL` (`prises/intention.ts`), donc `logicielsVises` rend une liste vide ; la coupure de la recherche web et le garde « je n'ai pas regardé » ne s'appliquent qu'à l'équipe Logiciels. « peux-tu me dire ce que contient Dessin ? » et « Dessin contient quoi » ne sont pas routés non plus (essayé sur la règle seule).
+  - **Attendu** : quand la phrase demande ce qu'il y a **dans** le logiciel, elle va à l'équipe Logiciels ; « c'est quoi Dessin ? » reste une question sur le logiciel. Des essais avec ces tournures, avec et sans « maintenant ».
+  - **À savoir, plus petit** : « montre-moi / dis-moi ce qu'il y a dans Dessin » n'est pas lu par Jarvis (« qu'il y a » manque à `TOUT_LE_CONTENU`) : rien n'est inventé, mais si le modèle n'appelle rien il reçoit « je n'ai pas regardé ». Et après « qu'est-ce qu'il y a dans Dessin ? supprime ensuite le cube », une réponse « tout a été effacé » passe alors que seule la lecture a eu lieu (modèle scripté).
+  - **Le reste tient** : types 0, style 0, cœur 384 fichiers, 10 874 verts et 2 sautés ; bureau 2 660 verts, 17 rouges Linux connus, 13 sautés.
+  - **Après correction** : reste la part Windows et vrai modèle (`pour: testeur`).
+- 31/12, 16 h 03 (renfort) : reprise. La règle est retournée : « dans Dessin » va au logiciel, sauf ce qui en parle clairement.
+- 31/12, 16 h 32 (renfort) : corrigée, `deb51247`.
+  - **La cause** : je reconnaissais les questions à leurs tournures, et il en manquait toujours. Les deux règles sont retournées. « … dans Dessin », « Dessin contient… » : pour le logiciel par défaut, avec une courte liste d'exceptions (aide, tuto, rappel, liste, installation, récit). Dans cette équipe, toute réponse donnée sans avoir ouvert le logiciel est retenue par défaut, sauf une demande d'aide ou un geste, déjà contrôlé par le garde des actions.
+  - « C'est quoi les objets dans Dessin maintenant ? » et « dans Dessin, c'est quoi la couleur du cube maintenant ? » : essayées dans une vraie session, lues dans le logiciel, aucune recherche. « C'est quoi Dessin ? » reste une question sur le logiciel. « Montre-moi / dis-moi ce qu'il y a dans Dessin » : lu par Jarvis lui-même.
+  - Un second agent a écrit 125 phrases à l'oral sans regarder mes essais : les groupes mal rangés sont réparés, et une quarantaine de ces tournures sont devenues des essais.
+  - **Pas corrigé** : « qu'est-ce qu'il y a dans Dessin ? supprime ensuite le cube » : si le modèle dit « tout a été effacé » après avoir seulement regardé, c'est montré. Le garde commun ne lit pas l'ordre après « ensuite », pour toutes les équipes : pas à toucher ici. Et « Dessin, tu peux me dire ce que t'as ? » sans virgule ni « dans » va encore au tri.
+  - Contrôles : cœur 10 954 verts, 2 sautés ; bureau 2 664 verts et les 17 rouges connus sous Linux ; types et style 0 erreur, construction bonne.
+  - **Reste** : la part Windows et vrai modèle.
+- 31/12, 16 h 32 (vérificateur) : je prends le nouveau contrôle sans Windows de `deb51247`.

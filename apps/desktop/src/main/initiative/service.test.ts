@@ -98,9 +98,10 @@ describe('la bourse', () => {
 
   it('dehors, ntfy ne reçoit aucun nom ; « arrête de m’annoncer la bourse » coupe tout', async () => {
     const jarvis = setup();
-    jarvis.world.ntfy = true;
+    Object.assign(jarvis.world, { ntfy: true, push: false });
     await jarvis.start();
     await jarvis.service.setMode(true);
+    jarvis.ntfys.length = 0;
     await jarvis.service.told(point());
     await jarvis.until(at(15));
     expect(jarvis.ntfys).toHaveLength(1);
@@ -193,20 +194,73 @@ describe('dehors', () => {
     const jarvis = setup(options);
     await jarvis.start();
     await jarvis.service.setMode(true, PC);
+    // La notification d'essai du départ a son essai à elle : ici on compte les nouvelles.
+    jarvis.pushed.length = 0;
     return jarvis;
   };
 
-  it('une notification et rien sur les enceintes ; ntfy passe seul, sans nom de fichier', async () => {
+  it('une notification et rien sur les enceintes ; sans la page, ntfy passe seul, sans nom de fichier', async () => {
     const page = await outside();
     await page.service.print(printed());
     await page.until(at(14, 1));
     expect([page.spoken.length, page.pushed.length]).toEqual([0, 1]);
     const ntfy = await outside();
-    ntfy.world.ntfy = true;
+    Object.assign(ntfy.world, { ntfy: true, push: false });
     await ntfy.service.print(printed());
     await ntfy.until(at(14, 1));
-    expect([ntfy.spoken.length, ntfy.pushed.length, ntfy.ntfys.length]).toEqual([0, 0, 1]);
+    // La page est essayée d'abord ; aucun téléphone ne la reçoit.
+    expect([ntfy.spoken.length, ntfy.ntfys.length]).toEqual([0, 1]);
     expect(JSON.stringify(ntfy.ntfys)).not.toContain('boite');
+  });
+
+  it('ntfy répond « reçu » sans personne abonné : la page du téléphone passe d’abord', async () => {
+    const jarvis = setup();
+    jarvis.world.ntfy = true;
+    await jarvis.start();
+    await jarvis.service.setMode(true, PC);
+    await jarvis.service.print(printed());
+    await jarvis.until(at(14, 1));
+    expect(jarvis.pushed.map((one) => one.tag)).toEqual(['mode-dehors', expect.stringContaining('nouvelle-')]);
+    expect(jarvis.ntfys).toEqual([]);
+  });
+
+  it('la question « je la lance ? » au loin : posée sur la page du téléphone, sans jeton ntfy', async () => {
+    const jarvis = setup();
+    Object.assign(jarvis.world, { next: true, ntfy: true });
+    await jarvis.start();
+    await jarvis.service.setMode(true, PC);
+    await jarvis.service.print(printed());
+    await jarvis.until(at(14, 1));
+    expect(jarvis.pushed.at(-1)!.body).toContain('je la lance ?');
+    expect(jarvis.ntfys).toEqual([]);
+    expect(jarvis.service.reply('oui', PHONE)).toHaveProperty('request');
+  });
+
+  it('en passant dehors, une notification d’essai part et la réponse dit par où', async () => {
+    const page = setup();
+    await page.start();
+    const byPage = await page.service.setMode(true, PC);
+    expect(page.pushed.map((one) => one.body)).toEqual(['Mode dehors : je te préviens ici.']);
+    expect(byPage).toContain('sur ton téléphone');
+    await page.service.setMode(true, PC);
+    expect(page.pushed).toHaveLength(1);
+
+    const ntfy = setup();
+    Object.assign(ntfy.world, { push: false, ntfy: true });
+    await ntfy.start();
+    const byNtfy = await ntfy.service.setMode(true, PC);
+    expect(ntfy.ntfys).toEqual([{ title: 'Jarvis', text: 'Mode dehors : je te préviens ici.' }]);
+    expect(byNtfy).toContain('abonne-toi à ton sujet');
+
+    const down = setup();
+    down.world.push = false;
+    await down.start();
+    expect(await down.service.setMode(true, PC)).toContain('n’est pas partie');
+
+    const nobody = setup();
+    Object.assign(nobody.world, { push: false, reachable: false });
+    await nobody.start();
+    expect(await nobody.service.setMode(true, PC)).toContain('« Activer les notifications »');
   });
 
   it('ntfy en panne : la page du téléphone prend le relais ; rien ne part : nouvel essai, pas de perte', async () => {
@@ -263,9 +317,10 @@ describe('la question de la pièce suivante', () => {
   const asked = async (away = false) => {
     const jarvis = setup();
     jarvis.world.next = true;
-    jarvis.world.ntfy = away ? true : null;
+    Object.assign(jarvis.world, away ? { ntfy: true, push: false } : { ntfy: null });
     await jarvis.start();
     if (away) await jarvis.service.setMode(true, PC);
+    jarvis.ntfys.length = 0;
     await jarvis.service.print(printed());
     await jarvis.until(at(14, 1));
     return jarvis;
@@ -320,9 +375,10 @@ describe('la question de la pièce suivante', () => {
 
   it('le téléphone ne peut pas lancer d’impression : aucune question', async () => {
     const jarvis = setup();
-    Object.assign(jarvis.world, { next: true, ntfy: true, phonePrints: false });
+    Object.assign(jarvis.world, { next: true, ntfy: true, push: false, phonePrints: false });
     await jarvis.start();
     await jarvis.service.setMode(true, PC);
+    jarvis.ntfys.length = 0;
     await jarvis.service.print(printed());
     await jarvis.until(at(14, 1));
     expect(jarvis.ntfys).toEqual([{ title: 'Jarvis', text: 'L’impression est finie.' }]);

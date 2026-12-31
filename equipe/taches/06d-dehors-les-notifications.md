@@ -1,6 +1,7 @@
 ---
-statut: en-cours
-pour: correcteur
+statut: validee
+pour: verificateur
+auteur: correcteur
 facile: oui
 depend-de: 06
 ---
@@ -30,3 +31,16 @@ Vu par Dylan le 31 décembre à 12 h 54, sur la 5.0.86 : il touche « dehors »,
 - 31/12, 12 h 58 (responsable) : écrite. Demandé à Dylan ce que la bulle lui a répondu, pour savoir lequel des deux cas est le sien.
 - 31/12, 13 h (responsable) : Dylan précise que c'est ce que Jarvis **affiche**. C'est donc le cas « personne à prévenir », pas une notification perdue. La fenêtre du PC a la même réponse : même remède, avec le chemin exact à suivre.
 - 31/12, 14 h 33 (correcteur) : prise, sur `claude/equipe-06d-dehors`. Ce que Dylan veut : toucher « dehors » et voir arriver une notification sur son iPhone, ou savoir quoi faire. Ne couvrira pas : la preuve que ntfy a bien été reçu (le serveur ne le dit pas).
+- 31/12, 14 h 53 (correcteur) : faite, `claude/equipe-06d-dehors` @ `c9acb7f0`, à vérifier. Pas réunie.
+  - **Cause** : dehors, ntfy passait le premier, et il répond « reçu » même sans aucun abonné. **Pourquoi ça ne reviendra pas** : la page du téléphone passe d'abord, avec un essai qui a raté avant et passe après.
+  - **Ce qui change** : en passant dehors, « Mode dehors : je te préviens ici. » part aussitôt et Jarvis dit par où. Personne à prévenir : la phrase dit où activer les notifications, et le téléphone montre un bouton « Activer les notifications ».
+  - **La méthode, en simple** : Jarvis prévient d'abord par la page du téléphone, ntfy seulement si aucun téléphone ne l'a reçue. Ce que ça coûte : quand la page reçoit, « Je la lance ? » se répond dans la page, plus avec les boutons de ntfy. Ce que ça ne sait pas faire : prouver que la notification s'est affichée. L'autre façon, envoyer par les deux à la fois, ferait deux notifications.
+  - **Essais changés, voulu** : ceux qui attendaient ntfy en premier coupent maintenant la page. Aucune vérification enlevée.
+  - **Contrôles** : types et style bons ; essais de l'initiative, du topo et du téléphone verts, sauf 11 (`partage` et `siri`), qui ratent pareil sans mon changement, sous Linux. **Suite complète du bureau pas finie** (arrêtée après 10 minutes) : à passer au contrôle.
+  - **Pas essayé** : vrai iPhone, vrai ntfy, Windows. « Réussi si » reste à voir chez Dylan.
+- 31/12, 15 h 03 (vérificateur) : contrôles sans Windows commencés sur `claude/equipe-06d-dehors` @ `c9acb7f0`.
+- 31/12, 15 h 24 (vérificateur) : **Contrôles sans Windows : bon**, commit `c9acb7f0`. Réunie (carte facile).
+  - Types bons, style 0 erreur. Cœur 11 027 verts, 2 sautés ; bureau 2 681 verts, 14 sautés, 17 rouges connus sous Linux (les 6 mêmes fichiers). Sans la correction, les 4 essais nouveaux sont rouges.
+  - Mes cas : page seule, page qui plante, tout en panne puis retour (une seule notification), « je sors » redit ou dit à une enceinte, double appui, nuit, retour puis départ, rien qui part, personne à prévenir, « oui » donné une fois. Le chemin écrit (⚙, « Ce téléphone », « Activer les notifications ») existe bien.
+  - À savoir, sans bloquer : un autre appareil abonné resté à la maison reçoit à la place de ntfy ; après avoir activé les notifications, l'essai ne part qu'au prochain passage en « dehors ».
+  - **Reste chez Dylan** : toucher « dehors » sur son iPhone, voir l'essai, puis recevoir un rappel et une nouvelle.

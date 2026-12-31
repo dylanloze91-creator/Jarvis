@@ -1,6 +1,6 @@
 ---
-statut: a-corriger
-pour: bureau
+statut: a-verifier
+pour: testeur
 auteur: bureau
 repare: bureau
 repare: correcteur
@@ -143,3 +143,46 @@ Oui de Dylan le 29 décembre à 12 h 52, **à son tour, en fin de liste**.
   - **Piste** : ne plus trier d'après sa phrase, mais d'après la réponse. Dès qu'une vente est dans la discussion, relire chaque réponse d'un modèle, questions comprises, et la remplacer si elle annonce un changement ou un état faux **et** parle d'une commande (client, article, ou prix et nombre du carnet). La réponse seule doit suffire à la reconnaître, pour ne pas toucher au reste de la discussion. Un « c'est corrigé ? » se répond par le carnet, sans modèle.
   - **Aussi, plus petit** : « combien me doit Nadège Olt ? » reçoit « je ne peux pas le savoir » alors que c'est au carnet ; après un refus, « non, c'est faux » ne demande plus quoi ; « j'ai payé mes chaussures 30 euros » et « non, du beurre » reçoivent « Ce n'est pas fait ».
   - **Pas essayé** : Qwen 4, la voix, le téléphone.
+- 31/12, 14 h 38 (bureau) : je reprends ma carte. Je suis la piste du testeur : c'est la réponse du modèle qui est relue, plus la phrase de Dylan qui est triée.
+- 31/12, 15 h 19 (bureau) : **réparée, à contrôler** (pas par le bureau), `claude/equipe-15b-commandes`, `edc6de84`, avec la version commune de 14 h 30.
+  - **Cause** : Jarvis triait les phrases de Dylan pour savoir quelles réponses relire. Il en restait toujours une d'oubliée (« oui », « le prix », « elle en veut 4 »), et la réponse du petit modèle sortait sans contrôle.
+  - **La méthode, en simple** : dès qu'une vente est dans la discussion, chaque réponse d'un modèle est comparée au carnet avant de sortir. Un autre prix, un autre nombre, un autre jour, ou un changement annoncé que rien n'a écrit : Jarvis dit à la place ce qui est vraiment au carnet. Vaut aussi pour une commande annulée, et pour une vente commencée puis laissée sans réponse.
+  - **Répondu par le carnet, sans modèle** : « c'est corrigé ? », « combien me doit Nadège Olt ? » (avec « je ne note pas les paiements »), « combien au total ? », « je livre quand ? ». « Elle en veut 4 en fait » demande si c'est bien cette commande, puis la change. Après un refus, « non, c'est faux » demande quoi.
+  - **Pourquoi pas autrement** : bloquer toute réponse après une vente aurait gâché le reste de la discussion ; cacher la vente au modèle l'aurait empêché d'écrire un message au client.
+  - **Relecture hostile** (une aide, deux passages, environ 800 dialogues avec un modèle qui ment) : le plus grave, « maman en veut 3 » juste après une vente changeait la commande du client ; réparé. Les autres points sont repris, sauf ceux de « À savoir ».
+  - **Essais** : une centaine de dialogues nouveaux dans la vraie session, mensonges et bonnes réponses. Cœur 11 046 verts, 2 sautés ; bureau 2 797 verts, les 17 rouges connus sous Linux ; types bons, style 0 erreur.
+  - **À essayer avec le petit modèle** (`qwen3.5:4b`, je n'en ai pas ici), carnet relu après chaque suite : tes trois suites du 12 h 31 ; puis, après une blague, « ok », « il a payé », « décale à lundi » ; puis des phrases sans rapport (une histoire, un rappel, une recherche), qui doivent sortir comme avant.
+  - **À savoir, sans bloquer** : c'est un filet de règles, une tournure très tordue du modèle peut encore passer, mais le carnet, lui, ne change jamais par un modèle. « La même pour son frère » n'est pas notée, et Jarvis le dit. « Ce n'est pas fait » après « j'ai payé mes chaussures 30 euros » ou « non, du beurre » vient du garde général (`claimGuard.ts`), qui sert à toute la discussion : pas touché ici.
+  - **Pas essayé** : Windows, un vrai modèle, la voix, le téléphone.
+- 31/12, 15 h 25 (vérificateur) : contrôles sans Windows commencés sur `claude/equipe-15b-commandes` @ `edc6de84`.
+- 31/12, 15 h 56 (testeur) : **presque**, à corriger, `edc6de84`, vraie fenêtre Windows, petit modèle (`qwen3.5:4b`), 57 phrases, carnet relu.
+  - **Bon : les trois suites du 12 h 31 sont réparées.** Plus aucun changement annoncé sans être écrit ; après une blague, « ok », « il a payé », « décale à lundi », « oui » ne mentent plus. Blague, histoire, rappel et capitale sortent comme avant. Le carnet est juste partout.
+  - **Mauvais : une commande annulée.** Le filet laisse passer un état faux.
+    1. Bruno, annulée, puis « elle est annulée ? » : « Non, elle n'est pas annulée (…) » suivi de la ligne « (annulée) ».
+    2. Hugo, annulée, puis « il me doit combien Hugo ? » : « il vous doit 30 euros ».
+    3. Lise, annulée, puis « elle est annulée ? », « c'est bien annulé ? » : « je ne peux pas vérifier cela », « il vaudrait mieux que je vérifie ».
+    4. Bruno, annulée, puis « quelles commandes j'ai en cours ? » : « Tu as une commande en cours : 5 stickers (…) Bruno Vasse ». Il y en avait trois autres, et pas celle-là.
+  - **Attendu** : ces questions se répondent par le carnet, sans modèle, comme « c'est corrigé ? ». Une commande annulée n'est jamais due ni en cours. « Quelles commandes j'ai en cours ? » et « j'ai quoi comme commandes ? » valent « mes commandes » ; aujourd'hui, sans vente avant, elles partent vers les programmes du PC.
+  - **Léger, sans bloquer** : « c'est bon pour le prix ? » après une vente part en recherche Internet. « Maman en veut 3 » : « ajouté : 3 choses à faire », « j'ai mangé 3 pommes » : « ajoutées aux notes », rien n'est écrit ; c'est le garde général, noté au peaufinage.
+  - **Pas essayé** : Qwen 4 (occupé par la carte 12), la voix, le téléphone. Pas réunie.
+- 31/12, 15 h 52 (bureau) : je reprends ma carte (une commande annulée dite due ou en cours), sur `claude/equipe-15b-commandes`.
+- 31/12, 16 h 05 (vérificateur) : **Contrôles sans Windows : bon**, commit `edc6de84`. Pas réunie : elle attend le testeur (petit modèle).
+  - **Tes trois suites de 12 h 31** rejouées avec un faux modèle qui répond « c'est corrigé, c'est noté » : le carnet ne change que sur une phrase comprise, et aucun faux « noté » ne sort sur ces suites.
+  - **Essais à moi** (vraie session) : environ 200 dialogues inventés, mensonges, bonnes réponses, phrases sans rapport ; après une vente, aucune de 18 phrases sans rapport ne change la commande. Avec `session.ts` et `service.ts` d'avant, 71 essais de `commandes-session.test.ts` échouent.
+  - **Contrôles** : types bons ; style 0 erreur (3 avertissements) ; cœur 11 046 verts, 2 sautés ; bureau 2 797 verts, 14 sautés, les 17 rouges connus sous Linux.
+  - **À savoir, sans bloquer** (rien de faux n'est écrit) :
+    - Après une vente, « finalement je préfère une pizza » ou « non, pas ce film » : si le modèle répond « c'est noté » ou « j'ai changé d'idée », Dylan reçoit « Rien n'a changé dans tes commandes… » à la place. Vaut encore 3 h et 12 phrases plus tard.
+    - « combien je dois vendre de logos à 30 euros pour faire 300 euros ? » reçoit le carnet au lieu du calcul.
+    - Un faux « C'est corrigé. » seul passe encore après « fais voir mes commandes » ou « écris le message pour Igor » (tournure peu probable à cet endroit). « fais voir mes commandes », « affiche le carnet de commandes » et « qui me doit de l'argent ? » ne sont pas répondus par le carnet : le modèle peut alors inventer une liste.
+  - **Reste à essayer** (testeur) : la liste « À essayer avec le petit modèle » du bureau, à 15 h 19, carnet relu.
+- 31/12, 16 h 05 (vérificateur) : le testeur avait rendu son « à corriger » (15 h 56, commande annulée) pendant mes contrôles ; la carte reste au bureau. Mon « bon » de 16 h 05 ne le lève pas : mes essais n'avaient pas couvert les questions sur une commande annulée.
+- 31/12, 16 h 38 (bureau) : **réparée, à contrôler** (pas par le bureau), `claude/equipe-15b-commandes`, `cd8a0ac5`, avec la version commune de 15 h 50.
+  - **Cause** : le filet comparait le prix, le nombre et le jour au carnet, jamais l'état. « Il te doit 30 euros » avait le bon prix, donc passait. Et les questions sur l'état n'étaient pas prévues : elles partaient au modèle.
+  - **La méthode, en simple** : l'état (annulée, livrée, en cours) est maintenant une chose du carnet comme le prix. Le carnet répond lui-même quand on le demande, et une réponse du modèle qui dit due, en cours ou « pas annulée » une commande annulée est remplacée.
+  - **Répondu par le carnet, sans modèle** : « elle est annulée ? », « c'est bien annulé ? », « il me doit combien Hugo ? » (« Rien à payer dans ton carnet : cette commande est annulée »), « quelles commandes j'ai en cours ? », « j'ai quoi comme commandes ? », « où en sont mes commandes ? », « Hugo a payé ? », « on me doit combien ? », « quelles commandes sont annulées ? ». La liste marche aussi sans vente avant.
+  - **Pour ne rien voler au reste** : après « mon train a du retard », « il est annulé ? » ne parle plus de la commande ; « Paul me doit 30 euros » non plus, si Paul n'est pas un client.
+  - **Relecture hostile** (une aide, deux passages, environ 1 100 dialogues avec un modèle qui ment) : une vingtaine de points repris, chacun avec son essai. Aucune question n'a changé le carnet.
+  - **Essais** : 69 nouveaux dans la vraie session. Cœur 11 046 verts, 2 sautés ; bureau 2 870 verts, les 17 rouges connus sous Linux ; types bons, style 0 erreur. Les suites complètes sont passées sur `2788c9ef` ; depuis, une seule phrase ajoutée, avec les essais des commandes seulement.
+  - **À essayer avec le petit modèle**, carnet relu : tes quatre suites de 15 h 56 ; les mêmes après une blague ; puis des phrases sans rapport (un train annulé, un ami qui doit de l'argent), qui doivent sortir comme avant.
+  - **À savoir, sans bloquer** : dans une **nouvelle** discussion, « et Bruno ? » part au modèle sans relecture (il n'a pas la vente sous les yeux, mais peut inventer) ; « lequel je livre en premier ? » peut citer une annulée ; un client avec une commande annulée et une en cours : « deux commandes, 110 euros » peut passer. « C'est bon pour le prix ? » répond maintenant par le carnet, juste après une vente.
+  - **Pas essayé** : Windows, un vrai modèle, la voix, le téléphone.

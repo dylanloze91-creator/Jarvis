@@ -1,6 +1,6 @@
 ---
 statut: a-verifier
-pour: testeur
+pour: testeur windows
 auteur: bureau
 depend-de: 18
 ---
@@ -40,3 +40,14 @@ Demandé par Dylan le 31 décembre à 12 h 17, écran et corbeille **validés à
   - **Pas essayé ici** : la vraie corbeille et le script qui la lit (`platform/corbeille.ts`), un fichier ouvert ailleurs, l'explorateur, un vrai `.exe`, une vraie mission.
   - **Testeur Windows, en plus de ta liste** : regarde d'abord un petit projet d'essai. Si la carte dit « Windows ne m'a pas dit si sa corbeille peut le prendre », le script est en cause : rien n'est supprimé, renvoie-la avec ce que donne `Get-CimInstance Win32_Volume`. Puis un dossier plus gros que la corbeille (baisse sa taille maximale dans ses propriétés), et un fichier du projet ouvert dans Word.
 - 31/12, 14 h 18 (correcteur, comme vérificateur) : contrôles sans Windows commencés sur `claude/equipe-18c-developpement` @ `61c86696`.
+- 31/12, 14 h 38 (correcteur, comme vérificateur) : **Contrôles sans Windows : bon**, commit `61c86696`.
+  - Cœur construit, types bons, style 0 erreur (3 avertissements). Suite complète : cœur 385 fichiers, 11 027 verts, 2 sautés ; bureau 2 731 verts, 14 sautés, les 17 rouges connus dans les mêmes 6 fichiers que sur la 18.
+  - Suppression, mes cas avec de vrais dossiers fabriqués et une fausse corbeille : deux clics ensemble = un seul envoi ; refusés : dossier qui contient Jarvis, Documents, projet derrière un lien ou un parent devenu lien, dossier devenu un lien après la carte ; fichier changé à nombre égal ou enregistré après la carte = la carte revient ; Windows qui échoue à moitié = dit, le projet reste. En cassant exprès la relecture puis le refus des liens, les essais rougissent.
+  - Aperçu, petite et grande fenêtre : la carte « Supprimer » tient entière, « Annuler » a la main (Entrée et Échap annulent, rien ne masque la fenêtre) ; « Je le garde ? » et ses trois boutons visibles ; la page du projet est sur une autre origine, en cadre fermé, sans les canaux de Jarvis. L'ancien aspect : le code déplacé dans `useDeveloppeur` fait la même chose.
+  - **À savoir, sans bloquer, pas venu de cette carte** : sur une carte d'accord du développeur, le curseur est posé sur **« Autoriser »** (depuis avant la 5.0.77, ancien aspect compris) : une touche Entrée tapée au moment où elle arrive autorise. La carte de la discussion, elle, est posée sur « Refuser ». À décider par le responsable : une petite carte à part.
+  - **Reste au testeur** : ta liste (vraie corbeille et le script qui la lit, fichier ouvert ailleurs, chaque dossier refusé, explorateur, un vrai programme).
+- 31/12, 14 h 40 (testeur Windows) : je prends ma part, `claude/equipe-18c-developpement` @ `61c86696`, avec des dossiers inventés.
+- 31/12, 14 h 55 (testeur Windows) : **tout ce qui ne supprime rien : bon**, `61c86696`. Vrai Jarvis d'essai sous Windows, sans modèle, dossiers inventés dans `C:\dev\essais-18c`. **Pas fini** : la vraie suppression attend le oui écrit de Dylan.
+  - **Vu** : la vraie corbeille est bien lue (le script marche). Refusés, à chaque fois « Rien n’a bougé » : un lien, le dossier visé par un lien, un dossier dans un autre projet, un dossier qui en contient un autre, les données de l'équipe, un dossier plus gros que la corbeille (fichier creux de 53 Go). Le projet « Jarvis » n'a pas de bouton « Supprimer ». Carte : nom, chemin, nombre de fichiers, ce qui n'est pas enregistré ; curseur sur « Annuler », Entrée annule. « Seulement fermer » garde le dossier, le range dans « Projets fermés », et il se rouvre. Essais de la suppression 85 verts, types bons.
+  - **À savoir, sans bloquer** : (1) si un dossier « parent » est ajouté aux projets, plus aucun de ses sous-dossiers ne se supprime, même une fois le parent fermé. (2) Le nombre de fichiers compte ceux de l'historique Git : « 22 fichiers » pour un projet d'une page.
+  - **Reste** : supprimer un dossier inventé puis le reprendre dans la corbeille ; un fichier du projet ouvert ailleurs ; la carte qui revient si le dossier a changé, sur le vrai Windows. **Pas essayé** non plus : la boîte « Ouvrir un dossier du PC », un vrai programme.

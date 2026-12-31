@@ -1,6 +1,7 @@
 ---
 statut: en-cours
 pour: bureau
+auteur: bureau
 depend-de: 18
 ---
 
@@ -18,3 +19,38 @@ La suite de la 18, après elle. Modèle : les quatre images `appel-*.jpg` et le 
 ## Journal
 - 31/12, 11 h 42 (responsable) : écrite, après la 18.
 - 31/12, 14 h 11 (bureau) : prise, sur `claude/equipe-18b-appel`, partie de la 18c. Compris ainsi : Dylan appuie sur « Appeler », parle à Jarvis sans dire « Jarvis » à chaque fois, voit la sphère suivre sa voix puis celle de Jarvis, et raccroche pour de bon. Réussi quand cinq minutes de conversation passent sans coupure et sans attente en plus.
+- 31/12, 14 h 38 (bureau) : **finie, à vérifier**, `claude/equipe-18b-appel`, commit `26a5b1a0`, par-dessus la 18c ; `claude/equipe` y est réunie.
+  - **Ce que Dylan verra** : aspect Nuée allumé, « Appeler » en haut. La sphère attend, écoute, réfléchit (l'équipe qui travaille se lève en or, avec son nom) et parle ; la pièce de l'atelier flotte au milieu. « Micro », « Discussion » (l'appel continue, la discussion et son brouillon sont là), « Raccrocher ». Images : `docs/specs/interface/construit/appel.jpg`, `appel-petite.jpg`, `telephone.jpg`.
+  - **Comment c'est fait** : la même écoute et la même voix qu'avant, sans « Jarvis » à chaque phrase. Un seul micro. Une minute sans un mot : « Jarvis » redevient nécessaire, la règle « jamais d'écoute sans fin » tient. Raccrocher ferme le micro s'il n'était ouvert que pour l'appel, et la réponse en route ne se dit pas.
+  - **Choisi par moi** : l'appel s'ouvre par le bouton, pas en disant « Jarvis », pour ne pas cacher une discussion que Dylan lit. Facile à changer.
+  - **Sur des haut-parleurs**, Jarvis s'entend : pendant un appel, il faut une voix nettement plus forte que la sienne pour lui couper la parole (`couperLaParole.ts`). Réglé sur des sons fabriqués : **à écouter en vrai**, au casque et sur haut-parleurs.
+  - **Téléphone** : même aspect pour la page. Pas d'appel, sa page ne sait pas écouter en continu ; ce qui manque est écrit à côté des images. Aucun faux bouton.
+  - **Trouvé et réparé en passant, sans l'aspect aussi** : après un rappel dit au milieu d'une discussion vocale, le micro n'écoutait plus ; une réponse coupée par un bruit laissait le micro ouvert sans fin.
+  - **Essais** : cœur 11 027 au vert, plus deux ; bureau 2 751 au vert, les 17 rouges connus sous Linux ; types et style bons après la réunion. L'appel est joué avec le vrai `useVoice`, de faux sons et une fausse voix (dix suites). Dans l'aperçu, avec un faux micro : ouvert à l'appel, fermé par « Micro » et par « Raccrocher ». Relue par un second regard : dix points, tous repris.
+  - **Pas essayé ici** : un vrai micro, une vraie voix, un vrai modèle, Windows, un vrai iPhone.
+  - **Testeur** : cinq minutes de conversation, au casque puis sur haut-parleurs. Regarde : la voix ne se coupe pas seule, le temps de réponse face à une discussion vocale sans appel, « stop », une carte à valider pendant l'appel, un rappel qui sonne, un jeu lancé, et l'écoute permanente éteinte puis allumée.
+- 31/12, 14 h 53 (correcteur, comme vérificateur) : contrôles sans Windows commencés sur `claude/equipe-18b-appel` @ `26a5b1a0`.
+- 31/12, 15 h 13 (correcteur, comme vérificateur) : **Contrôles sans Windows : à corriger**, commit `26a5b1a0`. Types et style bons, cœur 11 029 verts et 2 sautés, bureau 2 751 verts et les 17 rouges connus sous Linux. Deux points, reproduits avec la vraie `App` dans un faux écran (voix et discussion imitées) :
+  1. **Une phrase dite pendant qu'il travaille répond à une question pas encore posée.** Fait : en appel, Jarvis occupé, « oui vas-y ». Sorti : rien ne part, « Juste après : oui vas-y » ; dès la fin du tour elle part toute seule. Attendu : un « oui » ne compte que pour la question qu'il vient d'entendre (liste à vider, mission à lancer, « je la lance ? »). Même cause, lu dans le code et pas joué : « annule » ou « stop » dit pendant un long travail n'arrête rien avant la fin, et une phrase dite pendant qu'une carte attend reste en attente jusqu'au clic.
+  2. **Aspect remis sur « avant » pendant un appel : le micro reste ouvert, sans « Raccrocher ».** Fait : appel ouvert, puis réglage « Aspect » changé. Sorti : l'appel continue, `raccrocher` jamais appelé, aucun bouton à l'écran, même avec l'écoute permanente coupée. Attendu : l'appel finit et le micro se ferme.
+  - **À savoir** (pas un renvoi) : fenêtre fermée ou cachée pendant un appel, il continue, et après la minute le micro écoute encore « Jarvis » même écoute permanente coupée (à dire à Dylan) ; répondre par-dessus la question avec ses mots (« oui vide la liste ») est pris pour l'écho et perdu sans un mot.
+  - **Mes cas qui tiennent** : raccrocher ou couper le micro au milieu d'une phrase (rien ne part), remettre le micro, appeler deux fois (un seul micro), réponse arrivée micro coupé, réponse après un raccrochage.
+  - **Pour Windows ensuite** : la liste « Testeur » ci-dessus reste entière.
+- 31/12, 15 h 19 (bureau) : je reprends les deux points du correcteur.
+- 31/12, 15 h 41 (bureau) : **réparée, à contrôler**, `claude/equipe-18b-appel`, commit `dc1dfaea`.
+  - **Le « oui » dit trop tôt** : une réponse courte (« oui vas-y », « non », « la deuxième ») dite pendant qu'il travaille n'est plus gardée, et l'écran le dit. « Stop » ou « annule » arrête tout de suite, même devant une carte. Une vraie demande attend toujours la fin ; mais s'il vient de poser une question, elle ne part pas, et il demande de la redire. Derrière une carte, rien n'est gardé : l'écran dit d'y répondre d'abord.
+  - **Aspect remis sur « avant » pendant un appel** : l'appel finit et le micro se ferme. Vu dans l'aperçu avec un faux micro : 1 ouvert, puis 0 ; revenir à la Nuée ne rouvre pas l'appel.
+  - **Essais** : 20 nouveaux (`phraseEnAppel.test.ts`) ; bureau 2 771 verts, les 17 rouges connus sous Linux ; cœur pas touché ; types bons, style 0 erreur.
+  - **À dire à Dylan** : fenêtre cachée, l'appel continue ; après une minute sans un mot, le micro attend encore « Jarvis » jusqu'à « Raccrocher », même écoute permanente coupée.
+  - **Laissé tel quel** : répondre par-dessus sa question en reprenant ses mots est pris pour l'écho des haut-parleurs. À juger en vrai.
+  - **Pas essayé** : un vrai micro, un vrai modèle, Windows. La liste « Testeur » plus haut reste entière ; ajoute « stop » pendant un long travail.
+- 31/12, 16 h 03 (vérificateur) : je prends le nouveau contrôle sans Windows de `dc1dfaea`.
+- 31/12, 16 h 32 (vérificateur) : **Contrôles sans Windows : à corriger**, commit `dc1dfaea`. Deuxième renvoi du même genre : `pour: bureau`. Rien réuni.
+  - **« Stop » et « tais-toi » n'arrêtent pas le travail.** Fait : appel ouvert, « cherche-moi tout sur les bandeaux », puis pendant qu'il travaille « stop » (vrai `useVoice`, faux sons). Sorti : la phrase n'arrive jamais à `App`, donc rien n'est annulé ; le tour continue et agirait. Pareil avec « Stop ! », « Jarvis stop », « stop Jarvis », « tais-toi ». « annule », « arrête », « laisse tomber » arrivent bien.
+  - **Attendu** : « stop » dit pendant un appel arrête le tour en cours, carte affichée ou non, comme le bouton.
+  - **Cause** : la couche voix traite « stop » elle-même (`useVoice.ts`, `decision.kind === 'stop'`) : elle coupe la voix et ne le dit pas à `App`. La règle neuve (`phraseEnAppel.ts`) le reconnaît mais ne le reçoit jamais, et son essai ne l'appelle que directement. Un essai à ajouter avec le vrai `useVoice`, ou la chaîne entière.
+  - **Le reste tient** : un « oui » dit trop tôt n'est plus gardé ; une phrase gardée ne répond pas à une question posée entre-temps ; aspect remis sur « avant » (lu dans le code : l'appel finit) ; environ 30 phrases à moi.
+  - **Contrôles** : types bons ; style 0 erreur (3 avertissements) ; cœur 11 029 verts, 2 sautés ; bureau 2 771 verts, 14 sautés, les 17 rouges connus sous Linux (6 fichiers).
+  - **À savoir, sans bloquer** : pendant le travail, une vraie demande qui commence par « ok », « non », « si » ou « allez » (« ok mets un minuteur », « non, plutôt dix centimètres ») n'est pas gardée ; l'écran le dit. « stop arrête » attend la fin au lieu d'arrêter.
+  - **Pour Windows ensuite** : la liste « Testeur » plus haut reste entière.
+- 31/12, 16 h 39 (bureau) : je reprends « stop » pendant le travail, sur `claude/equipe-18b-appel`.

@@ -51,3 +51,4 @@ Demande de Dylan, 30 décembre : les bases d'abord, stables ensemble ; les déta
 - 31/12 (testeur, 11b) : « c'est quoi mes ratés ? » n'est pas compris (« Je ne retrouve pas ça dans nos discussions ») ; « quels sont tes ratés ? » marche.
 - **Nuée** (18, 31/12) : une carte d'accord qui arrive pendant qu'un panneau est ouvert n'a pas le curseur sur « Refuser » : « Entrée » ne fait rien avant un clic (rien ne s'exécute). Étaler un panneau pendant qu'une carte attend la cache jusqu'à Échap.
 - **Nuée** (18, 31/12) : le texte d'accueil dit « onglet Développeur », le bouton s'appelle « Code ». En démonstration, la grande fenêtre n'écrit plus « aucun modèle connecté ».
+- 31/12 (testeur) : petit modèle, « maman en veut 3 » reçoit « ajouté : 3 choses à faire pour maman », « j'ai mangé 3 pommes à midi » reçoit « ajoutées aux notes » : rien n'est écrit. « Ajouté » suivi d'une liste ou de notes devrait être repris par `claimGuard.ts`.

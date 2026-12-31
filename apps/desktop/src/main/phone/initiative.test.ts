@@ -60,6 +60,12 @@ async function setup(kind: 'allumé' | 'éteint' | 'absent' = 'allumé') {
     version: () => '5.0.84',
     phoneVoice: async () => 'device',
     ...(kind === 'absent' ? {} : { initiative }),
+    push: {
+      status: async () => ({ publicKey: 'cle', subscribed: false }),
+      subscribe: async () => ({ ok: true as const }),
+      unsubscribe: async () => undefined,
+      test: async () => ({ ok: true as const, message: '' }),
+    },
   });
   await server.start(0);
   closers.push(() => server.stop());
@@ -136,6 +142,17 @@ describe('maison ou dehors', () => {
     await waitFor(() => page.byId('messages').textContent.includes('tu es dehors'), 'la phrase');
     expect(made.world.away).toBe(true);
     expect(page.byId('mode').textContent).toBe('🚶');
+  });
+
+  it('dehors sur un téléphone pas abonné : un bouton mène à « activer les notifications »', async () => {
+    const made = await setup();
+    const page = runPhonePage({ port: made.port, token: made.token });
+    await waitFor(() => !page.byId('mode').hidden && !page.byId('device-entry').hidden, 'les boutons');
+    page.byId('mode').dispatch('click');
+    await waitFor(() => page.byId('messages').textContent.includes('Activer les notifications'), 'le bouton');
+    const note = page.byId('messages').children.at(-1)!;
+    note.dispatch('click');
+    expect(page.byId('view-device').hidden).toBe(false);
   });
 
   it('« oui » donné dans la notification : la page le dit à Jarvis, une seule fois', async () => {
