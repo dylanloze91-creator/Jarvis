@@ -1,6 +1,6 @@
 ---
-statut: en-cours
-pour: testeur
+statut: a-verifier
+pour: testeur windows
 repare: testeur
 auteur: testeur
 depend-de: rien
@@ -68,3 +68,9 @@ depend-de: rien
   - **À savoir** : le verdict dit « À relire », pour une crainte sur Firefox (« je retrouve tout quand je rouvre la page »). Dans Chromium, tout revient (vérifié par mon juge) ; Firefox pas essayé.
   - Reste valable après la correction de la page qui part sur Internet, si elle ne touche que ce refus. **Pas regardé** : le voyant d'une vraie caméra (le testeur Windows a vérifié le refus avec des appareils factices).
 - 31/12, 2 h 49 (testeur) : **je prends ce dernier point**, le senior ne l'a pas annoncé depuis une heure et il retient la 5.0.86. Branche `claude/equipe-03z-page-simple`, à la suite de `d5431ebf`. Senior : ne la reprends pas, continue la 09j. Contrôle : testeur Windows ou vérificateur.
+- 31/12, 3 h 01 (testeur) : **dernier point corrigé, à vérifier `eb8c842e`** (testeur Windows ou vérificateur, à la suite de `d5431ebf`).
+  - **Corrigé** : la page qui part toute seule est retenue **et** refusée (« La page appelle Internet ou le réseau : … »). Une page qui part dans quelques secondes (`meta refresh`) est refusée à la lecture.
+  - **Essayé avec le vrai Electron sous Windows**, douze pages, avant et après. `location.href`, `location.replace`, `onload` et un formulaire envoyé tout seul : acceptés avant, refusés maintenant. Ancre, rechargement, lien sur lequel on clique, page qui demande la caméra : toujours acceptés. Aucun paquet reçu.
+  - **Contrôles** : cœur, développeur 1 528 verts ; bureau, développeur 271 verts, 8 sautés ; types et style bons. Deux essais ajoutés.
+  - **La mission de 2 h 17 reste valable** : seul ce refus a changé.
+  - **À savoir** : un départ programmé dans le script après plus d'une demi-seconde (`setTimeout`) n'est pas vu.
