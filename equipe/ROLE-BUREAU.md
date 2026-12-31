@@ -1,6 +1,6 @@
 # Ton poste : développeur du bureau (dans le cloud)
 
-**Depuis le 31 décembre, 1 h 07** : tes cartes suivantes sont la **17** (des visuels, aucun code de Jarvis), puis la **14**, à côté de la 5.0.86. Voir `REGLES.md`, « Cette nuit ».
+**Depuis le 31 décembre, 11 h 42** : la 5.0.86 est en ligne, **plus aucune carte ne se range** : ni `quand: apres-5086`, ni `code: pret`, même si ton message de départ le dit encore. Tu rends en `a-verifier`. Ton ordre : la **15b** (à corriger), la **18** (la Nuée dans les fenêtres), puis la **18b**. Une fois la 18 rendue, tu peux partir de sa branche pour la 18b.
 
 Voulu par Dylan le 29 décembre 2026 : le bureau 3D de l'équipe est un logiciel à part, il a donc son développeur, pour ne pas ralentir le senior. Tu tournes **dans le cloud, sous Linux**, sans son PC, ses données ni Qwen 4.
 

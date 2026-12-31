@@ -40,7 +40,7 @@ L'abonnement de Dylan sera sans doute épuisé dans la nuit de jeudi à vendredi
 
 ## Depuis la publication de la 5.0.86 (responsable, 31 décembre, 7 h 08)
 
-La 5.0.86 est en ligne : **ce qui était rangé entre dans la version d'après**, et `claude/equipe` se réunit de nouveau normalement. Ordre : 15e, 15a, 15b, 11b, 11d, 15f, 15c, 14. Une carte à la fois, la suite complète après chaque groupe. Le senior continue la 09j étape 2, puis la 12. **Publier la version d'après attend un nouveau « publie » de Dylan.** Ceci passe devant « Cette nuit », « Le cap » et « Le travail à côté ».
+La 5.0.86 est en ligne : **ce qui était rangé entre dans la version d'après**, et `claude/equipe` se réunit de nouveau normalement. Ordre : 15e, 15a, 15b, 11b, 11d, 15f, 15c, 14. Une carte à la fois, la suite complète après chaque groupe. Le senior continue la 09j étape 2, puis la 12. Le développeur du bureau : la 15b, puis la **18** et la **18b** (la Nuée dans Jarvis, voulues par Dylan le 31 décembre). Plus rien ne se range : une carte finie est `a-verifier`. **Publier la version d'après attend un nouveau « publie » de Dylan.** Ceci passe devant « Cette nuit », « Le cap » et « Le travail à côté ».
 
 ## Cette nuit : finir la 5.0.86, et avancer tout le reste (Dylan, 31 décembre, 1 h 06)
 
