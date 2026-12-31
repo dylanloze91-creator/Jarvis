@@ -32,6 +32,7 @@ import {
   runSuite,
   type NodeTools,
 } from '../task/suites.js';
+import { createLancerTools } from './lancer.js';
 import { fail } from './common.js';
 import { createFileTools } from './fileTools.js';
 import { createReadTools } from './readTools.js';
@@ -64,6 +65,9 @@ export const TASK_MODEL_TOOLS = [
 
 /** Projets autres que Jarvis (5.0.1) : en plus, réécrire un fichier en entier. */
 export const PROJECT_MODEL_TOOLS = [...TASK_MODEL_TOOLS, 'dev_write_file'] as const;
+
+/** Carte 12 — la boucle libre : en plus, lancer un essai ou une commande de la liste fermée, et poser une question. */
+export const BOUCLE_MODEL_TOOLS = [...PROJECT_MODEL_TOOLS, 'dev_run_tests', 'dev_lancer', 'dev_question'] as const;
 
 const suiteSchema = z.enum(TEST_SUITE_IDS as [TestSuiteId, ...TestSuiteId[]]);
 
@@ -258,6 +262,7 @@ export function createTaskToolManager(deps: TaskToolDeps): ToolManager {
     }).filter((tool) => (TASK_MODEL_TOOLS as readonly string[]).includes(tool.name)),
     calculTool,
     ...createFileTools({ sandbox: deps.sandbox }),
+    ...createLancerTools(deps),
     ...sandboxTools(deps),
   ]);
 }

@@ -13,6 +13,7 @@ export * from './ollamaServer.js';
 export * from './hardware.js';
 export * from './estimate.js';
 export * from './toolLoop.js';
+export * from './boucleLibre.js';
 export * from './loopContext.js';
 export * from './codeSchemas.js';
 export * from './codeProvider.js';

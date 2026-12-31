@@ -1651,8 +1651,19 @@ export class MissionWorkflow {
     };
   }
 
+  /** Carte 12 — cette mission suit-elle la boucle libre ? */
+  private libre(): boolean {
+    const kind = this.current?.kind;
+    return this.developer().boucleLibre === true && (kind === 'modify' || kind === 'fix');
+  }
+
   private async designAndTask(root: string): Promise<DeveloperState> {
     const mission = this.current!;
+    // La boucle libre comprend, cherche et change dans la même conversation : pas de conception à part.
+    if (this.libre()) {
+      this.patch('design', { status: 'skipped', detail: 'boucle libre : le codeur cherche lui-même' });
+      return this.codeFromDesign(root, briefBlock(this.brief()));
+    }
     const role = (
       mission.kind === 'fix'
         ? 'DEBUGGER'
@@ -2656,6 +2667,7 @@ export class MissionWorkflow {
       onSkillFailed: (id) => {
         if (!this.failedSkillIds.includes(id)) this.failedSkillIds.push(id);
       },
+      libre: this.libre(),
       directRun: !this.deps.unattended && (kind === 'new-project' || kind === 'modify' || kind === 'fix'),
       autoApprovePlan: kind === 'new-project' || kind === 'modify' || kind === 'fix',
       docsOnly: this.current?.kind === 'document',

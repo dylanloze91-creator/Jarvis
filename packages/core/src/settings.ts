@@ -164,6 +164,8 @@ export const developerSettingsSchema = z.object({
    * Actif seulement si le mode Développeur et le chef d'orchestre sont activés.
    */
   chatMissions: z.boolean().optional(),
+  /** Carte 12 — une mission « modifier » ou « corriger » suit la boucle libre. Absent ou faux : les étapes d'avant. */
+  boucleLibre: z.boolean().optional(),
   /** Recherche web périodique. Absente ou fausse : coupée. */
   periodicWebResearch: z.boolean().optional(),
   /** Sujets surveillés, trois au plus sont vraiment interrogés. */

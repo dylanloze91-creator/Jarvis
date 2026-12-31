@@ -61,6 +61,11 @@ export interface TaskHooks {
    * pour push, publication, secrets, hors sandbox, admin, cœur Jarvis.
    */
   directRun?: boolean;
+  /**
+   * Carte 12 — la boucle libre : ni conception ni plan, le modèle choisit chaque action dans la copie isolée, et
+   * Jarvis vérifie quand il dit avoir fini.
+   */
+  libre?: boolean;
   /** Accord chat projet : moteur graphique (Godot, Unity…). */
   graphicsEngineGranted?: boolean;
   /**

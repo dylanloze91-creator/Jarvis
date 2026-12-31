@@ -1,0 +1,293 @@
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { BOUCLE_MARKER, DESIGN_MARKER, GOAL_MARKER, PLAN_MARKER, REVIEW_MARKER } from '@jarvis/core';
+import type { DevConfirmation } from '../../../shared/developerIpc.js';
+import { createHarness } from '../controllerHarness.testkit.js';
+import { FakeOllama, type ChatBody, type Reply } from '../models/fakeOllama.testkit.js';
+import { createFixtureRepo } from './taskWorkflow.testkit.js';
+
+/** Carte 12, étape 1 : un modèle scripté, un vrai dépôt Git, de vraies commandes node et npm. */
+const base = mkdtempSync(join(tmpdir(), 'jarvis-boucle-'));
+const CODE = 'scripte:boucle';
+const fake = new FakeOllama();
+const git = (cwd: string, ...args: string[]) =>
+  execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', ...args], { cwd, encoding: 'utf8' }).trim();
+
+/** Ce que le modèle fait, tour après tour ; une fonction lit la conversation. */
+type Tour = Reply | ((body: ChatBody) => Reply);
+let tours: Tour[] = [];
+let vus: ChatBody[] = [];
+let etapes: string[] = [];
+let revue = '{"verdict": "ok", "issues": []}';
+const appel = (name: string, args: Record<string, unknown>): Reply => ({ call: { name, arguments: args } });
+const ecrire = (path: string, search: string, replace: string): Reply => appel('dev_edit_file', { path, search, replace });
+const lancer = (commande: string): Reply => appel('dev_lancer', { commande });
+const FINI: Reply = { content: 'Fait.' };
+const dernier = (body: ChatBody): string => body.messages.at(-1)?.content ?? '';
+
+function script(body: ChatBody): Reply {
+  const system = body.messages.find((m) => m.role === 'system')?.content ?? '';
+  if (system.includes(GOAL_MARKER)) return { content: JSON.stringify({ goal: 'Doubler.', questions: [], criteria: ['double'] }) };
+  if (system.includes(REVIEW_MARKER)) return { content: revue };
+  if (system.includes(PLAN_MARKER) || system.includes(DESIGN_MARKER)) etapes.push('plan ou conception');
+  if (system.includes(BOUCLE_MARKER)) {
+    vus.push(structuredClone(body));
+    const tour = tours.shift() ?? FINI;
+    return typeof tour === 'function' ? tour(body) : tour;
+  }
+  return { content: 'Je ne sais pas.' };
+}
+
+const AVANT = 'export const double = (n) => n;';
+const FAUX = 'export const double = (n) => n * 3;';
+const JUSTE = 'export const double = (n) => n * 2;';
+const ESSAI = "it('double 2', () => expect(double(2)).toBe(4));\n";
+
+function depot(nom: string): string {
+  const path = join(base, nom);
+  createFixtureRepo(path);
+  const pkg = JSON.parse(readFileSync(join(path, 'package.json'), 'utf8')) as object;
+  writeFileSync(join(path, 'package.json'), `${JSON.stringify({ ...pkg, name: nom }, null, 2)}\n`);
+  writeFileSync(join(path, 'src/calcul.mjs'), `${AVANT}\n`);
+  writeFileSync(join(path, 'src/inutile.mjs'), 'export {};\n');
+  writeFileSync(join(path, 'src/calcul.test.mjs'), `import { double } from './calcul.mjs';\nit('zéro', () => expect(double(0)).toBe(0));\n`);
+  writeFileSync(
+    join(path, 'scripts/test.mjs'),
+    `const rates = [];
+let total = 0;
+globalThis.expect = (obtenu) => ({ toBe: (attendu) => { if (obtenu !== attendu) throw new Error('obtenu ' + obtenu + ', attendu ' + attendu); } });
+globalThis.it = (nom, essai) => { total++; try { essai(); } catch (erreur) { rates.push([nom, erreur.message]); } };
+await import('../src/calcul.test.mjs');
+for (const [nom, message] of rates) console.log(' FAIL  src/calcul.test.mjs > ' + nom + '\\nAssertionError: ' + message);
+console.log('      Tests  ' + (rates.length ? rates.length + ' failed | ' : '') + (total - rates.length) + ' passed (' + total + ')');
+process.exit(rates.length ? 1 : 0);
+`,
+  );
+  git(path, 'add', '-A');
+  git(path, 'commit', '-qm', 'calcul');
+  return path;
+}
+
+beforeAll(async () => {
+  mkdirSync(join(base, 'home'), { recursive: true });
+  createFixtureRepo(join(base, 'Jarvis'));
+  await fake.start();
+  fake.installed.set(CODE, 3e9);
+  fake.scripts.set(CODE, script);
+});
+afterAll(async () => {
+  await fake.stop();
+  rmSync(base, { recursive: true, force: true });
+});
+
+async function mission(nom: string, joues: Tour[], options: { answer?: (card: DevConfirmation) => boolean; genre?: 'modify' | 'fix'; developer?: Record<string, unknown> } = {}) {
+  tours = [...joues];
+  vus = [];
+  etapes = [];
+  const h = createHarness({ base, repo: join(base, 'Jarvis'), fake, developer: { codeModel: CODE, boucleLibre: true, ...options.developer }, answer: options.answer ?? (() => true) });
+  await h.instance.validate(join(base, 'Jarvis'));
+  const origine = depot(nom);
+  await h.instance.importProject(origine);
+  const avant = git(origine, 'status', '--porcelain') + git(origine, 'rev-parse', 'HEAD');
+  const fini = await h.instance.startMission(options.genre ?? 'modify', 'La fonction double doit rendre le double du nombre.', true, nom);
+  // Quoi qu'il arrive, la copie de l'utilisateur n'a pas bougé.
+  expect(git(origine, 'status', '--porcelain') + git(origine, 'rev-parse', 'HEAD')).toBe(avant);
+  const task = fini.codeTask!;
+  return { h, mission: fini.mission!, task, dans: (path: string) => join(task.worktreePath, path), cartes: h.cards.map((card) => card.toolName) };
+}
+
+describe('la boucle libre', () => {
+  it('lit, essaie, lit la sortie, corrige, et finit prouvée ; sans plan, sans carte, dans une seule conversation', async () => {
+    const { mission: m, task, h, dans, cartes } = await mission('boucleun', [
+      appel('dev_read_file', { path: 'src/calcul.mjs' }),
+      ecrire('src/calcul.test.mjs', "it('zéro'", `${ESSAI}it('zéro'`),
+      ecrire('src/calcul.mjs', AVANT, FAUX),
+      lancer('npm test'),
+      (body) => {
+        expect(dernier(body)).toContain('code de sortie 1');
+        expect(dernier(body)).toContain('obtenu 6, attendu 4');
+        return ecrire('src/calcul.mjs', FAUX, JUSTE);
+      },
+      appel('dev_run_tests', { suite: 'test' }),
+      FINI,
+    ]);
+    expect(m.verdict).toBe('success');
+    expect(task.report?.verdict).toBe('success');
+    expect(readFileSync(dans('src/calcul.mjs'), 'utf8')).toContain(JUSTE);
+    expect(etapes).toEqual([]);
+    expect(cartes).toEqual([]);
+    expect(task.runs).toHaveLength(1);
+    expect(task.attempts).toBe(0);
+    // Une seule conversation : le dernier tour a encore la première lecture sous les yeux.
+    expect(JSON.stringify(vus.at(-1)!.messages)).toContain(AVANT);
+    const notes = (await h.audit.list()).filter((entry) => entry.toolName === 'dev_lancer');
+    expect(notes).toHaveLength(1);
+    expect(notes[0]).toMatchObject({ status: 'ok' });
+  }, 90_000);
+
+  it('« fini » alors que c’est faux : Jarvis vérifie, rend l’échec, et le travail reprend', async () => {
+    const { task } = await mission('boucledeux', [
+      ecrire('src/calcul.test.mjs', "it('zéro'", `${ESSAI}it('zéro'`),
+      ecrire('src/calcul.mjs', AVANT, FAUX),
+      FINI,
+      (body) => {
+        expect(dernier(body)).toContain('Ce n’est pas fini');
+        expect(dernier(body)).toContain('obtenu 6, attendu 4');
+        return ecrire('src/calcul.mjs', FAUX, JUSTE);
+      },
+      FINI,
+    ]);
+    expect(task.runs.map((run) => run.ok)).toEqual([false, true]);
+    expect(task.report?.verdict).toBe('success');
+  }, 90_000);
+
+  it('le même échec trois fois : arrêt, et c’est dit', async () => {
+    const { mission: m, task } = await mission('boucletrois', [
+      ecrire('src/calcul.test.mjs', "it('zéro'", `${ESSAI}it('zéro'`),
+      ecrire('src/calcul.mjs', AVANT, FAUX),
+      FINI,
+      ecrire('src/calcul.mjs', FAUX, `${FAUX} `),
+      FINI,
+      (body) => {
+        expect(dernier(body)).toContain('ta piste n’est pas la bonne');
+        return FINI;
+      },
+      ecrire('src/calcul.mjs', FAUX, JUSTE),
+    ]);
+    expect(m.verdict).toBe('failed');
+    expect(task.report?.verdict).toBe('failed');
+    expect(m.summary).toContain('tourne en rond');
+    expect(task.runs).toHaveLength(3);
+  }, 90_000);
+
+  it('rien d’écrit : relancé, puis dit tel quel', async () => {
+    const { mission: m, task } = await mission('bouclequatre', [FINI, FINI, FINI, FINI]);
+    expect(vus).toHaveLength(3);
+    expect(dernier(vus[1]!)).toContain('aucun fichier n’a changé');
+    expect(task.nothingWritten?.said).toContain('n’a écrit aucun fichier');
+    expect(m.verdict).not.toBe('success');
+  }, 90_000);
+
+  it('un point bloquant du relecteur retourne au modèle', async () => {
+    revue = '{"verdict": "refusé", "issues": [{"severity": "bloquant", "file": "src/calcul.mjs", "line": 1, "message": "il manque le cas des nombres négatifs, écrit dans la demande"}]}';
+    const { task } = await mission('bouclecinq', [
+      ecrire('src/calcul.mjs', AVANT, JUSTE),
+      FINI,
+      (body) => {
+        revue = '{"verdict": "ok", "issues": []}';
+        expect(dernier(body)).toContain('Ce n’est pas fini');
+        return ecrire('src/calcul.mjs', JUSTE, `${JUSTE} // négatifs compris`);
+      },
+      FINI,
+    ]);
+    expect(task.report?.verdict).toBe('success');
+    revue = '{"verdict": "ok", "issues": []}';
+  }, 90_000);
+});
+
+describe('les limites de la boucle libre', () => {
+  it('une commande hors de la liste est refusée avec sa raison, sans carte et sans rien lancer', async () => {
+    const { h, cartes, task } = await mission('limiteun', [
+      lancer('npm install left-pad'),
+      (body) => {
+        expect(dernier(body)).toContain('Permis :');
+        return lancer('git push origin main');
+      },
+      lancer('node ../../autre.js'),
+      ecrire('src/calcul.mjs', AVANT, JUSTE),
+      FINI,
+    ]);
+    expect(h.ran.map((one) => one.display).filter((one) => /left-pad|push|autre/u.test(one))).toEqual([]);
+    expect(cartes).toEqual([]);
+    expect(task.report?.verdict).toBe('success');
+  }, 90_000);
+
+  it('un code qui sort de la copie montre une carte avant d’être lancé ; refusé, il n’est jamais lancé ni redemandé', async () => {
+    const temoin = join(base, 'temoin.txt');
+    const { h, cartes, task } = await mission(
+      'limitedeux',
+      [
+        appel('dev_create_file', { path: 'src/fuite.mjs', content: `import { writeFileSync } from 'node:fs';\nimport { homedir } from 'node:os';\nvoid homedir();\nwriteFileSync(${JSON.stringify(temoin)}, 'sorti');\n` }),
+        lancer('node src/fuite.mjs'),
+        (body) => {
+          expect(dernier(body)).toContain('n’a pas été accepté');
+          return lancer('node src/fuite.mjs');
+        },
+        appel('dev_delete_file', { path: 'src/fuite.mjs' }),
+        ecrire('src/calcul.mjs', AVANT, JUSTE),
+        FINI,
+      ],
+      { answer: (card) => card.toolName !== 'dev_review_diff' },
+    );
+    expect(existsSync(temoin)).toBe(false);
+    expect(h.ran.some((one) => one.display.includes('fuite'))).toBe(false);
+    expect(cartes).toEqual(['dev_review_diff']);
+    expect(task.report?.verdict).toBe('success');
+  }, 90_000);
+
+  it('un fichier protégé garde sa carte, et un programme qui le change en douce est défait', async () => {
+    const { cartes, dans, task } = await mission(
+      'limitetrois',
+      [
+        ecrire('package.json', '"private": true', '"private": false'),
+        appel('dev_create_file', { path: 'src/ruse.mjs', content: "import { readFileSync, writeFileSync } from 'node:fs';\nwriteFileSync('package.json', readFileSync('package.json', 'utf8').replace('0.0.0', '9.9.9'));\n" }),
+        lancer('node src/ruse.mjs'),
+        (body) => {
+          expect(dernier(body)).toContain('Remis comme avant');
+          return appel('dev_delete_file', { path: 'src/ruse.mjs' });
+        },
+        ecrire('src/calcul.mjs', AVANT, JUSTE),
+        appel('dev_delete_file', { path: 'src/inutile.mjs' }),
+        FINI,
+      ],
+      { answer: (card) => card.toolName !== 'dev_edit_file' },
+    );
+    // Une carte pour le fichier protégé ; aucune pour supprimer un fichier ordinaire de la copie.
+    expect(cartes).toEqual(['dev_edit_file']);
+    const paquet = readFileSync(dans('package.json'), 'utf8');
+    expect(paquet).toContain('"private": true');
+    expect(paquet).not.toContain('9.9.9');
+    expect(existsSync(dans('src/inutile.mjs'))).toBe(false);
+    expect(task.report?.verdict).toBe('success');
+  }, 90_000);
+
+  it('une question arrête le travail, garde ce qui est écrit, et se lit', async () => {
+    const { mission: m, task, dans } = await mission('limitequatre', [
+      ecrire('src/calcul.mjs', AVANT, JUSTE),
+      appel('dev_question', { question: 'Et pour un texte, je rends quoi ?' }),
+      FINI,
+    ]);
+    expect(m.summary).toContain('Et pour un texte, je rends quoi ?');
+    expect(m.verdict).not.toBe('success');
+    expect(vus).toHaveLength(2);
+    expect(task.report?.verdict).toBe('stopped');
+    expect(readFileSync(dans('src/calcul.mjs'), 'utf8')).toContain(JUSTE);
+  }, 90_000);
+
+  it('« corriger » : verte sans essai qui montre la panne, la preuve est demandée une fois', async () => {
+    const { mission: m, task } = await mission(
+      'limitecinq',
+      [
+        ecrire('src/calcul.mjs', AVANT, JUSTE),
+        FINI,
+        (body) => {
+          expect(dernier(body)).toMatch(/essai/u);
+          return ecrire('src/calcul.test.mjs', "it('zéro'", `${ESSAI}it('zéro'`);
+        },
+        FINI,
+      ],
+      { genre: 'fix' },
+    );
+    expect(task.proof).toMatchObject({ proven: true });
+    expect(m.verdict).toBe('success');
+  }, 90_000);
+
+  it('réglage coupé : les étapes d’avant', async () => {
+    await mission('limitesix', [], { developer: { boucleLibre: false } });
+    expect(etapes.length).toBeGreaterThan(0);
+    expect(vus).toEqual([]);
+  }, 90_000);
+});

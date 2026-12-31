@@ -154,6 +154,7 @@ export const SETTINGS_FIELD_MAP: Record<string, SettingsFieldLocation> = {
   'developer.knowledgeLearning': { category: 'services', subcategory: 'developer-advanced', highlight: 'knowledgeLearning' },
   'developer.memoryRetrieval': { category: 'services', subcategory: 'developer-advanced', highlight: 'memoryRetrieval' },
   'developer.skillLibrary': { category: 'services', subcategory: 'developer-advanced', highlight: 'skillLibrary' },
+  'developer.boucleLibre': { category: 'services', subcategory: 'developer-general', highlight: 'boucleLibre' },
   'developer.chatMissions': { category: 'services', subcategory: 'developer-general', highlight: 'chatMissions' },
   'developer.periodicWebResearch': { category: 'services', subcategory: 'developer-advanced', highlight: 'periodicWebResearch' },
   'developer.watchTopics': { category: 'services', subcategory: 'developer-advanced', highlight: 'watchTopics' },
