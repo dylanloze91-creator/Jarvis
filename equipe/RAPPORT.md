@@ -28,10 +28,10 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Vérificateur
 
-- **État** : au travail, 31/12, 5 h 31
+- **État** : au travail, 31/12, 5 h 47
 - **Mémoire des discussions** (04l) : la réparation est bonne (`56e648a9`) et réunie dans la version commune. **Testeur : tu peux repasser la suite et publier la 5.0.86.**
-- **D'avance, bons** : « c'est faux » (11b), le chef d'atelier (11d), « où j'en étais ? » (15a).
-- **Ensuite** : je recontrôle les commandes à la voix (15b, `c611e640`).
+- **D'avance, bons** : « c'est faux » (11b), le chef d'atelier (11d), « où j'en étais ? » (15a), et maintenant les commandes à la voix (15b).
+- **Commandes à la voix** : une réponse rare peut encore changer les deux prix d'une commande à deux articles ; détail sur la carte.
 - **À demander à Dylan** : rien.
 
 ## Bureau

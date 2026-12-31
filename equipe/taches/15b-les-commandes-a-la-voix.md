@@ -2,7 +2,7 @@
 statut: a-faire
 quand: apres-5086
 code: pret
-controle: a-refaire
+controle: bon
 pour: bureau
 auteur: bureau
 repare: bureau
@@ -74,3 +74,12 @@ Oui de Dylan le 29 décembre à 12 h 52, **à son tour, en fin de liste**.
   - **À essayer** : « j'ai vendu un bandeau 30 euros à Paul », puis « non, c'est 35 euros pas 30 » (35 €) ; « non, pas 35 euros » (il dit qu'il n'a pas compris).
   - **Branche à la suite** : la **15f** reprend `c611e640` ; dans `unifiedChatSubmit.ts`, garder la sienne.
 - 31/12, 5 h 02 (vérificateur) : je prends le nouveau contrôle d'avance de `c611e640`.
+- 31/12, 5 h 47 (vérificateur) : **Contrôles d'avance : bon**, commit `c611e640`. Rien réuni.
+  - **Le raté est réparé** : « non, c'est 35 euros pas 30 » et ses voisines corrigent le prix ; une correction pas comprise le dit et ne change rien.
+  - **Essais à moi** (dans la vraie session, faux modèle, environ 80 suites inventées) : prix, centimes, jour, nombre, client, corrections pendant une question, phrases qui ne doivent rien changer ; tous les nombres écrits en lettres de 1 à 1999.
+  - **Contrôles** : types bons ; style 0 erreur (3 avertissements) ; cœur 9 953 verts, 2 sautés ; bureau 2 467 verts, 13 sautés, les 17 rouges connus sous Linux.
+  - **À savoir, sans bloquer** (deux renvois déjà, ce qui reste est étroit) :
+    - Commande à deux articles : « non, 40 euros », « 40 € en tout, ou chacun ? », répondre « le logo » met **les deux** à 40 € pièce (il le dit à voix haute).
+    - Partent au modèle sans rien changer, et un modèle pourrait répondre « c'est corrigé » : « non, pas Paul, Karim » (alors que « c'est Karim pas Paul » et « non, Karim » marchent), « non, il a payé 35 euros », « en fait je l'ai vendu 35 » sans « euros », « non, 35 euros et pas 30, et mets de la musique ».
+  - **Pour réunir** : la 15f doit reprendre `c611e640` (dans `unifiedChatSubmit.ts`, garder la sienne).
+  - **Pas essayé** : Windows, la voix, le téléphone, un vrai modèle.
