@@ -132,3 +132,4 @@ Oui de Dylan le 29 décembre à 12 h 52, **à son tour, en fin de liste**.
   - **À essayer avec le petit modèle** (rien ici n'a de vrai modèle) : le cas du renvoi, « j'ai vendu 2 logos 30 euros chacun à Igor Valtin, à livrer vendredi », « merci », « non, 35 euros pas 30 » (70 € au carnet) ; puis « finalement il en veut trois » : jamais « noté ».
   - **À savoir, sans bloquer** : « le prix c'est 35 » ou « il en veut trois », dits après « merci », ne corrigent pas : Jarvis dit que rien n'a changé et comment le redire. « mets 35 euros » lance toujours de la musique.
   - **Pas essayé** : Windows, la voix, le téléphone, deux appareils à la fois.
+- 31/12, 12 h 28 (testeur) : je prends le contrôle de `a970e772`, réuni à part avec la version commune.
