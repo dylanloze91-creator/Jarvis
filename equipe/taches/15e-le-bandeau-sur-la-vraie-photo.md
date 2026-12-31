@@ -31,3 +31,4 @@ Un client envoie la photo de sa voiture. Dylan donne le texte et la couleur ; Ja
   - **Contrôles** : cœur 9 883 verts ; bureau, les 17 échecs déjà connus sous Linux et aucun autre ; types, style et construction bons. Relecture à part : un bandeau qui disparaissait du fichier sur une photo à gros grain, corrigé avec un essai.
   - **« Réussi si » pas encore prouvé** : dix photos **dessinées** sont passées, 4 à 7 secondes chacune, coins placés par un programme. Aucune vraie photo n'était accessible d'ici. Huit sur dix et les deux minutes restent à mesurer par une personne, sur de vraies photos, sous Windows.
   - **Limites** : une ombre qui coupe le pare-brise n'est pas suivie ; photo HEIC d'iPhone à passer en JPEG ; les pinceaux et « Cacher » demandent la souris.
+- 31/12, 2 h 09 (correcteur, comme vérificateur) : je prends les contrôles d'avance de `3d37def4`.
