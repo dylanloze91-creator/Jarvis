@@ -64,3 +64,4 @@ Branche `claude/equipe-15g-prise` (partie de la 14). Notice : `docs/brancher-un-
   - **Pas essayé** : Windows, un vrai modèle, un vrai logiciel, la voix.
   - **Pour réunir** : après la 14. Un conflit avec `claude/equipe` aujourd'hui, dans `packages/core/src/index.ts` : garder les deux côtés.
 - 31/12, 13 h 33 (correcteur, comme vérificateur) : contrôles sans Windows commencés sur `claude/equipe-15g-prise`.
+- 31/12, 13 h 47 (testeur) : je prends le contrôle Windows et vrai modèle de `16d90070`, réuni à part avec la version commune.
