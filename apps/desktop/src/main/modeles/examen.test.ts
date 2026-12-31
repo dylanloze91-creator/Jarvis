@@ -108,6 +108,8 @@ describe('l’examen d’un modèle installé (carte 14)', () => {
     expect(await service().retour('tete')).toEqual([{ chemin: ['orchestra', 'qwen4Model'] }]);
     expect(await service().retour('code')).toBeNull();
     expect(JSON.parse(await readFile(file(), 'utf8'))).toMatchObject({ version: 1 });
+    // Le chef d'orchestre a été allumé depuis : revenir ne changerait rien, le bouton ne se montre pas.
+    expect((await service({ revient: () => false }).etat()).avant).toEqual({});
     await writeFile(file(), '{');
     expect(await service().etat()).toEqual({ examens: [], avant: {}, enCours: null, dit: null });
   });

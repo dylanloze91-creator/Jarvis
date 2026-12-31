@@ -57,6 +57,22 @@ describe('un seul endroit dit quel modèle sert à quoi (carte 14)', () => {
     expect({ ...code.apres, ...appliquerChangements(code.apres, code.retour).patch }).toEqual(reglages());
   });
 
+  it('revenir sur le code garde les autres rôles de mission choisis depuis', () => {
+    const { apres, retour } = choix(reglages(), 'code', NEUF);
+    const entre = parseSettings({ ...apres, developer: { ...apres.developer, roleModels: { ...apres.developer.roleModels, REVIEWER: 'relit:9b' } } });
+    const { developer } = appliquerChangements(entre, retour).patch;
+    expect(developer).toMatchObject({ codeModel: '', roleModels: { REVIEWER: 'relit:9b' } });
+    expect(developer?.roleModels).not.toHaveProperty('CODER');
+  });
+
+  it('une équipe retirée entre-temps n’est pas recréée sans sa place', () => {
+    const { apres, retour } = choix(reglages(), 'discussion', NEUF);
+    const { musique: _retiree, ...teams } = apres.orchestra!.teams!;
+    const revenu = appliquerChangements({ ...apres, orchestra: { ...apres.orchestra!, teams } }, retour).patch.orchestra;
+    expect(revenu?.brain).toBe('petit:7b');
+    expect(revenu?.teams).not.toHaveProperty('musique');
+  });
+
   it('revenir ne mélange pas une équipe qui avait exprès le modèle essayé', () => {
     // L'équipe Code est sur « codeur:7b » ; on essaie ce modèle pour la discussion, puis on revient.
     const { apres, retour } = choix(reglages(), 'discussion', 'codeur:7b');

@@ -1,4 +1,4 @@
-import { choisirModele, comparerExamens, modeleDe, teteAPart, teteRepondATout, type ResultatExamen, type RoleModele, type Settings } from '@jarvis/core';
+import { choisirModele, comparerExamens, HEAD_MIN_RAM_BYTES, modeleDe, modelNumCtx, OLLAMA_RECOMMENDED_NUM_CTX, teteAPart, teteRepondATout, type ResultatExamen, type RoleModele, type Settings } from '@jarvis/core';
 import { Undo2 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
@@ -68,7 +68,7 @@ export function ModelesSettingsSection({ settings, active, brouillon = false, on
         const avant = etat?.avant[role];
         const manque = installes !== null && modele !== '' && !noms.includes(modele);
         const sait = saitFaire(installes?.find((un) => un.name === modele));
-        const pourquoi = possible ? (role === 'tete' && settings.orchestra?.enabled && !teteAPart(settings) ? ' Le même modèle sert aussi à parler : il ne lira pas de très longs textes.' : '') : role === 'discussion' && teteRepondATout(settings.orchestra) ? ' La tête répond à tout : elle te parle aussi.' : ' Allume d’abord « Chef d’orchestre », juste en dessous.';
+        const pourquoi = possible ? (role === 'tete' && settings.orchestra?.enabled && !teteAPart(settings) && modelNumCtx(modele, 'carte', HEAD_MIN_RAM_BYTES) <= OLLAMA_RECOMMENDED_NUM_CTX ? ' Le même modèle sert aussi à parler : il ne lira pas de très longs textes.' : '') : role === 'discussion' && teteRepondATout(settings.orchestra) ? ' La tête répond à tout : elle te parle aussi.' : ' Allume d’abord « Chef d’orchestre », juste en dessous.';
         return (
           <Field key={role} label={titre} hint={`${sert}${pourquoi}${manque ? ' Ce modèle n’est pas dans Ollama.' : sait ? ` Il sait : ${sait}.` : ''}`}>
             <div className="flex flex-wrap items-center gap-2">

@@ -20,7 +20,7 @@ export function choisirModele(settings: Settings, role: RoleModele, modele: stri
   const nom = modele.trim();
   if (role === 'code') {
     const { codeModel, roleModels } = withCodeModelChoice(settings.developer, nom);
-    return [{ chemin: ['developer', 'codeModel'], valeur: codeModel }, { chemin: ['developer', 'roleModels'], ...(roleModels ? { valeur: roleModels } : {}) }];
+    return [{ chemin: ['developer', 'codeModel'], valeur: codeModel }, { chemin: ['developer', 'roleModels', 'CODER'], ...(roleModels?.CODER ? { valeur: roleModels.CODER } : {}) }];
   }
   const { orchestra } = settings;
   if (role === 'tete') {
@@ -38,7 +38,7 @@ export function choisirModele(settings: Settings, role: RoleModele, modele: stri
   return [{ chemin: ['orchestra', 'brain'], valeur: nom }, ...equipes, ...(settings.model.trim() === avant ? [{ chemin: ['model'], valeur: nom }] : [])];
 }
 
-/** Les blocs à enregistrer, et les changements qui les défont. Un champ dont le parent a disparu est laissé. */
+/** Les blocs à enregistrer, et les changements qui les défont. Un champ dont le bloc ou l'équipe a disparu est laissé. */
 export function appliquerChangements(settings: Settings, changements: readonly ChangementReglage[]): { patch: Partial<Settings>; retour: ChangementReglage[] } {
   const patch: Bloc = {};
   const retour: ChangementReglage[] = [];
@@ -47,11 +47,19 @@ export function appliquerChangements(settings: Settings, changements: readonly C
     if (!tete) continue;
     const racine: Bloc = tete in patch ? patch : { [tete]: structuredClone((settings as unknown as Bloc)[tete]) };
     let parent: Bloc | undefined = racine;
-    for (const cle of chemin.slice(0, -1)) parent = typeof parent?.[cle] === 'object' ? (parent[cle] as Bloc) : undefined;
+    chemin.slice(0, -1).forEach((cle, i) => {
+      // `teams` ou `roleModels` peut manquer : il ne tient que les choix faits. Une équipe, elle, a aussi sa place.
+      if (parent && i === 1 && chemin.length === 3 && valeur !== undefined) parent[cle] ??= {};
+      parent = typeof parent?.[cle] === 'object' && parent[cle] !== null ? (parent[cle] as Bloc) : undefined;
+    });
     const dernier = suite.at(-1) ?? tete;
     if (!parent) continue;
     retour.unshift({ chemin, ...(parent[dernier] !== undefined ? { valeur: parent[dernier] } : {}) });
-    if (valeur === undefined) delete parent[dernier];
+    if (valeur === undefined) {
+      delete parent[dernier];
+      const [bloc, liste] = [racine[tete] as Bloc, suite[0]];
+      if (chemin.length === 3 && liste && !Object.keys(parent).length) delete bloc[liste];
+    }
     else parent[dernier] = valeur;
     patch[tete] = racine[tete];
   }

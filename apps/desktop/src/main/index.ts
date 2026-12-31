@@ -1193,6 +1193,8 @@ function gpuInUse(): boolean {
   return travailEnCours() || examenModeles.passe;
 }
 
+/** Un candidat trop gros pour ce PC rate son examen et le dit ; la vraie tête garde son grand contexte (`headContext`). */
+const examenFetch = fetchAvecTour(patientFetch, tourTete, () => settings.vx?.enabled === true);
 /** L'examen d'un modèle installé (carte 14) : à la main, dans les réglages. Il ne change rien et ne télécharge rien. */
 const examenModeles = new ExamenModeles({
   file: () => join(app.getPath('userData'), 'modeles', 'examens.json'),
@@ -1202,14 +1204,14 @@ const examenModeles = new ExamenModeles({
     if (!STRATA_SERT(modele) && !(await strata.release())) throw new Error('Strata garde la carte graphique : réessaie dans un instant.');
   },
   // Le candidat passe l'examen comme s'il était la tête : même contexte, même transport.
-  fournisseur: (modele) => registry.createOrFallback({ ...orchestraProviderConfig(avecTete(settings, modele), modele, 'carte', false, headContext.ramBytes()), fetch: teteFetch }).provider,
+  fournisseur: (modele) => registry.createOrFallback({ ...orchestraProviderConfig(avecTete(settings, modele), modele, 'carte', false, headContext.ramBytes()), fetch: examenFetch }).provider,
   banc: async (modele, signal, avance) => {
     let fait = 0;
     // La même taille que pour parler : sinon Ollama recharge le modèle au milieu de l'examen.
     const numCtx = modelNumCtx(modele, 'carte', headContext.ramBytes(), modele);
-    const ollama = createOllamaApi(settings.baseUrl.trim() || ollamaDescriptor.defaultBaseUrl!, teteFetch);
+    const ollama = createOllamaApi(settings.baseUrl.trim() || ollamaDescriptor.defaultBaseUrl!, examenFetch);
     const { tasks } = await runCodeBenchmark({
-      provider: createCodeAIProvider(registry, { model: modele, baseUrl: ollama.baseUrl, options: { numCtx, keepAlive: '10m', ...modelManual(modele, 'code', numCtx) }, fetch: teteFetch }),
+      provider: createCodeAIProvider(registry, { model: modele, baseUrl: ollama.baseUrl, options: { numCtx, keepAlive: '10m', ...modelManual(modele, 'code', numCtx) }, fetch: examenFetch }),
       expertsInRam: false,
       ollama,
       run: runProcess,
@@ -1222,9 +1224,10 @@ const examenModeles = new ExamenModeles({
     });
     return tasks;
   },
+  revient: (role, { modele, retour }) => modeleDe(role, settings) !== modele && modeleDe(role, { ...settings, ...appliquerChangements(settings, retour).patch }) === modele,
   // Un modèle dont Jarvis se sert reste chargé : une discussion qui a coupé l'examen l'attend peut-être.
   garder: (modele) => !gameWatch.holds() && [...ROLES_MODELE.map((role) => modeleDe(role, settings)), ...Object.values(settings.orchestra?.teams ?? {}).map((une) => une?.model)].includes(modele),
-  decharger: (modele) => createOllamaApi(settings.baseUrl.trim() || ollamaDescriptor.defaultBaseUrl!, teteFetch).unload(modele),
+  decharger: (modele) => createOllamaApi(settings.baseUrl.trim() || ollamaDescriptor.defaultBaseUrl!, examenFetch).unload(modele),
   occupe: () => (gameWatch.holds() ? 'Un jeu est ouvert.' : travailEnCours() || images.working || recaps.working || selfMemory.working || topo.working || triDuSoir.working || triDesRates.working || nuit.working ? 'Je suis occupé avec toi ou avec un travail.' : settings.provider !== 'ollama' ? 'L’examen ne concerne que les modèles de ce PC (Ollama).' : null),
   log: (line) => console.info(line),
 });

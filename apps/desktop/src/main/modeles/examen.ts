@@ -43,6 +43,8 @@ export interface ExamenDeps {
   banc: ((modele: string, signal: AbortSignal, avance: (fait: number, sur: number) => void) => Promise<BenchTaskResult[]>) | null;
   /** Avant de charger : la carte graphique est-elle rendue par l'autre serveur ? Lève sinon. */
   preparer?: (modele: string) => Promise<void>;
+  /** Revenir rendrait-il vraiment ce modèle, avec les réglages de maintenant ? Sinon le bouton ne se montre pas. */
+  revient?: (role: RoleModele, avant: Avant) => boolean;
   /** Jarvis se sert de ce modèle en ce moment : le laisser chargé. */
   garder?: (modele: string) => boolean;
   /** Rend la carte graphique. */
@@ -63,7 +65,7 @@ export class ExamenModeles {
   async etat(): Promise<EtatExamen> {
     const { enCours, dit } = this;
     const { examens, avant } = await this.lire();
-    const noms = Object.fromEntries(Object.entries(avant).map(([role, un]) => [role, un.modele]));
+    const noms = Object.fromEntries(Object.entries(avant).flatMap(([role, un]) => (this.deps.revient?.(role as RoleModele, un) === false ? [] : [[role, un.modele]])));
     return { examens, avant: noms, enCours: enCours && { modele: enCours.modele, texte: enCours.texte }, dit };
   }
 
