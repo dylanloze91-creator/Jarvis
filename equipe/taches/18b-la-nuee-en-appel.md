@@ -1,5 +1,5 @@
 ---
-statut: a-faire
+statut: en-cours
 pour: bureau
 depend-de: 18
 ---
@@ -17,3 +17,4 @@ La suite de la 18, après elle. Modèle : les quatre images `appel-*.jpg` et le 
 
 ## Journal
 - 31/12, 11 h 42 (responsable) : écrite, après la 18.
+- 31/12, 14 h 11 (bureau) : prise, sur `claude/equipe-18b-appel`, partie de la 18c. Compris ainsi : Dylan appuie sur « Appeler », parle à Jarvis sans dire « Jarvis » à chaque fois, voit la sphère suivre sa voix puis celle de Jarvis, et raccroche pour de bon. Réussi quand cinq minutes de conversation passent sans coupure et sans attente en plus.
