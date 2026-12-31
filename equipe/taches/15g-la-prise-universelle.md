@@ -104,3 +104,4 @@ Branche `claude/equipe-15g-prise` (partie de la 14). Notice : `docs/brancher-un-
   - **Pas corrigé** : « qu'est-ce qu'il y a dans Dessin ? supprime ensuite le cube » : si le modèle dit « tout a été effacé » après avoir seulement regardé, c'est montré. Le garde commun ne lit pas l'ordre après « ensuite », pour toutes les équipes : pas à toucher ici. Et « Dessin, tu peux me dire ce que t'as ? » sans virgule ni « dans » va encore au tri.
   - Contrôles : cœur 10 954 verts, 2 sautés ; bureau 2 664 verts et les 17 rouges connus sous Linux ; types et style 0 erreur, construction bonne.
   - **Reste** : la part Windows et vrai modèle.
+- 31/12, 16 h 32 (vérificateur) : je prends le nouveau contrôle sans Windows de `deb51247`.
