@@ -72,3 +72,5 @@
 .ec-dev.s-nuee .fil{left:56px;top:96px;width:830px;height:672px}.ec-dev.s-nuee .saisie{left:56px;top:796px;width:830px}.ec-dev.s-nuee .code{left:968px;top:100px;width:584px;background:#0c1013f5}
 .ec-petit.s-nuee .fil{left:24px;top:66px;width:672px;height:380px}.ec-petit.s-nuee .saisie{left:24px;top:456px;width:672px}
 .ec-tel.s-nuee .ombre{background:linear-gradient(transparent 38%,#030405f2 46%)}.ec-tel.s-nuee .fil{left:22px;top:360px;width:346px;height:394px}.ec-tel.s-nuee .saisie{left:14px;top:772px;width:362px}
+.ec-tel.suite .volet .note{display:none}.ec-tel.s-nuee .volet,.ec-petit.s-nuee .volet{background:#0f1d30f7}
+.ec-tel-appel.s-nuee .traits{display:none}.ec-tel-appel.s-nuee .reperes span{background:none}

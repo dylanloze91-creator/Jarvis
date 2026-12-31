@@ -59,12 +59,13 @@ export function nuee(canvas, ecran) {
         vec3 loin=normalize(p+vec3(sin(al*90.),cos(al*70.),sin(al*50.))*.6)*1.0; p=mix(loin,p,s*s*(3.-2.*s));
         vec4 m=modelViewMatrix*vec4(p,1.); e=cl*s*(.85+.4*voix)*(.8+.4*al); am=0.; gl_Position=projectionMatrix*m; gl_PointSize=px*(cl>.3?1.7:1.35)*6.4/-m.z; }` }));
   tout.add(objet);
-  let R = relais(0), f = 0; const A = [V(0.62, 0.66, 0.42), V(-0.66, 0.6, 0.45), V(0.86, -0.12, 0.5)].map((x) => x.normalize()); const w3 = V();
+  let R = relais(0), f = 0; // Sur le téléphone, la sphère touche les bords : l'équipe qui travaille se lève toujours vers le haut, où il y a la place.
+  const A = (ecran.startsWith('tel') ? [V(0.5, 0.8, 0.3), V(-0.5, 0.8, 0.3), V(0.28, 0.9, 0.3)] : [V(0.62, 0.66, 0.42), V(-0.66, 0.6, 0.45), V(0.86, -0.12, 0.5)]).map((x) => x.normalize()); const w3 = V();
   const large = () => u.large.value;
   return {
     S,
     reperes() {
-      if (!appel) return []; const gd = ecran === 'appel', L = [{ nom: EQUIPES[R.equipe], detail: 'travaille', ...S.place(w3.copy(A[R.rang]).multiplyScalar(1.22).clone()), dx: (R.rang === 1 ? -1 : 1) * (gd ? 130 : 24), dy: gd ? -40 : [-58, -58, -190][R.rang], force: f * R.force, amb: 1 }];
+      if (!appel) return []; const gd = ecran === 'appel', L = [{ nom: EQUIPES[R.equipe], detail: 'travaille', ...S.place(w3.copy(A[R.rang]).multiplyScalar(1.22).clone()), dx: (R.rang === 1 ? -1 : 1) * (gd ? 130 : 24), dy: gd ? -40 : -44, force: f * R.force, amb: 1 }];
       if (gd) L.push({ nom: `${(8 + 2 * large()).toFixed(large() > 0.02 && large() < 0.98 ? 1 : 0).replace('.', ',')} cm`, detail: 'largeur', ...S.place(objet.localToWorld(w3.set(0.28 * (1 + 0.25 * large()), -0.1, -0.15)).clone()), dx: 420, dy: 120, force: u.vie.value > 0.9 ? 1 : 0 });
       return L;
     },

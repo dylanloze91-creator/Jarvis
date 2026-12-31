@@ -6,7 +6,7 @@ import { essaim } from './essaim.js';
 import { nuee } from './nuee.js';
 
 export const STYLES = {
-  nuee: { nom: 'Nuée', scene: nuee, cadres: { appel: { y: -0.1, zoom: 1.1 }, 'tel-appel': { y: -0.11, zoom: 1.5 }, grand: { x: 0.3, y: -0.045, zoom: 1.0 }, dev: { x: 0.31, y: 0.25, zoom: 0.66 }, petit: { x: -0.24, y: -0.225, zoom: 0.46 }, tel: { y: -0.275, zoom: 0.92 } } },
+  nuee: { nom: 'Nuée', scene: nuee, cadres: { appel: { y: -0.1, zoom: 1.1 }, 'tel-appel': { y: -0.09, zoom: 1.4 }, grand: { x: 0.3, y: -0.045, zoom: 1.0 }, dev: { x: 0.31, y: 0.25, zoom: 0.66 }, petit: { x: -0.24, y: -0.225, zoom: 0.46 }, tel: { y: -0.275, zoom: 0.92 } } },
   projection: { nom: 'Projection', scene: projection, cadres: { appel: { y: 0.02, zoom: 1.12 }, 'tel-appel': { y: -0.06, zoom: 2.0 }, grand: { x: 0.265, y: 0.05, zoom: 1.0 }, dev: { x: 0.25, y: 0.22, zoom: 0.92 }, petit: { x: -0.27, y: -0.215, zoom: 0.42 }, tel: { x: 0, y: -0.27, zoom: 1.05 } } },
   iris: { nom: 'Iris', scene: iris, cadres: { appel: { y: -0.075, zoom: 0.84 }, 'tel-appel': { y: -0.11, zoom: 1.5 }, grand: { x: -0.455, y: 0, zoom: 1.34 }, dev: { x: -0.5, y: 0, zoom: 0.98 }, petit: { x: -0.5, y: 0, zoom: 1.05 }, tel: { y: -0.34, zoom: 1.3 } } },
   essaim: { nom: 'Essaim', scene: essaim, cadres: { appel: { y: -0.07, zoom: 1.1 }, 'tel-appel': { y: -0.09, zoom: 1.6 }, grand: { x: 0.31, y: -0.05, zoom: 0.9 }, dev: { x: 0.31, y: 0.27, zoom: 0.5 }, petit: { x: -0.24, y: -0.225, zoom: 0.36 }, tel: { y: -0.325, zoom: 0.78 } } },
