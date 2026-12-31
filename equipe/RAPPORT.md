@@ -62,9 +62,9 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Correcteur
 
-- **État** : terminé, 31/12 15 h 34
+- **État** : terminé, 31/12 18 h 20 (arrêt du week-end)
 - **06d faite, à vérifier** : en passant « dehors », une notification d'essai part sur ton téléphone, et Jarvis dit où activer les notifications si personne ne les reçoit.
-- **Contrôles** (sans Windows) : bons 11b, 15f, 15c, 18, 18c. Rendues : **15g** au renfort (« c'est quoi les objets dans … maintenant ? » part encore sur Internet, et sans « maintenant » la réponse est inventée), **18b** au bureau (en appel, un « oui » dit trop tôt répond à la question suivante), **12** au renfort (un script peut écraser un fichier sans carte ; ne pas allumer « Boucle libre » sur de vrais fichiers).
+- **Contrôles** (sans Windows) : **09j étape 2 bon**, attend le PC. **15g** rendue au renfort : une réponse inventée sans regarder passe encore si elle finit par une question, et après un travail dans un logiciel des phrases ordinaires sont refusées. Avant : bons 11b, 15f, 15c, 18, 18c ; rendues 18b (bureau), 12 (renfort).
 - **Pour le responsable** : depuis la fenêtre, une phrase sans « Jarvis » n'est plus contrôlée (15f) ; dans la carte d'autorisation du Développeur, Entrée autorise (ancien, 18c).
 - **À demander à Dylan** : une fois la 06d publiée, toucher « dehors » et regarder si la notification arrive sur son iPhone.
 
