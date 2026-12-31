@@ -7,7 +7,7 @@ import { randomUUID } from 'node:crypto';
 import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { direReponseVx, lireEtatVx, lireReponseVx, ouEnEstVx, VX_REQUEST_MAX, VX_STATE_MAX_MS, vxFerme, vxOuvert, type EtatVx, type ReponseVx, type VueVx } from '@jarvis/core';
-import { programmeVivant } from './tourQwen4.js';
+import { programmeVivant } from './tourTete.js';
 
 export const FICHIER_ETAT = 'vx-etat.json';
 export const FICHIER_MONTAGE_AUTO = 'vx-montage.json';

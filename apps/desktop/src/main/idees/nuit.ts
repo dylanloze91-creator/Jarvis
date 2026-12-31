@@ -109,7 +109,7 @@ export interface NuitDeps {
 }
 
 const PAS_DE_RECHERCHE = 'Pour creuser une idée, il me faut la recherche vérifiée : allume-la dans Réglages, « Réponses vérifiées ».';
-const PAS_DE_TETE = 'Pour creuser une idée, il me faut Qwen 4, et il n’est pas installé ou il est coupé dans les réglages.';
+const PAS_DE_TETE = 'Pour creuser une idée, il me faut ma tête, le modèle du travail lourd : il n’est pas installé, ou il est coupé dans les réglages.';
 
 export class NuitService {
   private timer: NodeJS.Timeout | null = null;

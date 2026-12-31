@@ -11,7 +11,7 @@
  * Boucle locale seulement, rien n'est envoyé dehors, les variables d'Ollama ne bougent pas.
  */
 import { freemem } from 'node:os';
-import { ProviderError, isQwen4, strataFetch, strataLocalUrl, type Settings, type StrataEntry, type StrataTransport } from '@jarvis/core';
+import { ProviderError, STRATA_SERT, strataFetch, strataLocalUrl, type Settings, type StrataEntry, type StrataTransport } from '@jarvis/core';
 import { FREE_RAM_BYTES, STRATA_RAM_BYTES, StrataProcess, strataLaunchPlan, type StrataLaunchPlan } from './strataLauncher.js';
 
 export const STRATA_DEFAULT_URL = 'http://127.0.0.1:8099';
@@ -20,7 +20,7 @@ const NOTICE_MS = 6_000;
 /** Depuis Ollama, Jarvis ne retente Strata qu'à ce rythme. */
 const RETRY_MS = 30_000;
 const WATCH_MS = 30_000;
-const UNKNOWN = 'Strata ne dit pas encore s’il a Qwen 4 chargé : je ne le charge pas ailleurs sans le savoir. Réessaie dans un instant.';
+const UNKNOWN = 'Strata ne dit pas encore s’il a la tête chargée : je ne la charge pas ailleurs sans le savoir. Réessaie dans un instant.';
 /** Au plus tant de lancements par demi-heure : un Strata qui tombe à chaque fois n'est pas relancé sans fin. */
 const MAX_STARTS = 3;
 const STARTS_WINDOW_MS = 30 * 60_000;
@@ -130,10 +130,10 @@ export class StrataService {
   /** Pourquoi Strata ne sert pas du tout, ou `null` s'il doit servir. */
   private refusal(): string | null {
     const settings = this.deps?.getSettings();
-    if (!settings || settings.strata?.enabled !== true || settings.provider !== 'ollama') return 'Qwen 4 passe par Ollama, comme avant.';
+    if (!settings || settings.strata?.enabled !== true || settings.provider !== 'ollama') return 'La tête passe par Ollama, comme avant.';
     // VX charge encore Qwen 4 dans Ollama : les deux ensemble, ce serait le modèle chargé deux fois.
-    if (settings.vx?.enabled === true) return 'VX se sert encore de Qwen 4 par Ollama : Strata attend que VX passe par lui aussi.';
-    if (!strataLocalUrl(settings.strata.url?.trim() || STRATA_DEFAULT_URL)) return 'L’adresse de Strata n’est pas sur ce PC : Qwen 4 passe par Ollama.';
+    if (settings.vx?.enabled === true) return 'VX se sert encore de la tête par Ollama : Strata attend que VX passe par lui aussi.';
+    if (!strataLocalUrl(settings.strata.url?.trim() || STRATA_DEFAULT_URL)) return 'L’adresse de Strata n’est pas sur ce PC : la tête passe par Ollama.';
     return null;
   }
 
@@ -168,7 +168,7 @@ export class StrataService {
     const base = this.base();
     if (!base) {
       // Le réglage ne veut plus de Strata. Il finit une réponse : rien n'est chargé à côté, la demande le dit.
-      if (!(await this.leaveStrata())) throw new ProviderError('Strata finit une réponse et garde la carte graphique : je ne charge pas Qwen 4 une seconde fois. Réessaie dans un instant.', 503);
+      if (!(await this.leaveStrata())) throw new ProviderError('Strata finit une réponse et garde la carte graphique : je ne charge pas mon grand modèle une seconde fois. Réessaie dans un instant.', 503);
       return null;
     }
     // L'adresse a changé : l'ancien Strata rend d'abord la carte.
@@ -184,7 +184,7 @@ export class StrataService {
     const why = this.reason ?? 'Strata n’est pas prêt';
     this.lastRelay = { at: this.now(), why };
     this.log(`${why} : Ollama prend le relais (${this.relays} fois depuis le lancement).`);
-    for (const tell of this.listeners) tell(`${why} : Qwen 4 passe par Ollama, ce sera plus lent.`);
+    for (const tell of this.listeners) tell(`${why} : je passe par Ollama, ce sera plus lent.`);
     return { base: null };
   }
 
@@ -241,12 +241,12 @@ export class StrataService {
     }
     const inOllama = await this.inOllama();
     if (!inOllama) return void (this.reason = 'Ollama ne dit pas ce qu’il a chargé');
-    if (inOllama.length && this.deps?.mayUnload?.() === false) return void (this.reason = 'Qwen 4 est déjà chargé dans Ollama par un autre Jarvis');
+    if (inOllama.length && this.deps?.mayUnload?.() === false) return void (this.reason = 'La tête est déjà chargée dans Ollama par un autre Jarvis');
     // Il va charger Qwen 4 : avant de rien décharger, la mémoire doit suffire une fois Ollama vidé, et 8 Go rester libres.
     const free = (this.deps?.freeRam ?? freemem)() + inOllama.reduce((sum, one) => sum + one.ramBytes, 0);
     if (free < STRATA_RAM_BYTES + FREE_RAM_BYTES) {
       const go = (bytes: number): number => Math.floor(bytes / 1024 ** 3);
-      return void (this.reason = `Pas assez de mémoire pour charger Qwen 4 dans Strata (${go(free)} Go libres, il en faut ${go(STRATA_RAM_BYTES + FREE_RAM_BYTES)} pour en garder 8)`);
+      return void (this.reason = `Pas assez de mémoire pour charger la tête dans Strata (${go(free)} Go libres, il en faut ${go(STRATA_RAM_BYTES + FREE_RAM_BYTES)} pour en garder 8)`);
     }
     const stays = await this.leaveOllama(inOllama);
     if (stays) return void (this.reason = stays);
@@ -254,7 +254,7 @@ export class StrataService {
     this.reason = null;
     this.lastBase = base;
     this.lastRelay = null;
-    this.log(`Qwen 4 passe par Strata${this.maxContext ? ` (${this.maxContext} jetons au plus)` : ''}.`);
+    this.log(`La tête passe par Strata${this.maxContext ? ` (${this.maxContext} jetons au plus)` : ''}.`);
   }
 
   /** Strata répond-il, et a-t-il le modèle chargé ? `null` : il ne répond pas, ou ce n'est pas lui. */
@@ -366,7 +366,7 @@ export class StrataService {
         if (!response.ok) return null;
         const body = (await response.json()) as { models?: Array<{ name?: string; size?: number; size_vram?: number }> };
         if (!Array.isArray(body.models)) return null;
-        for (const entry of body.models) if (entry.name && isQwen4(entry.name)) found.push({ url, name: entry.name, ramBytes: Math.max(0, (entry.size ?? 0) - (entry.size_vram ?? 0)) });
+        for (const entry of body.models) if (entry.name && STRATA_SERT(entry.name)) found.push({ url, name: entry.name, ramBytes: Math.max(0, (entry.size ?? 0) - (entry.size_vram ?? 0)) });
       } catch (error) {
         if (!refused(error)) return null;
       }
@@ -386,20 +386,20 @@ export class StrataService {
           signal: AbortSignal.timeout(20_000),
         });
         await answer.text();
-        if (!answer.ok) return 'Qwen 4 ne quitte pas Ollama';
+        if (!answer.ok) return 'La tête ne quitte pas Ollama';
       } catch {
-        return 'Qwen 4 ne quitte pas Ollama';
+        return 'La tête ne quitte pas Ollama';
       }
     }
     // Ollama ne décharge qu'après la réponse en cours : on ne croit que sa liste.
     for (let look = 0; look < 6; look += 1) {
       if ((await this.inOllama())?.length === 0) {
-        this.log('Qwen 4 a quitté Ollama : il sert par Strata.');
+        this.log('La tête a quitté Ollama : elle sert par Strata.');
         return null;
       }
       await this.sleep(500);
     }
-    return 'Qwen 4 répond encore dans Ollama';
+    return 'La tête répond encore dans Ollama';
   }
 
   /**
@@ -495,9 +495,9 @@ export class StrataService {
     const wanted = this.deps?.getSettings().strata?.enabled === true;
     const counts = { served: this.served, relays: this.relays, maxContext: this.maxContext };
     if (refusal) return { wanted, state: 'coupe', detail: refusal, ...counts };
-    if (this.home === 'strata') return { wanted, state: 'pret', detail: `Qwen 4 passe par Strata${this.maxContext ? `, ${this.maxContext} jetons au plus` : ''}.`, ...counts };
+    if (this.home === 'strata') return { wanted, state: 'pret', detail: `La tête passe par Strata${this.maxContext ? `, ${this.maxContext} jetons au plus` : ''}.`, ...counts };
     if (this.home === null) return { wanted, state: 'absent', detail: UNKNOWN, ...counts };
-    return { wanted, state: 'absent', detail: `${this.reason ?? 'Strata n’a pas encore été joint'} : Qwen 4 passe par Ollama en attendant (${this.relays} fois depuis le lancement).`, ...counts };
+    return { wanted, state: 'absent', detail: `${this.reason ?? 'Strata n’a pas encore été joint'} : la tête passe par Ollama en attendant (${this.relays} fois depuis le lancement).`, ...counts };
   }
 }
 

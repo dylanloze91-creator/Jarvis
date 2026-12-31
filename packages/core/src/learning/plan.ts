@@ -1,8 +1,9 @@
-import { OLLAMA_RTX2060_6GB_RECOMMENDATIONS } from '../providers/ollamaModels.js';
+import { SOCLE_ENTRAINEMENT, socleHuggingFace } from '../modeles/fiches.js';
+import { OLLAMA_RTX2060_6GB_RECOMMENDATIONS } from '../modeles/ollamaModels.js';
 import type { LocalLearningTrainPlan } from './types.js';
 
 /** Socle QLoRA par défaut sur RTX 2060 6 Go — ne jamais full-finetune un 14B. */
-export const DEFAULT_LOCAL_TRAIN_BASE = 'qwen2.5:3b';
+export const DEFAULT_LOCAL_TRAIN_BASE = SOCLE_ENTRAINEMENT;
 
 export const PERSONAL_OLLAMA_MODEL = 'jarvis-local-personal';
 
@@ -56,8 +57,5 @@ export function planLocalLearningTrain(chatModel: string): LocalLearningTrainPla
 
 /** Identifiant Hugging Face pour un tag Ollama courant. */
 export function huggingFaceIdForOllamaTrainBase(trainBase: string): string {
-  const key = trainBase.split(':')[0]?.toLowerCase() ?? trainBase;
-  if (key.startsWith('qwen2.5')) return 'Qwen/Qwen2.5-3B-Instruct';
-  if (key.startsWith('phi3')) return 'microsoft/Phi-3-mini-4k-instruct';
-  return 'Qwen/Qwen2.5-3B-Instruct';
+  return socleHuggingFace(trainBase);
 }

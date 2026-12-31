@@ -193,7 +193,7 @@ export const TEAM_SPECS: Record<OrchestraTeam, TeamSpec> = {
   // pas coupé (`teteModelOf`, session de l'appli). Les outils 3D (`cao_*`) lui reviennent.
   tete: {
     id: 'tete',
-    label: 'Tête (Qwen 4)',
+    label: 'Tête',
     description:
       'travail lourd, quand la vitesse ne compte pas : pièce 3D à concevoir, projet vidéo VX, comparer avant un achat, tâche pour la nuit, plan détaillé',
     tools: [
@@ -256,29 +256,6 @@ export interface OrchestraConfig {
   brain: string;
   teams: Partial<Record<OrchestraTeam, TeamAssignment>>;
 }
-
-/**
- * Répartition proposée pour le PC de l'utilisateur (RTX 2060 6 Go, 64 Go de RAM), d'après
- * les modèles qu'il a installés. Le cerveau reste sur la carte, et les équipes qui le partagent
- * aussi ; seul le Codeur tourne sur le processeur, pour ne jamais le décharger. Tout se change dans Réglages → Modèle IA.
- */
-export const SUGGESTED_ORCHESTRA: OrchestraConfig = {
-  brain: 'qwen2.5:7b',
-  teams: {
-    conversation: { model: 'qwen2.5:7b', place: 'carte' },
-    pc: { model: 'qwen2.5:7b', place: 'carte' },
-    fichiers: { model: 'qwen2.5:7b', place: 'carte' },
-    web: { model: 'qwen2.5:7b', place: 'carte' },
-    google: { model: 'qwen2.5:7b', place: 'carte' },
-    // 21 décembre 2026 (décision de l'utilisateur, banc du cerveau) : Musique, Concentration et
-    // Mémoire passent sur le 7B, sur la carte. Sur le processeur, « mets un peu de jazz » attendait
-    // jusqu'à 75 s ; sur la carte, 2 s au pire, avec la même qualité (le 7B y est déjà chargé).
-    musique: { model: 'qwen2.5:7b', place: 'carte' },
-    concentration: { model: 'qwen2.5:7b', place: 'carte' },
-    memoire: { model: 'qwen2.5:7b', place: 'carte' },
-    code: { model: 'qwen2.5-coder:7b', place: 'processeur' },
-  },
-};
 
 /** Équipe sans réglage : le cerveau, sur la carte. */
 export function teamAssignment(config: OrchestraConfig, team: OrchestraTeam): TeamAssignment {

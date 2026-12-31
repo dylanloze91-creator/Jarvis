@@ -11,7 +11,7 @@ const ANSWERS: ReadonlySet<ChatEvent['type']> = new Set(['delta', 'confirm', 'mi
 export class Looking {
   private timer: ReturnType<typeof setTimeout> | null;
   private team: OrchestraTeam | null = null;
-  private slow: string | null = null;
+  private slow = false;
 
   constructor(
     private readonly emit: (event: ChatEvent) => void,
@@ -23,7 +23,7 @@ export class Looking {
   }
 
   /** L'équipe est choisie. `slow` : un modèle lent, qui donne déjà ses propres nouvelles à l'écran. */
-  chosen(team: OrchestraTeam, slow: string | null = null): void {
+  chosen(team: OrchestraTeam, slow = false): void {
     this.team = team;
     this.slow = slow;
     // Une simple conversation répond vite, et l'écran montre déjà que Jarvis réfléchit.
@@ -45,7 +45,7 @@ export class Looking {
     if (aloud) this.timer = null;
     this.emit({
       type: 'waiting',
-      message: this.slow ? `${this.slow} réfléchit…` : phrase.replace(/\.$/u, '…'),
+      message: this.slow ? 'Je réfléchis…' : phrase.replace(/\.$/u, '…'),
       elapsedMs: Date.now() - this.turn.startedAt,
       ...(aloud && this.turn.voice ? { say: phrase } : {}),
     });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createCodeAIProvider } from '../developer/codeProvider.js';
-import { modelManual } from '../providers/modelManual.js';
+import { modelManual } from '../modeles/notice.js';
 import { createDefaultRegistry } from '../providers/registry.js';
 import { ProviderError } from '../providers/types.js';
 import { strataFetch, strataLocalUrl, tooLongReply, toOpenAIRequest } from './traducteur.js';
@@ -104,7 +104,7 @@ describe('Qwen 4 par Strata (tâche 05d)', () => {
   it('Strata en erreur qui garde la carte : rien n’est chargé dans Ollama, la demande échoue en le disant', async () => {
     const stuck = world(() => new Response('boum', { status: 500 }), STRATA, false);
     const call = stuck.fetch('http://127.0.0.1:11434/api/chat', { method: 'POST', body: JSON.stringify({ model: CODE, messages: [] }) });
-    await expect(call).rejects.toThrow('je ne charge pas Qwen 4 une seconde fois');
+    await expect(call).rejects.toThrow('je ne charge pas mon grand modèle une seconde fois');
     expect(stuck.seen.ollama).toEqual([]);
   });
 
@@ -138,7 +138,7 @@ describe('Qwen 4 par Strata (tâche 05d)', () => {
     const { seen, fetch } = world(() => new Response(JSON.stringify({ error: { message: refusal } }), { status: 400 }));
     const call = fetch('http://127.0.0.1:11434/api/chat', { method: 'POST', body: JSON.stringify({ model: CODE, messages: [] }) });
     await expect(call).rejects.toBeInstanceOf(ProviderError);
-    await expect(call).rejects.toThrow('Ce texte est trop long pour Qwen 4 (70123 jetons, il en lit 65536 au plus) : je n’ai rien coupé');
+    await expect(call).rejects.toThrow('Ce texte est trop long pour moi (70123 jetons, j’en lis 65536 au plus) : je n’ai rien coupé');
     expect([seen.ollama, seen.relays]).toEqual([[], []]);
     expect(tooLongReply('boum')).toBeNull();
   });

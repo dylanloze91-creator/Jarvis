@@ -4,7 +4,7 @@
  * jusqu'à son prochain lancement : la changer d'une demande à l'autre rechargerait le modèle à chaque fois.
  */
 import { totalmem } from 'node:os';
-import { HEAD_NUM_CTX, OLLAMA_RECOMMENDED_NUM_CTX, isOutOfMemory } from '@jarvis/core';
+import { CODE_NUM_CTX, OLLAMA_RECOMMENDED_NUM_CTX, isOutOfMemory } from '@jarvis/core';
 import { patientFetch } from './developer/models/patientFetch.js';
 
 /** Au-delà, la discussion ne tiendrait pas dans la petite taille : l'erreur est dite, rien n'est coupé en silence. */
@@ -25,12 +25,13 @@ export class HeadContext {
   readonly fetch: typeof fetch = async (input, init) => {
     const response = await this.send(input, init);
     const body = typeof init?.body === 'string' ? init.body : '';
-    const wanted = `"num_ctx":${HEAD_NUM_CTX}`;
-    if (response.ok || !body.includes(wanted)) return response;
+    // La taille dépend du modèle choisi comme tête : au-dessus de celle d'une mission, c'est elle.
+    const wanted = Number(/"num_ctx":(\d+)/.exec(body)?.[1] ?? 0);
+    if (response.ok || wanted <= CODE_NUM_CTX) return response;
     const raw = await response.text().catch(() => '');
     if (isOutOfMemory(raw)) {
       this.short = true;
-      this.log(`[tête] pas assez de mémoire pour un contexte de ${HEAD_NUM_CTX} : retour à ${OLLAMA_RECOMMENDED_NUM_CTX}.`);
+      this.log(`[tête] pas assez de mémoire pour un contexte de ${wanted} : retour à ${OLLAMA_RECOMMENDED_NUM_CTX}.`);
       if (spokenChars(body) <= RETRY_MAX_CHARS) return this.send(input, { ...init, body: smaller(body) });
     }
     return new Response(raw, { status: response.status, statusText: response.statusText });

@@ -174,7 +174,7 @@ export const SETTINGS_FIELD_MAP: Record<string, SettingsFieldLocation> = {
   'orchestra.trieurDataDir': { category: 'brain', subcategory: 'orchestra', highlight: 'trieurDataDir' },
   'orchestra.teamValidation': { category: 'brain', subcategory: 'orchestra', highlight: 'teamValidation' },
   'orchestra.cerveau': { category: 'brain', subcategory: 'orchestra', highlight: 'orchestra-cerveau' },
-  'orchestra.qwen4Model': { category: 'brain', subcategory: 'orchestra', highlight: 'orchestra-cerveau' },
+  'orchestra.qwen4Model': { category: 'brain', subcategory: 'modeles', highlight: 'modeles-roles' },
   'orchestra.tete': { category: 'brain', subcategory: 'orchestra', highlight: 'orchestra-tete' },
   'orchestra.outils3d': { category: 'brain', subcategory: 'orchestra', highlight: 'orchestra-outils3d' },
   'orchestra.exemples': { category: 'brain', subcategory: 'orchestra', highlight: 'orchestra-exemples' },

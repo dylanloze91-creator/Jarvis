@@ -1,3 +1,4 @@
+import { NOM_DIT_TETE } from '../modeles/fiches.js';
 import { looksLikeGoogleIntent } from '../google/intent.js';
 import { looksLikeImageIntent } from '../images/intent.js';
 import { extractKnowledgeIntent } from '../knowledge/intent.js';
@@ -47,7 +48,7 @@ function normalize(prompt: string): string {
 }
 
 /** « Réfléchis bien, », « prends ton temps et » : à qui la demande s'adresse, pas ce qu'on compare. */
-const ADDRESS = String.raw`(?:r[ée]fl[ée]chis(?:[- ]y)? bien|prends (?:bien )?(?:ton|le) temps|avec ta t[êe]te|demande [àa] ta t[êe]te|(?:avec|demande [àa]) qwen ?4|s'il te pla[îi]t|stp)`;
+const ADDRESS = String.raw`(?:r[ée]fl[ée]chis(?:[- ]y)? bien|prends (?:bien )?(?:ton|le) temps|avec ta t[êe]te|demande [àa] ta t[êe]te|(?:avec|demande [àa]) ${NOM_DIT_TETE}|s'il te pla[îi]t|stp)`;
 const LEAD_IN = rx(String.raw`^(?:${ADDRESS}(?:\s+et\b)?[,:.!\s]*)+`);
 const ADDRESS_ANYWHERE = rx(String.raw`[,;]?\s*\b${ADDRESS}\b`, 'giu');
 

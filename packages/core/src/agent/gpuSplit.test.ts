@@ -47,7 +47,7 @@ describe('une carte graphique par modèle (22 décembre 2026)', () => {
     expect(plan?.parole.name).toContain('2060');
     expect(plan?.tete.name).toContain('3080');
     expect(planGpuSplit([...cards].reverse(), QWEN35_4B)).toEqual(plan);
-    expect(describeGpuSplit(plan!)).toBe('Le cerveau qui parle sur la RTX 2060, Qwen 4 seul sur la RTX 3080.');
+    expect(describeGpuSplit(plan!)).toBe('Le cerveau qui parle sur la RTX 2060, la tête seule sur la RTX 3080.');
   });
 
   it('le 7B ne tient pas en entier dans la 2060 (mesuré) : la parole d’abord, il prend la grande carte', () => {
@@ -62,7 +62,7 @@ describe('une carte graphique par modèle (22 décembre 2026)', () => {
     expect(plan?.parole.name).toContain('3080');
     expect(plan?.tete.name).toContain('2060');
     expect(describeGpuSplit(plan!)).toBe(
-      'Le cerveau qui parle sur la RTX 3080, Qwen 4 seul sur la RTX 2060 (le cerveau qui parle ne tient pas en entier dans la RTX 2060).',
+      'Le cerveau qui parle sur la RTX 3080, la tête seule sur la RTX 2060 (le cerveau qui parle ne tient pas en entier dans la RTX 2060).',
     );
   });
 

@@ -26,6 +26,19 @@ import {
   TETE_TEAM,
   teteAssignment,
   teteOn,
+  teteRepondATout,
+  BENCH_TASKS,
+  appliquerChangements,
+  avecTete,
+  choisirModele,
+  modeleDe,
+  modelNumCtx,
+  ROLES_MODELE,
+  STRATA_SERT,
+  type ChangementReglage,
+  type RoleModele,
+  createCodeAIProvider,
+  modelManual,
   activeOrchestra,
   KEYLESS_NEWS_ORDER,
   searchWithFallback,
@@ -163,9 +176,12 @@ import { creerRegarderVideo } from './yeux/regarderVideo.js';
 import { creerYeux } from './yeux/yeux.js';
 import { headContext } from './headContext.js';
 import { strata } from './strata/strataService.js';
+import { runCodeBenchmark } from './developer/models/benchRunner.js';
+import { createOllamaApi } from './developer/models/ollamaApi.js';
 import { patientFetch } from './developer/models/patientFetch.js';
+import { ExamenModeles } from './modeles/examen.js';
 import { LiaisonVx } from './vx/liaison.js';
-import { fetchAvecTour, TourQwen4 } from './vx/tourQwen4.js';
+import { fetchAvecTour, TourTete } from './vx/tourTete.js';
 import { appendTeamValidation, type TeamValidationPayload } from './orchestra/teamValidation.js';
 import { FamilyChangesStore } from './orchestra/familyChanges.js';
 import { PhoneService } from './phone/service.js';
@@ -732,10 +748,10 @@ const internetDuSavoir = rechercheCotesPC(() => settings, searchRegistry);
 
 /** Jarvis et VX (le montage) : un seul se sert de Qwen 4 à la fois (`docs/specs/jarvis-et-vx.md`). Coupé par défaut. */
 const dossierVx = () => join(process.env.LOCALAPPDATA ?? app.getPath('appData'), 'Jarvis-VX');
-const tourQwen4 = new TourQwen4({ dossier: dossierVx });
+const tourTete = new TourTete({ dossier: dossierVx });
 /** « Où en est mon montage ? », « dis à VX de… » : par règles, dans la même case. */
 const liaisonVx = new LiaisonVx({ dossier: dossierVx, active: () => settings.vx?.enabled === true });
-const qwen4Fetch = fetchAvecTour(headContext.fetch, tourQwen4, () => settings.vx?.enabled === true);
+const teteFetch = fetchAvecTour(headContext.fetch, tourTete, () => settings.vx?.enabled === true);
 
 /**
  * Holo desk (`docs/specs/holo-desk.md`) : la pièce de l'atelier manipulée à la main dans l'image de la webcam,
@@ -821,7 +837,7 @@ function talkingModel(): IdleModel | null {
   if (!orchestra || gameWatch.holds()) return null;
   const baseUrl = ollamaSplit.urlFor(modelServerRole(null, settings.orchestra)) ?? settings.baseUrl;
   return {
-    provider: registry.createOrFallback({ ...orchestraProviderConfig({ ...settings, baseUrl }, orchestra.brain, 'carte', true, headContext.ramBytes()), fetch: settings.orchestra?.cerveau === 'qwen4' ? qwen4Fetch : headContext.fetch }).provider,
+    provider: registry.createOrFallback({ ...orchestraProviderConfig({ ...settings, baseUrl }, orchestra.brain, 'carte', true, headContext.ramBytes()), fetch: teteRepondATout(settings.orchestra) ? teteFetch : headContext.fetch }).provider,
     loaded: async () => (await loadedModels.isLoaded(baseUrl, orchestra.brain)) === true,
   };
 }
@@ -962,10 +978,10 @@ const session = new ChatSession({
   saveAttachment: (input) => images.saveReference(input),
   healthReport: () => healthMonitor?.run() ?? Promise.reject(new Error('bilan indisponible')),
   hasModel: (model) => installedModels.has(settings.baseUrl, model),
-  heavyFetch: qwen4Fetch,
+  heavyFetch: teteFetch,
   ramBytes: headContext.ramBytes,
-  heavyWaiting: () => tourQwen4.attente() ?? strata.notice(),
-  heavyTurn: (signal) => tourQwen4.prendre(signal),
+  heavyWaiting: () => tourTete.attente() ?? strata.notice(),
+  heavyTurn: (signal) => tourTete.prendre(signal),
   game: gamePort,
   isModelLoaded: (model) => loadedModels.isLoaded(ollamaSplit.urlFor('tete') ?? settings.baseUrl, model),
   ollamaUrlFor: (role) => ollamaSplit.urlFor(role),
@@ -1022,10 +1038,10 @@ function newPhoneSession(): ChatSession {
     },
     healthReport: () => healthMonitor?.run() ?? Promise.reject(new Error('bilan indisponible')),
     hasModel: (model) => installedModels.has(settings.baseUrl, model),
-    heavyFetch: qwen4Fetch,
+    heavyFetch: teteFetch,
     ramBytes: headContext.ramBytes,
-    heavyWaiting: () => tourQwen4.attente() ?? strata.notice(),
-    heavyTurn: (signal) => tourQwen4.prendre(signal),
+    heavyWaiting: () => tourTete.attente() ?? strata.notice(),
+    heavyTurn: (signal) => tourTete.prendre(signal),
     game: gamePort,
     isModelLoaded: (model) => loadedModels.isLoaded(ollamaSplit.urlFor('tete') ?? settings.baseUrl, model),
     ollamaUrlFor: (role) => ollamaSplit.urlFor(role),
@@ -1189,7 +1205,7 @@ const nativeWhisper = createNativeWhisper({
 });
 
 /** Un tour, une mission, un entraînement ou un travail de Développeur est en cours. */
-function gpuInUse(): boolean {
+function travailEnCours(): boolean {
   return (
     chatActivity.busy ||
     (chatMissionHub?.missionBusy() ?? false) ||
@@ -1197,6 +1213,49 @@ function gpuInUse(): boolean {
     (developerIpc?.current()?.workInProgress() ?? false)
   );
 }
+/** La même chose, ou l'examen d'un modèle : rien d'autre ne prend la carte graphique. */
+function gpuInUse(): boolean {
+  return travailEnCours() || examenModeles.passe;
+}
+
+/** Un candidat trop gros pour ce PC rate son examen et le dit ; la vraie tête garde son grand contexte (`headContext`). */
+const examenFetch = fetchAvecTour(patientFetch, tourTete, () => settings.vx?.enabled === true);
+/** L'examen d'un modèle installé (carte 14) : à la main, dans les réglages. Il ne change rien et ne télécharge rien. */
+const examenModeles = new ExamenModeles({
+  file: () => join(app.getPath('userData'), 'modeles', 'examens.json'),
+  installe: (modele) => installedModels.has(settings.baseUrl, modele),
+  preparer: async (modele) => {
+    // Un seul grand modèle chargé à la fois, où qu'il soit.
+    if (!STRATA_SERT(modele) && !(await strata.release())) throw new Error('Strata garde la carte graphique : réessaie dans un instant.');
+  },
+  // Le candidat passe l'examen comme s'il était la tête : même contexte, même transport.
+  fournisseur: (modele) => registry.createOrFallback({ ...orchestraProviderConfig(avecTete(settings, modele), modele, 'carte', false, headContext.ramBytes()), fetch: examenFetch }).provider,
+  banc: async (modele, signal, avance) => {
+    let fait = 0;
+    // La même taille que pour parler : sinon Ollama recharge le modèle au milieu de l'examen.
+    const numCtx = modelNumCtx(modele, 'carte', headContext.ramBytes(), modele);
+    const ollama = createOllamaApi(settings.baseUrl.trim() || ollamaDescriptor.defaultBaseUrl!, examenFetch);
+    const { tasks } = await runCodeBenchmark({
+      provider: createCodeAIProvider(registry, { model: modele, baseUrl: ollama.baseUrl, options: { numCtx, keepAlive: '10m', ...modelManual(modele, 'code', numCtx) }, fetch: examenFetch }),
+      expertsInRam: false,
+      ollama,
+      run: runProcess,
+      workDir: join(app.getPath('userData'), 'modeles', 'banc'),
+      tsc: (await developerIpc?.current()?.tscLocation().catch(() => null)) ?? null,
+      signal,
+      onTask: (_tache, etat) => {
+        if (etat !== 'running') avance((fait += 1), BENCH_TASKS.length);
+      },
+    });
+    return tasks;
+  },
+  revient: (role, { modele, retour }) => modeleDe(role, settings) !== modele && modeleDe(role, { ...settings, ...appliquerChangements(settings, retour).patch }) === modele,
+  // Un modèle dont Jarvis se sert reste chargé : une discussion qui a coupé l'examen l'attend peut-être.
+  garder: (modele) => !gameWatch.holds() && [...ROLES_MODELE.map((role) => modeleDe(role, settings)), ...Object.values(settings.orchestra?.teams ?? {}).map((une) => une?.model)].includes(modele),
+  decharger: (modele) => createOllamaApi(settings.baseUrl.trim() || ollamaDescriptor.defaultBaseUrl!, examenFetch).unload(modele),
+  occupe: () => (gameWatch.holds() ? 'Un jeu est ouvert.' : travailEnCours() || images.working || recaps.working || selfMemory.working || topo.working || triDuSoir.working || triDesRates.working || nuit.working ? 'Je suis occupé avec toi ou avec un travail.' : settings.provider !== 'ollama' ? 'L’examen ne concerne que les modèles de ce PC (Ollama).' : null),
+  log: (line) => console.info(line),
+});
 
 /**
  * Modèles libérés après usage : dix minutes sans tour de discussion ni réveil d'enceinte, et les
@@ -1244,6 +1303,8 @@ async function warmSpeakerSide(): Promise<void> {
       ? settings.baseUrl.trim()
       : (ollamaDescriptor.defaultBaseUrl ?? 'http://127.0.0.1:11434'));
   if ((speakerStaysAwake(settings) || speakerWarmupEnabled(settings)) && !gameWatch.holds()) {
+    // La liste d'Ollama dit ce que chaque modèle peut lire : à savoir avant de le charger.
+    await installedModels.has(base, settings.model);
     // Mêmes options que le chat, sinon Ollama recharge le modèle (contexte 4 096 par défaut).
     await warmOllamaModels(settings, base, strata.fetch, (model) => ollamaLoadOptions(settings, model, headContext.ramBytes()));
   }
@@ -1309,10 +1370,10 @@ const speakers = new SpeakerService({
       vx: liaisonVx,
       healthReport: () => healthMonitor?.run() ?? Promise.reject(new Error('bilan indisponible')),
       hasModel: (model) => installedModels.has(settings.baseUrl, model),
-      heavyFetch: qwen4Fetch,
+      heavyFetch: teteFetch,
       ramBytes: headContext.ramBytes,
-      heavyWaiting: () => tourQwen4.attente() ?? strata.notice(),
-      heavyTurn: (signal) => tourQwen4.prendre(signal),
+      heavyWaiting: () => tourTete.attente() ?? strata.notice(),
+      heavyTurn: (signal) => tourTete.prendre(signal),
       game: gamePort,
       isModelLoaded: (model) => loadedModels.isLoaded(ollamaSplit.urlFor('tete') ?? settings.baseUrl, model),
       ollamaUrlFor: (role) => ollamaSplit.urlFor(role),
@@ -1491,7 +1552,7 @@ async function laTete(): Promise<{ name: string; provider: LLMProvider } | null>
   const { model, place } = teteAssignment(settings.orchestra);
   const baseUrl = ollamaSplit.urlFor(modelServerRole(TETE_TEAM, settings.orchestra)) ?? settings.baseUrl;
   if (!(await installedModels.has(baseUrl, model))) return null;
-  return { name: model, provider: registry.createOrFallback({ ...orchestraProviderConfig({ ...settings, baseUrl }, model, place, false, headContext.ramBytes()), fetch: qwen4Fetch }).provider };
+  return { name: model, provider: registry.createOrFallback({ ...orchestraProviderConfig({ ...settings, baseUrl }, model, place, false, headContext.ramBytes()), fetch: teteFetch }).provider };
 }
 
 const topo: TopoService = new TopoService({
@@ -2190,6 +2251,29 @@ function registerIpc(): void {
     const fausse = action.kind === 'retour' && action.retour === 'faux' ? entrees.find((one) => one.id === action.id) : undefined;
     if (fausse) await rates.duCarnet(fausse);
     return entrees;
+  });
+  ipcMain.handle(IpcChannel.modelesExamen, () => examenModeles.etat());
+  ipcMain.handle(IpcChannel.modelesExaminer, (_event, modele: unknown) => (typeof modele === 'string' && modele.length <= 200 ? examenModeles.lancer(modele) : examenModeles.etat()));
+  // Un modèle change toujours à partir des réglages enregistrés, et l'état d'avant est gardé pour y revenir d'un clic.
+  const changerModele = async (role: RoleModele, quoi: () => ChangementReglage[] | null | Promise<ChangementReglage[] | null>): Promise<{ settings: Settings; status: RuntimeStatus }> => {
+    await queueSettingsSave(async () => {
+      const changements = await quoi();
+      if (!changements) return;
+      const ancien = modeleDe(role, settings);
+      const { patch, retour } = appliquerChangements(settings, changements);
+      await saveSettingsPatch(patch);
+      if (modeleDe(role, settings) !== ancien) await examenModeles.remplace(role, { modele: ancien, retour });
+    });
+    return { settings: settingsForWindow(), status: session.status() };
+  };
+  const estRole = (role: unknown): role is RoleModele => ROLES_MODELE.includes(role as RoleModele);
+  ipcMain.handle(IpcChannel.modelesChoisir, (_event, role: unknown, modele: unknown) =>
+    changerModele(role as RoleModele, () => (estRole(role) && typeof modele === 'string' && modele.length <= 200 ? choisirModele(settings, role, modele) : null)),
+  );
+  ipcMain.handle(IpcChannel.modelesRevenir, (_event, role: unknown) => changerModele(role as RoleModele, () => (estRole(role) ? examenModeles.retour(role) : null)));
+  ipcMain.handle(IpcChannel.modelesArreter, () => {
+    examenModeles.arreter();
+    return examenModeles.etat();
   });
   ipcMain.handle(IpcChannel.ratesVue, () => rates.vue());
   ipcMain.handle(IpcChannel.ratesEffacer, (_event, id: unknown) => {

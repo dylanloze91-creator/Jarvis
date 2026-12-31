@@ -14,6 +14,7 @@
  * Tout ici est pur : lecture de la liste des cartes, choix, variables des deux serveurs, et quel
  * serveur sert quelle équipe. Le lancement vit dans `apps/desktop/src/main/ollamaSplit.ts`.
  */
+import { teteRepondATout } from '../modeles/roles.js';
 
 export const GPU_LAYOUTS = ['partagees', 'separees'] as const;
 export type GpuLayout = (typeof GPU_LAYOUTS)[number];
@@ -97,7 +98,7 @@ export function planGpuSplit(cards: readonly GpuCard[], brainBytes: number | nul
  * sur la carte de la tête, la grande).
  */
 export function talkingModels(orchestra: GpuSplitOrchestra | undefined): string[] {
-  if (!orchestra || orchestra.cerveau === 'qwen4') return [];
+  if (!orchestra || teteRepondATout(orchestra)) return [];
   const models = [orchestra.brain?.trim() ?? ''];
   if (orchestra.router && orchestra.router.place !== 'processeur') models.push(orchestra.router.model.trim());
   for (const [team, assignment] of Object.entries(orchestra.teams ?? {})) {
@@ -148,13 +149,13 @@ export function gpuSplitWanted(settings: { provider: string; orchestra?: GpuSpli
  * cerveau de tout, tout va sur la carte de la tête (la grande : `talkingModels` est vide).
  */
 export function modelServerRole(team: string | null, orchestra: GpuSplitOrchestra | undefined): ModelServerRole {
-  if (orchestra?.cerveau === 'qwen4') return 'tete';
+  if (teteRepondATout(orchestra)) return 'tete';
   return team === 'tete' ? 'tete' : 'parole';
 }
 
 /** Phrase d'état pour les réglages. */
 export function describeGpuSplit(plan: GpuSplitPlan): string {
   const short = (name: string): string => name.replace(/^NVIDIA\s+/i, '').replace(/^GeForce\s+/i, '');
-  const where = `Le cerveau qui parle sur la ${short(plan.parole.name)}, Qwen 4 seul sur la ${short(plan.tete.name)}`;
+  const where = `Le cerveau qui parle sur la ${short(plan.parole.name)}, la tête seule sur la ${short(plan.tete.name)}`;
   return plan.brainOnSmall ? `${where}.` : `${where} (le cerveau qui parle ne tient pas en entier dans la ${short(plan.tete.name)}).`;
 }

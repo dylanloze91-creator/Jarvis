@@ -1,3 +1,4 @@
+import { teteRepondATout } from '../modeles/roles.js';
 import { TEAM_SPECS, activeOrchestra, type OrchestraTeam } from '../agent/orchestra.js';
 import type { Settings } from '../settings.js';
 
@@ -25,7 +26,7 @@ export function modelsToCheck(settings: Settings): ModelDuty[] {
   if (orchestra) {
     push(orchestra.brain, 'le cerveau', 'orchestra.brain');
     // Qwen 4 choisi : les équipes n'ont pas de modèle à part (`applyBrainChoice`).
-    const teams = settings.orchestra?.cerveau === 'qwen4' ? undefined : settings.orchestra?.teams;
+    const teams = teteRepondATout(settings.orchestra) ? undefined : settings.orchestra?.teams;
     if (teams) {
       for (const team of Object.keys(teams) as OrchestraTeam[]) {
         const assignment = teams[team];
@@ -34,7 +35,7 @@ export function modelsToCheck(settings: Settings): ModelDuty[] {
         push(assignment.model, `ton équipe ${label}`, `orchestra.teams.${team}.model`);
       }
     }
-    if (settings.orchestra?.cerveau !== 'qwen4') push(settings.orchestra?.router?.model, 'le trieur', 'orchestra.router.model');
+    if (!teteRepondATout(settings.orchestra)) push(settings.orchestra?.router?.model, 'le trieur', 'orchestra.router.model');
   }
 
   push(settings.developer.codeModel, 'le modèle de code', 'developer.codeModel');

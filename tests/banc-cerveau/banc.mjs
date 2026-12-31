@@ -90,7 +90,7 @@ function loadSettings() {
       raw = {};
     }
   }
-  const saved = raw.orchestra?.brain ? raw.orchestra : { enabled: true, ...core.SUGGESTED_ORCHESTRA };
+  const saved = raw.orchestra?.brain ? raw.orchestra : { enabled: true, ...core.REPARTITION_PROPOSEE };
   // « --equipes cerveau » : toutes les équipes suivent le cerveau essayé (la tête garde son modèle),
   // pour comparer des cerveaux à armes égales sans qu'un autre modèle se charge à côté.
   const orchestra =
@@ -583,7 +583,7 @@ function melange(liste) {
   return [...sortie, ...lourdes.slice(prochaine)];
 }
 const demandes = args.ordre === 'melange' ? melange(chargees) : chargees;
-const label = args.etiquette || (args.cerveau === 'qwen4' ? `qwen4-${core.qwen4ModelOf(settings.orchestra).replace(/[^a-z0-9.-]+/gi, '_')}` : '7b');
+const label = args.etiquette || (args.cerveau === 'qwen4' ? `qwen4-${core.modeleTete(settings.orchestra).replace(/[^a-z0-9.-]+/gi, '_')}` : '7b');
 const outDir = join(here, 'resultats');
 mkdirSync(outDir, { recursive: true });
 

@@ -1,7 +1,8 @@
+import { NOM_DISCUSSION, NOM_DISCUSSION_LEGER } from '../modeles/fiches.js';
 import { withCodeModelChoice } from '../developer/codeModelChoice.js';
-import { CODE_MODEL_CATALOG, codeModelsOffered } from '../developer/codeModels.js';
+import { CODE_MODEL_CATALOG, codeModelsOffered } from '../modeles/codeModels.js';
 import { OLLAMA_DEFAULT_MODEL } from '../providers/ollama.js';
-import { OLLAMA_RTX2060_6GB_RECOMMENDATIONS } from '../providers/ollamaModels.js';
+import { OLLAMA_RTX2060_6GB_RECOMMENDATIONS } from '../modeles/ollamaModels.js';
 import type { OllamaCodeOptions, ProviderConfig } from '../providers/types.js';
 import { defaultSettings, parseSettings, type Settings } from '../settings.js';
 
@@ -80,7 +81,7 @@ export function selectMachineProfile(measure: MachineMeasure): ProfileDecision {
       detected: `Pas de carte graphique : ${hardwareTail(measure)}.`,
       chosen:
         profile === 'standard'
-          ? 'Réglé pour le processeur, profil standard : Qwen 2.5 3B, voix actuelle, mode développeur coupé.'
+          ? `Réglé pour le processeur, profil standard : ${NOM_DISCUSSION}, voix actuelle, mode développeur coupé.`
           : 'Réglé pour le processeur, profil modeste : petit modèle, réveil coupé, synthèse Windows, vidéo et développeur coupés.',
       chatModel: profile === 'modest' ? modestChatModel() : OLLAMA_DEFAULT_MODEL,
     });
@@ -94,7 +95,7 @@ export function selectMachineProfile(measure: MachineMeasure): ProfileDecision {
       measureFailed: false,
       detected,
       chosen:
-        'Profil modeste : Qwen 2.5 1.5B, contexte 4096, réveil coupé, synthèse Windows, vidéo et développeur coupés.',
+        `Profil modeste : ${NOM_DISCUSSION_LEGER}, contexte 4096, réveil coupé, synthèse Windows, vidéo et développeur coupés.`,
       chatModel: modestChatModel(),
     });
   }
@@ -104,7 +105,7 @@ export function selectMachineProfile(measure: MachineMeasure): ProfileDecision {
       measureFailed: false,
       detected,
       chosen:
-        'Profil complet : Qwen 2.5 3B et les réglages de la 0.4.25, sans télécharger le modèle de code.',
+        `Profil complet : ${NOM_DISCUSSION} et les réglages de la 0.4.25, sans télécharger le modèle de code.`,
       chatModel: OLLAMA_DEFAULT_MODEL,
     });
   }
@@ -113,7 +114,7 @@ export function selectMachineProfile(measure: MachineMeasure): ProfileDecision {
       cpuOnly: false,
       measureFailed: false,
       detected,
-      chosen: 'Profil standard : Qwen 2.5 3B, voix actuelle, contexte inchangé, mode développeur coupé.',
+      chosen: `Profil standard : ${NOM_DISCUSSION}, voix actuelle, contexte inchangé, mode développeur coupé.`,
       chatModel: OLLAMA_DEFAULT_MODEL,
     });
   }
@@ -122,7 +123,7 @@ export function selectMachineProfile(measure: MachineMeasure): ProfileDecision {
     measureFailed: false,
     detected,
     chosen:
-      'Profil modeste : Qwen 2.5 1.5B, contexte 4096, réveil coupé, synthèse Windows, vidéo et développeur coupés.',
+      `Profil modeste : ${NOM_DISCUSSION_LEGER}, contexte 4096, réveil coupé, synthèse Windows, vidéo et développeur coupés.`,
     chatModel: modestChatModel(),
   });
 }

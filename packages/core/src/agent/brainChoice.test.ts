@@ -4,6 +4,7 @@ import { createMessage } from '../types.js';
 import type { AgentEvent } from './agent.js';
 import { speakerWarmupRequests } from '../speaker/warmup.js';
 import { ollamaLoadOptions } from '../vitesse/options.js';
+import { MODELE_TETE, modeleTete, REPARTITION_PROPOSEE } from '../modeles/index.js';
 import { modelsToCheck } from '../health/models.js';
 import {
   activeOrchestra,
@@ -11,11 +12,8 @@ import {
   expressTeam,
   applyBrainChoice,
   orchestraProviderConfig,
-  QWEN4_DEFAULT_MODEL,
-  qwen4ModelOf,
-  SUGGESTED_ORCHESTRA,
   teamAssignment,
-  usesQwen4,
+  headIsBrain,
   teteAssignment,
   teteIsHandoff,
   headTurn,
@@ -28,7 +26,7 @@ import {
 const current = {
   enabled: true,
   brain: 'qwen2.5:7b',
-  teams: { ...SUGGESTED_ORCHESTRA.teams },
+  teams: { ...REPARTITION_PROPOSEE.teams },
   router: { model: 'jarvis-trieur:latest', place: 'carte' as const },
 };
 
@@ -47,20 +45,20 @@ describe('choix du cerveau (7B actuel ou Qwen 4)', () => {
   it('Qwen 4 : cerveau et toutes les équipes = Qwen 4 sur la carte, pas de trieur', () => {
     const orchestra = { ...current, cerveau: 'qwen4' as const };
     const config = activeOrchestra({ provider: 'ollama', orchestra });
-    expect(config?.brain).toBe(QWEN4_DEFAULT_MODEL);
+    expect(config?.brain).toBe(MODELE_TETE);
     for (const team of ['conversation', 'musique', 'memoire', 'code', 'pc'] as const) {
-      expect(teamAssignment(config!, team)).toEqual({ model: QWEN4_DEFAULT_MODEL, place: 'carte' });
+      expect(teamAssignment(config!, team)).toEqual({ model: MODELE_TETE, place: 'carte' });
     }
     expect(activeRouter({ provider: 'ollama', orchestra })).toBeNull();
-    expect(usesQwen4(orchestra)).toBe(true);
-    expect(usesQwen4({ ...orchestra, enabled: false })).toBe(false);
+    expect(headIsBrain(orchestra)).toBe(true);
+    expect(headIsBrain({ ...orchestra, enabled: false })).toBe(false);
   });
 
   it('Qwen 4 avec une autre étiquette (autre compression)', () => {
     const orchestra = { ...current, cerveau: 'qwen4' as const, qwen4Model: ' qwen4-ud:iq4xs ' };
-    expect(qwen4ModelOf(orchestra)).toBe('qwen4-ud:iq4xs');
+    expect(modeleTete(orchestra)).toBe('qwen4-ud:iq4xs');
     expect(activeOrchestra({ provider: 'ollama', orchestra })?.brain).toBe('qwen4-ud:iq4xs');
-    expect(qwen4ModelOf({ qwen4Model: '  ' })).toBe(QWEN4_DEFAULT_MODEL);
+    expect(modeleTete({ qwen4Model: '  ' })).toBe(MODELE_TETE);
   });
 
   it('orchestre coupé ou autre fournisseur : rien, même avec Qwen 4 choisi', () => {
@@ -69,7 +67,7 @@ describe('choix du cerveau (7B actuel ou Qwen 4)', () => {
   });
 
   it('Qwen 4 : réflexion coupée pour parler, avec le tirage de sa notice (tâche 03v)', () => {
-    const config = orchestraProviderConfig({}, QWEN4_DEFAULT_MODEL, 'carte', true);
+    const config = orchestraProviderConfig({}, MODELE_TETE, 'carte', true);
     expect(config.ollama).toEqual({
       keepAlive: '30m',
       think: false,
@@ -91,11 +89,11 @@ describe('choix du cerveau (7B actuel ou Qwen 4)', () => {
   it('préchauffage des enceintes, options de chargement et bilan de santé suivent le choix', () => {
     const base = parseSettings({ provider: 'ollama', model: 'qwen2.5:3b', orchestra: { ...current, cerveau: 'qwen4' } });
     expect(speakerWarmupRequests({ ...base, speakerKeepAwake: true }).map((request) => request.model)).toEqual([
-      QWEN4_DEFAULT_MODEL,
+      MODELE_TETE,
     ]);
-    expect(ollamaLoadOptions(base, QWEN4_DEFAULT_MODEL)).toEqual({ num_ctx: 8192 });
+    expect(ollamaLoadOptions(base, MODELE_TETE)).toEqual({ num_ctx: 8192 });
     const names = modelsToCheck(base).map((duty) => duty.name);
-    expect(names).toContain(QWEN4_DEFAULT_MODEL);
+    expect(names).toContain(MODELE_TETE);
     expect(names).not.toContain('jarvis-trieur:latest');
     expect(names).not.toContain('qwen3.5:4b');
     const before = parseSettings({ provider: 'ollama', model: 'qwen2.5:3b', orchestra: current });
@@ -112,7 +110,7 @@ describe('la tête : Qwen 4 pour le travail lourd (21 décembre 2026)', () => {
     expect(teteOn({ ...current, tete: false })).toBe(false);
     expect(teteOn({ ...current, enabled: false })).toBe(false);
     expect(teteOn(undefined)).toBe(false);
-    expect(teteAssignment(current)).toEqual({ model: QWEN4_DEFAULT_MODEL, place: 'carte' });
+    expect(teteAssignment(current)).toEqual({ model: MODELE_TETE, place: 'carte' });
     expect(teteAssignment({ ...current, qwen4Model: 'qwen4:35b-a3b-q3' })).toEqual({ model: 'qwen4:35b-a3b-q3', place: 'carte' });
     expect(
       teteAssignment({ ...current, teams: { ...current.teams, tete: { model: 'qwen2.5:14b', place: 'carte' } } }),
@@ -120,10 +118,10 @@ describe('la tête : Qwen 4 pour le travail lourd (21 décembre 2026)', () => {
   });
 
   it('annonce seulement si la tête n’est pas déjà le cerveau', () => {
-    expect(teteIsHandoff('qwen2.5:7b', { model: QWEN4_DEFAULT_MODEL, place: 'carte' })).toBe(true);
-    expect(teteIsHandoff(QWEN4_DEFAULT_MODEL, { model: QWEN4_DEFAULT_MODEL, place: 'carte' })).toBe(false);
+    expect(teteIsHandoff('qwen2.5:7b', { model: MODELE_TETE, place: 'carte' })).toBe(true);
+    expect(teteIsHandoff(MODELE_TETE, { model: MODELE_TETE, place: 'carte' })).toBe(false);
     const qwen4 = activeOrchestra({ provider: 'ollama', orchestra: { ...current, cerveau: 'qwen4' } });
-    expect(teamAssignment(qwen4!, TETE_TEAM)).toEqual({ model: QWEN4_DEFAULT_MODEL, place: 'carte' });
+    expect(teamAssignment(qwen4!, TETE_TEAM)).toEqual({ model: MODELE_TETE, place: 'carte' });
   });
 });
 

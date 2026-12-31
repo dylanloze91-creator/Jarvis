@@ -2,11 +2,12 @@
  * Laboratoire de missions (5.0.52). Pur : pas de modèle, pas de disque.
  * Le générateur ne note pas sa propre mission. Les tests cachés ne sont pas dans le brief.
  */
+import { MODELE_DISCUSSION_LEGER } from '../modeles/fiches.js';
 import type { MissionEvidence } from './evidence.js';
 import { exportStagedEvidence } from './evidence.js';
 import type { DatasetBuild } from '../learning/dataset.js';
 
-export const LAB_MODEL_NAME = 'qwen2.5:1.5b';
+export const LAB_MODEL_NAME = MODELE_DISCUSSION_LEGER;
 export const LAB_MODEL_DIGEST_PREFIX = '65ec06548149';
 
 export const LAB_LIMITS = {

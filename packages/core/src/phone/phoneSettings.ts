@@ -12,6 +12,8 @@
  *
  * Aucun réglage n'est ajouté au schéma : `parseSettings({})` ne gagne aucune clé.
  */
+import { TETE_REPOND_A_TOUT } from '../modeles/fiches.js';
+import { teteRepondATout } from '../modeles/roles.js';
 import { z } from 'zod';
 import { PERSONA_STYLES, PERSONA_STYLE_LABELS } from '../agent/persona.js';
 import { isSecretObjectKey, redactSecrets } from '../security/redact.js';
@@ -527,11 +529,11 @@ export const PHONE_SETTING_FIELDS: readonly PhoneSettingField[] = [
     section: BRAIN,
     group: 'Chef d’orchestre',
     label: 'Quel cerveau ?',
-    help: '« 7B actuel » : le 7B et ses équipes, comme avant. « Qwen 4 » : un seul grand modèle trie et répond pour toutes les équipes ; plus lent.',
+    help: '« Rapide » : un petit modèle et ses équipes. « La tête seule » : un seul grand modèle trie et répond à tout ; plus lent.',
     kind: 'choice',
     options: [
-      { value: 'actuel', label: '7B actuel' },
-      { value: 'qwen4', label: 'Qwen 4' },
+      { value: 'actuel', label: 'Rapide' },
+      { value: TETE_REPOND_A_TOUT, label: 'La tête seule' },
     ],
     fallback: 'actuel',
     unsetOnFallback: true,
@@ -541,21 +543,21 @@ export const PHONE_SETTING_FIELDS: readonly PhoneSettingField[] = [
     path: 'orchestra.tete',
     section: BRAIN,
     group: 'Chef d’orchestre',
-    label: 'Qwen 4 pour le travail lourd',
-    help: 'Le 7B garde la parole ; pour un travail lourd (pièce 3D, projet vidéo, comparer avant un achat, tâche pour la nuit), il passe la main à Qwen 4 et le dit. La première réponse peut prendre une à deux minutes.',
+    label: 'La tête pour le travail lourd',
+    help: 'Le petit modèle garde la parole ; pour un travail lourd (pièce 3D, projet vidéo, comparer avant un achat, tâche pour la nuit), Jarvis prend son grand modèle et te dit d’attendre. La première réponse peut prendre une à deux minutes.',
     kind: 'toggle',
     fallback: true,
     unsetOnFallback: true,
     available: (settings) =>
       needsOrchestra(settings) ??
-      (settings.orchestra?.cerveau === 'qwen4' ? 'Qwen 4 est déjà le cerveau : ce réglage ne sert pas.' : null),
+      (teteRepondATout(settings.orchestra) ? 'La tête répond déjà à tout : ce réglage ne sert pas.' : null),
   },
   {
     path: 'orchestra.outils3d',
     section: BRAIN,
     group: 'Chef d’orchestre',
     label: 'Outils 3D',
-    help: 'Qwen 4 dessine lui-même les pièces que l’atelier ne sait pas faire. Coupé : seulement l’atelier, comme avant.',
+    help: 'La tête dessine elle-même les pièces que l’atelier ne sait pas faire. Coupé : seulement l’atelier, comme avant.',
     kind: 'toggle',
     fallback: true,
     unsetOnFallback: true,

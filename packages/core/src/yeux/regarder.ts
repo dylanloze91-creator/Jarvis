@@ -17,6 +17,7 @@
  * Partie pure : consignes, lecture des réponses, références, vérification. Les appels (Ollama,
  * recherche, pages) sont dans `apps/desktop/src/main/yeux/regarder.ts`.
  */
+import { MODELE_VISION } from '../modeles/fiches.js';
 import { looksLikeImageIntent } from '../images/intent.js';
 import { sansSourceInventee } from './preuves.js';
 
@@ -27,7 +28,7 @@ import { sansSourceInventee } from './preuves.js';
  * 256). Toujours la version « instruct » : l'étiquette `qwen3-vl:4b` réfléchit même quand on lui dit
  * non et ses réponses sortent coupées. À confirmer sur l'examen d'électronique de l'utilisateur.
  */
-export const MODELE_VISION_PROVISOIRE = 'qwen3-vl:4b-instruct';
+export const MODELE_VISION_PROVISOIRE = MODELE_VISION;
 
 /**
  * Plus grand côté d'une photo envoyée aux yeux. Mesuré le 4 décembre 2026 sur la RTX 2060 : à 1 600 px,
