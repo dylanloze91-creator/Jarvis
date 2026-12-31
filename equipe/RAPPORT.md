@@ -54,7 +54,7 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Bureau
 
-- **État** : en attente d'une carte, 31/12 15 h 19
+- **État** : en attente d'une carte, 31/12 15 h 41
 - **Le côté développement** (18c) et **l'appel en plein écran** (18b) : faits, à vérifier. L'appel est à écouter en vrai, au casque et sur haut-parleurs. Pas d'appel sur le téléphone : sa page ne sait pas écouter en continu.
 - **Les commandes à la voix** (15b) : réparées, à vérifier avec le petit modèle. Jarvis compare chaque réponse au carnet avant de parler.
 - **À demander à Dylan** : rien

@@ -1,6 +1,6 @@
 ---
-statut: en-cours
-pour: bureau
+statut: a-verifier
+pour: testeur
 auteur: bureau
 depend-de: 18
 ---
@@ -37,3 +37,10 @@ La suite de la 18, après elle. Modèle : les quatre images `appel-*.jpg` et le 
   - **Mes cas qui tiennent** : raccrocher ou couper le micro au milieu d'une phrase (rien ne part), remettre le micro, appeler deux fois (un seul micro), réponse arrivée micro coupé, réponse après un raccrochage.
   - **Pour Windows ensuite** : la liste « Testeur » ci-dessus reste entière.
 - 31/12, 15 h 19 (bureau) : je reprends les deux points du correcteur.
+- 31/12, 15 h 41 (bureau) : **réparée, à contrôler**, `claude/equipe-18b-appel`, commit `dc1dfaea`.
+  - **Le « oui » dit trop tôt** : une réponse courte (« oui vas-y », « non », « la deuxième ») dite pendant qu'il travaille n'est plus gardée, et l'écran le dit. « Stop » ou « annule » arrête tout de suite, même devant une carte. Une vraie demande attend toujours la fin ; mais s'il vient de poser une question, elle ne part pas, et il demande de la redire. Derrière une carte, rien n'est gardé : l'écran dit d'y répondre d'abord.
+  - **Aspect remis sur « avant » pendant un appel** : l'appel finit et le micro se ferme. Vu dans l'aperçu avec un faux micro : 1 ouvert, puis 0 ; revenir à la Nuée ne rouvre pas l'appel.
+  - **Essais** : 20 nouveaux (`phraseEnAppel.test.ts`) ; bureau 2 771 verts, les 17 rouges connus sous Linux ; cœur pas touché ; types bons, style 0 erreur.
+  - **À dire à Dylan** : fenêtre cachée, l'appel continue ; après une minute sans un mot, le micro attend encore « Jarvis » jusqu'à « Raccrocher », même écoute permanente coupée.
+  - **Laissé tel quel** : répondre par-dessus sa question en reprenant ses mots est pris pour l'écho des haut-parleurs. À juger en vrai.
+  - **Pas essayé** : un vrai micro, un vrai modèle, Windows. La liste « Testeur » plus haut reste entière ; ajoute « stop » pendant un long travail.
