@@ -10,6 +10,7 @@ depend-de: 10
 À découper avec Dylan et Claude (le chat) avant de commencer. Statut `attend-dylan` quand tu y arrives.
 
 - La surveillance qui agit (`docs/specs/surveillance-qui-agit.md` sur `claude/dev`), dès que l'imprimante remarche.
+  - **Dylan, 31 décembre, 18 h 25** : l'imprimante remarche, avec sa caméra en direct par Klipper. Il veut que Jarvis regarde ce flux, repère une impression qui rate et la mette **en pause tout seul**, puis le prévienne. La reprise reste à lui. L'annulation automatique après dix minutes sans réponse, écrite dans l'ancien cahier des charges, **n'est pas accordée** : à lui redemander.
 - La vraie conversation à la voix, et la carte graphique libérée quand un jeu démarre.
 - Chef de projet, maison, Driver's Ink.
 
