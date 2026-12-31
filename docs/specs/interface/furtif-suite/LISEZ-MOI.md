@@ -22,6 +22,6 @@ Commence par [les quatre côte à côte](les-quatre.jpg). Sur le PC, `ouvrir-moi
 ## À savoir
 
 - Pas encore dans Jarvis : l'appel en plein écran, les objets projetés, les équipes à l'image. Textes inventés.
-- **Pas mesuré sur une vraie carte graphique.** L'Essaim déplace 4 600 éclats avec le processeur : c'est le plus lourd, à alléger s'il est choisi. La Nuée calcule ses 36 000 points sur la carte graphique. Trente images par seconde au plus, rien quand la fenêtre est cachée.
+- **Pas mesuré sur une vraie carte graphique.** L'Essaim déplace 4 600 éclats avec le processeur : c'est le plus lourd, à alléger s'il est choisi. La Nuée calcule ses 75 000 points sur la carte graphique. Trente images par seconde au plus, rien quand la fenêtre est cachée.
 - three.js (MIT), bruit « simplex » d'Ashima Arts (MIT), polices sous licence SIL OFL 1.1, comme pour les cinq premiers styles.
 - Refaire, dans `source/` : `npm install`, `node suite/construire.mjs`, `node suite/photos.mjs`, `node suite/planches.mjs`, `node suite/films.mjs iris`.
