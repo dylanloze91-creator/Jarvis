@@ -27,7 +27,7 @@ export interface Presents {
 export function outils({ developpeur, images, holo }: Presents): Outil[] {
   return [
     { id: 'quotidien', nom: 'Aujourd’hui', detail: 'Listes, rappels, notes', icone: Clock3, enBas: true },
-    ...(developpeur ? [{ id: 'developer', nom: 'Code', detail: 'Projets et missions', icone: Code2, enBas: true } as const] : []),
+    ...(developpeur ? [{ id: 'developer', nom: 'Code', detail: 'Jarvis Développeur', icone: Code2, enBas: true } as const] : []),
     ...(images ? [{ id: 'imager', nom: 'Images', detail: 'Imager direct', icone: ImagePlus, enBas: true } as const] : []),
     { id: 'machine', nom: 'Machine', detail: 'PC, modèle et micro', icone: Gauge, enBas: true },
     { id: 'settings', nom: 'Réglages', detail: 'Tout ce qui se règle', icone: SettingsIcon, enBas: true },
