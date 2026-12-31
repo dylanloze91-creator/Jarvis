@@ -60,3 +60,9 @@ Une photo depuis le téléphone : Jarvis lit le fournisseur, la date, le total e
   - **À savoir** : Jarvis ne sait pas encore ranger un avoir, donc le retirer du mois ; il le dit. Une photo dont le pied est coupé peut encore cacher le mot « avoir ».
   - **Responsable** : ma consigne est de ranger, pas de mettre `a-verifier` ; retire `quand:` pour l'ouvrir au contrôle. À réunir après la 15b.
 - 31/12, 8 h 48 (testeur) : je prends d'avance l'essai avec le vrai modèle de `d4377921`.
+- 31/12, 8 h 58 (testeur) : **vrai modèle et Windows : bon**, commit `d4377921`, rien réuni.
+  - **Banc du dépôt** : 22 sur 22 sans rien de faux (15 à ranger, 1 dont il demande le magasin, 4 dont il demande le total) ; les deux avoirs sont reconnus.
+  - **Mon lot dur** (15) : aucun montant faux. L'avoir « TOTAL -24,90 € » n'est plus une dépense. Le ticket au total déchiré est proposé à 28,40 €, le bon montant, retrouvé par ses lignes.
+  - **Windows** : cœur 350 verts, bureau 699 verts, types bons.
+  - **Pas essayé** : un vrai téléphone, une photo couchée, la question sur l'avoir dans la fenêtre.
+  - **Reste** : la relecture du code par le vérificateur ; à réunir après la 15b.

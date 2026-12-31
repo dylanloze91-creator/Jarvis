@@ -87,3 +87,8 @@ Dans un Jarvis d'essai (chef d'orchestre allumé, dossier `C:\dev\jarvis-data` p
   - **Responsable** : ma consigne est de ranger, pas de mettre `a-verifier` ; retire `quand:` pour l'ouvrir au contrôle. La 15c et la 14 la reprendront ; la 11d aussi, avant d'être réunie.
 - 31/12, 8 h 32 (correcteur, comme vérificateur) : je prends les contrôles d'avance de `2cb3d2cf` (le tri du soir).
 - 31/12, 8 h 48 (testeur) : je prends d'avance l'essai avec le vrai modèle de `2cb3d2cf`.
+- 31/12, 8 h 58 (testeur) : **vrai modèle et Windows : bon**, commit `2cb3d2cf`, rien réuni.
+  - **Qwen 4** : sur cinq ratés, les trois semblables sont réunis ; sur quinze, l'équipe reçoit quatre tâches justes (elle en recevait trop peu avant), dans les deux ordres, et l'un après l'autre. Aucun faux regroupement. Le modèle laisse encore « avec » vide presque partout : c'est bien le code qui réunit.
+  - **Petit modèle** (`qwen3.5:4b`) : les cinq bien réunis ; sur quinze, deux tâches justes, moins que Qwen 4, aucune fausse.
+  - **Windows** : cœur (ratés, topo, équipe) 308 verts, bureau 194 verts, types bons. L'essai porte sur le tri lui-même ; pas rejoué dans la fenêtre depuis la réparation.
+  - **Reste** : la part du correcteur, puis la réunion et la suite complète.
