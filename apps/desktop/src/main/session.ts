@@ -194,6 +194,7 @@ import {
   callsTheHead,
   headRequest,
   directOrder,
+  extractSpotifyPlayQuery,
   extendPlan,
   hiddenStep,
   isReadOnlyTool,
@@ -2154,7 +2155,7 @@ export class ChatSession {
       if (repair?.kind === 'corrigee') phrase = commandes.regarde(repair.text, key, input.conversationId) ?? phrase;
       else if (repair) reply = REPRISE_A_REDIRE;
       // « … et mets du jazz » : l'autre ordre se perdrait dans la vente.
-      const ordered = (piece: string): boolean => directOrder(piece) !== null || looksLikePenseBeteIntent(piece);
+      const ordered = (piece: string): boolean => directOrder(piece) !== null || looksLikePenseBeteIntent(piece) || extractSpotifyPlayQuery(piece) !== null;
       if ([...input.text.matchAll(/(?:[,.;]|\bet|\bpuis|\bensuite)\s+/giu)].some((cut) => ordered(input.text.slice(cut.index + cut[0].length)))) reply = 'Une chose à la fois, pour ne rien noter de travers : redis-moi la vente seule, puis le reste.';
     }
     reply ??= await commandes.repond(phrase, key, conversation.id);

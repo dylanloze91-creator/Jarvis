@@ -74,6 +74,26 @@ describe('« j’ai vendu deux bandeaux… »', () => {
     expect(jarvis.carnet()).toMatchObject([{ etat: 'prise', lignes: [{ quantite: 2, prix: { centimes: 3000, sorte: 'chacun' } }] }]);
   });
 
+  it('« non, 35 » : le prix ou le nombre est demandé, puis appliqué ; rien n’est noté avant', async () => {
+    const jarvis = await start();
+    await jarvis.say('commande de Camille : un bandeau 30 euros');
+    expect((await jarvis.say('non, 35')).reply).toBe('35 : le prix, ou le nombre ?');
+    expect(jarvis.carnet()).toMatchObject([{ lignes: [{ quantite: 1, prix: { centimes: 3000 } }] }]);
+    expect((await jarvis.say('le prix')).reply).toBe('C’est corrigé : 1 bandeau pour Camille, 35 €. Ce mois-ci : 35 €, en 1 commande.');
+    await jarvis.say('non, 2');
+    await jarvis.say('le nombre');
+    expect(jarvis.carnet()).toMatchObject([{ lignes: [{ quantite: 2, prix: { centimes: 3500 } }] }]);
+    await jarvis.say('non, 50');
+    expect((await jarvis.say('c’est le prix')).reply).toBe('50 € en tout, ou chacun ?');
+    expect((await jarvis.say('en tout')).reply).toContain('pour Camille, 50 € en tout');
+  });
+
+  it('une vente suivie d’un ordre de musique : une chose à la fois, rien de noté', async () => {
+    const jarvis = await start(PARLE);
+    for (const ordre of ['mets de la musique', 'lance du jazz'])
+      expect((await jarvis.say(`j’ai vendu un bandeau 30 euros et ${ordre}`)).reply, ordre).toContain('Une chose à la fois');
+  });
+
   it('corriger, annuler, reprendre : une phrase chacun, le rappel suit, rien n’est effacé', async () => {
     const jarvis = await start();
     await jarvis.say('commande de Camille : deux bandeaux, 30 euros en tout, à livrer samedi');

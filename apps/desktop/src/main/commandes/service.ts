@@ -24,6 +24,7 @@ import {
   direCommande,
   direJourLivraison,
   direLignes,
+  choisirPrixOuNombre,
   lireCommande,
   lireSortePrix,
   toPhrase,
@@ -68,6 +69,8 @@ interface Suite {
   derniere?: string;
   /** « Non, quarante euros » : en tout, ou chacun ? */
   prix?: number;
+  /** « Non, 35 » : le prix, ou le nombre ? */
+  nombre?: number;
 }
 
 export type PhraseCommande = { sorte: 'suite'; brouillon: Brouillon | 'laisse' }
@@ -103,6 +106,8 @@ export class CommandesService {
     }
     const sorte = suite?.prix !== undefined ? lireSortePrix(toPhrase(dit).plain) : null;
     if (sorte) return { sorte: 'ordre', ordre: { sorte: 'corriger', cible: '', change: { prix: { centimes: suite!.prix!, sorte } } } };
+    const choix = suite?.nombre !== undefined ? choisirPrixOuNombre(dit, suite.nombre) : null;
+    if (choix) return { sorte: 'ordre', ordre: { sorte: 'corriger', cible: '', change: choix } };
     const ordre = lireCommande(dit, new Date(this.now()), suite?.derniere !== undefined);
     return ordre && { sorte: 'ordre', ordre };
   }
@@ -277,6 +282,7 @@ export class CommandesService {
       this.juste(appareil, conversation, commande.id);
       if ('flou' in lu) {
         if (ordre.change.prix && !ordre.change.prix.sorte) this.suites.set(appareil, { conversation, jusqua: now + QUESTION_MS, derniere: commande.id, prix: ordre.change.prix.centimes });
+        if (ordre.change.nombre !== undefined) this.suites.set(appareil, { conversation, jusqua: now + QUESTION_MS, derniere: commande.id, nombre: ordre.change.nombre });
         return lu.flou;
       }
       neuve = changerCommande(commande, lu.contenu satisfies ContenuCommande, now);

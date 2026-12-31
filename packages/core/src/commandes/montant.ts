@@ -4,9 +4,9 @@
  */
 import { readNumber } from '../pensebete/phrase.js';
 
-const MOTS = '(?:zero|un|une|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze|treize|quatorze|quinze|seize|vingts?|trente|quarante|cinquante|soixante|cents?|mille|et)';
-/** Un nombre : « 1 200 », « 29,90 », « mille deux cents », « quatre vingt dix neuf ». Sur la forme simple de la phrase. */
-export const NOMBRE = `(?:\\d{1,3}(?: \\d{3})+(?:[.,]\\d{1,2})?|\\d+(?:[.,]\\d{1,2})?|${MOTS}(?: ${MOTS})*)(?![a-z\\d])`;
+const MOT = '(?:zero|un|une|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze|treize|quatorze|quinze|seize|vingts?|trente|quarante|cinquante|soixante|cents?|mille)';
+/** Un nombre : « 1 200 », « 29,90 », « mille deux cents », « vingt et un ». « Et » seul n'en est pas un. Sur la forme simple de la phrase. */
+export const NOMBRE = `(?:\\d{1,3}(?: \\d{3})+(?:[.,]\\d{1,2})?|\\d+(?:[.,]\\d{1,2})?|${MOT}(?: (?:et )?${MOT})*)(?![a-z\\d])`;
 const EURO = '(?:euros?|balles|e(?![a-z]))';
 /** Après « trente euros », deux chiffres ou un nombre d'au moins dix, sans « et » : « trente euros et un sticker » commence autre chose. */
 const CENTS = '\\d{2}|(?:dix|onze|douze|treize|quatorze|quinze|seize|vingt|trente|quarante|cinquante|soixante|quatre vingt)(?: (?:un|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze|treize|quatorze|quinze|seize|et un|et onze))*';

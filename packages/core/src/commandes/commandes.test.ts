@@ -144,7 +144,12 @@ describe('corriger, annuler, compter', () => {
     ['non, quarante euros en tout', '2 bandeaux pour Camille, 40 € en tout'],
     ['en fait c’est samedi', '2 bandeaux pour Camille, 30 € en tout, à livrer samedi 2 janvier'],
     ['non, trois bandeaux', '3 bandeaux pour Camille, 30 € en tout'],
-    ['non, trois', '3 bandeaux pour Camille, 30 € en tout'],
+    ['non, trois pas deux', '3 bandeaux pour Camille, 30 € en tout'],
+    ['non, 35 pas 30', '2 bandeaux pour Camille, 35 € en tout'],
+    ['non, c’est pas 30, c’est 35', '2 bandeaux pour Camille, 35 € en tout'],
+    ['non, 35 en tout', '2 bandeaux pour Camille, 35 € en tout'],
+    ['non, 35 chacun', '2 bandeaux à 35 € pièce pour Camille, 70 € en tout'],
+    ['non, le nombre c’est 3', '3 bandeaux pour Camille, 30 € en tout'],
     ['c’était pour Karim', '2 bandeaux pour Karim, 30 € en tout'],
     ['corrige la commande de Camille : 25 euros chacun', '2 bandeaux à 25 € pièce pour Camille, 50 € en tout'],
   ])('« %s »', (dit, attendu) => {
@@ -163,8 +168,23 @@ describe('corriger, annuler, compter', () => {
 
   it('juste après une vente, un autre ordre n’est pas une correction', () => {
     for (const dit of ['finalement réveille-moi demain à 7 heures', 'non mets un minuteur de dix minutes', 'en fait rappelle-moi d’appeler Marc demain à 14 h', 'finalement je pars samedi', 'en fait envoie un mail à Marc', 'en fait ajoute deux baguettes à la liste de courses', 'non pas samedi, vendredi']) expect(lire(dit), dit).toBeNull();
-    expect(lire('non trois pas deux')).toMatchObject({ change: { quantite: 3 } });
     expect(lire('note la commande de Marc', false)).toMatchObject({ sorte: 'vente' });
+  });
+
+  // Un nombre seul peut être le prix comme la quantité : demandé, jamais deviné.
+  it.each(['non, 35', 'non trente-cinq', 'non, c’est 35', 'en fait 40', 'non c’est quarante', 'plutôt 35', 'non, trois', 'non, 35 pas 12', 'corrige la commande de Camille : 35'])('« %s » : le prix, ou le nombre ?', (dit) => {
+    const ordre = lire(dit);
+    if (ordre?.sorte !== 'corriger') throw new Error(dit);
+    expect(corrigerCommande(A, ordre.change)).toEqual({ flou: expect.stringContaining('le prix, ou le nombre') });
+  });
+
+  it('« et » seul n’est pas un nombre', () => {
+    // Deux prix différents : aucun n'est gardé à moitié, le montant est demandé.
+    for (const dit of ['deux bandeaux, un à 30 et un à 35 euros', 'deux bandeaux à 30 et 35 euros', 'deux bandeaux, un à 30 euros et un à 35 euros'])
+      expect(vente(`j’ai vendu ${dit}`), dit).toMatchObject({ lignes: [{ quantite: 2, quoi: 'bandeaux', prix: null }], prix: null });
+    expect(redit('j’ai vendu un bandeau à 30 et un sticker à 5 euros')).toBe('À combien ?');
+    for (const autre of ['mets de la musique', 'appelle Marc', 'lance du jazz']) expect(redit(`j’ai vendu un bandeau 30 euros et ${autre}`), autre).not.toContain('Combien');
+    expect(redit('j’ai vendu vingt et un stickers 20 euros en tout')).toBe('21 stickers, 20 € en tout');
   });
 
   it('« non merci », « non, mets du jazz » ne corrigent rien', () => expect([lire('non merci'), lire('non, mets du jazz'), lire('annule la musique')]).toEqual([null, null, null]));
