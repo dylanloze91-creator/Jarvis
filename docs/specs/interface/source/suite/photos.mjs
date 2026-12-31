@@ -8,7 +8,7 @@ const VUES = [['grand', 'attend'], ['grand', 'attend', { volet: true }, 'grand-v
 // [seconde, images d'avant] : l'essaim a besoin de temps pour prendre sa forme.
 const T = { attend: [7, 24], ecoute: [8.17, 14], reflechit: [5.7, 74], parle: [8.17, 50] };
 const nav = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-for (const s of style && style !== 'tous' ? [style] : ['projection', 'iris', 'essaim']) {
+for (const s of style && style !== 'tous' ? [style] : ['nuee', 'projection', 'iris', 'essaim']) {
   const p = await nav.newPage({ viewport: { width: 1600, height: 900 } }); p.on('pageerror', (e) => console.log('ERREUR', e.message)); p.on('console', (m) => { if (m.type() === 'error') console.log(m.text().slice(0, 600)); }); await p.goto(`file://${sortie}/photo.html`); await p.evaluate(() => document.fonts.ready);
   for (const [e, m, o = {}, nom] of VUES.filter((v) => !ecran || v[0] === ecran || `${v[0]}-${v[1]}` === ecran || v[3] === ecran)) {
     const [l, h] = await p.evaluate((k) => window.ECRANS[k].slice(1), e); await p.setViewportSize({ width: l, height: h });

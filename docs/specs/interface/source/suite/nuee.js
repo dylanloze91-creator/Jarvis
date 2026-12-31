@@ -1,0 +1,80 @@
+// « Nuée » : une sphère de points, presque vide au centre, dont le bord vibre avec la voix. (D'après une image que Dylan aime.)
+// Nos idées dedans : au repos elle est taillée à facettes ; une équipe qui travaille la soulève ; ce dont on parle flotte au milieu.
+import { THREE, BRUIT, EQUIPES, creerScene, relais, hasard } from '../scenes/noyau.js';
+import { geosCasque, geosSupport, semer, SIGNES, V } from './formes.js';
+
+const BLANC = new THREE.Color(0xf1f6f8), AMBRE = new THREE.Color(0xffae45);
+const N = 23000, M = 9000;
+/** Des points le long des arêtes : c'est ce qui rend l'objet lisible. */
+function aretes(geos, n, seuil = 28) {
+  const pts = []; let total = 0; const segs = [];
+  geos.forEach((g) => { const e = new THREE.EdgesGeometry(g, seuil).attributes.position; for (let i = 0; i < e.count; i += 2) { const a = V().fromBufferAttribute(e, i), b = V().fromBufferAttribute(e, i + 1), l = a.distanceTo(b); segs.push([a, b, l]); total += l; } });
+  segs.forEach(([a, b, l]) => { const k = Math.max(1, Math.round((l / total) * n)); for (let i = 0; i < k; i++) pts.push(a.clone().lerp(b, (i + 0.5) / k)); });
+  return pts;
+}
+export function nuee(canvas, ecran) {
+  const S = creerScene(canvas, { fond: 0x030405, fov: 30, lueur: { force: 0.38, rayon: 0.5, seuil: 0.35 } });
+  const { scene, camera } = S, appel = ecran.endsWith('appel'), dev = ecran === 'dev', h = hasard(14);
+  // La taille à facettes : la sphère est coupée par des plans, comme une pierre.
+  const plans = [...Array(30)].map((_, i) => { const y = 1 - (2 * (i + 0.5)) / 30, a = i * 2.39996 + (h() - 0.5) * 0.5, r = Math.sqrt(1 - y * y); return { n: V(Math.cos(a) * r, y, Math.sin(a) * r), d: 0.915 + h() * 0.045 }; });
+  const dir = [], fa = [], al = [];
+  const rangs = Math.round(Math.sqrt((N * Math.PI) / 4));
+  for (let j = 0; j < rangs; j++) { const la = ((j + 0.5) / rangs - 0.5) * Math.PI, n = Math.max(3, Math.round(2 * rangs * Math.cos(la))); for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2, d = V(Math.cos(la) * Math.cos(a), Math.sin(la), Math.cos(la) * Math.sin(a)); let r = 1.02; for (const p of plans) { const c = d.dot(p.n); if (c > 0.3) r = Math.min(r, p.d / c); } dir.push(d.x, d.y, d.z); fa.push(r); al.push(h()); } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(dir, 3)); g.setAttribute('fa', new THREE.Float32BufferAttribute(fa, 1)); g.setAttribute('al', new THREE.Float32BufferAttribute(al, 1));
+  const u = { t: { value: 0 }, voix: { value: 0 }, px: { value: 1 }, w: { value: new THREE.Vector4(1, 0, 0, 0) }, actif: { value: V(0, 1, 0) }, force: { value: 0 }, c: { value: BLANC }, a: { value: AMBRE }, vie: { value: 1 }, large: { value: 0 } };
+  const frag = 'uniform vec3 c,a; varying float e,am; void main(){float d=length(gl_PointCoord-.5); if(d>.5)discard; gl_FragColor=vec4(mix(c,a,am)*e*smoothstep(.5,.28,d),1.);}';
+  const opts = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending };
+  const sphere = new THREE.Points(g, new THREE.ShaderMaterial({ uniforms: u, ...opts, fragmentShader: frag,
+    vertexShader: `${BRUIT}
+      attribute float fa,al; uniform float t,voix,px,force; uniform vec4 w; uniform vec3 actif; varying float e,am;
+      void main(){ vec3 d=position; float v=voix;
+        // Les vagues : lentes au repos, serrées et hautes quand quelqu'un parle.
+        float n1=sn(d*1.7+vec3(0.,t*.16,t*.1)), n2=sn(d*4.2+vec3(t*.5,0.,-t*.35)), n3=sn(d*9.+vec3(-t*.7,t*.9,0.));
+        float crete=pow(max(0.,1.-abs(n2)*1.5),3.);
+        float agite=.12+w.y*(.25+1.1*v)+w.z*.5+w.w*(.3+1.5*v);
+        float r=mix(fa,1.,min(.75,agite*.45)); r+=n1*(.035+.03*agite)+(crete*.105+n3*.012)*agite;
+        r-=w.y*v*.10*(.5+.5*sin(d.y*9.-t*7.)); r+=w.w*v*.055*sin(d.y*8.+t*7.);
+        // L'écume : quelques points quittent la surface.
+        float ec=pow(al,11.); r+=ec*(.05+.17*agite)*(.3+.7*max(0.,n2+.4));
+        // Les rangées glissent de côté : elles se serrent en plis soyeux là où la vague passe.
+        vec3 gl=vec3(sn(d*2.6+vec3(t*.3,9.,0.)),sn(d*2.6+vec3(3.,-t*.26,5.)),sn(d*2.6+vec3(7.,2.,t*.28))); d=normalize(d+(gl-d*dot(gl,d))*.075*(.35+agite));
+        // Une équipe travaille : la surface se soulève vers elle.
+        float q=dot(d,actif); float b=exp(-(1.-q)*16.)*force; r+=b*(.24+.05*n3+.12*ec); am=smoothstep(.06,.5,b);
+        vec4 m=modelViewMatrix*vec4(d*r,1.); vec3 nv=normalize(normalMatrix*d); float f=abs(dot(nv,normalize(-m.xyz)));
+        float bord=pow(1.-f,3.2);
+        e=.085+.22*crete*agite+1.0*bord; e*=(nv.z<0.?.55:1.); e*=.65+.5*v*bord+.35*al;
+        float et=step(.9965,al); e+=et*(.55+.45*sin(t*1.7+al*9000.))*.9; e+=b*.75;
+        gl_Position=projectionMatrix*m; gl_PointSize=px*(2.15+et*1.1+b*.9+ec*.5)*6.4/-m.z; }` }));
+  const tout = new THREE.Group(); scene.add(tout); tout.add(sphere);
+
+  // Au milieu, ce dont on parle : les faces en brume, les arêtes en clair.
+  const geos = dev ? SIGNES.code() : [...geosCasque(1).map((x) => x.scale(1.05, 1.05, 1.05).translate(0, -0.52, 0.45)), ...geosSupport()].map((x) => x.translate(0, 0.2, -0.3)), k = dev ? 0.5 : 0.56;
+  const br = semer(geos.map((x) => x.clone()), M, 9).pos, ar = aretes(geos, dev ? 2200 : 4200, dev ? 40 : 26), po = [], cl = [], ao = [];
+  br.forEach((p) => { po.push(p.x * k, p.y * k, p.z * k); cl.push(0.13); ao.push(h()); }); ar.forEach((p) => { po.push(p.x * k, p.y * k, p.z * k); cl.push(0.62); ao.push(h()); });
+  const go = new THREE.BufferGeometry(); go.setAttribute('position', new THREE.Float32BufferAttribute(po, 3)); go.setAttribute('cl', new THREE.Float32BufferAttribute(cl, 1)); go.setAttribute('al', new THREE.Float32BufferAttribute(ao, 1));
+  const objet = new THREE.Points(go, new THREE.ShaderMaterial({ uniforms: u, ...opts, fragmentShader: frag,
+    vertexShader: `attribute float cl,al; uniform float t,px,vie,large,voix; varying float e,am;
+      void main(){ vec3 p=position; ${dev ? '' : 'if(p.z<-.12) p.x*=1.+.25*large;'} float s=smoothstep(al*.6,al*.6+.4,vie);
+        // Il se condense depuis la surface de la sphère, point par point.
+        vec3 loin=normalize(p+vec3(sin(al*90.),cos(al*70.),sin(al*50.))*.6)*1.0; p=mix(loin,p,s*s*(3.-2.*s));
+        vec4 m=modelViewMatrix*vec4(p,1.); e=cl*s*(.85+.4*voix)*(.8+.4*al); am=0.; gl_Position=projectionMatrix*m; gl_PointSize=px*(cl>.3?1.7:1.35)*6.4/-m.z; }` }));
+  tout.add(objet);
+  let R = relais(0), f = 0; const A = [V(0.62, 0.66, 0.42), V(-0.66, 0.6, 0.45), V(0.86, -0.12, 0.5)].map((x) => x.normalize()); const w3 = V();
+  const large = () => u.large.value;
+  return {
+    S,
+    reperes() {
+      if (!appel) return []; const gd = ecran === 'appel', L = [{ nom: EQUIPES[R.equipe], detail: 'travaille', ...S.place(w3.copy(A[R.rang]).multiplyScalar(1.22).clone()), dx: (R.rang === 1 ? -1 : 1) * (gd ? 130 : 24), dy: gd ? -40 : [-58, -58, -190][R.rang], force: f * R.force, amb: 1 }];
+      if (gd) L.push({ nom: `${(8 + 2 * large()).toFixed(large() > 0.02 && large() < 0.98 ? 1 : 0).replace('.', ',')} cm`, detail: 'largeur', ...S.place(objet.localToWorld(w3.set(0.28 * (1 + 0.25 * large()), -0.1, -0.15)).clone()), dx: 420, dy: 120, force: u.vie.value > 0.9 ? 1 : 0 });
+      return L;
+    },
+    image({ t, w, voix, depuis }) {
+      const v = voix * (w.ecoute + w.parle); R = relais(depuis); f = w.reflechit; u.t.value = t; u.voix.value = v; u.w.value.set(w.attend, w.ecoute, w.reflechit, w.parle);
+      u.px.value = S.renderer.getPixelRatio() * Math.max(0.6, (canvas.clientHeight / 900) * Math.min(1.25, camera.zoom)) * (ecran.startsWith('tel') ? 1.25 : 1);
+      u.actif.value.copy(A[R.rang]).applyQuaternion(sphere.quaternion.clone().invert()); u.force.value = f * R.force;
+      const d = Math.min(1, Math.max(0, (depuis - 1) / 2)); u.vie.value = appel ? Math.min(1, w.reflechit * d + w.parle) : 1; u.large.value = appel ? Math.max(w.parle, w.reflechit * Math.min(1, Math.max(0, (depuis - 3.2) / 2))) : 0;
+      sphere.rotation.y = t * 0.07; sphere.rotation.x = 0.12 * Math.sin(t * 0.17); objet.rotation.y = (dev ? 0.2 : 0.42) + Math.sin(t * 0.3) * 0.3; objet.position.y = 0.015 * Math.sin(t * 0.9) + (dev ? 0 : 0.03);
+      camera.position.set(0, 0, 6.4); camera.lookAt(0, 0, 0); S.dessiner();
+    },
+  };
+}

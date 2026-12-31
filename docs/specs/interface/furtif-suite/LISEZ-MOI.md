@@ -4,10 +4,11 @@ Dylan, 31 décembre : Furtif est le plus proche, mais ce n'est pas encore ça ; 
 
 **Quelle direction te parle le plus ?** Elles se mélangent.
 
-Commence par [les trois côte à côte](les-trois.jpg). Sur le PC, `ouvrir-moi.html` : tout bouge, et l'animation peut suivre ta voix (rien n'est enregistré ni envoyé).
+Commence par [les quatre côte à côte](les-quatre.jpg). Sur le PC, `ouvrir-moi.html` : tout bouge, et l'animation peut suivre ta voix (rien n'est enregistré ni envoyé).
 
 | Direction | L'idée | Planche | Film de l'appel |
 | --- | --- | --- | --- |
+| **Nuée** | D'après une image envoyée par Dylan : une sphère de points dont le bord vibre avec la voix, taillée à facettes au repos ; la pièce flotte au milieu | [planche](nuee.jpg) | [film](appel-nuee.mp4) |
 | **Projection** | Une table de graphite projette ce dont vous parlez, avec ses cotes | [planche](projection.jpg) | [film](appel-projection.mp4) |
 | **Iris** | L'œil hexagonal du hub en géant, une lame par équipe | [planche](iris.jpg) | [film](appel-iris.mp4) |
 | **Essaim** | Des éclats de graphite qui prennent la forme du sujet | [planche](essaim.jpg) | [film](appel-essaim.mp4) |
@@ -21,6 +22,6 @@ Commence par [les trois côte à côte](les-trois.jpg). Sur le PC, `ouvrir-moi.h
 ## À savoir
 
 - Pas encore dans Jarvis : l'appel en plein écran, les objets projetés, les équipes à l'image. Textes inventés.
-- **Pas mesuré sur une vraie carte graphique.** L'Essaim déplace 4 600 éclats avec le processeur : c'est le plus lourd des trois, à alléger s'il est choisi. Trente images par seconde au plus, rien quand la fenêtre est cachée.
+- **Pas mesuré sur une vraie carte graphique.** L'Essaim déplace 4 600 éclats avec le processeur : c'est le plus lourd, à alléger s'il est choisi. La Nuée calcule ses 36 000 points sur la carte graphique. Trente images par seconde au plus, rien quand la fenêtre est cachée.
 - three.js (MIT), bruit « simplex » d'Ashima Arts (MIT), polices sous licence SIL OFL 1.1, comme pour les cinq premiers styles.
 - Refaire, dans `source/` : `npm install`, `node suite/construire.mjs`, `node suite/photos.mjs`, `node suite/planches.mjs`, `node suite/films.mjs iris`.
