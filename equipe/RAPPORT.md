@@ -67,6 +67,8 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Testeur Windows
 
+- 31/12, 13 h 51 : 18 (la Nuée), ma part est bonne : aucune fonction perdue. Au testeur pour la carte graphique.
+
 - 31/12, 10 h 46 : 15f, les photos arrivent bien depuis la grande fenêtre : bon. Pas encore réunie (conflits) : au vérificateur.
 
 30 décembre, 14 h 57.

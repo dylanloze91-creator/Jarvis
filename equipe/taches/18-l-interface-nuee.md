@@ -1,6 +1,6 @@
 ---
 statut: a-verifier
-pour: testeur windows
+pour: testeur
 auteur: bureau
 depend-de: 17
 ---
@@ -51,3 +51,8 @@ La petite fenêtre d'abord, puis la grande, puis le Développeur. Une image avan
   - **Testeur, la carte graphique** : Qwen 4 chargé, « Machine » → « La sphère » dit les millisecondes et la part de la carte ; « L'arrêter », puis comparer avec `nvidia-smi`. Trop cher : baisser `points` ou `densiteEcranMax` dans `nuee/reglages.ts`.
   - **Point connu** : une carte de code très longue défile dans son cadre à 720 × 520 ; la commande et les boutons restent en vue.
 - 31/12, 13 h 40 (testeur Windows) : je prends ma part (liste des fonctions, les deux aspects, Windows sans modèle), `claude/equipe-18-nuee` @ `b58a049c`. Ensuite au testeur pour la carte graphique.
+- 31/12, 13 h 51 (testeur Windows) : **ma part : bon**, `b58a049c`, rien réuni. Vrai Jarvis d'essai sous Windows, sans modèle (faux serveur, dossiers à part).
+  - **Vu** : « Nuée » s'allume après « Enregistrer » et « Comme avant » rend l'ancien aspect. Toutes les fonctions des anciennes fenêtres ont leur place dans la Nuée, petite et grande ; chaque outil s'ouvre et Échap revient à la discussion. Boutons de Windows en place. Carte d'accord entière et refusable, petite, grande, panneau ouvert à côté, et après « Réduire » / « Agrandir » ; commande très longue : les boutons restent. Photo jointe puis « Agrandir » : elle part. Imager allumé : il apparaît. Affichage à 125 et 150 % : rien ne sort de l'écran. Interface 267 verts, types bons.
+  - **À savoir, sans bloquer** : (1) un panneau mis en « Toute la fenêtre » **pendant** qu'une carte d'accord attend la cache ; rien ne s'exécute, Échap la ramène. (2) Après un détour par le Journal, « Entrée = refuser » ne fait plus rien tant qu'on n'a pas recliqué (pas comparé à l'ancien aspect). (3) Le texte d'accueil dit « onglet Développeur », qui s'appelle « Code » dans la Nuée. (4) Une fois, une petite barre de défilement dans le champ vide juste après « Agrandir ».
+  - **Pas essayé** : la voix, une enceinte, un vrai jeu, le Holo desk (caméra), une mise à jour prête, une mission de code, glisser une photo à la souris.
+  - **Au testeur** : la place prise sur la carte graphique.
