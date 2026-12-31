@@ -11,6 +11,7 @@ import {
   aLuUnPiege,
   appelImprimante,
   commandeAffichee,
+  ditUnEchec,
   descriptionPropre,
   empreinteOutil,
   ficheSuspecte,
@@ -77,7 +78,7 @@ const refus = (content: string, outcome: ToolResult['outcome'] = 'definitive', t
 
 /** Les paramètres exacts, sur la carte : un caractère caché ou qui retourne le texte y est écrit en clair. */
 export const parametresAffiches = (args: unknown): string =>
-  JSON.stringify(args ?? {}, null, 2).replace(/[\u00ad\u061c\u115f\u1160\u180e\u200b-\u200f\u2028-\u202e\u2060-\u206f\u3164\ufeff]|[\udb40][\udc00-\udfff]/gu, (caractere) => [...caractere].map((un) => `\\u{${un.codePointAt(0)!.toString(16)}}`).join(''));
+  JSON.stringify(args ?? {}, null, 2).replace(/[\u00ad\u061c\u115f\u1160\u180e\u200b-\u200f\u2028-\u202e\u2060-\u206f\u3164\ufeff\u{e0000}-\u{e0fff}]/gu, (caractere) => `\\u{${caractere.codePointAt(0)!.toString(16)}}`);
 
 const lirePrises = jsonParser((brut): PriseGardee[] => {
   const prises = (brut as { prises?: unknown }).prises;
@@ -407,11 +408,13 @@ export class PrisesService {
     this.reposer(id, ouvert);
     try {
       const reponse = await ouvert.lien.appeler(outil.nom, args ?? {}, context.signal);
-      const lu = lireResultat(logiciel, texteDuResultat(reponse.contenu, reponse.structure));
+      const brut = texteDuResultat(reponse.contenu, reponse.structure);
+      const lu = lireResultat(logiciel, brut);
       if (lu.piege) this.deps.log?.(`[prises] ${logiciel} : la réponse de « ${texteVisible(outil.nom).slice(0, 80)} » contenait un ordre, retiré`);
-      return reponse.erreur
-        ? { ok: false, outcome: 'definitive', content: `« ${logiciel} » n’a pas réussi.\n${lu.texte}` }
-        : { ok: true, outcome: 'success', content: sorteOutil(outil.nom) === 'lire' ? lu.texte : `« ${logiciel} » a répondu ; je ne peux pas le vérifier moi-même, seulement redire sa réponse.\n${lu.texte}` };
+      if (reponse.erreur || ditUnEchec(brut)) return { ok: false, outcome: 'definitive', content: `« ${logiciel} » n’a pas réussi.\n${lu.texte}` };
+      // Une action sans un mot en retour : rien ne dit qu'elle est faite.
+      if (sorteOutil(outil.nom) === 'agir' && !brut) return { ok: true, outcome: 'success', content: `La demande est partie dans « ${logiciel} », mais il n’a rien répondu : je ne peux pas le vérifier.` };
+      return { ok: true, outcome: 'success', content: lu.texte };
     } catch (error) {
       const detail = error instanceof Error ? error.message : String(error);
       if (context.signal?.aborted) return refus(`Demande arrêtée. « ${logiciel} » avait peut-être déjà commencé : regarde dans le logiciel.`, 'cancelled', detail);

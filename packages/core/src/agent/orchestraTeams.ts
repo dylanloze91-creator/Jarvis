@@ -27,6 +27,9 @@ export const ORCHESTRA_TEAMS = [
 
 export type OrchestraTeam = (typeof ORCHESTRA_TEAMS)[number];
 
+/** Les équipes que le trieur apprend. « logiciels » dépend de ce que chacun branche (carte 15g) : une règle la donne. */
+export const EQUIPES_DU_TRIEUR = ORCHESTRA_TEAMS.filter((team) => team !== 'logiciels');
+
 /** Où tourne un modèle : sur la carte graphique, ou sur le processeur (`num_gpu: 0`). */
 export const MODEL_PLACES = ['carte', 'processeur'] as const;
 export type ModelPlace = (typeof MODEL_PLACES)[number];

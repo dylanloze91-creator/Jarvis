@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import type { ChatMessage, Conversation } from '../types.js';
 import { routerUserPrompt } from '../agent/orchestra.js';
 import type { OrchestraTeam } from '../agent/orchestraTeams.js';
-import { ORCHESTRA_TEAMS } from '../agent/orchestraTeams.js';
+import { EQUIPES_DU_TRIEUR, ORCHESTRA_TEAMS } from '../agent/orchestraTeams.js';
 
 /** Entrée lue dans `a-trier.jsonl`. */
 export interface ToSortLine {
@@ -139,7 +139,7 @@ export function examTeamCounts(lines: readonly ExamLine[]): Record<OrchestraTeam
 export const EXAM_TARGET = { min: 150, max: 300, perTeamHint: 12 } as const;
 
 export function examBalanceMessage(counts: Record<OrchestraTeam, number>, total: number): string {
-  const missing = ORCHESTRA_TEAMS.filter((team) => counts[team] < EXAM_TARGET.perTeamHint);
+  const missing = EQUIPES_DU_TRIEUR.filter((team) => counts[team] < EXAM_TARGET.perTeamHint);
   const parts = [`${total} phrase(s) classée(s) (objectif ${EXAM_TARGET.min}–${EXAM_TARGET.max}).`];
   if (missing.length) {
     parts.push(`Équipes avec peu de phrases (< ${EXAM_TARGET.perTeamHint}) : ${missing.map((t) => TEAM_LABEL[t]).join(', ')}.`);

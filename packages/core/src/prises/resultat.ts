@@ -31,6 +31,14 @@ export function texteDuResultat(contenu: readonly MorceauResultat[], structure?:
   return texte || (structure === undefined ? '' : JSON.stringify(structure));
 }
 
+/**
+ * Beaucoup de prises rendent leurs erreurs comme une réponse ordinaire (« Error: no object… »). Prise pour une
+ * réussite, elle ferait dire « c'est fait ». Seul le début compte : une note qui parle d'une erreur reste une note.
+ */
+const ECHEC = /^[^\w{[]{0,3}(?:error|failed|failure|exception|traceback|cannot|can't|could not|couldn't|unable to|no \S+ (?:found|named|selected)|not found|unknown|invalid|erreur|echec|impossible|introuvable|aucun\S* \S+ (?:trouve|nomme))|^\s*\{[^{}]{0,200}"(?:success|ok)"\s*:\s*false|^\s*\{[^{}]{0,200}"(?:status|error)"\s*:\s*"(?!ok|success|")/iu;
+
+export const ditUnEchec = (brut: string): boolean => ECHEC.test(texteVisible(brut).normalize('NFD').replace(/\p{M}/gu, '').trimStart());
+
 export interface ResultatLu {
   texte: string;
   /** Un ordre a été trouvé : plus aucun outil de prise ne part pendant ce tour. */

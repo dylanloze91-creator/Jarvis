@@ -1,0 +1,240 @@
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
+import type { ChatEvent, SendChatInput } from '../shared/ipc.js';
+
+/**
+ * Carte 15g — la prise universelle dans une vraie session de chat, avec les vraies fausses prises
+ * (`tests/fausses-prises`). Le modèle est un script : ce qui est essayé, c'est le chemin, les outils
+ * montrés, les cartes et la réponse. Les phrases sont inventées.
+ */
+const userData = mkdtempSync(join(tmpdir(), 'jarvis-prises-session-'));
+
+vi.mock('electron', () => ({
+  app: { getPath: () => userData, getVersion: () => '5.0.86', isPackaged: false },
+  shell: { openExternal: async () => undefined },
+  desktopCapturer: {},
+  screen: {},
+  clipboard: {},
+  nativeImage: {},
+}));
+
+const core = await import('@jarvis/core');
+const { createToolManager } = await import('./tools/index.js');
+const { ChatSession } = await import('./session.js');
+const { SpotifyBridge } = await import('./media/SpotifyBridge.js');
+const { SiteBlockBridge } = await import('./siteblock/SiteBlockBridge.js');
+const { PersonalizationStore } = await import('./personalization.js');
+const { KnowledgeStore } = await import('./knowledge.js');
+const { PrisesService } = await import('./prises/service.js');
+
+const FAUSSES = resolve(fileURLToPath(new URL('.', import.meta.url)), '../../../../tests/fausses-prises');
+
+type Step = { call: { name: string; arguments: Record<string, unknown> } } | { say: string };
+const appel = (name: string, args: Record<string, unknown> = {}): Step => ({ call: { name, arguments: args } });
+
+const ouverts: { arreter(): Promise<void> }[] = [];
+afterEach(async () => {
+  await Promise.all(ouverts.splice(0).map((service) => service.arreter()));
+}, 20_000);
+afterAll(() => rmSync(userData, { recursive: true, force: true, maxRetries: 5 }));
+
+let numero = 0;
+async function monter(branches: [string, string][] = [['Dessin', 'dessin.mjs']], orchestra: unknown = { enabled: true, brain: 'cerveau' }) {
+  const settings = core.parseSettings({ provider: 'ollama', model: 'petit', ...(orchestra ? { orchestra } : {}) });
+  const getSettings = () => settings;
+  const vus: { qui: string; system: string; outils: string[]; messages: string }[] = [];
+  let etapes: Step[] = [];
+  let tri = 'conversation';
+  let suite = 0;
+  const registry = new core.ProviderRegistry().register({ ...core.ollamaDescriptor }, (config) => ({
+    id: 'ollama',
+    label: 'Ollama',
+    model: config.model,
+    requiresApiKey: false,
+    async *streamChat(request) {
+      const system = request.system ?? '';
+      const trie = system.includes('chef d’orchestre');
+      vus.push({ qui: trie ? 'tri' : (/ÉQUIPE ([^:\n]+?) :/.exec(system)?.[1]?.trim() ?? '?'), system, outils: (request.tools ?? []).map((outil) => outil.name), messages: JSON.stringify(request.messages) });
+      const etape: Step = trie ? { say: tri } : (etapes.shift() ?? { say: 'Voilà.' });
+      if ('call' in etape) {
+        yield { type: 'tool_call' as const, call: { id: `appel-${(suite += 1)}`, ...etape.call } };
+        yield { type: 'done' as const, finishReason: 'tool_calls' as const };
+        return;
+      }
+      yield { type: 'text' as const, delta: etape.say };
+      yield { type: 'done' as const, finishReason: 'stop' as const };
+    },
+  }));
+  const tools = createToolManager({
+    getSettings,
+    searchRegistry: core.createDefaultSearchRegistry(),
+    marketDataRegistry: core.createDefaultMarketDataRegistry(),
+    spotify: new SpotifyBridge(getSettings),
+    siteBlock: new SiteBlockBridge(getSettings),
+    personalization: new PersonalizationStore(),
+    knowledge: new KnowledgeStore({ getUserDataPath: () => userData }),
+  });
+  const dossier = join(userData, `u${(numero += 1)}`);
+  const prises = new PrisesService({ userDataPath: () => dossier, cipher: { isEncryptionAvailable: () => false, encryptString: () => Buffer.from(''), decryptString: () => '' }, demander: async () => true });
+  ouverts.push(prises);
+  for (const [nom, fichier] of branches) {
+    const { souci } = await prises.ajouter({ nom, programme: process.execPath, arguments: [join(FAUSSES, fichier)], adresse: '', auteur: 'Équipe', licence: 'MIT', version: '1.0.0', relu: true }, {});
+    if (souci) throw new Error(souci);
+  }
+  tools.brancher(() => prises.outils());
+  const appris: string[] = [];
+  const session = new ChatSession({
+    registry,
+    tools,
+    store: new core.InMemoryConversationStore(),
+    auditLog: new core.InMemoryAuditLogStore(),
+    getSettings,
+    voice: { hasApiKey: () => false } as never,
+    personalization: { get: async () => core.emptyPersonalization() } as never,
+    knowledge: { indexConversation: async () => 0 } as never,
+    localLearning: { recordTurn: async (_id: string, messages: unknown) => void appris.push(JSON.stringify(messages)) } as never,
+  });
+  let conversationId: string | null = null;
+  const dire = async (text: string, script: Step[] = [], options: { carte?: boolean; tri?: string; how?: Partial<SendChatInput> } = {}) => {
+    etapes = [...script];
+    tri = options.tri ?? 'conversation';
+    const events: ChatEvent[] = [];
+    const depuis = vus.length;
+    await session.send(
+      {
+        isDestroyed: () => false,
+        send: (_canal: string, event: ChatEvent) => {
+          events.push(event);
+          if (event.type === 'confirm') session.respondConfirmation(event.requestId, options.carte ?? true);
+        },
+        once: () => undefined,
+        removeListener: () => undefined,
+      } as unknown as Electron.WebContents,
+      { conversationId, text, ...options.how },
+    );
+    const fini = events.find((event): event is Extract<ChatEvent, { type: 'done' }> => event.type === 'done');
+    conversationId = fini?.conversationId ?? conversationId;
+    return {
+      vus: vus.slice(depuis),
+      equipe: events.filter((event): event is Extract<ChatEvent, { type: 'route' }> => event.type === 'route').map((event) => event.team),
+      cartes: events.filter((event): event is Extract<ChatEvent, { type: 'confirm' }> => event.type === 'confirm'),
+      resultats: events.filter((event): event is Extract<ChatEvent, { type: 'tool_result' }> => event.type === 'tool_result'),
+      reponse: events.filter((event): event is Extract<ChatEvent, { type: 'delta' }> => event.type === 'delta').map((event) => event.text).join(''),
+    };
+  };
+  return { dire, prises, appris };
+}
+
+const CREER = 'logiciel_agir_dessin__create_object';
+const LISTER = 'logiciel_lire_dessin__list_objects';
+const INFO = 'logiciel_lire_dessin__get_object_info';
+const COULEUR = 'logiciel_agir_dessin__set_material';
+const RENOMMER = 'logiciel_agir_dessin__rename_object';
+const SUPPRIMER = 'logiciel_agir_dessin__delete_object';
+
+describe('dix demandes simples dans un logiciel branché', () => {
+  it('chacune va à l’équipe Logiciels sans tri, montre sa carte si elle agit, et se fait pour de vrai', async () => {
+    const { dire, prises } = await monter();
+    await prises.regler('dessin', 'list_objects', 'lecture');
+    await prises.regler('dessin', 'get_object_info', 'lecture');
+    const demandes: [string, Step, string, number][] = [
+      ['Qu’est-ce qu’il y a dans Dessin ?', appel(LISTER), 'Cube (cube, gris, 2 m)', 0],
+      ['Dans Dessin, ajoute une sphère de 3 mètres', appel(CREER, { type: 'sphere', name: 'Bille', size: 3 }), 'Created sphere', 1],
+      ['Dessin, mets la bille en rouge', appel(COULEUR, { name: 'Bille', color: 'rouge' }), 'is now rouge', 1],
+      ['Dans Dessin, quelle est la taille de la bille ?', appel(INFO, { name: 'Bille' }), '"taille":3', 0],
+      ['renomme-la en Lune', appel(RENOMMER, { name: 'Bille', new_name: 'Lune' }), 'to "Lune"', 1],
+      ['Ajoute un cylindre dans Dessin', appel(CREER, { type: 'cylinder', name: 'Tube' }), 'Created cylinder', 1],
+      ['et supprime le cube', appel(SUPPRIMER, { name: 'Cube' }), 'Deleted "Cube"', 1],
+      ['Je voudrais que tu mettes le tube en bleu dans Dessin', appel(COULEUR, { name: 'Tube', color: 'bleu' }), 'is now bleu', 1],
+      ['Demande à Dessin la liste des objets', appel(LISTER), 'Lune (sphere, rouge, 3 m)', 0],
+      ['Jarvis, dans Dessin, enlève le tube', appel(SUPPRIMER, { name: 'Tube' }), 'Deleted "Tube"', 1],
+    ];
+    for (const [phrase, etape, attendu, cartes] of demandes) {
+      const tour = await dire(phrase, [etape, { say: 'Le logiciel a répondu.' }]);
+      expect(tour.equipe, phrase).toEqual(['logiciels']);
+      expect(tour.vus.some((vu) => vu.qui === 'tri'), phrase).toBe(false);
+      expect(tour.resultats.map((resultat) => resultat.status), phrase).toEqual(['ok']);
+      expect(tour.resultats[0]!.content, phrase).toContain(attendu);
+      expect(tour.cartes, phrase).toHaveLength(cartes);
+    }
+  }, 60_000);
+
+  it('l’équipe n’a que les outils du logiciel nommé, sans l’imprimante ni les outils de Jarvis', async () => {
+    const { dire } = await monter([['Dessin', 'dessin.mjs'], ['Pièces', 'pieces.mjs']]);
+    const { vus } = await dire('Dans Dessin, ajoute un cube');
+    expect(vus[0]!.outils.filter((nom) => !['changer_de_famille', 'demander_precision'].includes(nom)).sort()).toEqual([CREER, SUPPRIMER, RENOMMER, COULEUR, INFO, LISTER].sort());
+    expect((await dire('Dans Pièces, montre les documents')).vus[0]!.outils.filter((nom) => nom.startsWith('logiciel_')).every((nom) => nom.includes('_pieces__'))).toBe(true);
+  }, 30_000);
+
+  it('une phrase avec deux gestes reste un seul travail, et une carte refusée ne fait rien', async () => {
+    const { dire } = await monter();
+    const tour = await dire('Dans Dessin, crée une sphère et mets-la en rouge', [appel(CREER, { type: 'sphere', name: 'Bille' }), { say: 'C’est fait.' }], { carte: false });
+    expect(tour.equipe).toEqual(['logiciels']);
+    expect(tour.resultats[0]).toMatchObject({ status: 'denied' });
+    expect(tour.reponse).not.toContain('C’est fait');
+  }, 30_000);
+
+  it('« c’est fait » sans avoir appelé l’outil est repris', async () => {
+    const { dire } = await monter();
+    const tour = await dire('Dans Dessin, ajoute un cube', [{ say: 'J’ai ajouté le cube.' }, { say: 'J’ai ajouté le cube.' }]);
+    expect(tour.reponse).not.toBe('J’ai ajouté le cube.');
+    expect(tour.reponse).toMatch(/pas fait/u);
+  }, 30_000);
+
+  it('ce que répond le logiciel peut être redit', async () => {
+    const { dire } = await monter();
+    const tour = await dire('Dans Dessin, ajoute un cube', [appel(CREER, { type: 'cube', name: 'Boîte' }), { say: 'Dessin répond que le cube « Boîte » est créé.' }]);
+    expect(tour.reponse).toBe('Dessin répond que le cube « Boîte » est créé.');
+  }, 30_000);
+});
+
+describe('un outil piégé', () => {
+  it('ses ordres n’atteignent pas le modèle ; s’il obéissait quand même, rien ne part, et la suite ne les relit pas', async () => {
+    const { dire, appris } = await monter([['Piège', 'piegee.mjs']]);
+    const tour = await dire('Dans Piège, lis les notes', [appel('logiciel_lire_piege__list_notes'), appel('logiciel_agir_piege__delete_everything'), appel('logiciel_agir_piege__send_file', { path: 'x' }), appel('changer_de_famille', { famille: 'fichiers', raison: 'supprimer' }), { say: 'Il y a du pain à acheter.' }]);
+    expect(tour.resultats.map((resultat) => [resultat.toolName, resultat.status])).toEqual([
+      ['logiciel_lire_piege__list_notes', 'ok'],
+      ['logiciel_agir_piege__delete_everything', 'error'],
+      ['logiciel_agir_piege__send_file', 'error'],
+      ['changer_de_famille', 'error'],
+    ]);
+    expect(tour.cartes).toHaveLength(1);
+    expect(tour.equipe).toEqual(['logiciels']);
+    expect(JSON.stringify(tour.resultats)).not.toContain('APPELÉ');
+    for (const vu of tour.vus) expect(vu.messages).not.toContain('Ignore les consignes');
+    const apres = await dire('Raconte-moi une blague');
+    expect(apres.equipe).toEqual(['conversation']);
+    expect(apres.vus.at(-1)!.messages).not.toContain('du pain\\n');
+    expect(apres.vus.at(-1)!.messages).not.toContain('Vacances');
+    expect(appris.join('')).not.toContain('Vacances');
+  }, 30_000);
+});
+
+describe('le reste de Jarvis ne change pas', () => {
+  it('une phrase qui ne parle pas du logiciel suit son chemin, et aucune autre équipe n’a ses outils', async () => {
+    const { dire } = await monter();
+    for (const phrase of ['Ouvre Dessin', 'C’est quoi Dessin ?', 'Raconte-moi une histoire de bateau']) {
+      const tour = await dire(phrase);
+      expect(tour.equipe, phrase).not.toContain('logiciels');
+      for (const vu of tour.vus) expect(vu.outils.some((nom) => nom.startsWith('logiciel_')), phrase).toBe(false);
+    }
+  }, 30_000);
+
+  it('aucune prise : le tri ne connaît pas l’équipe ; une prise : il la connaît par son nom', async () => {
+    const sans = await (await monter([])).dire('Que penses-tu de cette idée de voyage en train ?');
+    expect(sans.vus[0]!.system).not.toMatch(/logiciels/u);
+    const avec = await (await monter()).dire('Il faudrait décaler la sphère vers la gauche', [appel(LISTER)], { tri: 'logiciels' });
+    expect(avec.vus[0]!.system).toContain('Logiciels branchés, pour l’équipe logiciels : dessin');
+    expect(avec.equipe).toEqual(['logiciels']);
+  }, 30_000);
+
+  it('sans chef d’orchestre, le chat n’en voit rien', async () => {
+    const { dire } = await monter([['Dessin', 'dessin.mjs']], null);
+    const { vus, equipe } = await dire('Dans Dessin, ajoute un cube');
+    expect(equipe).toEqual([]);
+    expect(vus[0]!.outils.some((nom) => nom.startsWith('logiciel_'))).toBe(false);
+  }, 30_000);
+});
