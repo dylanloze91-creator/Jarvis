@@ -61,3 +61,4 @@ La suite de la 18, après elle. Modèle : les quatre images `appel-*.jpg` et le 
   - **Essais** : la vraie voix et la vraie règle d'appel branchées ensemble, avec de faux sons et une fausse discussion : 14 façons de dire « stop », avec et sans carte, puis une demande suivante qui part bien. Six étaient rouges sans la réparation. Cœur 11 033 verts, 2 sautés ; bureau 2 790 verts, les 17 rouges connus sous Linux ; types bons, style 0 erreur.
   - **À savoir** : « ok mets un minuteur », dit pendant le travail, n'est toujours pas gardé ; l'écran le dit.
   - **Pas essayé** : un vrai micro, un vrai modèle, Windows. La liste « Testeur » plus haut reste entière.
+- 31/12, 17 h 03 (vérificateur) : je prends le nouveau contrôle sans Windows de `6907f84f`.
