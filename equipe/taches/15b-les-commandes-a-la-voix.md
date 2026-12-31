@@ -73,3 +73,4 @@ Oui de Dylan le 29 décembre à 12 h 52, **à son tour, en fin de liste**.
   - **À savoir, sans bloquer** : « c'est lundi » sans « non », « enlève le logo » et « le client c'est Karim » ne corrigent pas (les deux premières vont à la discussion, la dernière dit qu'elle n'a pas compris) ; « en fait mon loyer c'est 650 euros », juste après une vente, répond aussi qu'il n'a pas compris la correction. Rien n'est changé dans ces cas.
   - **À essayer** : « j'ai vendu un bandeau 30 euros à Paul », puis « non, c'est 35 euros pas 30 » (35 €) ; « non, pas 35 euros » (il dit qu'il n'a pas compris).
   - **Branche à la suite** : la **15f** reprend `c611e640` ; dans `unifiedChatSubmit.ts`, garder la sienne.
+- 31/12, 5 h 02 (vérificateur) : je prends le nouveau contrôle d'avance de `c611e640`.
