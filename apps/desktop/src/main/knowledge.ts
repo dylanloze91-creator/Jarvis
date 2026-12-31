@@ -872,7 +872,7 @@ export class KnowledgeStore {
     const tmp = `${path}.${process.pid}.${Date.now()}.${Math.random().toString(16).slice(2)}.tmp`;
     await writeFile(tmp, JSON.stringify(index), { encoding: 'utf8', mode: 0o600 });
     try {
-      await rename(tmp, path);
+      await replaceIndex(tmp, path);
     } catch (error) {
       await rm(tmp, { force: true }).catch(() => undefined);
       throw error;
@@ -913,7 +913,7 @@ function replaceLearning(index: KnowledgeIndex, records: readonly LearningRecord
 
 const LOCK_STALE_MS = 8_000;
 
-const TRANSIENT_READ_ERRORS = new Set(['EBUSY', 'EPERM', 'EACCES']);
+const TRANSIENT_ERRORS = new Set(['EBUSY', 'EPERM', 'EACCES']);
 
 async function readIndexText(path: string): Promise<string> {
   for (let attempt = 1; ; attempt += 1) {
@@ -921,11 +921,34 @@ async function readIndexText(path: string): Promise<string> {
       return await readFile(path, 'utf8');
     } catch (error) {
       const code = (error as NodeJS.ErrnoException).code ?? '';
-      if (attempt >= 4 || !TRANSIENT_READ_ERRORS.has(code)) throw error;
+      if (attempt >= 4 || !TRANSIENT_ERRORS.has(code)) throw error;
       await new Promise((resolve) => setTimeout(resolve, 50 * attempt));
     }
   }
 }
+
+/** Bien moins que `LOCK_STALE_MS` : pendant les essais, le verrou reste à nous. */
+const REPLACE_LIMIT_MS = 2_000;
+
+/**
+ * Windows refuse de remplacer un fichier que quelqu'un lit (nous-mêmes, l'antivirus, une sauvegarde). Sans nouvel
+ * essai, le tour n'était pas rangé, et rien ne le disait. Les
+ * premiers se suivent, une lecture dure peu ; les autres attendent un peu.
+ */
+async function replaceIndex(from: string, to: string): Promise<void> {
+  const started = Date.now();
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      await rename(from, to);
+      return;
+    } catch (error) {
+      if (!TRANSIENT_ERRORS.has((error as NodeJS.ErrnoException).code ?? '') || Date.now() - started > REPLACE_LIMIT_MS) throw error;
+      // Au hasard : des attentes égales tomberaient toujours en même temps qu'un lecteur régulier.
+      await new Promise((resolve) => (attempt <= 5 ? setImmediate(resolve) : setTimeout(resolve, 5 + Math.random() * 45)));
+    }
+  }
+}
+
 /** Attente maximale du verrou de l'index (exportée pour les tests). */
 export let LOCK_WAIT_MS = 10_000;
 /** Réservé aux tests : raccourcit l'attente du verrou. */
