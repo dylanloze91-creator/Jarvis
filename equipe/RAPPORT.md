@@ -45,10 +45,10 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Vérificateur
 
-- **État** : terminé, 31/12 16 h 32
+- **État** : terminé, 31/12 16 h 50
+- **La prise universelle** (15g) : rendue au renfort. À « tu peux me donner la liste des objets dans … ? », il peut encore répondre sans avoir regardé.
 - **L'appel avec Jarvis** (18b) : rendu au bureau. Pendant qu'il travaille, dire « stop » ou « tais-toi » ne l'arrête pas.
-- **Coder avec Jarvis** (12) : rendue au renfort. La protection des fichiers tient, mais il peut dire « Réussie » après avoir changé l'essai qui échouait.
-- **Notifications « dehors »** (06d) : validées et réunies ; reste à essayer sur un vrai iPhone.
+- **Coder avec Jarvis** (12) : rendue au renfort. Il peut dire « Réussie » après avoir changé l'essai qui échouait.
 - **À demander à Dylan** : rien.
 
 ## Bureau

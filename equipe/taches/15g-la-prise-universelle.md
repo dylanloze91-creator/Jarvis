@@ -1,7 +1,7 @@
 ---
-statut: a-verifier
+statut: a-corriger
 auteur: renfort
-pour: testeur
+pour: renfort
 depend-de: 14
 ---
 
@@ -105,3 +105,16 @@ Branche `claude/equipe-15g-prise` (partie de la 14). Notice : `docs/brancher-un-
   - Contrôles : cœur 10 954 verts, 2 sautés ; bureau 2 664 verts et les 17 rouges connus sous Linux ; types et style 0 erreur, construction bonne.
   - **Reste** : la part Windows et vrai modèle.
 - 31/12, 16 h 32 (vérificateur) : je prends le nouveau contrôle sans Windows de `deb51247`.
+- 31/12, 16 h 50 (vérificateur) : **Contrôles sans Windows : à corriger**, `deb51247`. Même genre que le point 2 du testeur : `pour: renfort`. D'après `REGLES.md`, changer de méthode.
+  - **Il répond encore sans regarder, avec des phrases ordinaires.** Vraie session, fausse prise « Dessin » (lectures autorisées), modèle qui invente « il y a une sphère rouge et deux lampes » sans aucun outil. Sorti tel quel, aucune lecture :
+    - « Tu peux me donner la liste des objets dans Dessin ? »
+    - « Tu peux me donner la couleur du cube dans Dessin ? »
+    - « Je voudrais la taille du cube dans Dessin. »
+    - « Qu'est-ce qu'il y a dans Dessin ? Merci. » et « Dis-moi ce qu'il y a dans Dessin, merci »
+    - « Est-ce que tu peux me rappeler ce qu'il y a dans Dessin ? »
+  - **Attendu** : lu dans le logiciel à ce tour, ou « je n'ai pas regardé ».
+  - **Cause** (`prises/intention.ts`, `questionAuLogiciel`) : « peux », « voudrais » sans « dire / montrer / voir… » comptent pour un geste, et « merci » (comme « idée », « outil », « possible ») pour une demande d'aide : la réponse n'est alors pas retenue.
+  - « On a quoi dans la scène Dessin ? » va à la Conversation, où le modèle invente aussi.
+  - **Le reste tient** : les phrases « c'est quoi… dans Dessin » (avec et sans « maintenant ») vont au logiciel, sans recherche ; « c'est quoi Dessin ? », les tutos, le prix, « ouvre Blender » et les listes restent à leur place (environ 40 phrases). Les phrases sans logiciel branché ne changent pas.
+  - **Contrôles** : types bons ; style 0 erreur (3 avertissements) ; cœur 10 954 verts, 2 sautés ; bureau 2 664 verts, 13 sautés, les 17 rouges connus sous Linux.
+  - **Après correction** : reste la part Windows et vrai modèle (`pour: testeur`).
