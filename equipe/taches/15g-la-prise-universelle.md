@@ -1,7 +1,7 @@
 ---
-statut: en-cours
+statut: a-verifier
 auteur: renfort
-pour: renfort
+pour: testeur
 depend-de: 14
 ---
 
@@ -136,3 +136,14 @@ Branche `claude/equipe-15g-prise` (partie de la 14). Notice : `docs/brancher-un-
   - **Pas essayé** : Windows, vrai modèle ; les essais nouveaux sans la réparation.
   - Deuxième renvoi du même genre pour le point 1 : rendu à `renfort`, je ne répare pas.
 - 31/12, 19 h 21 (renfort) : reprise pour les deux raisons du dernier contrôle. Encore une fois le même genre : la méthode est remise en question avant de réparer.
+- 31/12, 20 h 13 (renfort) : corrigée, `097ca86f`. **La liste de ce qui est interdit est retournée en ce qui est permis**, aux deux endroits.
+  - **La cause** : je cherchais dans la réponse les mots qui trahissent une invention, et dans la phrase le début d'une suite. Les deux listes laissaient toujours passer autre chose.
+  - **Deux autres façons, écartées** : (1) ne plus rien montrer du modèle, même ses questions : sûr, mais il ne pourrait plus demander « un cube ou une sphère ? » ; (2) ouvrir le logiciel à chaque phrase : une carte à chaque fois si la lecture n'est pas autorisée, et il peut encore inventer après.
+  - **1, réponse inventée** : sans avoir ouvert le logiciel, seule sort une question courte qui n'est qu'une question du début à la fin. Tout le reste, « je ne peux pas » compris, est dit par Jarvis avec ses mots. Une question qui suppose un contenu (« garder le cube bleu ? ») est précédée de « Je n'ai pas encore regardé dans le logiciel ». Même règle pour l'outil qui pose une question, et si la demande est passée à une autre équipe. Tes sept réponses sont en essais.
+  - **2, phrases ordinaires refusées** : une suite sans nom ne va au logiciel que si **tous** ses mots se disent d'une scène ; un seul mot d'ailleurs (« mail », « demain », « boulangerie ») et le tri décide. Tes phrases sont en essais. « C'est tout ? » ne vaut qu'après une lecture.
+  - **« Le cube est maintenant rouge. » après une simple lecture** : Jarvis ajoute « Je n'ai rien changé dans le logiciel ». Pareil pour « … ? supprime ensuite le cube ».
+  - **Relu** par une aide, une centaine de phrases nouvelles en vraie session sur le premier commit (`1d076b65`) : neuf défauts, réparés avec leurs essais (dont « mets le cube en rouge », juste après Dessin, qui partait sur Spotify). Ce second morceau n'a pas été relu par un autre.
+  - **Essais existants changés** : trois attentes, toutes de cette carte. « Je ne peux pas faire d'animation » et « ne sait pas faire tourner » sont maintenant dits avec la phrase de Jarvis ; « C'est tout ? » après un ajout n'est plus pour le logiciel, comme demandé.
+  - **Contrôles** (Linux) : cœur 10 957 verts, 2 sautés ; bureau 2 777 verts, 13 sautés, 18 rouges : les 17 connus, les mêmes un par un rejoués sur `09a1d228`, et un essai de minutage du jeu (« renouvelé pendant la partie… »), vert rejoué. Types et style 0 erreur, l'application se construit (sans les fichiers de la voix, qu'on ne peut pas télécharger ici).
+  - **À savoir, sans bloquer** : juste après Dessin, une suite avec un mot rare de la scène (« et le tuyau ? ») passe par le tri ; si le tri choisit une autre équipe, elle est prévenue qu'elle ne voit pas le logiciel, mais ce n'est qu'une consigne. Après une vraie lecture, ce que le modèle dit de ce qu'il a lu n'est pas contrôlé.
+  - **Reste** : le contrôle sans Windows de ce commit, puis Windows et vrai modèle au retour du PC. À regarder surtout : le petit modèle pose-t-il ses questions assez simplement pour qu'elles passent, et les six phrases du 31/12 à 16 h 50.
