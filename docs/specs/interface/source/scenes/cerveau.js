@@ -2,7 +2,7 @@
 // les équipes de Jarvis sont des neurones, et un trait s'allume quand l'une passe la main à l'autre.
 import { THREE, BRUIT, EQUIPES, creerScene, relais, hasard } from './noyau.js';
 
-const FORME = /* glsl */ `
+export const FORME = /* glsl */ `
 ${BRUIT}
 vec3 forme(vec3 d){
   float s = d.x<0.?-1.:1.;

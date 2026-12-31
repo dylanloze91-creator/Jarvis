@@ -2,7 +2,7 @@
 import { monter, STYLES, ECRANS } from './page.js';
 import { voixInventee } from './scenes/noyau.js';
 const $ = (x) => document.getElementById(x);
-const etat = { style: 'furtif', ecran: innerWidth < 700 ? 'tel-appel' : 'appel', auto: true };
+const etat = { style: Object.keys(STYLES)[0], ecran: innerWidth < 700 ? 'tel-appel' : 'appel', auto: true };
 try { const d = JSON.parse(decodeURIComponent(location.hash.slice(1) || '{}')); if (STYLES[d.style]) etat.style = d.style; if (ECRANS[d.ecran]) etat.ecran = d.ecran; } catch { /* adresse sans choix */ }
 const MOTS = { attend: 'Il attend', ecoute: 'Il écoute', reflechit: 'Il réfléchit', parle: 'Il parle' };
 window.__vue = () => vue;
@@ -36,5 +36,5 @@ function boucle(ms) {
   vue.image(t, dt, v);
 }
 new ResizeObserver(() => caler()).observe($('cadre'));
-addEventListener('keydown', (e) => { if (e.key === 'Escape') vue?.racine.classList.remove('volet-ouvert'); });
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && vue) { if (vue.basculer) vue.basculer(false); else vue.racine.classList.remove('volet-ouvert'); } });
 document.fonts.ready.then(() => { ouvrir(); requestAnimationFrame(boucle); });
