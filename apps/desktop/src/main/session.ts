@@ -1751,9 +1751,11 @@ export class ChatSession {
       // Carte 04n, troisième retour : « Voilà, plus de minuteur. » sans outil. On relit le carnet, plus seulement les
       // mots : mêmes minuteurs à la fin d'un tour sur une phrase qui ne demandait rien = c'est dit.
       // Carte 15b — la phrase parle d'une commande de cette discussion et aucune règle ne l'a prise : un modèle ne peut pas dire « noté ».
-      const commandesIci = route.reply === undefined ? this.deps.commandes?.concerne(input.text, conversation.id) : null;
+      // Sauf s'il l'est pour de bon : ce qu'il dit de lui, gardé par la mémoire.
+      const { commandes } = this.deps;
+      const commandesIci = route.reply === undefined && !learned && classifyUtterance(input.text) !== 'preference' ? commandes?.concerne(input.text, conversation.id) : null;
       if (commandesIci) run = sansFausseCorrection(run, commandesIci);
-      if (route.reply === undefined && !route.order && route.team === 'conversation') this.deps.commandes?.bavardage(conversation.id);
+      if (route.reply === undefined && !route.order && route.team === 'conversation') commandes?.bavardage(conversation.id, input.text);
       const timersBefore = running.minuteurs?.length ?? 0;
       if (timersBefore > 0 && (route.team === 'quotidien' || route.team === 'conversation') && route.reply === undefined && !route.order && !repaired && !tellsOnly && phraseSansDemande(input.text, (text) => isPlainChat(text) || isThanks(text)) && readRequest(input.text).groups.size === 0)
         run = direCeQuiTourne(run, {

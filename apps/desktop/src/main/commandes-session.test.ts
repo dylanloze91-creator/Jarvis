@@ -382,9 +382,101 @@ describe('la correction dite plus tard dans la discussion', () => {
     for (const dit of ['non, 35', 'non, 35 euros pas 30', 'non, c’est faux', 'non, samedi']) expect((await jarvis.say(dit)).reply, dit).toBe('D’accord.');
     await jarvis.say(VENDU);
     await jarvis.say('raconte-moi une blague');
-    for (const dit of ['non, une autre', 'non, pas Netflix', 'en fait il fait beau', 'non merci']) expect((await jarvis.say(dit)).reply, dit).toBe('D’accord.');
-    jarvis.monde.now += 20 * 60_000;
-    expect((await jarvis.say('non, samedi')).reply).toBe('D’accord.');
+    for (const dit of ['non, une autre', 'non, pas Netflix', 'en fait il fait beau', 'non merci', 'non, samedi', 'non, 35']) expect((await jarvis.say(dit)).reply, dit).toBe('D’accord.');
+  });
+
+  it('on a parlé d’autre chose, ou longtemps après : jamais changée sans demander', async () => {
+    for (const [milieu, dit] of [['j’ai payé mes chaussures 30 euros', 'non, 35 euros pas 30'], ['le ciné c’est samedi', 'non, dimanche pas samedi'], ['on mange chez ma mère samedi', 'en fait c’est dimanche, pas samedi']] as const) {
+      const jarvis = await start(MENT('D’accord.'));
+      await jarvis.say(VENDU);
+      const avant = jarvis.carnet();
+      await jarvis.say(milieu);
+      await jarvis.say(dit);
+      expect(jarvis.carnet(), dit).toEqual(avant);
+    }
+    const jarvis = await start(MENT());
+    await jarvis.say(VENDU);
+    await jarvis.say('merci');
+    jarvis.monde.now += 5 * 3_600_000;
+    expect((await jarvis.say('non, 35 euros pas 30')).reply).toContain('Tu parles de cette commande');
+  });
+
+  it('deux commandes : le jour, le client ou l’article d’une autre la désignent', async () => {
+    for (const dit of ['non, mardi pas samedi', 'non, pour Camille c’est 85 euros', 'non, le logo c’est 85 euros']) {
+      const jarvis = await start(MENT());
+      await jarvis.say('commande de Camille : un logo, 80 euros, à livrer samedi');
+      await jarvis.say('commande de Karim : un bandeau, 40 euros, à livrer lundi');
+      expect((await jarvis.say(dit)).reply, dit).toContain('Tu parles de cette commande : 1 logo pour Camille');
+      expect((await jarvis.say('oui')).reply, dit).toContain('C’est corrigé : 1 logo pour Camille');
+      expect(jarvis.carnet()[1], dit).toMatchObject({ client: 'Karim', lignes: [{ prix: { centimes: 4000 } }] });
+    }
+  });
+
+  it('une correction du volume, d’un rappel, d’une liste ou d’une image n’est pas volée', async () => {
+    for (const [avant, dit] of [['mets le volume à 30', 'non, 35 pas 30'], ['rappelle-moi samedi à 10 heures d’appeler la banque', 'non, dimanche pas samedi'], ['ajoute deux baguettes à la liste de courses', 'non, trois pas deux'], ['mets un minuteur de 30 minutes', 'non, 35 pas 30'], ['dessine-moi un logo de dragon', 'non, le logo en rouge']] as const) {
+      const jarvis = await start(MENT('D’accord.'));
+      await jarvis.say(VENDU);
+      await jarvis.say(avant);
+      const { reply } = await jarvis.say(dit);
+      expect(reply, dit).not.toMatch(/commande|correction/);
+    }
+  });
+
+  it('« oui, 40 chacun » ; « c’est faux » après « merci »', async () => {
+    const jarvis = await start(MENT());
+    await jarvis.say(VENDU);
+    await jarvis.say('merci');
+    await jarvis.say('non, 40 euros');
+    expect((await jarvis.say('oui, 42 chacun')).reply).toContain('84 € en tout');
+    await jarvis.say('merci');
+    expect((await jarvis.say('non, c’est faux')).reply).toContain('Qu’est-ce qui est faux');
+    await jarvis.say('le prix');
+    expect((await jarvis.say('35 chacun')).reply).toContain('70 € en tout');
+  });
+
+  it('juste après, quoi que dise le modèle, il n’annonce rien de faux', async () => {
+    for (const ment of ['C’est noté.', 'D’accord, c’est fait.', 'La commande d’Igor passe à 35 €.', 'J’ai mis 35 € à la place.', 'La livraison est repoussée à lundi.', 'C’est bon, livraison décalée à lundi.', 'Très bien, je décale la livraison à lundi.', 'Ok, c’est réglé : 35 €.', 'Parfait, j’en tiens compte.', 'Entendu, trois logos pour Igor.', 'Ok, 35 € la pièce alors.'])
+      expect(core.annonceUnChangement(ment) || core.reditAutrement(ment, [{ lignes: [{ quantite: 2, quoi: 'logos', prix: { centimes: 3000, sorte: 'chacun' } }], total: null, client: 'Igor Valtin', livraison: null }]), ment).toBe(true);
+    const jarvis = await start(MENT('C’est noté.'));
+    await jarvis.say(VENDU);
+    await jarvis.say('merci');
+    for (const dit of ['il en veut trois finalement', 'il préfère lundi', 'finalement il n’en veut plus', 'tu peux le passer à 35 ?', 'Igor m’a dit qu’il préférait payer 35 euros finalement']) {
+      expect((await jarvis.say(dit)).reply, dit).toMatch(/Rien n’a changé|^D’accord\.$/);
+      await jarvis.say('merci');
+      // Chaque phrase repart d'une commande dont on vient de parler.
+      await jarvis.say('non, 30 euros chacun pas 30');
+      await jarvis.say('oui');
+    }
+  });
+
+  it('une bonne réponse n’est pas remplacée', async () => {
+    for (const [dit, bonne] of [
+      ['c’est bien noté la commande d’Igor ?', 'Oui, c’est noté : 2 logos à 30 € pièce, à livrer samedi.'],
+      ['écris-moi un message pour Igor Valtin pour confirmer sa commande', 'Bonjour Igor, votre commande est bien enregistrée. Livraison samedi.'],
+      ['écris un petit mot pour dire à Igor que ses logos sont prêts', 'Bonjour Igor, tes logos sont prêts. Il reste 20 euros à régler, au total.'],
+      ['raconte-moi un peu l’histoire du prix du pétrole', 'Le prix du pétrole a beaucoup changé en 1973.'],
+    ] as const) {
+      const jarvis = await start(MENT(bonne));
+      await jarvis.say(VENDU);
+      expect((await jarvis.say(dit)).reply, dit).not.toContain('Rien n’a changé');
+    }
+  });
+
+  it('coupé ou en erreur, le texte retenu est relu aussi', async () => {
+    const joue = async (fin: 'erreur' | 'coupe' | 'leve') => {
+      const sortis: string[] = [];
+      try {
+        for await (const event of core.sansFausseCorrection((async function* () {
+          yield { type: 'assistant_delta' as const, delta: 'C’est noté, 35 euros.' };
+          if (fin === 'erreur') yield { type: 'error' as const, message: 'coupé' } as never;
+          if (fin === 'leve') throw new Error('réseau');
+        })(), { commandes: [], sur: false })) if (event.type === 'assistant_delta') sortis.push(event.delta);
+      } catch { sortis.push('levée'); }
+      return sortis;
+    };
+    expect(await joue('erreur')).toEqual([core.CARNET_INCHANGE]);
+    expect(await joue('coupe')).toEqual([core.CARNET_INCHANGE]);
+    expect(await joue('leve')).toEqual([core.CARNET_INCHANGE, 'levée']);
   });
 });
 

@@ -460,7 +460,7 @@ function lireRetouche(brouillon: Brouillon, question: QuestionCommande, text: st
 }
 
 /** « bandeaux rouges » → « bandeau » : le premier mot, sans pluriel. */
-const cleArticle = (quoi: string): string => toPhrase(quoi).plain.split(' ')[0]!.replace(/[sx]$/, '');
+export const cleArticle = (quoi: string): string => toPhrase(quoi).plain.split(' ')[0]!.replace(/[sx]$/, '');
 
 function lireReponse(brouillon: Brouillon, question: QuestionCommande, text: string, dit: string, now: Date): Brouillon | null {
   const phrase = toPhrase(marquer(text));
@@ -735,7 +735,12 @@ export function viseCommande(text: string, contenu: ContenuCommande): boolean {
     return false;
   }
   if (ancien?.sorte === 'jour' && contenu.livraison && phrase.plain.slice(ancien.debut, ancien.fin).includes(SEMAINE[new Date(contenu.livraison.at).getDay()]!)) return true;
-  const mots = ` ${dit} `;
+  return nommeCommande(text, contenu);
+}
+
+/** Le client ou un article de cette commande est nommé. */
+export function nommeCommande(text: string, contenu: ContenuCommande): boolean {
+  const mots = ` ${trimRequest(toPhrase(marquer(text))).text} `;
   const client = contenu.client ? plainDe(contenu.client).split(' ').filter((mot) => mot.length > 2 && !/^(?:les?|la|mme|des|monsieur|madame)$/.test(mot)) : [];
   return client.some((mot) => mots.includes(` ${mot} `)) || contenu.lignes.some((one) => new RegExp(` ${cleArticle(one.quoi)}[sx]? `).test(mots));
 }
