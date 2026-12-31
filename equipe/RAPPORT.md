@@ -70,3 +70,4 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 - 31/12, 1 h 54 : la page à ouvrir d’un double-clic (03z) n’allume plus ni caméra ni micro, mais une page qui part sur Internet toute seule n’est plus refusée. Rendue au senior.
 - 31/12, 2 h 48 : l'aperçu du bandeau sur la photo (15e) est essayé d'avance sous Windows et bon : les deux ratés sont réparés. Il reste à le juger avec de vraies photos.
 - 31/12, 3 h 51 : la page à ouvrir d'un double-clic (03z), qui retenait la 5.0.86, est **vérifiée sous Windows et réunie**.
+- 31/12, 3 h 58 : « chaque raté devient une tâche » (11b) essayée d'avance sous Windows : bonne. Restent le tri du soir avec Qwen 4 et la voix. Vu au passage : une étiquette « Imager direct » s'affiche à tort sur les réponses faites sans modèle (noté pour plus tard).

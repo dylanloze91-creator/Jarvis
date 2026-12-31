@@ -40,3 +40,4 @@ Demande de Dylan, 30 décembre : les bases d'abord, stables ensemble ; les déta
   - « écris-moi un mail court… » : le petit modèle écrit mal, une fois sur cinq un texte sans queue ni tête.
   - Téléphone : « crée un fichier tel.txt avec salut dedans » crée « salut.txt », et le dit.
 - **04l, question en attente** (testeur, 31/12) : quand Jarvis vient de poser une question, « j'avais rangé où la perceuse ? » est pris pour la réponse ; le souvenir n'est pas cherché.
+- 31/12 (testeur Windows) : toute réponse donnée par une règle (« Mes ratés », VX, rappels…) porte aussi l’étiquette « Imager direct, sans modèle » (`Messages.tsx`, `ROUTE_HOW.direct`) ; il faudrait « sans modèle » tout court. Déjà vrai sur la version commune.
