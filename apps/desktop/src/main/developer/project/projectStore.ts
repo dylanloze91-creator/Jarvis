@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { jsonParser, readStateFile, writeStateFile } from '../../safeFile.js';
 import { dirname, join } from 'node:path';
 import {
@@ -117,6 +117,16 @@ export class ProjectStore {
     else entry.fermeLe = fermeLe;
     await this.saveRegistry(registry);
     return true;
+  }
+
+  /**
+   * Projet supprimé du PC (carte 18c) : sa discussion et sa mémoire sont mises de côté, jamais effacées. Un projet neuf du
+   * même nom repart de zéro.
+   */
+  async setAside(id: string, now: number): Promise<void> {
+    await this.queue;
+    const dir = dirname(this.memoryPath(id));
+    await rename(dir, `${dir}-supprime-${now}`).catch(() => undefined);
   }
 
   private memoryPath(id: string): string {

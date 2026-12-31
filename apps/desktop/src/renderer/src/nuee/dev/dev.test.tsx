@@ -53,7 +53,7 @@ describe('ce que la fenêtre dit d’un projet (18c)', () => {
 
 describe('les gestes sur un projet (18c)', () => {
   const rien = () => undefined;
-  const rendre = (state: DeveloperState, actif: string | null) => renderToStaticMarkup(<Projets state={state} act={rien} actif={actif} onChoisir={rien} onNouveau={rien} onReglages={rien} reglages={false} />);
+  const rendre = (state: DeveloperState, actif: string | null) => renderToStaticMarkup(<Projets state={state} act={rien} actif={actif} onChoisir={rien} onNouveau={rien} onReglages={rien} onEssayer={rien} reglages={false} />);
   const projects = sceneDeveloppement('developer-nuee-accueil', null, null)!.projects!;
 
   it('Jarvis ne se ferme ni ne se supprime ; un projet fermé est rangé ; pas de « Logiciels branchés »', () => {

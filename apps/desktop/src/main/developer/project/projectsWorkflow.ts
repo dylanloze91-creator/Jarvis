@@ -603,12 +603,13 @@ export class ProjectsWorkflow {
         if (!maintenant.absent) await deps.jeter(maintenant.chemin).catch((error: unknown) => (souci = error instanceof Error ? error.message : String(error)));
         if (!(await deps.parti(maintenant.chemin))) {
           const reste = await compter(maintenant.chemin).catch(() => null);
-          const partis = reste ? Math.max(0, maintenant.fichiers - reste.fichiers) : 0;
+          const partis = reste ? Math.max(0, maintenant.fichiers - reste.fichiers) : -1;
           this.fiche = { ...maintenant, refus: 'Windows ne l’a pas pris : un de ses fichiers est sans doute ouvert dans un autre programme. Ferme-le, puis recommence.', ...(partis ? { partis } : {}) };
           step('trash', 'failed', souci.slice(0, 300));
           return garder(false, `Le dossier est toujours là.${souci ? ` ${souci.slice(0, 300)}` : ''}`);
         }
         await this.deps.store.remove(avant.projetId);
+        await this.deps.store.setAside(avant.projetId, this.now);
         this.fiche = null;
         step('trash', 'done');
         dit = maintenant.absent ? `« ${avant.nom} » est retiré de la liste.` : `« ${avant.nom} » est supprimé : son dossier est dans la corbeille de Windows.`;

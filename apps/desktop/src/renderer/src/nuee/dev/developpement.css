@@ -17,6 +17,10 @@
 .nuee-dev-vue button svg { flex: none; width: 15px; height: 15px; }
 .nuee-dev-vue p { margin: 0; }
 
+/* Beaucoup de projets, ou une fenêtre basse : la liste passe devant la sphère, jamais dessous. */
+.nuee-grand .nuee-projets { align-self: start; max-height: 100%; padding-bottom: 10px; background: var(--fond); }
+@media (max-height: 760px) { .nuee-grand.nuee-dev:not(:has([data-dev-accueil])) .nuee-sphere { display: none; } }
+
 /* --- Les projets. --- */
 .nuee-projets { display: flex; flex-direction: column; gap: 6px; min-height: 0; margin-left: -12px; padding-left: 12px; overflow: auto; font-size: 14.5px; }
 .nuee-projets-tete { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
@@ -58,11 +62,13 @@
 .nuee-dev-avis { flex: none; padding: 6px 0 2px; color: #ffcd8a; font-size: 13.5px; }
 .nuee-dev-avis button { padding: 2px 10px; margin-left: 6px; background: #ffb44d26; color: #ffe0b0; }
 .nuee-dev-champ { flex: none; position: relative; margin-top: 8px; }
-.nuee-dev-champ textarea { display: block; width: 100%; height: 54px; max-height: 40vh; field-sizing: content; min-height: 54px; resize: none; padding: 15px 64px 13px 18px; border: 0; border-radius: 0; background: var(--champ); color: #fff; font: inherit; clip-path: polygon(var(--coin) 0, 100% 0, 100% calc(100% - var(--coin)), calc(100% - var(--coin)) 100%, 0 100%, 0 var(--coin)); }
+.nuee-dev-champ textarea { display: block; width: 100%; height: 54px; max-height: 40vh; field-sizing: content; min-height: 54px; resize: none; padding: 15px 96px 13px 18px; border: 0; border-radius: 0; background: var(--champ); color: #fff; font: inherit; clip-path: polygon(var(--coin) 0, 100% 0, 100% calc(100% - var(--coin)), calc(100% - var(--coin)) 100%, 0 100%, 0 var(--coin)); }
 .nuee-dev-champ textarea::placeholder { color: var(--discret); }
 .nuee-dev-champ textarea:focus { outline: 0; background: #13233af0; box-shadow: inset 0 -2px 0 var(--bleu); }
 .nuee-dev-champ button { position: absolute; right: 10px; bottom: 9px; display: grid; place-items: center; width: 36px; height: 36px; background: var(--texte); color: #0a0f12; clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px); }
 .nuee-dev-champ button:disabled { background: #2a3a4d; color: #9db4cc; opacity: 1; }
+.nuee-dev-champ .nuee-capture { right: 50px; background: none; color: var(--discret); }
+.nuee-dev-champ .nuee-capture:disabled { background: none; }
 .nuee-dev-champ button svg { width: 18px; height: 18px; }
 
 .nuee-dev-carte, .nuee-dev-fil [data-dev-mission-questions], .nuee-dev-fil [data-mission-gate], .nuee-dev-fil [data-dev-mission-offer] { padding: 14px 18px; border: 0; border-radius: 0; background: var(--creux); font-size: 0.94em; clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 0 100%); }

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import Markdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import { AppWindow, ArrowUp, Check, Code2, FolderOpen, Globe, Maximize2, Menu, Minimize2, RotateCw, Settings2, Square, Wrench, X } from 'lucide-react';
+import { AppWindow, ArrowUp, Camera, Check, Code2, FolderOpen, Globe, Maximize2, Menu, Minimize2, RotateCw, Settings2, Square, Wrench, X } from 'lucide-react';
 import { asksToCancelMission, codeModelWarning, REPO_PLACE, summarizeOllamaModelForDeveloper, type Settings } from '@jarvis/core';
 import { VoiceBar } from '@/components/VoiceBar';
 import { DeveloperConfirmationDock } from '@/components/developer/DeveloperConfirmationDock';
@@ -62,6 +62,8 @@ export function Developpement({
   /** Petite fenêtre : les projets couvrent la discussion, jamais une carte à valider. */
   const [tiroir, setTiroir] = useState(false);
   const bas = useRef<HTMLDivElement>(null);
+  /** Le raté d'une création, déjà lu : « Nouveau » repart de l'accueil. */
+  const [vue, setVue] = useState<string | null>(null);
   const mission = state?.mission ?? null;
   const travail = missionEnCours(mission);
 
@@ -79,7 +81,16 @@ export function Developpement({
     dev.setSelectedId(mission.projectId);
   }, [mission?.id, travail, dev.projects]);
 
-  const accord = Boolean(state?.confirmation || state?.suppression);
+  // Fermé depuis la carte « Supprimer » ou ailleurs : il quitte l'écran. Rouvert, il y reste.
+  const avant = useRef<{ id?: string; ferme: boolean }>({ ferme: false });
+  useEffect(() => {
+    const ferme = Boolean(project?.fermeLe);
+    if (project && avant.current.id === project.id && !avant.current.ferme && ferme) dev.setSelectedId(null);
+    avant.current = { id: project?.id, ferme };
+  }, [project?.id, project?.fermeLe]);
+
+  /** Ce qui attend un mot de lui n'arrive jamais sous un panneau. */
+  const accord = Boolean(state?.confirmation || state?.suppression || state?.codeTask?.status === 'awaiting-approval' || mission?.status === 'waiting-answers');
   useEffect(() => {
     if (!accord) return;
     setTiroir(false);
@@ -106,13 +117,33 @@ export function Developpement({
   const pret = project ? project.ok || project.kind === 'jarvis' : true;
   const annule = asksToCancelMission(texte);
   const partir = texte.trim().length >= (project ? 2 : 8) && pret && (!state.busy || annule);
-  const envoyer = (): void => {
+  // Refusé (pas de modèle, demande trop grande…) : ce qu'il a écrit revient dans le champ.
+  const envoyer = (capture = false): void => {
     if (!partir) return;
     const dit = texte.trim();
+    const derniere = mission?.id;
     setTexte('');
-    if (project) act((api) => api.sendProjectChat(project.id, dit));
-    else if (annule) act((api) => api.cancelMission());
-    else act((api) => api.startMission('new-project', dit, false));
+    act(async (api) => {
+      let suite: DeveloperState;
+      if (project) {
+        if (capture) await api.setProjectChatPreview(project.id, true);
+        suite = await api.sendProjectChat(project.id, dit, capture);
+        if (capture) suite = await api.setProjectChatPreview(project.id, false);
+        if (suite.notice && !annule && !suite.projectChat?.messages.some((un) => un.role === 'user' && un.content === dit)) setTexte((neuf) => neuf || dit);
+      } else if (annule) suite = await api.cancelMission();
+      else {
+        setVue(null);
+        suite = await api.startMission('new-project', dit, false);
+        if (!suite.mission || suite.mission.id === derniere) setTexte((neuf) => neuf || dit);
+      }
+      return suite;
+    });
+  };
+  const essayer = (projet: ProjectView): void => {
+    // La page se montre à côté de la discussion : il faut la grande fenêtre.
+    if (!grand && projet.essai !== 'programme') void window.jarvis.window.setChrome('dashboard');
+    setCote(null);
+    act((api) => api.tryProject(projet.id));
   };
   const commencer = (debut: string): void => {
     setTexte(debut);
@@ -123,7 +154,11 @@ export function Developpement({
   const alerteModele = settings && state.model.ollamaModelsAt ? codeModelWarning(settings.developer, state.model.ollamaModels) || (codeModel ? null : 'Aucun modèle choisi pour écrire le code : une mission ne partira pas.') : null;
   const change = tache?.diff ?? [];
   const plan = tache?.status === 'awaiting-approval';
-  const accueil = !project && !travail && !state.confirmation && !plan;
+  const refusee = state.missionGate && !state.missionGate.ok && (project || state.missionGate.kind === 'new-project') ? state.missionGate : null;
+  // Une création arrêtée avant d'avoir son dossier, ou trop grande : elle se dit ici, jusqu'à « Nouveau ».
+  const ratee = !project && !travail && mission && ['failed', 'cancelled'].includes(mission.status) && !dev.projects.some((one) => one.id === mission.projectId) ? mission : null;
+  const aDire = refusee?.request ?? ratee?.id ?? null;
+  const accueil = !project && !travail && !state.confirmation && !plan && (!aDire || aDire === vue);
   const messages = projectChat?.messages ?? [];
 
   const colonneProjets = (
@@ -136,7 +171,9 @@ export function Developpement({
         setCote(null);
         setTiroir(false);
       }}
+      onEssayer={essayer}
       onNouveau={() => {
+        setVue(aDire);
         dev.setSelectedId(null);
         setCote(null);
         setTiroir(false);
@@ -178,9 +215,14 @@ export function Developpement({
             envoyer();
           }}
         />
-        <button type="button" aria-label="Envoyer" title="Envoyer (Entrée)" disabled={!partir} onClick={envoyer}>
+        <button type="button" aria-label="Envoyer" title="Envoyer (Entrée)" disabled={!partir} onClick={() => envoyer()}>
           <ArrowUp />
         </button>
+        {project?.template === 'web-game' && !state.busy ? (
+          <button type="button" className="nuee-capture" aria-label="Envoyer avec une capture" title="Envoyer avec une capture de l’application" disabled={!partir} onClick={() => envoyer(true)}>
+            <Camera />
+          </button>
+        ) : null}
       </div>
       <VoiceBar voice={voice} voiceEnabled={settings?.voice.enabled ?? false} />
     </>
@@ -230,7 +272,7 @@ export function Developpement({
                   <div key={message.id} className="markdown"><Markdown remarkPlugins={[remarkGfm]}>{message.content}</Markdown></div>
                 ),
               )}
-              {!project && mission ? <div className="user-bubble">{mission.request}</div> : null}
+              {!project && mission && !refusee ? <div className="user-bubble">{mission.request}</div> : null}
               {direct ? (
                 <div className="nuee-dev-carte" data-simple-run={direct.phase}>
                   <h3>{direct.result ?? direct.intent}</h3>
@@ -238,8 +280,8 @@ export function Developpement({
                   {direct.canRevert ? <button type="button" disabled={state.busy} onClick={() => act((api) => api.revertTask())}>Revenir en arrière</button> : null}
                 </div>
               ) : null}
-              {mission?.gate && !mission.gate.ok ? (
-                <MissionGateCard gate={mission.gate} busy={state.busy} onLaunch={(request) => act((api) => api.startMission(mission.kind, request, false, mission.kind === 'new-project' ? undefined : project?.id))} onEdit={commencer} />
+              {refusee ? (
+                <MissionGateCard gate={refusee} busy={state.busy} onLaunch={(request) => act((api) => api.startMission(refusee.kind, request, false, refusee.kind === 'new-project' ? undefined : project?.id))} onEdit={commencer} />
               ) : null}
               {etapes ? (
                 <div className="nuee-dev-carte" data-dev-mission-status>
@@ -264,7 +306,7 @@ export function Developpement({
               {mission && !travail && !rapport && mission.summary && (!project || mission.projectId === project.id) ? <p className="nuee-dev-fin">{mission.summary}</p> : null}
               {state.missionOffer && state.missionOffer.projectId === project?.id && !state.busy ? <MissionOfferCard offer={state.missionOffer} codeModel={codeModel} act={act} /> : null}
               <DeveloperInlineMissionPrompts state={state} act={act} />
-              {rapport ? <Bilan state={state} projet={project!} act={act} page={grand && page !== null} onChanger={() => champ.current?.focus()} /> : null}
+              {rapport ? <Bilan state={state} projet={project!} act={act} page={grand && page && !cote ? (page.travail ? 'neuve' : 'ancienne') : null} onChanger={() => champ.current?.focus()} /> : null}
               <div ref={bas} />
             </div>
             {state.confirmation ? <DeveloperConfirmationDock confirmation={state.confirmation} onRespond={(id, ok) => act((api) => api.respondConfirmation(id, ok))} /> : null}
@@ -316,7 +358,7 @@ function Repli({ titre, children }: { titre: string; children: ReactNode }) {
 }
 
 /** La fin d'une mission : ce qui a été vérifié, puis sa question. Tout le reste est replié. */
-function Bilan({ state, projet, act, page, onChanger }: { state: DeveloperState; projet: ProjectView; act: Act; page: boolean; onChanger: () => void }) {
+function Bilan({ state, projet, act, page, onChanger }: { state: DeveloperState; projet: ProjectView; act: Act; page: 'neuve' | 'ancienne' | null; onChanger: () => void }) {
   const tache = state.codeTask!;
   const garder = aGarder(state, projet.id);
   const preuves = verifie(state);
@@ -334,7 +376,7 @@ function Bilan({ state, projet, act, page, onChanger }: { state: DeveloperState;
       {garder && !state.confirmation ? (
         <div className="nuee-dev-garder" data-dev-garder>
           <h3>Je le garde dans ton projet ?</h3>
-          <p>{page ? 'Essaie-le à droite d’abord si tu veux. ' : ''}Tu pourras revenir en arrière.</p>
+          <p>{page === 'neuve' ? 'Essaie-le à droite d’abord si tu veux. ' : page === 'ancienne' ? 'À droite, c’est encore la version d’avant. ' : ''}Tu pourras revenir en arrière.</p>
           <div>
             <button type="button" className="nuee-oui" disabled={state.busy} onClick={() => act((api) => api.applyTask())}>Oui, garde</button>
             <button type="button" onClick={onChanger}>Change quelque chose</button>

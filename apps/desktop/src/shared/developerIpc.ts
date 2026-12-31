@@ -188,7 +188,7 @@ export interface FicheSuppression {
   aSavoir: string[];
   /** Pourquoi ce dossier ne se supprime pas. */
   refus: string | null;
-  /** Une suppression commencée que Windows n'a pas finie : fichiers déjà dans la corbeille. */
+  /** Une suppression commencée que Windows n'a pas finie : fichiers déjà dans la corbeille. -1 : impossible à dire. */
   partis?: number;
   /** Le dossier n'est déjà plus là. */
   absent: boolean;

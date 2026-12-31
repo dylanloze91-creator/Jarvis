@@ -36,6 +36,7 @@ export function useDeveloppeur({
   const [settingsOpen, setSettingsOpen] = useState(false);
   const projects = useMemo(() => state?.projects ?? [], [state?.projects]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const suivi = useRef<string | null>(null);
   const activeId = useMemo(() => {
     if (selectedId && projects.some((p) => p.id === selectedId)) return selectedId;
     if (accueil) return null;
@@ -84,8 +85,12 @@ export function useDeveloppeur({
   }, [activeId]);
 
   useEffect(() => {
-    const id = state?.focusProjectId;
-    if (id && projects.some((p) => p.id === id)) setSelectedId(id);
+    const id = state?.focusProjectId ?? null;
+    if (!id) suivi.current = null;
+    // La Nuée laisse choisir un autre projet, ou aucun : une même consigne ne ramène pas au premier à chaque état reçu.
+    if (!id || (accueil && suivi.current === id) || !projects.some((p) => p.id === id)) return;
+    suivi.current = id;
+    setSelectedId(id);
   }, [state?.focusProjectId, projects]);
 
   useEffect(() => {

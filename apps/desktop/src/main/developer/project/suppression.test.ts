@@ -9,7 +9,7 @@ import { lireCorbeille, refusCorbeille, SCRIPT_CORBEILLE } from '../platform/cor
 import { devPlatform } from '../platform/index.js';
 import { dossiersProteges } from '../platform/proteges.js';
 import { createFixtureRepo } from '../task/taskWorkflow.testkit.js';
-import { dossierDeLaPage, pageVieille } from './page.js';
+import { dossierDeLaPage, PageProjet, pageVieille } from './page.js';
 import { runProcess } from '../runner.js';
 import { refusDuDossier, verifier } from './suppression.js';
 
@@ -243,6 +243,31 @@ describe('fermer, rouvrir et supprimer un projet (18c)', () => {
     expect(fiche?.refus).toContain('travaille');
   });
 
+  it('refuse aussi le vrai emplacement d’un dossier protégé qui est un lien', async () => {
+    const vrai = projet('vrai');
+    const lien = join(racine, 'Documents');
+    symlinkSync(vrai, lien);
+    const deps = { run: runProcess, proteges: () => [{ chemin: lien, nom: 'ton dossier Documents' }], projets: async () => [{ id: 'devis', nom: 'Devis', chemin: vrai }], occupe: () => null, estJarvis: async () => false, corbeille: async () => null, jeter: async () => undefined, parti: async () => false };
+    expect((await verifier(deps, 'devis', 'x'))?.refus).toContain('Documents');
+  });
+
+  it('« Seulement fermer » range le projet, et un projet neuf du même nom repart de zéro', async () => {
+    const dir = projet('devis');
+    const id = await importer(dir);
+    await h.instance.saveProjectMemory(id, 'ancienne mémoire');
+    let fiche = (await h.instance.askProjectRemoval(id)).suppression!;
+    const ferme = await h.instance.answerProjectRemoval(fiche.id, 'fermer');
+    expect(ferme).toMatchObject({ suppression: null, focusProjectId: null });
+    expect(ferme.projects!.find((one) => one.id === id)?.fermeLe).toBeTypeOf('number');
+    expect(existsSync(dir)).toBe(true);
+    fiche = (await h.instance.askProjectRemoval(id)).suppression!;
+    await h.instance.answerProjectRemoval(fiche.id, 'supprimer');
+    expect(await importer(projet('devis'))).toBe(id);
+    expect(liste().find((one) => one.id === id)?.memory).toBe('');
+    // Mise de côté, pas effacée.
+    expect(readdirSync(join(racine, 'userData', 'developer', 'projects')).some((nom) => nom.startsWith(`${id}-supprime-`))).toBe(true);
+  });
+
   it('dossier déjà parti : proposé hors de la liste seulement', async () => {
     const dir = projet('devis');
     const id = await importer(dir);
@@ -283,6 +308,19 @@ describe('fermer, rouvrir et supprimer un projet (18c)', () => {
 });
 
 describe('la page qui s’affiche (18c)', () => {
+  it('deux demandes d’un coup : un seul serveur, celui de la dernière', async () => {
+    const dir = join(base, 'deux');
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, 'index.html'), 'ok');
+    const page = new PageProjet();
+    await Promise.all([page.montrer('a', dir, false), page.montrer('b', dir, false)]);
+    expect(page.view()?.projetId).toBe('b');
+    const { url } = page.view()!;
+    await Promise.all([page.montrer('c', dir, false), page.fermer()]);
+    expect(page.view()).toBeNull();
+    await expect(fetch(url)).rejects.toThrow();
+  });
+
   it('la version construite, une page simple, jamais du code à traduire', async () => {
     const dir = join(base, 'page');
     mkdirSync(join(dir, 'src'), { recursive: true });

@@ -167,8 +167,11 @@ export async function verifier(deps: DepsSuppression, projetId: string, id: stri
     const la = !disque || (await lstat(disque).catch(() => null));
     return { ...vide, absent: true, aSavoir: la ? [] : [`Le disque ${disque} n’est pas branché : le dossier y est peut-être encore.`] };
   }
-  const autres = projets.filter((un) => un.id !== projetId);
-  const refus = deps.occupe(projetId) ?? refusDuDossier(lu, deps.proteges(), autres, deps.systeme) ?? ((await deps.estJarvis(projet.chemin)) ? 'C’est une copie du code de Jarvis.' : null);
+  // Un dossier protégé, ou un autre projet, peut lui-même être un lien : son vrai emplacement est protégé aussi.
+  const suivis = async <T extends { chemin: string }>(liste: readonly T[]): Promise<T[]> =>
+    (await Promise.all(liste.map(async (un) => [un, { ...un, chemin: await realpath(un.chemin).catch(() => un.chemin) }]))).flat();
+  const autres = await suivis(projets.filter((un) => un.id !== projetId));
+  const refus = deps.occupe(projetId) ?? refusDuDossier(lu, await suivis(deps.proteges()), autres, deps.systeme) ?? ((await deps.estJarvis(projet.chemin)) ? 'C’est une copie du code de Jarvis.' : null);
   if (refus) return { ...vide, refus };
   try {
     const { fichiers, octets, modifieLe } = await compter(projet.chemin);

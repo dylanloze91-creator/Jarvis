@@ -13,6 +13,7 @@ export function Projets({
   onChoisir,
   onNouveau,
   onReglages,
+  onEssayer,
   reglages,
 }: {
   state: DeveloperState;
@@ -21,6 +22,7 @@ export function Projets({
   onChoisir: (id: string | null) => void;
   onNouveau: () => void;
   onReglages: () => void;
+  onEssayer: (projet: ProjectView) => void;
   reglages: boolean;
 }) {
   const [fermesOuverts, setFermesOuverts] = useState(false);
@@ -71,7 +73,7 @@ export function Projets({
                 </div>
               ) : choisi ? (
                 <div className="nuee-projet-gestes">
-                  <button type="button" disabled={!projet.essai || state.busy} title={projet.essai ? ESSAI[projet.essai] : 'Rien à lancer dans ce projet : ouvre son dossier'} onClick={() => act((api) => api.tryProject(projet.id))}>
+                  <button type="button" disabled={!projet.essai || state.busy} title={projet.essai ? ESSAI[projet.essai] : 'Rien à lancer dans ce projet : ouvre son dossier'} onClick={() => onEssayer(projet)}>
                     <Play /> Essayer
                   </button>
                   <button type="button" onClick={() => act((api) => api.openProjectFolder(projet.id))}>
@@ -158,7 +160,7 @@ export function CarteSuppression({ state, act }: { state: DeveloperState; act: A
           {fiche.lecture ? (
             <p>Je compte ses fichiers…</p>
           ) : fiche.refus ? (
-            <p>{fiche.refus} {fiche.partis ? `${fiche.partis} de ses fichiers sont déjà dans la corbeille : reprends-les là-bas.` : 'Rien n’a bougé.'}</p>
+            <p>{fiche.refus} {fiche.partis === -1 ? 'Je ne sais pas si une partie est déjà dans la corbeille : regarde-la.' : fiche.partis ? `${fiche.partis} de ses fichiers sont déjà dans la corbeille : reprends-les là-bas.` : 'Rien n’a bougé.'}</p>
           ) : fiche.absent ? (
             <p>Son dossier n’existe plus à cet endroit. Je peux le retirer de la liste.</p>
           ) : (

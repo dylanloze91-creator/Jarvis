@@ -111,7 +111,7 @@ import {
 } from './mission/history.js';
 import { MissionWorkflow } from './mission/missionWorkflow.js';
 import { ProjectStore } from './project/projectStore.js';
-import { PageProjet, dossierDeLaPage, pageVieille } from './project/page.js';
+import { PageProjet, dossierDeLaPage, pageVieille, programmeVieux } from './project/page.js';
 import { dossiersProteges } from './platform/proteges.js';
 import { lireCorbeille, refusCorbeille } from './platform/corbeille.js';
 import { devPlatform } from './platform/index.js';
@@ -187,6 +187,8 @@ export const DEVELOPER_DISABLED_NOTICE =
 const MAX_LOG_LINES = 40;
 /** Longueur d'une demande de mission (même limite que `MissionWorkflow.start`). */
 const MISSION_REQUEST_MAX = 2_000;
+
+const PAGE_VIEILLE = 'Ce que tu vois date d’avant le dernier changement : « Essayer » la reconstruit.';
 
 function directRunIntent(phase: TaskPhase, status: TaskPhaseStatus, detail?: string): string {
   if (status === 'failed') return 'Un problème est survenu ; je m’arrête.';
@@ -972,6 +974,7 @@ export class DeveloperController {
     }
     const id = this.projects.view().suppression?.projetId;
     await this.projects.answerRemoval(ficheId, choice);
+    if (id && choice === 'fermer' && this.projects.view().projects?.some((one) => one.id === id && one.fermeLe)) return this.closeProject(id, true);
     if (id && !this.projects.view().projects?.some((one) => one.id === id)) {
       if (this.projectChat?.projectId === id) this.projectChat = null;
       if (this.focusProjectId === id) this.focusProjectId = null;
@@ -996,6 +999,7 @@ export class DeveloperController {
   /** La page du projet, à côté de la discussion. Un travail fini et pas encore gardé se montre d'abord : il l'essaie avant de dire oui. */
   async showProjectPage(id: string | null): Promise<DeveloperState> {
     if (!this.enabled()) return this.guard() ?? this.state();
+    if (this.notice === PAGE_VIEILLE) this.notice = null;
     const racine = id && id !== JARVIS_PROJECT_ID ? await this.dossierDe(id) : null;
     if (!id || !racine) {
       await this.page.fermer();
@@ -1006,7 +1010,7 @@ export class DeveloperController {
     const dossier = neuf ?? (await dossierDeLaPage(racine));
     if (dossier) await this.page.montrer(id, dossier, neuf !== null);
     else await this.page.fermer();
-    if (dossier && !neuf && (await pageVieille(racine))) this.notice = 'Ce que tu vois date d’avant le dernier changement : « Essayer » la reconstruit.';
+    if (dossier && !neuf && (await pageVieille(racine))) this.notice = PAGE_VIEILLE;
     return this.emit();
   }
 
@@ -1020,15 +1024,15 @@ export class DeveloperController {
       this.notice = 'Rien à lancer dans ce projet : ouvre son dossier.';
       return this.emit();
     }
-    if (projet.essai === 'construire' || (projet.build && (await pageVieille(racine)))) {
+    const programme = projet.build?.artifact ? join(racine, projet.build.artifact) : null;
+    if (projet.essai === 'construire' || (projet.build && (projet.essai === 'programme' && programme ? await programmeVieux(racine, programme) : await pageVieille(racine)))) {
       await this.projects.build(id);
       if (this.task?.outcome !== 'success') return this.emit();
       await this.projects.list();
       if (await dossierDeLaPage(racine)) return this.showProjectPage(id);
       return this.emit();
     }
-    if (projet.essai === 'page') return this.showProjectPage(id);
-    const programme = join(racine, projet.build!.artifact!);
+    if (projet.essai === 'page' || !programme) return this.showProjectPage(id);
     return this.runTask('project', `Essayer ${projet.name}`, [{ id: 'confirm', label: 'Ta confirmation (toujours demandée)' }, { id: 'open', label: 'Lancement' }], async (step, signal) => {
       step('confirm', 'running');
       const command = `"${programme}"`;
@@ -1051,7 +1055,15 @@ export class DeveloperController {
     const { path, state } = await this.pickProjectFolder();
     if (!path) return state;
     const vide = (await readdir(path).catch(() => ['?'])).length === 0;
-    return vide ? this.prepareWorkspace(path) : this.importProject(path);
+    const fait = vide ? await this.projects.prepareWorkspace(path) : await this.projects.import(path);
+    // Un refus se dit là où il regarde, jamais dans la discussion d'un autre projet.
+    const id = typeof fait === 'string' ? null : fait.projectId;
+    if (!id) {
+      this.notice = typeof fait === 'string' ? fait : fait.chatLine;
+      return this.emit();
+    }
+    this.focusProjectId = id;
+    return this.openProjectChat(id);
   }
 
   async saveProjectMemory(id: string, notes: string): Promise<DeveloperState> {
