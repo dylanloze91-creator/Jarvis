@@ -54,3 +54,4 @@ Chacune montre quatre moments : il attend, il écoute, il réfléchit, il parle.
 - 31/12, 1 h 08 (responsable) : écrite à la demande de Dylan, qui rouvre la liste pour celle-ci seulement.
 - 31/12, 1 h 12 (responsable) : précisée par Dylan : discussion trop petite, mode appel animé, carte blanche, recherche sur Internet permise, aucun contrôle.
 - 31/12, 1 h 13 (bureau) : prise. Compris ainsi : Dylan veut ouvrir Jarvis et avoir envie d'y rester ; la discussion occupe la place, et un appel est vivant. Je regarde l'interface d'aujourd'hui, puis je dessine.
+- 31/12, 2 h 09 (correcteur, comme vérificateur, en passant) : **au bureau** : `npm run lint` est rouge sur `claude/equipe` (`905ea48b`) : 15 erreurs, toutes dans `docs/specs/interface/source/` (`contenu.js`, `scenes/robot.js`). La 5.0.86 demande le style bon pour être publiée, et `release.sh` le passe. À régler avant.

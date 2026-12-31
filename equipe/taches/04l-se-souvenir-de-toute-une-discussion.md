@@ -1,8 +1,8 @@
 ---
-statut: a-verifier
-pour: verificateur
+statut: a-corriger
+pour: testeur
 repare: testeur
-auteur: senior
+auteur: testeur
 depend-de:
 ---
 
@@ -255,3 +255,11 @@ Demande de Dylan, 29 décembre, 14 h 30 : quand la discussion devient trop longu
   - **Cherché large** : les 763 phrases de nos bancs, passées dans les règles : 11 prises, toutes de vraies questions de souvenir ou personnelles.
   - **Contrôles** : cœur `agent` 2 998 verts et un délai dépassé, PC chargé ; `self-memory-session` pareil ; les deux verts rejoués seuls. Style bon, compilation du cœur bonne.
   - **À savoir** : juste après une question de Jarvis, « j'avais rangé où la perceuse ? » est pris pour la réponse et n'ouvre pas l'armoire. Pas nouveau ; noté dans PEAUFINAGE.
+- 31/12, 2 h 09 (correcteur, comme vérificateur) : **Contrôles sans Windows : à corriger**, commit `666fafb0` (branche `claude/equipe-04l-donnees`). Rien réuni. Raison : but pas atteint, et la porte se rouvre à un souvenir inventé. **PRIORITÉ 1, retient la 5.0.86.**
+  - **Fait** : vraie session, faux modèle, phrases inventées, un fait dit la veille dans une autre discussion. Comparé à la version commune d'avant la réparation.
+  - **1. La réparation de « ses données » est trop large.** « Ma voisine est passée ce matin, elle voulait quoi ? », « on a mangé chez ma tante, c'était quoi le dessert ? », « j'ai rangé les papiers de la voiture, ils sont où ? » : avant, la phrase dite était citée ; maintenant, les trois partent au modèle, sans consigne. « Mon chat est malade, c'est quoi le nom de mon vétérinaire ? », jamais dit : avant « Je ne retrouve pas ça », maintenant le modèle. Pareil avec deux nombres : « j'avais mis où les 2 clés de ma 208 ? », « ma fille est au CE2, sa maîtresse s'appelle comment ? ». Sur 40 phrases de souvenir à moi, une vingtaine ne sont plus reconnues.
+  - **2. « Retenu » écarte aussi « montre » et « note ».** « Tu te souviens de ma montre ? » (dit : « ma montre est dans la coupelle de l'entrée ») : avant citée, maintenant le modèle. « C'était quoi déjà ma note de maths ? » ne cherche plus que « maths ».
+  - **Attendu** : les vrais problèmes posés avec leurs chiffres vont au modèle, **et** les phrases ci-dessus sont citées ou reçoivent « Je ne retrouve pas ça » ; « ma montre » reste un sujet.
+  - **Pourquoi à toi et pas à moi** : troisième retour du même genre (une vraie question de souvenir qui finit chez le modèle). Il faut revoir où passe la limite, pas ajouter des cas.
+  - **Contrôles** : suite complète sur `67107f14` : cœur 10 276 verts, 2 sautés ; bureau 2 529 verts, 13 sautés, 17 rouges dans les six fichiers qui ratent sous Linux. Sur `666fafb0` : types bons ; cœur `agent`, `knowledge`, `history` 3 063 verts ; bureau, souvenirs et mémoire 106 verts. Style bon sur les fichiers changés (voir la 17 pour le reste).
+  - **Pas essayé** : Windows, vrai modèle.

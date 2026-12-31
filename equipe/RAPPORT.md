@@ -40,10 +40,9 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Correcteur
 
-- **État** : terminé, 31/12 0 h 41
-- **Se souvenir des discussions** (04l) : contrôlé, bon, et réuni à la version commune.
-- **Page à ouvrir d'un double-clic** (03z) : à corriger, rendue au senior. En vérifiant la page avant de la livrer, Jarvis lui laisserait allumer la caméra et le micro sans demander.
-- **Parler de l'équipe à Jarvis** (11a) : la dernière réparation est contrôlée, elle est bonne.
+- **État** : au travail, 31/12 2 h 09
+- **Se souvenir des discussions** (04l) : à corriger, rendue au testeur. La dernière réparation envoie au modèle des questions qui étaient retrouvées, comme « tu te souviens de ma montre ? ». La 5.0.86 n'est pas publiable en l'état.
+- **Contrôle de style rouge** sur la version commune, à cause des fichiers de dessin de la carte 17 : au bureau de le régler avant de publier.
 - **À demander à Dylan** : rien
 
 ## Testeur Windows
