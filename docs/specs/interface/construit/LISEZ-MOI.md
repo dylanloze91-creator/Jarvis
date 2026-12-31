@@ -1,0 +1,58 @@
+# La Nuée dans les fenêtres du PC (carte 18)
+
+Images de l'aperçu de l'interface sous Linux, avec des conversations inventées. La sphère y est dessinée sans carte graphique.
+
+| Image | Ce qu'on voit |
+| --- | --- |
+| `avant-apres-petite.jpg` | la petite fenêtre, 720 × 520 : comme avant, puis la Nuée |
+| `avant-apres-grande.jpg` | la grande fenêtre, 1360 × 860 : comme avant, puis la Nuée |
+| `petite.jpg` | la petite fenêtre : rien encore dit, le menu, une carte à valider, une question de mission |
+| `grande.jpg` | la grande : « Aujourd'hui » ouvert à côté, « Machine », une carte à valider, une pièce de l'atelier dans la sphère |
+| `developpement.jpg` | Jarvis Développeur avant et après. Sa vraie forme est la carte 18c |
+
+## Tout ce que les fenêtres d'avant permettent, et où c'est dans la Nuée
+
+Coché = regardé dans l'aperçu (Linux). Les lignes « à essayer sous Windows » ne marchent que dans le vrai Jarvis.
+
+### La petite fenêtre
+
+- [x] Lire la discussion, écrire, envoyer, arrêter, joindre une photo, glisser une photo : au même endroit, même code
+- [x] Cartes de confirmation, cartes de mission (proposer, suivre, répondre, rapport), images, pièces 3D : dans la discussion
+- [x] État du micro et « Activer » : sous le champ
+- [x] État de Jarvis, modèle : en haut, à côté du nom
+- [x] « 2 choses à régler » : au-dessus de la discussion
+- [x] Nouvelle discussion : le « + » en haut
+- [x] Rester ouverte (l'épingle) : en haut
+- [x] Ouvrir le grand écran : « Agrandir »
+- [x] Masquer : la croix, ou Échap — à essayer sous Windows
+- [x] Développeur, Listes et rappels, Aperçu d'un bandeau, Imager, Historique, Journal, Réglages : **menu ☰ « Tous les outils »**
+- [x] Mise à jour prête, installer : en haut, une icône
+- [x] Le questionnaire du premier jour et l'analyse du PC : devant tout, comme avant
+
+### La grande fenêtre
+
+- [x] La discussion : 54 % de la largeur, 85 % de la hauteur
+- [x] Accueil : Échap, ou la croix du panneau ouvert
+- [x] Aujourd'hui, Code, Images, Réglages : en bas
+- [x] Historique, Aperçu d'un bandeau, Holo desk, Comment tout brancher, Automatisation (bientôt) : **« Tout »**
+- [x] Journal : **« Tout »** (il n'avait pas de bouton dans la grande fenêtre d'avant)
+- [x] Les cartes et les raccourcis de demandes toutes prêtes : **« Tout » → « Demander tout de suite »**
+- [x] Processeur, mémoire, modèle, température, version : **« Machine »**
+- [x] Micro en détail, « Réessayer le micro », « Activer l'écoute » : **« Machine »**
+- [x] « Adapte Jarvis à toi en 2 minutes » : au-dessus de la discussion
+- [x] Nouvelle discussion et « Réduire » : en haut
+- [x] Mise à jour prête, installer : en haut
+- [x] Les boutons de Windows (réduire, plein écran, fermer) : à leur place, sur fond noir — à essayer sous Windows
+
+Pas repris : la pastille avec l'initiale de Dylan. Elle ne faisait rien.
+
+### Ce qui vient d'ailleurs que d'un bouton
+
+- [x] Une réponse montrée par une enceinte ferme le panneau ouvert et se lit — à essayer sous Windows
+- [x] Une carte à valider remet à côté un panneau étalé, et ferme celui de la petite fenêtre
+- [x] Le Développeur ouvert depuis la discussion ou à la voix — à la voix : à essayer sous Windows
+
+### En plus
+
+- Un panneau peut prendre toute la fenêtre (bouton à côté de sa croix), pour Imager et le bandeau.
+- « Machine » dit ce que la sphère coûte à la carte graphique, et l'arrête.

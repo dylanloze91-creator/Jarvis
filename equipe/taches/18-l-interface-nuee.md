@@ -1,6 +1,7 @@
 ---
-statut: en-cours
-pour: bureau
+statut: a-verifier
+pour: testeur
+auteur: bureau
 depend-de: 17
 ---
 
@@ -40,3 +41,12 @@ La petite fenêtre d'abord, puis la grande, puis le Développeur. Une image avan
 - 31/12, 12 h 19 (bureau) : prise, sur `claude/equipe-18-nuee`. Compris ainsi : Dylan allume la Nuée, et dans la petite comme dans la grande fenêtre il parle à Jarvis en grand, sans rien perdre de ce qu'il fait aujourd'hui ; éteinte, rien n'a bougé d'un point. Je commence par la liste de ce que les fenêtres permettent.
 - 31/12, 12 h 30 (responsable) : Dylan veut un côté développement plus simple. Proposition dans `docs/specs/interface/developpement/`, **son avis est attendu**. Commence par la petite et la grande fenêtre ; le Développeur (point 3) attend son oui.
 - 31/12, 12 h 52 (responsable) : Dylan a validé le côté développement. Il a sa carte à lui, la **18c**, après celle-ci.
+- 31/12, 13 h 24 (bureau) : **finie, à vérifier**, `claude/equipe-18-nuee`, commit `b58a049c` (`claude/equipe` y est réunie, sans conflit).
+  - **Ce que Dylan verra** : Réglages → Application → Fenêtre et raccourci → « Aspect » : « Nuée ». La discussion prend 54 % de la largeur et 85 % de la hauteur ; « Agrandir » et « Réduire » passent d'une fenêtre à l'autre ; les outils s'ouvrent à côté, Échap les ferme.
+  - **Comment c'est fait** : un habillage. Mêmes composants, un seul chemin pour envoyer un message ; sans le réglage, le code d'avant s'affiche. Couleurs, tailles et densité des points : `nuee/reglages.ts` ; couleurs de la fenêtre : en tête de `nuee.css`.
+  - **La liste des fonctions, écran par écran, avec leur place** : `docs/specs/interface/construit/LISEZ-MOI.md`, à côté des images avant et après. Aucune ne manque. Ce qui n'avait pas de place dans le dessin est dans « Tout » (☰ dans la petite fenêtre) et « Machine ».
+  - **Le Développeur** a déjà l'habillage pour rester utilisable ; sa vraie forme est la 18c.
+  - **Essais** : cœur 10 933 au vert, bureau 2 641 au vert ; 17 rouges, les mêmes que sur `claude/equipe` sous Linux. Types et style bons. Après la réunion : interface 267 au vert. Dans l'aperçu : 0 image par seconde sous un panneau, pendant un jeu, fenêtre derrière, et si Windows demande moins d'animations. Relue par un second regard : dix points, tous corrigés.
+  - **Pas essayé ici** : Electron et Windows (boutons de la barre, 125 et 150 % : seulement simulés), un vrai micro, un vrai jeu, une enceinte, la vraie carte graphique.
+  - **Testeur, la carte graphique** : Qwen 4 chargé, « Machine » → « La sphère » dit les millisecondes et la part de la carte ; « L'arrêter », puis comparer avec `nvidia-smi`. Trop cher : baisser `points` ou `densiteEcranMax` dans `nuee/reglages.ts`.
+  - **Point connu** : une carte de code très longue défile dans son cadre à 720 × 520 ; la commande et les boutons restent en vue.

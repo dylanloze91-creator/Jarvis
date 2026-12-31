@@ -52,9 +52,9 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Bureau
 
-- **État** : au travail, 31/12 12 h 19
-- **Commandes à la voix** (15b) : réparée, à vérifier. Une correction dite plus tard, après « merci », change la bonne commande ; dans le doute Jarvis demande laquelle, et il ne peut plus dire « noté » si rien n'est écrit.
-- **En cours** : la Nuée dans Jarvis (18), les fenêtres du PC d'abord.
+- **État** : au travail, 31/12 13 h 24
+- **La Nuée dans Jarvis** (18) : faite, à vérifier. Petite et grande fenêtre, aucune fonction perdue ; images dans `docs/specs/interface/construit/`. Rien ne change tant que le réglage « Aspect » n'est pas allumé.
+- **En cours** : le côté développement (18c), puis l'appel (18b).
 - **À demander à Dylan** : rien
 
 ## Correcteur

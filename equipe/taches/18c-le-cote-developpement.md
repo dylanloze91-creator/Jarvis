@@ -1,5 +1,5 @@
 ---
-statut: a-faire
+statut: en-cours
 pour: bureau
 depend-de: 18
 ---
@@ -29,3 +29,4 @@ Demandé par Dylan le 31 décembre à 12 h 17, écran et corbeille **validés à
 
 ## Journal
 - 31/12, 12 h 52 (responsable) : écrite.
+- 31/12, 13 h 24 (bureau) : prise, sur `claude/equipe-18c-developpement`, partie de la 18. Compris ainsi : Dylan voit ses projets, en ouvre un, parle à Jarvis au milieu, voit l'application tourner à droite, et peut supprimer un projet du PC sans jamais pouvoir se tromper de dossier. Réussi quand il le fait sans explication, et qu'aucun dossier refusé ne bouge.
