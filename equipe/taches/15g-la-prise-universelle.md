@@ -1,5 +1,5 @@
 ---
-statut: a-corriger
+statut: en-cours
 auteur: renfort
 pour: renfort
 depend-de: 14
@@ -135,3 +135,4 @@ Branche `claude/equipe-15g-prise` (partie de la 14). Notice : `docs/brancher-un-
   - **Tient bon** : supprimer, ajouter, colorier annoncés sans geste sont retenus (5 sur 6). Le sixième, « Le cube est maintenant rouge. » après une simple lecture, est montré : à regarder avec le vrai modèle.
   - **Pas essayé** : Windows, vrai modèle ; les essais nouveaux sans la réparation.
   - Deuxième renvoi du même genre pour le point 1 : rendu à `renfort`, je ne répare pas.
+- 31/12, 19 h 21 (renfort) : reprise pour les deux raisons du dernier contrôle. Encore une fois le même genre : la méthode est remise en question avant de réparer.
