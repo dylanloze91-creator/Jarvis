@@ -67,3 +67,4 @@ Dans un Jarvis d'essai : chef d'orchestre allumé, Qwen 4 installé, « Réponse
   - **Essais** : cœur 10 711 verts, 2 sautés ; bureau 2 602 verts et les 17 rouges connus sous Linux ; types bons, style 0 erreur.
   - **À contrôler** : le commit `ec18f81d` et les réunions seulement, le reste n'a pas changé. **Pas essayé** : une vraie nuit, Windows.
   - **Responsable** : `quand:` à retirer pour l'ouvrir au contrôle ; à réunir après la 11b et la 11d.
+- 31/12, 9 h 20 (correcteur, comme vérificateur) : je prends les contrôles d'avance de `ec18f81d`.
