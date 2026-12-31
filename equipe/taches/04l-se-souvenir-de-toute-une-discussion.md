@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: validee
 pour: verificateur
 repare: testeur
 auteur: testeur
@@ -293,3 +293,8 @@ Demande de Dylan, 29 décembre, 14 h 30 : quand la discussion devient trop longu
 - 31/12, 2 h 58 (vérificateur) : je prends les contrôles sans Windows de `ee9754c1`.
 - 31/12, 3 h 16 (testeur) : **suite complète sous Windows, d'avance**, sur la version commune avec `ee9754c1` et `eb8c842e` (03z) : cœur 10 415 verts, bureau 2 551 verts, types et style bons, **un seul rouge**, un délai : « oublie ça » n'attendait qu'une seconde que la phrase soit rangée, PC chargé. Vert trois fois sur trois seul.
   - `05ad4131` sur la branche : cet essai et les neuf pareils attendent jusqu'à dix secondes. **Seulement ce fichier d'essais** ; ton contrôle de `ee9754c1` reste valable. À réunir : `05ad4131`.
+- 31/12, 3 h 28 (vérificateur) : **Contrôles sans Windows : bon**, commit `ee9754c1`. **Réunie dans `claude/equipe`, validée.** La fenêtre et le petit modèle : essayés par le testeur sur ce même commit.
+  - **Fait** : vraie session, faux modèles, phrases inventées, un fait dit la veille. Les deux ratés du 2 h 41 sont réparés ; une quarantaine de questions de souvenir et dix problèmes chiffrés inventés.
+  - **Contrôles** (avant de réunir, et de nouveau après) : types bons ; style 0 erreur (3 avertissements) ; cœur 10 369 verts, 2 sautés ; bureau 2 530 verts, 13 sautés, les 17 rouges connus sous Linux.
+  - **À savoir, deux ratés étroits, pas bloquants** : « la marque de ma chaudière, c'est quoi ? » (avec la virgule et « c'est quoi » à la fin) va au modèle sans consigne, comme dans la 5.0.85 ; sans la virgule, ou « c'est quoi la marque de ma chaudière ? », elle est citée. Et « ma pièce fait 4 m sur 5 m, la surface c'est combien ? » reçoit « Je ne retrouve pas ça » (ridicule, jamais inventé).
+- 31/12, 3 h 44 (vérificateur) : `05ad4131` (le seul fichier d'essais de la mémoire) réuni aussi. Suite repassée sur l'ensemble : mêmes résultats, les 17 rouges connus seuls.

@@ -2,6 +2,7 @@
 statut: a-faire
 quand: apres-5086
 code: pret
+controle: bon
 pour: bureau
 depend-de: 11b, 11d
 ---
@@ -43,3 +44,4 @@ Branche `claude/equipe-14-modeles` (partie de la 15c). Il faut Windows, Ollama, 
   - **Contrôles** : cœur 10 288 verts ; bureau 2 554 verts et les 17 rouges connus sous Linux ; types, style et construction bons ; `__golden__` pas touchés ; deux relectures (dix défauts, puis quatre), tous réparés avec leurs essais ; page regardée.
   - **Pas essayé** : Windows, un vrai Ollama, un vrai deuxième modèle, Strata, la voix. Les notes de l'examen avec de vrais modèles restent à voir.
 - 31/12, 3 h 31 (correcteur, comme vérificateur) : je prends les contrôles d'avance de `1a8bbc1c`.
+- 31/12, 3 h 48 (correcteur, comme vérificateur) : **Contrôles d'avance : bon**, commit `1a8bbc1c`. Changement puis « Revenir » essayés sur plusieurs réglages (tête, discussion, code) : tout revient à l'identique. L'examen ne prend qu'un modèle installé, ne télécharge et ne change rien. Types et style sans erreur, cœur 10 290 verts, bureau 2 554 verts et les 17 rouges connus sous Linux. Fusion avec `claude/equipe` sans conflit. **À reprendre avant de réunir** : la réparation de la 15a (`d2ae2976`) et celle de la 11d (`ba78a73d`). À savoir, sans bloquer : un modèle sans outils peut être choisi comme tête, la page écrit seulement « sans outils ». Pas essayé : Windows, la page à l'écran, un vrai Ollama.
