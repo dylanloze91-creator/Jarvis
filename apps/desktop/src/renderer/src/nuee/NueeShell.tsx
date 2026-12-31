@@ -74,7 +74,10 @@ export function NueeShell(props: NueeShellProps) {
   const [propre, setPropre] = useState<'machine' | 'tout' | null>(null);
   const volet: Volet | null = propre ?? (view === 'chat' ? null : view);
   const developpeur = volet === 'developer';
+  /** Un panneau étalé sur toute la fenêtre, le temps d'un travail large (la photo d'un bandeau, une image). */
+  const [large, setLarge] = useState<Volet | null>(null);
   const ouvrir = (vers: Volet | null): void => {
+    setLarge(null);
     const deja = vers === volet;
     setPropre(!deja && (vers === 'machine' || vers === 'tout') ? vers : null);
     setView(deja || vers === null || vers === 'machine' || vers === 'tout' ? 'chat' : vers);
@@ -97,7 +100,9 @@ export function NueeShell(props: NueeShellProps) {
   }, [view]);
 
   const moment = momentDe(voice, chat.busy);
-  const situation = useSituation(moment, machine.snapshot?.jeu === true, machine.snapshot?.cachee === true);
+  // Le panneau « Machine » dit ce que la sphère coûte : elle continue dessous.
+  const couverte = volet !== null && volet !== 'machine' && !developpeur;
+  const situation = useSituation(moment, machine.snapshot?.jeu === true, machine.snapshot?.cachee === true, couverte);
   const mesure = useRef<MesureSphere>({ imagesParSeconde: 0, coutMs: null, largeur: 0, hauteur: 0, absente: false });
   const piece = useMemo(() => derniere(chat.items), [chat.items]);
 
@@ -237,9 +242,14 @@ export function NueeShell(props: NueeShellProps) {
       </main>
 
       {volet && !developpeur ? (
-        <aside className={cn('nuee-volet no-drag', `nuee-volet-${volet}`)} data-nuee-volet={volet} aria-label={TITRES[volet]}>
+        <aside className={cn('nuee-volet no-drag', `nuee-volet-${volet}`, grand && large === volet && 'nuee-volet-large')} data-nuee-volet={volet} aria-label={TITRES[volet]}>
           <div className="nuee-volet-tete">
             <h2>{TITRES[volet]}</h2>
+            {grand ? (
+              <button type="button" title={large === volet ? 'Revenir à côté de la discussion' : 'Toute la fenêtre'} aria-label="Toute la fenêtre" aria-pressed={large === volet} onClick={() => setLarge(large === volet ? null : volet)}>
+                {large === volet ? <Minimize2 /> : <Maximize2 />}
+              </button>
+            ) : null}
             <button type="button" title="Fermer (Échap)" aria-label="Fermer ce panneau" onClick={() => ouvrir(null)}>
               <X />
             </button>
@@ -264,7 +274,7 @@ export function NueeShell(props: NueeShellProps) {
 }
 
 /** Ce qui décide si la sphère bouge. « Moins d'animations » et l'avant-plan viennent de la page ; le reste, du PC. */
-function useSituation(moment: Moment, jeu: boolean, cachee: boolean): { vue: Situation; arreter: (arretee: boolean) => void } {
+function useSituation(moment: Moment, jeu: boolean, cachee: boolean, couverte: boolean): { vue: Situation; arreter: (arretee: boolean) => void } {
   const [devant, setDevant] = useState(() => document.hasFocus());
   const [arretee, setArretee] = useState(false);
   const [sansAnimation, setSansAnimation] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -282,6 +292,6 @@ function useSituation(moment: Moment, jeu: boolean, cachee: boolean): { vue: Sit
     };
   }, []);
   // Devant, elle n'est pas cachée : le relevé du PC a quelques secondes de retard.
-  const vue = useMemo(() => ({ devant, cachee: cachee && !devant, jeu, sansAnimation, arretee, moment }), [devant, cachee, jeu, sansAnimation, arretee, moment]);
+  const vue = useMemo(() => ({ devant, cachee: cachee && !devant, jeu, couverte, sansAnimation, arretee, moment }), [devant, cachee, jeu, couverte, sansAnimation, arretee, moment]);
   return { vue, arreter: setArretee };
 }

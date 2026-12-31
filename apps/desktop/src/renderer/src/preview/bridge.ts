@@ -23,6 +23,7 @@ import type {
 } from '../../../shared/ipc';
 import type { PenseBeteSnapshot } from '@jarvis/core';
 import desktopPackage from '../../../../package.json' with { type: 'json' };
+import { atelierSampleVersions } from './atelierSample';
 import { createPreviewDeveloperApi } from './developerBridge';
 
 /** Carte 11b : ratés inventés, pour l'aperçu. */
@@ -604,6 +605,16 @@ export function installPreviewBridge(): void {
     },
   };
 
+  // `?scene=piece` : les fichiers d'une pièce inventée, pour voir l'écran 3D et la sphère. Ailleurs, comme avant.
+  if (new URLSearchParams(window.location.search).get('scene') === 'piece') {
+    api.atelier = {
+      fichier: async (_dossier, fichier) => {
+        const data = atelierSampleVersions().find((one) => `v${one.numero}.stl` === fichier)?.stl;
+        return data ? { ok: true, data: new Uint8Array(data) } : { ok: false, error: 'absent' };
+      },
+      ouvrirDossier: async () => ({ ok: true }),
+    };
+  }
   window.jarvis = api;
 }
 

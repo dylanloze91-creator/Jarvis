@@ -20,6 +20,23 @@ export function hasard(graine: number): () => number {
   };
 }
 
+/**
+ * Les mêmes points dans le désordre : en dessiner une partie donne une sphère entière, moins dense (petite sphère, moins de
+ * travail pour la carte graphique).
+ */
+export function melanger(points: Float32Array, pas: number): Float32Array {
+  const h = hasard(77);
+  const out = points.slice();
+  for (let i = out.length / pas - 1; i > 0; i -= 1) {
+    const j = Math.floor(h() * (i + 1));
+    for (let k = 0; k < pas; k += 1) [out[i * pas + k], out[j * pas + k]] = [out[j * pas + k]!, out[i * pas + k]!];
+  }
+  return out;
+}
+
+/** La part des points à dessiner pour une sphère de `cote` pixels d'écran : la même densité à l'œil, quelle que soit la taille. */
+export const partDesPoints = (cote: number): number => Math.max(0.05, Math.min(1, (cote / 640) ** 1.35));
+
 /** La sphère, taillée à facettes comme une pierre : direction (3), rayon de la facette (1), hasard (1) par point. */
 export function pointsSphere(nombre: number): Float32Array {
   const h = hasard(14);
@@ -45,7 +62,7 @@ export function pointsSphere(nombre: number): Float32Array {
       out.push(...d, r, h());
     }
   }
-  return Float32Array.from(out);
+  return melanger(Float32Array.from(out), 5);
 }
 
 /** Des filets de poussière autour, et quelques grains flous tout près : position (3), place dans le filet, deux hasards, flou. */
@@ -64,7 +81,7 @@ export function pointsPoussiere(nombre: number): Float32Array {
     for (let axe = 0; axe < 3; axe += 1) out[i * 7 + axe] = (x[axe]! * Math.cos(angle) + y[axe]! * Math.sin(angle)) * (orbe.r + ecart) + orbe.u[axe]! * haut;
     out.set([k, h(), h(), i % 97 === 0 ? 1 : 0], i * 7 + 3);
   }
-  return out;
+  return melanger(out, 7);
 }
 
 /** Les étincelles : position (3), deux hasards. */
@@ -78,7 +95,7 @@ export function pointsEclats(nombre: number): Float32Array {
     const k = 0.98 + h() * h() * 0.3;
     out.push(Math.cos(angle) * r * k, y * k, Math.sin(angle) * r * k, h(), h());
   }
-  return Float32Array.from(out);
+  return melanger(Float32Array.from(out), 5);
 }
 
 /**
@@ -141,5 +158,5 @@ export function pointsPiece({ positions, triangles, min, max }: Maillage, nombre
     const melange = (axe: 0 | 1 | 2): number => p[axe] * (1 - u) + q[axe] * u * (1 - v) + r[axe] * u * v;
     out.push(...placer([melange(0), melange(1), melange(2)]), 0.13, h());
   }
-  return Float32Array.from(out);
+  return melanger(Float32Array.from(out), 5);
 }

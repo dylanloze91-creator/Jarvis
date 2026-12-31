@@ -5,7 +5,7 @@
  * Le bruit « simplex » vient d'Ashima Arts et Stefan Gustavson (licence MIT, https://github.com/ashima/webgl-noise).
  */
 import { MOMENTS, NUEE, type Moment } from './reglages';
-import { pointsEclats, pointsPoussiere, pointsSphere } from './points';
+import { partDesPoints, pointsEclats, pointsPoussiere, pointsSphere } from './points';
 
 const BRUIT = `
 vec3 m289(vec3 x){return x-floor(x*(1./289.))*289.;} vec4 m289(vec4 x){return x-floor(x*(1./289.))*289.;}
@@ -200,6 +200,7 @@ export class SphereGl {
     const aspect = l / h;
     const zoom = Math.min(1, aspect);
     const px = Math.max(0.6, (h / 900) * Math.min(1, aspect) * 1.05) * NUEE.taille;
+    const part = partDesPoints(Math.min(l, h));
     const nuages: [Nuage, number, number][] = [
       [this.sphere, t * NUEE.rotation, 0.12 * Math.sin(t * 0.17)],
       [this.poussiere, t * 0.05, Math.sin(t * 0.09) * 0.2],
@@ -221,7 +222,7 @@ export class SphereGl {
       gl.uniform1f(this.lieu(p, 'force'), 0);
       gl.uniform3f(this.lieu(p, 'actif'), 0, 1, 0);
       gl.bindVertexArray(nuage.tableau);
-      gl.drawArrays(gl.POINTS, 0, nuage.nombre);
+      gl.drawArrays(gl.POINTS, 0, Math.ceil(nuage.nombre * part));
     }
     gl.disable(gl.BLEND);
     gl.bindVertexArray(this.vide);

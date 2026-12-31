@@ -526,6 +526,15 @@ une enceinte non modifiée garde exactement le même comportement ; `orchestra.c
 - « c'est noté » n'est dit qu'après relecture du fichier ; un carnet illisible n'est jamais remplacé ; rien n'est effacé (annulée, elle reste ; une correction garde la version d'avant) ;
 - le tour est privé (`PenseBeteTurn.private`) : ni mémoire, ni apprentissage, ni service en ligne ; aucun nom, article ni prix dans un journal ; les essais inventent leurs clients.
 
+### La Nuée, l'aspect des fenêtres (carte 18, branche `claude/equipe-18-nuee`, 31 décembre 2026)
+
+- réglage `aspect` (Réglages → Application → Fenêtre) : absent ou `avant`, les fenêtres d'avant à l'identique ; `parseSettings({})` ne gagne aucune clé ;
+- un habillage (`renderer/src/nuee/`) : `NueeShell` place les mêmes composants que `App.tsx` et `Dashboard.tsx` ; un seul chemin pour envoyer (`UnifiedJarvisChat`, `useAccueil().sendText`), mêmes canaux, même preload ; ce qui se partage avec la grande fenêtre d'avant est dans `dashboard/useAccueil.ts` et `dashboard/cartes.tsx` ;
+- une fonction qui a un bouton dans une fenêtre d'avant en a un ici (`outils.ts`, avec son essai) ; la discussion garde plus de la moitié de la grande fenêtre ;
+- couleurs, tailles et densité de la sphère : `nuee/reglages.ts` seulement ; couleurs de la fenêtre : en tête de `nuee.css`, dont tout est sous `.nuee` ;
+- la sphère (`cadence.ts`) : trente images par seconde au plus, rien fenêtre cachée, pendant un jeu, sous un panneau, ou si Windows demande moins d'animations ; `jeu` et `cachee` viennent de `system:snapshot` (la page se croit toujours visible, `backgroundThrottling: false`) ; ce qu'elle coûte se lit dans le panneau « Machine » ;
+- au milieu de la sphère, seulement la vraie pièce de l'atelier ; rien d'inventé.
+
 ### Les ratés de Jarvis (carte 11b, branche `claude/equipe-11b-rates`, 30 décembre 2026)
 
 - repérés par règles (`packages/core/src/rates/reperer.ts`), avec le chef d'orchestre seulement, en silence : aucune question, et la phrase suit son chemin ; dans le doute rien n'est noté ; « non, en jaune » est une retouche ;

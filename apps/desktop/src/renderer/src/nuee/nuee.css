@@ -28,7 +28,8 @@
   position: relative;
   isolation: isolate;
   height: 100%;
-  overflow: hidden;
+  /* `clip` et non `hidden` : rien ne peut faire glisser la fenêtre de côté. */
+  overflow: clip;
   background: var(--fond);
   color: var(--texte);
   font-family: 'Hanken Nuee', 'Segoe UI', system-ui, sans-serif;
@@ -42,7 +43,7 @@
 /* Au milieu de la colonne de droite. */
 .nuee-grand .nuee-sphere { top: 0; right: calc(var(--discussion) / -2 + 25%); bottom: 72px; width: 50%; }
 /* Petite fenêtre : à côté du nom quand on parle ; en grand, à droite, quand il n'y a encore rien à lire. */
-.nuee-petit .nuee-sphere { top: -17px; left: -8px; width: 92px; height: 92px; }
+.nuee-petit .nuee-sphere { top: -13px; left: -4px; width: 80px; height: 80px; }
 .nuee-petit[data-vide] .nuee-sphere { top: 44px; left: auto; right: -20px; width: 400px; height: 340px; }
 /* L'ombre fond la sphère dans le noir du côté des mots : le texte reste lisible. */
 .nuee-ombre { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
@@ -75,7 +76,7 @@ html[data-native-win-caption='yes'] .nuee-tete { padding-right: 152px; }
 .nuee-petit .nuee-fil { top: 54px; padding: 0 var(--marge) 10px; }
 .nuee .dash-chat { flex: 1; border: 0; border-radius: 0; background: none; overflow: visible; margin: 0; }
 .nuee .dash-chat-head { display: none; }
-.nuee .dash-unified-body { overflow: hidden; }
+.nuee .dash-unified-body { overflow: hidden; flex-shrink: 100; }
 .nuee .dash-unified-scroll { padding: 0 4px 8px 0; mask-image: linear-gradient(transparent, #000 26px); }
 .nuee .messages-list { display: flex; flex-direction: column; justify-content: flex-end; gap: 14px; min-height: 100%; padding: 26px 0 6px; }
 .nuee .user-bubble { max-width: 82%; padding: 10px 18px; border: 0; border-radius: 0; background: var(--bulle); color: var(--texte); font-size: 1em; clip-path: polygon(0 0, calc(100% - var(--coin)) 0, 100% var(--coin), 100% 100%, var(--coin) 100%, 0 calc(100% - var(--coin))); }
@@ -92,6 +93,8 @@ html[data-native-win-caption='yes'] .nuee-tete { padding-right: 152px; }
 .nuee .tool-chip.failed { color: var(--rouge); }
 .nuee .tool-status { color: var(--discret); }
 .nuee .dash-empty { min-height: 100%; place-items: end start; padding: 0 12% 24px 0; text-align: left; color: var(--discret); font-size: 1.12em; line-height: 1.5; }
+.nuee-petit[data-vide] .dash-empty { padding-right: 47%; font-size: 1em; }
+.nuee-petit[data-vide] .nuee-invite { width: 50%; }
 .nuee .dash-loading { color: var(--discret); font-size: 1em; }
 .nuee .dash-learning-hint { padding: 4px 0 0; color: var(--discret); font-size: 12px; }
 
@@ -102,22 +105,27 @@ html[data-native-win-caption='yes'] .nuee-tete { padding-right: 152px; }
 .nuee .composer-spark { display: none; }
 .nuee .composer-box textarea { padding-left: 18px; color: #fff; font: inherit; font-size: 1em; }
 .nuee .composer-box textarea::placeholder { color: var(--discret); }
-.nuee .composer-meta { padding: 0 0 0 1px; margin-left: 0; color: #7f97b0; font-size: 11.5px; }
+.nuee .composer-meta { left: 28px; right: 104px; color: #7f97b0; font-size: 11.5px; }
+.nuee .composer-meta span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.nuee .composer-meta span:last-child:not(:first-child) { flex: none; max-width: 70%; }
 .nuee .composer-thinking { color: var(--bleu-clair); }
-.nuee .composer-box > button { border-radius: 0; background: none; color: var(--discret); clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px); }
+.nuee .composer-box > button { border-radius: 0 !important; background: none; color: var(--discret); clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px); }
 .nuee .composer-box > button:hover { background: #ffffff1a; color: #fff; }
 .nuee .composer-box > button:last-child { background: var(--texte); color: #0a0f12; opacity: 1; }
 .nuee .composer-box > button:last-child:disabled { background: #2a3a4d; color: #9db4cc; }
 .nuee .voice-strip { flex: none; min-height: 28px; padding: 6px 0 0; border: 0; background: none; color: var(--discret); font-size: 13px; }
+.nuee .voice-strip button { color: var(--bleu-clair); font-size: 13px; }
 
 /* --- Une carte à valider passe devant tout : entière, en ambre, ses boutons toujours visibles. --- */
 .nuee [data-confirmation], .nuee [data-developer-confirmation], .nuee .developer-confirmation-dock-inner {
-  position: relative; z-index: 4; flex: none; display: flex; flex-direction: column; max-height: 62%; margin: 12px 0 0; padding: 16px 20px; border: 0; border-radius: 0; background: var(--ambre); color: var(--ambre-encre);
+  position: relative; z-index: 4; flex: none; display: flex; flex-direction: column; flex-shrink: 1; min-height: 150px; margin: 12px 0 0; padding: 16px 20px; border: 0; border-radius: 0; background: var(--ambre); color: var(--ambre-encre);
   clip-path: polygon(0 0, calc(100% - 20px) 0, 100% 20px, 100% 100%, 20px 100%, 0 calc(100% - 20px));
 }
 .nuee [data-confirmation] > :first-child, .nuee [data-developer-confirmation] > :first-child { min-height: 0; overflow: auto; }
 .nuee [data-confirmation] > :last-child, .nuee [data-developer-confirmation] > :last-child { flex: none; }
-.nuee :is([data-confirmation], [data-developer-confirmation], .developer-confirmation-dock-inner) :is(p, span, svg, li) { color: var(--ambre-encre); }
+.nuee :is([data-confirmation], [data-developer-confirmation], .developer-confirmation-dock-inner) :is(p, span, svg, li):not([data-diff-view] *) { color: var(--ambre-encre); }
+.nuee :is([data-confirmation], [data-developer-confirmation], .developer-confirmation-dock-inner) [data-diff-view] { background: #0b0f14; }
+.nuee .developer-confirmation-dock-inner > div:has([data-diff-view]) { max-height: none; padding: 0; border: 0; border-radius: 0; background: none; }
 .nuee :is([data-confirmation], [data-developer-confirmation]) p:first-child { font: 600 1.06em/1.3 var(--police-titre); }
 .nuee :is([data-confirmation], [data-developer-confirmation], .developer-confirmation-dock-inner) pre { border: 0; border-radius: 0; background: var(--ambre-encre); color: #ffdca3; font-size: 13px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .nuee :is([data-confirmation], [data-developer-confirmation], .developer-confirmation-dock-inner) button { height: 36px; border-radius: 0; background: #1b110326; color: var(--ambre-encre); font-weight: 600; clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px); }
@@ -127,6 +135,26 @@ html[data-native-win-caption='yes'] .nuee-tete { padding-right: 152px; }
 
 /* « 2 choses à régler » */
 .nuee-fil > button { flex: none; align-self: flex-start; margin: 4px 0 0; padding: 5px 14px; border: 0; border-left: 3px solid #ffb44d; border-radius: 0; background: #ffb44d1f; color: #ffe0b0; font: inherit; font-size: 0.9em; }
+/* Petite fenêtre : une carte à valider a toute la place. */
+.nuee-petit:has([data-confirmation], [data-developer-confirmation]) .nuee-fil > button { display: none; }
+
+/* La mission est dans la discussion, en grand. */
+.nuee [data-chat-mission] { width: 100%; padding: 16px 20px; border: 0; border-radius: 0; background: var(--creux); clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 0 100%); }
+.nuee .messages-list > :has(> [data-chat-mission]), .nuee .messages-list :has(> [data-chat-mission]) { width: 100%; max-width: 100%; }
+.nuee .assistant-copy:has([data-chat-mission]) { flex: 1; max-width: none; }
+.nuee [data-chat-mission] label :is(span, small) { font-size: 0.94em; }
+.nuee [data-chat-mission='track'] > button:first-child { padding: 0; font: 600 1.05em/1.4 var(--police-titre); }
+.nuee [data-chat-mission='proposal'] button:first-of-type:not(:disabled) { background: var(--bleu); color: #071014; font-weight: 600; }
+.nuee [data-chat-mission='declined'] { width: auto; padding: 0; background: none; }
+.nuee [data-chat-mission] :is(p, li, label, button, input, select, pre, ul, form) { font-size: 0.94em; }
+.nuee [data-chat-mission] :is(ul li, label > *, form > p) { font-size: 1em; }
+.nuee [data-chat-mission] .text-cyan-200, .nuee [data-chat-mission] .text-slate-500 { color: var(--bleu-clair); }
+.nuee [data-chat-mission] pre { max-height: none; font-family: inherit; }
+.nuee [data-chat-mission-questions] { margin-top: 14px; padding: 14px 16px; border: 0; background: #ffb44d1f; }
+.nuee [data-chat-mission-questions] input { padding: 9px 12px; border: 0; border-radius: 0; background: #00000066; }
+.nuee [data-chat-mission] button:not(:first-child:last-child) { padding: 7px 14px; border: 0; border-radius: 0; }
+.nuee [data-chat-mission] :is(button[type='submit'], .bg-accent) { background: var(--bleu); color: #071014; font-weight: 600; }
+
 .nuee-invite { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; padding: 12px 16px; background: var(--creux); }
 .nuee-invite p { flex: 1 1 100%; margin: 0; }
 .nuee-invite button { padding: 6px 14px; background: var(--bulle); color: var(--texte); font-size: 0.92em; }
@@ -139,6 +167,8 @@ html[data-native-win-caption='yes'] .nuee-tete { padding-right: 152px; }
 .nuee-outils button[aria-pressed='true'] { color: #fff; box-shadow: inset 0 -2px 0 var(--bleu); }
 .nuee-volet { position: absolute; z-index: 2; display: flex; flex-direction: column; min-height: 0; background: var(--panneau); }
 .nuee-grand .nuee-volet { top: 72px; right: 24px; bottom: 104px; width: calc(100% - var(--discussion) - 52px); clip-path: polygon(0 0, calc(100% - 24px) 0, 100% 24px, 100% 100%, 24px 100%, 0 calc(100% - 24px)); }
+/* Étalé à la demande, sur toute la fenêtre : la discussion garde sa taille dessous. */
+.nuee-grand .nuee-volet-large { left: 24px; right: 24px; bottom: 24px; width: auto; z-index: 3; background: #050b13; }
 .nuee-petit .nuee-volet { inset: 54px 0 0; background: #050b13f7; }
 .nuee-volet-tete { flex: none; display: flex; align-items: center; gap: 12px; padding: 14px 26px 8px 22px; }
 .nuee-volet-tete h2 { flex: 1; margin: 0; font: 600 1.18em/1.2 var(--police-titre); }
@@ -147,6 +177,9 @@ html[data-native-win-caption='yes'] .nuee-tete { padding-right: 152px; }
 .nuee-volet-corps { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: auto; font-size: 14px; }
 /* Les panneaux d'avant gardent leur dessin ; seuls leur fond et leurs bleus s'accordent. */
 .nuee-volet-corps, .nuee-dev-cote { --color-accent: #6db4ff; --color-accent-soft: #6db4ff26; }
+
+/* Leurs textes étaient petits : un dixième de plus. Le bandeau, lui, lit la place de la souris. */
+.nuee-volet:is(.nuee-volet-settings, .nuee-volet-quotidien, .nuee-volet-history, .nuee-volet-audit, .nuee-volet-imager, .nuee-volet-setup-guide) .nuee-volet-corps, .nuee-dev-cote > * { zoom: 1.1; }
 
 .nuee-machine { display: flex; flex-direction: column; gap: 20px; padding: 4px 24px 24px 22px; }
 .nuee-machine section { display: flex; flex-direction: column; gap: 10px; }
@@ -181,6 +214,9 @@ html[data-native-win-caption='yes'] .nuee-tete { padding-right: 152px; }
 .nuee .developer-cursor-body { flex: 1; display: flex; flex-direction: column; border: 0; overflow: hidden; }
 .nuee .developer-cursor-chat { flex: 1; padding: 0; }
 .nuee .developer-cursor [data-dev-notice], .nuee .developer-cursor [data-dev-mission-status] { padding: 4px 0; border: 0; font-size: 13.5px; }
+.nuee .developer-cursor-chat > [class*="border-b"] { flex: 0 1 auto; min-height: 0; overflow: auto; zoom: 1.12; border: 0; }
+/* Le champ reste à l’écran, même sous un long plan à valider. */
+.nuee .developer-cursor-chat > div:has(.developer-cursor-composer) { flex: 1 0 140px; }
 .nuee .developer-cursor-messages { gap: 14px; padding: 18px 6px 8px 0; }
 .nuee .developer-cursor-messages > div { padding: 0; border-radius: 0; background: none; color: var(--texte); font-size: 1em; line-height: 1.55; }
 .nuee .developer-cursor-messages > div[class*='bg-cyan'] { align-self: flex-end; max-width: 82%; padding: 10px 18px; background: var(--bulle); clip-path: polygon(0 0, calc(100% - var(--coin)) 0, 100% var(--coin), 100% 100%, var(--coin) 100%, 0 calc(100% - var(--coin))); }

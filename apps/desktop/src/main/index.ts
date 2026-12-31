@@ -646,6 +646,7 @@ async function saveSettingsPatch(patch: Partial<Settings>): Promise<void> {
   await writeSettings(cadrer(edited.disk));
 
   overlay?.setHideOnBlur(!settings.stayVisibleOnBlur && !isDev);
+  overlay?.setAspect(settings.aspect ?? 'avant');
   if (hotkeyChanged && !registerHotkey(settings.hotkey)) {
     registerHotkey('Control+Space');
     settings = parseSettings({ ...settings, hotkey: 'Control+Space' });
@@ -1734,6 +1735,7 @@ async function bootstrap(): Promise<void> {
     },
     isJarvisOrigin: (origin) => isAppDocumentUrl(origin, devServer),
   });
+  if (settings.aspect === 'nuee') overlay.setAspect('nuee');
   overlay.browserWindow.webContents.on('did-finish-load', () => {
     if (speakerWhisperHeld(settings) && !speakerNativeWhisperOn(settings)) {
       overlay?.browserWindow.webContents.send(IpcChannel.speakerHoldWhisper);
@@ -2067,6 +2069,7 @@ function registerIpc(): void {
     settings = cadrer(parseSettings(next, settings));
     await writeSettings(settings);
     overlay?.setHideOnBlur(!settings.stayVisibleOnBlur && !isDev);
+    overlay?.setAspect(settings.aspect ?? 'avant');
     if (hotkeyChanged && !registerHotkey(settings.hotkey)) {
       registerHotkey('Control+Space');
       settings = parseSettings({ ...settings, hotkey: 'Control+Space' }, settings);

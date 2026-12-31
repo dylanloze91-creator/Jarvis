@@ -34,9 +34,10 @@ import { useUpdate } from '@/hooks/useUpdate';
 import { createReminderAnnouncer } from '@/lib/reminderAnnounce';
 import { isDemoRuntime } from '@/lib/runtimeStatus';
 import { cn } from '@/lib/utils';
-import { SAMPLE_CONVERSATION } from '@/preview/sampleConversation';
+import { SAMPLE_CONVERSATION, SAMPLE_PIECE } from '@/preview/sampleConversation';
 import {
   SAMPLE_CHAT_MISSION_PROPOSAL,
+  SAMPLE_CHAT_MISSION_QUESTIONS,
   SAMPLE_CHAT_MISSION_REPORT,
   SAMPLE_CHAT_MISSION_TRACK,
 } from '@/preview/sampleChatMission';
@@ -259,6 +260,12 @@ export default function App() {
     if (scene === 'chat') {
       seeded.current = true;
       chat.load(SAMPLE_CONVERSATION);
+    } else if (scene === 'piece') {
+      seeded.current = true;
+      chat.load(SAMPLE_PIECE);
+    } else if (scene === 'chat-mission-questions') {
+      seeded.current = true;
+      chat.load(SAMPLE_CHAT_MISSION_QUESTIONS);
     } else if (scene === 'chat-mission-proposal') {
       seeded.current = true;
       chat.load(SAMPLE_CHAT_MISSION_PROPOSAL);

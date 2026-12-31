@@ -10,6 +10,8 @@ export interface Situation {
   /** Cachée ou réduite dans la barre des tâches. */
   cachee: boolean;
   jeu: boolean;
+  /** Un panneau est posé dessus. */
+  couverte: boolean;
   /** Windows demande moins d'animations. */
   sansAnimation: boolean;
   /** Arrêtée à la main (panneau « Machine »). */
@@ -18,8 +20,8 @@ export interface Situation {
 }
 
 /** Images par seconde ; 0 : la dernière image reste, figée, et rien n'est calculé. */
-export function cadence({ devant, cachee, jeu, sansAnimation, arretee, moment }: Situation): number {
-  if (cachee || jeu || sansAnimation || arretee) return 0;
+export function cadence({ devant, cachee, jeu, couverte, sansAnimation, arretee, moment }: Situation): number {
+  if (cachee || jeu || couverte || sansAnimation || arretee) return 0;
   return devant || moment !== 'attend' ? NUEE.imagesParSeconde : 0;
 }
 
