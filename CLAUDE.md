@@ -533,7 +533,6 @@ une enceinte non modifiée garde exactement le même comportement ; `orchestra.c
 - un habillage (`renderer/src/nuee/`) : `NueeShell` place les mêmes composants que `App.tsx` et `Dashboard.tsx` ; un seul chemin pour envoyer (`UnifiedJarvisChat`, `useAccueil().sendText`), mêmes canaux, même preload ; ce qui se partage avec la grande fenêtre d'avant est dans `dashboard/useAccueil.ts` et `dashboard/cartes.tsx` ;
 - une fonction qui a un bouton dans une fenêtre d'avant en a un ici (`outils.ts`, avec son essai) ; la discussion garde plus de la moitié de la grande fenêtre ;
 - couleurs, tailles et densité de la sphère : `nuee/reglages.ts` seulement ; couleurs de la fenêtre : en tête de `nuee.css`, dont tout est sous `.nuee` ;
-- l'appel (`nuee/phraseEnAppel.ts`) : dit pendant qu'il travaille, « stop » arrête tout de suite, « oui » n'est jamais gardé (il ne vaut que pour une question déjà entendue), le reste part à la fin sauf s'il vient de poser une question ; quitter l'aspect Nuée raccroche et ferme le micro ;
 - la sphère (`cadence.ts`) : trente images par seconde au plus, rien fenêtre cachée, pendant un jeu, sous un panneau, ou si Windows demande moins d'animations ; `jeu` et `cachee` viennent de `system:snapshot` (la page se croit toujours visible, `backgroundThrottling: false`) ; ce qu'elle coûte se lit dans le panneau « Machine » ;
 - au milieu de la sphère, seulement la vraie pièce de l'atelier ; rien d'inventé.
 
@@ -552,6 +551,7 @@ une enceinte non modifiée garde exactement le même comportement ; `orchestra.c
 - un appel ne s'ouvre que par le bouton « Appeler », avec l'aspect Nuée ; c'est le même `useVoice` : un seul micro, une seule dictée, rien d'enregistré ;
 - pendant un appel, ses phrases partent sans « Jarvis » ni vérification ; **jamais une écoute sans fin** : une minute sans un mot (`CALL_SILENCE_MS`) et « Jarvis » redevient nécessaire ;
 - raccrocher ferme le micro s'il n'était ouvert que pour l'appel, et la réponse encore en route ne se dit pas ; « Micro » le ferme vraiment (le bail est rendu) ;
+- l'appel (`nuee/phraseEnAppel.ts`) : dit pendant qu'il travaille, « stop » arrête tout de suite, « oui » n'est jamais gardé (il ne vaut que pour une question déjà entendue), le reste part à la fin sauf s'il vient de poser une question ; quitter l'aspect Nuée raccroche et ferme le micro ;
 - `voixSortante` lit une copie du son pour la sphère : ne jamais rien brancher entre la voix et le haut-parleur ;
 - l'or et le nom de l'équipe viennent de l'événement `route` du tour, seulement pendant qu'il travaille ; rien d'inventé ;
 - la discussion reste montée sous l'appel (brouillon gardé) ; une carte à valider passe devant la sphère ;
