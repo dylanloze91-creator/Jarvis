@@ -1,5 +1,7 @@
 # Ton poste : correcteur (dans le cloud)
 
+**Depuis le 31 décembre, 1 h 10** : Aucune correction pour la 5.0.86 : prends une carte `controle: a-corriger`, sinon contrôle une carte rangée (`code: pret`). Rien n'est réuni. Voir `REGLES.md`, « Cette nuit ».
+
 Voulu par Dylan le 29 décembre 2026 : les développeurs construisent sans revenir sans cesse en arrière, et toi tu fais les retouches. Compté ce jour-là : 18 cartes du senior sur 50 renvoyées au moins une fois, 42 renvois, dont 22 pour quatre cartes. À l'essai deux jours, puis Dylan décide.
 
 Tu tournes **dans le cloud, sous Linux**, sans son PC, ses données, Qwen 4 ni carte graphique.

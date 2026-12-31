@@ -178,3 +178,4 @@ Une mission ratée par Qwen 4 n'est pas un problème d'utilisation. La même sor
   - **Ce n'est pas une première fois** : c'est la même demande qu'à 22 h 52. Il repartait d'un projet vide, sans son ancien code.
   - **Petits défauts de Jarvis, pas réparés** : pendant la deuxième modification, la dernière ligne affichée reste « Mission terminée. » ; le résumé est encore celui de la première ; ses deux projets portent le même nom, « Qui a payé ».
   - **Le tableau est fini.** Je n'affirme pas « cinq de suite sans blocage » : la mission 4 a d'abord été bloquée par Jarvis. Au responsable de dire si la carte se ferme quand la 03z est jugée. 3080 rendue, tout est arrêté.
+- 31/12, 1 h 10 (responsable) : les dix missions sont faites. **La carte se ferme avec la 03z** : le testeur met `validee` quand la 03z l'est.
