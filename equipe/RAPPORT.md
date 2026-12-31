@@ -13,13 +13,15 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Testeur
 
-- **État** : au travail, 31/12 2 h 48.
-- **5.0.86 : pas encore publiable.** Il manque le contrôle de ma réparation de la mémoire (04l, `ee9754c1`), la fin de la 03z chez le senior, puis la suite complète sur la version finale.
-- **Essai de tout ensemble : fini.** Mission de code avec Qwen 4 par la fenêtre : 15 cas cachés sur 15 dès le premier essai, la page s'ouvre dans Edge.
-- **Trouvé et réparé pendant l'essai** : des problèmes de calcul recevaient « je ne retrouve pas ça ». La première réparation allait trop loin, le correcteur l'a vu ; la limite est revue, essayée en vrai.
-- **Bon** : mémoire des discussions, parler de l'équipe, listes, rappels, réveil, minuteur, notes, atelier sans imprimer, Qwen 4 sur un long texte. Par le téléphone : essayé par la vraie porte, sans vrai téléphone.
-- **Secrets et données personnelles** : cherchés dans tout ce qui change depuis la 5.0.85, rien trouvé (à refaire sur le commit final).
-- **À demander à Dylan** : rien. Il autorise la publication si toutes les conditions sont remplies, puis la mise à jour de son Jarvis et son lancement (31/12, dans ma session).
+- **État** : au travail, 31/12 4 h 25.
+- **5.0.86 : toutes les conditions sont remplies, commit `30d22c1b`. Je la publie** (oui de Dylan dans ma session, 31/12).
+  - **Cartes** : la 03z et la 04l sont validées par d'autres que moi, et réunies. Rien d'autre d'ouvert pour cette version.
+  - **Suite complète sous Windows sur ce commit** : cœur 10 415 verts, bureau 2 552 verts, aucun rouge ; types et style bons.
+  - **Essai de tout ensemble** : bon, dans la vraie fenêtre et avec les vrais modèles ; refait en court sur ce commit. Mission de code avec Qwen 4 : 15 cas sur 15.
+  - **Comparée à la 5.0.85 côte à côte** sur les demandes de page et de programme : mêmes chemins, mêmes résultats.
+  - **Cartes rangées** : aucune n'est dedans. **Secrets et données personnelles** : cherchés dans tout ce qui change depuis la 5.0.85, rien.
+- **À savoir** : l'accès téléphone a été essayé par sa vraie porte, sans vrai téléphone. Rien n'a été imprimé ni joué.
+- **Ensuite** : mettre à jour le Jarvis de Dylan et le lancer (son oui, même session).
 
 ## Vérificateur
 
