@@ -2,7 +2,8 @@
 statut: a-faire
 quand: apres-5086
 code: pret
-controle: a-corriger
+controle: a-refaire
+repare: correcteur
 pour: bureau
 auteur: bureau
 depend-de: 15d
@@ -38,3 +39,4 @@ Un client envoie la photo de sa voiture. Dylan donne le texte et la couleur ; Ja
   2. **La photo saute pendant qu'on tire un point** (1280 × 800) : le message d'une ligne remplace l'aide de deux lignes, la photo monte de 20 pixels et le point se pose 20 pixels sous le doigt.
   Bon par ailleurs : types et style bons ; cœur 9 883 verts ; bureau, les 17 rouges connus sous Linux seulement ; « Aperçu, sans cotes » écrit ; plaque cachée sous une couleur unie ; cases de publication redemandées après une autre photo ; images d'exemple dessinées, plaques vides. À noter pour la réunion : conflit avec la version commune dans `CLAUDE.md` et `apps/desktop/src/main/index.ts`.
 - 31/12, 2 h 30 (correcteur) : je prends la réparation des deux ratés ci-dessus, sur la branche de la carte.
+- 31/12, 2 h 39 (correcteur) : **réparé**, commit `1e3c0902`. Les points sont remis à l'endroit à chaque lâcher, et la ligne d'aide garde sa place. Les deux ratés reproduits avant et vérifiés après dans le navigateur ; un essai ajouté, rouge sans la réparation ; types et style bons, cœur 9 884 verts. Aucune branche suivante à reprendre. À contrôler par quelqu'un d'autre.
