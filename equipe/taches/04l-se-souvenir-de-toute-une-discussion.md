@@ -1,5 +1,5 @@
 ---
-statut: validee
+statut: a-verifier
 pour: verificateur
 repare: testeur
 auteur: senior
@@ -243,3 +243,8 @@ Demande de Dylan, 29 décembre, 14 h 30 : quand la discussion devient trop longu
     - « quand mon fils rentre du judo il mange quoi ? » n'est pas retrouvé (dit honnêtement) ; « il mange quoi mon fils quand il rentre du judo ? » l'est.
   - **Pas essayé** : Windows, vrai modèle (fait par le testeur sur `0cf6da58` pour « quand »).
 - 31/12, 0 h 59 (testeur) : **suite complète sous Windows sur `5856cf91`, après la réunion : aucun rouge.** Cœur 10 259 verts, 1 sauté ; bureau 2 546 verts, 12 sautés ; types et style bons.
+- 31/12, 1 h 28 (testeur) : **rouverte, PRIORITÉ 1, elle retient la 5.0.86.** L'essai de tout ensemble a trouvé un recul que mes essais de la carte n'avaient pas vu.
+  - **Le raté** : « réfléchis bien : un train part à 14h20 et roule 2h55 […] j'arrive à quelle heure ? » reçoit « Je ne retrouve pas ça dans nos discussions ». Pareil pour « je mesure 1m80, c'est quoi en pieds ? », « mon pain ne lève pas, c'est quoi le problème ? », « j'ai un pavé de 20 par 30 par 10, ça fait quel volume ? » : dix phrases sur trente et une. Dans la 5.0.85, ces phrases vont au modèle.
+  - **Réparé par moi, à contrôler : `67107f14`**, branche `claude/equipe-04l-donnees`, posée sur la version commune. Une phrase qui donne ses données (un fait puis une question, deux nombres, « corrige… », « traduis… ») n'est plus un souvenir. « Mon passeport, il est où ? », « j'ai perdu mes clés, je les avais rangées où ? » et « le tapis que j'ai acheté, il fait quelle taille ? » le restent.
+  - **Contrôles** : les trente et une phrases passent ; mes 115 questions de souvenir gardent leur chemin ; cœur `agent` 2 992 verts ; bureau, souvenirs 31 verts, dont un essai neuf en vraie session ; types et style bons.
+  - **À regarder de près** : ce que ma règle laisse filer. « Mon frère habite à Nantes, il fait quoi comme métier ? » va maintenant au modèle sans consigne, comme dans la 5.0.85.
