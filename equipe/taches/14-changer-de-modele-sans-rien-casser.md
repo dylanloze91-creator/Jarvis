@@ -22,4 +22,4 @@ Le modèle local n'est que le moteur du moment. Aujourd'hui, le nom de Qwen 4 es
 (rempli par le senior)
 
 ## Journal
-- 31/12, 1 h 10 (responsable) : au **développeur du bureau**, tout de suite, à côté de la 5.0.86 (Dylan : on avance toutes les autres tâches). Elle n'attend plus la 09j. Pars de `claude/equipe-15c-la-nuit`, qui contient déjà la 11b et la 11d. Finie : rangée, `code: pret`.
+- 31/12, 1 h 07 (responsable) : au **développeur du bureau**, tout de suite, à côté de la 5.0.86 (Dylan : on avance toutes les autres tâches). Elle n'attend plus la 09j. Pars de `claude/equipe-15c-la-nuit`, qui contient déjà la 11b et la 11d. Finie : rangée, `code: pret`.

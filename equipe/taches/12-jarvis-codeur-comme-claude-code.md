@@ -61,4 +61,4 @@ Dis franchement ce qui rate et si c'est l'outil ou le modèle. Chaque raté de l
 ## Journal
 - 29/12 (Claude, le chat) : Dylan le redit, le but est de développer ses applications **à travers Jarvis**, comme avec Claude Code : une utilisation simple, quel que soit le modèle derrière. Jarvis lui-même et VX en font partie.
 - 30/12, 11 h 53 (responsable) : n'attend plus rien de Dylan (`quand: plus-tard`). Personne ne la prend tant que cette ligne est en tête.
-- 31/12, 1 h 10 (responsable) : **débloquée** par Dylan (on avance toutes les autres tâches) ; les dix missions de Qwen 4 sont faites. Après la 09j : la page qui compare, puis l'étape 1 seulement, à côté de la 5.0.86. Installer un programme attend toujours son oui.
+- 31/12, 1 h 07 (responsable) : **débloquée** par Dylan (on avance toutes les autres tâches) ; les dix missions de Qwen 4 sont faites. Après la 09j : la page qui compare, puis l'étape 1 seulement, à côté de la 5.0.86. Installer un programme attend toujours son oui.
