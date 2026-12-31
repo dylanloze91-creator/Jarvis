@@ -6,9 +6,9 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Senior
 
-- **État** : au travail, 31/12 16 h 22 (09j, étape 2)
-- **Page à ouvrir d'un double-clic** (03z) et **mémoire des discussions** (04l) : validées, dans la 5.0.86.
-- **Jarvis et VX** (09j, étape 2) : je construis le lien direct entre les deux programmes, sur le PC seulement.
+- **État** : terminé, 31/12 17 h 14
+- **Jarvis et VX** (09j, étape 2) : le lien direct est écrit des deux côtés. Jarvis montre en direct ce que VX fait ; sans lien, tout passe comme avant.
+- **À vérifier par le testeur Windows**, dans les vraies fenêtres. Les étapes suivantes attendent son contrôle.
 
 ## Renfort
 
