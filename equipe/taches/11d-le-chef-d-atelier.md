@@ -2,7 +2,7 @@
 statut: a-faire
 quand: apres-5086
 code: pret
-controle: a-refaire
+controle: bon
 repare: correcteur
 pour: bureau
 auteur: bureau
@@ -53,3 +53,8 @@ Personne ne remarque aujourd'hui qu'un agent s'est arrêté ou qu'une tâche tra
 - 31/12, 3 h 18 (correcteur) : je prends la réparation (renvois du testeur non comptés), sur la branche de la carte.
 - 31/12, 3 h 25 (correcteur) : **réparé**, commit `ba78a73d` sur `claude/equipe-11d-chef-atelier`. Le verdict du testeur est maintenant compté quand il vient après ce qu'il a essayé, dans Jarvis et dans le bureau 3D ; « les cartes à corriger » ou « validée, avec un défaut à corriger » ne comptent toujours pas. Essais rouges avant, verts après : cœur 10 143 verts, bureau 3D 128, types et style sans erreur (bureau de Jarvis pas relancé : rien n'y a changé). **À reprendre** par les branches qui contiennent la 11d : `claude/equipe-14-modeles` et `claude/equipe-15c-la-nuit`. À recontrôler par quelqu'un d'autre que moi.
 - 31/12, 3 h 45 (vérificateur) : je prends le nouveau contrôle d'avance de `ba78a73d`.
+- 31/12, 4 h 03 (vérificateur) : **Contrôles d'avance : bon**, commit `ba78a73d`. Rien réuni.
+  - **Fait** : relecture du correctif ; la nouvelle règle passée sur toutes les lignes des vraies cartes : elle n'ajoute que de vrais renvois.
+  - **Contrôles** (réuni à la version commune, sans rien enregistrer) : types bons ; style 0 erreur (3 avertissements) ; cœur 10 516 verts, 2 sautés ; bureau de Jarvis 2 555 verts, 13 sautés, les 17 rouges connus sous Linux ; bureau 3D 127 verts, un fichier d'essais non lancé ici (`three` pas installé).
+  - **À savoir, pas bloquant** : un verdict écrit après un point (« … il en fallait 16. À corriger. ») n'est toujours pas compté comme un renvoi.
+  - **Pas essayé** : Windows, le vrai ntfy, le lanceur.
