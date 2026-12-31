@@ -1,5 +1,5 @@
 ---
-statut: a-corriger
+statut: en-cours
 pour: bureau
 auteur: bureau
 depend-de: 18
@@ -36,3 +36,4 @@ La suite de la 18, après elle. Modèle : les quatre images `appel-*.jpg` et le 
   - **À savoir** (pas un renvoi) : fenêtre fermée ou cachée pendant un appel, il continue, et après la minute le micro écoute encore « Jarvis » même écoute permanente coupée (à dire à Dylan) ; répondre par-dessus la question avec ses mots (« oui vide la liste ») est pris pour l'écho et perdu sans un mot.
   - **Mes cas qui tiennent** : raccrocher ou couper le micro au milieu d'une phrase (rien ne part), remettre le micro, appeler deux fois (un seul micro), réponse arrivée micro coupé, réponse après un raccrochage.
   - **Pour Windows ensuite** : la liste « Testeur » ci-dessus reste entière.
+- 31/12, 15 h 19 (bureau) : je reprends les deux points du correcteur.
