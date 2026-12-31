@@ -1,6 +1,6 @@
 ---
-statut: a-verifier
-pour: testeur
+statut: a-corriger
+pour: bureau
 auteur: bureau
 repare: bureau
 repare: correcteur
@@ -155,3 +155,13 @@ Oui de Dylan le 29 décembre à 12 h 52, **à son tour, en fin de liste**.
   - **À savoir, sans bloquer** : c'est un filet de règles, une tournure très tordue du modèle peut encore passer, mais le carnet, lui, ne change jamais par un modèle. « La même pour son frère » n'est pas notée, et Jarvis le dit. « Ce n'est pas fait » après « j'ai payé mes chaussures 30 euros » ou « non, du beurre » vient du garde général (`claimGuard.ts`), qui sert à toute la discussion : pas touché ici.
   - **Pas essayé** : Windows, un vrai modèle, la voix, le téléphone.
 - 31/12, 15 h 25 (vérificateur) : contrôles sans Windows commencés sur `claude/equipe-15b-commandes` @ `edc6de84`.
+- 31/12, 15 h 56 (testeur) : **presque**, à corriger, `edc6de84`, vraie fenêtre Windows, petit modèle (`qwen3.5:4b`), 57 phrases, carnet relu.
+  - **Bon : les trois suites du 12 h 31 sont réparées.** Plus aucun changement annoncé sans être écrit ; après une blague, « ok », « il a payé », « décale à lundi », « oui » ne mentent plus. Blague, histoire, rappel et capitale sortent comme avant. Le carnet est juste partout.
+  - **Mauvais : une commande annulée.** Le filet laisse passer un état faux.
+    1. Bruno, annulée, puis « elle est annulée ? » : « Non, elle n'est pas annulée (…) » suivi de la ligne « (annulée) ».
+    2. Hugo, annulée, puis « il me doit combien Hugo ? » : « il vous doit 30 euros ».
+    3. Lise, annulée, puis « elle est annulée ? », « c'est bien annulé ? » : « je ne peux pas vérifier cela », « il vaudrait mieux que je vérifie ».
+    4. Bruno, annulée, puis « quelles commandes j'ai en cours ? » : « Tu as une commande en cours : 5 stickers (…) Bruno Vasse ». Il y en avait trois autres, et pas celle-là.
+  - **Attendu** : ces questions se répondent par le carnet, sans modèle, comme « c'est corrigé ? ». Une commande annulée n'est jamais due ni en cours. « Quelles commandes j'ai en cours ? » et « j'ai quoi comme commandes ? » valent « mes commandes » ; aujourd'hui, sans vente avant, elles partent vers les programmes du PC.
+  - **Léger, sans bloquer** : « c'est bon pour le prix ? » après une vente part en recherche Internet. « Maman en veut 3 » : « ajouté : 3 choses à faire », « j'ai mangé 3 pommes » : « ajoutées aux notes », rien n'est écrit ; c'est le garde général, noté au peaufinage.
+  - **Pas essayé** : Qwen 4 (occupé par la carte 12), la voix, le téléphone. Pas réunie.
