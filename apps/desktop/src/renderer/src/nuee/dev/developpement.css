@@ -114,6 +114,10 @@
 .nuee .developer-confirmation-dock-inner pre { max-height: none; }
 .nuee .developer-confirmation-dock-inner > :last-child { position: sticky; bottom: 0; margin: 0 -20px; padding: 10px 20px 14px; background: #ffa63d; }
 
+/* Petite fenêtre : la carte à valider a toute la place. */
+.nuee-petit .nuee-dev-fil:has([data-developer-confirmation-dock]) :is(.nuee-dev-messages, .nuee-voir-code, .nuee-dev-avis) { display: none; }
+.nuee-petit .nuee-dev-fil .developer-confirmation-dock { margin-top: auto; }
+
 /* --- L'application, le code, les modèles : à droite. --- */
 .nuee-dev-page, .nuee-dev-panneau { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
 .nuee-dev-page-tete { display: flex; align-items: center; gap: 6px; height: 40px; }

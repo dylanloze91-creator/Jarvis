@@ -536,6 +536,16 @@ une enceinte non modifiée garde exactement le même comportement ; `orchestra.c
 - la sphère (`cadence.ts`) : trente images par seconde au plus, rien fenêtre cachée, pendant un jeu, sous un panneau, ou si Windows demande moins d'animations ; `jeu` et `cachee` viennent de `system:snapshot` (la page se croit toujours visible, `backgroundThrottling: false`) ; ce qu'elle coûte se lit dans le panneau « Machine » ;
 - au milieu de la sphère, seulement la vraie pièce de l'atelier ; rien d'inventé.
 
+### Le côté développement de la Nuée (carte 18c, branche `claude/equipe-18c-developpement`, 31 décembre 2026)
+
+- seulement avec l'aspect Nuée ; l'ancien aspect garde son écran, et les deux partagent `useDeveloppeur` (ouverture, voix, discussion) ;
+- **supprimer un projet du PC** passe par une seule porte (`project/suppression.ts`, `answerRemoval`) : une carte avec le nom, le chemin exact et le nombre de fichiers, jamais une phrase, une enceinte ni le téléphone ; la fenêtre n'envoie qu'un numéro de carte, le chemin vient du registre ;
+- tout est relu entre la carte et le clic, et au moindre changement la carte est montrée de nouveau ; refusés : ce que liste `platform/proteges.ts`, un lien, un dossier qui en contient un autre de la liste ou qui est dedans, une copie du code de Jarvis, une mission en cours ;
+- la corbeille seulement (`shell.trashItem`, jamais `moveToTrash`, qui efface pour de bon un dossier trop gros) ; ce que la corbeille ne peut pas prendre est refusé avant (`platform/corbeille.ts`), et ne pas savoir vaut un refus ; « supprimé » n'est dit qu'une fois le dossier parti ;
+- « Fermer » ne bouge rien sur le PC (`fermeLe` au registre) ;
+- la page d'un projet s'affiche dans un cadre d'une autre origine (`frame-src http://127.0.0.1:*`), sans aucun canal de Jarvis ; un programme ne se lance qu'après une carte ;
+- pas de bouton « Logiciels branchés » tant que la 15g n'est pas validée.
+
 ### Les ratés de Jarvis (carte 11b, branche `claude/equipe-11b-rates`, 30 décembre 2026)
 
 - repérés par règles (`packages/core/src/rates/reperer.ts`), avec le chef d'orchestre seulement, en silence : aucune question, et la phrase suit son chemin ; dans le doute rien n'est noté ; « non, en jaune » est une retouche ;

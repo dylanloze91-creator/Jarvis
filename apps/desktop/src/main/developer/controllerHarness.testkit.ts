@@ -9,7 +9,7 @@ import {
   type Settings,
 } from '@jarvis/core';
 import type { DevConfirmation, DeveloperState } from '../../shared/developerIpc.js';
-import { DeveloperController } from './controller.js';
+import { DeveloperController, type ControllerDeps } from './controller.js';
 import type { JournalIo } from './mission/history.js';
 import type { FakeOllama } from './models/fakeOllama.testkit.js';
 import {
@@ -50,6 +50,8 @@ export interface HarnessOptions {
   reservedRepo?: (path: string) => boolean;
   /** Journal de mission : délai court, rename ou rm qui ne se termine pas. */
   journalIo?: JournalIo;
+  /** Explorateur et corbeille : sans eux, un essai qui les touche échoue au lieu d'agir. */
+  bureau?: ControllerDeps['bureau'];
   /** Reçoit chaque état, comme la fenêtre et la discussion. */
   onState?: (state: DeveloperState) => void;
 }
@@ -190,6 +192,7 @@ export function createHarness(options: HarnessOptions): Harness {
     chatGraceMs: 0,
     verifyWebGameRuntime: options.verifyWebGameRuntime,
     journalIo: options.journalIo,
+    bureau: options.bureau,
     ...(options.reservedRepo ? { reservedRepo: options.reservedRepo } : {}),
     emit: (state) => {
       states.push(structuredClone(state));

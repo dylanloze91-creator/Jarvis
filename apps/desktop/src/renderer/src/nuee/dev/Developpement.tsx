@@ -122,7 +122,8 @@ export function Developpement({
   const etat = project ? etatProjet(state, project, Date.now()) : null;
   const alerteModele = settings && state.model.ollamaModelsAt ? codeModelWarning(settings.developer, state.model.ollamaModels) || (codeModel ? null : 'Aucun modèle choisi pour écrire le code : une mission ne partira pas.') : null;
   const change = tache?.diff ?? [];
-  const accueil = !project && !travail && !state.confirmation;
+  const plan = tache?.status === 'awaiting-approval';
+  const accueil = !project && !travail && !state.confirmation && !plan;
   const messages = projectChat?.messages ?? [];
 
   const colonneProjets = (
@@ -219,8 +220,8 @@ export function Developpement({
         ) : (
           <>
             <div className="nuee-dev-messages">
-              {messages.length === 0 && !travail && !rapport ? (
-                <p className="nuee-dev-vide">{project && !pret ? `${etat!.dit}` : `Dis ce que tu veux changer dans « ${project?.name ?? 'ton projet'} ». Jarvis te montre avant de garder.`}</p>
+              {project && messages.length === 0 && !travail && !rapport && !plan ? (
+                <p className="nuee-dev-vide">{pret ? `Dis ce que tu veux changer dans « ${project.name} ». Jarvis te montre avant de garder.` : etat!.dit}</p>
               ) : null}
               {messages.map((message) =>
                 message.role === 'user' ? (
