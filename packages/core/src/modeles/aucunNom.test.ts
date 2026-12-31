@@ -34,7 +34,7 @@ function fichiers(dossier: string): string[] {
 /** Le code sans ses commentaires, ligne pour ligne. */
 export function sansCommentaires(source: string): string[] {
   let dedans = false;
-  return source.split('\n').map((ligne) => {
+  return source.split(/\r?\n/).map((ligne) => {
     let reste = ligne;
     if (dedans) {
       const fin = reste.indexOf('*/');
@@ -65,5 +65,10 @@ describe('un seul endroit connaît les noms des modèles', () => {
   it('voit un nom dans le code, pas dans un commentaire', () => {
     const code = ["const a = 'qwen9:1b'; // qwen9", '/* qwen9', 'qwen9 */ const b = 1;', "const u = 'http://x/qwen9';"].join('\n');
     expect(sansCommentaires(code).map((ligne) => NOM.test(ligne))).toEqual([true, false, false, true]);
+  });
+
+  it('pareil avec les fins de ligne de Windows', () => {
+    const code = ['const a = 1; // qwen9', '/* qwen9', 'qwen9 */ // qwen9', "const b = 'qwen9'; // fin"].join('\r\n');
+    expect(sansCommentaires(code).map((ligne) => NOM.test(ligne))).toEqual([false, false, false, true]);
   });
 });
