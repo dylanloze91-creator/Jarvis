@@ -15,7 +15,8 @@ const POIGNEE_MS = 2000;
 const LIGNE_MAX = 200_000;
 
 export interface LienDirect {
-  envoyer: (demande: { id: string; texte: string; jusqua: string }) => void;
+  /** Faux : le lien s'est coupé avant, rien n'est parti. */
+  envoyer: (demande: { id: string; texte: string; jusqua: string }) => boolean;
   /** Ce que VX a répondu, gardé jusqu'à `lue()`. */
   reponse: () => ReponseVx | null;
   /** Dit à VX que la réponse est arrivée. Sans cela, il la laisse dans un fichier. */
@@ -75,7 +76,11 @@ export async function ouvrirLien(dossier: string, pid: number, avancement: (text
         pret = true;
         clearTimeout(trop);
         rendre({
-          envoyer: (demande) => dire({ version: 1, ...demande }),
+          envoyer: (demande) => {
+            const ouvert = canal.writable;
+            dire({ version: 1, ...demande });
+            return ouvert;
+          },
           reponse: () => reponse,
           lue: () => void (canal.writable && canal.end(`${JSON.stringify({ recue: true })}\n`)),
           fini,

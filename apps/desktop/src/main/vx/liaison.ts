@@ -88,14 +88,14 @@ export class LiaisonVx {
     }
   }
 
-  private async transmettre(texte: string, attente: AttenteVx, depart: EtatVx, lien: LienDirect | null): Promise<RetourVx> {
+  private async transmettre(texte: string, attente: AttenteVx, depart: EtatVx, ouvert: LienDirect | null): Promise<RetourVx> {
     const id = randomUUID();
     const fichier = join(this.deps.dossier(), 'demandes', `${id}.json`);
     const depose = Date.now();
     const max = this.deps.demandeMaxMs ?? DEMANDE_MAX_MS;
     const jusqua = new Date(depose + max).toISOString();
-    if (lien) lien.envoyer({ id, texte, jusqua });
-    else {
+    const lien = ouvert?.envoyer({ id, texte, jusqua }) ? ouvert : null;
+    if (!lien) {
       try {
         await mkdir(join(this.deps.dossier(), 'demandes'), { recursive: true });
         await writeFile(`${fichier}.tmp`, JSON.stringify({ version: 1, texte, jusqua }));
