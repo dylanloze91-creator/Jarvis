@@ -68,7 +68,7 @@ export function cerveau(canvas) {
         float repos=.26+.12*sin(t*.9-d*3.);
         float passe=pow(max(0.,sn(vec3(q*1.6+vec3(0.,0.,t*.35)))),3.)*1.6;            // étincelles qui se promènent
         float entree=pow(max(0.,sin((d*7.+t*6.))),6.)*(.5+3.4*voix);                 // écoute : vers le centre
-        float sortie=pow(max(0.,sin((d*6.5-t*7.))),4.)*(.10+2.6*voix)+voix*.9*exp(-d*1.4); // parle : vers dehors
+        float sortie=pow(max(0.,sin((d*6.5-t*7.))),4.)*(.10+1.9*voix)+voix*.40*exp(-d*1.4); // parle : vers dehors
         float pense=pow(max(0.,sn(q*3.2+vec3(t*1.1,-t*.8,t*.6))),2.)*2.6;
         float e=repos+w.x*passe+w.y*entree+w.z*pense+w.w*sortie;
         vec3 lum=glace*(fil*1.5+halo*halo*.20)*e;

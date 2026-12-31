@@ -101,6 +101,9 @@ export function meduse(canvas) {
   const LOIN = [[-3.6, 1.35, -3.2], [3.5, 1.25, -2.6], [-2.5, -0.35, -1.6], [2.7, -0.7, -1.4], [-4.9, -0.2, -4.6], [5.0, 0.35, -4.4], [-1.7, 2.35, -4.8], [1.8, 2.5, -5.2], [3.9, -1.9, -3.2], [-3.9, -1.9, -3.4], [4.9, 2.3, -5.6], [-0.9, 3.3, -6.5]];
   const petites = LOIN.map((p, i) => { const m = une(i * 0.37 + 0.2, true); m.position.set(...p); m.scale.setScalar(0.26); m.userData.p = p; scene.add(m); return m; });
 
+  // Sur un écran étroit, elles se rapprochent : celle qui travaille reste toujours visible.
+  const ETROIT = LOIN.map(([x, y, z], i) => ({ 3: [-1.3, 2.35, -0.8], 1: [1.35, 2.1, -0.9], 8: [1.45, -1.35, -0.4] })[i] ?? [x * 0.36, y * 1.25 + (i % 2 ? 0.5 : -0.3), z]);
+
   // Le plancton. Il vient vers Jarvis quand tu parles, il s'écarte quand il répond.
   const h = hasard(3), N = 900, pos = new Float32Array(N * 3), g = new Float32Array(N);
   for (let i = 0; i < N; i++) { pos.set([(h() - 0.5) * 13, (h() - 0.5) * 8, (h() - 0.5) * 9 - 1], i * 3); g[i] = h(); }
@@ -121,7 +124,7 @@ export function meduse(canvas) {
       const R = relais(depuis);
       eau.material.uniforms.asp.value = camera.aspect; plancton.material.uniforms.px.value = S.renderer.getPixelRatio();
       grande.position.set(Math.sin(t * 0.21) * 0.10, 0.55 + Math.sin(t * 0.6) * 0.06, 0); grande.rotation.set(0.42 + Math.sin(t * 0.33) * 0.05, t * 0.08, -0.14 + Math.sin(t * 0.27) * 0.05); grande.scale.setScalar(1.02);
-      petites.forEach((m, i) => { const f = i === R.equipe ? w.reflechit * R.force : 0; m.userData.f = f; const p = m.userData.p;
+      petites.forEach((m, i) => { const f = i === R.equipe ? w.reflechit * R.force : 0; m.userData.f = f; const p = camera.aspect < 0.8 ? ETROIT[i] : m.userData.p;
         m.userData.u.eclat.value = 0.42 + f * 1.5 + w.parle * voix * 0.15; m.userData.u.ambre.value = f; m.scale.setScalar(0.26 + f * 0.05);
         m.position.set(p[0] + Math.sin(t * 0.2 + i) * 0.15, p[1] + Math.sin(t * 0.35 + i * 2) * 0.12, p[2]); m.rotation.z = Math.sin(t * 0.3 + i) * 0.2; });
       camera.position.set(0, 0.05, 6.6); camera.lookAt(0, -0.12, 0);

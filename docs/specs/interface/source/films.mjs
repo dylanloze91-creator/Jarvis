@@ -11,7 +11,7 @@ const nav = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swifts
 const p = await nav.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1.5 }); p.on('pageerror', (e) => console.log('ERREUR', e.message));
 await p.goto(`file://${ici}/.fait/photo.html`);
 await p.evaluate((style) => window.ouvrir({ style, ecran: 'tel-appel', moment: 'attend', densite: 1.5 }), style); await p.evaluate(() => document.fonts.ready);
-const f = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(IPS), '-c:v', 'mjpeg', '-i', '-', '-vf', 'scale=576:1248:flags=lanczos', '-c:v', 'libx264', '-preset', 'slow', '-crf', '21', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', path.join(ici, `../appel-${style}.mp4`)], { stdio: ['pipe', 'inherit', 'inherit'] });
+const f = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(IPS), '-c:v', 'mjpeg', '-i', '-', '-vf', 'scale=576:1248:flags=lanczos', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '25', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', path.join(ici, `../appel-${style}.mp4`)], { stdio: ['pipe', 'inherit', 'inherit'] });
 let t = 5;
 for (const [m, d] of SUITE) for (let i = 0; i < Math.round(d * IPS); i++) { t += 1 / IPS; await p.evaluate(([t, dt, m]) => window.image(t, dt, m), [t, 1 / IPS, i === 0 ? m : null]); if (!f.stdin.write(await p.screenshot({ type: 'jpeg', quality: 95 }))) await once(f.stdin, 'drain'); }
 f.stdin.end(); await once(f, 'close'); await nav.close(); console.log(style, 'fini');

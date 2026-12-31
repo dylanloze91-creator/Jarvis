@@ -78,7 +78,7 @@ export function robot(canvas) {
   const vis = document.createElement('canvas'); vis.width = 620; vis.height = 370; const vx = vis.getContext('2d'); const vt = new THREE.CanvasTexture(vis); vt.colorSpace = THREE.SRGBColorSpace; vt.anisotropy = 8;
   const face = new THREE.Mesh(new THREE.PlaneGeometry(1.24, 0.74), new THREE.MeshBasicMaterial({ map: vt, transparent: true, toneMapped: false })); face.position.set(0, -0.01, 0.503); tete.add(face);
   const barres = new Float32Array(9);
-  function visage({ t, w, voix, regX, regY }) {
+  function visage({ t, w, voix: vive, regX, regY }) {
     vx.clearRect(0, 0, 620, 370); vx.fillStyle = '#ffe7b3'; vx.strokeStyle = '#ffe7b3'; vx.lineCap = 'round';
     const cl = t % 4.3; let ouv = cl < 0.16 ? Math.abs(cl - 0.08) / 0.08 : 1; ouv = Math.max(0.06, ouv * (1 - 0.35 * w.attend) * (1 + 0.16 * w.ecoute));
     const dx = regX * 26, dy = regY * 20;
@@ -91,7 +91,7 @@ export function robot(canvas) {
     // La bouche : au repos un sourire ; quand il parle, neuf barrettes.
     const my = 268 + dy * 0.6, mx = 310 + dx * 0.7; const p = w.parle;
     if (p < 0.98) { vx.globalAlpha = 1 - p; vx.lineWidth = 15; vx.beginPath(); if (w.reflechit > 0.5) { vx.moveTo(mx - 26, my + 10); vx.lineTo(mx + 30, my + 4); } else if (w.ecoute > 0.5) vx.ellipse(mx, my + 6, 17, 15 + voix * 10, 0, 0, 7); else vx.arc(mx, my - 40, 70, 0.8, 2.34); vx.stroke(); vx.globalAlpha = 1; }
-    if (p > 0.02) for (let i = 0; i < 9; i++) { const k = 1 - Math.abs(i - 4) / 5.4; const cible = voix * k * (0.6 + 0.4 * Math.sin(t * 23 + i * 1.9)); barres[i] += (cible - barres[i]) * 0.6; const h = 16 + barres[i] * 128; vx.globalAlpha = p; vx.beginPath(); vx.roundRect(mx - 145 + i * 33, my + 10 - h / 2, 21, h, 10.5); vx.fill(); } vx.globalAlpha = 1; vt.needsUpdate = true;
+    if (p > 0.02) for (let i = 0; i < 9; i++) { const k = 1 - Math.abs(i - 4) / 5.4; const cible = voix * 1.05 * k * (0.6 + 0.4 * Math.sin(t * 23 + i * 1.9)); barres[i] += (cible - barres[i]) * 0.6; const h = 16 + barres[i] * 128; vx.globalAlpha = p; vx.beginPath(); vx.roundRect(mx - 145 + i * 33, my + 10 - h / 2, 21, h, 10.5); vx.fill(); } vx.globalAlpha = 1; vt.needsUpdate = true;
   }
   // Les bras : deux flexibles et deux pinces rondes.
   const mains = [-1, 1].map((s) => { const m = new THREE.Group(); corps.add(m); pose(new THREE.SphereGeometry(0.15, 28, 20), creme, 0, 0, 0, m); for (const k of [-1, 1]) { const d = pose(new THREE.CapsuleGeometry(0.05, 0.12, 6, 14), rouge, k * 0.08, 0.15, 0.03, m); d.rotation.z = -k * 0.35; } const tube = new THREE.Mesh(new THREE.BufferGeometry(), sombre); tube.castShadow = true; corps.add(tube); pose(new THREE.SphereGeometry(0.14, 24, 16), sombre, s * 0.88, 1.18, 0, corps); return { m, tube, s, p: new THREE.Vector3() }; });
@@ -101,7 +101,7 @@ export function robot(canvas) {
   return {
     S,
     etiquettes: () => tiroirs.map((q, i) => ({ nom: EQUIPES[i], ...S.place(corps.localToWorld(v.copy(q.outil.position).add(new THREE.Vector3(0, 0.42, 0))).clone()), force: q.f ?? 0 })),
-    image({ t, w, voix, depuis }) {
+    image({ t, w, voix, vive = voix, depuis }) {
       const R = relais(depuis); const T = tiroirs[R.equipe];
       tiroirs.forEach((q, i) => { const f = i === R.equipe ? w.reflechit * R.force : 0; q.f = f; const e = f * f * (3 - 2 * f); q.t.position.z = e * 0.34; q.outil.visible = f > 0.03; if (q.outil.visible) { const m = Math.max(0, (f - 0.25) / 0.75), k = m * m * (3 - 2 * m); q.outil.position.set(mel(q.g.position.x, 1.42, k), mel(q.g.position.y, 1.62, k) + Math.sin(k * Math.PI) * 0.10, mel(0.55, 1.02, Math.min(1, k * 1.8))); q.outil.scale.setScalar(0.3 + k * 1.05); q.outil.rotation.y = Math.sin(t * 1.7) * 0.4; } });
       const saut = w.parle * voix;
@@ -117,7 +117,7 @@ export function robot(canvas) {
         m.position.copy(p); m.rotation.z = -s * (0.2 + w.parle * 0.35 + (s < 0 ? w.reflechit * 0.6 + w.ecoute * 0.3 : 0)) + (w.attend + (s > 0 ? w.ecoute : 0)) * Math.PI; 
         const a = new THREE.Vector3(s * 0.90, 1.18, 0), mi = a.clone().lerp(p, 0.5).add(new THREE.Vector3(s * 0.26, -0.16, 0.02)); tube.geometry.dispose(); tube.geometry = new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(a, mi, p.clone()), 22, 0.062, 12);
       });
-      visage({ t, w, voix, regX, regY }); prec = t;
+      visage({ t, w, voix: vive, regX, regY }); prec = t;
       camera.position.set(0.25, 2.15, 10.4); camera.lookAt(0, 1.42, 0);
       S.dessiner();
     },
