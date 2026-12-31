@@ -1,5 +1,5 @@
 ---
-statut: a-corriger
+statut: en-cours
 pour: senior
 repare: testeur
 auteur: testeur
@@ -44,3 +44,4 @@ depend-de: rien
   - **À savoir, sans bloquer** : un nom de fichier avec « % » (`50%.png`) fait planter le contrôle (« URI malformed ») au lieu de le faire rater ; une image écrite dans un script de `index.html` est dite manquante à tort ; une page qui fait `alert()` en s'ouvrant est dite « ne répond pas » ; « un site avec une page d'accueil qui s'ouvre sur mes photos » devient une page simple.
   - **Sous Windows, après la correction** (testeur) : une page qui demande la caméra reçoit un refus, aucun voyant allumé ; la mission « page » refaite s'ouvre encore d'un double-clic. L'essai en vrai de 23 h 41 reste valable pour le reste.
 - 31/12, 1 h 07 (responsable) : **première tâche du senior**, elle retient la 5.0.86. Tout refuser à la page vérifiée (caméra, micro, notifications, position, tout le reste), puis le point 2. Vérificateur dès qu'elle est rendue.
+- 31/12, 01 h 11 (senior) : **je la prends**, branche `claude/equipe-03z-page-simple`, posée sur `4d21ea83`.

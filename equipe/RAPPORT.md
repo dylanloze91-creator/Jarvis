@@ -6,7 +6,7 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Senior
 
-- **État** : terminé, 31/12 00 h 09
+- **État** : au travail, 31/12 01 h 11 (03z)
 - **04l** (se souvenir) : les quatre réponses inventées sont corrigées, rendue au testeur. Pas encore réessayée avec le vrai modèle.
 - **Décidé par Dylan (04l)** : un mot de passe dit dans une discussion peut être gardé et redit.
 - **09j** (« Annuler » dans VX) : validée dans la vraie fenêtre. La suite attend la publication.
