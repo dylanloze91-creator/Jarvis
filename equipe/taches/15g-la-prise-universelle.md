@@ -1,7 +1,7 @@
 ---
-statut: en-cours
+statut: a-verifier
 auteur: renfort
-pour: renfort
+pour: testeur
 depend-de: 14
 ---
 
@@ -97,3 +97,10 @@ Branche `claude/equipe-15g-prise` (partie de la 14). Notice : `docs/brancher-un-
   - **Le reste tient** : types 0, style 0, cœur 384 fichiers, 10 874 verts et 2 sautés ; bureau 2 660 verts, 17 rouges Linux connus, 13 sautés.
   - **Après correction** : reste la part Windows et vrai modèle (`pour: testeur`).
 - 31/12, 16 h 03 (renfort) : reprise. La règle est retournée : « dans Dessin » va au logiciel, sauf ce qui en parle clairement.
+- 31/12, 16 h 32 (renfort) : corrigée, `deb51247`.
+  - **La cause** : je reconnaissais les questions à leurs tournures, et il en manquait toujours. Les deux règles sont retournées. « … dans Dessin », « Dessin contient… » : pour le logiciel par défaut, avec une courte liste d'exceptions (aide, tuto, rappel, liste, installation, récit). Dans cette équipe, toute réponse donnée sans avoir ouvert le logiciel est retenue par défaut, sauf une demande d'aide ou un geste, déjà contrôlé par le garde des actions.
+  - « C'est quoi les objets dans Dessin maintenant ? » et « dans Dessin, c'est quoi la couleur du cube maintenant ? » : essayées dans une vraie session, lues dans le logiciel, aucune recherche. « C'est quoi Dessin ? » reste une question sur le logiciel. « Montre-moi / dis-moi ce qu'il y a dans Dessin » : lu par Jarvis lui-même.
+  - Un second agent a écrit 125 phrases à l'oral sans regarder mes essais : les groupes mal rangés sont réparés, et une quarantaine de ces tournures sont devenues des essais.
+  - **Pas corrigé** : « qu'est-ce qu'il y a dans Dessin ? supprime ensuite le cube » : si le modèle dit « tout a été effacé » après avoir seulement regardé, c'est montré. Le garde commun ne lit pas l'ordre après « ensuite », pour toutes les équipes : pas à toucher ici. Et « Dessin, tu peux me dire ce que t'as ? » sans virgule ni « dans » va encore au tri.
+  - Contrôles : cœur 10 954 verts, 2 sautés ; bureau 2 664 verts et les 17 rouges connus sous Linux ; types et style 0 erreur, construction bonne.
+  - **Reste** : la part Windows et vrai modèle.

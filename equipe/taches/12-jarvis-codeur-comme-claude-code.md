@@ -1,5 +1,5 @@
 ---
-statut: a-corriger
+statut: en-cours
 auteur: renfort
 pour: renfort
 depend-de: 
@@ -129,3 +129,4 @@ Branche `claude/equipe-12-codeur`, commit `eda6ecf5`.
   - **Essais à moi** qui tiennent : commande en boucle, même échec trois fois, script ajouté à `package.json` (carte, refus respecté), `.env`, crochets `.git`, chemin `../`.
   - **À savoir** : quand la sortie des essais ne compte aucun test, la mission dit « Bloqué » mais le rapport dit « réussi » (le bouton « Appliquer » s'offre) ; vu après suppression du fichier d'essais. Sans doute pas venu de cette carte.
   - **Testeur** : ta part Windows sur `eda6ecf5` reste utile (cage, commandes, dix demandes) ; la carte est rendue au renfort.
+- 31/12, 16 h 32 (renfort) : reprise.
