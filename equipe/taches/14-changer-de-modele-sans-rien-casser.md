@@ -2,7 +2,7 @@
 statut: a-faire
 quand: apres-5086
 code: pret
-controle: bon
+controle: a-corriger
 pour: bureau
 depend-de: 11b, 11d
 ---
@@ -46,3 +46,7 @@ Branche `claude/equipe-14-modeles` (partie de la 15c). Il faut Windows, Ollama, 
 - 31/12, 3 h 31 (correcteur, comme vérificateur) : je prends les contrôles d'avance de `1a8bbc1c`.
 - 31/12, 3 h 48 (correcteur, comme vérificateur) : **Contrôles d'avance : bon**, commit `1a8bbc1c`. Changement puis « Revenir » essayés sur plusieurs réglages (tête, discussion, code) : tout revient à l'identique. L'examen ne prend qu'un modèle installé, ne télécharge et ne change rien. Types et style sans erreur, cœur 10 290 verts, bureau 2 554 verts et les 17 rouges connus sous Linux. Fusion avec `claude/equipe` sans conflit. **À reprendre avant de réunir** : la réparation de la 15a (`d2ae2976`) et celle de la 11d (`ba78a73d`). À savoir, sans bloquer : un modèle sans outils peut être choisi comme tête, la page écrit seulement « sans outils ». Pas essayé : Windows, la page à l'écran, un vrai Ollama.
 - 31/12, 4 h 48 (testeur Windows) : je prends l’essai d’avance Windows de `1a8bbc1c` (page des modèles, faux Ollama, aucun vrai modèle).
+- 31/12, 4 h 54 (testeur Windows) : **Essai d'avance : à corriger**, commit `1a8bbc1c`, rien réuni.
+  - **À corriger (un seul point)** : sous Windows, `packages/core/src/modeles/aucunNom.test.ts` est rouge (42 lignes, toutes des commentaires). Cause : les fichiers y ont des fins de ligne CRLF, `source.split('\n')` laisse un `\r`, et le retrait des commentaires `//` ne marche plus. Avec `split(/\r?\n/)`, essayé sans rien enregistrer : 2 sur 2 verts. Sans ça, la publication, qui se fait sous Windows, serait arrêtée.
+  - **Bon sous Windows** (faux Ollama, aucun vrai modèle) : construction et types ; autres essais du dossier des modèles 46 verts ; bureau (modèles, Strata, VX, topo, idées, contexte) 241 verts, 1 sauté. Page des modèles : changer la tête, la discussion et le code, la réponse vient bien du modèle choisi sans redémarrer ; « Revenir » remet l'ancien ; même modèle pour les deux : 8 192 et la page le dit ; tête d'origine 131 072. Examen : progression, « Arrêter », arrêt quand on parle, comparaison des deux, aucun téléchargement demandé.
+  - **Pas essayé** : un vrai Ollama, les vraies notes d'examen, le jeu ouvert pendant l'examen, la mission de code, la voix.
