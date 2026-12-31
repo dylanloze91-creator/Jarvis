@@ -18,7 +18,7 @@ export function trajet(plan, de, a) {
   return mieux;
 }
 
-class Acteur {
+export class Acteur {
   constructor(plan, cle, poste) {
     this.plan = plan;
     this.cle = cle;
@@ -97,7 +97,7 @@ export class Table {
   /** `surBouge(cle, aSonBureau)` : quelqu'un quitte sa place ou la retrouve. */
   constructor(plan, postes, surBouge) {
     this.plan = plan;
-    this.acteurs = Object.fromEntries(Object.entries(postes).filter(([, p]) => p.perso).map(([cle, p]) => [cle, new Acteur(plan, cle, p)]));
+    this.acteurs = Object.fromEntries(Object.entries(postes).filter(([, p]) => p.perso && !p.chef).map(([cle, p]) => [cle, new Acteur(plan, cle, p)]));
     this.surBouge = surBouge;
     this.presents = [];
     this.reste = 0;

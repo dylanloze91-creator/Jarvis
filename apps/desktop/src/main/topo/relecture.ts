@@ -22,6 +22,8 @@ export interface TopoDeposit {
   correction: number;
   /** `true` : déjà parti, le testeur le relit après coup. */
   envoye: boolean;
+  /** Ce que le testeur doit savoir pour le relire ; ne change pas l'empreinte. */
+  note?: string;
 }
 
 export interface TopoAnswer {

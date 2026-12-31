@@ -150,7 +150,7 @@ export function horaires({ reglages, el, heure, teinte, surChange }) {
 
   /** Dans sa fiche. */
   function partie(m, p) {
-    if (!lu || m.allure === 'vide') return [];
+    if (!lu || m.allure === 'vide' || m.chef) return [];
     const la = de(m.cle);
     const titre = el('h3', '', 'Son temps');
     if (!la) return [titre, el('p', '', `Inconnu. ${pourquoi(m)}`), el('p', 'discret', `Sept jours : ${bilan(p)}.`)];
@@ -187,7 +187,7 @@ export function horaires({ reglages, el, heure, teinte, surChange }) {
       return;
     }
     const debut = debutDuJour(lu.t, reglages.fuseau);
-    const gens = reglages.equipe.filter((m) => m.allure !== 'vide');
+    const gens = reglages.equipe.filter((m) => m.allure !== 'vide' && !m.chef);
     // Celui qu'on ne voit pas ailleurs d'abord, puis l'ordre des réglages : jamais un classement aux heures.
     const ordre = [...gens.filter((m) => m.traces?.missions), ...gens.filter((m) => !m.traces?.missions)];
     const semaines = septJours(lu.t, reglages.fuseau);

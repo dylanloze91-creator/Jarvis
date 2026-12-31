@@ -63,6 +63,8 @@ export function genre(texte) {
   if (/^(bon(ne)?s?\b|part windows bonne)/.test(t)) return 'bonne';
   if (/^(a verifier|rendue?|corrigee?\b|finie?\b)/.test(t)) return 'rendue';
   if (/^attend\b|l'aspect te plait/.test(t)) return 'question';
+  // « essai en vrai : à corriger », « relecture de …, à corriger » : le verdict vient après ce qui a été essayé (comme Jarvis)
+  if (/^(?!je\s|j['’]|validee|verifiee|bon|part\s)[^\n]{0,140}?(?:[:,]\s*(?:toujours )?|pas validee,\s*|\b(?:un|deux|trois)(?: seul)? points? )a corriger(?=\s*(?:$|[.,;:(]))/.test(t)) return 'renvoyee';
   // « par la fenêtre sur `abc` : part Windows bonne. »
   const suite = /^par la fenetre[^:]{0,60}:\s*(.*)$/.exec(t)?.[1];
   return suite ? genre(suite) : 'note';
@@ -370,7 +372,7 @@ function passage(e, cartes, equipe, deSignature) {
  * Tout ce que la fenêtre montre.
  * `frais` : une nouvelle récente. Ça ne prouve pas qu'il travaille en ce moment, et la fenêtre ne le dit pas.
  */
-export function calculer({ cartes: lues, rapport, commits = [], envois = [] }, reglages, maintenant) {
+export function calculer({ cartes: lues, rapport, commits = [], envois = [], arret = false }, reglages, maintenant) {
   const equipe = reglages.equipe;
   const deSignature = (qui) =>
     equipe.find((p) => p.signatures?.some((s) => sansAccent(s) === sansAccent(qui)))?.cle ?? null;
@@ -442,7 +444,7 @@ export function calculer({ cartes: lues, rapport, commits = [], envois = [] }, r
 
     const frais = Boolean(derniere?.precis) && maintenant - derniere.t < limite;
     return {
-      cle: p.cle, nom: p.nom, poste: p.poste, modele: p.modele ?? null, vide: p.allure === 'vide',
+      cle: p.cle, nom: p.nom, poste: p.poste, modele: p.modele ?? null, vide: p.allure === 'vide' || p.chef === true, // le chef d'atelier n'a pas de carte à lui
       tache: tache && { id: tache.id, titre: nommer(tache.titre), fichier: tache.fichier },
       autres: ouvertes.slice(1).map((c) => ({ id: c.id, titre: nommer(c.titre) })),
       derniere,
@@ -506,6 +508,7 @@ export function calculer({ cartes: lues, rapport, commits = [], envois = [] }, r
 
   const combien = (s) => cartes.filter((c) => c.statut === s && !c.quand).length;
   return {
+    arret, cartes, envois: envois.map((e) => ({ t: e.t, branche: e.branche })), dernierEnvoi: commits[0]?.t ?? null, // pour le chef d'atelier
     patron, personnes, inconnus: [...inconnus.values()], questions, enAttente, rubriques: rapport.rubriques.map((r) => r.titre), echanges: echanges.slice(0, 30),
     passages: echanges.map((e) => passage(e, cartes, equipe, deSignature)).filter(Boolean).map((p) => ({ ...p, titre: nommer(p.titre) })),
     comptes: {

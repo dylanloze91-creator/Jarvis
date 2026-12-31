@@ -91,6 +91,7 @@ export const SETTINGS_FIELD_MAP: Record<string, SettingsFieldLocation> = {
   'initiative.topo': { category: 'parler', subcategory: 'initiative', highlight: 'initiative-topo' },
   'initiative.topoHours': { category: 'parler', subcategory: 'initiative', highlight: 'initiative-topo' },
   'initiative.topoCheck': { category: 'parler', subcategory: 'initiative', highlight: 'initiative-topo' },
+  'initiative.relancer': { category: 'parler', subcategory: 'initiative', highlight: 'initiative-topo' }, // éteint, sans case : Dylan décidera (11d)
   'initiative.ntfyAddress': { category: 'parler', subcategory: 'initiative', highlight: 'initiative-ntfy' },
   'printer.phoneStart': { category: 'services', subcategory: 'printer', highlight: 'printer-phone-start' },
   'vx.enabled': { category: 'services', subcategory: 'vx', highlight: 'vx' },

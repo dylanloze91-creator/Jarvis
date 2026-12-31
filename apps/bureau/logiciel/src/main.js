@@ -15,6 +15,7 @@ import { Agenda } from './etat/moments.js';
 import { occupants } from './etat/reglages.js';
 import { planPour } from './plan.js';
 import { Table } from './reunion.js';
+import { Chef } from './chef.js';
 
 const params = new URLSearchParams(location.search);
 const photo = params.has('photo');
@@ -176,6 +177,9 @@ const agenda = reglages && new Agenda(reglages);
 const table = new Table(plan, postes, (cle, chezLui) => vivant.deplacer(cle, chezLui));
 const immobile = matchMedia('(prefers-reduced-motion: reduce)');
 const MINUTE_A_TABLE = 40; // secondes passées assis pour une carte
+// Le chef d'atelier : devant celui qui est vraiment bloqué, sinon à son bureau.
+const [cleChef, posteChef] = Object.entries(postes).find(([, p]) => p.chef && p.perso) ?? [];
+const chef = posteChef && new Chef(plan, cleChef, posteChef, (chezLui) => vivant.deplacer(cleChef, chezLui));
 let reunion = null;
 let finAnnonce = 0;
 
@@ -200,7 +204,12 @@ function reunir(r) {
 
 function vivreEnsemble(dt) {
   if (!table.libre) renderer.shadowMap.needsUpdate = true;
-  if (table.maj(dt)) placerNoms();
+  const cible = vivant.bloque();
+  // Pendant une réunion, il ne traverse pas la pièce : il ira après.
+  if (table.libre || immobile.matches) chef?.aller(cible && { cle: cible, ...postes[cible] }, immobile.matches);
+  if (chef?.enRoute) renderer.shadowMap.needsUpdate = true;
+  const [a, b] = [table.maj(dt), chef?.maj(dt)];
+  if (a || b) placerNoms();
   if (reunion && (immobile.matches ? performance.now() > finAnnonce : !table.presents.length)) {
     reunion = null;
     vivant.annoncer(null);
@@ -215,7 +224,7 @@ function placerNoms() {
   for (const [cle, p] of Object.entries(postes)) {
     const e = vivant.etiquettes[cle];
     const g = p.perso;
-    const v = (g ? new THREE.Vector3(g.position.x, g.userData.hauteur + (e.classList.contains('ailleurs') ? 0.06 : 0.24), g.position.z) : new THREE.Vector3(...p.ancre)).project(camera);
+    const v = (g ? new THREE.Vector3(g.position.x, g.userData.hauteur + (p.chef ? 0.2 : e.classList.contains('ailleurs') ? 0.06 : 0.24), g.position.z) : new THREE.Vector3(...p.ancre)).project(camera);
     e.hidden = (vue.noms && !vue.noms.includes(cle)) || Math.abs(v.x) > 0.97 || Math.abs(v.y) > 0.95;
     e.style.left = `${((v.x + 1) / 2) * innerWidth}px`;
     e.style.top = `${((1 - v.y) / 2) * innerHeight}px`;
@@ -268,6 +277,9 @@ if (photo) {
     for (let t = 0; t < (marche ? Number(params.get('t') ?? 3.4) : 40) && (marche || table.temps < 3); t += 0.04) table.maj(0.04);
     placerNoms();
   }
+  const cible = !params.has('reunion') && vivant.bloque();
+  if (cible) chef?.aller({ cle: cible, ...postes[cible] }, true);
+  placerNoms();
   dessiner(1.2);
   window.prete = true;
 } else {

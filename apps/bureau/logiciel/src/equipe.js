@@ -35,6 +35,13 @@ const ALLURES = {
     yeux: '#3f6f94', barbe: '#9a9690', coiffure: 'bonnet', lunettes: true,
     haut: '#23707a', col: '#e9dcc0', veste: null, bas: '#4a3b30', chaussures: '#8a5a34', phase: 5.1,
   },
+  // le chef d'atelier : cheveux gris tirés en chignon, lunettes, un haut jaune qu'on repère aussi de dos
+  chef: {
+    genre: 'liste', teinte: '#ff9d3c',
+    taille: 1.02, carrure: 0.98, peau: '#c98556', cheveux: '#c9c5bf', sourcils: '#8f8a83', arc: 0.05,
+    yeux: '#2f2118', coiffure: 'chignon', lunettes: true,
+    haut: '#f2bd1d', col: '#26324a', veste: '#26324a', bas: '#26324a', chaussures: '#1d2026', phase: 0.9,
+  },
 };
 
 /** Quelqu'un dont l'allure n'est pas décrite : un mélange à lui, sa coiffure et ses couleurs changent d'une place à la suivante. */
@@ -71,7 +78,7 @@ export function equipe(scene, occupants, plan) {
     const { x, z, ry } = plan.PLACES[n];
     const vide = m.allure === 'vide';
     const desk = bureau(scene, x, z, ry, n, m.libre);
-    const commun = { nom: m.nom, poste: m.poste, libre: m.libre === true, x, z, ry };
+    const commun = { nom: m.nom, poste: m.poste, chef: m.chef === true, libre: m.libre === true, x, z, ry };
     if (vide) {
       // le bureau attend ; pour une place libre, la chaise est rangée dessous
       const s = m.libre ? { ...depuisBureau(desk, 0, 0.12), ry } : { x: x - 0.25, z: z - 0.3, ry: ry + 0.7 };
