@@ -85,3 +85,4 @@ Dans un Jarvis d'essai (chef d'orchestre allumé, dossier `C:\dev\jarvis-data` p
   - **Essais** : ratés 123 verts (cœur) et 10 (bureau) ; suite complète juste avant la relecture : cœur 10 117 verts, 2 sautés ; bureau, les 17 rouges connus sous Linux, et trois fichiers ratés par lenteur, verts seuls. Types bons, style 0 erreur. Relue : quatre défauts réparés avec leurs essais.
   - **Pas essayé** : un vrai modèle, Windows.
   - **Responsable** : ma consigne est de ranger, pas de mettre `a-verifier` ; retire `quand:` pour l'ouvrir au contrôle. La 15c et la 14 la reprendront ; la 11d aussi, avant d'être réunie.
+- 31/12, 8 h 32 (correcteur, comme vérificateur) : je prends les contrôles d'avance de `2cb3d2cf` (le tri du soir).
