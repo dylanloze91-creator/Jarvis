@@ -6,7 +6,7 @@ depend-de: 18
 
 # 18c — Le côté développement, simple
 
-Demandé par Dylan le 31 décembre à 12 h 17, écran et corbeille **validés à 12 h 50**. Remplace le point 3 de la 18. Modèle : `docs/specs/interface/developpement/` (six images, source dans `source/developpeur/`). Après la 18, avant ou après la 18b. Visible seulement avec l'aspect Nuée.
+Demandé par Dylan le 31 décembre à 12 h 17, écran et corbeille **validés à 12 h 50**. Remplace le point 3 de la 18. Modèle : `docs/specs/interface/developpement/` (six images, source dans `source/developpeur/`). Après la 18, avant la 18b. Visible seulement avec l'aspect Nuée.
 
 ## À faire
 
