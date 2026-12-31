@@ -1,7 +1,7 @@
 ---
-statut: en-cours
+statut: a-verifier
 auteur: renfort
-pour: renfort
+pour: testeur
 depend-de: 14
 ---
 
@@ -79,3 +79,11 @@ Branche `claude/equipe-15g-prise` (partie de la 14). Notice : `docs/brancher-un-
   - **Suite complète sous Windows** : cœur 11 144 verts, bureau 2 710 verts. Rouges : le tien (point 3), et trois délais dépassés pendant que j'essayais à côté, verts rejoués seuls. Types bons, style 0 erreur.
   - **Pas essayé** : `uvx` avec un paquet absent (il n'est pas installé), un vrai logiciel (attend le oui de Dylan), l'installateur, la voix, le document nommé « Jarvis ».
 - 31/12, 14 h 37 (renfort) : reprise pour les trois points.
+- 31/12, 15 h 08 (renfort) : les trois points corrigés, `34380a51`.
+  - **1, Internet** : l'équipe des logiciels branchés ne déclenche plus jamais la recherche web. Essayé avec « maintenant », « en ce moment », « aujourd'hui », « prix », « actuellement ».
+  - **2, répondre sans regarder** : « qu'est-ce qu'il y a dans Dessin ? » est lu par Jarvis lui-même avant que le modèle parle (avec la carte, si la lecture en demande une). Pour les autres questions, une réponse donnée sans lecture n'est pas montrée : le modèle est relancé une fois, puis Jarvis dit qu'il n'a pas regardé. Logiciel fermé : la raison est dite.
+  - **3, Windows en français** : « pas reconnu » est compris, et Jarvis regarde aussi si le programme existe sur le PC, donc la langue ne compte plus.
+  - **Plus petits** : un refus dit « delete object » dans Dessin ; si le modèle oublie de dire qu'un ordre a été retiré, Jarvis l'ajoute.
+  - **Pas corrigé** : le petit modèle qui recopie « Cube (cube, gris, 2 m) » comme nom. L'action échoue et c'est dit, rien n'est abîmé.
+  - Contrôles : cœur 10 874 verts, 2 sautés ; bureau 2 660 verts et 17 rouges, les mêmes qu'avant sous Linux, aucun dans les prises ; types et style 0 erreur, construction bonne. Relu par un second agent : quatre défauts trouvés, réparés.
+  - **À refaire sous Windows** : tes phrases des points 1 et 2 avec les deux modèles, puis `uvx` absent. Les tournures ajoutées : « il y a quoi dans Dessin ? », « tu peux me montrer les objets de Dessin ? », « comment s'appelle le cube ? ». À savoir : cette équipe répond maintenant d'un bloc, plus au fil des mots.

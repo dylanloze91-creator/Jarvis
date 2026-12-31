@@ -13,8 +13,8 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Renfort
 
-- **État** : terminé, 31/12 14 h 36
-- **La prise universelle** (15g) : finie, à vérifier. On relie un logiciel à Jarvis depuis les réglages, puis on lui parle : « dans Blender, ajoute un cube ». Essayée avec de faux logiciels, dont un piégé.
+- **État** : terminé, 31/12 15 h 08
+- **La prise universelle** (15g) : corrigée après l'essai du testeur, à revérifier. Une question sur un logiciel branché se lit dans le logiciel, plus jamais sur Internet ni de tête.
 - **Reste à essayer** : sous Windows, avec un vrai modèle, puis avec FreeCAD.
 - **Attention** : la prise la plus connue pour Blender envoie des informations à son auteur. Jarvis coupe cet envoi de son côté, il faudra aussi le couper dans Blender.
 - **Jarvis qui code en discutant** (12) : première étape finie, à vérifier. Qwen 4 lit, écrit, essaie et corrige tout seul dans une copie, et c'est Jarvis qui dit si c'est réussi. Coupé au départ : rien ne change tant qu'on ne l'allume pas.
