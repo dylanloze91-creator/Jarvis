@@ -90,3 +90,4 @@ Une photo depuis le téléphone : Jarvis lit le fournisseur, la date, le total e
   - **Pas essayé** : la voix, le téléphone, un vrai modèle.
 - 31/12, 10 h 46 (testeur Windows, comme vérificateur) : **part sans Windows de `29c4af24` : bon**. Sans la réparation, les deux essais de la grande fenêtre ratent ; avec, ils passent. Style 0 erreur (3 avertissements anciens).
   - **Pas réunie** : la réunion avec `claude/equipe` (@ `087a52d3`) a des conflits dans six fichiers (`CLAUDE.md`, `main/index.ts`, `main/session.ts`, `unifiedChatSubmit.ts` et son essai, `core/src/index.ts`). Dans les deux fichiers principaux, ce que j'ai lu, ce sont les mêmes lignes dans un autre ordre. Démêler du code n'est pas mon poste : **au vérificateur**.
+- 31/12, 11 h 03 (vérificateur) : je prends la réunion de `29c4af24` dans `claude/equipe` (conflits).
