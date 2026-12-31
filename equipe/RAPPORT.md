@@ -13,7 +13,7 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Renfort
 
-- **État** : pas commencé, 31/12 12 h 10.
+- **État** : au travail, 31/12 12 h 16
 - **Ses tâches** : la prise universelle (15g), puis Jarvis qui code (12), à la place du senior.
 
 ## Testeur
