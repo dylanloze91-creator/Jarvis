@@ -113,12 +113,21 @@ const BLOQUE =
   /(?<![a-z])(?:bloque(?:e|s|es)?|coince(?:e|s|es)?|en panne|(?:marche|fonctionne|demarre|tourne|s allume|repond|tient|charge|rentre|passe)(?:nt)? (?:pas|plus)|il (?:me |nous )?manque|manque (?:un|une|le|la|les|des|encore)|impossible|refuse(?:nt)? de|(?:un |le |gros |petit )?probleme (?:avec|de|du|sur|dans)|(?:est|sont) (?:mort|casse|grille|hs)(?:e|s|es)?)(?![a-z])/;
 /** « Plus du tout bloqué », « il manque rien », « sans être bloqué » : un refus juste avant, ou « rien » juste après. */
 const PAS_BLOQUE =
-  /(?<![a-z])(?:(?:plus|pas|jamais|rien|sans|aucun|aucune) (?:[a-z]+ ){0,3}?(?:bloque|coince|en panne|impossible|probleme|casse|mort|grille)|(?:bloque|coince|manque) (?:[a-z]+ ){0,2}?(?:plus|rien|pas)(?! (?:un|une|le|la|de))|debloque)/;
+  /(?<![a-z])(?:(?:plus|pas|jamais|rien|sans|aucun|aucune) (?:(?!(?:regle|resolu|repare|corrige)[es]* )[a-z]+ ){0,3}?(?:bloque|coince|en panne|impossible|probleme|casse|mort|grille)|(?:bloque|coince|manque) (?:[a-z]+ ){0,2}?(?:plus|rien|pas)(?! (?:un|une|le|la|de))|debloque)/;
+/**
+ * « Le problème de moteur est réglé », « j'ai réglé le problème » : noté comme fini, ce bout ne bloque plus. Au moindre mot de
+ * doute dans le même bout (« pas », « rien », « mal », « presque », « faut », « mais », « depuis »), il bloque toujours.
+ */
+const FINI = '(?:regle|resolu|repare|corrige)(?:e|s|es)?';
+const SOUCI = '(?:probleme|bloque|bloquee|coince|coincee|en panne|casse|cassee|grille|grillee)';
+const REGLE = new RegExp(`(?<![a-z])(?:${SOUCI}(?: [a-z]+){0,5}? ${FINI}|${FINI} (?:(?:le|ce|mon|un|son) )?probleme)(?![a-z])`);
+const DOUTE = /(?<![a-z])(?:pas|rien|aucun|aucune|personne|mal|jamais|non|presque|pour|reste|faut|doit|devrait|sera|serait|soit|si|mais|et|depuis|quand|apres|avant|meme)(?![a-z])/;
 const ATTEND = /(?<![a-z])(?:attend(?:s|re|ent|ons)?|en attente|relancer|(?:doit|doivent) (?:me |m |nous )?(?:repondre|rappeler|envoyer|livrer|valider|confirmer|recontacter))(?![a-z])/;
 const N_ATTEND_PAS = /(?<![a-z])(?:n attend(?:s|ent)? (?:plus|pas|rien)|attends? (?:plus|rien|pas)|(?:sans|plus|pas|inutile|besoin|rien) (?:[a-z]+ ){0,2}?(?:attendre|en attente))/;
 /** Morceau par morceau : le « plus » d'un bout de phrase ne nie pas le suivant. */
-const dansUnBout = (text: string, oui: RegExp, non: RegExp): boolean => text.split(/[,;.:!?]/).some((bout) => oui.test(plainOf(bout).replace(new RegExp(non.source, 'g'), ' ')));
-const ditBloque = (text: string): boolean => dansUnBout(text, BLOQUE, PAS_BLOQUE);
+const dansUnBout = (text: string, oui: RegExp, non: RegExp, fini?: (bout: string) => boolean): boolean => text.split(/[,;.:!?]/).some((bout) => !fini?.(bout) && oui.test(plainOf(bout).replace(new RegExp(non.source, 'g'), ' ')));
+const ditFini = (bout: string): boolean => REGLE.test(plainOf(bout)) && !DOUTE.test(plainOf(bout));
+const ditBloque = (text: string): boolean => dansUnBout(text, BLOQUE, PAS_BLOQUE, ditFini);
 const ditAttend = (text: string): boolean => dansUnBout(text, ATTEND, N_ATTEND_PAS);
 
 /** Écrit après : par la date, ou plus bas dans la même note. */
