@@ -87,3 +87,4 @@ Branche `claude/equipe-15g-prise` (partie de la 14). Notice : `docs/brancher-un-
   - **Pas corrigé** : le petit modèle qui recopie « Cube (cube, gris, 2 m) » comme nom. L'action échoue et c'est dit, rien n'est abîmé.
   - Contrôles : cœur 10 874 verts, 2 sautés ; bureau 2 660 verts et 17 rouges, les mêmes qu'avant sous Linux, aucun dans les prises ; types et style 0 erreur, construction bonne. Relu par un second agent : quatre défauts trouvés, réparés.
   - **À refaire sous Windows** : tes phrases des points 1 et 2 avec les deux modèles, puis `uvx` absent. Les tournures ajoutées : « il y a quoi dans Dessin ? », « tu peux me montrer les objets de Dessin ? », « comment s'appelle le cube ? ». À savoir : cette équipe répond maintenant d'un bloc, plus au fil des mots.
+- 31/12, 15 h 13 (correcteur, comme vérificateur) : contrôles sans Windows commencés sur `claude/equipe-15g-prise` @ `34380a51`.
