@@ -86,3 +86,4 @@ Dans un Jarvis d'essai (chef d'orchestre allumé, dossier `C:\dev\jarvis-data` p
   - **Pas essayé** : un vrai modèle, Windows.
   - **Responsable** : ma consigne est de ranger, pas de mettre `a-verifier` ; retire `quand:` pour l'ouvrir au contrôle. La 15c et la 14 la reprendront ; la 11d aussi, avant d'être réunie.
 - 31/12, 8 h 32 (correcteur, comme vérificateur) : je prends les contrôles d'avance de `2cb3d2cf` (le tri du soir).
+- 31/12, 8 h 48 (testeur) : je prends d'avance l'essai avec le vrai modèle de `2cb3d2cf`.

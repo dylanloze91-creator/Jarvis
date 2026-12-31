@@ -59,3 +59,4 @@ Une photo depuis le téléphone : Jarvis lit le fournisseur, la date, le total e
   - **Pour le testeur, avec le vrai modèle** : la question posée au modèle a une ligne de plus (« titre »). Rejoue tout le banc (`tests/banc-tickets`, commande dans son `README.md`) : les vingt d'avant, et deux avoirs neufs, 21 et 22. Bon si « faux » est vide partout.
   - **À savoir** : Jarvis ne sait pas encore ranger un avoir, donc le retirer du mois ; il le dit. Une photo dont le pied est coupé peut encore cacher le mot « avoir ».
   - **Responsable** : ma consigne est de ranger, pas de mettre `a-verifier` ; retire `quand:` pour l'ouvrir au contrôle. À réunir après la 15b.
+- 31/12, 8 h 48 (testeur) : je prends d'avance l'essai avec le vrai modèle de `d4377921`.
