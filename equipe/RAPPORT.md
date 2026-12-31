@@ -24,9 +24,10 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Testeur
 
-- **État** : terminé, 31/12 14 h 23.
-- **Version d'après** : les huit cartes et la **Nuée (18)** sont réunies ; suite complète sous Windows : cœur 11 028, bureau 2 695, aucun rouge.
-- **À corriger** : la **15b** (bureau), Jarvis dit encore « c'est corrigé » sans rien changer ; la **15g** (renfort), trois points vus dans la fenêtre, dont une question sur un logiciel branché qui part sur Internet.
+- **État** : arrêté, 31/12 18 h 40, Dylan éteint le PC pour le week-end.
+- **En cours, la 12** (coder avec Jarvis) : cinq demandes sur dix jouées avec le vrai Qwen 4, 3 réussies sur 5 pour chaque façon ; la nouvelle fait travailler le modèle deux à six fois moins. Pas de verdict encore. Détail et reprise sur la carte.
+- **Ensuite** : la **15b** réparée (petit modèle, commandes annulées), la **18b** (l'appel, avec Dylan au micro).
+- **Version d'après** : les huit cartes et la **Nuée (18)** sont réunies ; suite complète sous Windows : cœur 11 028, bureau 2 695, aucun rouge. Rien réuni par moi depuis.
 - **Avant un « publie »** : la 15b bonne, puis un essai de tout ensemble dans la fenêtre avec le vrai Qwen 4.
 - **Vérificateur** : relire deux essais que j'ai rendus plus patients (`673c804a`, `d7d12042`), aucun code de Jarvis touché.
 - **5.0.86 publiée** le 31/12 à 6 h 10, commit `56e648a9`, étiquette `v5.0.86` (oui de Dylan dans ma session). En ligne : installateur, blockmap et `latest.yml` ; l'installateur retéléchargé a la bonne empreinte.
