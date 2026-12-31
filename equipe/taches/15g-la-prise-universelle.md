@@ -1,5 +1,5 @@
 ---
-statut: a-corriger
+statut: en-cours
 auteur: renfort
 pour: renfort
 depend-de: 14
@@ -118,3 +118,4 @@ Branche `claude/equipe-15g-prise` (partie de la 14). Notice : `docs/brancher-un-
   - **Le reste tient** : les phrases « c'est quoi… dans Dessin » (avec et sans « maintenant ») vont au logiciel, sans recherche ; « c'est quoi Dessin ? », les tutos, le prix, « ouvre Blender » et les listes restent à leur place (environ 40 phrases). Les phrases sans logiciel branché ne changent pas.
   - **Contrôles** : types bons ; style 0 erreur (3 avertissements) ; cœur 10 954 verts, 2 sautés ; bureau 2 664 verts, 13 sautés, les 17 rouges connus sous Linux.
   - **Après correction** : reste la part Windows et vrai modèle (`pour: testeur`).
+- 31/12, 17 h 19 (renfort) : reprise. Changement de méthode : la phrase n'est plus jugée, seule la réponse l'est.
