@@ -2,7 +2,8 @@
 statut: a-faire
 quand: apres-5086
 code: pret
-controle: a-corriger
+controle: a-refaire
+repare: correcteur
 pour: bureau
 auteur: bureau
 depend-de: 11b, 11c, 13
@@ -50,3 +51,4 @@ Personne ne remarque aujourd'hui qu'un agent s'est arrêté ou qu'une tâche tra
 - 31/12, 2 h 58 (correcteur, comme vérificateur) : je prends les contrôles d’avance de `f67896dd`.
 - 31/12, 3 h 18 (correcteur, comme vérificateur) : **Contrôles d'avance : à corriger**, commit `f67896dd`. Une chose. **Les renvois du testeur ne sont pas comptés** quand il les écrit comme d'habitude : « essai en vrai : à corriger », « sous Windows : à corriger », « relecture de …, à corriger », « pas validée, à corriger ». Essayé : trois renvois ainsi, avec une reprise du senior entre chaque, donnent 0 et aucun « Bloqué » ; les mêmes écrits « à corriger » donnent 3. Sur les vraies cartes d'aujourd'hui, rien ne change de côté du seuil (la 04l : 8 comptés, 10 en vrai). Même règle à corriger dans le bureau 3D (`genre`, qui ne le rattrape que par le changement de statut). Le reste tient : cœur 10 142 verts, bureau de Jarvis 2 509 plus les 17 rouges connus, bureau 3D 127, types et style sans erreur ; rejoué sur les vraies cartes à +0, 2, 4, 8, 13 et 24 h, phrases justes. Petit, sans bloquer : si la lecture de `REGLES.md` rate, l'« ARRÊT » n'est pas vu. Pas essayé : Windows, vrai ntfy, lanceur, `nvidia-smi`, l'accès à la liste des envois sans jeton.
 - 31/12, 3 h 18 (correcteur) : je prends la réparation (renvois du testeur non comptés), sur la branche de la carte.
+- 31/12, 3 h 25 (correcteur) : **réparé**, commit `ba78a73d` sur `claude/equipe-11d-chef-atelier`. Le verdict du testeur est maintenant compté quand il vient après ce qu'il a essayé, dans Jarvis et dans le bureau 3D ; « les cartes à corriger » ou « validée, avec un défaut à corriger » ne comptent toujours pas. Essais rouges avant, verts après : cœur 10 143 verts, bureau 3D 128, types et style sans erreur (bureau de Jarvis pas relancé : rien n'y a changé). **À reprendre** par les branches qui contiennent la 11d : `claude/equipe-14-modeles` et `claude/equipe-15c-la-nuit`. À recontrôler par quelqu'un d'autre que moi.
