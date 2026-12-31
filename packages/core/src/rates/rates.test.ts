@@ -151,6 +151,16 @@ describe('réunir et compter', () => {
       expect(deux('Lance un morceau au lieu de la playlist', 'Lance la playlist au lieu du morceau')).toBe(2);
       expect(deux('Ajoute à la liste', 'N’ajoute pas à la liste')).toBe(2);
     });
+    it('un titre vague ne réunit pas la musique et une capitale, ni ne fait croire qu’une correction n’a pas tenu', () => {
+      for (const titre of ['Ignore la demande', 'Invente une réponse', 'Donne une réponse incomplète', 'Ne fait pas ce qui est demandé', 'L’assistant se trompe', 'titre', 'null'])
+        expect(tachesRates(trier([{ titre, rate: rate('mets du jazz') }, { titre, rate: rate('capitale du Pérou', { equipe: 'web', outils: [] }) }])), titre).toHaveLength(2);
+    });
+    it('le titre ne contredit pas un groupe choisi par le modèle', () => {
+      const connus = trier([{ titre: 'Donne une mauvaise date', rate: rate('alpha beta') }, { titre: 'Oublie un rappel', rate: rate('gamma delta') }]);
+      const neufs = [rate('epsilon zeta'), rate('eta theta')].reduce(ajouterRate, connus);
+      const range = rangerRates(neufs, '[{"n":1,"avec":"G1","titre":"Coupe la musique"},{"n":2,"avec":"G2","titre":"Coupe la musique"}]', id)!;
+      expect(tachesRates(range).map((one) => one.fois)).toEqual([2, 2]);
+    });
     it('un titre qui ne dit rien (« réponse fausse ») ne réunit que la même équipe et le même outil', () => {
       const deux = (plus: Partial<Rate>): number => tachesRates(trier([{ titre: 'Donne une réponse fausse', rate: rate('alpha beta', { equipe: 'web', outils: [] }) }, { titre: 'Donne une réponse fausse', rate: rate('gamma delta', { equipe: 'web', outils: [], ...plus }) }])).length;
       expect(deux({})).toBe(1);

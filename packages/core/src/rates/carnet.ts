@@ -85,17 +85,14 @@ export function titreSansLui(titre: unknown, rates: readonly Rate[]): string | n
 }
 
 const PETITS = new Set('le la les l un une des du de d se s ce cet cette ces son sa ses'.split(' '));
-/** Un titre fait seulement de ces mots ne dit pas ce qui rate : il ne suffit pas à réunir deux équipes ou deux outils. */
-const CREUX = new Set(
-  plainOf('donne donner répond répondre dit dire fait faire rate rater trompe est a à sur dans en au par pour ne n pas mal bien réponse question demande demandé phrase résultat information chose erreur action faux fausse mauvais mauvaise bon bonne juste vrai incorrect incorrecte absurde inutile hors sujet comprend comprendre compris utilisateur personne')
-    .split(' ')
-    .map(flechi),
-);
+/** Des noms qui ne disent pas ce qui rate. */
+const VAGUES = new Set(plainOf('réponse question demande phrase mot texte résultat information fait détail erreur action outil équipe personne objet nom ordre mission moment fin').split(' '));
+/** Un titre sans aucun de ces noms (« Ignore la demande ») ne suffit pas à réunir deux équipes ou deux outils. */
+const PARLANTS = new Set(plainOf(CHOSES).split(' ').filter((mot) => mot && !VAGUES.has(mot)).map(flechi));
 /** Ce qui fait que deux titres disent la même chose : les mêmes mots, dans le même ordre, sans les articles ni les accords. */
 const cleTitre = (titre: unknown): string =>
   typeof titre === 'string' ? plainOf(titre).split(' ').filter((mot) => mot && !PETITS.has(mot)).map(flechi).join(' ').slice(0, CLE_MAX) : '';
-const creux = (cle: string): boolean => cle.split(' ').every((mot) => CREUX.has(mot));
-const memeTitre = (cle: string, a: Rate, b: Rate): boolean => cle !== '' && (!creux(cle) || (a.equipe === b.equipe && outilDe(a) === outilDe(b)));
+const memeTitre = (cle: string, a: Rate, b: Rate): boolean => cle !== '' && (cle.split(' ').some((mot) => PARLANTS.has(mot)) || (a.equipe === b.equipe && outilDe(a) === outilDe(b)));
 
 /** Deux demandes presque pareilles, ratées par la même équipe : le code les réunit sans modèle. */
 function semblables(a: Rate, b: Rate): boolean {
@@ -193,13 +190,21 @@ export function rangerRates(journal: JournalRates, reponse: string, nouvelId: ()
   const pere = neufs.map((_, index) => index);
   const racine = (index: number): number => (pere[index] === index ? index : racine(pere[index]!));
   const groupeDe = new Map<number, string>();
-  for (const [n, { avec }] of lignes) if (typeof avec === 'number' && avec >= 1 && avec <= neufs.length) pere[racine(n - 1)] = racine(avec - 1);
-  // Le même titre, ou presque la même demande : réunies même si le modèle ne l'a pas dit.
-  neufs.forEach((one, i) => neufs.slice(0, i).forEach((autre, j) => void (((cles[i] === cles[j] && memeTitre(cles[i]!, one, autre)) || semblables(one, autre)) && (pere[racine(i)] = racine(j)))));
   for (const [n, { avec }] of lignes) {
     const connu = typeof avec === 'string' ? groupes[Number(avec.slice(1)) - 1] : undefined;
-    if (connu && !groupeDe.has(racine(n - 1))) groupeDe.set(racine(n - 1), connu.id);
+    if (connu) groupeDe.set(n - 1, connu.id);
   }
+  /** Deux groupes connus ne se mélangent pas : le titre complète le choix du modèle, il ne le contredit pas. */
+  const unir = (i: number, j: number): void => {
+    const [a, b] = [racine(i), racine(j)];
+    const [ga, gb] = [groupeDe.get(a), groupeDe.get(b)];
+    if (a === b || (ga && gb && ga !== gb)) return;
+    pere[a] = b;
+    if (ga) groupeDe.set(b, ga);
+  };
+  for (const [n, { avec }] of lignes) if (typeof avec === 'number' && avec >= 1 && avec <= neufs.length) unir(n - 1, avec - 1);
+  // Le même titre, ou presque la même demande : réunies même si le modèle ne l'a pas dit.
+  neufs.forEach((one, i) => neufs.slice(0, i).forEach((autre, j) => ((cles[i] === cles[j] && memeTitre(cles[i]!, one, autre)) || semblables(one, autre)) && unir(i, j)));
   // Le titre d'un groupe d'un autre soir, même trop vieux pour avoir été montré au modèle.
   neufs.forEach((one, index) => {
     const cle = cles[index]!;
