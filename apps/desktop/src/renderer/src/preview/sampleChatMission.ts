@@ -81,6 +81,12 @@ export const SAMPLE_CHAT_MISSION_TRACK: Conversation = conv('preview-mission-tra
   }),
 ]);
 
+export const SAMPLE_CHAT_MISSION_QUESTIONS: Conversation = conv('preview-mission-questions', 'Mission : une question', [
+  createMessage('assistant', '', {
+    chatMission: { kind: 'track', data: { ...TRACK, status: 'waiting-answers', waitingQuestions: ['La pause doit-elle couper aussi la musique du jeu ?', 'Quelle touche met en pause ?'] } },
+  }),
+]);
+
 const REPORT: ChatMissionReportPayload = {
   missionId: 'preview-mission-run',
   projectId: 'jarvis',

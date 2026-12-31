@@ -16,7 +16,7 @@ interface ConfirmationCardProps {
  */
 export function ConfirmationCard({ confirmation, onRespond }: ConfirmationCardProps) {
   return (
-    <div className="no-drag mx-3 mb-2 rounded-xl border border-amber-400/30 bg-amber-400/10 px-3.5 py-3">
+    <div className="no-drag mx-3 mb-2 rounded-xl border border-amber-400/30 bg-amber-400/10 px-3.5 py-3" data-confirmation>
       <div className="flex items-start gap-2.5">
         <ShieldAlert className="mt-0.5 size-4 shrink-0 text-amber-300" />
         <div className="flex-1">

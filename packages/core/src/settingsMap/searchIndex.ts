@@ -38,7 +38,7 @@ export const SETTINGS_SEARCH_INDEX: SettingsSearchEntry[] = [
   { category: 'security', subcategory: 'tool-policies', label: 'Permissions des outils', keywords: ['confirmation', 'politique'] },
   { category: 'security', subcategory: 'audit', label: 'Journal d’audit', keywords: ['historique', 'actions'] },
   { category: 'application', subcategory: 'machine', label: 'Profil de cette machine', keywords: ['matériel', 'gpu'] },
-  { category: 'application', subcategory: 'window', label: 'Fenêtre et raccourci', keywords: ['hotkey', 'ctrl', 'espace'] },
+  { category: 'application', subcategory: 'window', label: 'Fenêtre et raccourci', keywords: ['hotkey', 'ctrl', 'espace', 'aspect', 'nuée', 'apparence'] },
   { category: 'application', subcategory: 'updates', label: 'Mises à jour', keywords: ['version', 'installer'] },
   { category: 'application', subcategory: 'questionnaire', label: 'Questionnaire d’accueil', keywords: ['onboarding', 'accueil'] },
   { category: 'application', subcategory: 'health', label: 'Bilan de santé', keywords: ['santé', 'ollama', 'ça ne marche pas'] },

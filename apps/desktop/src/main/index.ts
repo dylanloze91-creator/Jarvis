@@ -665,6 +665,7 @@ async function saveSettingsPatch(patch: Partial<Settings>): Promise<void> {
   await writeSettings(cadrer(edited.disk));
 
   overlay?.setHideOnBlur(!settings.stayVisibleOnBlur && !isDev);
+  overlay?.setAspect(settings.aspect ?? 'avant');
   if (hotkeyChanged && !registerHotkey(settings.hotkey)) {
     registerHotkey('Control+Space');
     settings = parseSettings({ ...settings, hotkey: 'Control+Space' });
@@ -1829,6 +1830,7 @@ async function bootstrap(): Promise<void> {
     },
     isJarvisOrigin: (origin) => isAppDocumentUrl(origin, devServer),
   });
+  if (settings.aspect === 'nuee') overlay.setAspect('nuee');
   overlay.browserWindow.webContents.on('did-finish-load', () => {
     if (speakerWhisperHeld(settings) && !speakerNativeWhisperOn(settings)) {
       overlay?.browserWindow.webContents.send(IpcChannel.speakerHoldWhisper);
@@ -2163,6 +2165,7 @@ function registerIpc(): void {
     settings = cadrer(parseSettings(next, settings));
     await writeSettings(settings);
     overlay?.setHideOnBlur(!settings.stayVisibleOnBlur && !isDev);
+    overlay?.setAspect(settings.aspect ?? 'avant');
     if (hotkeyChanged && !registerHotkey(settings.hotkey)) {
       registerHotkey('Control+Space');
       settings = parseSettings({ ...settings, hotkey: 'Control+Space' }, settings);
@@ -2469,7 +2472,12 @@ function registerIpc(): void {
   ipcMain.handle(IpcChannel.windowSetChrome, (_event, mode: 'compact' | 'dashboard') => {
     if (mode === 'compact' || mode === 'dashboard') overlay?.setChrome(mode);
   });
-  ipcMain.handle(IpcChannel.systemSnapshot, () => readMachineSnapshot(app.getVersion()));
+  ipcMain.handle(IpcChannel.systemSnapshot, () => ({
+    ...readMachineSnapshot(app.getVersion()),
+    // La partie, même quand il a dit « réponds quand même » : la sphère, elle, attend.
+    jeu: gameWatch.playing(),
+    cachee: !overlay || !overlay.browserWindow.isVisible() || overlay.browserWindow.isMinimized(),
+  }));
   ipcMain.handle(IpcChannel.systemCopyText, (_event, text: unknown) => {
     if (!isCopyableText(text)) return false;
     clipboard.writeText(text);
