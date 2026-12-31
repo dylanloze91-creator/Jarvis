@@ -3,7 +3,7 @@
 import { THREE, BRUIT, EQUIPES, creerScene, relais, hasard } from '../scenes/noyau.js';
 import { geosCasque, geosSupport, semer, SIGNES, V } from './formes.js';
 
-const BLANC = new THREE.Color(0xf1f6f8), AMBRE = new THREE.Color(0xffae45);
+const BLEU = new THREE.Color(0x3d97ff).multiplyScalar(1.9), AMBRE = new THREE.Color(0xffae45);
 const N = 23000, M = 9000;
 /** Des points le long des arêtes : c'est ce qui rend l'objet lisible. */
 function aretes(geos, n, seuil = 28) {
@@ -21,7 +21,7 @@ export function nuee(canvas, ecran) {
   const rangs = Math.round(Math.sqrt((N * Math.PI) / 4));
   for (let j = 0; j < rangs; j++) { const la = ((j + 0.5) / rangs - 0.5) * Math.PI, n = Math.max(3, Math.round(2 * rangs * Math.cos(la))); for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2, d = V(Math.cos(la) * Math.cos(a), Math.sin(la), Math.cos(la) * Math.sin(a)); let r = 1.02; for (const p of plans) { const c = d.dot(p.n); if (c > 0.3) r = Math.min(r, p.d / c); } dir.push(d.x, d.y, d.z); fa.push(r); al.push(h()); } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(dir, 3)); g.setAttribute('fa', new THREE.Float32BufferAttribute(fa, 1)); g.setAttribute('al', new THREE.Float32BufferAttribute(al, 1));
-  const u = { t: { value: 0 }, voix: { value: 0 }, px: { value: 1 }, w: { value: new THREE.Vector4(1, 0, 0, 0) }, actif: { value: V(0, 1, 0) }, force: { value: 0 }, c: { value: BLANC }, a: { value: AMBRE }, vie: { value: 1 }, large: { value: 0 } };
+  const u = { t: { value: 0 }, voix: { value: 0 }, px: { value: 1 }, w: { value: new THREE.Vector4(1, 0, 0, 0) }, actif: { value: V(0, 1, 0) }, force: { value: 0 }, c: { value: BLEU }, a: { value: AMBRE }, vie: { value: 1 }, large: { value: 0 } };
   const frag = 'uniform vec3 c,a; varying float e,am; void main(){float d=length(gl_PointCoord-.5); if(d>.5)discard; gl_FragColor=vec4(mix(c,a,am)*e*smoothstep(.5,.28,d),1.);}';
   const opts = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending };
   const sphere = new THREE.Points(g, new THREE.ShaderMaterial({ uniforms: u, ...opts, fragmentShader: frag,

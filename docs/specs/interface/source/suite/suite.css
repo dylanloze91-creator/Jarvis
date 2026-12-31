@@ -64,7 +64,7 @@
 .ec-tel.suite .reperes span,.ec-tel-appel.suite .reperes span{background:#07090bb3;padding:3px 9px}
 
 /* Nuée : du noir, des points blancs, et la discussion sans aucun panneau. */
-.s-nuee{--g:#e9f1f4;background:#030405}.s-nuee nav .appeler{background:#f1f6f8}.s-nuee .etapes{color:#c9d6dc}.s-nuee .saisie{background:#14191cd9}
+.s-nuee{--g:#6db4ff;--d:#9db4cc;background:#030405}.s-nuee .etapes{color:#8cc4ff}.s-nuee .saisie{background:#0f1a28d9}.s-nuee .msg.toi p{background:#13233ad9}.s-nuee .cmd button:not(.fin){background:#16263be6}.ec-tel-appel.s-nuee .cmd button:not(.fin){background:none}.ec-tel-appel.s-nuee .cmd button:not(.fin)::before{background:#16263b}
 .ec-grand.s-nuee .ombre,.ec-dev.s-nuee .ombre{background:linear-gradient(90deg,#030405f2 0,#030405d9 50%,transparent 64%)}
 .ec-grand.s-nuee .fil{left:56px;top:96px;width:900px;height:672px}.ec-grand.s-nuee .saisie{left:56px;top:796px;width:900px}
 .s-nuee .volets{right:46px;bottom:34px;gap:4px}.s-nuee .volets button{width:104px;height:78px;gap:6px}.s-nuee .volets span{font-size:15px}

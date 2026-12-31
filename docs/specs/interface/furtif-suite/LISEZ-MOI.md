@@ -2,7 +2,7 @@
 
 Dylan, 31 décembre : Furtif est le plus proche, mais ce n'est pas encore ça ; partir de cette base, plus de créativité, des références à Iron Man sans tout copier, et garder nos idées. Des visuels seulement : aucune ligne de Jarvis n'a changé.
 
-**Quelle direction te parle le plus ?** Elles se mélangent.
+**Dylan a choisi la Nuée, en bleu** : images dans [`nuee-bleue/`](nuee-bleue/). Son film date d'avant, en gris ; il n'en veut pas d'autre pour l'instant.
 
 Commence par [les quatre côte à côte](les-quatre.jpg). Sur le PC, `ouvrir-moi.html` : tout bouge, et l'animation peut suivre ta voix (rien n'est enregistré ni envoyé).
 
