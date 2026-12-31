@@ -23,10 +23,10 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Vérificateur
 
-- **État** : terminé, 31/12, 3 h 54
-- **« Où j'en étais ? »** (15a) : bon d'avance après réparation (`d2ae2976`). Elle peut taire un souci noté sans ponctuation après « réglé » ; détail sur la carte.
-- **Commandes à la voix** (15b) : à corriger. « Non, c'est 35 euros pas 30 » ne changeait rien ; le bureau l'a reprise.
-- **Page à ouvrir d'un double-clic** (03z) : bon sans Windows (`eb8c842e`).
+- **État** : terminé, 31/12, 4 h 03
+- **Mémoire des discussions** (04l) : bonne (`ee9754c1`), validée et réunie dans la version commune. Elle ne retient plus la 5.0.86.
+- **D'avance, bons** : « c'est faux » (11b), le chef d'atelier (11d), « où j'en étais ? » (15a, peut taire un souci noté sans ponctuation après « réglé »).
+- **D'avance, à corriger** : commandes à la voix (15b) : « non, c'est 35 euros pas 30 » ne changeait rien ; le bureau l'a reprise. La 03z est bonne sans Windows.
 - **À demander à Dylan** : rien.
 
 ## Bureau
