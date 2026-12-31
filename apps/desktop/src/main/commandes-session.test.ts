@@ -81,7 +81,9 @@ describe('« j’ai vendu deux bandeaux… »', () => {
     expect(jarvis.carnet()).toMatchObject([{ lignes: [{ quantite: 1, prix: { centimes: 3000 } }] }]);
     expect((await jarvis.say('le prix')).reply).toBe('C’est corrigé : 1 bandeau pour Camille, 35 €. Ce mois-ci : 35 €, en 1 commande.');
     await jarvis.say('non, 2');
-    await jarvis.say('le nombre');
+    // Un bandeau à 35 €, puis deux : 35 € en tout, ou chacun ? Jamais deviné.
+    expect((await jarvis.say('le nombre')).reply).toBe('35 € en tout, ou chacun ?');
+    await jarvis.say('en tout');
     expect(jarvis.carnet()).toMatchObject([{ lignes: [{ quantite: 2, prix: { centimes: 3500 } }] }]);
     await jarvis.say('non, 50');
     expect((await jarvis.say('c’est le prix')).reply).toBe('50 € en tout, ou chacun ?');
@@ -98,6 +100,14 @@ describe('« j’ai vendu deux bandeaux… »', () => {
     expect(jarvis.carnet()).toMatchObject([{ lignes: [{ quantite: 1, prix: { centimes: 3500 } }] }]);
     expect((await jarvis.say('non, 40 euros')).reply).toContain('C’est corrigé : 1 bandeau pour Paul, 40 €');
     expect([...un.who, ...deux.who]).toEqual([]);
+  });
+
+  it('« non, deux bandeaux, à livrer samedi » : le prix est demandé, et le jour dit avec n’est pas perdu', async () => {
+    const jarvis = await start();
+    await jarvis.say('j’ai vendu un bandeau 30 euros à Paul');
+    expect((await jarvis.say('non, deux bandeaux, à livrer samedi')).reply).toBe('30 € en tout, ou chacun ?');
+    expect((await jarvis.say('chacun')).reply).toContain('C’est corrigé : 2 bandeaux à 30 € pièce pour Paul, 60 € en tout, à livrer samedi 2 janvier.');
+    expect(jarvis.rappels()).toHaveLength(1);
   });
 
   it('une vente suivie d’un ordre de musique : une chose à la fois, rien de noté', async () => {

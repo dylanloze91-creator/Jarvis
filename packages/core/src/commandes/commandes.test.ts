@@ -161,7 +161,7 @@ describe('corriger, annuler, compter', () => {
 
   it('un prix flou dans une correction est demandé aussi, et la correction garde la version d’avant', () => {
     const ordre = lire('non, quarante euros');
-    expect(ordre?.sorte === 'corriger' && corrigerCommande(A, ordre.change)).toEqual({ flou: expect.stringContaining('en tout, ou chacun') });
+    expect(ordre?.sorte === 'corriger' && corrigerCommande(A, ordre.change)).toEqual({ flou: expect.stringContaining('en tout, ou chacun'), prix: 4000 });
     const change = changerCommande(A, { etat: 'annulee' }, 5);
     expect(change.avant).toEqual([{ lignes: A.lignes, total: A.total, client: 'Camille', livraison: null, etat: 'prise', jusqua: 5 }]);
   });
@@ -199,6 +199,39 @@ describe('corriger, annuler, compter', () => {
     for (const dit of ['non pas 30 euros', 'non c’est le mauvais prix, c’est 35 euros', 'non le logo c’est 55 euros pas 50']) expect(corrige(PAUL, dit), dit).toBe('pas-compris');
     for (const dit of ['un bandeau 25 euros', '35 euros pour Marc', 'non c’est pas grave', 'pas mal', 'non pas maintenant', 'non pas Netflix, YouTube', 'il fait 3 degrés pas 5', 'en fait j’ai payé 50 euros de courses', 'non rappelle-moi de payer 50 euros demain', 'en fait l’essence coûte 60 euros', 'monte le volume à 35', 'c’est samedi'])
       expect(corrige(PAUL, dit), dit).toBe('rien');
+  });
+
+  // La relecture : avec la commande sous les yeux, le prix va au bon article, et ce qui n'est pas elle passe son chemin.
+  const connue = (depart: string, dit: string): string => {
+    const contenu = contenuVente(vente(depart));
+    const ordre = lireCommande(dit, NOW, contenu);
+    if (ordre?.sorte !== 'corriger') return ordre?.sorte ?? 'rien';
+    const lu = corrigerCommande(contenu, ordre.change);
+    return 'contenu' in lu ? direCommande(lu.contenu, NOW.getTime()) : lu.flou;
+  };
+  const UN = 'j’ai vendu un bandeau 30 euros à Paul';
+  const DEUX_PIECE = 'j’ai vendu deux bandeaux 30 euros chacun';
+  const BANDEAU_LOGO = 'j’ai vendu un bandeau 30 euros et un logo 50 euros';
+  it.each([
+    [UN, 'non pas trente euros cinquante, trente-cinq', '1 bandeau pour Paul, 35 €'],
+    [UN, 'non, deux bandeaux', '30 € en tout, ou chacun ?'],
+    [UN, 'je l’ai vendu 35 euros', '1 bandeau pour Paul, 35 €'],
+    [UN, 'Karim, pas Paul', '1 bandeau pour Karim, 30 €'],
+    [UN, 'à livrer samedi', '1 bandeau pour Paul, 30 €, à livrer samedi 2 janvier'],
+    [DEUX_PIECE, 'non 35 euros pas 30 en tout', '35 € en tout, ou chacun ?'],
+    [DEUX_PIECE, 'non en tout', '2 bandeaux, 30 € en tout'],
+    [DEUX_PIECE, 'c’est trois bandeaux', '3 bandeaux à 30 € pièce, 90 € en tout'],
+    [DEUX_PIECE, 'non un seul, pas deux', '1 bandeau à 30 € pièce, 30 €'],
+    [BANDEAU_LOGO, 'c’est 55 euros le logo', '1 bandeau (30 €) et 1 logo (55 €), 85 € en tout'],
+    [BANDEAU_LOGO, 'non le bandeau 35 euros', '1 bandeau (35 €) et 1 logo (50 €), 85 € en tout'],
+    [BANDEAU_LOGO, 'non pas 30 euros le logo, 55', '1 bandeau (30 €) et 1 logo (55 €), 85 € en tout'],
+    [BANDEAU_LOGO, 'non deux logos à 60 euros chacun', '1 bandeau (30 €) et 2 logos à 60 € pièce, 150 € en tout'],
+  ])('après « %s », « %s »', (depart, dit, attendu) => expect(connue(depart, dit)).toBe(attendu));
+  it('une différence de prix n’est pas un prix ; minutes, baguettes et musique ne touchent pas la commande', () => {
+    for (const dit of ['dix euros de plus', 'non 5 euros de moins', 'change 30 euros par 35 euros', 'non un seul bandeau']) expect(connue(UN, dit), dit).toBe('pas-compris');
+    for (const dit of ['non pas 30 minutes, 35', 'c’est pas 5 minutes c’est 10', 'un minuteur de 10 minutes pas 5', 'non trois baguettes', 'non à Paris pas Lyon', 'change 50 euros en dollars', 'change 50 euros', 'c’est tout', 'non mets du jazz', 'monte le son à 30 pas 40', 'non pas demain']) expect(connue(UN, dit), dit).toBe('rien');
+    expect(lireNombre('cinquante trente cinq')).toBeNull();
+    expect(lireSortePrix('non c est tout')).toBeNull();
   });
 
   it('pendant « 30 € en tout, ou chacun ? », une correction ne perd pas la vente', () => {

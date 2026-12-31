@@ -9,12 +9,16 @@ const MOT = '(?:zero|un|une|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|d
 export const NOMBRE = `(?:\\d{1,3}(?: \\d{3})+(?:[.,]\\d{1,2})?|\\d+(?:[.,]\\d{1,2})?|${MOT}(?: (?:et )?${MOT})*)(?![a-z\\d])`;
 export const EURO = '(?:euros?|balles|e(?![a-z]))';
 /** Après « trente euros », deux chiffres ou un nombre d'au moins dix, sans « et » : « trente euros et un sticker » commence autre chose. */
-const CENTS = '\\d{2}|(?:dix|onze|douze|treize|quatorze|quinze|seize|vingt|trente|quarante|cinquante|soixante|quatre vingt)(?: (?:un|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze|treize|quatorze|quinze|seize|et un|et onze))*';
+export const CENTS = '\\d{2}|(?:dix|onze|douze|treize|quatorze|quinze|seize|vingt|trente|quarante|cinquante|soixante|quatre vingt)(?: (?:un|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze|treize|quatorze|quinze|seize|et un|et onze))*';
+
+/** « Cinquante trente cinq », « trente deux trois » : deux nombres dits à la suite, jamais leur somme. */
+const DEUX_NOMBRES = /(?:^| )(?:(?:vingts?|trente|quarante|cinquante|soixante) (?:et )?(?:vingts?|trente|quarante|cinquante|soixante)|(?:trente|quarante|cinquante) (?:et )?(?:dix|onze|douze|treize|quatorze|quinze|seize)|(?:une?|deux|trois|cinq|six|sept|huit|neuf|onze|douze|treize|quatorze|quinze|seize) (?:et )?(?:une?|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze|treize|quatorze|quinze|seize|vingts?|trente|quarante|cinquante|soixante))(?= |$)/;
 
 /** `null` : pas un nombre. « Mille » compte à part, `readNumber` s'arrête à 999. */
 export function lireNombre(text: string): number | null {
   const dit = text.trim().replace(/(\d) (?=\d{3}(?:\D|$))/g, '$1');
   if (/^\d/.test(dit)) return readNumber(dit);
+  if (DEUX_NOMBRES.test(dit)) return null;
   const [avant, apres, ...trop] = ` ${dit} `.split(' mille ');
   if (trop.length || /^et | et$/.test(dit)) return null;
   if (apres === undefined) return readNumber(dit);
@@ -60,9 +64,11 @@ export function lireMontants(plain: string): MontantLu[] {
 
 /** « En tout », « chacun », « pour les deux », « l'unité » : la réponse à la question. */
 export function lireSortePrix(plain: string): 'tout' | 'chacun' | null {
-  const dit = plain.replace(/^(?:(?:euh|oui|non|c est|bah|ben) )*/, '').replace(/(?: (?:bien sur|jarvis|merci))+$/, '');
+  // « C'est tout » : il a fini, il ne parle pas du prix.
+  if (/(?:^| )c est tout$/.test(plain.trim())) return null;
+  const dit = plain.replace(/^(?:(?:euh|ah|oui|non|c est|bah|ben) )*/, '').replace(/ (?:et )?pas (?:chacune?|en tout|au total|piece)$/, '').replace(/(?: (?:bien sur|jarvis|merci))+$/, '');
   if (new RegExp(`^(?:pour )?${CHACUN}$`).test(dit)) return 'chacun';
-  return new RegExp(`^(?:${TOUT}|tout)$`).test(dit) ? 'tout' : null;
+  return new RegExp(`^(?:${TOUT}|tout|le total|ensemble)$`).test(dit) ? 'tout' : null;
 }
 
 /** « 30 € », « 29,90 € », « 1 200 € ». */

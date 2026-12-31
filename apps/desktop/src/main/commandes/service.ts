@@ -35,6 +35,7 @@ import {
   type Brouillon,
   type CarnetCommandes,
   type Commande,
+  type Changement,
   type ContenuCommande,
   type OrdreCommande,
   type PeriodeCommandes,
@@ -69,6 +70,8 @@ interface Suite {
   derniere?: string;
   /** « Non, quarante euros » : en tout, ou chacun ? */
   prix?: number;
+  /** Le reste de cette correction (« …, à livrer samedi »), appliqué avec la réponse. */
+  change?: Changement;
   /** « Non, 35 » : le prix, ou le nombre ? */
   nombre?: number;
 }
@@ -105,11 +108,16 @@ export class CommandesService {
       if (brouillon) return { sorte: 'suite', brouillon };
     }
     const sorte = suite?.prix !== undefined ? lireSortePrix(toPhrase(dit).plain) : null;
-    if (sorte) return { sorte: 'ordre', ordre: { sorte: 'corriger', cible: '', change: { prix: { centimes: suite!.prix!, sorte } } } };
+    if (sorte) return { sorte: 'ordre', ordre: { sorte: 'corriger', cible: '', change: { ...suite!.change, nombre: undefined, prix: { centimes: suite!.prix!, sorte } } } };
     const choix = suite?.nombre !== undefined ? choisirPrixOuNombre(dit, suite.nombre) : null;
-    if (choix) return { sorte: 'ordre', ordre: { sorte: 'corriger', cible: '', change: choix } };
-    const ordre = lireCommande(dit, new Date(this.now()), suite?.derniere !== undefined);
+    if (choix) return { sorte: 'ordre', ordre: { sorte: 'corriger', cible: '', change: { ...suite!.change, nombre: undefined, ...choix } } };
+    const ordre = lireCommande(dit, new Date(this.now()), this.contenu(suite?.derniere));
     return ordre && { sorte: 'ordre', ordre };
+  }
+
+  /** La commande dont on vient de parler, déjà lue du disque par le tour d'avant. */
+  private contenu(id: string | undefined): ContenuCommande | boolean {
+    return id === undefined ? false : (this.carnet?.commandes.find((one) => one.id === id) ?? true);
   }
 
   /** Une autre phrase est passée : la question ne vaut plus, et « non, quarante euros » non plus. */
@@ -285,8 +293,8 @@ export class CommandesService {
       const lu = corrigerCommande(commande, ordre.change);
       this.juste(appareil, conversation, commande.id);
       if ('flou' in lu) {
-        if (ordre.change.prix && !ordre.change.prix.sorte) this.suites.set(appareil, { conversation, jusqua: now + QUESTION_MS, derniere: commande.id, prix: ordre.change.prix.centimes });
-        if (ordre.change.nombre !== undefined) this.suites.set(appareil, { conversation, jusqua: now + QUESTION_MS, derniere: commande.id, nombre: ordre.change.nombre });
+        if (lu.prix !== undefined) this.suites.set(appareil, { conversation, jusqua: now + QUESTION_MS, derniere: commande.id, prix: lu.prix, change: ordre.change });
+        else if (ordre.change.nombre !== undefined) this.suites.set(appareil, { conversation, jusqua: now + QUESTION_MS, derniere: commande.id, nombre: ordre.change.nombre, change: ordre.change });
         return lu.flou;
       }
       neuve = changerCommande(commande, lu.contenu satisfies ContenuCommande, now);

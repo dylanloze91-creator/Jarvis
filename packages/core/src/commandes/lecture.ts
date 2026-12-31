@@ -8,7 +8,7 @@
 import { originalSlice, toPhrase, trimRequest, type Phrase } from '../pensebete/phrase.js';
 import { findWhen } from '../pensebete/temps.js';
 import { direCommande, type ContenuCommande, type LigneCommande } from './commandes.js';
-import { CHACUN, direEuros, EURO, lireMontants, lireNombre, lireSortePrix, NOMBRE, TOUT, type MontantLu } from './montant.js';
+import { CENTS, CHACUN, direEuros, EURO, lireMontants, lireNombre, lireSortePrix, NOMBRE, TOUT, type MontantLu } from './montant.js';
 
 export interface PrixDit {
   centimes: number;
@@ -55,12 +55,20 @@ export interface Changement {
   /** « Non, 35 » : le prix ou le nombre ? `pas` : ce qu'il remplace, quand il l'a dit (« trois, pas deux »). */
   nombre?: number;
   pas?: number;
+  /** « Le logo, c'est 55 euros » : l'article nommé, quand la commande en a plusieurs. */
+  article?: string;
+  /** « Non, en tout » : le même prix, compté autrement. */
+  sorte?: 'tout' | 'chacun';
 }
 
 /** Ce qu'il remplace : « 35 euros, pas 30 », « vendredi, pas samedi », « Karim, pas Camille ». */
 interface Ancien extends Morceau {
   sorte: 'prix' | 'quantite' | 'nombre' | 'jour' | 'nom';
   valeur: number | null;
+  /** « Pas deux logos » : le nom dit. */
+  quoi: string | null;
+  /** « Pas 30 en tout » : le prix d'avant ne dit plus comment compter le nouveau. */
+  compte: boolean;
 }
 
 const JOURS_MOIS = /^(?:lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|janvier|fevrier|mars|avril|mai|juin|juillet|aout|septembre|octobre|novembre|decembre|noel|demain|jarvis|euros?)\b/;
@@ -360,7 +368,7 @@ export function completerVente(brouillon: Brouillon, question: QuestionCommande,
   const reponse = lireReponse(brouillon, question, text, dit, now) ?? lireRetouche(brouillon, question, text, now);
   if (reponse) return reponse;
   // Courte, avec un nombre ou « tout » : c'était sans doute la réponse. Redemander vaut mieux que perdre la vente.
-  return dit.split(' ').length <= (/^(?:non|pas|en fait|c est)(?= )/.test(dit) ? 12 : 6) && /(?:^| )(?:tout|tous|chacune?|chaque|piece|euros?|\d+)(?= |$)/.test(dit) && !/(?:^| )(?:minutes?|heures?|volume|minuteur|rappelle|mets|met|monte|baisse)(?= |$)/.test(dit) ? 'encore' : null;
+  return dit.split(' ').length <= (/^(?:non|pas|en fait|c est)(?= )/.test(dit) ? 12 : 6) && /(?:^| )(?:tout|tous|chacune?|chaque|piece|euros?|\d+)(?= |$)/.test(dit) && !/(?:^| )(?:minutes?|heures?|combien|font|fois|degres?|dollars?|dois|cent|du tout|volume|minuteur|rappelle|mets|met|monte|baisse)(?= |$)/.test(dit) ? 'encore' : null;
 }
 
 /**
@@ -370,9 +378,14 @@ export function completerVente(brouillon: Brouillon, question: QuestionCommande,
 function lireRetouche(brouillon: Brouillon, question: QuestionCommande, text: string, now: Date): Brouillon | 'encore' | null {
   const phrase = toPhrase(marquer(text));
   const { text: dit, offset } = trimRequest(phrase);
-  const lu = lireCorrection(phrase, dit, offset, now);
+  const lu = lireCorrection(phrase, dit, offset, now, contenuVente(brouillon));
   if (lu?.sorte === 'pas-compris') return 'encore';
-  if (lu?.sorte !== 'corriger') return null;
+  if (lu?.sorte !== 'corriger') {
+    // « C'est pour Paul » : le client seul, oublié dans la vente.
+    const pour = /^(?:c est )?(?:pour|a) /.test(dit) ? lireChangement(phrase, offset, now) : null;
+    return pour?.client && Object.keys(pour).length === 1 ? { ...brouillon, client: pour.client } : null;
+  }
+  if (lu.change.article || lu.change.sorte) return 'encore';
   const { prix, quantite, nombre, pas, lignes: neuves, client, livraison, jourFlou } = lu.change;
   const lignes = brouillon.lignes.map((one) => ({ ...one }));
   const seule = lignes.length === 1 ? lignes[0]! : null;
@@ -437,7 +450,7 @@ function lireReponse(brouillon: Brouillon, question: QuestionCommande, text: str
       for (const one of lu.jour?.morceaux ?? []) plain = effacer(plain, one);
       const court = plain.replace(new RegExp(`#+|(?:^| )(?:${COUPE}|oui|non|euh|merci|jarvis|a livrer|c est|ca fait|bah|ben)(?= |$)`, 'g'), ' ').replace(/ +/g, ' ').trim();
       const nu = new RegExp(`^(${NOMBRE})(?: ?(?:euros?|balles))? (.+)$`).exec(court);
-      const sorte = lireSortePrix(court) ?? (nu ? lireSortePrix(nu[2]!) : null);
+      const sorte = (/(?:^| )c est tout$/.test(dit) || dit === 'tout' && /c.est tout/iu.test(text) ? null : lireSortePrix(court.replace(/ et(?: c est)?$/, '').replace(/^((?:pour )?(?:les|tous les) [a-z\d]+) [a-z]+$/, '$1'))) ?? (nu ? lireSortePrix(nu[2]!) : null);
       if (!sorte) return null;
       const dite = nu && !lireSortePrix(court) ? lireNombre(nu[1]!) : null;
       const ancien = question.ligne < 0 ? brouillon.prix! : lignes[question.ligne]!.prix!;
@@ -471,7 +484,7 @@ const REPRENDRE = seul(`(?:remets|remettre|reprends|reprendre|retablis|retablir|
 const LIVREE = seul(`(?:j ai (?:livre|rendu|pose|remis) ${CIBLE}|(?:marque|note) ${CIBLE.replace('cible', 'cible3')} (?:comme )?livree|${CIBLE.replace('cible', 'cible2')} (?:est |a ete )(?:livree|rendue|posee|remise))`);
 const CORRIGER = new RegExp(`^(?:corrige|corriger|change|changer|modifie|modifier|rectifie|passe|mets|decale|decaler|repousse|avance) (?:(?:la date|le jour|le prix|la livraison) (?:de|d) )?${LA_COMMANDE}(?: (?:de|d|du|des|pour)(?: (?:la|le|les|l))? (?<cible>[^:]{1,60}?))?(?= (?:vvv|c est|c etait|a|pour|en|au) )(?: (?:vvv|c est|c etait|en|au))* ?`, 'u');
 /** Juste après l'avoir notée. */
-const REPRISE = /^(?:(?:ah |euh |oups |mince |attends |pardon )*(?:non|nan|en fait|pardon|plutot|finalement|c etait|correction|je me suis trompee?|erreur)(?: |$))(?:(?:vvv|non|en fait|plutot|pardon|c est|c etait|ce n est|ce n etait|j ai dit|je t ai dit|je voulais dire|a livrer|livraison|pour|il y en a|j en ai vendu) )*/;
+const REPRISE = /^(?:(?:ah |euh |oups |mince |attends |pardon |mais |bah |ben )*(?:non|nan|en fait|en realite|pardon|plutot|finalement|c etait|correction|(?:je me suis|tu t es) trompee?|erreur|oups|c est faux|c est pas (?:ca|le bon prix)|si)(?: |$))(?:(?:vvv|non|en fait|plutot|pardon|c est|c etait|ce n est|ce n etait|j (?:ai|avais) dit|je t ai dit|je voulais dire|je (?:l|les) ai(?= vendu)|(?:il|elle) (?:m|l) a paye|a livrer|(?:la )?livraison|pour(?! (?:cent|le|la|les) )|il y en a|j en ai vendu) )*/;
 const QUAND_MOIS = `(?:ce mois ci|ce mois|du mois|le mois dernier|du mois dernier|aujourd hui|cette semaine|(?:en|de|du mois de|d) (?<mois>${MOIS.join('|')}))`;
 const BILAN = seul(
   `(?:(?:dis moi |donne moi |alors |et )*(?:(?:combien (?:est ce que )?(?:j ai|ai je|on a) (?:vendu|gagne|encaisse|fait(?: de (?:ventes?|chiffre(?: d affaires)?))?)|(?:j ai|on a) (?:vendu|gagne|encaisse) (?:pour )?combien|(?:c est |quel est |donne moi )?(?:le |mon )?total(?: de(?:s| mes)? (?:ventes|commandes))?|(?:quel est )?(?:le |mon )?chiffre d affaires|(?:mes|les) ventes)(?: ${QUAND_MOIS}))|combien (?:est ce que )?j ai (?:vendu|gagne))`,
@@ -492,8 +505,8 @@ const NOMBRE_NU = new RegExp(`^${DE_QUOI}?(?:(?:c est|est|de|c etait|a) )*(?<n>$
  */
 const ANCIEN = new RegExp(
   `(?:^| )(?:(?:et |mais )?pas|et non(?: pas)?|au lieu (?:de|d)|plutot (?:que|qu)) ` +
-    `(?:(?:le )?(?<jour>${SEMAINE.join('|')}|(?:apres )?demain|(?<=le )${QUANTIEME}(?: (?:${MOIS.join('|')}))?)` +
-    `|(?:a |de |pour )?(?<n>${NOMBRE})(?: ?(?<euro>${EURO})|(?= (?:${CHACUN}|${TOUT})(?: |$))| (?<quoi>(?!(?:${NOMBRE}|(?:mais|c|et|en|au|a|pour|plutot|le|la|il|sur|${COUPE})(?= |$)))[a-z]+))?(?: (?:${CHACUN}|${TOUT}))?` +
+    `(?:(?:pour )?(?:le )?(?<jour>${SEMAINE.join('|')}|(?:apres )?demain|(?<=le )${QUANTIEME}(?: (?:${MOIS.join('|')}))?)` +
+    `|(?:a |de |pour )?(?<n>${NOMBRE})(?: ?(?<euro>${EURO})(?: (?<cents>${CENTS})(?= (?:mais|c|et|en|${COUPE})(?: |$)|$))?|(?= (?:${CHACUN}|${TOUT})(?: |$))| (?<quoi>(?!(?:${NOMBRE}|(?:mais|c|et|en|au|a|pour|plutot|le|la|il|sur|${COUPE})(?= |$)))[a-z]+))?(?: (?<compte>${CHACUN}|${TOUT}))?` +
     `|(?:a |pour )?(?<nom>[a-z]+))(?= |$)(?: (?:mais|plutot))?`,
 );
 
@@ -501,12 +514,14 @@ function lireAncien(phrase: Phrase, depuis: number): Ancien | null {
   const debut = Math.max(0, depuis - 1);
   const trouve = ANCIEN.exec(phrase.plain.slice(debut));
   if (!trouve) return null;
-  const { jour, n, euro, quoi, nom } = trouve.groups!;
+  const { jour, n, euro, cents, quoi, nom, compte } = trouve.groups!;
   const place = debut + trouve.index + (trouve[0].startsWith(' ') ? 1 : 0);
-  const morceau = { debut: place, fin: debut + trouve.index + trouve[0].length };
+  const morceau = { debut: place, fin: debut + trouve.index + trouve[0].length, quoi: quoi ?? nom ?? null, compte: compte !== undefined };
   if (jour) return { ...morceau, sorte: 'jour', valeur: null };
   if (n) {
-    const valeur = lireNombre(n);
+    const euros = lireNombre(n);
+    const centimes = cents ? lireNombre(cents) : 0;
+    const valeur = euros === null || centimes === null ? null : Math.round(euros * 100 + centimes) / 100;
     return valeur === null ? null : { ...morceau, sorte: euro ? 'prix' : quoi ? 'quantite' : 'nombre', valeur };
   }
   // Un nom porte sa majuscule : « c'est pas grave » n'en est pas un.
@@ -541,17 +556,45 @@ export function choisirPrixOuNombre(text: string, nombre: number): Changement | 
   return null;
 }
 
-function lireChangement(dite: Phrase, depuis: number, now: Date, clientApres = depuis): Changement | null {
+/** « Le logo, c'est », « 55 euros pour le logo », « le prix du logo » : un article de cette commande, mis à part. */
+function lireArticleNomme(phrase: Phrase, depuis: number, contenu: ContenuCommande): (Morceau & { quoi: string; un: boolean; prix: boolean }) | null {
+  const debut = Math.max(0, depuis - 1);
+  for (const { quoi } of contenu.lignes) {
+    const trouve = new RegExp(`(?:^| )(?:pour )?(?:(?:le |au )?(?<prix>prix|montant) (?:du |de la |des |de l |de )|(?<un>le |la |l |mon |ma |ce |cette |du |au )|les |mes |des )${cleArticle(quoi)}[sx]?(?= |$)(?: vvv)?(?: (?:il |elle )?(?:c est|c etait|est|etait|coute|fait|ca fait))?(?<a> (?:a|au prix de)(?= \\d| [a-z]+))?`).exec(phrase.plain.slice(debut));
+    if (trouve) return { quoi, un: Boolean(trouve.groups!.un), prix: Boolean(trouve.groups!.prix ?? trouve.groups!.a), debut: debut + trouve.index + (trouve[0].startsWith(' ') ? 1 : 0), fin: debut + trouve.index + trouve[0].length };
+  }
+  return null;
+}
+
+function lireChangement(entiere: Phrase, depuis: number, now: Date, clientApres = depuis, contenu: ContenuCommande | null = null): Changement | null {
+  const nomme = contenu && lireArticleNomme(entiere, depuis, contenu);
+  if (nomme) {
+    const change = lireChangement({ ...entiere, plain: effacer(entiere.plain, nomme) }, depuis, now, clientApres);
+    if (!change || change.lignes || change.client || change.livraison || change.jourFlou) return null;
+    if (change.nombre !== undefined && change.pas === undefined && nomme.prix) return { article: nomme.quoi, prix: { centimes: change.nombre * 100, sorte: nomme.un ? 'chacun' : null } };
+    // « 55 euros le logo » : pièce. « Les logos, 55 euros » : ça se demande.
+    if (change.prix && !change.prix.sorte && nomme.un && change.pas === undefined) change.prix = { ...change.prix, sorte: 'chacun' };
+    return { ...change, article: nomme.quoi };
+  }
+  return lireValeur(entiere, depuis, now, clientApres, contenu);
+}
+
+function lireValeur(dite: Phrase, depuis: number, now: Date, clientApres: number, contenu: ContenuCommande | null): Changement | null {
   // D'abord ce qu'il remplace, mis à part ; le reste se lit alors comme s'il n'avait dit que la bonne valeur.
   const ancien = lireAncien(dite, depuis);
   const phrase = ancien ? { ...dite, plain: effacer(dite.plain, ancien) } : dite;
-  const pas = ancien?.valeur != null ? { pas: ancien.valeur } : {};
+  const pas = ancien?.valeur != null && !ancien.compte ? { pas: ancien.valeur } : {};
   const suite = phrase.plain.slice(depuis).replace(new RegExp(`#+|(?:^| )${COUPE}(?= |$)`, 'g'), ' ').replace(/ +/g, ' ').trim().replace(/^(?:(?:c est|c etait|plutot|mais) )+/, '');
   // « 35 », « trois », « le prix c'est 35 ».
   const nu = lireNombreNu(suite);
   if (nu?.nombre !== undefined && ancien?.sorte === 'prix') return { prix: { centimes: nu.nombre * 100, sorte: null }, ...pas };
-  if (nu?.nombre !== undefined && ancien?.sorte === 'quantite') return { quantite: nu.nombre };
+  if (nu?.nombre !== undefined && ancien?.sorte === 'quantite') return { quantite: nu.nombre, ...(ancien.quoi && contenu && contenu.lignes.length > 1 ? { article: ancien.quoi } : {}) };
   if (nu) return { ...nu, ...(nu.quantite === undefined ? pas : {}) };
+  const sorte = suite === 'tout' ? null : lireSortePrix(suite);
+  if (sorte) return { sorte };
+  // « Karim, pas Paul », « le client c'est Karim ».
+  const nom = new RegExp(`^(?:(?:[Ll]e client,? )?(?:c['’]est )?)?(${NOM_ORIGINAL})$`, 'u').exec(nettoyer(originalSlice({ ...phrase, original: phrase.original }, depuis, ancien && ancien.debut >= depuis + 3 ? ancien.debut : undefined).replace(new RegExp(` ${COUPE}`, 'g'), '')));
+  if (nom && !JOURS_MOIS.test(plainDe(nom[1]!)) && (ancien ? ancien.sorte === 'nom' && ancien.debut > depuis : contenu?.client || /^le client /.test(suite))) return { client: nom[1]! };
   const lu = lireContenu(phrase, depuis, now, clientApres);
   // Chaque mot doit être compris : « finalement réveille-moi demain » ne parle pas de la commande.
   if (lu.montants.length > 1 || !net(lu) || lu.jour?.ilYA) return null;
@@ -569,32 +612,57 @@ function lireChangement(dite: Phrase, depuis: number, now: Date, clientApres = d
 }
 
 /** Sans « non » : « c'est 35 euros », « le prix c'est 35 », « mets 35 euros », « 35, pas 30 ». */
-const REDITE = /^(?:(?:mets|met|note|passe|change|corrige)(?: (?:le|la|ca))?(?= ) ?)?(?:(?:vvv|c est|c etait|ce n est|ce n etait|j ai dit|je t ai dit|je voulais dire) )*/;
+const REDITE = /^(?:(?:mets|met|note)(?: (?:le|la|ca|plutot))?|(?:passe|change|corrige|modifie)(?: (?:le|la|ca)))?(?:^| |$)(?:(?:vvv|c est|c etait|ce n est|ce n etait|j (?:ai|avais) dit|je t ai dit|je voulais dire|je (?:l|les) ai(?= vendu)|j en ai vendu|(?:il|elle) (?:m|l) a paye) )*/;
 /** Une phrase à lui, ou un autre ordre, qui parle d'argent sans parler de la commande. */
 const AUTRE_CHOSE = /(?:^| )(?:rappelle|rappeler|mets|met|lance|joue|ajoute|appelle|appeler|envoie|cherche|ouvre|achete|acheter|paye|payer|paie|coute|coutent|gagne|depense|doit|dois|combien|calcule|convertis|vais|veux|voudrais|liste|note|dis|raconte|explique|vendu|commande)(?= |$)/;
 
-/** La correction dite juste après une commande ; `null` : la phrase parle d'autre chose. */
-function lireCorrection(phrase: Phrase, dit: string, offset: number, now: Date): OrdreCommande | null {
+/** Ce qu'il vend d'habitude : « non, trois stickers » parle d'une commande, « non, trois baguettes » non. */
+const PRODUIT = /^(?:bandeau|sticker|autocollant|logo|covering|pare|lettrage|decor|vitrine|plaque|flocage|adhesif)/;
+
+/**
+ * La correction dite juste après une commande ; `null` : la phrase parle d'autre chose. `contenu` : cette commande, pour
+ * savoir de quels articles, prix et client il peut parler.
+ */
+function lireCorrection(phrase: Phrase, dit: string, offset: number, now: Date, contenu: ContenuCommande | null): OrdreCommande | null {
   if (dit.split(' ').length > 16) return null;
   const reprise = REPRISE.exec(`${dit} `);
   const depuis = (entete: string): number => offset + Math.min(entete.length, dit.length);
   const debut = depuis(reprise ? reprise[0] : REDITE.exec(`${dit} `)![0]);
-  let change = lireChangement(phrase, debut, now, reprise ? 0 : debut);
+  let change = lireChangement(phrase, debut, now, reprise ? 0 : debut, contenu);
   // « Non, mets 35 euros ».
   if (!change && reprise) {
-    const verbe = REDITE.exec(`${dit.slice(reprise[0].length)} `)![0];
-    const ensuite = verbe ? lireChangement(phrase, depuis(reprise[0] + verbe), now, 0) : null;
+    const verbe = REDITE.exec(`${dit.slice(reprise[0].length)} `)![0].trimStart();
+    const ensuite = verbe ? lireChangement(phrase, depuis(reprise[0] + verbe), now, 0, contenu) : null;
     if (ensuite?.prix) change = ensuite;
   }
   const ancien = lireAncien(phrase, offset);
-  // Sans « non » ni « pas … », un prix ou un nombre nommé seulement : « un bandeau 25 euros » est une autre vente.
-  const articleSeul = new RegExp(`^(?:${COUPE} )?(?:pas|${NOMBRE})(?= |$)`).test(phrase.plain.slice(debut));
-  if (change && (reprise || (ancien && (!change.lignes || articleSeul)) || ((change.prix || change.quantite !== undefined) && !change.lignes && !change.client && !change.livraison && !change.jourFlou))) return { sorte: 'corriger', cible: '', change };
+  const connu = (quoi: string): boolean => !contenu || contenu.lignes.some((one) => cleArticle(one.quoi) === cleArticle(quoi));
+  // « Pas 30 minutes », « trois baguettes », « pas Lyon » : rien de cette commande.
+  if (ancien?.sorte === 'quantite' && !connu(ancien.quoi!)) return PRODUIT.test(ancien.quoi!) ? { sorte: 'pas-compris' } : null;
+  if (change?.lignes?.some((one) => !connu(one.quoi) && !PRODUIT.test(plainDe(one.quoi)))) return null;
+  if (ancien?.sorte === 'nom' && contenu && !(contenu.client && plainDe(contenu.client).split(' ').includes(ancien.quoi!))) return null;
+  const existe = !contenu || !ancien || ancien.sorte !== 'nombre' || contenu.lignes.some((one) => one.quantite === ancien.valeur) || ancienPrix(contenu, ancien.valeur!) !== null;
+  // « Dix euros de plus » : une différence, pas un prix.
+  const ecart = /(?:^| )(?:euros?|balles) (?:de|en) (?:plus|moins)(?= |$)/.test(phrase.plain);
+  if (change && !ecart) {
+    // Sans « non » ni « pas … », un prix ou un nombre nommé seulement : « un bandeau 25 euros » est une autre vente.
+    const suite = phrase.plain.slice(debut);
+    const articleSeul = new RegExp(`^(?:${COUPE} )?(?:pas|${NOMBRE})(?= |$)`).test(suite);
+    const redit = /^(?:c est|mets|j en ai vendu) /.test(dit) && contenu !== null && !change.prix;
+    const jour = /^(?:a livrer|(?:la )?livraison|repousse|decale|avance) /.test(dit);
+    const seuls = !change.client && ((!change.lignes && !change.livraison && !change.jourFlou && (change.prix || change.quantite !== undefined || change.sorte)) || (redit && change.lignes?.length === 1) || (jour && !change.lignes && !change.prix));
+    if (reprise || (ancien && existe && (!change.lignes || articleSeul)) || seuls || (change.article && change.nombre !== undefined)) return { sorte: 'corriger', cible: '', change };
+  }
   // Rien n'est perdu : une correction pas comprise se dit, un modèle ne peut pas la faire et pourrait dire qu'elle est faite.
   const argent = lireMontants(phrase.plain).length > 0 || /(?:^| )(?:prix|montant|quantite)(?= |$)/.test(dit);
-  if (AUTRE_CHOSE.test(dit.replace(/(?:^| )(?:j en ai vendu|j ai dit|je t ai dit|(?:la |cette |ma )?commande)(?= |$)/g, ' '))) return null;
-  // « Non, pas Netflix » : un nom seul peut parler de tout.
-  return (ancien && ancien.sorte !== 'nom' && reprise) || ((ancien || reprise) && argent) ? { sorte: 'pas-compris' } : null;
+  const article = contenu?.lignes.some((one) => new RegExp(`(?:^| )${cleArticle(one.quoi)}[sx]?(?= |$)`).test(dit)) ?? false;
+  if (AUTRE_CHOSE.test(dit.replace(/(?:^| )(?:j en ai vendu|je (?:l|les) ai(?= vendu)|(?:il|elle) (?:m|l) a paye|j (?:ai|avais) dit|je t ai dit|(?:la |cette |ma )?commande)(?= |$)/g, ' '))) return null;
+  // « Non, pas Netflix », « pas demain » : un nom ou un jour seul peut parler de tout.
+  const precis = ancien !== null && existe && (ancien.sorte === 'nombre' || ancien.sorte === 'prix' || ancien.sorte === 'quantite' || (ancien.sorte === 'jour' && Boolean(contenu?.livraison)));
+  // « Change 30 euros par 35 euros », « le client c'est… », « repousse à… » : dites après une commande, elles parlent d'elle.
+  const deElle = contenu !== null && ((/^(?:change|remplace|modifie|corrige) /.test(dit) && lireMontants(phrase.plain).length > 1) || /^(?:le client c est|je (?:l|les) ai vendue?s?) /.test(dit) || (/^(?:repousse|decale|avance) /.test(dit) && contenu.livraison !== null));
+  if (deElle) return { sorte: 'pas-compris' };
+  return (precis && reprise) || ((ancien || reprise || ecart) && argent) || (reprise && article) ? { sorte: 'pas-compris' } : null;
 }
 
 const nomme = (text: string, simple: string): string => {
@@ -605,9 +673,9 @@ const nomme = (text: string, simple: string): string => {
 
 /**
  * Ce que dit cette phrase des commandes ; `null` : elle n'en parle pas. `juste` : une commande vient d'être notée ici, une
- * correction (« non, quarante euros ») parle d'elle.
+ * correction (« non, quarante euros ») parle d'elle. Son contenu, s'il est donné, dit de quels articles.
  */
-export function lireCommande(text: string, now: Date, juste = false): OrdreCommande | null {
+export function lireCommande(text: string, now: Date, juste: boolean | ContenuCommande = false): OrdreCommande | null {
   if (!text.trim() || text.length > 1_000 || text.trimStart().startsWith('/')) return null;
   const phrase = toPhrase(marquer(text));
   const { text: dit, offset } = trimRequest(phrase);
@@ -633,7 +701,7 @@ export function lireCommande(text: string, now: Date, juste = false): OrdreComma
   }
   if (juste) {
     if (/^(?:non )?(?:annule|efface|supprime|retire)(?: la| le| ca| tout)?$/.test(net)) return { sorte: 'annuler', cible: '' };
-    const correction = lireCorrection(phrase, dit, offset, now);
+    const correction = lireCorrection(phrase, dit, offset, now, juste === true ? null : juste);
     if (correction) return correction;
   }
 
@@ -698,54 +766,66 @@ function ancienPrix({ lignes, total }: ContenuCommande, euros: number): { ligne:
   return !places.length && somme === centimes ? { ligne: -1, sorte: 'lot' } : null;
 }
 
+/** « 2 bandeaux », « 1 bandeau » : le premier mot suit le nombre. */
+function accorder(quoi: string, avant: number, apres: number): string {
+  if (avant > 1 === apres > 1) return quoi;
+  return quoi.replace(/^[\p{L}'’-]+/u, (mot) => (apres > 1 ? (/[sxz]$/i.test(mot) ? mot : `${mot}${/eau$/i.test(mot) ? 'x' : 's'}`) : mot.replace(/(?<=eau)x$|(?<=[^su])s$/i, '')));
+}
+
 /** Applique une correction ; `flou` : ce qu'il faut encore demander avant (« 40 € en tout, ou chacun ? »). */
-export function corrigerCommande(contenu: ContenuCommande, change: Changement): { contenu: ContenuCommande } | { flou: string } {
+export function corrigerCommande(contenu: ContenuCommande, change: Changement): { contenu: ContenuCommande } | { flou: string; /** Le prix dont la question parle : « en tout » ou « chacun » y répond. */ prix?: number } {
   let { lignes, total } = contenu;
   if (change.jourFlou) return { flou: 'Quel jour exactement ? Redis la correction avec le jour.' };
+  const placeDe = (quoi: string): number => lignes.findIndex((one) => cleArticle(one.quoi) === cleArticle(quoi));
+  // L'article dont il parle ; -1 : la commande entière. Une commande d'un article n'a que lui.
+  let place = lignes.length === 1 ? 0 : change.article ? placeDe(change.article) : -1;
+  let quantite = change.quantite;
   if (change.lignes) {
-    // « Trois bandeaux » corrige la ligne des bandeaux ; sinon c'est un autre article, à la place du seul.
-    const neuves = change.lignes;
-    if (neuves.length === 1 && lignes.length > 1) {
-      const place = lignes.findIndex((one) => cleArticle(one.quoi) === cleArticle(neuves[0]!.quoi));
-      if (place < 0) return { flou: `Je ne trouve pas « ${neuves[0]!.quoi} » dans cette commande. Annule-la et redis-la en entier.` };
-      lignes = lignes.map((one, index) => (index === place ? { ...one, quantite: neuves[0]!.quantite } : one));
-    } else if (neuves.length === 1) {
-      if (cleArticle(neuves[0]!.quoi) !== cleArticle(lignes[0]!.quoi)) return { flou: `Cette commande a « ${lignes[0]!.quoi} », pas « ${neuves[0]!.quoi} ». Annule-la et redis-la en entier, ou dis une nouvelle vente.` };
-      lignes = [{ ...lignes[0]!, ...neuves[0]! }];
-    }
-    else return { flou: 'Pour plusieurs articles, annule la commande et redis-la en entier.' };
+    if (change.lignes.length > 1) return { flou: 'Pour plusieurs articles, annule la commande et redis-la en entier.' };
+    // « Trois bandeaux » corrige la ligne des bandeaux ; un autre article ne la remplace jamais.
+    const neuve = change.lignes[0]!;
+    place = placeDe(neuve.quoi);
+    if (place < 0) return { flou: lignes.length > 1 ? `Je ne trouve pas « ${neuve.quoi} » dans cette commande. Annule-la et redis-la en entier.` : `Cette commande a « ${lignes[0]!.quoi} », pas « ${neuve.quoi} ». Annule-la et redis-la en entier, ou dis une nouvelle vente.` };
+    quantite = neuve.quantite;
+    if (neuve.quoi.includes(' ')) lignes = lignes.map((one, index) => (index === place ? { ...one, quoi: neuve.quoi } : one));
   }
+  let prix = change.prix;
   if (change.nombre !== undefined) {
     // « Trois, pas deux », « 35, pas 30 » : ce qu'il remplace dit où le mettre. Les deux, ou aucun : demandé.
     const estNombre = change.pas !== undefined && lignes.some((one) => one.quantite === change.pas);
-    const vieux = change.pas === undefined ? null : ancienPrix(contenu, change.pas);
-    const question = { flou: `${change.nombre} : le prix, ou le nombre ?` };
-    if (estNombre === Boolean(vieux)) return question;
-    if (estNombre) return corrigerCommande(contenu, { quantite: change.nombre });
-    return corrigerCommande(contenu, { prix: { centimes: change.nombre * 100, sorte: null }, pas: change.pas! });
+    const estPrix = change.pas !== undefined && ancienPrix(contenu, change.pas) !== null;
+    if (estNombre === estPrix) return { flou: `${change.nombre} : le prix, ou le nombre ?` };
+    if (estNombre) {
+      quantite = change.nombre;
+      if (place < 0 && lignes.filter((one) => one.quantite === change.pas).length === 1) place = lignes.findIndex((one) => one.quantite === change.pas);
+    } else prix = { centimes: change.nombre * 100, sorte: null };
   }
-  if (change.quantite !== undefined) {
-    if (lignes.length > 1) return { flou: 'De quel article ? Redis-le avec son nom, « trois bandeaux » par exemple.' };
-    lignes = [{ ...lignes[0]!, quantite: change.quantite }];
+  if (change.sorte) {
+    if (place < 0 || !lignes[place]!.prix) return { flou: 'Quel prix, et pour quel article ? Redis-le avec les euros.' };
+    prix = { centimes: lignes[place]!.prix!.centimes, sorte: change.sorte };
   }
-  if (change.prix) {
-    const { centimes } = change.prix;
+  if (quantite !== undefined) {
+    if (place < 0) return { flou: 'De quel article ? Redis-le avec son nom, « trois bandeaux » par exemple.' };
+    const avant = lignes[place]!;
+    // « Un bandeau, 30 euros », puis « non, deux » : 30 € en tout, ou chacun ? Ça ne se devine pas.
+    if (avant.quantite === 1 && quantite > 1 && avant.prix && !prix) return { flou: `${direEuros(avant.prix.centimes)} en tout, ou chacun ?`, prix: avant.prix.centimes };
+    lignes = lignes.map((one, index) => (index === place ? { ...one, quantite, quoi: accorder(one.quoi, one.quantite, quantite) } : one));
+  }
+  if (prix) {
+    const { centimes } = prix;
     // « 35 euros, pas 30 » : le prix remplacé dit lequel, et s'il était en tout ou pièce.
     const vieux = change.pas === undefined ? null : ancienPrix(contenu, change.pas);
-    if (vieux && vieux.ligne >= 0 && lignes.length > 1) {
-      const place = vieux.ligne;
-      lignes = lignes.map((one, index) => (index === place ? { ...one, prix: { centimes, sorte: change.prix!.sorte === null ? vieux.sorte : change.prix!.sorte === 'tout' ? 'lot' : 'chacun' } } : one));
-      return { contenu: { lignes, total: null, client: change.client ?? contenu.client, livraison: change.livraison ?? contenu.livraison } };
-    }
-    const sorte = change.prix.sorte ?? (vieux ? (vieux.sorte === 'chacun' ? 'chacun' : 'tout') : null);
-    const plusieurs = lignes.length > 1 || lignes[0]!.quantite > 1;
-    if (plusieurs && !sorte) return { flou: `${direEuros(centimes)} en tout, ou chacun ?` };
-    if (lignes.length > 1) {
+    if (place < 0 && vieux) place = vieux.ligne;
+    const sorte = prix.sorte ?? (vieux && (vieux.ligne < 0 || vieux.ligne === place) ? (vieux.sorte === 'chacun' ? 'chacun' : 'tout') : null);
+    const plusieurs = place < 0 || lignes[place]!.quantite > 1;
+    if (plusieurs && !sorte) return { flou: `${direEuros(centimes)} en tout, ou chacun ?`, prix: centimes };
+    if (place < 0) {
       total = sorte === 'tout' ? centimes : null;
       if (sorte === 'chacun') lignes = lignes.map((one) => ({ ...one, prix: { centimes, sorte: 'chacun' as const } }));
     } else {
-      total = null;
-      lignes = [{ ...lignes[0]!, prix: { centimes, sorte: sorte === 'chacun' ? 'chacun' : 'lot' } }];
+      // Un prix pour toute la commande ne se partage pas entre ses articles.
+      if (total !== null) return { flou: `Le prix est noté pour toute la commande, ${direEuros(total)}. Redis le nouveau total, « non, ${direEuros(total).replace(' €', ' euros')} en tout » par exemple.` };
+      lignes = lignes.map((one, index) => (index === place ? { ...one, prix: { centimes, sorte: sorte === 'chacun' && plusieurs ? 'chacun' : 'lot' } } : one));
     }
   }
   return { contenu: { lignes, total, client: change.client ?? contenu.client, livraison: change.livraison ?? contenu.livraison } };
