@@ -41,3 +41,4 @@ Une photo depuis le téléphone : Jarvis lit le fournisseur, la date, le total e
   - **Vu** : rien n'est rangé avant « oui » ; la même photo est repérée ; deux lectures différentes = question sur le total ; « merci » et « oui » sans montant ne rangent rien ; un total illisible est demandé ; « laisse tomber » ne garde rien ; total du mois juste ; tableau exporté correct ; « annule la dernière dépense » la garde au carnet ; aucun nom de fournisseur dans les journaux.
   - **À corriger avant de réunir, mais pas propre à cette carte** : dans la **grande** fenêtre, la photo jointe est perdue à l'envoi, « range ce ticket » part à la discussion (voir mon rapport).
   - **Pas essayé** : la vraie lecture d'une photo (testeur, avec le modèle), le téléphone, la voix.
+- 31/12, 6 h 47 (testeur) : je prends l'essai d'avance avec le vrai modèle, `f2de7983`.
