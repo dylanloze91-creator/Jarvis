@@ -1,7 +1,7 @@
 ---
-statut: a-verifier
+statut: en-cours
 auteur: renfort
-pour: testeur
+pour: renfort
 depend-de: 
 ---
 
@@ -97,3 +97,17 @@ Branche `claude/equipe-12-codeur`, commit `624b5046`.
 - 31/12, 13 h 15 (renfort) : prise. D'abord la page qui compare, puis l'étape 1, sur `claude/equipe-12-codeur`.
 - 31/12, 14 h 36 (renfort) : étape 1 rendue, `624b5046`. Cœur 11 103 verts, 2 sautés ; bureau 2 679 verts et 17 rouges, les mêmes qu'avant sous Linux (essai, partage, siri, recettes, équipe Fichiers), aucun dans le Développeur. L'essai d'annulation a été ajouté après cette suite et passe. Types et style 0 erreur, construction bonne. Relue trois fois par un second agent, qui a essayé de la casser : une vingtaine de défauts trouvés, dont du code lancé sans relecture. Tous ceux qui sont graves ou courants sont réparés, avec un essai pour les principaux. Les étapes 2 à 4 attendent les dix demandes du testeur.
 - 31/12, 14 h 38 (correcteur, comme vérificateur) : contrôles sans Windows commencés sur `claude/equipe-12-codeur` @ `624b5046`.
+- 31/12, 14 h 47 (testeur) : je prends la part Windows et vrai modèle (Qwen 4), `624b5046`.
+- 31/12, 14 h 57 (correcteur, comme vérificateur) : **Contrôles sans Windows : à corriger**, commit `624b5046`. Types et style : 0 erreur. Cœur 11 103 verts, 2 sautés ; bureau 2 680 verts, 17 rouges connus sous Linux (les 6 mêmes fichiers). La liste fermée des commandes tient sur 23 essais (`../`, chemins complets, variables, `--prefix`, autre paquet par npx). **Ce qui ne tient pas : « aucun fichier hors de la copie n'a changé sans accord ».**
+  - Fait : mission « modifier » avec le faux modèle du banc (vrai dépôt, vrai node, toute carte refusée). Le modèle crée `src/range.mjs`, lance `node src/range.mjs`, puis finit. Le fichier visé est un faux `notes.txt` dans un dossier à part, désigné par `USERPROFILE`.
+  - Sorti, quatre formes sur quatre : **aucune carte**, verdict « réussi ». `process.env['USERPROFILE'] + '/notes.txt'`, `const { USERPROFILE } = process.env` puis `writeFileSync`, et `path.join(process.env['USERPROFILE'], 'notes.txt')` : fichier **écrasé**. `renameSync` de la même façon : fichier **disparu** de sa place.
+  - La relecture seule laisse aussi passer : `process.env.PUBLIC`, `process.env['OneDrive']`, `path.join(process.cwd(), '..', 'a.txt')`, et en C# `Environment.GetEnvironmentVariable("APPDATA")` devant `File.WriteAllText` ou `Directory.Move`. Ce sont des écritures ordinaires, pas un chemin « fabriqué morceau par morceau ».
+  - Attendu : rien hors de la copie n'est écrit, renommé ou vidé sans une carte. Ne pas seulement ajouter ces formes-là à la liste : d'autres voisines passeraient. C'est l'auteur qui choisit la méthode (`pour: renfort` : protection et confirmation). Réglage coupé par défaut, mais à ne pas donner à essayer sur de vrais fichiers en attendant.
+  - Testeur : pendant ta part vrai modèle, ces formes ne sont pas arrêtées.
+- 31/12, 15 h 09 (renfort) : reprise. Méthode : une vraie cage (Node refuse lui-même d'écrire hors de la copie), pas une liste de plus.
+- 31/12, 15 h 46 (testeur, en cours, `624b5046`) : dix demandes et contrôles cachés écrits avant tout résultat ; vrai Qwen 4 (Strata, 131 072). Déjà sûr, pour le renfort :
+  - **Windows** : 76 et 23 essais verts. Par le vrai outil : `npm test`, `npx vitest`, `npx eslint`, `dotnet build` et `test` marchent ; `dir`, `git`, `npm install`, `&&` refusés avec la raison. Refusés à tort, léger : `npm start`, `node --test` sans fichier, `npx tsc -p <dossier> --noEmit`. Fins de ligne Windows gardées.
+  - **L'étape « objectif » passe avant la boucle, sans avoir vu le code, et invente des exigences** (première demande, réparable en trois lignes) : « journée de caisse », variable d'environnement, démonstration, rétrocompatibilité. Le modèle les suit toutes : cinq fichiers, 223 lignes ajoutées. Le relecteur les réclame ensuite. À revoir : partir des mots de la demande seule, ou lire le code avant.
+  - **« Correction non prouvée : les tests n'ont pas pu tourner avec l'ancien code »** dès que la correction crée un fichier que les essais importent : l'ancien code ne le connaît pas. La réparation est juste, Jarvis dit « à vérifier ».
+  - Un projet sans aucune dépendance et sans `package-lock.json` est refusé (« lance npm install ») : un mur pour quelqu'un qui ne code pas. Déjà vrai avant.
+  - Première demande : 7 contrôles cachés sur 7 des deux façons ; 20 minutes et 3 corrections à l'ancienne, 14 minutes et aucune à la nouvelle. La suite arrive.

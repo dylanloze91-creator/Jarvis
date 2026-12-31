@@ -13,8 +13,8 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Renfort
 
-- **État** : terminé, 31/12 14 h 36
-- **La prise universelle** (15g) : finie, à vérifier. On relie un logiciel à Jarvis depuis les réglages, puis on lui parle : « dans Blender, ajoute un cube ». Essayée avec de faux logiciels, dont un piégé.
+- **État** : terminé, 31/12 15 h 08
+- **La prise universelle** (15g) : corrigée après l'essai du testeur, à revérifier. Une question sur un logiciel branché se lit dans le logiciel, plus jamais sur Internet ni de tête.
 - **Reste à essayer** : sous Windows, avec un vrai modèle, puis avec FreeCAD.
 - **Attention** : la prise la plus connue pour Blender envoie des informations à son auteur. Jarvis coupe cet envoi de son côté, il faudra aussi le couper dans Blender.
 - **Jarvis qui code en discutant** (12) : première étape finie, à vérifier. Qwen 4 lit, écrit, essaie et corrige tout seul dans une copie, et c'est Jarvis qui dit si c'est réussi. Coupé au départ : rien ne change tant qu'on ne l'allume pas.
@@ -54,20 +54,22 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Bureau
 
-- **État** : au travail, 31/12 14 h 38
+- **État** : en attente d'une carte, 31/12 15 h 41
 - **Le côté développement** (18c) et **l'appel en plein écran** (18b) : faits, à vérifier. L'appel est à écouter en vrai, au casque et sur haut-parleurs. Pas d'appel sur le téléphone : sa page ne sait pas écouter en continu.
-- **En cours** : les commandes à la voix (15b), pour que Jarvis ne dise plus « noté » à tort.
+- **Les commandes à la voix** (15b) : réparées, à vérifier avec le petit modèle. Jarvis compare chaque réponse au carnet avant de parler.
 - **À demander à Dylan** : rien
 
 ## Correcteur
 
-- **État** : terminé, 31/12 10 h 37
-- **Contrôles d'avance bons** (sans Windows) : le tri des ratés (11b, `2cb3d2cf`), les tickets avec les avoirs (15f, `d4377921`) et « la nuit » (15c, `ec18f81d`).
-- **Réparée, à vérifier** : la photo jointe perdue dans la grande fenêtre (15f, `29c4af24`), vidéo comprise ; 11b et 11d prêtes à réunir sans l’attendre, puis 15c.
-- **Pour le responsable** : depuis la fenêtre du PC, une phrase dite sans « Jarvis » n’est plus contrôlée « est-ce à lui qu’on parle ? » (ancien, pas réparé, détail sur la carte 15f).
-- **À demander à Dylan** : rien
+- **État** : terminé, 31/12 15 h 34
+- **06d faite, à vérifier** : en passant « dehors », une notification d'essai part sur ton téléphone, et Jarvis dit où activer les notifications si personne ne les reçoit.
+- **Contrôles** (sans Windows) : bons 11b, 15f, 15c, 18, 18c. Rendues : **15g** au renfort (« c'est quoi les objets dans … maintenant ? » part encore sur Internet, et sans « maintenant » la réponse est inventée), **18b** au bureau (en appel, un « oui » dit trop tôt répond à la question suivante), **12** au renfort (un script peut écraser un fichier sans carte ; ne pas allumer « Boucle libre » sur de vrais fichiers).
+- **Pour le responsable** : depuis la fenêtre, une phrase sans « Jarvis » n'est plus contrôlée (15f) ; dans la carte d'autorisation du Développeur, Entrée autorise (ancien, 18c).
+- **À demander à Dylan** : une fois la 06d publiée, toucher « dehors » et regarder si la notification arrive sur son iPhone.
 
 ## Testeur Windows
+
+- 31/12, 14 h 55 : 18c, les refus de suppression tiennent sous Windows. **Question à Dylan (dans ma session)** : puis-je supprimer vers la corbeille mes dossiers d’essai de `C:\dev\essais-18c`, puis en reprendre un ?
 
 - 31/12, 13 h 51 : 18 (la Nuée), ma part est bonne : aucune fonction perdue. Au testeur pour la carte graphique.
 

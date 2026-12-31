@@ -1880,10 +1880,25 @@ export const PHONE_JS = String.raw`(function () {
         renderMode();
         clearHint();
         bubble('note', data.text).className = 'msg note waiting';
+        offerAlerts();
       })
       .catch(function () {
         bubble('error', 'PC injoignable : le mode n’a pas changé.');
       });
+  }
+
+  /* Dehors sur un téléphone qui ne reçoit pas encore : le chemin le plus court vers le bouton. */
+  function offerAlerts() {
+    if (!mode || !mode.away || !pushOffered || (pushLocal && pushServer)) return;
+    var button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'ghost';
+    button.textContent = '🔔 Activer les notifications sur ce téléphone';
+    button.addEventListener('click', function () {
+      openDevice('chat');
+    });
+    list.appendChild(button);
+    scrollDown();
   }
 
   /* ---------- Attente et reprise (22 décembre 2026) ---------- */
