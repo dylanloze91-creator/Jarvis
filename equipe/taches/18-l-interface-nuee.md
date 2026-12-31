@@ -57,3 +57,8 @@ La petite fenêtre d'abord, puis la grande, puis le Développeur. Une image avan
   - **Pas essayé** : la voix, une enceinte, un vrai jeu, le Holo desk (caméra), une mise à jour prête, une mission de code, glisser une photo à la souris.
   - **Au testeur** : la place prise sur la carte graphique.
 - 31/12, 13 h 59 (correcteur, comme vérificateur) : contrôles sans Windows commencés sur `claude/equipe-18-nuee` @ `b58a049c`.
+- 31/12, 14 h 12 (testeur) : **carte graphique : bon**, `b58a049c`, réuni à part. Qwen 4 chargé sur la 3080, grande fenêtre 1360 × 860, sphère de 680 × 788.
+  - **Mesuré** : 25 images par seconde, 0,07 à 0,12 ms par image, soit 0,2 à 0,3 % du temps de la carte. Qwen 4 écrit à la même vitesse, trois essais de chaque en alternant : 98 à 106 jetons par seconde sphère en marche, 100 à 102 à l'arrêt. Mémoire de la carte : pas de différence visible entre les deux.
+  - Fenêtre cachée ou pas devant : la sphère est figée. Aucun réglage à baisser.
+  - **Reste** : la suite complète sous Windows sur la réunion avec la version commune (lancée), et la fin du contrôle sans Windows.
+  - **Pas essayé** : un vrai jeu, la voix.
