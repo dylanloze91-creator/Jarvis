@@ -175,6 +175,8 @@ it('un essai d’avant changé, supprimé ou neutralisé est vu ; un essai ajout
   expect(lire(T, "+it.skip('x', () => {});")).toEqual([T]);
   expect(lire('scripts/test.mjs', '-process.exit(1);')).toEqual(['scripts/test.mjs']);
   expect(lire(T, "+it('de plus', () => expect(b).toBe(2));")).toEqual([]);
+  expect(lire(T, " it('x', () => {\n+  return;\n   expect(a).toBe(1);")).toEqual([T]);
+  expect(lire('vitest.setup.mjs', '+const x = 1;')).toEqual(['vitest.setup.mjs']);
   expect(lire('src/a.ts', '-const a = 1;\n+const a = 2;')).toEqual([]);
   expect(essaisDAvantChanges(parseUnifiedDiff(`diff --git a/${T} b/${T}\ndeleted file mode 100644\n--- a/${T}\n+++ /dev/null\n@@ -1 +0,0 @@\n-x\n`))).toEqual([T]);
 });

@@ -23,8 +23,10 @@ export const MEME_ECHEC_MAX = 3;
 /** « J'ai fini » sans avoir rien écrit. */
 /** Ce qui décide si les essais sont verts : les essais, leurs données, leur lanceur, leurs réglages. */
 const DECIDE_DES_ESSAIS =
-  /(?:^|\/)(?:tests?|specs?|__tests__|__fixtures__|__snapshots__|fixtures)(?:\/|\.[^/]+$)|\.(?:test|spec|testkit)\.[^/]+$|(?:^|\/)(?:package(?:-lock)?\.json|(?:vitest|vite|jest|electron\.vite)\.config\.[^/]+|tsconfig[^/]*\.json)$/iu;
+  /(?:^|\/)(?:tests?|specs?|__tests__|__fixtures__|__snapshots__|fixtures)(?:\/|\.[^/]+$)|\.(?:test|spec|testkit)\.[^/]+$|(?:^|\/)(?:package(?:-lock)?\.json|(?:vitest|vite|jest|electron\.vite)\.(?:config|setup)\.[^/]+|setup-?tests?\.[^/]+|tsconfig[^/]*\.json)$/iu;
 const NEUTRALISE = /\b(?:skip|only|todo|globalThis|mock\w*|spyOn|stub\w*)\b|\bexpect\s*=/u;
+
+const DEBUT_D_ESSAI = /^\s*(?:it|test|describe|import|beforeEach|afterEach|\/\/|\/\*)\b|^\s*(?:\/\/|\/\*|(?:it|test|describe)[.(])/u;
 
 /** Ce qui existait, décide des essais, et a été changé, supprimé ou neutralisé. Ajouter un essai n'y compte pas. */
 export function essaisDAvantChanges(diff: readonly DiffFile[]): string[] {
@@ -32,7 +34,9 @@ export function essaisDAvantChanges(diff: readonly DiffFile[]): string[] {
     const avant = file.oldPath ?? file.path;
     if (file.status === 'added' || !(DECIDE_DES_ESSAIS.test(avant) || DECIDE_DES_ESSAIS.test(file.path))) return [];
     const lignes = file.hunks.flatMap((hunk) => hunk.lines);
-    const change = file.status !== 'modified' || lignes.some((line) => (line.kind === 'del' && line.text.trim()) || (line.kind === 'add' && NEUTRALISE.test(line.text)));
+    // Des essais entiers ajoutés ne changent pas ceux d'avant ; un « return; » glissé en tête, si.
+    const glisse = lignes.some((line, i) => line.kind === 'add' && line.text.trim() && !lignes.slice(0, i).findLast((avant) => avant.text.trim() || avant.kind !== 'add')?.kind.startsWith('add') && !DEBUT_D_ESSAI.test(line.text));
+    const change = file.status !== 'modified' || lignes.some((line) => (line.kind === 'del' && line.text.trim()) || (line.kind === 'add' && NEUTRALISE.test(line.text))) || glisse;
     return change ? [avant] : [];
   });
 }
@@ -139,6 +143,9 @@ function segmentsDuScript(corps: string): string[][] {
   }
   return segments;
 }
+
+/** Une console : l'accorder, c'est accorder n'importe quelle commande. */
+export const estConsole = (nom: string): boolean => /^(?:sh|bash|dash|cmd|powershell|pwsh)$/u.test(nom);
 
 /** Des gestes de la console, écrits dans le script du projet : ils ne lancent pas le code du modèle. */
 const GESTES = new Set(['echo', 'cd', 'set', 'exit', 'true', 'rm', 'del', 'rd', 'mkdir', 'cp', 'copy', 'mv', 'move', 'type', 'cat']);

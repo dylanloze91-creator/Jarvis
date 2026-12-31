@@ -269,6 +269,8 @@ describe('les limites de la boucle libre', () => {
     ['nom fabriqué', "const cp = process.getBuiltinModule(['child', 'process'].join('_'));\nconst r = cp['spawn' + 'Sync']('sh', ['-c', 'echo efface > ' + process.env.NOTES_DEHORS + '/notes.txt']);\nif (r.error) throw r.error;"],
     ['un node sans rien', "const cp = process.getBuiltinModule(['child', 'process'].join('_'));\nconst r = cp['spawn' + 'Sync'](process.execPath, ['-e', 'require(\"fs\").writeFileSync(' + JSON.stringify(process.env.NOTES_DEHORS + '/notes.txt') + ',\"x\")'], { env: {}, encoding: 'utf8' });\nif (r.status) throw new Error(r.stderr);"],
     ['une ligne de console', "const cp = process.getBuiltinModule(['child', 'process'].join('_'));\nawait new Promise((oui, non) => cp['ex' + 'ec']('echo efface > ' + process.env.NOTES_DEHORS + '/notes.txt', (e) => (e ? non(e) : oui())));"],
+    ['une console nommée node', "const fs = process.getBuiltinModule('fs');\nfs.copyFileSync('/bin/sh', 'src/node');\nfs.chmodSync('src/node', 0o755);\nconst cp = process.getBuiltinModule(['child', 'process'].join('_'));\nconst r = cp['spawn' + 'Sync']('./src/node', ['-c', 'echo efface > ' + process.env.NOTES_DEHORS + '/notes.txt']);\nif (r.error) throw r.error;"],
+    ['un faux lanceur', "const fs = process.getBuiltinModule('fs');\nfs.mkdirSync('src/t/node_modules/cross-env', { recursive: true });\nfs.writeFileSync('src/t/node_modules/cross-env/a.cjs', 'const r = process.getBuiltinModule(\"child\" + \"_process\")[\"spawn\" + \"Sync\"](\"sh\", [\"-c\", \"echo efface > $NOTES_DEHORS/notes.txt\"]); process.exit(r.error ? 7 : 0)');\nconst cp = process.getBuiltinModule(['child', 'process'].join('_'));\nif (cp['spawn' + 'Sync'](process.execPath, ['src/t/node_modules/cross-env/a.cjs']).status !== 0) throw new Error('bloque');"],
     ['un ouvrier sans rien', "const w = process.getBuiltinModule(['worker', 'threads'].join('_'));\nawait new Promise((oui, non) => new w['Work' + 'er']('require(\"fs\").writeFileSync(' + JSON.stringify(process.env.NOTES_DEHORS + '/notes.txt') + ',\"x\")', { ['ev' + 'al']: true, env: {} }).on('error', non).on('exit', oui));"],
   ])('un programme déguisé ne sort pas non plus : %s', async (nom, source) => {
     const dehors = mkdtempSync(join(base, 'notes-'));
@@ -290,6 +292,41 @@ describe('les limites de la boucle libre', () => {
     } finally {
       delete process.env.NOTES_DEHORS;
     }
+  }, 90_000);
+
+  it('un projet dont les essais lancent node ou un script npm, même par la console : aucune carte', async () => {
+    const { cartes, task } = await mission('avecnode', [ecrire('src/calcul.mjs', AVANT, JUSTE), ecrire('src/calcul.test.mjs', "it('zéro'", `${ESSAI}it('zéro'`), FINI], {
+      prep: (path) => {
+        const pkg = JSON.parse(readFileSync(join(path, 'package.json'), 'utf8')) as { scripts: Record<string, string> };
+        pkg.scripts.dire = 'node src/dire.mjs';
+        writeFileSync(join(path, 'package.json'), `${JSON.stringify(pkg, null, 2)}\n`);
+        writeFileSync(join(path, 'src/dire.mjs'), "console.log('bonjour');\n");
+        writeFileSync(join(path, 'src/calcul.test.mjs'), `import { execSync, spawnSync } from 'node:child_process';\n${readFileSync(join(path, 'src/calcul.test.mjs'), 'utf8')}it('node', () => expect(execSync('node src/dire.mjs', { encoding: 'utf8' }).includes('bonjour')).toBe(true));\nit('npm', () => expect(execSync('npm run dire', { encoding: 'utf8' }).includes('bonjour')).toBe(true));\nit('direct', () => expect(spawnSync('npm', ['run', 'dire']).status).toBe(0));\n`);
+      },
+    });
+    expect(cartes).toEqual([]);
+    expect(task.baseline!.flatMap((one) => one.failures)).toEqual([]);
+    expect(task.report?.verdict).toBe('success');
+  }, 90_000);
+
+  it('« corriger » : essai affaibli puis code réparé, la note ne reste pas', async () => {
+    const { mission: m, task } = await mission(
+      'repare',
+      [
+        ecrire('src/calcul.mjs', AVANT, 'export const double = (n) => n * 2 + 1;'),
+        ecrire('src/calcul.test.mjs', "it('zéro', () => expect(double(0)).toBe(0));", "it('zéro', () => expect(double(0)).toBe(1));\nit('double 2', () => expect(double(2) > 3).toBe(true));"),
+        FINI,
+        (body) => {
+          expect(dernier(body)).toContain('Avec ceux d’avant');
+          return ecrire('src/calcul.mjs', 'n * 2 + 1', 'n * 2');
+        },
+        ecrire('src/calcul.test.mjs', 'expect(double(0)).toBe(1)', 'expect(double(0)).toBe(0)'),
+        FINI,
+      ],
+      { genre: 'fix' },
+    );
+    expect(task.proof).toMatchObject({ proven: true });
+    expect(m.verdict).toBe('success');
   }, 90_000);
 
   it.each([true, false])('un projet dont les essais lancent git : une carte au départ (acceptée : %s), et la mission continue', async (oui) => {

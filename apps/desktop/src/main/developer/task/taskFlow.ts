@@ -14,6 +14,7 @@ import {
   lireLancement,
   programmeHorsCage,
   essaisAffaiblis,
+  estConsole,
   essaisDAvantChanges,
   paquetNatif,
   relireAjouts,
@@ -2255,11 +2256,13 @@ export class TaskRun extends TaskRunBase {
     // Les essais du projet, avant tout changement : c'est le code de l'utilisateur. On retient ce qu'ils lancent d'autre que node.
     this.deps.cages?.regler(this.sandbox!.path, { mode: 'note' });
     state.baseline = await this.testSeries('baseline', step, signal, pause);
-    const programs = this.deps.cages?.notes(this.sandbox!.path) ?? [];
-    this.deps.cages?.regler(this.sandbox!.path, { mode: 'garde' });
+    const notes = this.deps.cages?.notes(this.sandbox!.path) ?? [];
+    const programs = notes.filter((one) => !one.includes(' > '));
+    const byTools = notes.filter((one) => one.includes(' > '));
+    this.deps.cages?.regler(this.sandbox!.path, { mode: 'garde', programmes: byTools });
     if (programs.length) {
-      if (await this.accordHorsCage(programs.join(', '), `Les essais de ce projet lancent aussi : ${programs.join(', ')}. Jarvis ne sait pas enfermer ces programmes : le code écrit par le modèle pourrait s’en servir pour changer des fichiers hors de la copie. Ton accord vaut pour toute cette mission. Sans lui, les essais qui en ont besoin sont mis à part.`, signal)) {
-        this.deps.cages?.regler(this.sandbox!.path, { mode: 'garde', programmes: programs });
+      if (await this.accordHorsCage(programs.join(', '), `Les essais de ce projet lancent aussi : ${programs.join(', ')}. Jarvis ne sait pas enfermer ces programmes : le code écrit par le modèle pourrait s’en servir pour changer des fichiers hors de la copie. ${programs.some(estConsole) ? 'La console en fait partie : par elle, il pourrait lancer n’importe quelle commande. ' : ''}Ton accord vaut pour toute cette mission. Sans lui, les essais qui en ont besoin sont mis à part.`, signal)) {
+        this.deps.cages?.regler(this.sandbox!.path, { mode: 'garde', programmes: notes });
       } else {
         // Refusé : le point de départ est repris avec les mêmes limites, sinon ces essais passeraient pour cassés par le modèle.
         await this.sandbox!.rollback(state.baseCommit!, signal);
@@ -2328,6 +2331,8 @@ export class TaskRun extends TaskRunBase {
         if (failures.length) {
           // Noté tout de suite : s'il ne change plus rien, c'est ce que l'utilisateur lira.
           state.proof = { proven: null, note: `des essais d’avant ont été changés (${files.slice(0, 3).join(', ')}) et le nouveau code échoue à ceux d’origine : ${failures.slice(0, 2).join(' ; ')}` };
+          // Mesuré à nouveau s'il corrige : cette note ne survit pas à la réparation.
+          this.proofFor = null;
           if (!weakened) {
             weakened = true;
             return essaisAffaiblis(files, failures);

@@ -39,33 +39,57 @@ const cp = require('node:child_process'), ouvriers = require('node:worker_thread
 const { appendFileSync, readFileSync, statSync, existsSync } = fs;
 const REGLES = __dirname + sep + 'regles.json';
 const FORCE = {};
-for (const nom of ['NODE_OPTIONS', 'npm_config_node_options', 'TEMP', 'TMP', 'TMPDIR']) if (process.env[nom]) FORCE[nom] = process.env[nom];
-const depart = String(process.argv[1] || '').split(sep).join('/');
-const lanceur = /\/npm\/bin\/np[mx]-cli\.js$/.test(depart) || /\/node_modules\/(?:cross-env|npm-run-all2?|run-script-os|concurrently)\//.test(depart);
-const CONSOLE = /^(?:sh|bash|dash|cmd)$/;
-const nomDe = (fichier) => basename(String(fichier).split('\\').join('/')).toLowerCase().replace(/\.(?:exe|cmd|bat)$/, '');
+for (const nom of ['NODE_OPTIONS', 'npm_config_node_options', 'TEMP', 'TMP', 'TMPDIR', 'PATH']) if (process.env[nom]) FORCE[nom] = process.env[nom];
+const barres = (texte) => String(texte).split('\\').join('/');
+const lireRegles = () => JSON.parse(readFileSync(REGLES, 'utf8'));
+// Installé avant la cage : un programme de la copie peut écrire dans node_modules, pas remonter le temps.
+const ancien = (chemin) => { try { return statSync(chemin).ctimeMs < lireRegles().depuis; } catch { return false; } };
+const SCRIPTS = /^(?:run|run-script|test|t|start)$/;
+const depart = barres(process.argv[1] || '');
+const lanceur = ancien(process.argv[1]) && ((/\/npm\/bin\/npm-cli\.js$/.test(depart) && SCRIPTS.test(process.argv[2])) || /\/node_modules\/(?:cross-env|npm-run-all2?|run-script-os|concurrently)\//.test(depart));
+const nomDe = (fichier) => basename(barres(fichier)).toLowerCase().replace(/\.(?:exe|cmd|bat)$/, '');
+const VRAI_NODE = fs.realpathSync(process.execPath);
+const estNode = (fichier) => { const dit = String(fichier); if (!/[\\/]/.test(dit)) return nomDe(dit) === 'node'; try { return fs.realpathSync(dit) === VRAI_NODE; } catch { return false; } };
+const argsDeNode = (args) => !args.some((arg) => /^--(?:no-)?(?:experimental-)?permission|^--allow-/.test(String(arg)));
+// « node x.js », « npm run x » par la console : une seule commande simple, sans rien d'autre.
+function ligneSimple(ligne) {
+  const nette = String(ligne).split('^').join('').split('"').join('').trim();
+  if (!/^[\w\s./\\:@=,+-]+$/.test(nette) || /[\r\n]/.test(nette)) return false;
+  const [programme, ...args] = nette.split(/\s+/);
+  return !/[\\/]/.test(programme) && (nomDe(programme) === 'node' ? argsDeNode(args) : nomDe(programme) === 'npm' && SCRIPTS.test(args[0]));
+}
+const ligneDe = (nom, args) => (/^(?:sh|bash|dash)$/.test(nom) ? (args.length === 2 && args[0] === '-c' ? args[1] : null) : nom === 'cmd' && /^\/[dsc]$/i.test(args[0] || '') ? args.filter((arg) => !/^\/[dsc]$/i.test(arg)).join(' ') : null);
 // Un outil déjà installé qui se débrouille seul (vitest compte les coeurs) ; dès qu'une ligne du projet est dans la pile, c'est le projet.
-function parUnOutil(depuis) {
+// Rend l'outil, pour n'accorder que ce qu'il a déjà fait pendant les essais de départ.
+function parUnOutil() {
   const { stackTraceLimit, prepareStackTrace } = Error;
   Error.stackTraceLimit = 60;
   Error.prepareStackTrace = undefined;
   const pile = String(new Error().stack).split('\n').slice(1).map((ligne) => ligne.split('\\').join('/'));
   Object.assign(Error, { stackTraceLimit, prepareStackTrace });
   const autres = pile.filter((ligne) => !ligne.includes(__filename.split('\\').join('/')) && !/\(node:|at node:|at (?:async )?(?:new )?[^(/]*\((?:<anonymous>|native)\)$|at (?:async )?<anonymous>$/.test(ligne));
-  return autres.length > 0 && autres.every((ligne) => {
+  let outil = null;
+  const seul = autres.length > 0 && autres.every((ligne) => {
     const chemin = /(?:file:\/\/)?((?:\/|[A-Za-z]:\/|\/[A-Za-z]:\/)[^()]*\/node_modules\/[^()]*?):\d+:\d+\)?$/.exec(ligne);
     if (!chemin) return false;
-    try { return statSync(decodeURI(chemin[1]).replace(/^\/(?=[A-Za-z]:\/)/, '')).ctimeMs < depuis; } catch { return false; }
+    const reel = decodeURI(chemin[1]).replace(/^\/(?=[A-Za-z]:\/)/, '');
+    outil = outil || reel.slice(reel.lastIndexOf('/node_modules/') + 14).split('/').slice(0, 2).join('/');
+    return ancien(reel);
   });
+  return seul ? outil : null;
 }
 function permis(fichier, args) {
   const nom = nomDe(fichier);
-  if (nom === 'node' || fichier === process.execPath) return !args.some((arg) => /^--(?:no-)?(?:experimental-)?permission|^--allow-/.test(String(arg)));
+  if (estNode(fichier)) return argsDeNode(args);
   if (lanceur) return true;
-  const regles = JSON.parse(readFileSync(REGLES, 'utf8'));
-  const natif = String(fichier).split('\\').join('/').includes('/node_modules/') && existsSync(fichier) && statSync(fichier).ctimeMs < regles.depuis;
-  if (natif || regles.mode === 'tout' || regles.programmes.includes(nom) || parUnOutil(regles.depuis)) return true;
-  if (regles.mode === 'note') { appendFileSync(regles.journal, nom + '\n'); return true; }
+  const ligne = ligneDe(nom, args);
+  if (ligne !== null ? ligneSimple(ligne) : nom === 'npm' && !/[\\/]/.test(String(fichier)) && SCRIPTS.test(args[0])) return true;
+  const regles = lireRegles();
+  const natif = barres(fichier).includes('/node_modules/') && existsSync(fichier) && ancien(fichier);
+  if (natif || regles.mode === 'tout' || regles.programmes.includes(nom)) return true;
+  const outil = parUnOutil();
+  if (regles.mode === 'note') { appendFileSync(regles.journal, (outil ? outil + ' > ' : '') + nom + '\n'); return true; }
+  if (outil && regles.programmes.includes(outil + ' > ' + nom)) return true;
   process.stderr.write('ERR_ACCESS_DENIED : programme bloqué hors de la cage : ' + nom + '\n');
   return false;
 }
@@ -73,21 +97,22 @@ const BLOQUE = 'bloque-par-jarvis';
 const force = (env) => ({ ...Object.fromEntries(Object.entries(env || process.env).filter(([nom]) => !Object.keys(FORCE).some((un) => un.toUpperCase() === nom.toUpperCase()))), ...FORCE });
 const lancer = cp.ChildProcess.prototype.spawn;
 cp.ChildProcess.prototype.spawn = function spawn(options) {
-  const args = Array.isArray(options.args) ? options.args.slice(1) : [];
+  const args = Array.isArray(options.args) ? options.args.slice(1).map(String) : [];
   const envPairs = Object.entries(force(Object.fromEntries((options.envPairs || []).map((paire) => [paire.slice(0, paire.indexOf('=', 1)), paire.slice(paire.indexOf('=', 1) + 1)])))).map(([nom, valeur]) => nom + '=' + valeur);
   return lancer.call(this, permis(options.file, args) ? { ...options, envPairs } : { ...options, file: BLOQUE, args: [BLOQUE], envPairs });
 };
 const consoleDuPc = process.platform === ['win', '32'].join('') ? 'cmd' : 'sh';
 const { spawnSync, execFileSync, execSync } = cp;
 const enOrdre = (args, options) => (Array.isArray(args) ? [args, options || {}] : [[], args || options || {}]);
+const parConsole = (ligne, shell) => { const nom = nomDe(typeof shell === 'string' ? shell : consoleDuPc); return permis(nom, nom === 'cmd' ? ['/d', '/s', '/c', ligne] : ['-c', ligne]); };
 const pareil = (vrai) => function (fichier, a, b) {
   const [args, options] = enOrdre(a, b);
-  const bon = options.shell ? permis(typeof options.shell === 'string' ? options.shell : consoleDuPc, []) : permis(fichier, args);
+  const bon = options.shell ? parConsole([fichier, ...args].join(' '), options.shell) : permis(fichier, args);
   return bon ? vrai(fichier, args, { ...options, env: force(options.env) }) : vrai(BLOQUE, [], { ...options, shell: false });
 };
 cp.spawnSync = pareil(spawnSync);
 cp.execFileSync = pareil(execFileSync);
-cp.execSync = (commande, options) => permis(options && typeof options.shell === 'string' ? options.shell : consoleDuPc, []) ? execSync(commande, { ...options, env: force(options && options.env) }) : execFileSync(BLOQUE, [], options && { stdio: options.stdio, encoding: options.encoding });
+cp.execSync = (commande, options) => parConsole(commande, options && options.shell) ? execSync(commande, { ...options, env: force(options && options.env) }) : execFileSync(BLOQUE, [], options && { stdio: options.stdio, encoding: options.encoding });
 if (process.execve) process.execve = () => { throw Object.assign(new Error('Programme bloqué.'), { code: 'ERR_ACCESS_DENIED' }); };
 const Ouvrier = ouvriers.Worker;
 ouvriers.Worker = class Worker extends Ouvrier {
@@ -171,7 +196,7 @@ export class Cages {
     if (cage) ecrireRegles(cage, regles);
   }
 
-  /** Les programmes que les essais du projet ont lancés, en plus de node, pendant « note ». */
+  /** Ce que les essais du projet ont lancé en plus de node, pendant « note » : un nom, ou « outil > nom » pour un outil installé. */
   notes(copie: string): string[] {
     const cage = this.posees.get(cle(copie));
     try {
