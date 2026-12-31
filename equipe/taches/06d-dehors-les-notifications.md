@@ -1,5 +1,5 @@
 ---
-statut: a-faire
+statut: en-cours
 pour: correcteur
 facile: oui
 depend-de: 06
@@ -29,3 +29,4 @@ Vu par Dylan le 31 décembre à 12 h 54, sur la 5.0.86 : il touche « dehors »,
 ## Journal
 - 31/12, 12 h 58 (responsable) : écrite. Demandé à Dylan ce que la bulle lui a répondu, pour savoir lequel des deux cas est le sien.
 - 31/12, 13 h (responsable) : Dylan précise que c'est ce que Jarvis **affiche**. C'est donc le cas « personne à prévenir », pas une notification perdue. La fenêtre du PC a la même réponse : même remède, avec le chemin exact à suivre.
+- 31/12, 14 h 33 (correcteur) : prise, sur `claude/equipe-06d-dehors`. Ce que Dylan veut : toucher « dehors » et voir arriver une notification sur son iPhone, ou savoir quoi faire. Ne couvrira pas : la preuve que ntfy a bien été reçu (le serveur ne le dit pas).

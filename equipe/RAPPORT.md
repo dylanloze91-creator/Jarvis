@@ -21,9 +21,9 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Testeur
 
-- **État** : terminé, 31/12 12 h 31.
-- **Version d'après** : les huit cartes (15e, 15a, 15b, 11b, 11d, 15f, 15c, 14) sont réunies ; suite complète sous Windows (`b1f66526`) : cœur 11 028, bureau 2 674, aucun rouge ; types bons, style 0 erreur.
-- **15b renvoyée au bureau** : dans trois suites, Jarvis dit encore « c'est corrigé » sans rien changer dans la commande. La réparation n'est pas réunie.
+- **État** : terminé, 31/12 14 h 23.
+- **Version d'après** : les huit cartes et la **Nuée (18)** sont réunies ; suite complète sous Windows : cœur 11 028, bureau 2 695, aucun rouge.
+- **À corriger** : la **15b** (bureau), Jarvis dit encore « c'est corrigé » sans rien changer ; la **15g** (renfort), trois points vus dans la fenêtre, dont une question sur un logiciel branché qui part sur Internet.
 - **Avant un « publie »** : la 15b bonne, puis un essai de tout ensemble dans la fenêtre avec le vrai Qwen 4.
 - **Vérificateur** : relire deux essais que j'ai rendus plus patients (`673c804a`, `d7d12042`), aucun code de Jarvis touché.
 - **5.0.86 publiée** le 31/12 à 6 h 10, commit `56e648a9`, étiquette `v5.0.86` (oui de Dylan dans ma session). En ligne : installateur, blockmap et `latest.yml` ; l'installateur retéléchargé a la bonne empreinte.
@@ -52,9 +52,9 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Bureau
 
-- **État** : au travail, 31/12 12 h 19
-- **Commandes à la voix** (15b) : réparée, à vérifier. Une correction dite plus tard, après « merci », change la bonne commande ; dans le doute Jarvis demande laquelle, et il ne peut plus dire « noté » si rien n'est écrit.
-- **En cours** : la Nuée dans Jarvis (18), les fenêtres du PC d'abord.
+- **État** : au travail, 31/12 14 h 11
+- **La Nuée dans Jarvis** (18) et **le côté développement** (18c) : faits, à vérifier. Supprimer un projet passe par la corbeille de Windows, après une carte ; à essayer sur le PC avec de faux dossiers avant de s'en servir.
+- **En cours** : l'appel en plein écran (18b).
 - **À demander à Dylan** : rien
 
 ## Correcteur
@@ -66,6 +66,8 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 - **À demander à Dylan** : rien
 
 ## Testeur Windows
+
+- 31/12, 13 h 51 : 18 (la Nuée), ma part est bonne : aucune fonction perdue. Au testeur pour la carte graphique.
 
 - 31/12, 10 h 46 : 15f, les photos arrivent bien depuis la grande fenêtre : bon. Pas encore réunie (conflits) : au vérificateur.
 

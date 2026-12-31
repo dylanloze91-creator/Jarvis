@@ -49,3 +49,5 @@ Demande de Dylan, 30 décembre : les bases d'abord, stables ensemble ; les déta
 - 31/12 (testeur) : « où j'en étais ? » (15a) : une note est datée à la minute, une case cochée à la seconde. « C'est fait, mais bloqué, il manque la visseuse » dans la même minute : Jarvis dit « depuis, tu as coché… », comme si le blocage était passé. Dans `apres` (`projets/point.ts`), une case de la même minute que la note ne devrait pas compter comme venue après.
 - 15f : ranger un avoir en moins dans les dépenses du mois (aujourd'hui, Jarvis le reconnaît et le laisse de côté).
 - 31/12 (testeur, 11b) : « c'est quoi mes ratés ? » n'est pas compris (« Je ne retrouve pas ça dans nos discussions ») ; « quels sont tes ratés ? » marche.
+- **Nuée** (18, 31/12) : une carte d'accord qui arrive pendant qu'un panneau est ouvert n'a pas le curseur sur « Refuser » : « Entrée » ne fait rien avant un clic (rien ne s'exécute). Étaler un panneau pendant qu'une carte attend la cache jusqu'à Échap.
+- **Nuée** (18, 31/12) : le texte d'accueil dit « onglet Développeur », le bouton s'appelle « Code ». En démonstration, la grande fenêtre n'écrit plus « aucun modèle connecté ».

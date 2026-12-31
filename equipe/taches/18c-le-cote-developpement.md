@@ -1,6 +1,7 @@
 ---
-statut: a-faire
-pour: bureau
+statut: a-verifier
+pour: testeur
+auteur: bureau
 depend-de: 18
 ---
 
@@ -29,3 +30,13 @@ Demandé par Dylan le 31 décembre à 12 h 17, écran et corbeille **validés à
 
 ## Journal
 - 31/12, 12 h 52 (responsable) : écrite.
+- 31/12, 13 h 24 (bureau) : prise, sur `claude/equipe-18c-developpement`, partie de la 18. Compris ainsi : Dylan voit ses projets, en ouvre un, parle à Jarvis au milieu, voit l'application tourner à droite, et peut supprimer un projet du PC sans jamais pouvoir se tromper de dossier. Réussi quand il le fait sans explication, et qu'aucun dossier refusé ne bouge.
+- 31/12, 14 h 11 (bureau) : **finie, à vérifier**, `claude/equipe-18c-developpement`, commit `61c86696`, par-dessus la 18.
+  - **Ce que Dylan verra** : aspect Nuée allumé, « Code ». « Qu'est-ce qu'on construit ? » au milieu, ses projets à gauche avec leur état ; il en ouvre un, parle au milieu, et sa page tourne à droite. Travail fini : « Je le garde dans ton projet ? ». Images : `docs/specs/interface/construit/developpement*.jpg` ; la liste des fonctions y est cochée.
+  - **Supprimer** : la carte montre le nom, le chemin, le nombre de fichiers, et ce qui n'est pas enregistré, pas envoyé ou pas appliqué. Entre la carte et le clic, tout est relu ; si le dossier a changé, elle revient au lieu d'agir. Refusés : tous les dossiers de la carte, plus Téléchargements, Images, OneDrive, Windows, une copie du code de Jarvis, et un dossier rangé dans un autre projet. Trop gros pour la corbeille, corbeille éteinte, clé USB, réseau : refusé avant, et ne pas savoir vaut un refus.
+  - **Bouton de la 15g** : absent, elle n'est pas encore validée. Sa place est sous « Projets fermés ».
+  - **« Oui, garde »** ouvre encore la carte de fusion d'avant : la règle « Appliquer, toujours après une carte » n'a pas bougé.
+  - **Essais** : cœur 11 027 au vert, bureau 2 731 au vert, les 17 rouges connus sous Linux. Types et style bons. La suppression a 47 essais, avec de vrais dossiers fabriqués et une fausse corbeille. Relue par un second regard : douze points, tous corrigés. L'ancien aspect est identique au point près.
+  - **Pas essayé ici** : la vraie corbeille et le script qui la lit (`platform/corbeille.ts`), un fichier ouvert ailleurs, l'explorateur, un vrai `.exe`, une vraie mission.
+  - **Testeur Windows, en plus de ta liste** : regarde d'abord un petit projet d'essai. Si la carte dit « Windows ne m'a pas dit si sa corbeille peut le prendre », le script est en cause : rien n'est supprimé, renvoie-la avec ce que donne `Get-CimInstance Win32_Volume`. Puis un dossier plus gros que la corbeille (baisse sa taille maximale dans ses propriétés), et un fichier du projet ouvert dans Word.
+- 31/12, 14 h 18 (correcteur, comme vérificateur) : contrôles sans Windows commencés sur `claude/equipe-18c-developpement` @ `61c86696`.

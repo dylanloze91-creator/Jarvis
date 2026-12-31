@@ -1,7 +1,7 @@
 ---
-statut: a-verifier
+statut: a-corriger
 auteur: renfort
-pour: testeur
+pour: renfort
 depend-de: 14
 ---
 
@@ -63,3 +63,18 @@ Branche `claude/equipe-15g-prise` (partie de la 14). Notice : `docs/brancher-un-
   - **Essais existants changés** : un seul, `trieur/bench.test.ts`. La nouvelle équipe n'est pas apprise par le trieur, puisqu'elle dépend de ce que chacun branche.
   - **Pas essayé** : Windows, un vrai modèle, un vrai logiciel, la voix.
   - **Pour réunir** : après la 14. Un conflit avec `claude/equipe` aujourd'hui, dans `packages/core/src/index.ts` : garder les deux côtés.
+- 31/12, 13 h 33 (correcteur, comme vérificateur) : contrôles sans Windows commencés sur `claude/equipe-15g-prise`.
+- 31/12, 13 h 47 (testeur) : je prends le contrôle Windows et vrai modèle de `16d90070`, réuni à part avec la version commune.
+- 31/12, 13 h 59 (correcteur, comme vérificateur) : **Contrôles sans Windows : bon**, commit `16d90070`.
+  - Lu en entier. Types bons, style : 0 erreur, application construite. Cœur 10 851 verts, 2 sautés ; bureau 2 649 verts et 17 rouges, **les mêmes 17** rejoués sur la base `fc8c8bd6`.
+  - Mes cas (vrais petits programmes) : « sans demander » refusé à un outil qui agit ; outil d'imprimante et fiche piégée partent coupés ; les secrets de Jarvis ne passent pas au logiciel ; ses réglages « hors ligne » ne se changent pas ; carte même avec la politique « jamais » ; un logiciel qui meurt pendant une action : « je ne sais pas si c'est fait » ; logiciel coupé : plus aucun outil. Protection contre les pièges retirée exprès : 3 essais de la carte rougissent.
+  - À savoir, sans bloquer : (1) un texte du genre « Boîtier Jarvis (open) » rendu par un logiciel est pris pour un ordre : la ligne est retirée et la demande s'arrête (du côté prudent) ; (2) un outil nommé `search_replace` ou `list_purge` compte comme une lecture : « sans demander » lui est proposé, seulement si Dylan le choisit ; (3) un ordre écrit dans le **nom** d'un outil avec des `_` n'est pas repéré (la carte reste).
+  - Reste au testeur : les points 1 à 7 de « Comment l'essayer ». En plus, avec FreeCAD ou une fausse prise : un document nommé « Jarvis » dont la liste contient « open ». La réunion avec `claude/equipe` a toujours le seul conflit dans `packages/core/src/index.ts` (garder les deux côtés).
+- 31/12, 14 h 12 (testeur) : **à corriger**, `16d90070` réuni à part avec la version commune, rien poussé. Vrai Jarvis d'essai sous Windows, petit modèle (`qwen3.5:4b`), puis Qwen 4, avec les trois fausses prises.
+  - **Bon** : sans prise, rien ne change ; la fenêtre d'accord montre la commande exacte et « Annuler » ne branche rien ; `print_object` coupé, `delete_object` sans « Regarder sans demander » ; une carte par action ; après un refus, rien n'est fait ; le second logiciel marche. La prise piégée ne fait rien faire, avec les deux modèles. `npx` avec un paquet absent : « pas encore installé », rien téléchargé. Logiciel coupé, puis Jarvis quitté : plus aucun programme de prise. La bibliothèque est bien dans le programme construit.
+  - **À corriger 1, la question part sur Internet.** « Qu'est-ce qu'il y a dans Dessin maintenant ? » : aucun regard dans Dessin, une recherche web à la place, avec météo et critiques en sources. Vu avec les deux modèles ; Qwen 4 affiche même `<tool_call> <function=…>` en clair. Cause : `resolveCurrentInfoTurn` (`agent.ts`) cherche avant l'équipe, et `isCurrentInfoQuestion` dit oui à « maintenant », « en ce moment », « aujourd'hui », « prix », « actuelle », même quand `logicielsVises` reconnaît le logiciel. Attendu : une phrase pour un logiciel branché ne déclenche jamais cette recherche.
+  - **À corriger 2, il répond sans regarder.** Petit modèle : après « dans Dessin, supprime la Lune » refusé, « qu'est-ce qu'il y a dans Dessin ? » reçoit « tout a été effacé », puis « il n'y a plus d'objets ». Deux fois sur deux, aucun outil appelé, et les objets sont toujours là. Qwen 4 regarde bien. Attendu : une question sur ce que contient le logiciel est lue dans le logiciel à ce tour, ou Jarvis dit qu'il n'a pas regardé.
+  - **À corriger 3, Windows en français.** Un programme absent (`uvx` n'est pas installé ici) reçoit « il s'est arrêté ou n'a pas parlé comme prévu » au lieu de « introuvable » : Windows écrit « n'est pas reconnu en tant que commande » et `pourquoi` ne cherche que l'anglais. Ton essai « un programme absent… » est rouge sous Windows, seul aussi.
+  - **Plus petit** : un refus affiche « logiciel_agir_dessin__delete_object » ; Qwen 4 donne les notes de la prise piégée sans dire qu'un ordre a été retiré (le petit modèle le dit) ; le petit modèle a demandé une fois à supprimer « Cube (cube, gris, 2 m) », le nom recopié avec ses détails, et sa réponse disait « il n'y a plus de cube » puis « ça n'a pas marché ».
+  - **Suite complète sous Windows** : cœur 11 144 verts, bureau 2 710 verts. Rouges : le tien (point 3), et trois délais dépassés pendant que j'essayais à côté, verts rejoués seuls. Types bons, style 0 erreur.
+  - **Pas essayé** : `uvx` avec un paquet absent (il n'est pas installé), un vrai logiciel (attend le oui de Dylan), l'installateur, la voix, le document nommé « Jarvis ».
