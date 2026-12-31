@@ -24,6 +24,7 @@ import {
   lirePlanNuit,
   MEMOIRE_NUIT_PROMPT,
   pageUtileNuit,
+  reponsesDeLaNuit,
   PLAN_NUIT_PROMPT,
   RUBRIQUES,
   type DepsEnquete,
@@ -295,10 +296,10 @@ export class NuitService {
 
   private async finir(id: string, page: PageNuit): Promise<void> {
     const utile = pageUtileNuit(page);
-    const surs = page.faits.filter((one) => one.texte).length;
+    const trouvees = page.faits.filter((one) => one.texte).length;
     const texte = !utile
       ? 'Cette nuit : j’ai creusé ton idée, mais je n’ai rien trouvé d’utile.'
-      : `Cette nuit : j’ai creusé ton idée${surs ? `, avec ${surs > 1 ? `${surs} réponses vérifiées` : 'une réponse vérifiée'}` : ', mais sans rien trouver de sûr'}${page.incomplete ? ', sans pouvoir tout chercher' : ''}. Dis « montre-moi l’idée de cette nuit ».`;
+      : `Cette nuit : j’ai creusé ton idée${reponsesDeLaNuit(page.faits)}${page.incomplete ? ', sans pouvoir tout chercher' : ''}. Dis « montre-moi l’idée de cette nuit ».`;
     // Écrite aussi en clair : elle se retrouve sans Jarvis.
     if (utile) {
       const dossier = join(this.deps.dir(), 'nuits');
@@ -306,7 +307,7 @@ export class NuitService {
       await writeFile(join(dossier, `${new Date(this.now()).toISOString().slice(0, 10)}-${id.replace(/[^\w-]/g, '').slice(0, 40)}.md`), `${ecrirePageNuit(page)}\n`, 'utf8');
     }
     await this.change((etat) => (etat.choisie?.id === id ? { ...etat, choisie: null, page: utile ? { ...page, le: this.now() } : etat.page, mot: { texte, dit: false, le: this.now() } } : etat));
-    this.deps.log?.(`[nuit] page ${utile ? 'faite' : 'vide'} : ${surs} réponse(s) vérifiée(s) sur ${page.faits.length}.`);
+    this.deps.log?.(`[nuit] page ${utile ? 'faite' : 'vide'} : ${trouvees} réponse(s) trouvée(s) sur ${page.faits.length}.`);
   }
 
   /** Une fois, au matin : ce qui n'a pas pu être fini est dit, ou remis à la nuit d'après. */

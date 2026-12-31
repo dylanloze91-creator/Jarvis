@@ -230,7 +230,7 @@ describe('le matin', () => {
     expect((await h.service.pourLeTopo()).texte).toBe('');
     await h.jusqua(at(7, 0, 31));
     const ligne = await h.service.pourLeTopo();
-    expect(ligne.texte).toBe('Cette nuit : j’ai creusé ton idée, avec 2 réponses vérifiées. Dis « montre-moi l’idée de cette nuit ».');
+    expect(ligne.texte).toBe('Cette nuit : j’ai creusé ton idée, avec 2 réponses, dont une pas sûre. Dis « montre-moi l’idée de cette nuit ».');
     expect(await h.service.motDuMatin()).toBe(ligne.texte);
     await ligne.dit();
     expect([(await h.service.pourLeTopo()).texte, await h.service.motDuMatin()]).toEqual(['', '']);

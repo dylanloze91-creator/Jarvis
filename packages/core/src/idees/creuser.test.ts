@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Enquete, PageLue } from '../savoir/enquete.js';
 import { stripScreenDetail } from '../projets/point.js';
-import { choisirIdee, demandeMemoire, direPageNuit, ecrirePageNuit, faitDe, lireDemandeNuit, lireMemoire, lirePlanNuit, nomsPropres, peutSortir, type FaitNuit } from './creuser.js';
+import { choisirIdee, demandeMemoire, direPageNuit, ecrirePageNuit, faitDe, lireDemandeNuit, lireMemoire, lirePlanNuit, nomsPropres, peutSortir, reponsesDeLaNuit, type FaitNuit } from './creuser.js';
 import type { Idee } from './idees.js';
 
 /** Carte 15c. Idées, prénoms, pages et prix inventés. */
@@ -90,7 +90,7 @@ describe('de mémoire : aucune valeur, aucun lien, rien de « fait »', () => {
     const lu = lireMemoire(JSON.stringify({
       quoi: ['Un porte-clés qui ouvre une page quand on approche un téléphone.', 'Il coûte 3 euros.'],
       comment: ['Dessine le porte-clés avec un creux pour la puce.', 'Imprime pendant deux heures.', 'Chauffe à 230 degrés.', 'Va sur www.exemple.fr pour commander.', 'J’ai déjà commandé les puces.', 'C’est gratuit et rapide à faire.', 'Colle la puce, puis referme la coque.',
-        ...['Il faut seize volts.', 'Compte treize heures en tout.', 'Cela prend une heure.', 'La pièce pèse un kilo.', 'Il faut une douzaine de vis.', 'Le budget est de quelques centaines.', 'Compte vingt balles.', 'On la trouve à moitié prix.', 'La garantie est d’un an.', 'Compte une bonne semaine de travail.', 'Il faut un petit quart d’heure.', 'J’ai bien commandé les pièces.', 'Les pièces sont commandées.', 'Je viens de commander les pièces.']],
+        ...['Il faut seize volts.', 'Compte treize heures en tout.', 'Cela prend une heure.', 'La pièce pèse un kilo.', 'Il faut une douzaine de vis.', 'Le budget est de quelques centaines.', 'Compte vingt balles.', 'On la trouve à moitié prix.', 'La garantie est d’un an.', 'Compte une bonne semaine de travail.', 'Il faut un petit quart d’heure.', 'J’ai bien commandé les pièces.', 'Les pièces sont commandées.', 'Je viens de commander les pièces.', 'Je l’ai déjà commandé.', 'Je les ai achetées hier.']],
       bloque: 'Une puce posée sur du métal se lit mal.',
     }));
     expect(lu).toEqual({ quoi: ['Un porte-clés qui ouvre une page quand on approche un téléphone.'], comment: ['Dessine le porte-clés avec un creux pour la puce.', 'Colle la puce, puis referme la coque.'], bloque: ['Une puce posée sur du métal se lit mal.'] });
@@ -106,6 +106,12 @@ describe('la page', () => {
   const fait = faitDe(PRIX, enquete({}), NOW);
   const perdu: FaitNuit = faitDe({ rubrique: 'bloque', question: 'Quelle règle pour vendre un porte-clés ?' }, enquete({ issue: 'rien', preuves: [] }), NOW);
   const memoire = { quoi: [], comment: ['Dessine-le.', 'Imprime-le.'], bloque: [] };
+  it('le topo ne dit « vérifiée » que d’une réponse sûre', () => {
+    const [doute, sur] = [fait, { ...fait, confiance: 'Probable' as const }];
+    expect([[], [sur], [sur, sur, perdu], [doute], [doute, doute], [sur, doute], [sur, doute, doute]].map(reponsesDeLaNuit)).toEqual([
+      ', mais sans rien trouver de sûr', ', avec une réponse vérifiée', ', avec 2 réponses vérifiées', ', avec une réponse, mais pas sûre', ', avec 2 réponses, mais aucune n’est sûre', ', avec 2 réponses, dont une pas sûre', ', avec 3 réponses, dont 2 pas sûres',
+    ]);
+  });
   it('chaque valeur a son lien et sa date ; le reste est dit de mémoire ; ce qui manque est dit', () => {
     expect(ecrirePageNuit({ idee: 'Un porte-clés', faits: [fait, perdu], memoire }).split('\n').filter(Boolean)).toEqual([
       '**L’idée de cette nuit**', '- « Un porte-clés »',
