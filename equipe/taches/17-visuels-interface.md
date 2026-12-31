@@ -1,5 +1,5 @@
 ---
-statut: attend-dylan
+statut: validee
 pour: bureau
 depend-de:
 ---
@@ -62,3 +62,4 @@ Chacune montre quatre moments : il attend, il écoute, il réfléchit, il parle.
 - 31/12, 7 h 43 (bureau) : **Dylan, en direct** : il retient la Nuée, « modifie juste le gris en bleu », des images, pas d'animation. Fait : `docs/specs/interface/furtif-suite/nuee-bleue/` et la planche `nuee.jpg`. Le film `appel-nuee.mp4` reste celui d'avant, en gris. Son avis sur ce bleu est attendu.
 - 31/12, 7 h 52 (bureau) : Dylan sur la Nuée bleue : « pas mal, oublie pas la version téléphone ». Fait : six écrans nets dans `nuee-bleue/telephone/`, réunis dans `nuee-bleue/sur-le-telephone.jpg`. Son dernier mot est attendu.
 - 31/12, 8 h 20 (bureau) : Dylan : « on touche quelque chose », mais la Nuée est trop uniforme, plus de particules et d'effets brillants. Fait : deux fois plus de points, des amas et des vides, des filets de poussière autour, des étincelles, plusieurs bleus. Images PC et téléphone refaites dans `nuee-bleue/`. Son avis est attendu.
+- 31/12, 11 h 38 (bureau) : **Dylan, en direct : la Nuée bleue lui plaît**, et il pourra encore changer des choses petit à petit. L'aspect est choisi : `docs/specs/interface/furtif-suite/nuee-bleue/` (PC et téléphone). Aucun code de l'application n'est écrit ; il demandera une autre carte, à la main du responsable.
