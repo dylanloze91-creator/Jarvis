@@ -14,6 +14,8 @@ export const RATES_MAX = 500;
 /** Au plus tant de ratés par question au modèle. */
 export const TRI_RATES_MAX = 15;
 const TITRE_MAX = 90;
+const CLE_MAX = 160;
+const CLES_MAX = 10;
 
 const rateSchema = z.object({
   id: z.string().regex(/^[0-9a-f]{12}$/),
@@ -33,6 +35,8 @@ const groupeSchema = z.object({
   id: z.string().regex(/^[0-9a-f]{8}$/),
   /** Sans aucun mot de l'utilisateur (`titreSansLui`). */
   titre: z.string().min(1).max(TITRE_MAX + 60),
+  /** Les titres du modèle, tels quels (`cleTitre`), pour reconnaître le même raté un autre soir. Ne sort jamais du PC. */
+  cles: z.array(z.string().max(CLE_MAX)).max(CLES_MAX).optional(),
 });
 export type GroupeRates = z.infer<typeof groupeSchema>;
 export const journalRatesSchema = z.object({ version: z.literal(1), rates: z.array(rateSchema), groupes: z.array(groupeSchema) });
@@ -57,11 +61,11 @@ export function titreSimple(rate: Pick<Rate, 'equipe' | 'outils' | 'genre'>): st
  * mal transcrit, une ville devenue adjectif passeraient. Ici, un mot inconnu suffit à refuser le titre.
  */
 const CHOSES =
-  'musique morceau chanson playlist album artiste radio podcast minuteur minuterie rappel réveil alarme liste tâche note volume son lumière lampe recherche internet web page site source météo température ville pays heure date jour semaine mois durée fichier dossier application programme logiciel navigateur mail message contact appel agenda calendrier rendez-vous image photo dessin impression imprimante pièce modèle cote forme vidéo montage réponse question demande phrase mot texte langue calcul nombre chiffre résultat total prix unité monnaie bourse nom information fait détail mémoire souvenir écran fenêtre téléphone enceinte micro voix ordinateur traduction résumé définition explication conseil recette dépense ticket reçu projet idée mission lieu trajet ordre suite étape correction action outil équipe confirmation carte panne erreur partie capitale voiture film livre jeu produit commande stock service compte lien bouton couleur taille langage batterie connexion début fin milieu moment matin soir nuit demain hier minute heure seconde personne objet adresse route distance ';
+  'musique morceau chanson playlist album artiste radio podcast minuteur minuterie rappel réveil alarme liste tâche note volume son lumière lampe recherche internet web page site source météo température ville pays heure date jour semaine mois durée fichier dossier application programme logiciel navigateur mail message contact appel agenda calendrier rendez-vous image photo dessin impression imprimante pièce modèle cote forme vidéo montage réponse question demande phrase mot texte langue calcul nombre chiffre résultat total prix unité monnaie bourse nom information fait détail mémoire souvenir écran fenêtre téléphone enceinte micro voix ordinateur traduction résumé définition explication conseil recette dépense ticket reçu projet idée mission lieu trajet ordre suite étape correction action outil équipe confirmation carte panne erreur partie capitale voiture film livre jeu produit commande stock service compte lien bouton couleur taille langage batterie connexion début fin milieu moment matin soir nuit demain hier minute heure seconde personne objet adresse route distance élément ';
 const VOCABULAIRE =
   CHOSES +
-  'mauvais bon bonne faux fausse longue nouvelle ancienne première dernière entière incomplète juste vrai compris confondu incomplet complet vide long court trop peu ancien récent vieux nouveau premier dernier suivant précédent autre même seul entier vague inutile hors sujet place retard avant après toujours jamais encore déjà mal bien pas non rien plus moins très deux fois sans avec demandé ' +
-  'confond prend lance lancer ouvre ouvrir ferme fermer cherche chercher donne donner répond répondre oublie oublier invente inventer ignore ignorer refuse refuser ajoute ajouter supprime supprimer calcule calculer trouve trouver comprend comprendre écrit écrire envoie envoyer lit lire dit dire fait faire joue jouer arrête arrêter coupe couper change changer règle régler pose poser note noter crée créer affiche afficher montre montrer annonce annoncer choisit choisir garde garder perd perdre rate rater trompe tromper demande demander redemande reprend répète répéter traduit traduire résume résumer compte compter imprime imprimer dessine dessiner modifie modifier explique expliquer vérifie vérifier agit agir attend attendre parle parler utilise utiliser propose proposer met mettre monte monter baisse baisser regarde regarder faut va aller vient passe passer reste rester croit croire sait savoir peut pouvoir veut doit devoir retire retirer enlève remplace remplacer mélange mélanger saute sauter allume éteint efface règle télécharge enregistre enregistrer relance relancer recommence cite inverse invente termine finir finit commence tourne bloque bloqué agissant lisant ' +
+  'mauvais bon bonne faux fausse longue nouvelle ancienne première dernière entière incomplète juste vrai compris confondu incomplet complet vide long court trop peu ancien récent vieux nouveau premier dernier suivant précédent autre même seul entier vague inutile hors sujet place retard existant absurde incorrect correct absent suppression ajout création envoi lecture avant après toujours jamais encore déjà mal bien pas non rien plus moins très deux fois sans avec demandé ' +
+  'confond prend lance lancer ouvre ouvrir ferme fermer cherche chercher donne donner répond répondre oublie oublier invente inventer ignore ignorer refuse refuser ajoute ajouter supprime supprimer calcule calculer trouve trouver retrouve retrouver existe comprend comprendre écrit écrire envoie envoyer lit lire dit dire fait faire joue jouer arrête arrêter coupe couper change changer règle régler pose poser note noter crée créer affiche afficher montre montrer annonce annoncer choisit choisir garde garder perd perdre rate rater trompe tromper demande demander redemande reprend répète répéter traduit traduire résume résumer compte compter imprime imprimer dessine dessiner modifie modifier explique expliquer vérifie vérifier agit agir attend attendre parle parler utilise utiliser propose proposer met mettre monte monter baisse baisser regarde regarder faut va aller vient passe passer reste rester croit croire sait savoir peut pouvoir veut doit devoir retire retirer enlève remplace remplacer mélange mélanger saute sauter allume éteint efface règle télécharge enregistre enregistrer relance relancer recommence cite inverse invente termine finir finit commence tourne bloque bloqué agissant lisant ' +
   'est a au aux le la les l un une des du de d en dans sur sous par pour vers et ou à y ne n se s ce cette ces cet qui que qu quand comme il elle son sa ses leur chez entre lieu été être avoir celui celle ceux fin début milieu ainsi alors chaque tout toute';
 const flechi = (mot: string): string => mot.replace(/(?:ees|ee|es|e|s|x)$/, '');
 const PERMIS = new Set(plainOf(VOCABULAIRE).split(' ').flatMap((mot) => [mot, flechi(mot)]));
@@ -79,6 +83,19 @@ export function titreSansLui(titre: unknown, rates: readonly Rate[]): string | n
   for (let i = 0; i + 4 <= mots.length; i += 1) if (phrases.some((phrase) => phrase.includes(` ${mots.slice(i, i + 4).join(' ')} `))) return null;
   return net;
 }
+
+const PETITS = new Set('le la les l un une des du de d se s ce cet cette ces son sa ses'.split(' '));
+/** Un titre fait seulement de ces mots ne dit pas ce qui rate : il ne suffit pas à réunir deux équipes ou deux outils. */
+const CREUX = new Set(
+  plainOf('donne donner répond répondre dit dire fait faire rate rater trompe est a à sur dans en au par pour ne n pas mal bien réponse question demande demandé phrase résultat information chose erreur action faux fausse mauvais mauvaise bon bonne juste vrai incorrect incorrecte absurde inutile hors sujet comprend comprendre compris utilisateur personne')
+    .split(' ')
+    .map(flechi),
+);
+/** Ce qui fait que deux titres disent la même chose : les mêmes mots, dans le même ordre, sans les articles ni les accords. */
+const cleTitre = (titre: unknown): string =>
+  typeof titre === 'string' ? plainOf(titre).split(' ').filter((mot) => mot && !PETITS.has(mot)).map(flechi).join(' ').slice(0, CLE_MAX) : '';
+const creux = (cle: string): boolean => cle.split(' ').every((mot) => CREUX.has(mot));
+const memeTitre = (cle: string, a: Rate, b: Rate): boolean => cle !== '' && (!creux(cle) || (a.equipe === b.equipe && outilDe(a) === outilDe(b)));
 
 /** Deux demandes presque pareilles, ratées par la même équipe : le code les réunit sans modèle. */
 function semblables(a: Rate, b: Rate): boolean {
@@ -113,7 +130,7 @@ export function effacerRate(journal: JournalRates, id: string): JournalRates {
     rates,
     groupes: journal.groupes.map((one) => {
       const reste = one.id === parti?.groupe ? rates.find((rate) => rate.groupe === one.id) : undefined;
-      return reste ? { ...one, titre: titreSimple(reste) } : one;
+      return reste ? { id: one.id, titre: titreSimple(reste) } : one;
     }),
   });
 }
@@ -129,6 +146,7 @@ export const TRI_RATES_PROMPT = [
   '- "n" : son numéro ;',
   '- "avec" : le groupe déjà connu qui lui va (« G1 »), ou le numéro d’une autre erreur de la liste, ou null si elle est seule ;',
   '- "titre" : ce que l’assistant fait de travers, en douze mots au plus. Jamais un nom, un lieu, un chiffre ni une phrase de la personne. Des mots ordinaires : « Lance un morceau au lieu de la playlist demandée », « Donne une mauvaise heure », « Oublie la suite de la demande ».',
+  '  Deux erreurs pareilles ont le même titre, mot pour mot.',
   `  Dis les choses avec ces noms, jamais plus précis : ${CHOSES.trim()}.`,
   'Réponds seulement par un tableau JSON, sans phrase autour : [{"n":1,"avec":null,"titre":"…"}]',
 ].join('\n');
@@ -147,8 +165,9 @@ export function demandeTriRates(journal: JournalRates): string {
 }
 
 /**
- * Range d'après la réponse du modèle. Une ligne douteuse laisse ce raté seul, dans son propre groupe ; un titre qui reprend
- * ses mots est remplacé. `null` : réponse illisible, rien ne change.
+ * Range d'après la réponse du modèle. Le code réunit d'abord les titres identiques, même refusés pour l'équipe : les vrais
+ * modèles donnent le même titre à deux erreurs pareilles, mais oublient « avec » (essai du 31 décembre). Une ligne
+ * douteuse laisse ce raté seul, dans son propre groupe ; un titre qui reprend ses mots est remplacé. `null` : réponse illisible, rien ne change.
  */
 export function rangerRates(journal: JournalRates, reponse: string, nouvelId: () => string): JournalRates | null {
   let lu: unknown;
@@ -169,16 +188,25 @@ export function rangerRates(journal: JournalRates, reponse: string, nouvelId: ()
   }
   if (!lignes.size) return null;
 
+  const cles = neufs.map((_, index) => cleTitre(lignes.get(index + 1)?.titre));
+
   const pere = neufs.map((_, index) => index);
   const racine = (index: number): number => (pere[index] === index ? index : racine(pere[index]!));
   const groupeDe = new Map<number, string>();
   for (const [n, { avec }] of lignes) if (typeof avec === 'number' && avec >= 1 && avec <= neufs.length) pere[racine(n - 1)] = racine(avec - 1);
-  // Presque la même demande : réunies même si le modèle ne l'a pas vu.
-  neufs.forEach((one, i) => neufs.slice(0, i).forEach((autre, j) => void (semblables(one, autre) && (pere[racine(i)] = racine(j)))));
+  // Le même titre, ou presque la même demande : réunies même si le modèle ne l'a pas dit.
+  neufs.forEach((one, i) => neufs.slice(0, i).forEach((autre, j) => void (((cles[i] === cles[j] && memeTitre(cles[i]!, one, autre)) || semblables(one, autre)) && (pere[racine(i)] = racine(j)))));
   for (const [n, { avec }] of lignes) {
     const connu = typeof avec === 'string' ? groupes[Number(avec.slice(1)) - 1] : undefined;
     if (connu && !groupeDe.has(racine(n - 1))) groupeDe.set(racine(n - 1), connu.id);
   }
+  // Le titre d'un groupe d'un autre soir, même trop vieux pour avoir été montré au modèle.
+  neufs.forEach((one, index) => {
+    const cle = cles[index]!;
+    if (groupeDe.has(racine(index))) return;
+    const connu = journal.groupes.findLast((groupe) => (groupe.cles?.includes(cle) || cleTitre(groupe.titre) === cle) && journal.rates.some((autre) => autre.groupe === groupe.id && memeTitre(cle, one, autre)));
+    if (connu) groupeDe.set(racine(index), connu.id);
+  });
   const crees: GroupeRates[] = [];
   const range = new Map<string, string>();
   neufs.forEach((one, index) => {
@@ -192,7 +220,11 @@ export function rangerRates(journal: JournalRates, reponse: string, nouvelId: ()
     }
     range.set(one.id, groupeDe.get(tete)!);
   });
-  return { ...journal, groupes: [...journal.groupes, ...crees], rates: journal.rates.map((one) => (range.has(one.id) ? { ...one, groupe: range.get(one.id)! } : one)) };
+  const clesDe = (groupe: GroupeRates): GroupeRates => {
+    const siennes = [...new Set([...(groupe.cles ?? []), ...cles.filter((cle, index) => cle && groupeDe.get(racine(index)) === groupe.id)])].slice(-CLES_MAX);
+    return siennes.length ? { ...groupe, cles: siennes } : groupe;
+  };
+  return { ...journal, groupes: [...journal.groupes, ...crees].map(clesDe), rates: journal.rates.map((one) => (range.has(one.id) ? { ...one, groupe: range.get(one.id)! } : one)) };
 }
 
 /* ------------------------------------------------------------------ */
@@ -239,11 +271,11 @@ export interface RatePourEquipe {
   revenu: boolean;
 }
 
-/** Ce qui sort du PC : seulement ce qui revient, sans une phrase de lui. */
+/** Ce qui sort du PC : ce qui revient, ou ce qui revient après une correction, même une fois ; sans une phrase de lui. */
 export function pourLEquipe(journal: JournalRates, corrections: readonly CorrectionRate[] = []): RatePourEquipe[] {
   const jour = (at: number): string => new Date(at).toISOString().slice(0, 10);
   return tachesRates(journal, corrections)
-    .filter((one) => one.fois > 1)
+    .filter((one) => one.fois > 1 || one.revenu)
     .map(({ id, titre, fois, genre, equipe, outils, premier, dernier, revenu }) => ({ id, titre, fois, genre: NOM_DU_GENRE[genre], equipe, outils: outils.filter((nom) => /^[a-z0-9_]{2,60}$/i.test(nom)), premier: jour(premier), dernier: jour(dernier), revenu }));
 }
 
