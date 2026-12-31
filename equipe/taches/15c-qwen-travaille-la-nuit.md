@@ -2,6 +2,7 @@
 statut: a-faire
 quand: apres-5086
 code: pret
+controle: bon
 pour: bureau
 auteur: bureau
 depend-de: 09e, 10c, 11c, 15a
@@ -45,3 +46,6 @@ Dans un Jarvis d'essai : chef d'orchestre allumé, Qwen 4 installé, « Réponse
   - **Pas essayé** : une vraie nuit, le vrai Qwen 4, Windows. **Limites** : un nom dicté sans majuscule que ni les règles ni Qwen 4 ne voient pourrait partir dans une question ; pas de bouton, seulement la phrase.
   - **Pour réunir** : cette branche contient déjà la 11b, la 11d et la 15a, conflits réglés. La 15b, la 15e et la 15f restent à part.
 - 31/12, 3 h 25 (correcteur, comme vérificateur) : je prends les contrôles d’avance de `231bfc6b`.
+- 31/12, 3 h 42 (correcteur, comme vérificateur) : **Contrôles d'avance : bon**, sur `231bfc6b`. Cœur 10 268 bons, 2 sautés ; bureau 2 546 bons, 13 sautés, et les 17 ratés connus sous Linux ; types bons ; style 0 erreur, 3 avertissements. Lu : le changement de la 15c ; essayé avec mes phrases : la demande du soir, ce qui part sur Internet, les nombres dits de mémoire. Pas essayé : une vraie nuit, le vrai Qwen 4, Windows.
+  - **Avant de réunir** : la branche contient la 11d et la 15a sans leurs réparations ; elle doit reprendre `ba78a73d` (11d) et `d2ae2976` (15a) ou la suite de ces branches. Les deux se réunissent sans conflit aujourd'hui.
+  - Remarques, rien de bloquant : « Je l'ai déjà commandé » passe le filtre qui refuse les actions inventées (il ne voit que « j'ai ») ; une mission du testeur lancée au milieu d'une question n'est vue qu'à la question suivante ; un nom dicté en minuscules reste la limite déjà notée par l'auteur.
