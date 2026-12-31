@@ -99,3 +99,4 @@ Oui de Dylan le 29 décembre à 12 h 52, **à son tour, en fin de liste**.
   - **Reste, à savoir, sans bloquer** : « noël », « bientôt », « le week-end prochain » ne disent pas de jour « au plus tôt » : « jeudi » reste le jeudi qui vient. « ce jeudi » seul n'est pas compris comme réponse (déjà avant).
   - **Sous Windows** : « j'ai vendu 1 enseigne 250 euros à Karim, à livrer la semaine prochaine », puis « jeudi » : le jeudi de la semaine d'après.
   - **Branche à la suite** : la **15f** reprend `110d8956` (avec `c611e640`).
+- 31/12, 8 h 40 (testeur Windows) : je prends le contrôle Windows de `110d8956`.
