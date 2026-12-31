@@ -255,13 +255,20 @@ const ABOUT_MEMORY = /(?<![a-z])(?:sais|retenue?s?|retiens|souvenirs?|memoire|me
 const DATES = new RegExp(`\\d{1,2}(?:er)? (?:${MONTHS.join('|')})(?: \\d{4})?|(?<!\\d)(?:19|20)\\d{2}(?!\\d)`, 'g');
 const TEXT_ORDER = /^(?:(?:et|bon|dis|jarvis|alors|euh|ok|stp|reflechis bien|s'il te plait) ?[,:]? )*(?:tu peux (?:me )?)?(?:corrige|traduis|reformule|conjugue|resume|calcule|complete|corriger|traduire|reformuler|calculer)(?![a-z])/;
 const UNIT = '(?:h|heures?|mn|min|minutes?|secondes?|jours?|semaines?|mois|ans|km|kilometres?|cm|centimetres?|mm|millimetres?|m|metres?|pieds?|pouces?|miles?|kg|kilos?|g|grammes?|livres?|onces?|l|litres?|cl|centilitres?|ml|millilitres?|euros?|€|dollars?|francs?|degres?|celsius|fahrenheit|%|pour cent|watts?|kwh|m2|metres? carres?|m3|metres? cubes?)(?![a-z])';
-const MEASURE = new RegExp(`\\d ?${UNIT}|\\d (?:par|sur|fois|x) \\d|\\d[.,]\\d|(?<![a-z])a \\d+ pendant`);
-const HOW_MUCH = /(?<![a-z])(?:combien|quand|quelle heure|quel(?:le)? (?:est )?(?:l'|la |le )?(?:age|volume|surface|taille|duree|vitesse|distance|hauteur|largeur|longueur|poids|prix|total|pourcentage|moyenne|budget|quantite)|quoi (?:(?:comme |mon |ma |le |la |l')(?:allure|imc|moyenne|vitesse|pourcentage|total|age|surface|volume|taux|consommation)))(?![a-z])/;
-const SHARE = /(?<![a-z])(?:double|triple|moitie|tiers|de plus|de moins|chacun|reste)(?![a-z])|\d ?(?:%|pour cent)/;
+const MEASURE = new RegExp(`\\d ?${UNIT}|\\d (?:[a-z]+ )?(?:par|sur|fois|x) \\d|\\d[.,]\\d|(?<![a-z])a \\d+ pendant`);
+/** Une quantité demandée au présent, d'un sujet déjà posé (« j'arrive quand », « ça fait combien »). Pas « le concert, c'est quand ? ». */
+const QUANTITY = 'combien|quelle heure|quel(?:le)? (?:est )?(?:age|volume|surface|taille|duree|vitesse|distance|hauteur|largeur|longueur|poids|prix|total|pourcentage|moyenne|budget|quantite)';
+const RESULT = 'allure|imc|moyenne|vitesse|pourcentage|total|taux|volume|surface';
+const RECKONED = new RegExp(`^(?:(?:et|donc|alors|du coup) )?(?:(?:j'|je |on |il |elle |ils |elles |ca |nous )(?!.*(?<![a-z])(?:avais|(?!fait|sait|lait|refait)[a-z]{2,}ait|deja)(?![a-z])).*(?:${QUANTITY})|(?:j'|je |on |il |elle |ca ).*(?:arriv|par[st]|fini|termin|pret|rentre|sor[st]|commence).*quand|(?:quel(?:le)? est|c'est quoi|ca fait quoi comme|c'est quel(?:le)?) ?(?:mon |ma |le |la |l'|son |sa )?(?:${RESULT})|(?:mon |ma |le |la |l')?(?:${RESULT}) c'est combien|c'est combien (?:le |la |l'|par )(?:litre|kilo|metre|unite|piece|personne|mois|jour|an|heure)|a quelle heure (?:je|j'|on|il|elle)|(?:il (?:me |m'en |en |nous )?(?:faut|reste)) )`);
+const OF_MINE = new RegExp(`(?<![a-z])m(?:on|a|es) (?!${RESULT})`);
+const SHARE = /(?<![a-z])(?:double|triple|moitie|tiers|de plus|de moins)(?![a-z])|\d ?(?:%|pour cent)/;
 const CONVERT = new RegExp(`(?<![a-z])(?:c'est quoi|combien|ca (?:fait|donne)|equivaut|converti[a-z]*)(?![a-z]).*(?<![a-z])en ${UNIT}`);
-/** « C'est quoi le problème ? », « c'est dû à quoi ? », « je fais quoi ? » : un avis sur ce qui vient d'être raconté. */
+/** « C'est quoi le problème ? », « c'est dû à quoi ? » : un avis sur ce qui vient d'être raconté. */
 const DIAGNOSE =
-  /^(?:(?:et|mais|du coup|alors|donc) )?(?:(?:c'est|ca (?:peut|pourrait) etre) quoi(?: (?:ca|ce truc|a ton avis|d'apres toi|(?:le|la|l'|les) ?(?:problemes?|soucis?|hic|remede|traitement|cause|panne|solution|astuce))| (?:mon |l')erreur| (?:au juste|exactement|en gros|au fond)| (?:la |le )(?:bonne?|meilleure?) [a-z ]+)?$|ca (?:sert|correspond|equivaut|veut dire|marche|fonctionne) (?:a |comment|quoi)|c'est (?:grave|normal|du a|cause par|a cause de)|ca (?:vient|viendrait) (?:de|d'ou)|d'ou ca vient|a quoi c'est du|qu'est[- ]ce (?:que j'ai$|qui (?:cloche|se passe|va pas|ne va pas|deconne)|que ca (?:peut|pourrait|veut)))/;
+  /^(?:(?:et|mais|du coup|alors|donc) )?(?:(?:c'est|ca (?:peut|pourrait) etre) quoi (?:(?:le|la|l'|les) ?(?:problemes?|soucis?|hic|remede|traitement|cause|panne|solution|astuce)|(?:mon |l')erreur|(?:la bonne|le bon|la meilleure?|le meilleur) (?!code|mot|numero|nom|prenom|adresse|date|jour|heure|modele|taille|cote)[a-z ]+)$|ca (?:sert|correspond|equivaut|veut dire) (?:a |quoi)|c'est (?:grave|normal|du a|cause par|a cause de)|ca (?:vient|viendrait) (?:de|d'ou)|d'ou ca vient|a quoi c'est du|c'est quoi qui (?:cloche|va pas)|qu'est[- ]ce (?:que j'ai$|qui (?:cloche|se passe|va pas|ne va pas|deconne)|que ca (?:peut|pourrait|veut)))/;
+/** « …, c'est quoi ? » tout court demande presque toujours une chose à soi (« ma pointure, c'est quoi ? »). Seulement après un symptôme, ou un mot entendu. */
+const WHAT_IS_IT = /^(?:(?:et|mais|du coup|alors|donc) )?(?:c'est|ca (?:peut|pourrait) etre) quoi(?: (?:ca|ce truc|a ton avis|d'apres toi|au juste|exactement|en gros|au fond))?$/;
+const SYMPTOM = /(?<![a-z])(?:mal (?:a|au|aux|dans|partout)|douleurs?|boutons?|plaques? rouges?|bruits?|fumee|odeurs?|sent (?:le|la|mauvais|bizarre)|voyants?|gratte|brule|pique|clignote|bizarres?|fuit|(?:me|nous|m'a) parle (?:de|d')|entendu parler|marque|ecrit)(?![a-z])/;
 /**
  * « Je pars à 8 h et je roule 3 h, j'arrive à quelle heure ? », « je mesure 1 m 80, c'est quoi en pieds ? » : la réponse se
  * calcule avec ce qui vient d'être dit, ou c'est un avis. C'est la question qui décide, jamais le récit d'avant : « ma voisine est
@@ -271,18 +278,20 @@ export function givesItsData(text: string): boolean {
   const plain = foldRequest(text).replace(/[ .!?…]+$/u, '');
   if (TEXT_ORDER.test(plain) || (/\d/.test(plain) && CONVERT.test(plain))) return true;
   const cut = Math.max(...[', ', '; ', ': ', '. ', '? ', '! ', '\n'].map((mark) => plain.lastIndexOf(mark)));
-  if (cut > 0 && DIAGNOSE.test(plain.slice(cut + 1).trim())) return true;
+  const tail = plain.slice(cut + 1).trim();
+  if (cut > 0 && (DIAGNOSE.test(tail) || (WHAT_IS_IT.test(tail) && SYMPTOM.test(plain.slice(0, cut)) && !/(?<![a-z])(?:codes?|numero|mots? de passe|nom|prenom)(?![a-z])/.test(plain)))) return true;
   // Ce qui est dit avant la question : jusqu'à la dernière virgule, sinon jusqu'à son sujet (« … et je roule 3 h j'arrive quand ? »).
-  const asks = plain.search(HOW_MUCH);
+  const asks = plain.search(new RegExp(`(?<![a-z])(?:quand$|${QUANTITY})(?![a-z])`));
   const last = Math.max(cut, ...[...plain.slice(0, Math.max(0, asks)).matchAll(/ (?:j'|je |il |elle |on |ca |c'est )/g)].map((hit) => hit.index));
-  const [said, asked] = [plain.slice(0, Math.max(0, last)), plain.slice(Math.max(0, last))];
-  if (!HOW_MUCH.test(asked) || /(?<![a-z])(?:ou|qui|comment)(?![a-z])/.test(asked)) return false;
+  const [said, asked] = [plain.slice(0, Math.max(0, last)), plain.slice(Math.max(0, last)).replace(/^[ ,;:.?!\n]+/, '')];
+  // « … ma nièce, elle a quel âge ? », « … le concert c'est quand ? » : la question porte sur autre chose que les mesures.
+  if (!RECKONED.test(asked) || /(?<![a-z])(?:ou|qui|comment)(?![a-z])/.test(asked) || OF_MINE.test(asked) || (cut > 0 && !/\d/.test(tail) && (OF_MINE.test(tail) || /^(?:et )?(?:l[ea]s? |l')[a-z' -]+ (?:je |j'|il |elle |on |ils |elles )/.test(tail)))) return false;
   if (/(?<![a-z])nee? /.test(said) && /(?:19|20)\d{2}/.test(said) && /(?<![a-z])age(?![a-z])/.test(asked)) return true;
   const numbers = (said.replace(DATES, '').match(/\d+(?:h\d+|m\d+|[.,]\d+)?/g) ?? []).length;
   if (!numbers) return false;
   // « J'ai pris 2 planches de 3 mètres, j'ai payé combien ? » : sans prix, cela ne se calcule pas.
-  if (/(?<![a-z])(?:paye|coute|depense)(?![a-z])/.test(asked)) return numbers >= 2 && /\d ?(?:euros?|€)|\d[.,]\d/.test(said);
-  return SHARE.test(plain) || / ca (?:me |nous |m')?(?:fait|donne|revient)(?! .*temps)/.test(` ${asked.trim()}`) || (numbers >= 2 && MEASURE.test(said));
+  if (/(?<![a-z])(?:paye|coute|depense)(?![a-z])/.test(asked)) return numbers >= 2 && /combien$/.test(asked) && /\d ?(?:euros?|€)|\d[.,]\d/.test(said);
+  return SHARE.test(plain) || /(?<![a-z])(?:chacun|reste)(?![a-z])/.test(asked) || / ca (?:me |nous |lui |leur |m')?(?:fait|donne|revient)(?! .*temps)/.test(` ${asked.trim()}`) || (numbers >= 2 && MEASURE.test(said));
 }
 
 /** « J'avais rangé où mon passeport ? », « c'est quoi le code de mon portail ? » : seul l'utilisateur a pu le dire. */

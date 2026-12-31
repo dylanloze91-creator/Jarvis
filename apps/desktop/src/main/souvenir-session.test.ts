@@ -280,11 +280,12 @@ describe('se souvenir de toutes les discussions (carte 04l)', () => {
 
   it('un fait raconté puis une question sur lui reste un souvenir, cité ou « je ne retrouve pas » (contrôle du 31/12)', async () => {
     const knowledge = new KnowledgeStore({ getUserDataPath: () => join(userData, 'u'), fetchImpl: NO_MODEL });
-    const facts = ['ma voisine voulait une échelle', 'le dessert chez ma tante c’était une charlotte', 'les papiers de la voiture sont dans la boîte bleue', 'j’ai mis les 2 clés de ma 208 dans le vide-poche', 'ma montre est dans la coupelle de l’entrée'];
+    const facts = ['ma voisine voulait une échelle', 'le dessert chez ma tante c’était une charlotte', 'les papiers de la voiture sont dans la boîte bleue', 'j’ai mis les 2 clés de ma 208 dans le vide-poche', 'ma montre est dans la coupelle de l’entrée', 'le code de mon portail est 4821B', 'mon contrôle technique c’est le 14 janvier'];
     for (const [i, text] of facts.entries()) await knowledge.indexConversation(`conversation:${i}`, '', core.parseSettings({}), [{ at: START - 86_400_000, text: `user: ${text}\nassistant: Très bien.` }]);
     const cases = [
       ['ma voisine est passée ce matin, elle voulait quoi ?', 'échelle'], ['on a mangé chez ma tante, c’était quoi le dessert ?', 'charlotte'], ['j’ai rangé les papiers de la voiture, ils sont où ?', 'boîte bleue'],
       ['j’avais mis où les 2 clés de ma 208 ?', 'vide-poche'], ['tu te souviens de ma montre ?', 'coupelle'],
+      ['le code de mon portail, c’est quoi ?', '4821B'], ['il me reste 2 jours, mon contrôle technique c’est quand ?', '14 janvier'], ['le nom de mon voisin, c’est quoi ?', 'Je ne retrouve pas ça'], ['j’ai acheté 2 billets à 35 euros, mon concert c’est quand ?', 'Je ne retrouve pas ça'],
       ['mon chat est malade, c’est quoi le nom de mon vétérinaire ?', 'Je ne retrouve pas ça'], ['ma fille est au CE2, sa maîtresse s’appelle comment ?', 'Je ne retrouve pas ça'],
     ] as const;
     const missed: string[] = [];
