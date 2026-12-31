@@ -31,6 +31,7 @@ const dernier = (body: ChatBody): string => body.messages.at(-1)?.content ?? '';
 
 function script(body: ChatBody): Reply {
   const system = body.messages.find((m) => m.role === 'system')?.content ?? '';
+  if (system.includes(GOAL_MARKER)) etapes.push('objectif');
   if (system.includes(GOAL_MARKER)) return { content: JSON.stringify({ goal: 'Doubler.', questions: [], criteria: ['double'] }) };
   if (system.includes(REVIEW_MARKER)) return { content: revue };
   if (system.includes(PLAN_MARKER) || system.includes(DESIGN_MARKER)) etapes.push('plan ou conception');
@@ -502,6 +503,21 @@ describe('les limites de la boucle libre', () => {
           expect(dernier(body)).toMatch(/essai/u);
           return ecrire('src/calcul.test.mjs', "it('zéro'", `${ESSAI}it('zéro'`);
         },
+        FINI,
+      ],
+      { genre: 'fix' },
+    );
+    expect(task.proof).toMatchObject({ proven: true });
+    expect(m.verdict).toBe('success');
+  }, 90_000);
+
+  it('« corriger » : l’essai importe un fichier créé par la correction, la preuve se mesure quand même', async () => {
+    const { mission: m, task } = await mission(
+      'preuvefichier',
+      [
+        appel('dev_create_file', { path: 'src/deux.mjs', content: 'export const DEUX = 2;\n' }),
+        ecrire('src/calcul.mjs', AVANT, "import { DEUX } from './deux.mjs';\nexport const double = (n) => n * DEUX;"),
+        ecrire('src/calcul.test.mjs', "it('zéro'", "const { DEUX } = await import('./deux.mjs');\nit('double par deux', () => expect(double(5)).toBe(5 * DEUX));\nit('zéro'"),
         FINI,
       ],
       { genre: 'fix' },

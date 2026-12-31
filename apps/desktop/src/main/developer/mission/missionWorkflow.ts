@@ -1566,12 +1566,14 @@ export class MissionWorkflow {
         step('goal', 'running');
         try {
           let output: GoalOutput;
-          if (mission.kind === 'new-project' && mission.skipQuestions) {
+          // Carte 12 — boucle libre : les mots de la demande, rien d'autre. Un objectif écrit avant d'avoir vu le code
+          // inventait des exigences, que le codeur suivait et que le relecteur réclamait (testeur, 31 décembre).
+          if ((mission.kind === 'new-project' && mission.skipQuestions) || this.libre()) {
             output = fallbackGoal(mission.request, mission.kind);
             this.patch('goal', {
               status: 'done',
               output,
-              detail: 'objectif direct, sans questionnaire',
+              detail: this.libre() ? 'boucle libre : ta demande, mot pour mot' : 'objectif direct, sans questionnaire',
             });
           } else {
             try {

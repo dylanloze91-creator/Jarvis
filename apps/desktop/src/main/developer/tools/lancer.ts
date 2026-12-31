@@ -69,9 +69,9 @@ export function createLancerTools(deps: LancerDeps): RegisteredTool[] {
             if (!node) return fail('missing_dependency', 'Node.js et npm sont introuvables.');
             if (lue.sorte === 'node') {
               // Par la même porte que la lecture : ni lien qui sort de la copie, ni dossier interdit.
-              const fichier = await resolveInRepo(sandbox.path, lue.fichier);
-              if (!existsSync(fichier.absolute)) return fail('recoverable', `${lue.fichier} n’existe pas dans la copie.`);
-              const args = [...(lue.essai ? ['--test'] : []), `./${fichier.relative.split(sep).join('/')}`, ...lue.args];
+              const fichier = lue.fichier ? await resolveInRepo(sandbox.path, lue.fichier) : null;
+              if (fichier && !existsSync(fichier.absolute)) return fail('recoverable', `${lue.fichier} n’existe pas dans la copie.`);
+              const args = [...(lue.essai ? ['--test'] : []), ...(fichier ? [`./${fichier.relative.split(sep).join('/')}`] : []), ...lue.args];
               programme = { program: node.nodePath, args, montre: displayCommand('node', args) };
             } else if (lue.sorte === 'script') {
               const args = ['run', lue.script, ...(lue.args.length ? ['--', ...lue.args] : [])];

@@ -120,6 +120,7 @@ import {
   isSourceFile,
   isTestFile,
   judgeFixProof,
+  type FixProof,
   provenByBaseline,
   testsNotRun,
   suiteExpectsTestCounts,
@@ -1774,29 +1775,41 @@ export class TaskRun extends TaskRunBase {
         this.hooks.onPhase?.('test', 'running', 'les essais sont relancés avec l’ancien code');
         // Les tests de l'application lisent le cœur construit : il se reconstruit avec la vérification des types.
         const rebuild = suites.includes('typecheck') && suites.some((s) => s === 'test' || s === 'test-desktop') && files.some((f) => /^packages\//.test(f));
-        let oldCode: TestRunSummary[] | null = null;
-        try {
-          oldCode = await this.sandbox.withOldCode(
-            isTestFile,
-            async () => {
-              const results: TestRunSummary[] = [];
-              for (const suite of suites) {
-                if (!suiteExpectsTestCounts(suite) && !(rebuild && suite === 'typecheck')) continue;
-                const outcome = await this.call('dev_run_tests', { suite }, signal);
-                if (outcome.status !== 'ok') throw new TaskStopped(outcome.content);
-                results.push(outcome.data as TestRunSummary);
-              }
-              return results;
-            },
-            signal,
-          );
-        } catch (error) {
-          // La preuve est un plus : si elle ne se mesure pas ici, la correction n'est pas perdue pour autant.
-          if (signal.aborted || error instanceof SandboxNotRestored) throw error;
-          this.host.log(`Preuve de la correction impossible à mesurer : ${error instanceof Error ? error.message : String(error)}`);
+        const measure = async (keep: (path: string) => boolean): Promise<TestRunSummary[] | null> => {
+          try {
+            return await this.sandbox!.withOldCode(
+              keep,
+              async () => {
+                const results: TestRunSummary[] = [];
+                for (const suite of suites) {
+                  if (!suiteExpectsTestCounts(suite) && !(rebuild && suite === 'typecheck')) continue;
+                  const outcome = await this.call('dev_run_tests', { suite }, signal);
+                  if (outcome.status !== 'ok') throw new TaskStopped(outcome.content);
+                  results.push(outcome.data as TestRunSummary);
+                }
+                return results;
+              },
+              signal,
+            );
+          } catch (error) {
+            // La preuve est un plus : si elle ne se mesure pas ici, la correction n'est pas perdue pour autant.
+            if (signal.aborted || error instanceof SandboxNotRestored) throw error;
+            this.host.log(`Preuve de la correction impossible à mesurer : ${error instanceof Error ? error.message : String(error)}`);
+            return null;
+          }
+        };
+        const judge = (oldCode: TestRunSummary[] | null): FixProof =>
+          oldCode ? judgeFixProof({ current: run.results, oldCode: oldCode.map((one) => ({ ...one, failures: one.failures.filter((failure) => !run.results.some((now) => now.suite === one.suite && now.setAside?.includes(failure))) })), baseline: state.baseline ?? [], changedTests: tests, addedLines: addedTo(state.diff, tests) }) : { proven: null, note: 'les essais n’ont pas pu être relancés avec l’ancien code' };
+        state.proof = judge(await measure(isTestFile));
+        // Boucle libre : l'essai importe un fichier créé par la correction, l'ancien code ne le connaît pas. On ne remet
+        // alors que les fichiers changés, les nouveaux restent : c'est bien l'ancien comportement qui est mesuré.
+        const created = new Set(state.diff.filter((file) => file.status === 'added' && isSourceFile(file.path)).map((file) => file.path));
+        if (this.hooks.libre && state.proof.proven === null && created.size && state.diff.some((file) => file.status === 'modified' && isSourceFile(file.path) && !isTestFile(file.path))) {
+          const again = judge(await measure((path) => isTestFile(path) || created.has(path)));
+          // « Passent aussi avec l'ancien code » n'est pas sûr ici : une partie du nouveau code était là.
+          if (again.proven) state.proof = again;
         }
         if (rebuild) await this.call('dev_run_tests', { suite: 'typecheck' }, signal);
-        state.proof = oldCode ? judgeFixProof({ current: run.results, oldCode: oldCode.map((one) => ({ ...one, failures: one.failures.filter((failure) => !run.results.some((now) => now.suite === one.suite && now.setAside?.includes(failure))) })), baseline: state.baseline ?? [], changedTests: tests, addedLines: addedTo(state.diff, tests) }) : { proven: null, note: 'les essais n’ont pas pu être relancés avec l’ancien code' };
         this.proofFor = seen;
         this.hooks.onPhase?.('test', 'done', `avec l’ancien code : ${state.proof.note}`);
       }

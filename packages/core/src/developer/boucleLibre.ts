@@ -81,7 +81,7 @@ export const COMMANDES_PERMISES =
   'node <fichier de la copie> [valeurs], node --test <fichier>, npm test, npm run <script du projet>, npx tsc | vitest | eslint | vite | prettier | jest (déjà installés), dotnet build | test --no-restore';
 
 /** Une option qui charge du code, change de dossier, écoute le réseau ou ne rend jamais la main. */
-const OPTION_REFUSEE = /^(?:-e|--eval|-p|--print|-r|--require|--import|--loader|--experimental-loader|--inspect\S*|--prefix|-C|--cwd|--root|--dir|--host\S*|--watch\S*|-w|--ui|--open)(?:=|$)/u;
+const OPTION_REFUSEE = /^(?:-e|--eval|-r|--require|--import|--loader|--experimental-loader|--inspect\S*|--prefix|-C|--cwd|--root|--dir|--host\S*|--watch\S*|-w|--ui|--open)(?:=|$)/u;
 /** Du code dans une adresse (`data:`), ou des options passées à un autre node : jamais. */
 const VALEUR_REFUSEE = /(?:^|=)(?:data|file|https?|node):|exec-?argv|node-?options/iu;
 /** Ce que la console de Windows relirait, dans les valeurs données à un script npm. */
@@ -191,13 +191,16 @@ export function lireLancement(texte: string, scripts: Readonly<Record<string, st
   const [dit, ...reste] = jetons as [string, ...string[]];
   if (/[\\/]/u.test(dit)) return { refus: 'Donne le nom du programme, sans son chemin.' };
   const programme = programName(dit);
-  const mauvaise = reste.find((arg) => OPTION_REFUSEE.test(arg));
+  // Pour node, le premier mot est un fichier : ce qui suit est donné au programme, pas à node.
+  const mauvaise = programme === 'node' ? undefined : reste.find((arg) => OPTION_REFUSEE.test(arg));
   if (mauvaise) return { refus: `L’option ${mauvaise} n’est pas permise.` };
   const dehors = reste.find(sort);
   if (dehors) return { refus: `« ${dehors} » sort de la copie : seulement des chemins relatifs au projet.` };
   if (programme === 'node') {
     const essai = reste[0] === '--test';
     const [fichier, ...args] = essai ? reste.slice(1) : reste;
+    // Sans fichier, node cherche lui-même les essais du projet.
+    if (essai && !fichier) return { sorte: 'node', fichier: '', args: [], essai };
     const rel = fichier ? normalizeRepoRelative(fichier) : null;
     // `./-e` devient `-e` une fois nettoyé : node y lirait du code tapé sur la ligne.
     if (!rel || rel.startsWith('-')) return { refus: 'Donne un fichier de la copie à node (écris-le d’abord si besoin).' };
@@ -208,7 +211,7 @@ export function lireLancement(texte: string, scripts: Readonly<Record<string, st
   }
   if (programme === 'npm') {
     const [verbe, ...suite] = reste;
-    const script = verbe === 'test' || verbe === 't' ? 'test' : verbe === 'run' ? suite.shift() : null;
+    const script = verbe === 'test' || verbe === 't' ? 'test' : verbe === 'start' ? 'start' : verbe === 'run' ? suite.shift() : null;
     if (!script) return { refus: `npm ne sert ici qu’à lancer un script du projet. Permis : ${COMMANDES_PERMISES}.` };
     if (!Object.hasOwn(scripts, script)) return { refus: `Le projet n’a pas de script « ${script} ». Il a : ${Object.keys(scripts).join(', ') || 'aucun'}.` };
     if (scriptInterdit(script, scripts)) return { refus: `« ${script} » publie, emballe ou installe : jamais dans une mission.` };

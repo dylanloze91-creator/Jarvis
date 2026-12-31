@@ -2,12 +2,16 @@ import { describe, expect, it } from 'vitest';
 import { classifyCommand, JARVIS_PROJECT_PROFILE } from '../index.js';
 import { BOUCLE_MARKER, consigneBoucle, demandeBoucle, echecsRestants, relireAjouts, lireLancement, paquetNatif, programmeHorsCage, sortieCourte } from './boucleLibre.js';
 
-const SCRIPTS = { test: 'vitest run', build: 'tsc', empaquette: 'node x.js', preempaquette: 'npm publish', prepare2: 'npm install x', tout: 'npm run build && npm run diffuse', ici: 'npm run build && npm test', 'package:win': 'x', diffuse: 'npm publish' };
+const SCRIPTS = { start: 'node src/a.mjs', test: 'vitest run', build: 'tsc', empaquette: 'node x.js', preempaquette: 'npm publish', prepare2: 'npm install x', tout: 'npm run build && npm run diffuse', ici: 'npm run build && npm test', 'package:win': 'x', diffuse: 'npm publish' };
 
 describe('les commandes de la boucle libre', () => {
   it.each([
     ['node src/idees.mjs 3 "deux mots"', { sorte: 'node', fichier: 'src/idees.mjs', args: ['3', 'deux mots'], essai: false }],
     ['node --test src/a.test.mjs', { sorte: 'node', fichier: 'src/a.test.mjs', essai: true }],
+    ['node --test', { sorte: 'node', fichier: '', essai: true }],
+    ['node src/a.mjs -p 3 -e', { sorte: 'node', fichier: 'src/a.mjs', args: ['-p', '3', '-e'] }],
+    ['npm start', { sorte: 'script', script: 'start' }],
+    ['npx tsc -p packages/core --noEmit', { sorte: 'outil', args: ['-p', 'packages/core', '--noEmit'] }],
     ['npm test', { sorte: 'script', script: 'test' }],
     ['npm run build -- --pretty', { sorte: 'script', script: 'build', args: ['--pretty'] }],
     ['npx vitest src/a.test.ts', { sorte: 'outil', nom: 'vitest', args: ['run', 'src/a.test.ts'] }],
@@ -28,6 +32,8 @@ describe('les commandes de la boucle libre', () => {
     'node a.js ../../secret',
     'node a.js --sortie=C:\\x',
     'node',
+    'node -p 1',
+    'npx -p cowsay tsc',
     'npm install left-pad',
     'npm publish',
     'npm run package:win',

@@ -1,6 +1,7 @@
 import { mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve, sep } from 'node:path';
+import { devPlatform } from '../platform/index.js';
 import type { NodeTools } from './suites.js';
 import type { Runner, RunSpec } from '../runner.js';
 
@@ -99,7 +100,7 @@ export class Cages {
   }
 }
 
-const cle = (chemin: string): string => (process.platform === 'win32' ? resolve(chemin).toLowerCase() : resolve(chemin));
+const cle = (chemin: string): string => devPlatform().pathKey(resolve(chemin));
 
 /** Sous Windows, « Temp » et « TEMP » sont la même variable : l'ancienne s'en va, quelle que soit sa casse. */
 function habiller(env: NodeJS.ProcessEnv, cage: NodeJS.ProcessEnv): NodeJS.ProcessEnv {

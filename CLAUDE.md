@@ -637,6 +637,7 @@ une enceinte non modifiée garde exactement le même comportement ; `orchestra.c
 - `dev_lancer` ne lance qu’une liste fermée (`lireLancement`), sans console, et rien n’est lancé avant `relireAvantDeLancer`, qui lit tout ce que le modèle a ajouté (fichier « binaire », ignoré ou d’un autre nom compris) : élargir la liste ou sauter la relecture est interdit ;
 - **rien hors de la copie n’est écrit** : c’est la cage de Node (`task/cage.ts`, `--permission` par `NODE_OPTIONS`) qui le garantit, jamais une liste de mots ; toute commande passe par `Cages.runner` ; ce qui n’est pas node (.NET, Python, un Node trop ancien) demande un accord une fois par mission (`sansCage`) ;
 - les essais ne laissent pas de trace (`withoutTrace`) : ce qui est livré est exactement ce qui a été relu ;
+- pas d'étape « objectif » : le codeur et le relecteur n'ont que les mots de la demande (un objectif écrit sans avoir vu le code inventait des exigences) ;
 - dans la copie isolée, pas de carte pour un fichier ordinaire ; un fichier protégé garde la sienne, et un programme qui en change un en douce est défait (`rendreLesProteges`) ;
 - un code sensible refusé retourne au modèle et n'est pas redemandé ; le même échec trois fois, ou rien d'écrit trois fois, arrête et le dit.
 
