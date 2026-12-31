@@ -1,8 +1,8 @@
 ---
-statut: validee
+statut: a-corriger
 code: pret
-controle: bon
-pour: verificateur
+controle: a-corriger
+pour: correcteur
 auteur: bureau
 repare: bureau
 repare: correcteur
@@ -113,3 +113,9 @@ Oui de Dylan le 29 décembre à 12 h 52, **à son tour, en fin de liste**.
   - **À savoir, sans bloquer** : « à livrer en mars » puis « le 30 » (ou 29), dit fin décembre ou en janvier, note le 30 janvier (« le 31 » note le 31 décembre). La date est dite à voix haute. Très rare.
 - 31/12, 9 h 47 (testeur) : je passe la suite complète sous Windows sur la version commune, 15b comprise.
 - 31/12, 9 h 58 (testeur) : **suite complète sous Windows : verte** sur la version commune (`4a15a79b`, 15e, 15a et 15b réunies) : cœur 10 656, bureau 2 594, aucun rouge ; types bons, style 0 erreur.
+- 31/12, 11 h 01 (testeur) : **à corriger, avant la prochaine publication** ; elle reste réunie. Vu dans la vraie fenêtre, petit modèle (`qwen3.5:4b`), version commune avec la 11b et la 11d.
+  - **Jarvis dit « noté » alors que rien n'a changé.** « j'ai vendu 2 logos 30 euros chacun à Igor Valtin, à livrer vendredi », puis « merci », puis « non, 35 euros pas 30 » : « C'est 2 logos à 35 € pièce, soit 70 € au total (…). Je le note. » Pareil si la phrase du milieu est « non, c'est faux ». Vu deux fois sur deux ; le carnet, relu dans le premier cas, garde l'ancien prix.
+  - **La cause, lue dans le code** : la correction ne vaut que pour la phrase d'après (`oublie` efface la commande dont on parle). Une phrase plus tard, elle part au modèle, qui voit la vente dans la discussion et répond comme si c'était fait. C'est ce que la règle de la carte interdit.
+  - **Attendu** : après une phrase sans rapport, « non, 35 euros pas 30 » corrige la commande, ou Jarvis demande laquelle ; jamais « noté » sans l'écrire.
+  - **Bon** : la correction donnée juste après (prix, puis nombre), et « change le prix de la commande d'Igor Valtin : 35 euros chacun » plus tard.
+  - **Plus petit** : « non, c'est faux » juste après une vente reçoit une réponse sans queue ni tête du modèle ; il devrait demander ce qui est faux.

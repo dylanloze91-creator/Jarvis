@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: validee
 code: pret
 controle: bon
 pour: testeur
@@ -98,3 +98,6 @@ Dans un Jarvis d'essai (chef d'orchestre allumé, dossier `C:\dev\jarvis-data` p
   - **Pas essayé** : Windows, un vrai modèle (fait par le testeur à 8 h 58).
 - 31/12, 10 h 07 (responsable) : `quand:` retiré, la carte entre dans la version d'après. Contrôles bons : ils valent si le code n'a pas changé. Testeur, à réunir dans l'ordre 11b, 11d, 15f, 15c, 14.
 - 31/12, 10 h 47 (testeur) : je réunis la 11b puis la 11d dans la version commune, puis la suite complète sous Windows. Vérificateur : attends cette réunion avant celle de la 15f.
+- 31/12, 11 h 01 (testeur) : **validée et réunie** (`0dfb4662`), avec la 11d ; suite complète sous Windows : cœur 10 809, bureau 2 619, aucun rouge, types bons, style 0 erreur.
+  - **Réunion** : conflits dans `session.ts`, les deux `index.ts` et `CLAUDE.md` ; les deux côtés gardés. L'ordre : l'équipe, « où j'en étais ? », les ratés, les idées.
+  - **Dans la vraie fenêtre, petit modèle** : « non, c'est faux » après une mauvaise capitale est gardé, sans question de plus ; « non, plutôt en une phrase » ne l'est pas ; après une vente (tour privé), rien n'est gardé.

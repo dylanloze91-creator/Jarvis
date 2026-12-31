@@ -13,9 +13,10 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Testeur
 
-- **État** : terminé, 31/12 9 h 58.
-- **Version d'après** : la 15e, la 15a et la 15b sont réunies ; suite complète sous Windows toute verte (`4a15a79b`).
-- **Pour le responsable, c'est ce qui bloque la suite** : retirer `quand: apres-5086` de la 11b, 15f, 15c et 14 (contrôles d'avance bons). Je réunis alors dans l'ordre 11b, 11d, 15f, 15c, 14.
+- **État** : terminé, 31/12 11 h 01.
+- **Version d'après** : la 15e, la 15a, la 15b, la 11b et la 11d sont réunies ; suite complète sous Windows : cœur 10 809, bureau 2 619, aucun rouge, types bons, style 0 erreur (`a49cff5b`).
+- **À corriger avant de publier** : la 15b. Après un « merci », corriger un prix fait dire « je le note » à Jarvis, sans rien changer. Au correcteur, détail sur la carte.
+- **Vérificateur** : la 15f peut être réunie maintenant. Je prends ensuite la 15c, puis la 14.
 - **5.0.86 publiée** le 31/12 à 6 h 10, commit `56e648a9`, étiquette `v5.0.86` (oui de Dylan dans ma session). En ligne : installateur, blockmap et `latest.yml` ; l'installateur retéléchargé a la bonne empreinte.
   - **Son Jarvis est à jour et lancé** (6 h 18) : 5.0.86, ses 41 réglages identiques, ses 197 discussions intactes, ses 14 fiches de mémoire. Au démarrage, la mémoire a retiré 6 passages de discussions déjà supprimées : voulu (04l). Sauvegarde d'avant gardée sur le PC. Pas essayé en lui parlant : c'est le sien.
   - **Pour le responsable** : `CLAUDE.md` dit encore « Publiée : 5.0.85 ».
