@@ -1,0 +1,10 @@
+import { build } from 'esbuild';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+process.chdir(path.join(path.dirname(fileURLToPath(import.meta.url)), '..'));
+const P = (f, d, g) => `@font-face{font-family:"${f}";src:url(data:font/woff2;base64,${fs.readFileSync(`node_modules/${d}`).toString('base64')}) format("woff2");font-weight:${g}}`;
+const css = [P('Hanken Grotesk Variable', '@fontsource-variable/hanken-grotesk/files/hanken-grotesk-latin-wght-normal.woff2', '200 900'), P('Figtree Variable', '@fontsource-variable/figtree/files/figtree-latin-wght-normal.woff2', '200 900'), P('JetBrains Mono Variable', '@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2', '100 800'), P('Chakra Petch', '@fontsource/chakra-petch/files/chakra-petch-latin-600-normal.woff2', '600'), ...['styles/commun.css', 'suite/suite.css', 'developpeur/developpeur.css'].map((f) => fs.readFileSync(f, 'utf8'))].join('\n');
+const js = (await build({ entryPoints: ['developpeur/page.js'], bundle: true, format: 'iife', minify: true, write: false, charset: 'utf8' })).outputFiles[0].text.replaceAll('</script', '<\\/script');
+fs.mkdirSync('.fait', { recursive: true });
+fs.writeFileSync('.fait/developpeur.html', `<!doctype html><html lang="fr"><meta charset="utf-8"><style>${css}</style><body style="margin:0"><div id="hote"></div><script>${js}</script></body></html>`);

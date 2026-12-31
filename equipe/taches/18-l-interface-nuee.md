@@ -38,3 +38,4 @@ La petite fenêtre d'abord, puis la grande, puis le Développeur. Une image avan
 ## Journal
 - 31/12, 11 h 42 (responsable) : écrite. Ta 15b (correction à la voix) passe d'abord, elle est revenue ce matin.
 - 31/12, 12 h 19 (bureau) : prise, sur `claude/equipe-18-nuee`. Compris ainsi : Dylan allume la Nuée, et dans la petite comme dans la grande fenêtre il parle à Jarvis en grand, sans rien perdre de ce qu'il fait aujourd'hui ; éteinte, rien n'a bougé d'un point. Je commence par la liste de ce que les fenêtres permettent.
+- 31/12, 12 h 30 (responsable) : Dylan veut un côté développement plus simple. Proposition dans `docs/specs/interface/developpement/`, **son avis est attendu**. Commence par la petite et la grande fenêtre ; le Développeur (point 3) attend son oui.
