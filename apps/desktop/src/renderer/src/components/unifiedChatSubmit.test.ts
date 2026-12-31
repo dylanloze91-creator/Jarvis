@@ -47,6 +47,6 @@ describe('discussion unifiée : atelier avant le panneau Développeur', () => {
 });
 
 describe('commandes et dépenses (cartes 15b et 15f)', () => {
-  it.each(['Ajoute une commande de deux bandeaux pour Camille', 'Change la commande de Camille : quarante euros', 'Exporte mes commandes', 'Exporte mes dépenses', 'Annule la dernière dépense'])('reste dans la discussion : « %s »', (dit) => expect(unifiedChatSubmitTarget(dit, settings)).toBe('chat'));
-  it('« ajoute une page de commandes au site » reste du code', () => expect(unifiedChatSubmitTarget('Crée une application de commandes', settings)).toBe('developer'));
+  it.each(['Ajoute une commande de deux bandeaux pour Camille', 'Change la commande de Camille : quarante euros', 'Modifie la commande de Camille : 40 euros', 'Exporte mes commandes', 'Exporte mes dépenses', 'Annule la dernière dépense'])('reste dans la discussion : « %s »', (dit) => expect(unifiedChatSubmitTarget(dit, settings)).toBe('chat'));
+  it('« crée une application de commandes » reste du code', () => expect(unifiedChatSubmitTarget('Crée une application de commandes', settings)).toBe('developer'));
 });

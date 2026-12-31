@@ -144,7 +144,12 @@ describe('corriger, annuler, compter', () => {
     ['non, quarante euros en tout', '2 bandeaux pour Camille, 40 € en tout'],
     ['en fait c’est samedi', '2 bandeaux pour Camille, 30 € en tout, à livrer samedi 2 janvier'],
     ['non, trois bandeaux', '3 bandeaux pour Camille, 30 € en tout'],
-    ['non, trois', '3 bandeaux pour Camille, 30 € en tout'],
+    ['non, trois pas deux', '3 bandeaux pour Camille, 30 € en tout'],
+    ['non, 35 pas 30', '2 bandeaux pour Camille, 35 € en tout'],
+    ['non, c’est pas 30, c’est 35', '2 bandeaux pour Camille, 35 € en tout'],
+    ['non, 35 en tout', '2 bandeaux pour Camille, 35 € en tout'],
+    ['non, 35 chacun', '2 bandeaux à 35 € pièce pour Camille, 70 € en tout'],
+    ['non, le nombre c’est 3', '3 bandeaux pour Camille, 30 € en tout'],
     ['c’était pour Karim', '2 bandeaux pour Karim, 30 € en tout'],
     ['corrige la commande de Camille : 25 euros chacun', '2 bandeaux à 25 € pièce pour Camille, 50 € en tout'],
   ])('« %s »', (dit, attendu) => {
@@ -156,15 +161,106 @@ describe('corriger, annuler, compter', () => {
 
   it('un prix flou dans une correction est demandé aussi, et la correction garde la version d’avant', () => {
     const ordre = lire('non, quarante euros');
-    expect(ordre?.sorte === 'corriger' && corrigerCommande(A, ordre.change)).toEqual({ flou: expect.stringContaining('en tout, ou chacun') });
+    expect(ordre?.sorte === 'corriger' && corrigerCommande(A, ordre.change)).toEqual({ flou: expect.stringContaining('en tout, ou chacun'), prix: 4000 });
     const change = changerCommande(A, { etat: 'annulee' }, 5);
     expect(change.avant).toEqual([{ lignes: A.lignes, total: A.total, client: 'Camille', livraison: null, etat: 'prise', jusqua: 5 }]);
   });
 
   it('juste après une vente, un autre ordre n’est pas une correction', () => {
-    for (const dit of ['finalement réveille-moi demain à 7 heures', 'non mets un minuteur de dix minutes', 'en fait rappelle-moi d’appeler Marc demain à 14 h', 'finalement je pars samedi', 'en fait envoie un mail à Marc', 'en fait ajoute deux baguettes à la liste de courses', 'non pas samedi, vendredi']) expect(lire(dit), dit).toBeNull();
-    expect(lire('non trois pas deux')).toMatchObject({ change: { quantite: 3 } });
+    for (const dit of ['finalement réveille-moi demain à 7 heures', 'non mets un minuteur de dix minutes', 'en fait rappelle-moi d’appeler Marc demain à 14 h', 'finalement je pars samedi', 'en fait envoie un mail à Marc', 'en fait ajoute deux baguettes à la liste de courses']) expect(lire(dit), dit).toBeNull();
     expect(lire('note la commande de Marc', false)).toMatchObject({ sorte: 'vente' });
+  });
+
+  // Deuxième retour de la carte : « non, c'est 35 euros pas 30 » partait au modèle, qui disait « c'est corrigé » pour rien.
+  const corrige = (depart: string, dit: string): string => {
+    const ordre = lire(dit);
+    if (ordre?.sorte !== 'corriger') return ordre?.sorte ?? 'rien';
+    const lu = corrigerCommande(contenuVente(vente(depart)), ordre.change);
+    return 'contenu' in lu ? direCommande(lu.contenu, NOW.getTime()) : lu.flou;
+  };
+  const PAUL = 'j’ai vendu un bandeau 30 euros à Paul, à livrer samedi';
+  it.each([
+    'non, c’est 35 euros pas 30', 'c’est 35 euros pas 30', 'non, 35 euros pas 30', 'non, pas 30 euros, 35 euros', 'en fait c’est 35 euros et pas 30', 'non pas 30 euros 35 euros', 'non pas 30 mais 35 euros', 'non, c’est pas 30 euros, c’est 35',
+    'ce n’est pas 30 euros, c’est 35 euros', 'non, trente-cinq euros, pas trente', 'non, 35 au lieu de 30', 'non c’est 35 € pas 30 €', 'le prix c’est 35', '35, pas 30', 'c’est 35 euros', 'mets 35 euros', 'non, mets 35 euros', 'change le prix à 35 euros', 'non je t’ai dit 35 euros',
+  ])('« %s » : le prix', (dit) => expect(corrige(PAUL, dit)).toBe('1 bandeau pour Paul, 35 €, à livrer samedi 2 janvier'));
+
+  it('« …, pas … » vaut pour le jour, le client et le nombre ; le prix remplacé dit lequel', () => {
+    for (const dit of ['non, vendredi pas samedi', 'non pas samedi, vendredi', 'c’est vendredi, pas samedi']) expect(corrige(PAUL, dit), dit).toBe('1 bandeau pour Paul, 30 €, à livrer vendredi 1er janvier');
+    for (const dit of ['non c’est pour Karim pas Paul', 'non, pas Paul, pour Karim']) expect(corrige(PAUL, dit), dit).toBe('1 bandeau pour Karim, 30 €, à livrer samedi 2 janvier');
+    const deux = 'j’ai vendu deux bandeaux 30 euros chacun';
+    expect(corrige(deux, 'non, 35 euros pas 30')).toBe('2 bandeaux à 35 € pièce, 70 € en tout');
+    expect(corrige(deux, 'non, 70 euros pas 60')).toBe('2 bandeaux, 70 € en tout');
+    expect(corrige(deux, 'non, trois bandeaux pas deux')).toBe('3 bandeaux à 30 € pièce, 90 € en tout');
+    expect(corrige(deux, 'non, 35 euros')).toBe('35 € en tout, ou chacun ?');
+    expect(corrige('j’ai vendu un bandeau 30 euros et un logo 50 euros', 'non, 35 euros pas 30')).toBe('1 bandeau (35 €) et 1 logo (50 €), 85 € en tout');
+  });
+
+  it('une correction pas comprise se dit ; une autre phrase, ou une autre vente, n’en est pas une', () => {
+    for (const dit of ['non pas 30 euros', 'non c’est le mauvais prix, c’est 35 euros', 'non le logo c’est 55 euros pas 50']) expect(corrige(PAUL, dit), dit).toBe('pas-compris');
+    for (const dit of ['un bandeau 25 euros', '35 euros pour Marc', 'non c’est pas grave', 'pas mal', 'non pas maintenant', 'non pas Netflix, YouTube', 'il fait 3 degrés pas 5', 'en fait j’ai payé 50 euros de courses', 'non rappelle-moi de payer 50 euros demain', 'en fait l’essence coûte 60 euros', 'monte le volume à 35', 'c’est samedi'])
+      expect(corrige(PAUL, dit), dit).toBe('rien');
+  });
+
+  // La relecture : avec la commande sous les yeux, le prix va au bon article, et ce qui n'est pas elle passe son chemin.
+  const connue = (depart: string, dit: string): string => {
+    const contenu = contenuVente(vente(depart));
+    const ordre = lireCommande(dit, NOW, contenu);
+    if (ordre?.sorte !== 'corriger') return ordre?.sorte ?? 'rien';
+    const lu = corrigerCommande(contenu, ordre.change);
+    return 'contenu' in lu ? direCommande(lu.contenu, NOW.getTime()) : lu.flou;
+  };
+  const UN = 'j’ai vendu un bandeau 30 euros à Paul';
+  const DEUX_PIECE = 'j’ai vendu deux bandeaux 30 euros chacun';
+  const BANDEAU_LOGO = 'j’ai vendu un bandeau 30 euros et un logo 50 euros';
+  it.each([
+    [UN, 'non pas trente euros cinquante, trente-cinq', '1 bandeau pour Paul, 35 €'],
+    [UN, 'non, deux bandeaux', '30 € en tout, ou chacun ?'],
+    [UN, 'je l’ai vendu 35 euros', '1 bandeau pour Paul, 35 €'],
+    [UN, 'Karim, pas Paul', '1 bandeau pour Karim, 30 €'],
+    [UN, 'à livrer samedi', '1 bandeau pour Paul, 30 €, à livrer samedi 2 janvier'],
+    [DEUX_PIECE, 'non 35 euros pas 30 en tout', '35 € en tout, ou chacun ?'],
+    [DEUX_PIECE, 'non en tout', '2 bandeaux, 30 € en tout'],
+    [DEUX_PIECE, 'c’est trois bandeaux', '3 bandeaux à 30 € pièce, 90 € en tout'],
+    [DEUX_PIECE, 'non un seul, pas deux', '1 bandeau à 30 € pièce, 30 €'],
+    [BANDEAU_LOGO, 'c’est 55 euros le logo', '1 bandeau (30 €) et 1 logo (55 €), 85 € en tout'],
+    [BANDEAU_LOGO, 'non le bandeau 35 euros', '1 bandeau (35 €) et 1 logo (50 €), 85 € en tout'],
+    [BANDEAU_LOGO, 'non pas 30 euros le logo, 55', '1 bandeau (30 €) et 1 logo (55 €), 85 € en tout'],
+    [BANDEAU_LOGO, 'non deux logos à 60 euros chacun', '1 bandeau (30 €) et 2 logos à 60 € pièce, 150 € en tout'],
+  ])('après « %s », « %s »', (depart, dit, attendu) => expect(connue(depart, dit)).toBe(attendu));
+  it('une différence de prix n’est pas un prix ; minutes, baguettes et musique ne touchent pas la commande', () => {
+    for (const dit of ['dix euros de plus', 'non 5 euros de moins', 'change 30 euros par 35 euros', 'non un seul bandeau']) expect(connue(UN, dit), dit).toBe('pas-compris');
+    for (const dit of ['non pas 30 minutes, 35', 'c’est pas 5 minutes c’est 10', 'un minuteur de 10 minutes pas 5', 'non trois baguettes', 'non à Paris pas Lyon', 'change 50 euros en dollars', 'change 50 euros', 'c’est tout', 'non mets du jazz', 'monte le son à 30 pas 40', 'non pas demain']) expect(connue(UN, dit), dit).toBe('rien');
+    expect(lireNombre('cinquante trente cinq')).toBeNull();
+    expect(lireSortePrix('non c est tout')).toBeNull();
+  });
+
+  it('pendant « 30 € en tout, ou chacun ? », une correction ne perd pas la vente', () => {
+    const debut = vente('j’ai vendu deux bandeaux, trente euros');
+    const suite = (dit: string): string => {
+      const lu = completerVente(debut, questionVente(debut)!.question, dit, NOW);
+      return lu && typeof lu === 'object' ? (questionVente(lu)?.dite ?? direCommande(contenuVente(lu), NOW.getTime())) : String(lu);
+    };
+    expect(suite('non, c’est 35 euros pas 30')).toBe('35 € en tout, ou chacun ?');
+    expect(suite('non pas 30 euros, 35 euros en tout')).toBe('2 bandeaux, 35 € en tout');
+    expect(suite('non, trois bandeaux')).toBe('30 € en tout, ou chacun ?');
+    expect(suite('non pas 30 euros')).toBe('encore');
+    expect(suite('non mets du jazz')).toBe('null');
+  });
+
+  // Un nombre seul peut être le prix comme la quantité : demandé, jamais deviné.
+  it.each(['non, 35', 'non trente-cinq', 'non, c’est 35', 'en fait 40', 'non c’est quarante', 'plutôt 35', 'non, trois', 'non, 35 pas 12', 'corrige la commande de Camille : 35'])('« %s » : le prix, ou le nombre ?', (dit) => {
+    const ordre = lire(dit);
+    if (ordre?.sorte !== 'corriger') throw new Error(dit);
+    expect(corrigerCommande(A, ordre.change)).toEqual({ flou: expect.stringContaining('le prix, ou le nombre') });
+  });
+
+  it('« et » seul n’est pas un nombre', () => {
+    // Deux prix différents : aucun n'est gardé à moitié, le montant est demandé.
+    for (const dit of ['deux bandeaux, un à 30 et un à 35 euros', 'deux bandeaux à 30 et 35 euros', 'deux bandeaux, un à 30 euros et un à 35 euros'])
+      expect(vente(`j’ai vendu ${dit}`), dit).toMatchObject({ lignes: [{ quantite: 2, quoi: 'bandeaux', prix: null }], prix: null });
+    expect(redit('j’ai vendu un bandeau à 30 et un sticker à 5 euros')).toBe('À combien ?');
+    for (const autre of ['mets de la musique', 'appelle Marc', 'lance du jazz']) expect(redit(`j’ai vendu un bandeau 30 euros et ${autre}`), autre).not.toContain('Combien');
+    expect(redit('j’ai vendu vingt et un stickers 20 euros en tout')).toBe('21 stickers, 20 € en tout');
   });
 
   it('« non merci », « non, mets du jazz » ne corrigent rien', () => expect([lire('non merci'), lire('non, mets du jazz'), lire('annule la musique')]).toEqual([null, null, null]));
@@ -199,5 +295,44 @@ describe('corriger, annuler, compter', () => {
       '30/12/2026;Karim;1;logo;50,00;en tout;;;à livrer',
       "30/12/2026;'=1+1;1;\"logo \"\"géant\"\" ; rouge\";;;;;à livrer",
     ]);
+  });
+});
+
+describe('« quel jour exactement ? » : la réponse se compte à partir de ce qui avait été dit', () => {
+  // Lundi 4 janvier 2027, 10 h.
+  const LUNDI = new Date(2027, 0, 4, 10);
+  const repondu = (flou: string, reponse: string): string | null => {
+    const lu = lireCommande(`j’ai vendu 1 enseigne 250 euros à Karim, à livrer ${flou}`, LUNDI);
+    if (lu?.sorte !== 'vente') throw new Error(`pas une vente : ${flou}`);
+    const suite = completerVente(lu.brouillon, questionVente(lu.brouillon, LUNDI)!.question, reponse, LUNDI);
+    if (!suite || typeof suite === 'string' || !suite.livraison) return null;
+    const at = new Date(suite.livraison.at);
+    return `${at.getDate()}/${at.getMonth() + 1}`;
+  };
+
+  it.each([
+    ['la semaine prochaine', 'jeudi', '14/1'],
+    ['la semaine prochaine', 'non, jeudi', '14/1'],
+    ['en fin de semaine prochaine', 'vendredi', '15/1'],
+    ['le mois prochain', 'le 5', '5/2'],
+    ['le mois prochain', 'lundi', '1/2'],
+    ['en février', 'jeudi', '4/2'],
+    ['fin janvier', 'vendredi', '22/1'],
+    ['jeudi en huit', 'jeudi', '14/1'],
+    ['dans quinze jours', 'lundi', '18/1'],
+    // Rien à recompter : une date entière, « demain », ou des mots qui ne disent aucun jour.
+    ['la semaine prochaine', 'le 7', '7/1'],
+    ['la semaine prochaine', 'demain', '5/1'],
+    ['en février', 'le 12 janvier', '12/1'],
+    ['le mois prochain', 'jeudi prochain', '7/1'],
+    ['cette semaine', 'jeudi', '7/1'],
+    ['bientôt', 'jeudi', '7/1'],
+  ])('« %s » puis « %s » → %s', (flou, reponse, jour) => expect(repondu(flou, reponse)).toBe(jour));
+
+  it('le jour dit avec le prix se compte pareil', () => {
+    const lu = lireCommande('j’ai vendu 1 enseigne à Karim, à livrer la semaine prochaine', LUNDI);
+    if (lu?.sorte !== 'vente') throw new Error('pas une vente');
+    const suite = completerVente(lu.brouillon, questionVente(lu.brouillon, LUNDI)!.question, '250 euros jeudi', LUNDI);
+    expect(typeof suite === 'object' && suite?.livraison && new Date(suite.livraison.at).getDate()).toBe(14);
   });
 });

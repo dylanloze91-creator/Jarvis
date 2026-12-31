@@ -74,6 +74,48 @@ describe('« j’ai vendu deux bandeaux… »', () => {
     expect(jarvis.carnet()).toMatchObject([{ etat: 'prise', lignes: [{ quantite: 2, prix: { centimes: 3000, sorte: 'chacun' } }] }]);
   });
 
+  it('« non, 35 » : le prix ou le nombre est demandé, puis appliqué ; rien n’est noté avant', async () => {
+    const jarvis = await start();
+    await jarvis.say('commande de Camille : un bandeau 30 euros');
+    expect((await jarvis.say('non, 35')).reply).toBe('35 : le prix, ou le nombre ?');
+    expect(jarvis.carnet()).toMatchObject([{ lignes: [{ quantite: 1, prix: { centimes: 3000 } }] }]);
+    expect((await jarvis.say('le prix')).reply).toBe('C’est corrigé : 1 bandeau pour Camille, 35 €. Ce mois-ci : 35 €, en 1 commande.');
+    await jarvis.say('non, 2');
+    // Un bandeau à 35 €, puis deux : 35 € en tout, ou chacun ? Jamais deviné.
+    expect((await jarvis.say('le nombre')).reply).toBe('35 € en tout, ou chacun ?');
+    await jarvis.say('en tout');
+    expect(jarvis.carnet()).toMatchObject([{ lignes: [{ quantite: 2, prix: { centimes: 3500 } }] }]);
+    await jarvis.say('non, 50');
+    expect((await jarvis.say('c’est le prix')).reply).toBe('50 € en tout, ou chacun ?');
+    expect((await jarvis.say('en tout')).reply).toContain('pour Camille, 50 € en tout');
+  });
+
+  it('« non, c’est 35 euros pas 30 » : corrigé dans le carnet ; pas comprise, c’est dit, et aucun modèle ne dit « c’est corrigé »', async () => {
+    const jarvis = await start({ brain: Array(9).fill('conversation') as string[], scripts: { CONVERSATION: Array(9).fill({ say: 'C’est corrigé.' }) } });
+    await jarvis.say('j’ai vendu un bandeau 30 euros à Paul');
+    const un = await jarvis.say('non, c’est 35 euros pas 30');
+    expect(un.reply).toBe('C’est corrigé : 1 bandeau pour Paul, 35 €. Ce mois-ci : 35 €, en 1 commande.');
+    const deux = await jarvis.say('non, pas 35 euros');
+    expect(deux.reply).toContain('Je n’ai pas compris la correction : rien n’a changé.');
+    expect(jarvis.carnet()).toMatchObject([{ lignes: [{ quantite: 1, prix: { centimes: 3500 } }] }]);
+    expect((await jarvis.say('non, 40 euros')).reply).toContain('C’est corrigé : 1 bandeau pour Paul, 40 €');
+    expect([...un.who, ...deux.who]).toEqual([]);
+  });
+
+  it('« non, deux bandeaux, à livrer samedi » : le prix est demandé, et le jour dit avec n’est pas perdu', async () => {
+    const jarvis = await start();
+    await jarvis.say('j’ai vendu un bandeau 30 euros à Paul');
+    expect((await jarvis.say('non, deux bandeaux, à livrer samedi')).reply).toBe('30 € en tout, ou chacun ?');
+    expect((await jarvis.say('chacun')).reply).toContain('C’est corrigé : 2 bandeaux à 30 € pièce pour Paul, 60 € en tout, à livrer samedi 2 janvier.');
+    expect(jarvis.rappels()).toHaveLength(1);
+  });
+
+  it('une vente suivie d’un ordre de musique : une chose à la fois, rien de noté', async () => {
+    const jarvis = await start(PARLE);
+    for (const ordre of ['mets de la musique', 'lance du jazz'])
+      expect((await jarvis.say(`j’ai vendu un bandeau 30 euros et ${ordre}`)).reply, ordre).toContain('Une chose à la fois');
+  });
+
   it('corriger, annuler, reprendre : une phrase chacun, le rappel suit, rien n’est effacé', async () => {
     const jarvis = await start();
     await jarvis.say('commande de Camille : deux bandeaux, 30 euros en tout, à livrer samedi');
@@ -222,4 +264,16 @@ it('le tableau : un vrai fichier dans Documents, son nom est dit', async () => {
   expect(reply).toContain(`« ${nom} »`);
   expect(reply).toContain('pas une comptabilité officielle');
   expect(readFileSync(join(jarvis.base, 'documents', DOSSIER_EXPORT, nom!), 'utf8')).toContain('30/12/2026;Camille;1;logo;80,00;en tout;80,00;;à livrer');
+});
+
+it('« la semaine prochaine » puis « jeudi » : la semaine d’après, à la vente comme à la correction', async () => {
+  const jarvis = await start();
+  await jarvis.say('j’ai vendu 1 enseigne 250 euros à Karim, à livrer la semaine prochaine');
+  // Mercredi 30 décembre : la semaine prochaine commence le lundi 4 janvier.
+  expect((await jarvis.say('jeudi')).reply).toContain('à livrer jeudi 7 janvier');
+  expect((await jarvis.say('non, à livrer la semaine prochaine')).reply).toContain('Quel jour exactement ?');
+  expect((await jarvis.say('vendredi')).reply).toContain('C’est corrigé : 1 enseigne pour Karim, 250 €, à livrer vendredi 8 janvier.');
+  await jarvis.say('non, à livrer en février');
+  expect((await jarvis.say('non, mardi')).reply).toContain('à livrer mardi 2 février');
+  expect(jarvis.rappels().map(([, jour]) => jour)).toEqual([2]);
 });
