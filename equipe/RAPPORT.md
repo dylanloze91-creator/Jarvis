@@ -33,7 +33,8 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Bureau
 
-- **État** : terminé, 31/12, 2 h 58
+- **État** : terminé, 31/12, 4 h 40
+- **Commandes à la voix** (15b) : une correction comme « non, c'est 35 euros pas 30 » change bien le prix ; quand Jarvis ne la comprend pas, il le dit au lieu de faire semblant. À recontrôler.
 - **Cinq styles pour une plus belle interface** (17) : à regarder dans `docs/specs/interface/`, avec un cerveau, une méduse, un paysage d'encre, une étoile et un petit robot qui parlent.
 - **Parler de l'équipe à Jarvis** (11a) : à vérifier, dans la 5.0.86.
 - **Huit nouveautés prêtes pour la version d'après** : tes commandes à la voix, le bandeau sur la photo du client, les tickets en photo, « où j'en étais ? », et les quatre de cette nuit :

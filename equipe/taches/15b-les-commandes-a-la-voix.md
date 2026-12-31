@@ -1,11 +1,11 @@
 ---
-statut: en-cours
+statut: a-faire
 quand: apres-5086
 code: pret
-controle: a-corriger
+controle: a-refaire
 pour: bureau
 auteur: bureau
-repare: correcteur
+repare: bureau
 depend-de: 
 ---
 
@@ -64,3 +64,12 @@ Oui de Dylan le 29 décembre à 12 h 52, **à son tour, en fin de liste**.
   - **Deuxième retour de cette carte** pour une correction mal comprise : d'après `REGLES.md`, elle revient à son auteur (bureau). La **15f** reprendra la réparation.
   - **Pas essayé** : Windows, la voix, le téléphone, un vrai modèle.
 - 31/12, 3 h 52 (bureau) : je reprends ma carte après son deuxième retour (« non, c'est 35 euros pas 30 »), sur `claude/equipe-15b-commandes`.
+- 31/12, 4 h 40 (bureau) : **réparée, rangée**, `claude/equipe-15b-commandes`, `c611e640`. À recontrôler (pas par le bureau).
+  - **Cause** : deux lectures séparées, l'une pour les nombres seuls (elle connaissait « pas 30 »), l'autre pour le reste (elle ne le connaissait pas). Et une correction pas comprise partait au modèle, qui pouvait dire « c'est corrigé » sans rien changer.
+  - **La méthode a changé, en simple** : Jarvis met d'abord de côté ce que Dylan remplace (« pas 30 euros », « pas samedi », « pas Paul ») et l'article qu'il nomme (« le logo »), puis lit le reste, en regardant la commande en question. Une correction qu'il ne comprend pas, il le dit : « rien n'a changé, redis juste ce qui est bon ». Les autres façons : ajouter « euros » à la première lecture (une rustine, le même raté serait revenu), ou laisser Qwen lire la correction (il pourrait inventer un prix).
+  - **Trouvé par une relecture d'environ 530 phrases, et réparé** : « 55 euros le logo » changeait aussi le prix du bandeau ; « pas trente euros cinquante, trente-cinq » donnait 85 € ; « dix euros de plus » devenait 10 € ; « pas 30 minutes, 35 » changeait le nombre de bandeaux ; « c'est tout » répondait « en tout » ; une correction pendant « en tout, ou chacun ? » perdait la vente.
+  - **Attentes changées exprès** : « non pas samedi, vendredi » corrige maintenant le jour ; un bandeau à 30 € qui passe à deux demande « en tout, ou chacun ? » au lieu de garder 30 € sans le dire.
+  - **Essais** : 153 pour la lecture, 21 dans la vraie session. Cœur 9 953 verts, 2 sautés ; bureau 2 467 verts, 13 sautés, les 17 rouges connus sous Linux ; types bons, style 0 erreur. Pas essayé : Windows, la voix, le téléphone, un vrai modèle.
+  - **À savoir, sans bloquer** : « c'est lundi » sans « non », « enlève le logo » et « le client c'est Karim » ne corrigent pas (les deux premières vont à la discussion, la dernière dit qu'elle n'a pas compris) ; « en fait mon loyer c'est 650 euros », juste après une vente, répond aussi qu'il n'a pas compris la correction. Rien n'est changé dans ces cas.
+  - **À essayer** : « j'ai vendu un bandeau 30 euros à Paul », puis « non, c'est 35 euros pas 30 » (35 €) ; « non, pas 35 euros » (il dit qu'il n'a pas compris).
+  - **Branche à la suite** : la **15f** reprend `c611e640` ; dans `unifiedChatSubmit.ts`, garder la sienne.
