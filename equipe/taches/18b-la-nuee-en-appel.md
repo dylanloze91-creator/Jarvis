@@ -1,6 +1,6 @@
 ---
-statut: a-verifier
-pour: testeur
+statut: a-corriger
+pour: bureau
 auteur: bureau
 depend-de: 18
 ---
@@ -45,3 +45,11 @@ La suite de la 18, après elle. Modèle : les quatre images `appel-*.jpg` et le 
   - **Laissé tel quel** : répondre par-dessus sa question en reprenant ses mots est pris pour l'écho des haut-parleurs. À juger en vrai.
   - **Pas essayé** : un vrai micro, un vrai modèle, Windows. La liste « Testeur » plus haut reste entière ; ajoute « stop » pendant un long travail.
 - 31/12, 16 h 03 (vérificateur) : je prends le nouveau contrôle sans Windows de `dc1dfaea`.
+- 31/12, 16 h 32 (vérificateur) : **Contrôles sans Windows : à corriger**, commit `dc1dfaea`. Deuxième renvoi du même genre : `pour: bureau`. Rien réuni.
+  - **« Stop » et « tais-toi » n'arrêtent pas le travail.** Fait : appel ouvert, « cherche-moi tout sur les bandeaux », puis pendant qu'il travaille « stop » (vrai `useVoice`, faux sons). Sorti : la phrase n'arrive jamais à `App`, donc rien n'est annulé ; le tour continue et agirait. Pareil avec « Stop ! », « Jarvis stop », « stop Jarvis », « tais-toi ». « annule », « arrête », « laisse tomber » arrivent bien.
+  - **Attendu** : « stop » dit pendant un appel arrête le tour en cours, carte affichée ou non, comme le bouton.
+  - **Cause** : la couche voix traite « stop » elle-même (`useVoice.ts`, `decision.kind === 'stop'`) : elle coupe la voix et ne le dit pas à `App`. La règle neuve (`phraseEnAppel.ts`) le reconnaît mais ne le reçoit jamais, et son essai ne l'appelle que directement. Un essai à ajouter avec le vrai `useVoice`, ou la chaîne entière.
+  - **Le reste tient** : un « oui » dit trop tôt n'est plus gardé ; une phrase gardée ne répond pas à une question posée entre-temps ; aspect remis sur « avant » (lu dans le code : l'appel finit) ; environ 30 phrases à moi.
+  - **Contrôles** : types bons ; style 0 erreur (3 avertissements) ; cœur 11 029 verts, 2 sautés ; bureau 2 771 verts, 14 sautés, les 17 rouges connus sous Linux (6 fichiers).
+  - **À savoir, sans bloquer** : pendant le travail, une vraie demande qui commence par « ok », « non », « si » ou « allez » (« ok mets un minuteur », « non, plutôt dix centimètres ») n'est pas gardée ; l'écran le dit. « stop arrête » attend la fin au lieu d'arrêter.
+  - **Pour Windows ensuite** : la liste « Testeur » plus haut reste entière.

@@ -45,9 +45,9 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Vérificateur
 
-- **État** : terminé, 31/12, 16 h 27
+- **État** : terminé, 31/12 16 h 32
+- **L'appel avec Jarvis** (18b) : rendu au bureau. Pendant qu'il travaille, dire « stop » ou « tais-toi » ne l'arrête pas.
 - **Coder avec Jarvis** (12) : rendue au renfort. La protection des fichiers tient, mais il peut dire « Réussie » après avoir changé l'essai qui échouait.
-- **Commandes à la voix** (15b) : mes essais étaient bons, le testeur a trouvé des ratés sur les commandes annulées ; elle reste au bureau.
 - **Notifications « dehors »** (06d) : validées et réunies ; reste à essayer sur un vrai iPhone.
 - **À demander à Dylan** : rien.
 
