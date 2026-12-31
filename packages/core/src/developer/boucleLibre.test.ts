@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { classifyCommand, JARVIS_PROJECT_PROFILE, parseUnifiedDiff } from '../index.js';
-import { BOUCLE_MARKER, consigneBoucle, demandeBoucle, echecsRestants, lignesHorsCopie, lireLancement, sortieCourte } from './boucleLibre.js';
+import { classifyCommand, JARVIS_PROJECT_PROFILE } from '../index.js';
+import { BOUCLE_MARKER, consigneBoucle, demandeBoucle, echecsRestants, relireAjouts, lireLancement, sortieCourte } from './boucleLibre.js';
 
-const SCRIPTS = { test: 'vitest run', build: 'tsc', 'package:win': 'x', diffuse: 'npm publish' };
+const SCRIPTS = { test: 'vitest run', build: 'tsc', empaquette: 'node x.js', preempaquette: 'npm publish', prepare2: 'npm install x', tout: 'npm run build && npm run diffuse', ici: 'npm run build && npm test', 'package:win': 'x', diffuse: 'npm publish' };
 
 describe('les commandes de la boucle libre', () => {
   it.each([
@@ -13,6 +13,9 @@ describe('les commandes de la boucle libre', () => {
     ['npx vitest src/a.test.ts', { sorte: 'outil', nom: 'vitest', args: ['run', 'src/a.test.ts'] }],
     ['npx --no-install tsc --noEmit', { sorte: 'outil', paquet: 'typescript', args: ['--noEmit'] }],
     ['eslint src', { sorte: 'outil', nom: 'eslint' }],
+    ['npm run ici', { sorte: 'script', script: 'ici' }],
+    ['dotnet build App.sln -c Release -v minimal', { sorte: 'dotnet', args: ['build', 'App.sln', '-c', 'Release', '-v', 'minimal', '--no-restore'] }],
+    ['dotnet test --filter Nom~Double', { sorte: 'dotnet' }],
     ['dotnet test', { sorte: 'dotnet', args: ['test', '--no-restore'] }],
   ])('permise : %s', (texte, attendu) => expect(lireLancement(texte, SCRIPTS)).toMatchObject(attendu));
 
@@ -41,6 +44,23 @@ describe('les commandes de la boucle libre', () => {
     'git push',
     'curl http://exemple.test',
     'dotnet run',
+    'dotnet build -p:PreBuildEvent=calc',
+    'dotnet build @a.rsp',
+    'dotnet build -t:Publish',
+    'dotnet build -restore',
+    'dotnet test --filter --logger:x',
+    'node ./-e "process.exit()"',
+    'node ".//-p" 1',
+    'node src/e.txt',
+    'node src/e',
+    'npx vitest --config data:text/javascript,1',
+    'npx prettier --plugin=data:text/javascript,1 a.js',
+    'npx vitest --poolOptions.forks.execArgv=--eval',
+    'npm run build -- --plugin=file:///x.js',
+    'npm run build -- "a&calc"',
+    'npm run empaquette',
+    'npm run prepare2',
+    'npm run tout',
     './node a.js',
     'npm run constructor',
     '',
@@ -77,10 +97,26 @@ describe('ce que le modèle lit', () => {
   });
 });
 
-it('une ligne ajoutée qui vise un endroit hors de la copie est vue', () => {
-  const diff = (ligne: string) => parseUnifiedDiff(`diff --git a/src/a.mjs b/src/a.mjs\n--- a/src/a.mjs\n+++ b/src/a.mjs\n@@ -1 +1,2 @@\n const a = 1;\n+${ligne}\n`);
-  for (const ligne of ["writeFileSync(join(homedir(), 'x'), '')", "readFileSync('C:\\\\Users\\\\x')", "open('/etc/hosts')", 'const d = process.env.APPDATA;', "import x from '../../../../../autre.js'"]) {
-    expect(lignesHorsCopie(diff(ligne)), ligne).toHaveLength(1);
-  }
-  for (const ligne of ["import x from '../../lib/a.js'", "const url = 'src/a.ts'", 'const t = tmpdir();']) expect(lignesHorsCopie(diff(ligne)), ligne).toEqual([]);
+const ajout = (ligne: string, path = 'src/a.mjs') => relireAjouts(`diff --git a/${path} b/${path}\n--- a/${path}\n+++ b/${path}\n@@ -1 +1,2 @@\n const a = 1;\n+${ligne}\n`);
+
+describe('ce que le modèle a écrit, relu avant d’être lancé', () => {
+  it.each([
+    "writeFileSync(join(homedir(), 'x'), '')",
+    "readFileSync('C:\\\\Users\\\\x')",
+    "open('/etc/hosts')",
+    'const d = process.env.APPDATA;',
+    "import x from '../../../../../autre.js'",
+    "import x from '../../autre.js'",
+    "writeFileSync('../x', 'a')",
+    "const haut = join(ici, '..', '..');",
+  ])('vise un endroit hors de la copie : %s', (ligne) => expect(ajout(ligne)).toMatchObject([{ category: 'system' }]));
+
+  it.each(["import x from '../lib/a.js'", "const url = 'src/a.ts'", 'const t = tmpdir();', "const racine = join(ici, '..');", "writeFileSync('sortie.txt', 'a')"])('ordinaire : %s', (ligne) => expect(ajout(ligne)).toEqual([]));
+
+  it('du code derrière un faux commentaire, ou dans un fichier d’un autre nom', () => {
+    const lance = "require('node:child_process').execSync('x')";
+    for (const fin of ['\r', '\u2028', '\u2029']) expect(ajout(`// rien${fin}${lance}`), JSON.stringify(fin)).not.toEqual([]);
+    for (const path of ['src/e.txt', 'src/e', 'src/e.json', 'src/e.cjs']) expect(ajout(lance, path), path).not.toEqual([]);
+    expect(ajout('Voir https://exemple.test pour la suite.', 'LISEZMOI.md')).toEqual([]);
+  });
 });

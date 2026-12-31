@@ -48,7 +48,7 @@ Réglage `developer.boucleLibre`, **coupé au départ**. Allumé, une mission «
 
 **Les commandes** : une liste fermée (`node` sur un fichier de la copie, scripts npm du projet, outils déjà installés, `dotnet build` et `test`). Pas de console, pas de téléchargement. Windows n'enferme pas un programme : avant chaque commande et chaque essai, ce que le modèle vient d'écrire est relu, et tout code sensible (réseau, processus, suppression, système) montre une carte.
 
-**Dans la copie** : pas de carte pour écrire ou supprimer, sauf un fichier protégé. **Hors de la copie** : rien n'a changé.
+**Dans la copie** : pas de carte pour écrire ou supprimer, sauf un fichier protégé. **Hors de la copie** : aucun outil n'y écrit. Un programme lancé, lui, n'est pas enfermé : la relecture montre une carte quand son code vise un endroit hors de la copie, mais c'est un filet, pas une cage. Une vraie cage (`node --permission`) est à étudier avant d'allumer la boucle pour tout le monde.
 
 ## Ce que le testeur doit mesurer avant de trancher
 

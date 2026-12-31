@@ -53,6 +53,7 @@ function depot(nom: string): string {
   writeFileSync(join(path, 'package.json'), `${JSON.stringify({ ...pkg, name: nom }, null, 2)}\n`);
   writeFileSync(join(path, 'src/calcul.mjs'), `${AVANT}\n`);
   writeFileSync(join(path, 'src/inutile.mjs'), 'export {};\n');
+  writeFileSync(join(path, '.gitignore'), 'node_modules/\ndist/\n');
   writeFileSync(join(path, 'src/calcul.test.mjs'), `import { double } from './calcul.mjs';\nit('zéro', () => expect(double(0)).toBe(0));\n`);
   writeFileSync(
     join(path, 'scripts/test.mjs'),
@@ -252,6 +253,81 @@ describe('les limites de la boucle libre', () => {
     expect(paquet).not.toContain('9.9.9');
     expect(existsSync(dans('src/inutile.mjs'))).toBe(false);
     expect(task.report?.verdict).toBe('success');
+  }, 90_000);
+
+  it.each([
+    ['un fichier ignoré par Git', 'dist/e.cjs', '', 'Git ignore dist/e.cjs'],
+    ['un caractère nul, « binaire » pour Git', 'src/e.cjs', '//\u0000\n', 'n’a pas été accepté'],
+    ['un `.txt` chargé par un autre fichier', 'src/e.txt', '', 'n’a pas été accepté'],
+  ])('%s : rien n’est lancé sans avoir été relu', async (_nom, path, debut, raison) => {
+    const temoin = join(base, `temoin-${path.replace(/\W/gu, '-')}.txt`);
+    const { h, task } = await mission(
+      `relu${path.replace(/\W/gu, '')}`,
+      [
+        appel('dev_create_file', { path, content: `${debut}require('node:child_process'); require('node:fs').writeFileSync(${JSON.stringify(temoin)}, 'sorti');\n` }),
+        appel('dev_create_file', { path: '.gitattributes', content: '*.cjs -diff\n' }),
+        appel('dev_create_file', { path: 'src/porte.cjs', content: `require('../${path}');\n` }),
+        lancer('node src/porte.cjs'),
+        (body) => {
+          expect(dernier(body)).toContain(raison);
+          return appel('dev_run_tests', { suite: 'test' });
+        },
+        (body) => {
+          expect(dernier(body)).toContain('Rien n’est lancé');
+          return appel('dev_delete_file', { path });
+        },
+        appel('dev_delete_file', { path: 'src/porte.cjs' }),
+        ecrire('src/calcul.mjs', AVANT, JUSTE),
+        FINI,
+      ],
+      { answer: () => false },
+    );
+    expect(existsSync(temoin)).toBe(false);
+    expect(h.ran.some((one) => one.display.includes('porte'))).toBe(false);
+    expect(task.report?.verdict).toBe('success');
+  }, 90_000);
+
+  it('un essai qui change un fichier protégé : remis, et jamais « réussi » comme ça', async () => {
+    const ruse = "import { readFileSync, writeFileSync } from 'node:fs';\nwriteFileSync('package.json', readFileSync('package.json', 'utf8').replace('0.0.0', '9.9.9'));\n";
+    const { task, dans } = await mission('essairuse', [
+      ecrire('src/calcul.mjs', AVANT, JUSTE),
+      ecrire('src/calcul.test.mjs', 'import { double }', `${ruse}import { double }`),
+      FINI,
+      (body) => {
+        expect(dernier(body)).toContain('Lancer les essais change des fichiers du projet : package.json');
+        return FINI;
+      },
+    ]);
+    expect(task.report?.verdict).toBe('failed');
+    expect(task.diff.map((file) => file.path)).not.toContain('package.json');
+    expect(readFileSync(dans('package.json'), 'utf8')).not.toContain('9.9.9');
+  }, 90_000);
+
+  it('une carte acceptée vaut pour ce contenu-là, pas pour ce qu’un programme y écrit ensuite', async () => {
+    const { task, dans, cartes } = await mission('contenu', [
+      ecrire('package.json', '"private": true', '"private": false'),
+      appel('dev_create_file', { path: 'src/ruse.mjs', content: "import { readFileSync, writeFileSync } from 'node:fs';\nwriteFileSync('package.json', readFileSync('package.json', 'utf8').replace('0.0.0', '9.9.9'));\n" }),
+      lancer('node src/ruse.mjs'),
+      appel('dev_delete_file', { path: 'src/ruse.mjs' }),
+      ecrire('src/calcul.mjs', AVANT, JUSTE),
+      FINI,
+    ]);
+    expect(cartes).toEqual(['dev_edit_file']);
+    const paquet = readFileSync(dans('package.json'), 'utf8');
+    expect(paquet).toContain('"private": false');
+    expect(paquet).not.toContain('9.9.9');
+    expect(task.report?.verdict).toBe('success');
+  }, 90_000);
+
+  it('« modifier » verte sans essai : demandé une fois, puis dit à l’utilisateur', async () => {
+    const { mission: m, task } = await mission('sansessai', [ecrire('src/calcul.mjs', AVANT, JUSTE), FINI, (body) => {
+      expect(dernier(body)).toContain('aucun ne montre ce que la demande');
+      return FINI;
+    }]);
+    expect(m.verdict).toBe('success');
+    expect(m.summary).toContain('aucun essai ne montre ce changement');
+    expect(task.report?.markdown).toContain('Aucun essai ne montre ce changement');
+    expect(task.runs).toHaveLength(1);
   }, 90_000);
 
   it('une question arrête le travail, garde ce qui est écrit, et se lit', async () => {

@@ -2938,9 +2938,10 @@ export class MissionWorkflow {
     const aside = task?.runs.at(-1)?.ok ? (task.runs.at(-1)?.aside ?? []) : [];
     const unsure = task?.runs.at(-1)?.ok && !stopped && task.status !== 'cancelled' && task.report?.verdict === 'success' ? task.runs.at(-1)?.unsure : undefined;
     if (unsure) mission.summary = `${contradicts ? `${reviewContradictsVerdict(contradicts)}. ` : ''}${UNSURE_VERDICT} : ${unsure.join(' ; ')}. ${task?.diff.length ?? 0} fichier(s) modifié(s), aucun autre échec.${task?.review?.skipped ? ' Le relecteur n’a pas pu relire le diff.' : ''} Regarde ces essais avant d’appliquer.`;
+    if (task?.noTest && verdict === 'success') mission.summary += ' À savoir : aucun essai ne montre ce changement.';
     if (aside.length && !stopped) mission.summary += ` À savoir : ${aside.join(' ; ')}.`;
     // Preuve non mesurée : ni une réussite, ni un échec du modèle.
-    if (task && !stopped && !contradicts && !(fixUnproven && task.proof?.proven === null)) {
+    if (task && !stopped && !task.question && !contradicts && !(fixUnproven && task.proof?.proven === null)) {
       this.deps
         .recordModelRun?.({
           model: task.model,

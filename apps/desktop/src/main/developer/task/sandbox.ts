@@ -142,6 +142,27 @@ export class Sandbox {
     return outcome.stdout;
   }
 
+  /**
+   * Le même diff, tout en texte : ni un `.gitattributes`, ni un caractère nul ne cachent une ligne à la relecture (carte 12).
+   * Trop long pour être lu en entier : une erreur, jamais une relecture à moitié.
+   */
+  async textDiff(signal?: AbortSignal): Promise<string> {
+    const add = await this.git(['add', '-A'], 'git add -A', signal);
+    if (add.code !== 0) throw failed(add, 'git add');
+    const outcome = await this.git(['diff', '--cached', '--text', '--no-ext-diff', '--no-textconv', '--no-color', '--no-renames', this.baseCommit], 'git diff --cached', signal);
+    if (outcome.code !== 0) throw failed(outcome, 'git diff');
+    if (outcome.truncated) throw new SandboxError('Les changements sont trop longs pour être relus : rien n’est lancé.');
+    return outcome.stdout;
+  }
+
+  /** Parmi ces fichiers, ceux que Git ignore : ils ne sont dans aucun diff, donc ni relus ni livrés. */
+  async ignored(paths: readonly string[], signal?: AbortSignal): Promise<string[]> {
+    if (!paths.length) return [];
+    const outcome = await this.git(['-c', 'core.quotepath=off', 'check-ignore', '--', ...paths], 'git check-ignore', signal);
+    if (outcome.code !== 0 && outcome.code !== 1) throw failed(outcome, 'git check-ignore');
+    return outcome.stdout.split('\n').map((line) => line.trim()).filter(Boolean);
+  }
+
   rollbackCommands(target: string): string[] {
     return [`git reset --hard ${target.slice(0, 12)}`, 'git clean -fd'];
   }

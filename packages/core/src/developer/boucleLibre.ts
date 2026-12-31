@@ -4,8 +4,8 @@
  */
 import { MAX_COMMAND_LENGTH, parseCommandLine, programName } from './commandParse.js';
 import { CODE_MODEL_CODER_KNOWLEDGE } from './codeModelKnowledge.js';
-import type { ScanFinding } from './diffScan.js';
-import type { DiffFile } from './unifiedDiff.js';
+import { scanLine, type ScanFinding } from './diffScan.js';
+import { parseUnifiedDiff } from './unifiedDiff.js';
 import type { ProjectProfile } from './engine/projectProfile.js';
 import type { StepLimit } from './engine/limits.js';
 import { normalizeRepoRelative } from './repoPaths.js';
@@ -21,6 +21,10 @@ export const VERIFICATIONS_MAX = 8;
 /** Le même échec, après deux nouvelles tentatives : le modèle tourne en rond. */
 export const MEME_ECHEC_MAX = 3;
 /** « J'ai fini » sans avoir rien écrit. */
+/** Demandé une fois : une modification verte dont aucun essai ne parle n'est pas montrée. */
+export const SANS_ESSAI =
+  'Ce n’est pas fini : les essais passent, mais aucun ne montre ce que la demande ajoute ou change. Ajoute un essai qui échouerait avec l’ancien code. Si c’est vraiment impossible ici, dis pourquoi en une phrase, sans outil.';
+
 export const RIEN_ECRIT_MAX = 3;
 
 export function consigneBoucle(project: ProjectProfile, suites: readonly string[]): string {
@@ -78,7 +82,40 @@ export const COMMANDES_PERMISES =
 
 /** Une option qui charge du code, change de dossier, écoute le réseau ou ne rend jamais la main. */
 const OPTION_REFUSEE = /^(?:-e|--eval|-p|--print|-r|--require|--import|--loader|--experimental-loader|--inspect\S*|--prefix|-C|--cwd|--root|--dir|--host\S*|--watch\S*|-w|--ui|--open)(?:=|$)/u;
+/** Du code dans une adresse (`data:`), ou des options passées à un autre node : jamais. */
+const VALEUR_REFUSEE = /(?:^|=)(?:data|file|https?|node):|exec-?argv|node-?options/iu;
+/** Ce que la console de Windows relirait, dans les valeurs données à un script npm. */
+const SIGNES_DE_CONSOLE = /[%&|<>^"`!]/u;
+/** Ce que node sait lancer, et que la relecture sait lire. */
+const PROGRAMME_NODE = /\.[cm]?[jt]s$/iu;
 const sort = (arg: string): boolean => /^(?:[a-z]:|[\\/]|~)/iu.test(arg) || /(?:^|[\\/=])\.\.(?:[\\/]|$)/u.test(arg) || /=(?:[a-z]:|[\\/]|~)/iu.test(arg);
+
+/** Le script demandé, ce que npm lance avant et après lui, et les scripts qu'ils appellent. */
+function scriptInterdit(script: string, scripts: Readonly<Record<string, string>>, vus = new Set<string>()): boolean {
+  if (vus.has(script)) return false;
+  vus.add(script);
+  return [`pre${script}`, script, `post${script}`].some((nom) => {
+    if (!Object.hasOwn(scripts, nom)) return false;
+    const corps = scripts[nom]!;
+    if (/publish|release|deploy|package:win/iu.test(`${nom} ${corps}`) || /\b(?:npm|pnpm|yarn)(?:\.cmd)?\s+(?:i|install|ci|add|update|exec|dlx|x)\b/iu.test(corps)) return true;
+    return [...corps.matchAll(/\b(?:npm|pnpm|yarn)(?:\.cmd)?\s+(?:run(?:-script)?\s+)?([\w:.-]+)/giu)].some((appel) => scriptInterdit(appel[1]!, scripts, vus));
+  });
+}
+
+/** MSBuild lance ce qu'on lui dit par ses propriétés, ses cibles et ses fichiers de réponses : liste fermée. */
+function optionDotnetRefusee(args: readonly string[]): string | null {
+  for (let i = 0; i < args.length; i += 1) {
+    const arg = args[i]!;
+    if (/^--(?:no-restore|no-build|nologo)$/u.test(arg)) continue;
+    if (/^[^-/@][^;]*\.(?:slnx?|[cfv][sb]proj)$/iu.test(arg)) continue;
+    const suivant = args[i + 1];
+    if (/^(?:-c|--configuration)$/u.test(arg) && /^(?:Debug|Release)$/iu.test(suivant ?? '')) i += 1;
+    else if (/^(?:-v|--verbosity)$/u.test(arg) && /^(?:q|quiet|m|minimal|n|normal|d|detailed)$/iu.test(suivant ?? '')) i += 1;
+    else if (arg === '--filter' && /^[\p{L}\w.~=!&|() -]+$/u.test(suivant ?? '') && !suivant!.startsWith('-')) i += 1;
+    else return arg;
+  }
+  return null;
+}
 
 /**
  * La commande du modèle, si elle est dans la liste fermée. Jamais de console, d'enchaînement, de
@@ -104,24 +141,32 @@ export function lireLancement(texte: string, scripts: Readonly<Record<string, st
   if (programme === 'node') {
     const essai = reste[0] === '--test';
     const [fichier, ...args] = essai ? reste.slice(1) : reste;
-    const rel = fichier && !fichier.startsWith('-') ? normalizeRepoRelative(fichier) : null;
-    return rel ? { sorte: 'node', fichier: rel, args, essai } : { refus: 'Donne un fichier de la copie à node (écris-le d’abord si besoin).' };
+    const rel = fichier ? normalizeRepoRelative(fichier) : null;
+    // `./-e` devient `-e` une fois nettoyé : node y lirait du code tapé sur la ligne.
+    if (!rel || rel.startsWith('-')) return { refus: 'Donne un fichier de la copie à node (écris-le d’abord si besoin).' };
+    return PROGRAMME_NODE.test(rel) ? { sorte: 'node', fichier: rel, args, essai } : { refus: `node ne lance ici que des fichiers .js, .mjs, .cjs, .ts, .mts ou .cts : « ${rel} » n’en est pas un.` };
   }
   if (programme === 'npm') {
     const [verbe, ...suite] = reste;
     const script = verbe === 'test' || verbe === 't' ? 'test' : verbe === 'run' ? suite.shift() : null;
     if (!script) return { refus: `npm ne sert ici qu’à lancer un script du projet. Permis : ${COMMANDES_PERMISES}.` };
     if (!Object.hasOwn(scripts, script)) return { refus: `Le projet n’a pas de script « ${script} ». Il a : ${Object.keys(scripts).join(', ') || 'aucun'}.` };
-    if (/publish|release|deploy|package:win/iu.test(`${script} ${scripts[script]}`)) return { refus: `« ${script} » publie ou emballe : jamais dans une mission.` };
-    return { sorte: 'script', script, args: suite[0] === '--' ? suite.slice(1) : suite };
+    if (scriptInterdit(script, scripts)) return { refus: `« ${script} » publie, emballe ou installe : jamais dans une mission.` };
+    const args = suite[0] === '--' ? suite.slice(1) : suite;
+    const refusee = args.find((arg) => VALEUR_REFUSEE.test(arg) || SIGNES_DE_CONSOLE.test(arg));
+    return refusee ? { refus: `« ${refusee} » n’est pas permis dans un script npm.` } : { sorte: 'script', script, args };
   }
   if (programme === 'npx' || Object.hasOwn(OUTILS, programme)) {
     const [nom, ...args] = programme === 'npx' ? reste.filter((arg, index) => !(index === 0 && /^--no(?:-install)?$/u.test(arg))) : [programme, ...reste];
     if (!nom || !Object.hasOwn(OUTILS, nom)) return { refus: `Cet outil n’est pas dans la liste. Permis : ${COMMANDES_PERMISES}.` };
+    const refusee = args.find((arg) => VALEUR_REFUSEE.test(arg));
+    if (refusee) return { refus: `« ${refusee} » n’est pas permis pour cet outil.` };
     // Sans ce mot, vitest reste ouvert et la commande ne finit jamais.
     return { sorte: 'outil', nom, paquet: OUTILS[nom]!, args: nom === 'vitest' && args[0] !== 'run' ? ['run', ...args] : args };
   }
   if (programme === 'dotnet' && (reste[0] === 'build' || reste[0] === 'test')) {
+    const refusee = optionDotnetRefusee(reste.slice(1));
+    if (refusee) return { refus: `« ${refusee} » n’est pas permis pour dotnet : seulement la solution ou le projet, -c Debug|Release, --filter, --no-build, --nologo et -v.` };
     return { sorte: 'dotnet', args: reste.includes('--no-restore') ? reste : [...reste, '--no-restore'] };
   }
   return { refus: `« ${dit} » n’est pas permis ici. Permis : ${COMMANDES_PERMISES}.` };
@@ -141,15 +186,41 @@ export function sortieCourte(texte: string, max = 8_000): string {
 
 /**
  * Windows n'enferme pas un programme lancé : une ligne ajoutée qui vise un endroit hors de la copie est montrée
- * avant tout lancement, comme le réseau ou les processus (`scanDiff`).
+ * avant tout lancement, comme le réseau ou les processus. C'est un filet, pas une cage : un chemin fabriqué
+ * morceau par morceau peut passer.
  */
 const HORS_COPIE =
-  /\bhomedir\s*\(|process\.env\.(?:APPDATA|LOCALAPPDATA|USERPROFILE|HOME|PROGRAMDATA|SYSTEMROOT|WINDIR)\b|Environment\.(?:GetFolderPath|ExpandEnvironmentVariables)|["'`](?:[A-Za-z]:[\\/]|\/(?:etc|home|root|usr|var|Users)\/|~[\\/])|["'`](?:\.\.[\\/]){4,}/u;
+  /\bhomedir\s*\(|process\.env\.(?:APPDATA|LOCALAPPDATA|USERPROFILE|HOME|PROGRAMDATA|SYSTEMROOT|WINDIR)\b|Environment\.(?:GetFolderPath|ExpandEnvironmentVariables)|["'`](?:[A-Za-z]:[\\/]|\/(?:etc|home|root|usr|var|Users)\/|~[\\/])/u;
+/** Écrire à partir du dossier du projet avec `../` : c'est déjà dehors. */
+const ECRIT_DEHORS = /\b(?:writeFile|appendFile|mkdir|mkdtemp|rm|rmdir|unlink|rename|copyFile|cp|createWriteStream|open|symlink|link|chmod|truncate)(?:Sync)?\s*\([^)]*["'`]\.\.(?:[\\/]|["'`])/u;
 
-export function lignesHorsCopie(diff: readonly DiffFile[]): ScanFinding[] {
-  return diff.flatMap((file) =>
+function viseDehors(path: string, text: string): boolean {
+  if (HORS_COPIE.test(text) || ECRIT_DEHORS.test(text)) return true;
+  const profondeur = path.split('/').length - 1;
+  const remontees = [...text.matchAll(/["'`]((?:\.\.[\\/]+)*\.\.)(?=[\\/"'`])/gu)].map((one) => one[1]!.split(/[\\/]+/u).length);
+  // `join(dossier, '..', '..')` remonte autant que `'../..'`.
+  return remontees.reduce((total, one) => total + one, 0) > profondeur;
+}
+
+const CODE_LU = /\.(?:[cm]?[jt]sx?|vue|svelte|ps1|psm1|sh|bash|bat|cmd|py|csx?|vb|xaml|[cfv][sb]proj|props|targets|manifest)$/iu;
+
+/**
+ * Tout ce que le modèle a ajouté, relu avant d'être lancé (`diff` demandé avec `--text` : un fichier dit « binaire »
+ * se lit aussi). Un `require` charge un fichier quel que soit son nom : les autres fichiers sont donc relus, sauf
+ * pour leurs adresses internet, qui n'y sont que du texte.
+ */
+export function relireAjouts(diff: string): ScanFinding[] {
+  return parseUnifiedDiff(diff).flatMap((file) =>
     file.hunks.flatMap((hunk) =>
-      hunk.lines.filter((line) => line.kind === 'add' && HORS_COPIE.test(line.text)).map((line) => ({ category: 'system' as const, file: file.path, line: line.newLine ?? 0, text: line.text.trim().slice(0, 200), reason: 'vise un endroit hors de la copie' })),
+      hunk.lines.filter((line) => line.kind === 'add').flatMap((line) =>
+        // Pour JavaScript, ces signes finissent la ligne : du code peut se cacher derrière un `//`.
+        line.text.split(/[\r\u2028\u2029]/u).flatMap((text) => {
+          const lu = scanLine(file.path, line.newLine ?? 0, text);
+          if (!CODE_LU.test(file.path)) return lu.filter((one) => one.category !== 'network');
+          if (!text.trim() || text.trim().startsWith('//') || !viseDehors(file.path, text)) return lu;
+          return [...lu, { category: 'system' as const, file: file.path, line: line.newLine ?? 0, text: text.trim().slice(0, 200), reason: 'vise un endroit hors de la copie' }];
+        }),
+      ),
     ),
   );
 }
