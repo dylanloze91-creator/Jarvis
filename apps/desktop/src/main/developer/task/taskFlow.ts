@@ -2053,12 +2053,12 @@ export class TaskRun extends TaskRunBase {
 
   /**
    * Des essais lancés sans laisser de trace : la copie revient exactement à ce qui a été relu. Ce qu'ils ont écrit
-   * (rapport, fichier changé) n'est jamais livré. Rend les fichiers de la mission, ou protégés, qu'ils avaient changés.
+   * (rapport, fichier changé) n'est jamais livré. Rend les fichiers écrits par le modèle, ou protégés, qu'ils avaient changés.
    */
   private async withoutTrace<T>(work: () => Promise<T>, signal: AbortSignal): Promise<{ result: T; touched: string[]; sha: string }> {
     await this.checkpoint('Avant les essais', signal);
     const sha = await this.sandbox!.head(signal);
-    const mine = new Set(this.state.diff.map((file) => file.path));
+    const mine = new Set([...this.written].map((path) => path.toLowerCase()));
     const result = await work();
     const moved = await this.sandbox!.changedSince(sha, signal);
     if (moved.length) {
@@ -2067,7 +2067,7 @@ export class TaskRun extends TaskRunBase {
       await this.refreshDiff(signal);
       this.host.log(`Écrit par les essais, retiré : ${moved.slice(0, 5).join(', ')}.`);
     }
-    return { result, touched: moved.filter((path) => mine.has(path) || this.profile.protectedFileReason(path)), sha };
+    return { result, touched: moved.filter((path) => mine.has(path.toLowerCase()) || this.profile.protectedFileReason(path)), sha };
   }
 
   /** Les outils de la boucle libre : une relecture avant tout lancement, et la sortie des essais rendue en entier. */

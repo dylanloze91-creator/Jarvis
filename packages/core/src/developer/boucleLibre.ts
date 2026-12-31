@@ -144,6 +144,9 @@ export function lireLancement(texte: string, scripts: Readonly<Record<string, st
     const rel = fichier ? normalizeRepoRelative(fichier) : null;
     // `./-e` devient `-e` une fois nettoyé : node y lirait du code tapé sur la ligne.
     if (!rel || rel.startsWith('-')) return { refus: 'Donne un fichier de la copie à node (écris-le d’abord si besoin).' };
+    // Avec `--test`, node lance aussi les fichiers suivants.
+    const autre = essai ? args.find((arg) => !PROGRAMME_NODE.test(arg)) : undefined;
+    if (autre) return { refus: `node --test ne prend ici que des fichiers d’essai : « ${autre} » n’en est pas un.` };
     return PROGRAMME_NODE.test(rel) ? { sorte: 'node', fichier: rel, args, essai } : { refus: `node ne lance ici que des fichiers .js, .mjs, .cjs, .ts, .mts ou .cts : « ${rel} » n’en est pas un.` };
   }
   if (programme === 'npm') {

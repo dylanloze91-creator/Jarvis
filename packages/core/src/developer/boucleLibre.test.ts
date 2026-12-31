@@ -53,6 +53,7 @@ describe('les commandes de la boucle libre', () => {
     'node ".//-p" 1',
     'node src/e.txt',
     'node src/e',
+    'node --test src/a.mjs notes.md',
     'npx vitest --config data:text/javascript,1',
     'npx prettier --plugin=data:text/javascript,1 a.js',
     'npx vitest --poolOptions.forks.execArgv=--eval',

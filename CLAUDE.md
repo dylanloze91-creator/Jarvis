@@ -634,7 +634,8 @@ une enceinte non modifiée garde exactement le même comportement ; `orchestra.c
 
 - `developer.boucleLibre` absent = coupé, les étapes d'avant à l'identique ; `parseSettings({})` ne gagne aucune clé ; seulement « modifier » et « corriger » ;
 - une seule conversation (`packages/core/src/developer/boucleLibre.ts`, `TaskFlow.boucleLibre`) : le modèle lit, écrit, lance et corrige ; c'est Jarvis, jamais lui, qui dit « réussi », après les essais, la preuve, le style et le relecteur ;
-- `dev_lancer` ne lance qu'une liste fermée (`lireLancement`), sans console, et rien n'est lancé avant `relireAvantDeLancer` : un programme lancé n'est **pas** enfermé par Windows, élargir la liste ou sauter la relecture est interdit ;
+- `dev_lancer` ne lance qu’une liste fermée (`lireLancement`), sans console, et rien n’est lancé avant `relireAvantDeLancer`, qui lit tout ce que le modèle a ajouté (fichier « binaire », ignoré ou d’un autre nom compris) : un programme lancé n’est **pas** enfermé par Windows, élargir la liste ou sauter la relecture est interdit ;
+- les essais ne laissent pas de trace (`withoutTrace`) : ce qui est livré est exactement ce qui a été relu ;
 - dans la copie isolée, pas de carte pour un fichier ordinaire ; un fichier protégé garde la sienne, et un programme qui en change un en douce est défait (`rendreLesProteges`) ;
 - un code sensible refusé retourne au modèle et n'est pas redemandé ; le même échec trois fois, ou rien d'écrit trois fois, arrête et le dit.
 

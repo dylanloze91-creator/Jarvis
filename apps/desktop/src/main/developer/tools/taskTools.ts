@@ -269,11 +269,11 @@ export function createTaskToolManager(deps: TaskToolDeps): ToolManager {
 
 export const TASK_TOOLS = [
   ...PROJECT_MODEL_TOOLS,
+  'dev_lancer',
+  'dev_question',
   'dev_create_branch',
   'dev_install_sandbox',
   'dev_run_tests',
   'dev_rollback',
   'dev_discard_sandbox',
-  'dev_lancer',
-  'dev_question',
 ] as const;

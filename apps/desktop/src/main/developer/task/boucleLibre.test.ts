@@ -318,14 +318,15 @@ describe('les limites de la boucle libre', () => {
     expect(readFileSync(dans('src/calcul.mjs'), 'utf8')).toContain(JUSTE);
   }, 90_000);
 
-  it('un rapport écrit par les essais ne bloque rien et n’est pas livré', async () => {
+  it.each([false, true])('un rapport écrit par les essais ne bloque rien (lancés aussi à la main : %s)', async (aLaMain) => {
     const { task } = await mission(
-      'rapport',
-      [appel('dev_run_tests', { suite: 'test' }), ecrire('src/calcul.mjs', AVANT, JUSTE), ecrire('src/calcul.test.mjs', "it('zéro'", `${ESSAI}it('zéro'`), FINI],
+      `rapport${aLaMain}`,
+      [appel('dev_run_tests', { suite: 'test' }), ecrire('src/calcul.mjs', AVANT, JUSTE), ecrire('src/calcul.test.mjs', "it('zéro'", `${ESSAI}it('zéro'`), ...(aLaMain ? [lancer('npm test')] : []), FINI],
       { prep: (path) => writeFileSync(join(path, 'scripts/test.mjs'), `await import('node:fs').then((fs) => fs.writeFileSync('rapport.txt', String(Date.now())));\n${readFileSync(join(path, 'scripts/test.mjs'), 'utf8')}`) },
     );
     expect(task.report?.verdict).toBe('success');
-    expect(task.diff.map((file) => file.path).sort()).toEqual(['src/calcul.mjs', 'src/calcul.test.mjs']);
+    // Lancés par Jarvis, il est retiré ; par une commande du modèle, il se voit dans les changements.
+    expect(task.diff.map((file) => file.path).sort()).toEqual([...(aLaMain ? ['rapport.txt'] : []), 'src/calcul.mjs', 'src/calcul.test.mjs']);
   }, 90_000);
 
   it('trop de changements pour être relus : rien n’est lancé, le modèle peut les retirer', async () => {
