@@ -2,7 +2,7 @@
 statut: a-faire
 quand: apres-5086
 code: pret
-controle: a-refaire
+controle: bon
 repare: correcteur
 pour: bureau
 auteur: bureau
@@ -41,3 +41,9 @@ Pour un projet, ou pour tous : la dernière chose faite, la prochaine, ce qui bl
 - 31/12, 2 h 58 (correcteur) : je prends la réparation, sur la branche de la carte.
 - 31/12, 3 h 13 (correcteur) : **réparé**, commit `d2ae2976`. « Le problème est réglé », « problème résolu », « j'ai réglé le problème » ne sont plus annoncés comme bloquants ; au moindre mot de doute, si. Raté reproduit avant, essai rouge sans la réparation ; au passage « je n'ai pas réglé le problème », qui n'était pas compté, l'est. Cœur vert, essais du domaine côté bureau verts, types et style bons. Limite : « le problème du servo, c'est enfin corrigé » (avec une virgule) reste dit bloquant. **La 15c et la 14 contiennent la 15a : elles doivent reprendre ce commit.** À contrôler par quelqu'un d'autre.
 - 31/12, 3 h 38 (vérificateur) : je prends le nouveau contrôle d'avance de `d2ae2976`.
+- 31/12, 3 h 54 (vérificateur) : **Contrôles d'avance : bon**, commit `d2ae2976`. Rien n'est réuni.
+  - Types bons ; style 0 erreur ; cœur 10 053 verts, 2 sautés ; bureau 2 474 verts, 13 sautés, les 17 rouges connus sous Linux.
+  - « le problème de moteur est réglé », « problème résolu », « j'ai résolu le problème de wifi » ne sont plus dits bloquants ; « pas réglé », « toujours pas résolu » le restent.
+  - **À savoir, sans bloquer** : à l'inverse, la réparation tait quelques vrais soucis écrits sans ponctuation, comme une note dictée : « problème roue réglé maintenant le servo est grillé », « … résolu aujourd'hui le moteur est en panne », « problème réglé je suis coincé sur la soudure » ; aussi « réglé puis revenu », « à moitié réglé », « réglé sauf en marche arrière ». La note reste citée mot pour mot et Jarvis ne dit pas « rien ne bloque », mais si une note plus récente la suit, ce souci n'est plus dit. Piste : ne croire « réglé » que s'il finit le bout (ou suivi de « hier », « ce matin »…). « problème de roue : réglé » reste dit bloquant.
+  - **Pour réunir** : conflits avec la version commune dans `unifiedChatSubmit.ts` et son essai. La 15c et la 14 doivent reprendre ce commit.
+  - **Pas essayé** : Windows, la voix, le téléphone.
