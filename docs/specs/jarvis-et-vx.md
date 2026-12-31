@@ -22,6 +22,7 @@ Un dossier de Windows propre à l'utilisateur, `%LOCALAPPDATA%\Jarvis-VX`. Pas d
 | `jeu.json` | Jarvis | un jeu tourne : numéro de processus de Jarvis et jusqu'à quand, jamais le nom du jeu ; renouvelé toutes les 20 secondes pour une minute, effacé à la fin de la partie |
 | `demandes\<id>.json` | Jarvis | une demande de montage, telle que l'utilisateur l'a dite ; VX la prend en la renommant `<id>.prise` |
 | `reponses\<id>.json` | VX | ce que VX a fait ou pourquoi il ne l'a pas fait |
+| `vx-lien.json` | VX | l'adresse du lien direct et sa clé, tirées au hasard à chaque ouverture ; effacé à la fermeture |
 
 Chaque fichier porte `"version": 1`. Il est écrit à côté puis renommé, pour n'être jamais lu à moitié. Un fichier illisible ou d'une autre version est ignoré.
 
@@ -48,6 +49,23 @@ Ce tour ne remplace pas la réservation `gpu.json` de l'équipe, qui sert aux es
 - **Une autre phrase pendant l'attente** : la demande reste chez VX. Sa réponse est donnée au prochain « où en est mon montage ? ».
 - Une demande ne vaut que dix minutes : VX rouvert le lendemain ne fait rien de vieux.
 - Depuis le PC seulement. Le téléphone et les enceintes peuvent demander où en est le montage, pas le changer.
+
+### Le lien direct (carte 09j, étape 2)
+
+Un canal nommé de Windows (`\\.\pipe\vx-jarvis-…`), ouvert par VX quand sa case « Travailler avec Jarvis » est cochée. Pas de port, rien à installer. Jarvis s'en sert pour transmettre une demande, et voit ce que VX fait pendant qu'il travaille ; sans lien, les fichiers ci-dessus, comme avant.
+
+Une connexion par demande, un message JSON par ligne, dans cet ordre :
+
+1. Jarvis : `{version: 1, cle}`. Mauvaise clé : VX ferme sans un mot.
+2. VX : `{pret: true}`. Sans lui au bout de 2 secondes, Jarvis coupe et passe par les fichiers : rien n'a encore été demandé.
+3. Jarvis : `{version: 1, id, texte, jusqua}`, la demande des fichiers avec son identifiant.
+4. VX, autant de fois qu'il faut : `{avancement}`, ce qu'il fait ; vide : il réfléchit.
+5. VX : `{version: 1, etat, texte}`, la réponse des fichiers.
+6. Jarvis : `{recue: true}`. Sans cet accusé, VX laisse la réponse dans `reponses\<id>.json`.
+
+- **Jamais deux fois** : une demande partie par le lien n'est jamais redéposée en fichier. Lien coupé ensuite : VX continue, et Jarvis lit la réponse dans le fichier.
+- `vx-lien.json` ne compte que s'il vient du même programme que `vx-etat.json`, et Jarvis n'ouvre qu'un canal de ce PC.
+- L'avancement se montre dans la fenêtre du PC et n'est gardé nulle part.
 
 ## 3. Un jeu passe avant tout
 

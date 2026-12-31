@@ -1,12 +1,14 @@
 /**
  * Jarvis lit où en est VX et lui transmet une demande (`docs/specs/jarvis-et-vx.md`) : de petits fichiers
- * dans le dossier partagé, écrits à côté puis renommés. Règles seules, Qwen 4 n'est jamais tenu ici : VX en
+ * dans le dossier partagé, écrits à côté puis renommés, et pour une demande le lien direct (`lienDirect.ts`)
+ * quand VX l'a ouvert. Règles seules, Qwen 4 n'est jamais tenu ici : VX en
  * a besoin pour répondre. Ce que VX écrit reste dans ce dossier et dans la réponse privée de la discussion.
  */
 import { randomUUID } from 'node:crypto';
 import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { direReponseVx, lireEtatVx, lireReponseVx, ouEnEstVx, VX_REQUEST_MAX, VX_STATE_MAX_MS, vxFerme, vxOuvert, type EtatVx, type ReponseVx, type VueVx } from '@jarvis/core';
+import { ouvrirLien, type LienDirect } from './lienDirect.js';
 import { programmeVivant } from './tourTete.js';
 
 export const FICHIER_ETAT = 'vx-etat.json';
@@ -41,6 +43,8 @@ export interface RetourVx {
   texte: string;
 }
 
+const rate = (dit: string): RetourVx => ({ etat: 'rate', texte: dit });
+const rendre = (reponse: ReponseVx): RetourVx => ({ etat: reponse.etat === 'refus' || reponse.etat === 'echec' ? 'rate' : reponse.etat, texte: direReponseVx(reponse) });
 const attendre = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 export class LiaisonVx {
@@ -62,10 +66,8 @@ export class LiaisonVx {
     return [ouEnEstVx(vue, comment), ...(detail ? await this.reponsesOubliees() : [])].join(' ');
   }
 
-  /** Dépose la demande, attend la réponse de VX et la rapporte. « Fait » seulement si VX l'a dit. */
+  /** Passe la demande par le lien direct, sinon par un fichier, et rapporte la réponse de VX. « Fait » seulement si VX l'a dit. */
   async demander(texte: string, attente: AttenteVx): Promise<RetourVx> {
-    const rate = (dit: string): RetourVx => ({ etat: 'rate', texte: dit });
-    const rendre = (reponse: ReponseVx): RetourVx => ({ etat: reponse.etat === 'refus' || reponse.etat === 'echec' ? 'rate' : reponse.etat, texte: direReponseVx(reponse) });
     if (!texte.trim()) return rate('Qu’est-ce que je dis à VX ? Par exemple : « dis à VX de raccourcir l’intro ».');
     if (texte.length > VX_REQUEST_MAX) return rate('C’est trop long pour VX : redis-le plus court.');
     const depart = await this.app();
@@ -73,36 +75,63 @@ export class LiaisonVx {
     if (!depart.projet) return rate('Aucun montage n’est ouvert dans VX. Je ne lui ai rien transmis.');
     if (attente.signal.aborted) return rate('Arrêté : je n’ai rien transmis à VX.');
 
+    const lien = await ouvrirLien(this.deps.dossier(), depart.pid, (message) => attente.avancement(message ? `VX : ${message}` : 'VX réfléchit…'), attente.signal);
+    if (attente.signal.aborted) {
+      lien?.fermer();
+      return rate('Arrêté : je n’ai rien transmis à VX.');
+    }
+    try {
+      return await this.transmettre(texte.trim(), attente, depart, lien);
+    } finally {
+      // Une réponse pas encore lue ira dans un fichier.
+      lien?.fermer();
+    }
+  }
+
+  private async transmettre(texte: string, attente: AttenteVx, depart: EtatVx, lien: LienDirect | null): Promise<RetourVx> {
     const id = randomUUID();
     const fichier = join(this.deps.dossier(), 'demandes', `${id}.json`);
     const depose = Date.now();
     const max = this.deps.demandeMaxMs ?? DEMANDE_MAX_MS;
-    try {
-      await mkdir(join(this.deps.dossier(), 'demandes'), { recursive: true });
-      await writeFile(`${fichier}.tmp`, JSON.stringify({ version: 1, texte: texte.trim(), jusqua: new Date(depose + max).toISOString() }));
-      await rename(`${fichier}.tmp`, fichier);
-    } catch {
-      await rm(`${fichier}.tmp`, { force: true }).catch(() => undefined);
-      return rate('Je n’ai pas pu écrire dans le dossier partagé avec VX : la demande n’est pas partie.');
+    const jusqua = new Date(depose + max).toISOString();
+    if (lien) lien.envoyer({ id, texte, jusqua });
+    else {
+      try {
+        await mkdir(join(this.deps.dossier(), 'demandes'), { recursive: true });
+        await writeFile(`${fichier}.tmp`, JSON.stringify({ version: 1, texte, jusqua }));
+        await rename(`${fichier}.tmp`, fichier);
+      } catch {
+        await rm(`${fichier}.tmp`, { force: true }).catch(() => undefined);
+        return rate('Je n’ai pas pu écrire dans le dossier partagé avec VX : la demande n’est pas partie.');
+      }
     }
     attente.avancement('Demande transmise à VX, j’attends sa réponse…');
+    // Une fois partie par le lien, la demande est à VX : elle n'est jamais redéposée, ni dite « retirée ».
+    const retirer = async (): Promise<boolean> => !lien && (await this.retirer(fichier));
+    const lire = async (): Promise<ReponseVx | null> => {
+      const directe = lien?.reponse() ?? null;
+      if (directe) lien!.lue();
+      return directe ?? (await this.reponse(id));
+    };
+    let coupe = !lien;
+    void lien?.fini.then(() => (coupe = true));
 
     let absences = 0;
     let etatLu = depose;
     for (;;) {
-      const reponse = await this.reponse(id);
+      const reponse = await lire();
       if (reponse) return rendre(reponse);
       if (attente.signal.aborted) {
         if (attente.remplace()) {
           this.enSuspens.add(id);
           return rate('Demande laissée à VX. Pour savoir ce qu’il a répondu, demande-moi où en est ton montage.');
         }
-        if (await this.retirer(fichier)) return rate('Arrêté : VX n’avait pas encore pris la demande, je l’ai retirée.');
+        if (await retirer()) return rate('Arrêté : VX n’avait pas encore pris la demande, je l’ai retirée.');
         this.enSuspens.add(id);
         return rate('Je n’attends plus, mais VX avait déjà pris la demande. Pour l’arrêter aussi, clique sur « Arrêter » dans VX.');
       }
       if (Date.now() - depose >= max) {
-        if (await this.retirer(fichier)) return rate('VX n’a pas pris la demande : je l’ai retirée, rien n’a changé.');
+        if (await retirer()) return rate('VX n’a pas pris la demande : je l’ai retirée, rien n’a changé.');
         this.enSuspens.add(id);
         return rate('VX a pris la demande, mais il n’a pas encore répondu. Je ne sais pas si c’est fait : regarde dans VX.');
       }
@@ -111,13 +140,14 @@ export class LiaisonVx {
         const app = await this.app();
         absences = app ? 0 : absences + 1;
         if (absences >= ABSENCES || (app && app.pid !== depart.pid)) {
-          if (await this.retirer(fichier)) return rate('VX s’est fermé avant de prendre la demande : rien n’a changé.');
-          const derniere = await this.reponse(id);
+          if (await retirer()) return rate('VX s’est fermé avant de prendre la demande : rien n’a changé.');
+          const derniere = await lire();
           if (derniere) return rendre(derniere);
           return rate('VX s’est fermé avant de répondre. Je ne sais pas si c’est fait : regarde ton montage en le rouvrant.');
         }
       }
-      await attendre(this.deps.toutesLesMs ?? 300);
+      const pause = attendre(this.deps.toutesLesMs ?? 300);
+      await (coupe ? pause : Promise.race([pause, lien!.fini]));
     }
   }
 

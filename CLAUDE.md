@@ -588,7 +588,8 @@ une enceinte non modifiée garde exactement le même comportement ; `orchestra.c
 - « la vidéo », « ça avance ? » ne parlent de VX que si le tour d'avant, dans la même discussion, en parlait (`vxTalk`) ; « VX coupe la vidéo » raconte, « VX, coupe la vidéo » demande ; le temps qu'il reste n'est pas mesuré, et ça se dit ;
 - un montage ne se change que depuis le PC ; ailleurs, ni nom de projet ni détail ;
 - le tour est privé (demande et réponse) : ni journal, ni mémoire, ni service en ligne ; les essais inventent leurs noms ;
-- le format des fichiers partagés ne change que des deux côtés à la fois (`docs/specs/jarvis-et-vx.md`).
+- le lien direct (09j, `main/vx/lienDirect.ts`) : rien n'est demandé avant `pret`, donc les fichiers prennent le relais sans risque ; une demande partie par le lien n'est jamais redéposée ni dite « retirée » ; la clé ne va dans aucun journal ;
+- le format des fichiers partagés et du lien ne change que des deux côtés à la fois (`docs/specs/jarvis-et-vx.md`).
 
 ### Le point bourse (carte 09g, branche `claude/equipe-09g-bourse`, 28 décembre 2026)
 
