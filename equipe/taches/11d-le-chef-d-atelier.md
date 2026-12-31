@@ -59,3 +59,7 @@ Personne ne remarque aujourd'hui qu'un agent s'est arrêté ou qu'une tâche tra
   - **À savoir, pas bloquant** : un verdict écrit après un point (« … il en fallait 16. À corriger. ») n'est toujours pas compté comme un renvoi.
   - **Pas essayé** : Windows, le vrai ntfy, le lanceur.
 - 31/12, 4 h 40 (testeur Windows) : je prends l’essai d’avance Windows de `ba78a73d`.
+- 31/12, 4 h 48 (testeur Windows) : **Essai d'avance : bon**, commit `ba78a73d`, rien réuni.
+  - **Vu sous Windows** : cœur (équipe, topo, initiative) 421 verts, mêmes dossiers du bureau de Jarvis 105 verts, bureau 3D 128 sur 128, types sans erreur. La vraie question à la carte graphique a répondu (occupée ou pas). Un faux lanceur, dans un dossier avec espaces et apostrophe, a bien reçu le rôle ; sans lanceur, rien n'est lancé. Sur le vrai dépôt public, le premier topo nomme le senior et ce qui l'attend, le second ne le redit pas, et aucune relance (réglage absent).
+  - **Bureau 3D** (deux situations inventées, dans une fenêtre d'essai à moi) : bloqué, le chef d'atelier se tient devant le senior et la fiche dit pourquoi ; tâche longue mais normale, il reste à son bureau, « Rien n'est bloqué ». Détail : son étiquette touche celle de l'agent bloqué.
+  - **Pas essayé** : le vrai ntfy, le vrai lanceur, un topo envoyé par l'appli à son heure (étapes 4 à 6 dans Jarvis), la réunion de l'étape 3.
