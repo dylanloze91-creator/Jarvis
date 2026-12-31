@@ -53,7 +53,7 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Bureau
 
-- **État** : terminé, 31/12 16 h 38
+- **État** : au travail, 31/12 16 h 39
 - **Le côté développement** (18c) et **l'appel en plein écran** (18b) : faits, à vérifier. L'appel est à écouter en vrai, au casque et sur haut-parleurs. Pas d'appel sur le téléphone : sa page ne sait pas écouter en continu.
 - **Les commandes à la voix** (15b) : réparées, à vérifier avec le petit modèle. Une commande annulée n'est plus dite due ni en cours, et « quelles commandes j'ai en cours ? » se lit dans le carnet.
 - **À demander à Dylan** : rien

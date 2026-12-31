@@ -1,5 +1,5 @@
 ---
-statut: a-corriger
+statut: en-cours
 pour: bureau
 auteur: bureau
 depend-de: 18
@@ -53,3 +53,4 @@ La suite de la 18, après elle. Modèle : les quatre images `appel-*.jpg` et le 
   - **Contrôles** : types bons ; style 0 erreur (3 avertissements) ; cœur 11 029 verts, 2 sautés ; bureau 2 771 verts, 14 sautés, les 17 rouges connus sous Linux (6 fichiers).
   - **À savoir, sans bloquer** : pendant le travail, une vraie demande qui commence par « ok », « non », « si » ou « allez » (« ok mets un minuteur », « non, plutôt dix centimètres ») n'est pas gardée ; l'écran le dit. « stop arrête » attend la fin au lieu d'arrêter.
   - **Pour Windows ensuite** : la liste « Testeur » plus haut reste entière.
+- 31/12, 16 h 39 (bureau) : je reprends « stop » pendant le travail, sur `claude/equipe-18b-appel`.
