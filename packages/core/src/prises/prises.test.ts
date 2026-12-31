@@ -287,8 +287,8 @@ describe('à qui parle la phrase', () => {
 });
 
 describe('une question sur ce que contient le logiciel', () => {
-  it.each(['Qu’est-ce qu’il y a dans Dessin ?', 'Dans Dessin, combien d’objets ?', 'Que contient Dessin ?', 'Dans Dessin, le cube est-il rouge ?', 'Demande à Dessin la liste des objets', 'Dans Dessin, où est la sphère ?', 'Dans Dessin, montre-moi les documents'])('question : %s', (texte) => expect(questionAuLogiciel(texte)).toBe(true));
-  it.each(['Dans Dessin, ajoute un cube', 'Dessin, mets la bille en rouge', 'Tu peux ajouter un cube dans Dessin ?', 'Dans Dessin, tu me conseilles quelle couleur ?', 'Dans Dessin, écris « combien ça coûte ? »'])('demande d’agir : %s', (texte) => expect(questionAuLogiciel(texte)).toBe(false));
+  it.each(['Qu’est-ce qu’il y a dans Dessin ?', 'Dans Dessin, combien d’objets ?', 'Que contient Dessin ?', 'Dans Dessin, le cube est-il rouge ?', 'Demande à Dessin la liste des objets', 'Dans Dessin, où est la sphère ?', 'Dans Dessin, montre-moi les documents', 'Regarde ce qu’il y a dans Dessin', 'Est-ce que tu peux me montrer les objets de Dessin ?', 'Dans Dessin, peux-tu me dire ce qu’il y a ?', 'Dans Dessin, je veux savoir combien il y a d’objets', 'Dans Dessin, comment s’appelle le cube ?', 'Dans Dessin, tu connais la taille du cube ?', 'Il y a quoi dans Dessin ?'])('question : %s', (texte) => expect(questionAuLogiciel(texte)).toBe(true));
+  it.each(['Dans Dessin, ajoute un cube', 'Dessin, mets la bille en rouge', 'Tu peux ajouter un cube dans Dessin ?', 'Dans Dessin, tu me conseilles quelle couleur ?', 'Dans Dessin, quels outils as-tu ?', 'Je veux savoir comment faire un cube dans Dessin', 'Dans Dessin, écris « combien ça coûte ? »'])('demande d’agir : %s', (texte) => expect(questionAuLogiciel(texte)).toBe(false));
 
   const outil = (name: string, required: string[] = []) => ({ name, parameters: { type: 'object', properties: {}, required } });
   it('Jarvis ne lit lui-même que la liste entière, avec un outil sans rien à remplir', () => {
@@ -304,7 +304,10 @@ describe('une question sur ce que contient le logiciel', () => {
 
   it('« qu’est-ce que tu vois dans Dessin ? » va dans Dessin, « qu’est-ce que Dessin ? » non', () => {
     expect(logicielsVises('Qu’est-ce que tu vois dans Dessin ?', ['dessin'])).toEqual(['dessin']);
-    expect(logicielsVises('Qu’est-ce que Dessin ?', ['dessin'])).toEqual([]);
+    for (const phrase of ['Il y a quoi dans Dessin ?', 'Il y a combien de cubes dans Dessin maintenant ?', 'Regarde ce qu’il y a dans Dessin', 'Dans Dessin, comment s’appelle le cube ?', 'Dans Dessin, tu connais la taille du cube ?', 'Qu’est-ce que j’ai sélectionné dans Dessin ?', 'Est-ce que tu peux me montrer les objets de Dessin ?'])
+      expect(logicielsVises(phrase, ['dessin']), phrase).toEqual(['dessin']);
+    for (const phrase of ['Qu’est-ce que Dessin ?', 'Tu connais Dessin ?', 'Il y a une nouvelle version de Dessin', 'Comment faire un cube dans Dessin ?'])
+      expect(logicielsVises(phrase, ['dessin']), phrase).toEqual([]);
   });
 });
 

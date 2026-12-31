@@ -224,6 +224,15 @@ describe('une question sur ce que contient le logiciel', () => {
     expect(mieux.reponse).toBe('Le cube fait 2 mètres.');
   }, 30_000);
 
+  it('le logiciel est fermé : la raison est dite, sans rien inventer', async () => {
+    const { dire, prises } = await monter();
+    await prises.regler('dessin', 'get_object_info', 'lecture');
+    vi.spyOn(prises as unknown as { pret(): Promise<void> }, 'pret').mockRejectedValue(new Error('connect ECONNREFUSED 127.0.0.1:9876'));
+    const tour = await dire('Dans Dessin, quelle est la taille du cube ?', [appel(INFO, { name: 'Cube' }), { say: 'Il n’y a plus de cube.' }]);
+    expect(tour.reponse).toContain('ne répond pas : ouvre le logiciel');
+    expect(tour.reponse).not.toContain('plus de cube');
+  }, 30_000);
+
   it('il refuse la lecture : c’est dit une fois, sans rien inventer', async () => {
     const { dire } = await monter();
     const tour = await dire('Qu’est-ce qu’il y a dans Dessin ?', [{ say: 'Il n’y a rien.' }], { carte: false });

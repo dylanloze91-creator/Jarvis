@@ -39,6 +39,7 @@ import { isCommandLineRequest } from '../media/playIntent.js';
 import { UNASKED_DETAIL } from './askedFor.js';
 import { programOrderDoneBy } from './directOrders.js';
 import { estOutilLogiciel } from '../prises/outils.js';
+import { ENTETE_RESULTAT } from '../prises/resultat.js';
 import { asksForLater, powerAction } from './pcIntents.js';
 import { looksLikeFileGesture } from './teamIntents.js';
 import { asksForExactData, asksForExample, DATA_RETRY_NOTE, exactDataIn, SeenData, sentenceEnd, UnseenDataFilter, unseenReply, type ExactDatum } from './unseenData.js';
@@ -1293,7 +1294,9 @@ export class ClaimGuard {
       return this.retry(software ? MUST_LOOK_RETRY_NOTE : MUST_READ_RETRY_NOTE);
     }
     this.options.onCorrection?.({ how: 'phrase', team: this.hop.team, said: event.message.content.trim().slice(0, 300) });
-    const sentence = software ? (failed ? NOT_LOOKED_AFTER_FAILURE : NOT_LOOKED_REPLY) : failed ? NOT_READ_AFTER_FAILURE : NOT_READ_REPLY;
+    // La raison, dite par Jarvis (« ouvre le logiciel et sa prise ») ; jamais un texte écrit par le logiciel.
+    const reason = software ? this.results.findLast(({ outcome }) => estOutilLogiciel(outcome.name) && !outcome.content.includes(ENTETE_RESULTAT))?.outcome.content.trim() : undefined;
+    const sentence = software ? (failed ? [reason, NOT_LOOKED_AFTER_FAILURE].filter(Boolean).join(' ') : NOT_LOOKED_REPLY) : failed ? NOT_READ_AFTER_FAILURE : NOT_READ_REPLY;
     this.emitted += sentence;
     return [...this.asDelta(sentence), { ...event, message: { ...event.message, content: sentence } }];
   }

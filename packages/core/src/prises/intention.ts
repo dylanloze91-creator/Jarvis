@@ -23,7 +23,7 @@ const PARLE_PEUT_ETRE = /\b(?:videos?|version|gratuit|prix|internet|google|web|y
 /** « Éteins la lumière, je suis sur Blender » : le logiciel n'est que le décor. */
 const DECOR = (id: string): RegExp => new RegExp(`\\b(?:je|on|j')(?: |')?(?:suis|serai|travaill\\w*|bosse|dessine|modelise|joue|passe|utilise|reste|etais|ouvre)\\b[^.;]{0,50}${motif(id)}`, 'u');
 /** « Je travaille dans Blender depuis deux ans » : il raconte. « Je voudrais que… » demande. */
-const RACONTE = /^(?:jarvis[ ,]+)?(?:hier|ce matin|mon |ma |mes |il |elle |ils |elles |on (?!peut|pourrait)|j'(?!aimerais|ai besoin)|je (?!veux|voudrais|souhait))/u;
+const RACONTE = /^(?:jarvis[ ,]+)?(?:hier|ce matin|mon |ma |mes |il (?!(?:y a|reste) (?:quoi|combien|quel))|elle |ils |elles |on (?!peut|pourrait)|j'(?!aimerais|ai besoin)|je (?!veux|voudrais|souhait))/u;
 const PROGRAMME = (id: string): RegExp => new RegExp(`^(?:jarvis[ ,]+)?(?:(?:tu )?(?:peux|veux|pourrais)(?:[ -]tu)? )?(?:ouvr\\w*|lanc\\w*|demarr\\w*|ferm\\w*|quitt\\w*|relanc\\w*|arret\\w*)(?:[ -]moi)? (?:le logiciel |l'appli(?:cation)? )?${motif(id)}[ .!?]*$`, 'u');
 const IMPRIME = /\b(?:imprim\w*|impression|plateau|filament|gcode)\b/u;
 
@@ -38,16 +38,21 @@ function sEnSert(phrase: string, id: string): boolean {
   );
 }
 
+/** Seulement si la phrase dit « dans … » : « tu connais Dessin ? » parle du logiciel, « tu connais la taille du cube ? » non. */
+const REGARDE_UN_OBJET = /\b(?:comment s'appel\w*|(?:tu connais|connais[- ]tu) (?:la|le|les|l')|qu'est[- ]ce que j'ai)(?![a-z])/gu;
 const REGARDE_DEDANS = /\bqu'est[- ]ce que (?:tu (?:vois|trouves|lis)|contient|j'ai(?= dans))\b/gu;
 
 /** Une question sur ce qu'il y a dans le logiciel : la réponse se lit là-bas, jamais de tête. */
 const QUESTION =
-  /\b(?:qu'est[- ]ce qu\w*|qu'y a|y a[- ]t[- ]il|est[- ]ce qu\w*|quoi|quel\w*|combien|que contient|que reste|qu'as[- ]tu|liste|lister|enumere|montre\w*|dis[- ]moi (?:ce|si|quel\w*|combien)|ou (?:est|sont)|(?:est|sont)-(?:il|elle)s?)\b|\b(?:il|elle|ils|elles) (?:est|sont|fait|mesure\w*)\b[^.!]*\?|\?\s*$/u;
-const DEMANDE_D_AGIR = /\b(?:peux|pourrais|veux|voudrais|faudrait|faut|conseill\w*|proposes?|idees?|comment|pourquoi)\b/u;
+  /\b(?:qu'est[- ]ce qu\w*|qu'y a|y a[- ]t[- ]il|est[- ]ce qu\w*|quoi|quel\w*|combien|que contient|que reste|qu'as[- ]tu|liste|lister|enumere|montre\w*|regarde\w* (?:ce qu\w*|si|dans|combien|quel\w*)|savoir|me dire|dis[- ]moi (?:ce|si|quel\w*|combien)|ou (?:est|sont)|(?:est|sont)-(?:il|elle)s?)\b|\b(?:il|elle|ils|elles) (?:est|sont|fait|mesure\w*)\b[^.!]*\?|\?\s*$/u;
+const DEMANDE_D_AGIR = /\b(?:peux|pourrais|veux|voudrais|faudrait|faut)\b/u;
+/** « Tu peux me dire ce qu'il y a ? » : poli, mais c'est bien une question. */
+const VEUT_SAVOIR = /\b(?:dire|montrer|savoir|lister|regarder|voir)\b/u;
+const AVIS = /\b(?:conseill\w*|proposes?|idees?|comment(?! s'appel)|pourquoi|outils?|(?:sais|peux)[- ]tu faire|tu (?:sais|peux) faire)\b/u;
 
 export function questionAuLogiciel(texte: string): boolean {
   const phrase = plat(texte.replace(/«[^»]*»|"[^"]*"|“[^”]*”/gu, ' '));
-  return phrase.length <= 300 && QUESTION.test(phrase) && !DEMANDE_D_AGIR.test(phrase);
+  return phrase.length <= 300 && QUESTION.test(phrase) && !AVIS.test(phrase) && (!DEMANDE_D_AGIR.test(phrase) || VEUT_SAVOIR.test(phrase));
 }
 
 /**
@@ -81,7 +86,7 @@ export function logicielsVises(texte: string, branches: readonly string[]): stri
     // « Qu'est-ce que tu vois dans Dessin ? » demande d'y regarder ; « qu'est-ce que Dessin ? » en parle.
     const reste = debut.replace(new RegExp(motif(id), 'gu'), ' ').replace(REGARDE_DEDANS, ' ');
     const dedans = new RegExp(`\\bdans(?: le logiciel| mon| ma)? ${motif(id)}(?![a-z0-9])`, 'u').test(debut);
-    return sEnSert(debut, id) && !PROGRAMME(id).test(debut) && !RACONTE.test(debut) && !DECOR(id).test(debut) && !PARLE_DU_LOGICIEL.test(reste) && (dedans || !PARLE_PEUT_ETRE.test(reste));
+    return sEnSert(debut, id) && !PROGRAMME(id).test(debut) && !RACONTE.test(debut) && !DECOR(id).test(debut) && !PARLE_DU_LOGICIEL.test(dedans ? reste.replace(REGARDE_UN_OBJET, ' ') : reste) && (dedans || !PARLE_PEUT_ETRE.test(reste));
   });
 }
 
