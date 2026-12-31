@@ -1,5 +1,5 @@
 ---
-statut: a-corriger
+statut: en-cours
 pour: bureau
 auteur: bureau
 repare: bureau
@@ -165,3 +165,4 @@ Oui de Dylan le 29 décembre à 12 h 52, **à son tour, en fin de liste**.
   - **Attendu** : ces questions se répondent par le carnet, sans modèle, comme « c'est corrigé ? ». Une commande annulée n'est jamais due ni en cours. « Quelles commandes j'ai en cours ? » et « j'ai quoi comme commandes ? » valent « mes commandes » ; aujourd'hui, sans vente avant, elles partent vers les programmes du PC.
   - **Léger, sans bloquer** : « c'est bon pour le prix ? » après une vente part en recherche Internet. « Maman en veut 3 » : « ajouté : 3 choses à faire », « j'ai mangé 3 pommes » : « ajoutées aux notes », rien n'est écrit ; c'est le garde général, noté au peaufinage.
   - **Pas essayé** : Qwen 4 (occupé par la carte 12), la voix, le téléphone. Pas réunie.
+- 31/12, 15 h 52 (bureau) : je reprends ma carte (une commande annulée dite due ou en cours), sur `claude/equipe-15b-commandes`.
