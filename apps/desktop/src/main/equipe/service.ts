@@ -206,6 +206,12 @@ export class EquipeService {
     return lus;
   }
 
+  /** Pour le chef d'atelier (carte 11d) : l'équipe est-elle en pause, et à quoi il a déjà répondu. */
+  async pourLAtelier(): Promise<{ pause: boolean; repondues: ReadonlySet<string> }> {
+    const { mots } = await this.mots();
+    return { pause: pauseDepuis(mots) !== null, repondues: repondues(mots) };
+  }
+
   private async etat(lieu: LieuEquipe): Promise<ReponseEquipe> {
     const [{ state, vieux }, { mots }] = await Promise.all([this.state(), this.mots()]);
     return { dit: this.avertit(vieux) + direEtat(state, this.now(), { bref: lieu.ecoute, repondues: repondues(mots), enPause: pauseDepuis(mots) }) };

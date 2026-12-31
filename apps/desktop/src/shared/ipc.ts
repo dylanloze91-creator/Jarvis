@@ -34,6 +34,8 @@ import type {
   ControleFiche,
   EntreeCarnet,
   FicheMonde,
+  Rate,
+  TacheRate,
 } from '@jarvis/core';
 import type { LocalLearningRuntimeStatus } from '@jarvis/core';
 import type { AtelierEtat, VideoJointe } from '@jarvis/core';
@@ -77,6 +79,12 @@ export interface ListeningIndicatorState {
 }
 
 import { HoloCanal } from './holoCanaux';
+
+/** Carte 11b : les ratés réunis, et ceux pas encore rangés. */
+export interface VueRates {
+  taches: (TacheRate & { rates: Rate[] })[];
+  seuls: Rate[];
+}
 
 /** Ce que l'utilisateur fait d'une réponse du carnet. */
 export type CarnetAction =
@@ -271,6 +279,9 @@ export const IpcChannel = {
   savoirGet: 'savoir:get',
   savoirFiche: 'savoir:fiche',
   savoirAct: 'savoir:act',
+  ratesVue: 'rates:vue',
+  ratesFaux: 'rates:faux',
+  ratesEffacer: 'rates:effacer',
   knowImportOpen: 'know:import-open',
   knowImportMe: 'know:import-me',
   knowImportApply: 'know:import-apply',
@@ -1288,6 +1299,14 @@ export interface JarvisApi {
     /** Contrôlée par Jarvis : une plaque ou un numéro de série la fait refuser, avec la raison. */
     setFiche(fiche: unknown): Promise<ControleFiche>;
     act(action: CarnetAction): Promise<EntreeCarnet[]>;
+  };
+  /** Carte 11b : le journal des ratés de Jarvis. */
+  rates: {
+    vue(): Promise<VueRates>;
+    /** Le bouton « C'était faux » sous une réponse. */
+    faux(conversationId: string, reponse: string, rang: number): Promise<{ ok: boolean; text: string }>;
+    /** Sans `id` : tous. Effacé partout, fichier de l'équipe compris. */
+    effacer(id?: string): Promise<VueRates>;
   };
   know: {
     summary(): Promise<KnowSummaryItem[]>;

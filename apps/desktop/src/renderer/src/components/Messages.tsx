@@ -17,6 +17,7 @@ export function Messages({
   scrollParentRef,
   onSend,
   busy = false,
+  onFalse,
 }: {
   items: ChatItem[];
   /** Conteneur unique de discussion (évite un second panneau défilant). */
@@ -25,6 +26,8 @@ export function Messages({
   onSend?: (text: string) => void;
   /** Jarvis répond : un message envoyé maintenant serait perdu. */
   busy?: boolean;
+  /** Carte 11b — « C'était faux » sous une réponse ; `rank` : combien de réponses au même texte la suivent. Absent : pas de bouton. */
+  onFalse?: (answer: string, rank: number) => Promise<{ ok: boolean; text: string }>;
 }) {
   const bottom = useRef<HTMLDivElement>(null);
   const prevLength = useRef(items.length);
@@ -45,15 +48,31 @@ export function Messages({
 
   return (
     <div className="messages-list">
-      {items.map((item) => (
-        <Item key={item.id} item={item} onSend={onSend} busy={busy} />
+      {items.map((item, index) => (
+        <Item key={item.id} item={item} onSend={onSend} busy={busy} onFalse={onFalse && ((answer) => onFalse(answer, items.slice(index + 1).filter((next) => next.kind === 'assistant' && next.text.trim() === answer.trim()).length))} />
       ))}
       <div ref={bottom} />
     </div>
   );
 }
 
-function Item({ item, onSend, busy }: { item: ChatItem; onSend?: (text: string) => void; busy: boolean }) {
+/** Discret : visible au survol, au clavier, et une fois noté. */
+function FalseButton({ text, onFalse }: { text: string; onFalse: (answer: string) => Promise<{ ok: boolean; text: string }> }) {
+  const [said, setSaid] = useState('');
+  if (said) return <p className="mt-1 text-[11px] text-slate-400" role="status">{said}</p>;
+  return (
+    <button
+      type="button"
+      className="mt-1 text-[11px] text-slate-500 opacity-0 transition-opacity hover:text-slate-200 focus-visible:opacity-100 group-hover:opacity-100"
+      title="Jarvis le note dans son journal des ratés, sur ce PC."
+      onClick={() => void onFalse(text).then((result) => setSaid(result.text), () => setSaid('Je n’ai pas réussi à le noter.'))}
+    >
+      C’était faux
+    </button>
+  );
+}
+
+function Item({ item, onSend, busy, onFalse }: { item: ChatItem; onSend?: (text: string) => void; busy: boolean; onFalse?: (answer: string) => Promise<{ ok: boolean; text: string }> }) {
   if (item.kind === 'imager_offer') {
     if (!onSend) return null;
     return (
@@ -109,12 +128,13 @@ function Item({ item, onSend, busy }: { item: ChatItem; onSend?: (text: string) 
 
   if (item.kind === 'assistant') {
     return (
-      <div className="assistant-row">
+      <div className="assistant-row group">
         <div className="assistant-avatar">J</div>
         <div className="markdown assistant-copy">
           <AssistantMarkdown text={item.text} />
           {item.streaming ? <span className="stream-caret" /> : null}
           {!item.streaming ? <SourcesLine text={item.text} /> : null}
+          {!item.streaming && !busy && onFalse ? <FalseButton text={item.text} onFalse={onFalse} /> : null}
         </div>
       </div>
     );

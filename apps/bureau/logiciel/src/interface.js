@@ -1,6 +1,7 @@
 /** Ce qui s'écrit par-dessus la pièce : les noms, les nouvelles, ce qui attend le patron, la fiche de chacun. */
 import { SourceGitHub, verifierReglages } from './etat/github.js';
 import { Fins } from './etat/fins.js';
+import { blocages, devantQui } from './etat/blocages.js';
 import { calculer, phraseDeNouvelle } from './etat/lecture.js';
 import { Sonnette, faitNuit } from './etat/moments.js';
 import { Repondues } from './etat/repondues.js';
@@ -73,6 +74,7 @@ export function bureauVivant({ reglages, postes, photo, surEtat = () => {}, surA
   const fins = new Fins(stockage, source?.cleSon ?? 'bureau');
   const deplies = new Set(); // ce qui est ouvert d'un clic, d'un dessin à l'autre
   let etats = {}; // cle → { genre, texte }
+  let bloques = []; // ce que voit le chef d'atelier
   let lueA = 0; // la dernière lecture réussie depuis l'ouverture
   let rattrape = true; // la lecture qui suit l'ouverture ou une partie : ce qui s'est fini entre-temps se voit, sans s'annoncer
   const ailleurs = new Set(); // ceux qui ont quitté leur bureau pour la table
@@ -81,10 +83,10 @@ export function bureauVivant({ reglages, postes, photo, surEtat = () => {}, surA
   $('titre').textContent = document.title;
 
   for (const [cle, p] of Object.entries(postes)) {
-    const e = el('button', `nom${p.vide ? ' vide' : ''}`);
+    const e = el('button', `nom${p.vide ? ' vide' : ''}${p.chef ? ' chef' : ''}`);
     e.type = 'button';
     e.style.setProperty('--teinte', p.teinte);
-    const { titre, sous } = p.vide ? { titre: p.libre ? '+' : p.nom, sous: '' } : appeler(p, reglages.equipe);
+    const { titre, sous } = p.vide ? { titre: p.libre ? '+' : p.nom, sous: '' } : p.chef ? { titre: p.nom, sous: '' } : appeler(p, reglages.equipe);
     if (p.vide) e.title = p.libre ? 'Place libre : ajouter quelqu’un' : `${p.nom} : ${p.poste}`;
     if (p.libre) e.setAttribute('aria-label', e.title);
     e.append(el('i', 'forme'), el('span', 'qui', el('b', '', titre), sous ? el('small', '', sous) : null), el('span', 'ligne'));
@@ -194,12 +196,39 @@ export function bureauVivant({ reglages, postes, photo, surEtat = () => {}, surA
       });
       const e = etiquettes[p.cle];
       if (!e) continue;
-      e.dataset.etat = s.genre;
+      montrerEtat(e, s);
       e.classList.toggle('repondu', Boolean(ici?.nonLu && s.genre !== 'attend'));
-      e.querySelector('.ligne').textContent = s.texte;
       e.title = p.tache ? `${p.tache.id} · ${p.tache.titre}` : temps.mission(p.cle) ?? '';
       postes[p.cle].vivre?.(auTravail(p.cle), !ailleurs.has(p.cle));
+      // Vu sur ce PC, pas deviné d'après ses cartes.
+      if (s.genre === 'travaille' && (ici || temps.maintenant(p.cle))) p.mesure = 'travaille';
     }
+    bloques = etat ? blocages(etat, { etats, equipe: reglages.equipe, maintenant, heure }) : [];
+    // Il avait écrit « terminé », et une carte l'attend depuis longtemps : les deux étiquettes disent la même chose.
+    for (const b of bloques) {
+      if (b.sorte !== 'agent' || etats[b.cle]?.genre !== 'fini') continue;
+      etats[b.cle] = { genre: 'arret', texte: 'Arrêté, une carte l’attend' };
+      if (etiquettes[b.cle]) montrerEtat(etiquettes[b.cle], etats[b.cle]);
+    }
+    dessinerChef();
+  }
+  function montrerEtat(e, s) {
+    e.dataset.etat = s.genre;
+    e.querySelector('.ligne').textContent = s.texte;
+  }
+
+  /** Devant qui le chef d'atelier se place. Quelqu'un qui est à table n'est pas à son bureau : il l'attend. */
+  const bloque = () => devantQui(bloques, (cle) => postes[cle]?.perso && !ailleurs.has(cle));
+  const leChef = reglages?.equipe.find((m) => m.chef);
+  function dessinerChef() {
+    const e = leChef && etiquettes[leChef.cle];
+    if (!e) return;
+    const devant = bloque();
+    const qui = devant && reglages.equipe.find((m) => m.cle === devant.cle);
+    e.classList.toggle('alerte', bloques.length > 0);
+    e.querySelector('.ligne').textContent = !etat ? '' : devant?.sorte === 'equipe' ? 'Toute l’équipe est arrêtée' : qui ? `Bloqué : ${designer(qui, reglages.equipe)}` : bloques.length ? 'Une carte est bloquée' : 'Rien n’est bloqué';
+    e.title = bloques[0]?.texte ?? '';
+    postes[leChef.cle].vivre?.(false);
   }
 
   /** « Le testeur a terminé » : une fois par arrêt, jamais pendant un jeu ni la nuit. Le signe sur son étiquette, lui, reste. */
@@ -320,6 +349,13 @@ export function bureauVivant({ reglages, postes, photo, surEtat = () => {}, surA
     const replis = [];
     const replier = (nom, ...v) => v.filter(Boolean).length && replis.push(plier(`${ouverte}:${nom}`, nom, ...v));
     if (m.allure === 'vide') corps.push(el('p', '', 'Cette place attend quelqu’un.'));
+    else if (m.chef) corps.push(el('p', '', bloques.length ? 'Ce qui bloque en ce moment, d’après les cartes et les envois :' : 'Il regarde qui est arrêté alors qu’une carte l’attend, et ce qui traîne. En ce moment, rien n’est bloqué.'),
+      ...(bloques.length ? [el('ul', 'blocages', ...bloques.map((b) => {
+        const lui = reglages.equipe.find((x) => x.cle === b.cle);
+        const li = el('li', '', lui ? el('b', '', appeler(lui, reglages.equipe).titre) : null, el('p', '', b.texte));
+        li.style.setProperty('--teinte', postes[b.cle]?.teinte ?? '#ff9d3c');
+        return li;
+      }))] : []), el('p', 'discret', 'Il ne relance personne et ne change aucune carte.'));
     else if (!p) corps.push(el('p', '', 'Pas encore de nouvelles lues.'), ...embaucher.partie(m, dessiner));
     else {
       if (p.tache) corps.push(el('p', 'tache', lien(`${p.tache.id} · ${p.tache.titre}`, source.lienCarte(p.tache.fichier))));
@@ -555,6 +591,8 @@ export function bureauVivant({ reglages, postes, photo, surEtat = () => {}, surA
   return {
     etiquettes, enPause, ouvrir: (cle) => (postes[cle]?.libre ? ajouterQuelquun() : ouvrir(cle)), premiere, annoncer,
     etat: () => etat,
+    /** La clé de celui devant qui le chef d'atelier doit être ; `null` : personne. */
+    bloque: () => (jeu ? null : bloque()?.cle ?? null),
     /** Il quitte son bureau (seul son nom le suit), ou il y revient. */
     deplacer(cle, chezLui) {
       if (chezLui) ailleurs.delete(cle);

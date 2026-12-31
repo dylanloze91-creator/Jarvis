@@ -364,6 +364,7 @@ import type { BourseService } from './bourse/service.js';
 import type { EquipeService } from './equipe/service.js';
 import type { ProjetsService } from './projets/service.js';
 import type { CommandesService } from './commandes/service.js';
+import type { RatesService } from './rates/service.js';
 import type { InitiativeService } from './initiative/service.js';
 import { deviceKey, DiscussionMemory } from './discussion/memory.js';
 import { Looking } from './looking.js';
@@ -564,6 +565,8 @@ interface SessionDeps {
   projets?: Pick<ProjetsService, 'regarde' | 'repond'>;
   /** Carte 15b — « j'ai vendu deux bandeaux… » : noté par règles, sans modèle. Le tour est privé. Absent : rien ne change. */
   commandes?: Pick<CommandesService, 'regarde' | 'oublie' | 'repond'>;
+  /** Carte 11b — « non, c'est faux » : le raté est noté en silence, avec le chef d'orchestre. Absent : rien n'est noté. */
+  rates?: Pick<RatesService, 'entend' | 'answer'>;
   /** Carte 10 — Internet pour la recherche vérifiée ; le modèle est la tête. Absent : comme avant. */
   savoir?: Pick<DepsEnquete, 'chercher' | 'lire' | 'lirePlan'> & { /** Pourquoi le moteur choisi n'a pas répondu à la dernière recherche. */ refusMoteur?(): string | null };
   /** Autour d'elle : la fiche « Mon monde », le carnet de réponses, et la phrase d'après. Absent : la recherche seule. */
@@ -939,12 +942,14 @@ export class ChatSession {
     if (!(plan?.kind === 'dit' && plan.reply.private)) orders?.oublie(deviceKey(chatDevice(input.place)));
     const known = plan?.kind === 'tete' || plan?.kind === 'dit' || plan?.kind === 'rendu' ? plan : null;
     if (plan && !known && (await this.planTurn(sender, input, controller, plan as PlanStart))) return;
-    await this.turn(sender, input, controller, {
+    const how: Parameters<ChatSession['turn']>[3] = {
       heardAt,
       ...(known?.kind === 'tete' ? { team: TETE_TEAM } : {}),
       ...(known?.kind === 'dit' ? { conversation: known.conversation, answered: known.reply } : {}),
       ...(known?.kind === 'rendu' ? { conversation: known.conversation, instead: known.text } : {}),
-    });
+    };
+    await this.turn(sender, input, controller, how);
+    await how.apres?.();
     // Le tour est sorti avant (VX, une webcam) : la question de l'équipe ne vaut plus.
     if (this.teamPhrase) {
       this.teamPhrase = null;
@@ -960,7 +965,7 @@ export class ChatSession {
     sender: WebContents,
     received: SendChatInput,
     controller: AbortController,
-    how: { step?: StepOfTurn; team?: OrchestraTeam; heardAt?: number; conversation?: Conversation; answered?: PenseBeteTurn; instead?: string } = {},
+    how: { step?: StepOfTurn; team?: OrchestraTeam; heardAt?: number; conversation?: Conversation; answered?: PenseBeteTurn; instead?: string; /** Rempli par le tour : à faire une fois qu'il est écrit. */ apres?: () => Promise<void> } = {},
   ): Promise<void> {
     /** Le texte rejoué après une question de Jarvis (« oui ») remplace celui du tour, pas celui du message. */
     let input = received;
@@ -991,6 +996,12 @@ export class ChatSession {
       messages: withoutHandoffNotices(withoutPlans(visibleFrom(device, settledMessages(stored.messages)))),
     };
     conversationId = conversation.id;
+    // Carte 11b — se plaint-il de la réponse d'avant ? Noté sur le PC une fois ce tour écrit, sans rien y changer.
+    if (!step && !how.instead && activeOrchestra(settings)) {
+      const outil = conversation.messages.findLast((message) => message.role === 'user' || (message.role === 'tool' && message.toolName))?.toolName;
+      const equipe = teamOfTool(outil ?? null, this.memory.lastTeam.get(conversation.id) ?? null, new Set(ORCHESTRA_TEAMS));
+      how.apres = async () => this.deps.rates?.entend(received.text, conversation, equipe, async () => (await this.deps.store.get(conversation.id))?.messages ?? []);
+    }
     /** Enceinte ou Siri : une ou deux phrases sont dites, le reste se lit à l'écran. */
     const aloud = withoutScreen(input.place);
     this.memory.toldAloud(conversation.id, device, null);
@@ -1145,8 +1156,10 @@ export class ChatSession {
     // Carte 15a — « où j'en étais sur le rover ? » : même porte. Se comprend aussi quand Jarvis attend une réponse.
     const point = aboutTeam || stopsPower || noRules || how.answered || how.instead || attachments.length || input.video || replayed || !activeOrchestra(settings) ? null : (this.deps.projets?.regarde(said) ?? null);
     const aboutProjects = point ? await this.pointTurn(point, device, emit) : null;
+    const aboutMisses =
+      aboutTeam || aboutProjects || stopsPower || noRules || how.answered || how.instead || attachments.length || waited || replayed || !activeOrchestra(settings) ? null : ((await this.deps.rates?.answer(said).catch(() => null)) ?? null);
     const aboutIdea =
-      aboutTeam ? aboutTeam : aboutProjects ? aboutProjects : stopsPower || pasted || how.answered || how.instead || attachments.length || waited || replayed || !activeOrchestra(settings)
+      aboutTeam ? aboutTeam : aboutProjects ? aboutProjects : aboutMisses ? aboutMisses : stopsPower || pasted || how.answered || how.instead || attachments.length || waited || replayed || !activeOrchestra(settings)
         ? null
         : await this.ideaTurn(said, conversation.id);
     const aboutNews =
@@ -1191,7 +1204,7 @@ export class ChatSession {
       (repaired && repriseAnnulee(input.text) ? { reply: REPRISE_ANNULEE, team: 'conversation' as const } : null) ??
       (unsureRepair ? { reply: REPRISE_A_REDIRE, team: 'conversation' as const } : null) ??
       how.answered ??
-      (aboutIdea ? { reply: aboutIdea, team: 'quotidien' as const, label: aboutTeam ? 'L’équipe' : aboutProjects ? 'Mes projets' : 'Boîte à idées' } : null) ??
+      (aboutIdea ? { reply: aboutIdea, team: 'quotidien' as const, label: aboutTeam ? 'L’équipe' : aboutProjects ? 'Mes projets' : aboutMisses ? 'Mes ratés' : 'Boîte à idées' } : null) ??
       (aboutNews ? { reply: aboutNews } : null) ??
       (aboutStocks ? { reply: aboutStocks, team: 'web' as const } : null) ??
       (found && 'reply' in found ? { reply: found.reply, team: 'web' as const, label: 'Carnet' } : null) ??

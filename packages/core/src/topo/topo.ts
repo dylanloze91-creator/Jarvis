@@ -235,18 +235,19 @@ function staleLine(state: TeamState, now: number): string[] {
 }
 
 /** Neuf à onze lignes, dans l'ordre voulu par Dylan : lui d'abord. */
-export function assembleTopo(draft: TopoDraft, state: TeamState, before: Record<string, string> | null, now: number): string {
-  const texts = POINT_LENGTHS.map((max) => assembleWith(draft, state, before, now, max));
+export function assembleTopo(draft: TopoDraft, state: TeamState, before: Record<string, string> | null, now: number, blocked = ''): string {
+  const texts = POINT_LENGTHS.map((max) => assembleWith(draft, state, before, now, max, blocked));
   return texts.find((text) => fitsNotification(text) === text) ?? texts.at(-1)!;
 }
 
-function assembleWith(draft: TopoDraft, state: TeamState, before: Record<string, string> | null, now: number, max: number): string {
+function assembleWith(draft: TopoDraft, state: TeamState, before: Record<string, string> | null, now: number, max: number, blocked: string): string {
   const counts = countTeam(state.cards);
   const asked = questionsToSay(state);
   const lines = topoLines(draft, state, before, max);
   return [
     ...staleLine(state, now),
     `À toi : ${[asked.length > 1 ? asked.map((text, index) => `${index + 1}) ${ended(text)}`).join(' ') : asked[0] ? ended(asked[0]) : '', waitingLine(state)].filter(Boolean).join(' ') || 'rien à faire pour l’instant.'}`,
+    ...blockedLine(blocked),
     // « Fini », pas « ça marche » : le titre d'une réparation décrit la panne.
     ...(lines.done ? [`Fini et vérifié : ${ended(lines.done)}`] : []),
     `Ce qui coince : ${ended(lines.stuck.replace(/^ce qui coince : /i, ''))}`,
@@ -259,6 +260,9 @@ function assembleWith(draft: TopoDraft, state: TeamState, before: Record<string,
     `En tout : ${tally(state)}`,
   ].join('\n');
 }
+
+/** Ce que le chef d'atelier a vu (carte 11d), calculé sans modèle ; vide : rien de neuf. */
+const blockedLine = (blocked: string): string[] => (blocked ? [`Bloqué : ${blocked}`] : []);
 
 /** Les cartes qui attendent son accord : dites par le code, jamais laissées au modèle. */
 function waitingLine(state: TeamState): string {
@@ -280,7 +284,7 @@ const WHY: Record<ShortReason, string> = {
 };
 
 /** La version courte : ni choix de Qwen 4, ni point du rapport, et elle dit combien elle en laisse. */
-export function shortTopo(state: TeamState, reason: ShortReason, now: number): string {
+export function shortTopo(state: TeamState, reason: ShortReason, now: number, blocked = ''): string {
   const { questions } = state.report;
   const left = topoChoices(state, null).all.length;
   return [
@@ -288,16 +292,17 @@ export function shortTopo(state: TeamState, reason: ShortReason, now: number): s
     `Version courte : ${WHY[reason]}.`,
     questions.length ? `L’équipe te demande : ${questionsToSay(state).map((one, index) => `${index + 1}) ${ended(one)}`).join(' ')}` : 'L’équipe ne te demande rien.',
     ...(waitingLine(state) ? [waitingLine(state)] : []),
+    ...blockedLine(blocked),
     ...(left ? [`${left > 1 ? `${left} nouvelles du rapport ne sont pas dites` : 'Une nouvelle du rapport n’est pas dite'} ici, bonnes ou mauvaises.`] : []),
     `En tout : ${tally(state)}`,
   ].join('\n');
 }
 
 /** Rien n'a bougé depuis le dernier topo : une phrase. */
-export function nothingNew(state: TeamState, lastAt: number, now: number): string {
+export function nothingNew(state: TeamState, lastAt: number, now: number, blocked = ''): string {
   const count = state.report.questions.length;
   const waits = count ? ` ; ${count > 1 ? `${count} questions t’attendent` : 'une question t’attend'} toujours` : '';
-  return [...staleLine(state, now), `Rien de neuf dans l’équipe depuis le topo de ${clock(lastAt)}${waits}.`].join(' ');
+  return [[...staleLine(state, now), `Rien de neuf dans l’équipe depuis le topo de ${clock(lastAt)}${waits}.`].join(' '), ...blockedLine(blocked)].join('\n');
 }
 
 /** Coupé sans casser une lettre accentuée. */

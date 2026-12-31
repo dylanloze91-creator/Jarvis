@@ -599,6 +599,8 @@ export const settingsSchema = z.object({
       topoHours: z.array(z.number().int().min(0).max(23)).max(8).optional(),
       /** `false` : le testeur ne relit plus avant l'envoi. Absent : il relit jusqu'à dix topos bons de suite. */
       topoCheck: z.boolean().optional(),
+      /** `true` : le chef d'atelier relance un agent arrêté (carte 11d). Absent : éteint ; Dylan décidera. Aucune case ne l'allume. */
+      relancer: z.boolean().optional(),
     })
     .optional(),
 });

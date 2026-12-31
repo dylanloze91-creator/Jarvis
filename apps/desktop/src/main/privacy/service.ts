@@ -88,6 +88,8 @@ export class PrivacyService {
       };
       /** « Mon monde » et le carnet de réponses (carte 10). */
       savoir?: Record<'monde' | 'carnet', { lines: () => Promise<KnowLine[]>; clear: () => Promise<void> }>;
+      /** Le journal des ratés (carte 11b). */
+      rates?: { lines: () => Promise<KnowLine[]>; clear: () => Promise<void> };
     },
   ) {}
 
@@ -116,6 +118,7 @@ export class PrivacyService {
       wake: { count: wake, included: true },
       monde: { count: (await this.savoirLines('monde')).length, included: Boolean(this.deps.savoir) },
       carnet: { count: (await this.savoirLines('carnet')).length, included: Boolean(this.deps.savoir) },
+      rates: { count: (await this.savoirLines('rates')).length, included: Boolean(this.deps.rates) },
     };
     return KNOW_CATEGORY_IDS.map((id) => ({
       id,
@@ -126,8 +129,8 @@ export class PrivacyService {
     }));
   }
 
-  private async savoirLines(id: 'monde' | 'carnet'): Promise<KnowLine[]> {
-    return (await this.deps.savoir?.[id].lines()) ?? [];
+  private async savoirLines(id: 'monde' | 'carnet' | 'rates'): Promise<KnowLine[]> {
+    return (await (id === 'rates' ? this.deps.rates : this.deps.savoir?.[id])?.lines()) ?? [];
   }
 
   async view(id: string): Promise<KnowLine[]> {
@@ -149,7 +152,7 @@ export class PrivacyService {
       const list = await this.deps.conversations.list();
       return list.map((item) => ({ id: item.id, text: textOf(item.title || 'Conversation') }));
     }
-    if (id === 'monde' || id === 'carnet') return (await this.savoirLines(id)).map((line) => ({ ...line, text: textOf(line.text) }));
+    if (id === 'monde' || id === 'carnet' || id === 'rates') return (await this.savoirLines(id)).map((line) => ({ ...line, text: textOf(line.text) }));
     if (id === 'recipes') return (await this.deps.recipes.all()).map((recipe) => ({ id: recipe.id, text: textOf(`${recipe.name} : ${recipe.description}`) }));
     if (id === 'questionnaire') {
       const state = await this.deps.questionnaire.read();
@@ -228,7 +231,7 @@ export class PrivacyService {
         .join('\n\n');
     }
     if (id === 'questionnaire') return redactSecrets(JSON.stringify(await this.deps.questionnaire.read()));
-    if (id === 'monde' || id === 'carnet') return (await this.savoirLines(id)).map((line) => redactSecrets(line.text)).join('\n');
+    if (id === 'monde' || id === 'carnet' || id === 'rates') return (await this.savoirLines(id)).map((line) => redactSecrets(line.text)).join('\n');
     if (id === 'wake') return `${await this.deps.wake.count()} extraits`;
     if (id === 'sorter') {
       const lines = await this.viewCategory('sorter');
@@ -270,8 +273,8 @@ export class PrivacyService {
       await this.deps.wake.clear();
       return;
     }
-    if (id === 'monde' || id === 'carnet') {
-      await this.deps.savoir?.[id].clear();
+    if (id === 'monde' || id === 'carnet' || id === 'rates') {
+      await (id === 'rates' ? this.deps.rates : this.deps.savoir?.[id])?.clear();
       return;
     }
     if (id === 'sorter') {
