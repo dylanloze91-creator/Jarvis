@@ -1,5 +1,7 @@
 ---
-statut: en-cours
+statut: a-faire
+quand: apres-5086
+code: pret
 pour: bureau
 depend-de: 11b, 11d
 ---
@@ -19,8 +21,24 @@ Le modèle local n'est que le moteur du moment. Aujourd'hui, le nom de Qwen 4 es
 
 ## Comment l'essayer
 
-(rempli par le senior)
+Branche `claude/equipe-14-modeles` (partie de la 15c). Il faut Windows, Ollama, et deux modèles installés.
+
+1. **Rien n'a changé pour toi** : Jarvis d'essai avec tes réglages d'aujourd'hui. Une phrase simple, « demande à Qwen 4 de me faire un plan », un long texte collé, une petite mission de code. Dans `ollama ps`, la tête garde 131 072 jetons et le petit modèle 8 192.
+2. **À l'écran et à la voix** : pendant que la tête travaille, on lit « Je charge mon grand modèle… » puis « Je réfléchis… », jamais un nom. Le nom se voit en passant la souris sur la pastille d'équipe, et dans Système.
+3. **La page** : Réglages → Cerveau → « Les modèles de Jarvis ». Choisis un autre modèle installé pour la tête, repose les questions du point 1 : c'est lui qui répond, sans redémarrer. « Revenir à… » remet l'ancien d'un clic.
+4. **L'examen** : même page, choisis un modèle, « Passer l'examen ». Lance-le aussi sur la tête : les deux colonnes s'affichent, avec un avis en une phrase. Parle à Jarvis pendant l'examen : il s'arrête et le dit. Ouvre un jeu : pareil.
+5. **Le code dans l'examen** n'est noté que si la copie de travail de Développeur est prête (il est vérifié par TypeScript). Sinon la ligne dit « pas vérifié ».
+
+À savoir :
+- Un modèle jamais mesuré, choisi comme tête, lit 65 536 jetons au plus. Prudence de ma part, à mesurer.
+- Si la tête et la discussion ont le même modèle, il garde 8 192 : sinon la discussion déborderait de la petite carte. La page le dit.
+- VX garde son propre modèle : quand la tête de Jarvis change, le montage ne change pas. À faire dans VX si Dylan le veut.
+- Une étiquette de Qwen 4 autre que celle d'origine, choisie à la main, reçoit maintenant le grand contexte (avant : 8 192).
 
 ## Journal
 - 31/12, 1 h 07 (responsable) : au **développeur du bureau**, tout de suite, à côté de la 5.0.86 (Dylan : on avance toutes les autres tâches). Elle n'attend plus la 09j. Pars de `claude/equipe-15c-la-nuit`, qui contient déjà la 11b et la 11d. Finie : rangée, `code: pret`.
 - 31/12, 2 h 14 (bureau) : prise, branche `claude/equipe-14-modeles`. Compris ainsi : le jour où un meilleur modèle sort, Dylan le choisit dans une page des réglages, et rien d'autre ne bouge. Un dossier `packages/core/src/modeles/` devient le seul à connaître des noms ; ce qu'un modèle inconnu sait faire se lit dans Ollama.
+- 31/12, 2 h 58 (bureau) : rangée, `claude/equipe-14-modeles` @ `1a8bbc1c`.
+  - **Fait** : `packages/core/src/modeles/` est le seul endroit qui connaît des noms de modèles, un essai lit tout le code et le vérifie ; page « Les modèles de Jarvis » (tête, discussion, code, « Revenir » d'un clic) ; examen côte à côte, avec des phrases des bancs déjà faits ; « Jarvis » partout à l'écran et à la voix, « Demande à Qwen 4 » toujours compris.
+  - **Contrôles** : cœur 10 288 verts ; bureau 2 554 verts et les 17 rouges connus sous Linux ; types, style et construction bons ; `__golden__` pas touchés ; deux relectures (dix défauts, puis quatre), tous réparés avec leurs essais ; page regardée.
+  - **Pas essayé** : Windows, un vrai Ollama, un vrai deuxième modèle, Strata, la voix. Les notes de l'examen avec de vrais modèles restent à voir.
