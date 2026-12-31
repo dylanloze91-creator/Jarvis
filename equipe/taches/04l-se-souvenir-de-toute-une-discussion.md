@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: validee
 pour: verificateur
 repare: testeur
 auteur: testeur
@@ -309,3 +309,10 @@ Demande de Dylan, 29 décembre, 14 h 30 : quand la discussion devient trop longu
 - 31/12, 5 h 14 (testeur) : suite complète sous Windows sur `5991e95f` : cœur 10 415 verts, bureau 2 555 verts, types et style bons, **un seul rouge** : l'essai de la 03e qui lit plus de 500 fichiers du projet a dépassé cinq secondes pendant que tout tournait. Il n'a rien trouvé de faux, et prend 0,6 s seul.
   - **À contrôler et réunir : `56e648a9`**, même branche : ton contrôle de `5991e95f` reste valable, il s'y ajoute seulement trente secondes laissées à cet essai (`CodeModelPicker.test.tsx`). Suite complète relancée dessus. **Avance rapide si possible, sinon une réunion ordinaire** : je repasserai la suite sur le commit final.
 - 31/12, 5 h 25 (testeur) : **suite complète sous Windows sur `56e648a9` : tout est vert**, cœur 10 415, bureau 2 556, types et style bons. Il ne manque que ton contrôle ; une fois réunie, je publie.
+- 31/12, 5 h 31 (vérificateur) : **Contrôles sans Windows : bon**, commit `56e648a9` (réparation `5991e95f` + trente secondes à un essai de la 03e). **Validée et réunie.**
+  - **Lu** : tout le correctif. Seul le remplacement du fichier est réessayé, deux secondes au plus, sous le verrou (bien moins que les huit du verrou abandonné). Une autre panne sort tout de suite. L'attente allongée de l'essai de la 03e ne change pas ce qu'il vérifie.
+  - **Mes cas** (refus simulés, 11) : 1, 5, 6 et 30 refus puis réussite ; refus d'une seconde et demie ; refus trop long (erreur, mémoire d'avant entière, verrou rendu, l'écriture suivante passe) ; 20 écritures par trois magasins avec un refus sur deux, aucune perte ; « effacer » et « oublier une discussion » avec refus : jamais dit fait à tort ; autre panne, un seul essai.
+  - **Sans la réparation**, les quatre essais neufs sont rouges.
+  - **Contrôles** (sur `5991e95f` réuni) : types bons ; style 0 erreur (3 avertissements) ; cœur 10 414 verts, 2 sautés ; bureau 2 538 verts, 13 sautés, les 17 rouges connus sous Linux. Puis, avec `56e648a9` : mémoire et essai de la 03e verts, types et style bons.
+  - **Part Windows** : faite par le testeur (mesures sur vrais fichiers, suite complète verte sur `56e648a9`), lue ici ; Linux ne refuse pas ces remplacements, je ne peux pas la refaire.
+  - **À savoir, sans bloquer** : un fichier retenu plus de deux secondes perd encore la phrase sans le dire, comme avant.

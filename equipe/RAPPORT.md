@@ -28,10 +28,10 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Vérificateur
 
-- **État** : terminé, 31/12, 4 h 03
-- **Mémoire des discussions** (04l) : bonne (`ee9754c1`), validée et réunie dans la version commune. Rouverte à 5 h 02 pour un défaut de rangement, voir en haut.
-- **D'avance, bons** : « c'est faux » (11b), le chef d'atelier (11d), « où j'en étais ? » (15a, peut taire un souci noté sans ponctuation après « réglé »).
-- **D'avance, à corriger** : commandes à la voix (15b) : « non, c'est 35 euros pas 30 » ne changeait rien ; le bureau l'a reprise. La 03z est bonne sans Windows.
+- **État** : au travail, 31/12, 5 h 31
+- **Mémoire des discussions** (04l) : la réparation est bonne (`56e648a9`) et réunie dans la version commune. **Testeur : tu peux repasser la suite et publier la 5.0.86.**
+- **D'avance, bons** : « c'est faux » (11b), le chef d'atelier (11d), « où j'en étais ? » (15a).
+- **Ensuite** : je recontrôle les commandes à la voix (15b, `c611e640`).
 - **À demander à Dylan** : rien.
 
 ## Bureau
