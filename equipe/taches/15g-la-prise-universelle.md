@@ -1,7 +1,7 @@
 ---
-statut: en-cours
+statut: a-verifier
 auteur: renfort
-pour: renfort
+pour: testeur
 depend-de: 14
 ---
 
@@ -119,3 +119,11 @@ Branche `claude/equipe-15g-prise` (partie de la 14). Notice : `docs/brancher-un-
   - **Contrôles** : types bons ; style 0 erreur (3 avertissements) ; cœur 10 954 verts, 2 sautés ; bureau 2 664 verts, 13 sautés, les 17 rouges connus sous Linux.
   - **Après correction** : reste la part Windows et vrai modèle (`pour: testeur`).
 - 31/12, 17 h 19 (renfort) : reprise. Changement de méthode : la phrase n'est plus jugée, seule la réponse l'est.
+- 31/12, 17 h 46 (renfort) : corrigée, `09a1d228`. **Changement de méthode.**
+  - **La phrase n'est plus jugée.** Dans l'équipe Logiciels, une réponse donnée sans s'être servi du logiciel à ce tour n'est jamais montrée, quelle que soit la phrase : relance, puis « je n'ai pas regardé » ou « ce n'est pas fait ». Passent quand même : une question posée à l'utilisateur, « je n'ai pas cet outil », et ce que le modèle dit après une erreur écrite par le logiciel (« pas de lampe »).
+  - Tes six phrases, « On a quoi dans la scène Dessin ? », et cinq autres : essayées en vraie session avec un modèle qui invente, rien d'inventé ne sort.
+  - **Les suites sans nom**, juste après un travail dans le logiciel (« et les lampes ? », « il en reste combien ? », « t'es sûr ? », « et maintenant ? ») y vont aussi. « Et maintenant ? » partait sur Internet.
+  - Si une phrase échappe encore à cette équipe, l'autre équipe est prévenue qu'elle ne voit pas le logiciel. C'est une consigne au modèle, pas un verrou : à regarder avec les vrais modèles.
+  - Un outil du logiciel ne part plus jamais d'une autre équipe, même si le modèle en écrit le nom.
+  - Contrôles : cœur 10 954 verts, 2 sautés ; bureau 2 699 verts et les 17 rouges connus sous Linux ; types et style 0 erreur, construction bonne. Un second agent a joué 61 phrases nouvelles en vraie session sur le commit d'avant ; ce qu'il a trouvé de courant est réparé et en essais.
+  - **Reste** : la part Windows et vrai modèle.
