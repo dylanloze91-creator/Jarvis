@@ -62,3 +62,9 @@ La suite de la 18, après elle. Modèle : les quatre images `appel-*.jpg` et le 
   - **À savoir** : « ok mets un minuteur », dit pendant le travail, n'est toujours pas gardé ; l'écran le dit.
   - **Pas essayé** : un vrai micro, un vrai modèle, Windows. La liste « Testeur » plus haut reste entière.
 - 31/12, 17 h 03 (vérificateur) : je prends le nouveau contrôle sans Windows de `6907f84f`.
+- 31/12, 17 h 37 (vérificateur) : **Contrôles sans Windows : bon**, commit `6907f84f`. Pas réunie : elle attend le testeur.
+  - **« Stop » arrête le travail.** Vraie voix, vraie règle d'appel, faux sons : 16 façons ordinaires (« stop », « ok stop », « attends stop », « tais-toi », « arrête-toi Jarvis », « annule ça », « stop s'il te plaît »…), aussi après 30, 62 et 200 secondes de travail, pendant une annonce, après un rappel, micro coupé puis remis. « Merci, c'est bon », « mets un minuteur » et « tu connais Jarvis ? » n'arrêtent rien.
+  - **L'essai voit bien le défaut** : avec l'ancienne voix, 6 de ses essais échouent.
+  - **Contrôles** : types bons ; style 0 erreur (3 avertissements) ; cœur 11 033 verts, 2 sautés ; bureau 2 790 verts, 14 sautés, les 17 rouges connus sous Linux (6 fichiers).
+  - **À savoir, sans bloquer** : pendant un travail, « arrête la recherche », « arrête de chercher » et « arrêtez » n'arrêtent pas : la phrase attend la fin, et l'écran la montre.
+  - **Pour Windows** : la liste « Testeur » plus haut reste entière, avec « stop » dit pendant un long travail.
