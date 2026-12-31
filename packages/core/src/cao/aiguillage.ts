@@ -26,7 +26,7 @@ export function exemplesOn(orchestra: ReglagesOutils3d | undefined): boolean {
 
 /** Dit par Jarvis (le 7B) au moment où il confie une pièce à la tête. */
 export const ANNONCE_PIECE_3D =
-  'Je passe la main à Qwen 4 pour dessiner ta pièce : elle arrive, ça peut prendre une à deux minutes.';
+  'Je dessine ta pièce : elle arrive, ça peut prendre une à deux minutes.';
 
 function plier(text: string): string {
   return ` ${text

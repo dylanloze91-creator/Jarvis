@@ -3,7 +3,7 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { fetchAvecTour, FICHIER_TOUR, programmeVivant, TourQwen4, type TourDeps } from './tourQwen4.js';
+import { fetchAvecTour, FICHIER_TOUR, programmeVivant, TourTete, type TourDeps } from './tourTete.js';
 
 let dossier: string;
 beforeEach(async () => {
@@ -12,7 +12,7 @@ beforeEach(async () => {
 afterEach(() => rm(dossier, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 }));
 
 const chemin = () => join(dossier, FICHIER_TOUR);
-const tour = (qui: 'jarvis' | 'vx', plus: Partial<TourDeps> = {}) => new TourQwen4({ dossier: () => dossier, qui, essaiMs: 10, vivant: () => true, ...plus });
+const tour = (qui: 'jarvis' | 'vx', plus: Partial<TourDeps> = {}) => new TourTete({ dossier: () => dossier, qui, essaiMs: 10, vivant: () => true, ...plus });
 const jusqua = async (vrai: () => boolean) => {
   for (let n = 0; n < 300 && !vrai(); n += 1) await new Promise((r) => setTimeout(r, 10));
   expect(vrai()).toBe(true);

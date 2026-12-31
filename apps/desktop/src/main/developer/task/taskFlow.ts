@@ -18,6 +18,7 @@ import {
   planScopeWarnings,
   planSystemPrompt,
   randomId,
+  nomLisible,
   reviewPlan,
   scanDiff,
   formatTaskVerificationSummary,
@@ -154,9 +155,9 @@ export function failureSignature(failures: readonly string[]): string {
   return [...new Set(failures)].sort().join('\n');
 }
 
-/** Le nom que l'utilisateur connaît. */
+/** Un détail de mission : le nom du modèle y a sa place. */
 function modelSaid(model: string): string {
-  return /qwen-?4/i.test(model) ? 'Qwen 4' : `Le modèle ${model}`;
+  return `Le modèle ${nomLisible(model)}`;
 }
 
 /** Relance d'un plan illisible : deux tours pour relire, un pour répondre. */

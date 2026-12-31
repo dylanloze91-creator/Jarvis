@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { Settings } from '@jarvis/core';
+import { MODELE_DISCUSSION_LEGER, type Settings } from '@jarvis/core';
 import { MachineSetupScreen } from '@/components/MachineSetupScreen';
 import type { MachineAnalysis, RuntimeStatus } from '../../../shared/ipc';
 
@@ -64,7 +64,7 @@ export function MachineSetupFlow({
         chosen:
           'Profil modeste par précaution : petit modèle, réveil coupé, synthèse Windows, vidéo et développeur coupés.',
         profile: 'modest',
-        chatModel: 'qwen2.5:1.5b',
+        chatModel: MODELE_DISCUSSION_LEGER,
         cpuOnly: true,
         measureFailed: true,
         download: { allowed: false, alreadyInstalled: false, ollamaPresent: false },

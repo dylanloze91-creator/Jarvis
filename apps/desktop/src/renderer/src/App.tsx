@@ -247,6 +247,11 @@ export default function App() {
       setView('settings');
       return;
     }
+    if (scene === 'modeles') {
+      openSettingsAt({ category: 'brain', subcategory: 'modeles' });
+      setView('settings');
+      return;
+    }
     if (scene === 'dashboard-v2') {
       setView('chat');
       return;

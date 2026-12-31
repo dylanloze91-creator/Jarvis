@@ -3,7 +3,7 @@
  * (Qwen 4, travail lourd) au cerveau que si son modèle est là : sur un PC sans Qwen 4, rien ne
  * change. Ollama arrêté ou lent : liste vide, la tête n'est pas proposée.
  */
-import { ollamaDescriptor } from '@jarvis/core';
+import { noterModeles, ollamaDescriptor } from '@jarvis/core';
 
 const CACHE_MS = 60_000;
 const TIMEOUT_MS = 1_500;
@@ -30,8 +30,10 @@ export function createInstalledModels(fetchImpl: typeof fetch = fetch, now: () =
     try {
       const response = await fetchImpl(`${url}/api/tags`, { signal: AbortSignal.timeout(TIMEOUT_MS) });
       if (response.ok) {
-        const body = (await response.json()) as { models?: Array<{ name?: string; model?: string }> };
+        const body = (await response.json()) as { models?: Array<{ name?: string; model?: string; capabilities?: string[]; details?: { context_length?: number } }> };
         names = (body.models ?? []).map((entry) => entry.name ?? entry.model ?? '').filter(Boolean);
+        // Ce que chaque modèle sait faire (outils, images, réflexion, contexte), avant de s'en servir.
+        noterModeles((body.models ?? []).map((entry) => ({ name: entry.name ?? entry.model ?? '', supportsTools: entry.capabilities?.includes('tools') ?? false, capabilities: entry.capabilities, contextLength: entry.details?.context_length })));
       }
     } catch {
       names = [];

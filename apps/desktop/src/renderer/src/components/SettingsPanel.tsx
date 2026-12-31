@@ -15,12 +15,14 @@ import {
   type SettingsCategoryId,
   type VoiceSettings,
   userFirstName,
+  OLLAMA_DEFAULT_MODEL,
 } from '@jarvis/core';
 import { Lock } from 'lucide-react';
 import { AuditPanel } from '@/components/AuditPanel';
 import { Button } from '@/components/ui/button';
 import { Field, Input, Select, Textarea, Toggle } from '@/components/ui/field';
 import { OllamaSettingsSection } from '@/components/OllamaSettings';
+import { ModelesSettingsSection } from '@/components/ModelesSettings';
 import { OrchestraSettingsSection } from '@/components/OrchestraSettings';
 import { PersonaSettingsSection } from '@/components/PersonaSettings';
 import { SpotifySettingsSection } from '@/components/SpotifySettings';
@@ -197,6 +199,12 @@ export function SettingsPanel({
     void window.jarvis.settings.set({ developer }).then((payload) => onSavedRef.current(payload));
   }, []);
 
+  /** Quel modèle sert à quoi (carte 14) : enregistré tout de suite, le reste du brouillon n'est pas touché. */
+  const saveModels = (values: Partial<Settings>): void => {
+    setDraft((current) => ({ ...current, ...values }));
+    void window.jarvis.settings.set(values).then((payload) => onSaved(payload));
+  };
+
   const descriptor = providers.find((provider) => provider.id === draft.provider);
   const searchDescriptor = searchProviders.find((provider) => provider.id === draft.searchProvider);
   const marketDataDescriptor = marketDataProviders.find((provider) => provider.id === draft.marketDataProvider);
@@ -222,7 +230,7 @@ export function SettingsPanel({
   };
 
   const save = (): void => {
-    const wanted = { ...draft, fallbackModel: draft.fallbackModel.trim() || 'qwen2.5:3b' };
+    const wanted = { ...draft, fallbackModel: draft.fallbackModel.trim() || OLLAMA_DEFAULT_MODEL };
     setSaveNotice(null);
     void window.jarvis.settings
       .set(settingsPatch(baseRef.current, wanted))
@@ -426,7 +434,7 @@ export function SettingsPanel({
             <span>
               Libérer la carte graphique dès qu’un jeu s’ouvre, jusqu’à la fin de la partie.
               <span className="mt-1 block text-slate-400">
-                Images, missions et Qwen 4 attendent. « Réponds quand même » passe outre. Jarvis ne garde pas le nom de tes jeux.
+                Images, missions et travail lourd attendent. « Réponds quand même » passe outre. Jarvis ne garde pas le nom de tes jeux.
               </span>
             </span>
           </label>,
@@ -434,11 +442,11 @@ export function SettingsPanel({
         {accordion(
           'vx',
           'VX, le montage',
-          'Où en est ton montage, et chacun son tour sur Qwen 4',
+          'Où en est ton montage, et chacun son tour sur le grand modèle',
           <label className="flex items-start gap-2 text-xs text-slate-200">
             <input type="checkbox" checked={draft.vx?.enabled === true} onChange={(event) => patch({ vx: { ...draft.vx, enabled: event.target.checked } })} />
             <span>
-              Travailler avec VX : « où en est mon montage ? », « dis à VX de raccourcir l’intro ». Qwen 4 sert à un seul des deux à la fois, l’autre attend et le dit.
+              Travailler avec VX : « où en est mon montage ? », « dis à VX de raccourcir l’intro ». La tête sert à un seul des deux à la fois, l’autre attend et le dit.
               <span className="mt-1 block text-slate-400">À cocher aussi dans les réglages de VX. Tout reste sur ce PC.</span>
             </span>
           </label>,
@@ -546,6 +554,14 @@ export function SettingsPanel({
           : null}
         {draft.provider === 'ollama'
           ? accordion(
+              'modeles',
+              'Les modèles de Jarvis',
+              'La tête, la discussion, le code ; l’examen d’un autre modèle',
+              <ModelesSettingsSection settings={settings} active={brainActive && openSections.modeles === true} onSave={saveModels} />,
+            )
+          : null}
+        {draft.provider === 'ollama'
+          ? accordion(
               'orchestra',
               'Chef d’orchestre',
               'Équipes de petits modèles',
@@ -624,7 +640,7 @@ export function SettingsPanel({
                 <span>
                   Réponses vérifiées : voiture, électronique, robotique, machines.
                   <span className="mt-1 block text-slate-400">
-                    Jarvis lit plusieurs pages avec Qwen 4 et ne dit que ce qu’il y a retrouvé, avec les liens. Plus lent. Choisis Tavily ci-dessus : sans clé, les moteurs refusent souvent de répondre.
+                    Jarvis lit plusieurs pages avec sa tête et ne dit que ce qu’il y a retrouvé, avec les liens. Plus lent. Choisis Tavily ci-dessus : sans clé, les moteurs refusent souvent de répondre.
                   </span>
                 </span>
               </label>

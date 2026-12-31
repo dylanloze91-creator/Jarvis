@@ -36,12 +36,23 @@ import type {
   FicheMonde,
   Rate,
   TacheRate,
+  ResultatExamen,
+  RoleModele,
 } from '@jarvis/core';
 import type { LocalLearningRuntimeStatus } from '@jarvis/core';
 import type { AtelierEtat, VideoJointe } from '@jarvis/core';
 import type { ImportLine, PenseBeteAction, PenseBeteSnapshot, RecipeAction, RecipeView, ReminderKind, RetainedAction, RetainedView } from '@jarvis/core';
 import type { DirectProjectDefaults, ImageFormat, ImageProject } from '@jarvis/core';
 import type { DeveloperApi } from './developerIpc.js';
+
+/** Carte 14 : les examens gardés, celui qui passe, et ce qu'il faut dire (arrêté, refusé). */
+export interface EtatExamen {
+  examens: ResultatExamen[];
+  enCours: { modele: string; texte: string } | null;
+  dit: string | null;
+  /** Le modèle d'avant, par rôle : pour y revenir d'un clic. */
+  avant: Partial<Record<RoleModele, string>>;
+}
 
 /** Exemple étiqueté envoyé au main : caractéristiques + extrait de 2 s (aucun extrait pour un fond sonore). */
 export interface WakeLearningSampleInput {
@@ -277,6 +288,9 @@ export const IpcChannel = {
   savoirGet: 'savoir:get',
   savoirFiche: 'savoir:fiche',
   savoirAct: 'savoir:act',
+  modelesExamen: 'modeles:examen',
+  modelesExaminer: 'modeles:examiner',
+  modelesArreter: 'modeles:arreter',
   ratesVue: 'rates:vue',
   ratesFaux: 'rates:faux',
   ratesEffacer: 'rates:effacer',
@@ -1292,6 +1306,12 @@ export interface JarvisApi {
     /** Contrôlée par Jarvis : une plaque ou un numéro de série la fait refuser, avec la raison. */
     setFiche(fiche: unknown): Promise<ControleFiche>;
     act(action: CarnetAction): Promise<EntreeCarnet[]>;
+  };
+  /** Carte 14 : l'examen d'un modèle déjà installé. Il ne change aucun réglage. */
+  modeles: {
+    examen(): Promise<EtatExamen>;
+    examiner(modele: string): Promise<EtatExamen>;
+    arreter(): Promise<EtatExamen>;
   };
   /** Carte 11b : le journal des ratés de Jarvis. */
   rates: {

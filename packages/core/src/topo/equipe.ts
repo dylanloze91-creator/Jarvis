@@ -2,6 +2,7 @@
  * L'état de l'équipe (carte 11c), lu dans ses cartes et son rapport. Pur, sans modèle : les comptes viennent
  * d'ici. Une seule lecture, pour le topo, « où en est l'équipe ? » (11a) et le bureau (13).
  */
+import { NOM_ECRIT_APPRENTI } from '../modeles/fiches.js';
 
 export type CardStatus = 'a-faire' | 'en-cours' | 'a-verifier' | 'a-corriger' | 'attend-dylan' | 'validee';
 const STATUSES: readonly string[] = ['a-faire', 'en-cours', 'a-verifier', 'a-corriger', 'attend-dylan', 'validee'];
@@ -210,11 +211,11 @@ export function readTeamReport(text: string): TeamReport {
   return { parts, ...(others.length ? { others } : {}), questions, ...(askers.length ? { askers } : {}), ...(states.length ? { states } : {}) };
 }
 
-const HIM = "(?:jarvis\\s+)?(?:l.)?(?:qwen 4|apprenti)(?![\\p{L}\\d])";
+const HIM = `(?:jarvis\\s+)?(?:l.)?(?:${NOM_ECRIT_APPRENTI})(?![\\p{L}\\d])`;
 /** Une phrase sur son travail : elle commence par lui, ou parle de sa mission. */
 const ABOUT_HIM = new RegExp(`^(?:\\*\\*)?${HIM}|(?<!\\p{L})(?:missions?|essais?)(?!\\p{L})[^.!?]{0,30}(?:de |\\()${HIM}`, 'iu');
 /** Le modèle choisi dans les réglages porte le même nom. */
-const THE_MODEL = /(?:qwen 4|apprenti)(?:\*\*)?\s*:?\s*(?:pour (?:coder|discuter|répondre)|peut |se (?:choisit|règle)|est (?:choisi|proposé|le modèle)|et |ou )/iu;
+const THE_MODEL = new RegExp(String.raw`(?:${NOM_ECRIT_APPRENTI})(?:\*\*)?\s*:?\s*(?:pour (?:coder|discuter|répondre)|peut |se (?:choisit|règle)|est (?:choisi|proposé|le modèle)|et |ou )`, 'iu');
 /** « Les trois premiers ont raté. Il recommence. » : la suite de ce qui est dit de lui. */
 const GOES_ON = /^(?:il|elle|ses|son|sa|lui|encore|(?:(?:les?|la|une?|l.)\s*)?(?:(?:deux|trois|quatre|cinq|\d+)\s+)?(?:premi|deuxi|second|troisi|quatri|cinqui|derni|autre|suivant))/iu;
 const ITS_LABEL = /^\s*(?:[-*]\s+)?(?:\*\*[^*\n]+\*\*\s*:?\s*)?/;

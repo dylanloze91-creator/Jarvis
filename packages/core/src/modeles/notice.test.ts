@@ -5,10 +5,11 @@ import { limitFor, STEP_LIMITS } from '../developer/engine/limits.js';
 import { fitLoopMessages } from '../developer/loopContext.js';
 import { createMessage } from '../types.js';
 import { codeNumCtx } from '../vitesse/contexteTete.js';
-import { isQwen4, modelManual, THINK_TOKENS } from './modelManual.js';
-import { OllamaProvider } from './ollama.js';
-import { createDefaultRegistry } from './registry.js';
-import type { ThoughtTrace } from './types.js';
+import { ficheDe } from './fiches.js';
+import { modelManual, THINK_TOKENS } from './notice.js';
+import { OllamaProvider } from '../providers/ollama.js';
+import { createDefaultRegistry } from '../providers/registry.js';
+import type { ThoughtTrace } from '../providers/types.js';
 
 type Sent = { think?: unknown; options: Record<string, unknown>; messages: { role: string; content: string; thinking?: string }[] };
 const CODE = 'qwen4-code:latest';
@@ -37,8 +38,8 @@ afterEach(() => vi.unstubAllGlobals());
 
 describe('chaque modèle avec sa notice (tâche 03v)', () => {
   it('reconnaît Qwen 4 sous toutes ses étiquettes, et rien d’autre', () => {
-    for (const name of ['qwen4:35b-a3b', CODE, 'hf.co/unsloth/Qwen4-35B-A3B-GGUF:Q4_K_M', ' Qwen4']) expect([name, isQwen4(name)]).toEqual([name, true]);
-    for (const name of ['qwen2.5:7b', 'qwen3.5:4b', 'qwen3.6:35b-a3b-coding', 'qwen3:4b', 'qwen4.5:9b', 'qwen40', 'ornith:9b']) expect([name, isQwen4(name)]).toEqual([name, false]);
+    for (const name of ['qwen4:35b-a3b', CODE, 'hf.co/unsloth/Qwen4-35B-A3B-GGUF:Q4_K_M', ' Qwen4']) expect([name, ficheDe(name)?.nom === 'Qwen 4']).toEqual([name, true]);
+    for (const name of ['qwen2.5:7b', 'qwen3.5:4b', 'qwen3.6:35b-a3b-coding', 'qwen3:4b', 'qwen4.5:9b', 'qwen40', 'ornith:9b']) expect([name, ficheDe(name)?.nom === 'Qwen 4']).toEqual([name, false]);
   });
 
   it('coder : réflexion « high » et les chiffres de la notice partent vraiment', async () => {

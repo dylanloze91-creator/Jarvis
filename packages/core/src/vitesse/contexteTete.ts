@@ -10,7 +10,8 @@
  */
 import type { ModelPlace } from '../agent/orchestraTeams.js';
 import { estimateTokens, exchangesOf, messagesTokens } from '../history/budget.js';
-import { isQwen4 } from '../providers/modelManual.js';
+import { ficheDe } from '../modeles/fiches.js';
+import { grandContexteDe } from '../modeles/savoirFaire.js';
 import { OLLAMA_RECOMMENDED_NUM_CTX } from '../providers/ollama.js';
 import type { ChatMessage } from '../types.js';
 
@@ -18,10 +19,15 @@ export const HEAD_NUM_CTX = 131_072;
 /** Un PC vendu « 64 Go » en montre un peu moins à Windows. */
 export const HEAD_MIN_RAM_BYTES = 60 * 1024 ** 3;
 
-/** Contexte demandé pour un modèle du chef d'orchestre. `ramBytes` : mémoire du PC, 0 si inconnue. */
-export function modelNumCtx(model: string, place: ModelPlace, ramBytes = 0): number {
-  const head = place === 'carte' && /^qwen4:35b/i.test(model.trim());
-  return head && ramBytes >= HEAD_MIN_RAM_BYTES ? HEAD_NUM_CTX : OLLAMA_RECOMMENDED_NUM_CTX;
+/**
+ * Contexte demandé pour un modèle du chef d'orchestre. `ramBytes` : mémoire du PC, 0 si inconnue. `head` : le modèle
+ * choisi comme tête, quel qu'il soit ; il lit ce qu'il sait lire (`grandContexteDe`), au plus `HEAD_NUM_CTX`.
+ */
+export function modelNumCtx(model: string, place: ModelPlace, ramBytes = 0, head = ''): number {
+  const name = model.trim();
+  const isHead = name === head.trim() || ficheDe(name)?.contexteSelonEtiquette?.test(name) === true;
+  if (place !== 'carte' || !isHead || ramBytes < HEAD_MIN_RAM_BYTES) return OLLAMA_RECOMMENDED_NUM_CTX;
+  return Math.max(OLLAMA_RECOMMENDED_NUM_CTX, Math.min(HEAD_NUM_CTX, grandContexteDe(name) ?? OLLAMA_RECOMMENDED_NUM_CTX));
 }
 
 /**
@@ -31,7 +37,7 @@ export function modelNumCtx(model: string, place: ModelPlace, ramBytes = 0): num
  * avait mesuré 65 536 ; la 03v, validée ensuite avec le vrai modèle, lui donne la taille de la tête : c'est elle qui reste.
  */
 export function codeNumCtx(model: string, ramBytes = 0): number {
-  return isQwen4(model) && ramBytes >= HEAD_MIN_RAM_BYTES ? HEAD_NUM_CTX : 16_384;
+  return ficheDe(model)?.contexteMesure && ramBytes >= HEAD_MIN_RAM_BYTES ? HEAD_NUM_CTX : 16_384;
 }
 
 /** Au-delà, le texte ne tient plus, avec les outils et la consigne, chez le petit modèle qui parle. */
@@ -41,6 +47,8 @@ const LONG_TEXT_CHARS = 10_000;
 const LONG_TEXT_PAUSE_MS = 30 * 60_000;
 /** Le texte et ce qui le suit, au plus : le reste du contexte est pour la consigne, les outils et la réponse. */
 const TEXT_ROOM_TOKENS = HEAD_NUM_CTX - 16_000;
+/** La même place pour une tête qui lit moins : la moitié au moins de ce qu'elle lit va au texte. */
+export const textRoom = (numCtx: number): number => Math.max(numCtx / 2, numCtx - 16_000);
 /** Où se trouve la demande quand un long texte est collé : au début ou à la fin. */
 const REQUEST_CHARS = 200;
 
@@ -291,11 +299,11 @@ function stateOf(message: ChatMessage, messages: readonly ChatMessage[]): 'en vu
 }
 
 /** Le premier long texte encore sous les yeux de la tête, s'il tient avec ceux qui le suivent ; `null` : aucun. */
-export function longTextFrom(messages: readonly ChatMessage[]): ChatMessage | null {
+export function longTextFrom(messages: readonly ChatMessage[], room: number = TEXT_ROOM_TOKENS): ChatMessage | null {
   const last = messages.at(-1);
   // Le texte qu'on vient de coller part toujours, coupé s'il le faut.
   const seen = messages.filter((message) => isGiven(message) && stateOf(message, messages) !== 'oublié');
-  return seen.find((message, index) => message === last || sizesOf(seen.slice(index)) <= TEXT_ROOM_TOKENS) ?? null;
+  return seen.find((message, index) => message === last || sizesOf(seen.slice(index)) <= room) ?? null;
 }
 
 /** Tout ce que la tête a sous les yeux : ce texte et les longs textes donnés après lui. */
@@ -345,10 +353,10 @@ const TEXT_HERE_NOTE =
   'Le long texte donné plus haut par l’utilisateur est dans cette discussion. « Relis le texte » parle de lui, jamais d’un fichier : réponds toi-même, à partir de lui. __SUITE__ Si la demande n’a aucun rapport avec lui, réponds normalement, sans en parler.';
 
 /** Un texte trop long arrive coupé au milieu : rien ne permet alors de dire qu'une chose n'y est pas. */
-export const textHereNote = (text: ChatMessage): string =>
+export const textHereNote = (text: ChatMessage, room: number = TEXT_ROOM_TOKENS): string =>
   TEXT_HERE_NOTE.replace(
     '__SUITE__',
-    sizeOf(text) <= TEXT_ROOM_TOKENS ? 'Ce qu’il ne dit pas, dis qu’il ne le dit pas.' : 'Il était trop long : il te manque un passage au milieu, dis-le si la réponse n’est pas dans ce que tu as.',
+    sizeOf(text) <= room ? 'Ce qu’il ne dit pas, dis qu’il ne le dit pas.' : 'Il était trop long : il te manque un passage au milieu, dis-le si la réponse n’est pas dans ce que tu as.',
   );
 
 export const LOST_TEXT_REPLY =

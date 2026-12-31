@@ -23,7 +23,7 @@ import {
   type Settings,
   type VolumeImpression,
   GAME_WORK_REPLY,
-  isQwen4,
+  saitReflechir,
 } from '@jarvis/core';
 import { strata } from '../strata/strataService.js';
 import { dossierDe } from '../essai/edition.js';
@@ -119,8 +119,8 @@ export function rechercheCotesPC(getSettings: () => Settings, searchRegistry: Se
           model,
           stream: false,
           format: 'json',
-          // Qwen 4 réfléchit d'office : ses 800 jetons y passeraient.
-          ...(isQwen4(model) ? { think: false } : {}),
+          // Un modèle qui réfléchit le fait d'office : ses 800 jetons y passeraient.
+          ...(saitReflechir(model) ? { think: false } : {}),
           messages: [
             { role: 'system', content: systeme },
             { role: 'user', content: demande },

@@ -280,7 +280,7 @@ const WHY: Record<ShortReason, string> = {
   'testeur-absent': 'le testeur n’a pas répondu à temps',
   'pas-depose': 'je n’ai pas pu donner mon texte à relire',
   'toujours-faux': 'mon texte était encore faux après deux corrections',
-  'sans-modele': 'Qwen 4 n’a pas pu le préparer',
+  'sans-modele': 'je n’ai pas pu le préparer',
 };
 
 /** La version courte : ni choix de Qwen 4, ni point du rapport, et elle dit combien elle en laisse. */

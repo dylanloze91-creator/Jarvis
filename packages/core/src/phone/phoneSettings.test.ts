@@ -583,7 +583,7 @@ describe('changement d’un réglage depuis le téléphone', () => {
     // Avec Qwen 4 comme cerveau, la tête ne se règle plus.
     expect(applyPhoneSettingChange(qwen4.next, 'orchestra.tete', false)).toEqual({
       ok: false,
-      error: 'Qwen 4 est déjà le cerveau : ce réglage ne sert pas.',
+      error: 'La tête répond déjà à tout : ce réglage ne sert pas.',
     });
     const back = applyPhoneSettingChange(qwen4.next, 'orchestra.cerveau', 'actuel');
     expect(back.ok).toBe(true);

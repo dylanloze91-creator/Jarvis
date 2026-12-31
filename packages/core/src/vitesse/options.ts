@@ -8,6 +8,7 @@
  * rechargé deux fois (10 chargements en 4 096 du 13 au 23 novembre). Ces appels prennent
  * maintenant les options de cette fonction.
  */
+import { modeleDe } from '../modeles/roles.js';
 import { activeOrchestra, activeRouter } from '../agent/orchestra.js';
 import { ORCHESTRA_TEAMS, teamAssignment, type ModelPlace } from '../agent/orchestraTeams.js';
 import { chatOllamaOptions } from '../machine/profile.js';
@@ -42,7 +43,7 @@ function placeOf(settings: Settings, model: string): ModelPlace | null {
 export function ollamaLoadOptions(settings: Settings, model: string, ramBytes = 0): OllamaLoadOptions {
   const place = placeOf(settings, model);
   if (place) {
-    return { num_ctx: modelNumCtx(model, place, ramBytes), ...(place === 'processeur' ? { num_gpu: 0 } : {}) };
+    return { num_ctx: modelNumCtx(model, place, ramBytes, modeleDe('tete', settings)), ...(place === 'processeur' ? { num_gpu: 0 } : {}) };
   }
   const chat = settings.provider === 'ollama' ? chatOllamaOptions(settings) : undefined;
   return {

@@ -352,6 +352,11 @@ const api: JarvisApi = {
     setFiche: (fiche: unknown) => ipcRenderer.invoke(IpcChannel.savoirFiche, fiche),
     act: (action) => ipcRenderer.invoke(IpcChannel.savoirAct, action),
   },
+  modeles: {
+    examen: () => ipcRenderer.invoke(IpcChannel.modelesExamen),
+    examiner: (modele: string) => ipcRenderer.invoke(IpcChannel.modelesExaminer, modele),
+    arreter: () => ipcRenderer.invoke(IpcChannel.modelesArreter),
+  },
   rates: {
     vue: () => ipcRenderer.invoke(IpcChannel.ratesVue),
     faux: (conversationId: string, reponse: string, rang: number) => ipcRenderer.invoke(IpcChannel.ratesFaux, conversationId, reponse, rang),

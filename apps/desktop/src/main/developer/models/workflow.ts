@@ -22,7 +22,7 @@ import {
   type ToolCallOutcome,
   type ToolManager,
   codeNumCtx,
-  isQwen4,
+  STRATA_SERT,
   modelManual,
   type ModelUsage,
   type ThoughtTrace,
@@ -262,7 +262,7 @@ export class CodeModelWorkflow {
       : { numCtx: codeNumCtx(modelId, headContext.ramBytes() ? (this.deps.system?.totalmem() ?? headContext.ramBytes()) : 0), keepAlive: '30m' };
     const { onThought } = this.deps;
     // Strata lit ce qu'il a reçu à son lancement : Jarvis compte avec cette taille, pas avec celle d'Ollama.
-    const limit = isQwen4(modelId) ? strata.contextLimit() : null;
+    const limit = STRATA_SERT(modelId) ? strata.contextLimit() : null;
     if (limit && base.numCtx && limit < base.numCtx) base.numCtx = limit;
     return { ...base, ...modelManual(modelId, usage, base.numCtx), ...(onThought && usage === 'code' ? { onThought } : {}) };
   }
@@ -557,6 +557,14 @@ export class CodeModelWorkflow {
     );
   }
 
+  /** De quoi vérifier le code écrit par un banc ; `null` : pas de copie de travail prête. */
+  async tscLocation(): Promise<{ nodePath: string; tscPath: string } | null> {
+    const root = await this.host.repoRoot();
+    const nodePath = await this.host.nodePath();
+    const tscPath = root ? join(root, 'node_modules', 'typescript', 'bin', 'tsc') : null;
+    return nodePath && tscPath && existsSync(tscPath) ? { nodePath, tscPath } : null;
+  }
+
   async benchmark(modelId: string): Promise<DeveloperState> {
     const stored = await this.ensureStored();
     const spec = codeModelById(modelId);
@@ -568,10 +576,7 @@ export class CodeModelWorkflow {
       );
     const expertsInRam =
       stored.validation?.modelId === modelId ? stored.validation.expertsInRam : false;
-    const root = await this.host.repoRoot();
-    const nodePath = await this.host.nodePath();
-    const tscPath = root ? join(root, 'node_modules', 'typescript', 'bin', 'tsc') : null;
-    const tsc = nodePath && tscPath && existsSync(tscPath) ? { nodePath, tscPath } : null;
+    const tsc = await this.tscLocation();
     return this.host.runTask(
       'benchmark',
       `Banc de code : ${spec.label}${expertsInRam ? ' (experts en RAM)' : ''}`,

@@ -124,7 +124,7 @@ describe.skipIf(!enabled)('simulation enceinte (Ollama, Whisper, Piper réels)',
     const raw = JSON.parse(
       readFileSync(join(process.env.APPDATA ?? '', '@jarvis', 'desktop', 'settings.json'), 'utf8').replace(/^\uFEFF/, ''),
     ) as Record<string, unknown> & { orchestra?: Record<string, unknown> };
-    const orchestra = { ...(raw.orchestra ?? core.SUGGESTED_ORCHESTRA), enabled: true, cerveau: cerveau === 'qwen4' ? 'qwen4' : 'actuel' };
+    const orchestra = { ...(raw.orchestra ?? core.REPARTITION_PROPOSEE), enabled: true, cerveau: cerveau === 'qwen4' ? 'qwen4' : 'actuel' };
     const settings = core.parseSettings({
       provider: 'ollama',
       ...(process.env.SIM_OLLAMA ? { baseUrl: process.env.SIM_OLLAMA } : {}),

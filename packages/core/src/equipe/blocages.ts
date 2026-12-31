@@ -4,6 +4,7 @@
  * Un travail long n'est pas un blocage. Celui qui envoie son code, écrit sur une carte ou sur sa ligne « État » est vivant ;
  * sans la liste des envois, personne n'est dit silencieux. Dans le doute, rien n'est dit.
  */
+import { DEBUT_NOM_APPRENTI } from '../modeles/fiches.js';
 import { plainOf } from '../pensebete/phrase.js';
 import { dateOf, type TeamCard } from '../topo/equipe.js';
 import type { TeamState } from '../topo/topo.js';
@@ -63,7 +64,7 @@ export interface VueAtelier {
 const NOMS: Record<string, string> = { senior: 'Le senior', testeur: 'Le testeur', 'testeur windows': 'Le testeur Windows', verificateur: 'Le vérificateur', correcteur: 'Le correcteur', bureau: 'Le développeur du bureau' };
 const sujetDe = (poste: string): string => NOMS[poste] ?? `« ${poste} »`;
 /** Ceux qui ne sont pas des agents : le chat, Dylan, l'apprenti. */
-const PAS_UN_AGENT = /^(?:dylan|responsable|claude|chat|le chat|jarvis|qwen|apprenti)/;
+const PAS_UN_AGENT = new RegExp(`^(?:dylan|responsable|claude|chat|le chat|jarvis|${DEBUT_NOM_APPRENTI})`);
 
 const TITRE_MAX = 60;
 const nom = (card: TeamCard): string => {
