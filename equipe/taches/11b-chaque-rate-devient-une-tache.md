@@ -60,3 +60,4 @@ Dans un Jarvis d'essai (chef d'orchestre allumé, dossier `C:\dev\jarvis-data` p
   - **Contrôles** (réuni à la version commune, sans rien enregistrer) : types bons ; style 0 erreur (3 avertissements) ; cœur 10 375 verts, 2 sautés ; bureau 2 538 verts, 13 sautés, les 17 rouges connus sous Linux.
   - **À savoir** : non repérées, sans dégât (rien n'est noté) : « tu confonds », « tu as répondu à côté », « c'est pas vrai, tu te trompes », « la musique s'est pas lancée », « non, pas du tout ». Et un raté corrigé qui ne revient qu'une fois n'est pas redonné à l'équipe (il en faut deux), alors que `rates.mjs --corrige` dit qu'il reviendra.
   - **Pas essayé** : Windows, voix, vrai tri par Qwen 4, l'écran des réglages.
+- 31/12, 3 h 52 (testeur Windows) : je prends l’essai d’avance Windows de `5008aeb3` (sans modèle : un faux serveur à la place d’Ollama).
