@@ -7,6 +7,7 @@ import {
   derniereValeur,
   enCoursNote,
   direCeQuiTourne,
+  sansFausseCorrection,
   phraseSansDemande,
   peutDireFini,
   ditFini,
@@ -560,7 +561,7 @@ interface SessionDeps {
   /** Carte 09e — « Jarvis, idée… » : gardée mot pour mot, par règles, avec le chef d'orchestre. Absent : comme avant. */
   idees?: { answer(said: string, confirmee?: boolean): Promise<string | null> };
   /** Carte 15b — « j'ai vendu deux bandeaux… » : noté par règles, sans modèle. Le tour est privé. Absent : rien ne change. */
-  commandes?: Pick<CommandesService, 'regarde' | 'oublie' | 'repond'>;
+  commandes?: Pick<CommandesService, 'regarde' | 'oublie' | 'repond' | 'prepare' | 'concerne' | 'autreTour' | 'bavardage'>;
   /** Carte 15f — « range ce ticket », avec une photo : lu par les yeux, contrôlé par du code, rangé après son oui. Privé. Absent : rien ne change. */
   depenses?: Pick<DepensesService, 'regarde' | 'oublie' | 'jette' | 'repond' | 'photo'>;
   /**
@@ -893,7 +894,7 @@ export class ChatSession {
       const idea = Boolean(this.deps.idees) && activeOrchestra(checkSettings) !== null && ((dictee !== null && !dictee.doute) || (this.ideaPending() !== null && reponseAuDoute(input.text) !== null));
       // Carte 15b — une vente, ou « en tout » juste après « en tout, ou chacun ? » : pour Jarvis, sans qu'un modèle en juge.
       const forOrders = activeOrchestra(checkSettings) === null ? null : this.deps.commandes?.regarde(input.text, deviceKey(chatDevice(input.place)), input.conversationId);
-      const ordersFirst = forOrders ? forOrders.sorte !== 'ordre' || forOrders.ordre.sorte === 'vente' : false;
+      const ordersFirst = forOrders ? !['ordre', 'laquelle'].includes(forOrders.sorte) || (forOrders.sorte === 'ordre' && forOrders.ordre.sorte === 'vente') : false;
       // Carte 15f — « oui », « 42,90 », juste après « je range cette dépense ? » : pour Jarvis.
       const forExpenses = activeOrchestra(checkSettings) !== null && this.readExpense(input)?.sorte === 'suite';
       // Carte 11a — « oui », juste après une question de l'équipe : la réponse est pour Jarvis.
@@ -949,7 +950,10 @@ export class ChatSession {
     // Carte 15b — une question (« en tout, ou chacun ? ») ne vaut que pour la phrase d'après.
     const taken = plan?.kind === 'dit' && plan.reply.private ? plan.reply.label : null;
     // Une vente ferme la question du ticket, et l'inverse : « le total c'est 40 » parle de la dernière.
-    if (taken !== 'Commandes') orders?.oublie(deviceKey(chatDevice(input.place)));
+    if (taken !== 'Commandes') {
+      orders?.oublie(deviceKey(chatDevice(input.place)));
+      orders?.autreTour(input.conversationId ?? (this.deps.discussion?.on() ? await this.deps.discussion.peek().catch(() => null) : null));
+    }
     if (taken !== 'Dépenses') this.deps.depenses?.oublie(deviceKey(chatDevice(input.place)));
     const known = plan?.kind === 'tete' || plan?.kind === 'dit' || plan?.kind === 'rendu' ? plan : null;
     if (plan && !known && (await this.planTurn(sender, input, controller, plan as PlanStart))) return;
@@ -1746,6 +1750,10 @@ export class ChatSession {
       );
       // Carte 04n, troisième retour : « Voilà, plus de minuteur. » sans outil. On relit le carnet, plus seulement les
       // mots : mêmes minuteurs à la fin d'un tour sur une phrase qui ne demandait rien = c'est dit.
+      // Carte 15b — la phrase parle d'une commande de cette discussion et aucune règle ne l'a prise : un modèle ne peut pas dire « noté ».
+      const commandesIci = route.reply === undefined ? this.deps.commandes?.concerne(input.text, conversation.id) : null;
+      if (commandesIci) run = sansFausseCorrection(run, commandesIci);
+      if (route.reply === undefined && !route.order && route.team === 'conversation') this.deps.commandes?.bavardage(conversation.id);
       const timersBefore = running.minuteurs?.length ?? 0;
       if (timersBefore > 0 && (route.team === 'quotidien' || route.team === 'conversation') && route.reply === undefined && !route.order && !repaired && !tellsOnly && phraseSansDemande(input.text, (text) => isPlainChat(text) || isThanks(text)) && readRequest(input.text).groups.size === 0)
         run = direCeQuiTourne(run, {
@@ -2356,16 +2364,20 @@ export class ChatSession {
     const { commandes } = this.deps;
     if (!commandes || this.ideaReply || input.attachments?.length || input.video || !activeOrchestra(this.deps.getSettings())) return null;
     const key = deviceKey(chatDevice(input.place));
-    let phrase = commandes.regarde(input.text, key, input.conversationId);
+    await commandes.prepare();
+    // La discussion commune arrive sans identifiant : une correction doit pourtant y retrouver sa commande.
+    const ici = input.conversationId ?? (this.deps.discussion?.on() ? await this.deps.discussion.peek().catch(() => null) : null);
+    let phrase = commandes.regarde(input.text, key, ici);
     if (!phrase || (this.deps.idees && lireIdeeDictee(input.text))) return null;
     const conversation = await this.loadConversation(input.conversationId, this.deps.discussion?.on() ? this.deps.discussion : null);
     // Une question posée depuis (« Qu'est-ce que je note ? ») attend cette phrase, sauf si c'est la vente en cours.
-    if (phrase.sorte === 'ordre' && !this.memory.askedElsewhere(conversation.id, chatDevice(input.place)) && (this.memory.questions.has(conversation.id) || this.memory.dailyQuestions.has(conversation.id)) && phrase.ordre.sorte !== 'vente') return null;
+    const reponse = phrase.sorte === 'sur' ? phrase.reponse === true : !['ordre', 'laquelle'].includes(phrase.sorte);
+    if (!reponse && !this.memory.askedElsewhere(conversation.id, chatDevice(input.place)) && (this.memory.questions.has(conversation.id) || this.memory.dailyQuestions.has(conversation.id)) && !(phrase.sorte === 'ordre' && phrase.ordre.sorte === 'vente')) return null;
     let reply: string | null = null;
     if (phrase.sorte === 'ordre' && phrase.ordre.sorte === 'vente') {
       // « Trente euros, non, quarante » : jamais la première valeur.
       const repair = lireReprise(input.text);
-      if (repair?.kind === 'corrigee') phrase = commandes.regarde(repair.text, key, input.conversationId) ?? phrase;
+      if (repair?.kind === 'corrigee') phrase = commandes.regarde(repair.text, key, ici) ?? phrase;
       else if (repair) reply = REPRISE_A_REDIRE;
       // « … et mets du jazz » : l'autre ordre se perdrait dans la vente.
       const ordered = (piece: string): boolean => directOrder(piece) !== null || looksLikePenseBeteIntent(piece) || extractSpotifyPlayQuery(piece) !== null;

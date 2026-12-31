@@ -39,6 +39,8 @@ export type OrdreCommande =
   | { sorte: 'corriger'; cible: string; derniere?: true; change: Changement }
   /** « Non, … 35 euros … » : une correction, mais pas comprise. Jarvis le dit ; elle ne part jamais à un modèle. */
   | { sorte: 'pas-compris' }
+  /** « Non, c'est faux », juste après une commande : quoi ? */
+  | { sorte: 'faux' }
   | { sorte: 'annuler' | 'reprendre' | 'livree'; cible: string; derniere?: true }
   | { sorte: 'bilan'; mois: { ecart: number } | { mois: number } | 'jour' | 'semaine' }
   | { sorte: 'liste' }
@@ -715,6 +717,64 @@ function lireCorrection(phrase: Phrase, dit: string, offset: number, now: Date, 
   return (precis && reprise) || ((ancien || reprise || ecart) && argent) || (reprise && article) ? { sorte: 'pas-compris' } : null;
 }
 
+/** « Non, c'est faux », « tu t'es trompé » : il n'a pas dit quoi. */
+const FAUX = /^(?:(?:ah|euh|oups|mais|bah|ben|non|nan) )*(?:(?:c est|c etait|tout est) (?:tout |completement )?(?:faux|pas (?:ca|bon|juste|correct))|(?:ce n est|ce n etait) pas (?:ca|bon|juste|correct)|faux|pas (?:bon|juste)|(?:tu t es|t es|tu as|t as) (?:trompee?|mal (?:compris|note|entendu))|il y a une erreur)(?: du tout)?$/;
+
+/**
+ * La phrase désigne-t-elle cette commande par ce qu'elle contient : le prix, le nombre, le jour ou le client remplacé,
+ * un article ou le client nommé ? C'est ce qui permet de la corriger plus tard dans la discussion, sans deviner.
+ */
+export function viseCommande(text: string, contenu: ContenuCommande): boolean {
+  const phrase = toPhrase(marquer(text));
+  const { text: dit, offset } = trimRequest(phrase);
+  const ancien = lireAncien(phrase, offset);
+  if (ancien?.valeur != null) {
+    if (ancien.sorte !== 'quantite' && ancienPrix(contenu, ancien.valeur) !== null) return true;
+    if (ancien.sorte !== 'prix' && contenu.lignes.some((one) => one.quantite === ancien.valeur && (!ancien.quoi || cleArticle(one.quoi) === cleArticle(ancien.quoi)))) return true;
+    // « 35 euros, pas 80 » : une autre commande que celle à 30.
+    return false;
+  }
+  if (ancien?.sorte === 'jour' && contenu.livraison && phrase.plain.slice(ancien.debut, ancien.fin).includes(SEMAINE[new Date(contenu.livraison.at).getDay()]!)) return true;
+  const mots = ` ${dit} `;
+  const client = contenu.client ? plainDe(contenu.client).split(' ').filter((mot) => mot.length > 2 && !/^(?:les?|la|mme|des|monsieur|madame)$/.test(mot)) : [];
+  return client.some((mot) => mots.includes(` ${mot} `)) || contenu.lignes.some((one) => new RegExp(` ${cleArticle(one.quoi)}[sx]? `).test(mots));
+}
+
+/** « Non, … », « en fait, … » : il revient sur quelque chose. */
+export const revientDessus = (text: string): boolean => REPRISE.test(`${trimRequest(toPhrase(marquer(text))).text} `);
+
+/** « Non, c'est faux », sans dire quoi. */
+export const ditFaux = (text: string): boolean => FAUX.test(trimRequest(toPhrase(text)).text.replace(/^jarvis /, ''));
+
+/** « Oui », « c'est ça » ; « non », « laisse » : la réponse à « tu parles de cette commande ? ». `null` : autre chose. */
+export function lireOuiNon(text: string): 'oui' | 'non' | null {
+  const dit = toPhrase(text).plain.replace(/(?: |^)(?:jarvis|merci|euh)(?= |$)/g, '').trim();
+  if (/^(?:oui|ouais|ouai|yes|si|exact|exactement|voila|tout a fait|c est (?:ca|elle|bien (?:ca|elle))|celle la|celle ci)(?: (?:oui|voila|c est ca|c est elle|c est bien ca|celle la|exactement|s il te plait|corrige(?: la)?|vas y))*$/.test(dit)) return 'oui';
+  return /^(?:non|nan|laisse(?: tomber)?|pas (?:celle la|du tout)|rien|oublie)(?: (?:non|laisse(?: tomber)?|pas (?:celle la|du tout)|rien|c est bon|oublie))*$/.test(dit) ? 'non' : null;
+}
+
+export type ChampCommande = 'prix' | 'nombre' | 'jour' | 'client';
+
+/** La réponse à « qu'est-ce qui est faux ? » : le nom de ce qui l'est, sans la bonne valeur. */
+export function lireChampFaux(text: string): ChampCommande | null {
+  const dit = toPhrase(text).plain.replace(/^(?:(?:euh|bah|ben|non|oui|c est|c etait|juste) )+/, '').replace(/ (?:est |qui est |n est )?(?:faux|fausse|pas bon|pas bonne|pas le bon|pas la bonne)$/, '');
+  if (/^(?:le |les )?(?:prix|montant|tarif)$/.test(dit)) return 'prix';
+  if (/^(?:le |la )?(?:nombre|quantite)$/.test(dit)) return 'nombre';
+  if (/^(?:le |la )?(?:jour|date|livraison|date de livraison|jour de livraison)$/.test(dit)) return 'jour';
+  return /^(?:le |la )?(?:client|cliente|nom)$/.test(dit) ? 'client' : null;
+}
+
+/** « C'est 35 euros », « 35 » : la bonne valeur, dite après « qu'est-ce qui est faux ? » (`champ` : ce qu'il a nommé). */
+export function lireBonneValeur(text: string, champ: ChampCommande | null, now: Date, contenu: ContenuCommande): OrdreCommande | null {
+  const nu = text.trim().replace(/^(?:non|oui|euh|en fait|c['’]est|c['’]était)[\s,]+/iu, '').replace(/^c['’]est\s+/iu, '');
+  const essais = [...(champ === 'prix' ? [`non, le prix c'est ${nu}`] : champ === 'nombre' ? [`non, la quantité c'est ${nu}`] : champ === 'client' ? [`non, le client c'est ${nu}`] : []), `non, ${nu}`];
+  for (const essai of essais) {
+    const lu = lireCommande(essai, now, contenu);
+    if (lu?.sorte === 'corriger') return lu;
+  }
+  return null;
+}
+
 const nomme = (text: string, simple: string): string => {
   // Le nom tel qu'il est écrit importe peu : la recherche ignore accents et majuscules.
   void text;
@@ -751,6 +811,7 @@ export function lireCommande(text: string, now: Date, juste: boolean | ContenuCo
   }
   if (juste) {
     if (/^(?:non )?(?:annule|efface|supprime|retire)(?: la| le| ca| tout)?$/.test(net)) return { sorte: 'annuler', cible: '' };
+    if (FAUX.test(net)) return { sorte: 'faux' };
     const correction = lireCorrection(phrase, dit, offset, now, juste === true ? null : juste);
     if (correction) return correction;
   }

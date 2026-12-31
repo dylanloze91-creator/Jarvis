@@ -522,7 +522,8 @@ une enceinte non modifiée garde exactement le même comportement ; `orchestra.c
 - **chaque mot doit être compris** (`net`, `LIAISON`, `MAL_LU`) : un mot en trop, et Jarvis relit ce qu'il a compris et demande au lieu de noter ; une réponse ou une correction suit la même règle, sinon la phrase garde son chemin (« finalement réveille-moi demain ») ;
 - une correction se lit avec la commande sous les yeux (`lireCorrection`, son `contenu`) : ce qu'elle remplace (« pas 30 ») et l'article nommé (« le logo ») sont mis à part d'abord, puis le reste se lit comme une valeur ; une correction pas comprise est **dite**, jamais envoyée à un modèle, qui répondrait « c'est corrigé » sans rien changer ;
 - jamais devinés : « en tout » ou « chacun », une quantité ou un jour vagues, la commande visée quand il y en a plusieurs ;
-- une question ne vaut que pour la phrase d'après, même appareil, même discussion ;
+- une question ne vaut que pour la phrase d'après, même appareil, même discussion ; **la commande, elle, reste celle de la discussion** (`Commande.discussion`, écrite au carnet) : une correction dite plus tard la change si elle la désigne (`viseCommande` : « pas 30 », le client, l'article) et que rien d'autre n'a été fait depuis ; sinon Jarvis demande laquelle ;
+- une phrase qui en parle et qu'aucune règle ne prend va au modèle, mais sa réponse est lue en entier avant de sortir (`sansFausseCorrection`) : jamais « je le note » sans écriture ;
 - « c'est noté » n'est dit qu'après relecture du fichier ; un carnet illisible n'est jamais remplacé ; rien n'est effacé (annulée, elle reste ; une correction garde la version d'avant) ;
 - le tour est privé (`PenseBeteTurn.private`) : ni mémoire, ni apprentissage, ni service en ligne ; aucun nom, article ni prix dans un journal ; les essais inventent leurs clients.
 

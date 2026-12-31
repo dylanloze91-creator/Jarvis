@@ -277,3 +277,118 @@ it('« la semaine prochaine » puis « jeudi » : la semaine d’après, à la v
   expect((await jarvis.say('non, mardi')).reply).toContain('à livrer mardi 2 février');
   expect(jarvis.rappels().map(([, jour]) => jour)).toEqual([2]);
 });
+
+/** Un modèle qui répond « c'est noté » à tout : rien de faux ne doit sortir (31 décembre 2026, troisième retour). */
+const MENT = (dit = 'C’est 2 logos à 35 € pièce, soit 70 € au total. Je le note.') => ({ brain: Array(20).fill('conversation') as string[], scripts: { CONVERSATION: Array(20).fill({ say: dit }) } }) satisfies TalkOptions;
+const VENDU = 'j’ai vendu 2 logos 30 euros chacun à Igor Valtin, à livrer samedi';
+
+describe('la correction dite plus tard dans la discussion', () => {
+  const prix = (one: { lignes: { prix: { centimes: number } | null }[] }) => one.lignes[0]!.prix!.centimes;
+
+  it('après « merci », « non, 35 euros pas 30 » corrige la commande ; aucun modèle ne la lit', async () => {
+    const jarvis = await start(MENT());
+    await jarvis.say(VENDU);
+    await jarvis.say('merci');
+    const tour = await jarvis.say('non, 35 euros pas 30');
+    expect(tour.reply).toContain('C’est corrigé : 2 logos à 35 € pièce pour Igor Valtin, 70 € en tout');
+    expect(tour.who).toEqual([]);
+    expect(prix(jarvis.carnet()[0]!)).toBe(3500);
+  });
+
+  it('après une vraie autre chose, il demande si c’est bien elle ; « oui » corrige, « non » ne touche à rien', async () => {
+    const jarvis = await start(MENT());
+    await jarvis.say(VENDU);
+    await jarvis.say('rappelle-moi demain à 10 heures d’appeler la banque');
+    await jarvis.say('merci');
+    expect((await jarvis.say('non, 35 euros pas 30')).reply).toBe('Rien n’a changé pour l’instant. Tu parles de cette commande : 2 logos à 30 € pièce pour Igor Valtin, 60 € en tout, à livrer samedi 2 janvier ?');
+    expect((await jarvis.say('non')).reply).toContain('je n’y touche pas');
+    expect(prix(jarvis.carnet()[0]!)).toBe(3000);
+    await jarvis.say('35 euros, pas 30');
+    expect((await jarvis.say('oui')).reply).toContain('C’est corrigé');
+    expect(prix(jarvis.carnet()[0]!)).toBe(3500);
+  });
+
+  it('rien ne la désigne : « non, 40 euros » après « merci » demande d’abord', async () => {
+    const jarvis = await start(MENT());
+    await jarvis.say(VENDU);
+    await jarvis.say('merci');
+    expect((await jarvis.say('non, 40 euros')).reply).toContain('Tu parles de cette commande : 2 logos');
+    expect(prix(jarvis.carnet()[0]!)).toBe(3000);
+    expect((await jarvis.say('oui, celle-là')).reply).toBe('40 € en tout, ou chacun ?');
+    expect((await jarvis.say('chacun')).reply).toContain('80 € en tout');
+  });
+
+  it('deux commandes au même prix : laquelle ? ; le nom suffit', async () => {
+    const jarvis = await start(MENT());
+    await jarvis.say('commande de Camille : un logo, 30 euros');
+    await jarvis.say('commande de Karim : un bandeau, 30 euros');
+    await jarvis.say('merci');
+    expect((await jarvis.say('non, 35 euros pas 30')).reply).toMatch(/^Rien n’a changé pour l’instant\. Laquelle : .*Camille.* ; .*Karim/);
+    expect((await jarvis.say('celle de Camille')).reply).toContain('C’est corrigé : 1 logo pour Camille, 35 €');
+    expect(jarvis.carnet().map(prix)).toEqual([3500, 3000]);
+  });
+
+  it('« 85 euros, pas 80 » juste après une autre commande : jamais la mauvaise', async () => {
+    const jarvis = await start(MENT());
+    await jarvis.say('commande de Camille : un logo, 80 euros');
+    await jarvis.say('commande de Karim : un bandeau, 40 euros');
+    expect((await jarvis.say('non, 85 euros pas 80')).reply).toContain('Tu parles de cette commande : 1 logo pour Camille');
+    await jarvis.say('oui');
+    expect(jarvis.carnet().map(prix)).toEqual([8500, 4000]);
+  });
+
+  it('« non, c’est faux » : quoi ? ; puis la bonne valeur', async () => {
+    const jarvis = await start(MENT());
+    await jarvis.say(VENDU);
+    expect((await jarvis.say('non, c’est faux')).reply).toContain('Qu’est-ce qui est faux : le prix, le nombre, le jour ou le client ?');
+    expect((await jarvis.say('le prix')).reply).toBe('Quel est le bon prix ?');
+    expect((await jarvis.say('35')).reply).toBe('35 € en tout, ou chacun ?');
+    expect((await jarvis.say('chacun')).reply).toContain('70 € en tout');
+    await jarvis.say('c’est faux');
+    expect((await jarvis.say('non, 40 euros chacun')).reply).toContain('80 € en tout');
+    await jarvis.say('c’est pas bon');
+    await jarvis.say('le jour');
+    expect((await jarvis.say('lundi')).reply).toContain('à livrer lundi 4 janvier');
+    await jarvis.say('c’est faux');
+    await jarvis.say('le client');
+    expect((await jarvis.say('Karim')).reply).toContain('pour Karim');
+  });
+
+  it('après un redémarrage, la même discussion retrouve sa commande', async () => {
+    const jarvis = await start(MENT());
+    await jarvis.say(VENDU);
+    const neuf = jarvis.faire();
+    await neuf.prepare();
+    const id = jarvis.carnet()[0]!.discussion!.id;
+    expect(neuf.regarde('non, 35 euros pas 30', 'x', id)).toMatchObject({ sorte: 'laquelle' });
+    expect(neuf.regarde('non, 35 euros pas 30', 'x', 'une autre discussion')).toBeNull();
+  });
+
+  it('une phrase que les règles ne comprennent pas : jamais « noté »', async () => {
+    const jarvis = await start(MENT());
+    await jarvis.say(VENDU);
+    await jarvis.say('merci');
+    for (const dit of ['pour Igor je crois que je lui avais dit un peu plus cher finalement', 'il m’a dit qu’il voulait payer 35 euros au lieu de ça']) {
+      const { reply } = await jarvis.say(dit);
+      expect(reply, dit).not.toMatch(/note/);
+      expect(reply, dit).toContain('Rien n’a changé');
+    }
+    expect((await jarvis.say('tu peux mettre 35 euros à la place ?')).reply).toContain('Rien n’a changé');
+    expect(prix(jarvis.carnet()[0]!)).toBe(3000);
+  });
+
+  it('sans vente dans la discussion, ou sur un autre sujet, rien ne change', async () => {
+    const jarvis = await start(MENT('D’accord.'));
+    for (const dit of ['non, 35', 'non, 35 euros pas 30', 'non, c’est faux', 'non, samedi']) expect((await jarvis.say(dit)).reply, dit).toBe('D’accord.');
+    await jarvis.say(VENDU);
+    await jarvis.say('raconte-moi une blague');
+    for (const dit of ['non, une autre', 'non, pas Netflix', 'en fait il fait beau', 'non merci']) expect((await jarvis.say(dit)).reply, dit).toBe('D’accord.');
+    jarvis.monde.now += 20 * 60_000;
+    expect((await jarvis.say('non, samedi')).reply).toBe('D’accord.');
+  });
+});
+
+it('ce qu’un modèle annonce sur le carnet', () => {
+  for (const dit of ['Je le note.', 'C’est noté !', 'C’est corrigé.', 'J’ai bien modifié le prix.', 'La commande est mise à jour.', 'Le prix est changé à 35 €.', 'D’accord, je corrige.', 'Voilà, c’est mis à jour.', 'Je mets à jour la commande.', 'Noté !']) expect(core.annonceUnChangement(dit), dit).toBe(true);
+  for (const dit of ['Rien n’a été changé.', 'Tu veux que je le note ?', 'Un logo coûte souvent 40 €.', 'D’accord.', 'Je n’ai rien noté.', 'Je ne l’ai pas modifié.']) expect(core.annonceUnChangement(dit), dit).toBe(false);
+});
