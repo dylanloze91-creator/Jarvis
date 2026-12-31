@@ -145,14 +145,14 @@ Branche `claude/equipe-12-codeur`, commit `5357a8de`.
   - **À essayer sous Windows** : `npx vitest`, `npm test`, `npx tsc` et `vite build` par le modèle, sans carte ; un projet dont un essai lance `npm run …` par la console ; une jonction vers l'extérieur ; ce que dit la carte. Le garde connaît `cmd` et les `.cmd`, mais je n'ai pu que le lire, pas le lancer.
   - **Pas touché** : le relecteur trop bavard ou à côté (« le module est en JavaScript »), le même qu'avant la 12 ; et « Bloqué » dans la mission mais « réussi » dans le rapport quand aucun essai ne se compte. Supprimer le fichier d'essais est maintenant vu comme un essai d'avant changé.
 - 31/12, 18 h 03 (vérificateur) : je prends le nouveau contrôle sans Windows de `5357a8de`.
-- 31/12, 18 h 40 (testeur) : **arrêté, Dylan éteint le PC pour le week-end.** Part « vrai modèle » **pas finie**, la carte reste `a-verifier`, à moi. Tout est sur `claude/equipe-12-banc`, dossier `tests/banc-codeur` (**à ne pas réunir** ; l'auteur ne lit pas `caches/` avant la fin).
+- 31/12, 18 h 31 (testeur) : **arrêté, Dylan éteint le PC pour le week-end.** Part « vrai modèle » **pas finie**, la carte reste `a-verifier`, à moi. Tout est sur `claude/equipe-12-banc`, dossier `tests/banc-codeur` (**à ne pas réunir** ; l'auteur ne lit pas `caches/` avant la fin).
   - **Fait, contrôles cachés** (ancienne façon, puis nouvelle) :
     - ventes après minuit : 7 sur 7, puis 7 sur 7 (`624b5046`) ;
     - remise : 9 sur 10 (le raté est un détail annoncé d'avance), puis 10 sur 10 (`624b5046`) ;
     - recherche sans accents : code juste, 24 sur 24, mais coupée à 45 minutes, puis 24 sur 24 (`eda6ecf5`) ;
     - point du mois : 9 sur 9, puis **8 sur 9, ratée** (`eda6ecf5`) : jours dans le désordre si le fichier l'est ;
     - « note … est réglé » (Jarvis) : **10 sur 12 des deux façons, ratée** : « prends note : … » et « ajoute à ma note rover : … » oubliés. C'est le modèle.
-  - **Compte provisoire** : 3 sur 5 pour chaque façon, 4 pour l'ancienne si l'on compte la recherche coupée par le temps. La nouvelle demande deux à six fois moins de travail au modèle. Trop tôt pour trancher.
+  - **Compte provisoire** : 3 sur 5 pour chaque façon, 4 pour l'ancienne si l'on compte la recherche coupée par le temps. La nouvelle demande 1,6 à 6 fois moins de travail au modèle. Trop tôt pour trancher.
   - **« Réussi » est presque toujours refusé à tort** : les cinq essais à la nouvelle façon finissent « à vérifier ». Deux fois sur cinq, la seule raison est « l'apprenti a changé ce qui décide des tests », alors qu'il a ajouté ses essais au fichier existant.
   - **Coupées en route, à refaire** : « où j'en étais ? » (j2), des deux façons ; rien à en tirer.
   - **Reste, dans l'ordre** : prendre la dernière version (`5357a8de`, pas essayée ici) ; `boucleLibre.test.ts` du bureau au calme, seul ; j2, j1, j3 des deux façons ; rejouer la nouvelle façon sur p1 et p2, et l'ancienne sur p3 (limite 100 minutes) ; les deux applications neuves par la fenêtre ; la case dans la vraie fenêtre ; « Annuler » pendant une commande longue ; la jonction et `vite build`.
