@@ -1,0 +1,37 @@
+/* Atelier : un établi en plein jour. La discussion est une grande feuille, les outils sont dans des tiroirs. */
+.st-atelier{--n:#173640;--r:#e4583a;--j:#f4b63f;--v:#2f7f86;--c:#fffaf0;background:#8fd0c3;color:var(--n);font-family:"Nunito Variable",sans-serif}
+.st-atelier .nom,.st-atelier h3,.st-atelier .dits b,.st-atelier .volets span{font-family:"Bricolage Grotesque Variable",sans-serif;font-weight:750}
+.st-atelier .nom{font-size:27px;letter-spacing:-.02em}.st-atelier .etat{font-size:.86em;font-weight:600;opacity:.75}
+.st-atelier .tete{height:60px;padding:0 16px 0 28px}
+.st-atelier nav button{height:42px;padding:0 13px;border-radius:14px;font-weight:700}.st-atelier nav button:hover{background:#17364018}.st-atelier nav .appeler{background:var(--r);color:#fff;padding:0 19px;box-shadow:0 4px 0 #a93820}
+.st-atelier .decor{z-index:0}.st-atelier .fil,.st-atelier .saisie,.st-atelier .volet,.st-atelier .code{z-index:1}
+.st-atelier .fil{background:var(--c);border-radius:26px;box-shadow:0 14px 34px #17364030}
+.st-atelier .msg.lui p{font-weight:500}.st-atelier .msg.toi p{background:var(--v);color:#fff;font-weight:600;padding:10px 20px;border-radius:22px 22px 6px 22px}
+.st-atelier .etapes{color:#1f6b57;font-weight:700}
+.st-atelier .carte{background:var(--j);border-radius:22px;padding:16px 20px;box-shadow:0 6px 0 #c98a14}.st-atelier .carte-b button{border-radius:14px;font-weight:800}.st-atelier .carte .oui{background:var(--n);color:#fff}.st-atelier .carte .non{background:#17364022}
+.st-atelier .saisie{background:var(--c);border-radius:22px;padding:0 9px;box-shadow:0 6px 0 #9a5a26,0 14px 24px #5b2f1040;font-weight:600}.st-atelier .saisie button{border-radius:14px}.st-atelier .saisie .envoyer{background:var(--r);color:#fff}
+.ec-petit.st-atelier .fil{left:16px;top:60px;width:522px;height:380px;padding:14px 18px 16px}.ec-petit.st-atelier .saisie{left:16px;width:688px;top:454px;height:52px}.ec-petit.st-atelier .saisie button{height:38px;width:38px}.ec-petit.st-atelier .carte{padding:12px 18px}
+.ec-grand.st-atelier .tete,.ec-dev.st-atelier .tete{height:84px;padding:0 40px 0 56px}.ec-grand.st-atelier .nom,.ec-dev.st-atelier .nom{font-size:36px}
+.ec-grand.st-atelier .fil{left:48px;top:88px;width:960px;height:648px;padding:30px 44px 32px}.ec-grand.st-atelier .saisie{left:48px;width:960px;top:762px;height:70px;padding:0 13px}
+.ec-grand.st-atelier .fil::-webkit-scrollbar{display:none}
+.st-atelier .volets{position:absolute;right:36px;bottom:26px;display:flex;gap:9px;z-index:2}
+.st-atelier .volets button{width:98px;height:96px;border-radius:14px;flex-direction:column;gap:5px;font-size:15px;color:#fff;box-shadow:inset 0 0 0 3px #ffffff30,0 6px 0 #6d3a14;position:relative;padding-bottom:12px}.st-atelier .volets svg{width:27px;height:27px}
+.st-atelier .volets button::after{content:"";position:absolute;bottom:8px;width:26px;height:6px;border-radius:3px;background:#ffffffc0}
+.st-atelier .v-jour{background:var(--j);color:var(--n)!important}.st-atelier .v-musique{background:var(--v)}.st-atelier .v-piece{background:#dd6a46}.st-atelier .v-machine{background:#24485a}.st-atelier .v-reglages{background:#f1e6cc;color:var(--n)!important}
+.st-atelier.volet-ouvert .v-jour{transform:translateY(12px)}
+.st-atelier .volet{right:36px;bottom:140px;width:470px;padding:28px 34px;border-radius:26px;background:var(--c);border-top:14px solid var(--j);box-shadow:0 18px 44px #17364050;transform:translateY(160px)}
+.st-atelier .liste time{color:#b8452b;font-weight:800}.st-atelier .liste li+li{border-top:2px dotted #17364030}.st-atelier .liste span{font-weight:600}
+.ec-petit.st-atelier .volet,.ec-tel.st-atelier .volet{right:16px;top:60px;bottom:auto;width:340px;padding:20px 26px}
+.ec-dev.st-atelier .fil{left:48px;top:88px;width:900px;height:648px;padding:30px 40px 32px}.ec-dev.st-atelier .saisie{left:48px;width:900px;top:762px;height:70px;padding:0 13px}
+.st-atelier .code{left:980px;top:88px;width:572px;padding:26px 30px;border-radius:26px;background:var(--n);color:#f3efe3;box-shadow:0 14px 34px #17364044}.st-atelier .fichiers li{border-radius:12px;font-weight:600}.st-atelier .fichiers .la{background:#ffffff1c}.st-atelier .fichiers em{color:#9fe8c4}.st-atelier .fichiers s{color:#ffb09b}.st-atelier pre{font-family:"JetBrains Mono Variable",monospace;font-size:13px;color:#d4f2dd;background:#0e252d;border-radius:14px;padding:12px 4px}
+.ec-dev.st-atelier .code pre{margin-bottom:12px}
+.st-atelier .code-ferme{right:40px;top:92px;height:58px;padding:0 24px;border-radius:16px;background:var(--n);color:#fff;font-weight:700}
+.st-atelier .mission{background:#e7f3ec;border-radius:20px;padding:18px 22px}.st-atelier .mission li{color:#6b8187;background:#fff;border-radius:14px;padding:10px 14px;border-bottom:6px solid #cfdcd8}.st-atelier .mission li b{font-weight:800}.st-atelier .mission .fait{color:var(--n);border-color:#3fa37d}.st-atelier .mission .cours{color:var(--n);border-color:var(--j)}
+.st-atelier .choix button{border-radius:16px;background:#e3ece9;font-weight:800}.st-atelier .choix button:first-child{background:var(--v);color:#fff}
+.ec-tel.st-atelier .scene{height:400px}.ec-tel.st-atelier{background:#e09a5a}.ec-tel.st-atelier .tete{height:66px;padding:12px 14px 0 20px}.ec-tel.st-atelier .etat{display:none}.ec-tel.st-atelier .fil{left:12px;top:228px;width:366px;height:520px;padding:18px 20px}.ec-tel.st-atelier .saisie{left:12px;width:366px;top:764px;height:60px}
+.st-atelier[class*=appel] .tete{height:84px;padding:0 48px;justify-content:space-between}.ec-tel-appel.st-atelier .tete{padding:0 22px}
+.st-atelier .dits{bottom:116px;z-index:2;background:var(--c);border-radius:26px;padding:14px 38px 18px;width:auto;max-width:92%;white-space:nowrap;box-shadow:0 8px 0 #9a5a26}.st-atelier .dits p{font-size:30px;font-weight:700}.st-atelier .dits b{color:var(--r);font-size:17px}
+.st-atelier .cmd{z-index:2;bottom:30px}.st-atelier .cmd button{border-radius:18px;background:var(--c);font-weight:800;box-shadow:0 5px 0 #9a5a26}.st-atelier .cmd .fin{background:var(--r);color:#fff;box-shadow:0 5px 0 #8f2d17}
+.st-atelier .noms span{--repos:0}.st-atelier .noms .la{background:var(--n);color:#fff;padding:7px 16px;border-radius:12px;font-size:19px;margin-top:-22px}
+.ec-tel-appel.st-atelier .dits{white-space:normal;width:350px;padding:12px 18px 16px;bottom:160px}.ec-tel-appel.st-atelier .dits p{font-size:20px}.ec-tel-appel.st-atelier .cmd button{border-radius:24px}.ec-tel-appel.st-atelier .cmd .fin span{color:var(--n)}.ec-tel-appel.st-atelier .noms .la{font-size:16px}
+.ec-petit.st-atelier .carte-t{gap:10px}.ec-petit.st-atelier .carte-t p{font-size:.88em}.ec-appel.st-atelier .noms .la{padding:9px 20px}

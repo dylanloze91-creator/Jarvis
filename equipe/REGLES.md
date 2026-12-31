@@ -30,7 +30,7 @@ Dylan : apporter les bases de tout ce qui est prévu, que le tout fonctionne ens
 
 ## Le cap jusqu'à jeudi 31 décembre au soir (responsable, 30 décembre, 10 h 40)
 
-L'abonnement de Dylan sera sans doute épuisé dans la nuit de jeudi à vendredi. But : une 5.0.86 **prête à publier** avant. La publication attend toujours son « publie ».
+L'abonnement de Dylan sera sans doute épuisé dans la nuit de jeudi à vendredi. But : une 5.0.86 **prête à publier** avant. La publication : voir « Publier la 5.0.86 », plus haut (autorisée sous conditions le 31 décembre).
 
 1. **D'abord finir ce qui est commencé** : tout ce qui est `a-corriger`, `a-verifier` ou `en-cours`.
 2. **Senior, ensuite, dans cet ordre** : 03s si elle a encore une raison d'être, 04k, 04l, puis 09j et **08c** (11a est au développeur du bureau). Les autres cartes neuves attendent la version d'après. **Une suite qui attend son tour n'arrête personne** : note-la et prends la carte suivante de cette liste, avec les essais du sujet seulement (30/12, 17 h 54). Rien de gros commencé s'il ne peut pas être vérifié jeudi.
@@ -38,11 +38,44 @@ L'abonnement de Dylan sera sans doute épuisé dans la nuit de jeudi à vendredi
    - **30 décembre, 14 h 21** : le testeur garde ce qui demande Qwen 4 ; 04n, 04q et 09e passent au testeur Windows, avec le petit modèle.
 4. Une carte pas prête à ce moment-là ne retarde pas les autres : elle reste sur sa branche.
 
+## Depuis la publication de la 5.0.86 (responsable, 31 décembre, 7 h 08)
+
+La 5.0.86 est en ligne : **ce qui était rangé entre dans la version d'après**, et `claude/equipe` se réunit de nouveau normalement. Ordre : 15e, 15a, 15b, 11b, 11d, 15f, 15c, 14. Une carte à la fois, la suite complète après chaque groupe. Le senior continue la 09j étape 2, puis la 12. **Publier la version d'après attend un nouveau « publie » de Dylan.** Ceci passe devant « Cette nuit », « Le cap » et « Le travail à côté ».
+
+## Cette nuit : finir la 5.0.86, et avancer tout le reste (Dylan, 31 décembre, 1 h 06)
+
+« Si on peut publier, on publie, sinon on fait toutes les autres tâches. » La 5.0.86 n'est pas encore prête : il manque la 03z et l'essai de tout ensemble. **Dylan autorise la publication dès que c'est terminé** (31 décembre, 1 h 14, dit au responsable) : voir « Publier la 5.0.86 », juste dessous. Cette partie passe devant « Le cap » et « Le travail à côté » quand elles disent autre chose.
+
+1. **Senior** : la **03z** d'abord. Ensuite, à côté : la **09j, étape 2**, puis la **12** (la page qui compare, puis l'étape 1). Une correction de la 5.0.86 passe toujours devant.
+2. **Testeur** : l'essai de tout ensemble, sur la version commune, dans la vraie fenêtre et avec le vrai modèle : mémoire des discussions, parler de l'équipe, rappels et listes, musique, atelier (sans imprimer), téléphone, une mission de code. Résultat en cinq lignes dans `RAPPORT.md`. Puis la 03z sous Windows, et la suite complète si du code a été réuni. Si Dylan se sert de sa carte graphique, il passe avant.
+3. **Vérificateur et correcteur** : rien pour la 5.0.86 ? **Contrôlez d'avance les cartes rangées** (`code: pret`), dans cet ordre, celui des branches : 15b, 15e, 15a, 11b, 11d, 15f, 15c.
+   - Même soin que d'habitude, part sans Windows seulement. **Ne réunissez rien dans `claude/equipe`, ne changez ni `statut` ni `quand:`.** Le résultat va au journal (« **Contrôles d'avance** : bon » ou « à corriger », avec le commit) et dans l'en-tête : `controle: bon` ou `controle: a-corriger`.
+   - Une carte `controle: a-corriger` est réparée sur sa branche par le correcteur, qui met `repare: correcteur` et `controle: a-refaire`. L'autre la contrôle : personne ne juge ce qu'il a réparé.
+   - Des branches partent les unes des autres : après une réparation, dites sur la carte quelles branches suivantes doivent la reprendre.
+4. **Développeur du bureau** : une carte à lui `controle: a-corriger` pour la deuxième fois, puis la **17** (uniquement des visuels, demande de Dylan), puis la **14**, sur une branche partie de `claude/equipe-15c-la-nuit`. Elle n'attend plus la 09j : elle se range comme les autres, avec `code: pret`.
+5. **Pas cette nuit** : 15g (choix de Dylan entre FreeCAD et Blender, et elle suit la 14), 10a (il faut sa voix), 04k (il faut une autre idée), 11 (à découper avec lui).
+6. À 85 % de l'abonnement, l'arrêt vaut pour tout ce travail à côté.
+7. **Le but de Dylan (1 h 11) : le plus possible de choses faites quand il se lève.** Personne ne s'arrête tant qu'il reste du travail prêt :
+   - **testeur Windows** : la part Windows sans modèle des cartes rangées qui portent `controle: bon`, sur leur branche ;
+   - **testeur**, après la 5.0.86 : leur part avec un vrai modèle (15f, 15c et 11b d'abord) ;
+   - tous deux écrivent « **Essai d'avance** : bon » ou « à corriger » au journal, sans rien réunir. « À corriger » : `controle: a-corriger` ;
+   - coincé, ou un accord de Dylan manque : note-le dans `RAPPORT.md` et prends la suite. Vite ne veut pas dire bâclé.
+
+**Publier la 5.0.86** (autorisé par Dylan le 31 décembre à 1 h 14, pour cette version seulement). Le testeur publie, sans lui redemander, quand **tout** ceci est vrai et écrit dans `RAPPORT.md` avec le commit :
+- la 03z est validée des deux côtés et réunie, et aucune autre carte de la 5.0.86 n'est `a-corriger` ou `a-verifier` ;
+- la suite complète sous Windows est verte sur le commit publié, types et style bons ;
+- l'essai de tout ensemble, dans la vraie fenêtre et avec le vrai modèle, est bon : aucun défaut dangereux, rien qui marchait et qui ne marche plus ;
+- aucune carte rangée (`code: pret`) n'est dedans, et aucun secret ni donnée personnelle.
+
+Une seule de ces lignes manque ou est douteuse : **on ne publie pas**, on répare ou on le lui dit au matin. Publier se fait par `release.sh`, sans rien contourner ni forcer ; si Claude Code bloque la publication, note-le dans `RAPPORT.md` et attends Dylan. Ensuite, vérifie que la version, l'installateur et `latest.yml` sont bien en ligne.
+
+**Après la publication** : mettre à jour son Jarvis de tous les jours attend son accord, donné dans la session du testeur. Une fois mis à jour, le testeur le **lance** (Dylan, 1 h 07) et vérifie qu'il démarre sous le bon numéro, avec ses réglages et ses discussions, sans couper un jeu ni une discussion en cours.
+
 ## Le travail à côté (demande de Dylan, 30 décembre, 18 h 05)
 
 Le développeur du bureau construit d'avance les cartes de la version d'après, pendant que les autres finissent la 5.0.86. **Les deux ne se mélangent pas.**
 
-- Ses cartes, dans cet ordre : 11a (elle, dans la 5.0.86), puis 15b, 15e, 15a, 11b, 11d, 15f, 15c. La 14 et la 15g attendent la publication : la 14 change une vingtaine de fichiers où les autres travaillent, la 15g attend un choix de Dylan.
+- Ses cartes, dans cet ordre : 11a (elle, dans la 5.0.86), puis 15b, 15e, 15a, 11b, 11d, 15f, 15c. La 15g attend un choix de Dylan (la 14 : voir « Cette nuit »).
 - **Finie, une carte à côté se range** : `statut: a-faire`, `quand: apres-5086` et `code: pret` en tête, avec la branche et le commit dans le journal. Personne ne la contrôle, ne la réunit ni ne la corrige avant que le responsable retire `quand:`. Elle devient alors `a-verifier`.
 - Elle peut s'appuyer sur une carte `code: pret` pas encore validée : la nouvelle branche part de celle-là, et le journal le dit.
 - Rien de ce travail n'entre dans `claude/equipe` avant la publication, sauf la carte et le rapport.

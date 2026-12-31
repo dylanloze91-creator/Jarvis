@@ -1,6 +1,6 @@
 // Toujours en premier : un Jarvis d'essai prend ses propres dossiers avant tout le reste.
 import './essai/boot.js';
-import { readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { readRouterScore } from './orchestra/routerScore.js';
 import { join } from 'node:path';
 import {
@@ -132,9 +132,13 @@ import { dossierEquipe, IdeesService } from './idees/service.js';
 import { CommandesService } from './commandes/service.js';
 import { creerLireTicket } from './depenses/lireTicket.js';
 import { DepensesService } from './depenses/service.js';
+import { BoiteEquipe } from './equipe/boite.js';
+import { EquipeService } from './equipe/service.js';
+import { DOSSIER_APERCUS, enregistrerApercu } from './bandeau/enregistrer.js';
+import { ProjetsService } from './projets/service.js';
 import { TriDuSoir } from './idees/triDuSoir.js';
 import { InitiativeService, NEWS_AFTER_TALK_MS } from './initiative/service.js';
-import { readTeam } from './topo/lire.js';
+import { readTeam, type TeamMemory } from './topo/lire.js';
 import { TopoFolder } from './topo/relecture.js';
 import { TopoService } from './topo/service.js';
 import { windowAnnounceChannel } from './pensebete/channels.js';
@@ -328,7 +332,7 @@ const localLearning = new LocalLearningController(
     listLearning: () => knowledge.listLearning(),
     applyLearning: (record) => knowledge.applyLearning(record),
     setLearningStatus: (id, status) => knowledge.setLearningStatus(id, status),
-    deleteLearning: (id) => knowledge.deleteLearning(id),
+    deleteLearning: (id) => selfMemory.remove(id),
     correctLearning: (id, content) => knowledge.correctLearning(id, content),
     restoreLearning: (id) => knowledge.restoreLearning(id),
     readRuns: async () => {
@@ -827,6 +831,7 @@ const selfMemory: SelfMemory = new SelfMemory({
   store,
   knowledge,
   on: () => autoMemoryOn(settings),
+  recalls: () => activeOrchestra(settings) !== null,
   model: talkingModel,
   busy: () => gpuInUse() || images.working || recaps.working || topo.working || triDuSoir.working,
   onRetained: (records) => {
@@ -895,6 +900,18 @@ const depenses = new DepensesService({
   ventes: (periode) => commandes.bilan(periode),
   log: (line) => console.warn(line),
 });
+/** Carte 11a — piloter l'équipe en parlant : lue sur le dépôt public, sans jeton ; ce qui est dit reste dans un dossier du PC. */
+const teamMemory: TeamMemory = {};
+const equipe = new EquipeService({
+  dossier: dossierEquipe,
+  boite: new BoiteEquipe(dossierEquipe),
+  read: () => readTeam(fetch, teamMemory),
+  idee: (texte) => ideesService.pourLEquipe(texte),
+  log: (line) => console.warn(line),
+});
+void equipe.prepare().catch(() => undefined);
+/** Carte 15a — « où j'en étais ? » : listes, notes, mémoire et cartes de l'équipe, en lecture seule. */
+const projets = new ProjetsService({ pensebete, memoire: knowledge, equipe, log: (line) => console.warn(line) });
 const boursePort = { answer: (text: string, device?: string, signal?: AbortSignal) => bourse.answer(text, device, signal) };
 
 const session = new ChatSession({
@@ -943,6 +960,8 @@ const session = new ChatSession({
   idees: ideesPort,
   commandes,
   depenses,
+  equipe,
+  projets,
   savoir: internetDuSavoir,
   savoirNotes,
 });
@@ -999,6 +1018,8 @@ function newPhoneSession(): ChatSession {
     idees: ideesPort,
     commandes,
     depenses,
+    equipe,
+    projets,
     savoir: internetDuSavoir,
     savoirNotes,
   });
@@ -1276,6 +1297,8 @@ const speakers = new SpeakerService({
       idees: ideesPort,
       commandes,
       depenses,
+      equipe,
+      projets,
       savoir: internetDuSavoir,
       savoirNotes,
     });
@@ -1426,7 +1449,7 @@ const bourse: BourseService = new BourseService({
 const topo: TopoService = new TopoService({
   file: () => join(app.getPath('userData'), 'initiative', 'topo.json'),
   settings: () => settings,
-  read: () => readTeam(),
+  read: () => readTeam(fetch, teamMemory),
   model: async () => {
     if (!activeOrchestra(settings) || !teteOn(settings.orchestra)) return null;
     const { model, place } = teteAssignment(settings.orchestra);
@@ -1495,10 +1518,12 @@ const privacy = new PrivacyService({
     remove: async (id) => {
       await store.remove(id);
       if (discussion.on()) await discussion.forget(id);
+      await knowledge.forgetConversation(id);
     },
     clear: async () => {
       await store.clear();
       if (discussion.on()) await discussion.forget();
+      await knowledge.forgetConversation();
     },
   },
   recipes,
@@ -1595,6 +1620,8 @@ async function bootstrap(): Promise<void> {
   if (migrated.changed) await writeSettings(migrated.disk);
   // Réglage absent (cas habituel) : rien n'est lancé, rien n'est lu.
   void ollamaSplit.sync().catch(() => undefined);
+  // Carte 04l : l'armoire gardait les passages de discussions supprimées avant qu'elle sache les oublier.
+  void store.ids().then((ids) => (ids?.length ? knowledge.pruneConversations(ids) : undefined)).catch(() => undefined);
   strata.start();
   gameWatch.sync();
   tools = buildTools();
@@ -2218,6 +2245,7 @@ function registerIpc(): void {
     await store.remove(id);
     // La discussion en cours vient d'être supprimée : la phrase suivante, d'où qu'elle vienne, en ouvre une neuve.
     if (discussion.on()) await discussion.forget(id);
+    await knowledge.forgetConversation(id);
   });
   ipcMain.handle(IpcChannel.historyRecap, async (_event, id: string) => (await store.get(id))?.recap ?? null);
   ipcMain.handle(IpcChannel.historyRecapClear, async (_event, id: string) => {
@@ -2226,6 +2254,7 @@ function registerIpc(): void {
   ipcMain.handle(IpcChannel.historyClear, async () => {
     await store.clear();
     if (discussion.on()) await discussion.forget();
+    await knowledge.forgetConversation();
   });
   ipcMain.handle(IpcChannel.discussionState, async (): Promise<DiscussionState> =>
     discussion.on() ? { shared: true, id: await discussion.peek() } : { shared: false, id: null },
@@ -2353,6 +2382,17 @@ function registerIpc(): void {
     typeof name === 'string' && name.length > 0 && name.length <= 120 ? pensebete.readNote(name) : null,
   );
   // Le dossier ouvert est toujours celui des notes : rien ne vient de la fenêtre.
+  // Carte 15e — l'aperçu d'un bandeau : nom et dossier fixés ici, rien ne vient de la fenêtre que l'image.
+  ipcMain.handle(IpcChannel.bandeauEnregistrer, (_event, octets: unknown, publier: unknown) => enregistrerApercu(app.getPath('documents'), octets, publier));
+  ipcMain.handle(IpcChannel.bandeauDossier, async () => {
+    const dossier = join(app.getPath('documents'), DOSSIER_APERCUS);
+    try {
+      await mkdir(dossier, { recursive: true });
+      return (await shell.openPath(dossier)) === '';
+    } catch {
+      return false;
+    }
+  });
   ipcMain.handle(IpcChannel.pensebeteOpenNotes, async () => {
     try {
       return (await shell.openPath(await pensebete.ensureNotesFolder())) === '';

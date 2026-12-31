@@ -35,7 +35,8 @@ const EMPTY = new Set(
 
 /** Le début d'un mot : « perceuse » et « perceuses », « portail » et « portails ». */
 const stem = (word: string): string => word.slice(0, 5);
-const subjects = (text: string): string[] => [
+/** De quoi parle la phrase, en débuts de mots (cinq lettres). */
+export const talkSubjects = (text: string): string[] => [
   ...new Set(
     foldRequest(text)
       .split(/[^a-z0-9]+/u)
@@ -72,12 +73,12 @@ const KEPT = 4;
  * (« bon, on prend la première »). `history` : sans la question.
  */
 export function earlierExchanges(question: string, history: readonly ChatMessage[], inReplies = false): Exchange[] {
-  const about = subjects(question);
+  const about = talkSubjects(question);
   if (!about.length) return [];
   const all = exchanges(history);
   const scored = all
     .map((exchange, index) => {
-      const words = new Set(subjects(inReplies ? exchange.replied : exchange.said));
+      const words = new Set(talkSubjects(inReplies ? exchange.replied : exchange.said));
       return { index, score: about.filter((word) => words.has(word)).length };
     })
     .filter(({ score }) => score > 0)

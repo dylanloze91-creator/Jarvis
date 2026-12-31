@@ -132,6 +132,7 @@ export * from './agent/textQuestion.js';
 export * from './agent/directOrders.js';
 export * from './agent/fileOrders.js';
 export * from './agent/earlierTalk.js';
+export * from './agent/souvenir.js';
 export * from './agent/teamTurn.js';
 export * from './agent/discussionWork.js';
 export * from './agent/privateTurns.js';
@@ -716,6 +717,10 @@ export * from './savoir/index.js';
 export * from './initiative/index.js';
 // Le topo de l'équipe, envoyé sur le téléphone (carte 11c).
 export * from './topo/index.js';
+// Piloter l'équipe en parlant à Jarvis (carte 11a).
+export * from './equipe/index.js';
+// « Où j'en étais ? » sur un projet, ou sur tous (carte 15a).
+export * from './projets/index.js';
 // Un jeu tourne : il passe avant tout (carte 09f).
 export * from './jeu/jeu.js';
 // VX, le logiciel de montage : où il en est, et ce qu'on lui demande.
@@ -727,3 +732,7 @@ export * from './logo/index.js';
 export * from './commandes/index.js';
 // Les tickets et factures en photo (carte 15f).
 export * from './depenses/index.js';
+
+// L'aperçu d'un bandeau sur la photo d'une voiture (carte 15e).
+export { bordDuBandeau, coinsImpossibles, masquerZone, poserBandeau, rangerCoins, repererDevant, tailleDe as tailleDuBandeau } from './bandeau/index.js';
+export type { BandeauPose, Coins, Devant, ImageRgba as PhotoRgba, Point as PointPhoto, Peint, ReglagesBandeau, Zone as ZonePhoto } from './bandeau/index.js';

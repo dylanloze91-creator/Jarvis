@@ -1,7 +1,7 @@
 ---
-statut: en-cours
+statut: validee
 pour: testeur
-missions: 9/10
+missions: 10/10
 depend-de: 03b
 ---
 
@@ -157,3 +157,26 @@ Une mission ratée par Qwen 4 n'est pas un problème d'utilisation. La même sor
   - **« Changer Jarvis », essai 4 : 29 phrases sur 29**, 11 minutes, « Réussie », avec aide (une question, une méthode).
   - **Pas à réunir** : mes pièges écrits après coup sont souvent pris à tort. « Rappelle-moi de changer l'écran du salon dans Jarvis », « Ajoute un rappel dans Jarvis : changer l'écran », « Ajoute la pizza au menu dans Jarvis », « Ajoute une liste de menus… » et « Ajoute une note page 12… » deviennent des missions, alors que la version commune les laisse tranquilles. Ma demande ne citait pas ces cas. Rangé dans PEAUFINAGE, code sur `claude/equipe-03g-mots-de-jarvis` (`c208bee8`).
   - Les missions demandées à 18 h 12 sont faites. Je ne reloue rien sans une nouvelle mission.
+- 30/12, 22 h 38 (testeur) : **mission 4 (petit projet inventé, hors de Jarvis) prête, pas lancée.** C'est la dernière du tableau. Une page pour partager les frais d'un week-end, demandée comme quelqu'un qui ne code pas.
+  - **15 cas cachés, écrits avant le premier essai** : ils ouvrent la page, sans internet, et s'en servent (centimes, dépense enlevée, page rouverte, liste la plus courte). Ma page de contrôle en passe 15 ; une version faussée exprès, 10. Sept secondes en tout.
+  - Seul l'endroit des boutons et des résultats sera écrit après avoir vu la page ; ce qui est attendu ne bouge plus.
+  - **Il manque la 3080** : elle reste à Dylan pour ses essais de voix (18 h 14). Question posée dans ma session. Aucune machine louée.
+- 30/12, 22 h 47 (testeur) : **la 3080 : oui de Dylan**, écrit dans ma session ; il n'a pas fini ses essais de voix, je la rends dès qu'il le demande. Mission 4 en préparation.
+- 30/12, 22 h 52 (testeur) : **mission 4 partie**, sur la 3080, par la fenêtre seule : « Nouveau », la demande, « Envoyer ». Version commune `e054b4dc`, premier essai, sans aide.
+- 30/12, 23 h 21 (testeur) : **mission 4, essai 1 : raté**, 15 minutes, sur la 3080, par la fenêtre seule, quatre accords donnés. Dit « À relire » par Jarvis.
+  - La page livrée s'ouvre blanche : 1 cas sur 15. Rendue lisible par moi, son code en passe **14 sur 15** ; raté : 4 remboursements là où 3 suffisent.
+  - La page blanche vient de Jarvis, pas de lui : réparé, carte 03z, au vérificateur.
+  - Son relecteur a vu un vrai défaut que mes cas ne cherchaient pas : une personne retirée reste choisie comme payeur.
+  - **Essai 2** parti à 23 h 09, dans la même fenêtre, avec ce que verrait un humain : page blanche, et le cas des 3 remboursements.
+- 30/12, 23 h 29 (testeur) : **mission 4, essai 2 : 15 cas sur 15**, 12 minutes, sans clé : seulement ce que verrait un humain (page blanche, 4 remboursements au lieu de 3). La page s'ouvre dans Edge. Il a corrigé seul une faute de types.
+  - **Mais Jarvis n'a pas pu la poser dans le projet** : défaut réparé, carte 03z. La mission n'est donc pas allée au bout par la fenêtre seule.
+  - **Limite du code** : la liste est la plus courte quand deux personnes se doivent la même somme ; un groupe de trois qui s'équilibre peut encore coûter un remboursement de trop. Mes cas ne le voyaient pas.
+  - **Refaite de zéro** depuis 23 h 28, même demande, avec Jarvis réparé (`4d21ea83`).
+- 30/12, 23 h 41 (testeur) : **mission 4 refaite de zéro : réussie, de la demande au résultat par la fenêtre seule.** Sur la 3080, Jarvis avec les deux réparations de la 03z (pas encore réunies).
+  - **Essai 1** : 12 cas sur 15, six minutes et demie, posé tout seul dans le projet. La page s'ouvre dans Edge. Ratés : les centimes en trop tombent toujours sur les mêmes (deux cas), et 4 remboursements au lieu de 3.
+  - **Essai 2** : **15 sur 15**, quatre minutes, posé aussi. Je n'ai dit que ce que verrait un humain, avec deux exemples. Il a corrigé seul une faute dans son propre essai. 22 personnes : réponse immédiate.
+  - **Ce n'est pas une première fois** : c'est la même demande qu'à 22 h 52. Il repartait d'un projet vide, sans son ancien code.
+  - **Petits défauts de Jarvis, pas réparés** : pendant la deuxième modification, la dernière ligne affichée reste « Mission terminée. » ; le résumé est encore celui de la première ; ses deux projets portent le même nom, « Qui a payé ».
+  - **Le tableau est fini.** Je n'affirme pas « cinq de suite sans blocage » : la mission 4 a d'abord été bloquée par Jarvis. Au responsable de dire si la carte se ferme quand la 03z est jugée. 3080 rendue, tout est arrêté.
+- 31/12, 1 h 07 (responsable) : les dix missions sont faites. **La carte se ferme avec la 03z** : le testeur met `validee` quand la 03z l'est.
+- 31/12, 3 h 52 (testeur) : **validée.** 10 missions sur 10, et la 03z, qui la bloquait, est validée et réunie. La mission « page » refaite de zéro à 2 h 17 : 15 cas sur 15 dès le premier essai.

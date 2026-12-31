@@ -625,7 +625,7 @@ export const PHONE_JS = String.raw`(function () {
   }
 
   function speakable(text) {
-    var cut = text.search(/\n\s*(\*\*)?Sources\b/);
+    var cut = text.search(/\n\s*(\*\*)?(Sources\b|Dans tes listes, tes notes et les cartes\*\*)/);
     var body = cut >= 0 ? text.slice(0, cut) : text;
     return body
       .replace(/\x60{3}[\s\S]*?\x60{3}/g, ' (bloc de code) ')

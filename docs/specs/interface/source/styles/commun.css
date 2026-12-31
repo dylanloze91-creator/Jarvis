@@ -1,0 +1,38 @@
+*{box-sizing:border-box;margin:0}
+.ecran{position:relative;overflow:hidden;font-size:18px;line-height:1.45;isolation:isolate;-webkit-font-smoothing:antialiased}
+.ecran button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.ecran button:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+.ecran svg{width:22px;height:22px;flex:none}
+.ecran .decor{position:absolute;inset:0;z-index:-1;pointer-events:none}.ecran .decor svg{position:absolute;left:0;top:0;width:auto;height:auto}
+.ecran .scene{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+.ecran .tete{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:14px;z-index:3}
+.ecran .tete nav{margin-left:auto;display:flex;align-items:center;gap:8px}
+.ecran .fil{position:absolute;overflow-y:auto;scrollbar-width:none}
+.ecran .fil-i{min-height:100%;display:flex;flex-direction:column;justify-content:flex-end;gap:16px}
+.ecran .msg p{max-width:34em;text-wrap:pretty}
+.ecran .msg.toi{align-self:flex-end;max-width:88%}
+.ecran .etapes{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:.82em}.ecran .etapes span{display:inline-flex;align-items:center;gap:6px}.ecran .etapes svg{width:16px;height:16px}
+.ecran .carte h3{font-size:1.1em;line-height:1.25}.ecran .carte-t{display:flex;gap:14px;align-items:flex-start}.ecran .carte-t p{font-size:.92em;margin-top:2px}.ecran .carte-t svg{width:30px;height:30px}
+.ecran .carte-b{display:flex;gap:10px;margin-top:12px}.ecran .carte-b button{padding:0 22px;height:42px;font-weight:600;white-space:nowrap}
+.ecran .saisie{position:absolute;display:flex;align-items:center;gap:6px;z-index:3}.ecran .champ{flex:1;opacity:.72;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ecran .saisie button{width:44px;height:44px;flex:none}
+.ecran .mission ol{list-style:none;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:14px}.ecran .mission li{display:flex;flex-direction:column}.ecran .mission li span{font-size:.78em}.ecran .mission h3{font-size:1.05em}.ecran .mission small{font-weight:400;font-size:.8em;margin-left:10px;opacity:.7}
+.ecran .choix{display:flex;gap:10px;flex-wrap:wrap}.ecran .choix button{height:44px;padding:0 20px;font-weight:600}
+.ecran .volet,.ecran .code{position:absolute;z-index:4}
+.ecran .volet header,.ecran .code header{display:flex;justify-content:space-between;align-items:center}.ecran .volet header button,.ecran .code header button{width:40px;height:40px;margin:-6px -8px -6px 0}
+.ecran .volet{visibility:hidden;opacity:0;transition:transform .45s cubic-bezier(.2,.8,.2,1),opacity .3s,visibility 0s .4s}.ecran.volet-ouvert .volet{visibility:visible;opacity:1;transform:none!important;transition:transform .45s cubic-bezier(.2,.8,.2,1),opacity .3s}
+.ecran .liste{list-style:none;padding:0;margin:16px 0}.ecran .liste li{display:flex;gap:16px;padding:11px 0}.ecran .liste time{flex:none;width:4.2em;font-variant-numeric:tabular-nums}
+.ecran .note{font-size:.82em;opacity:.75}
+.ecran .fichiers{list-style:none;padding:0;margin:16px 0 12px}.ecran .fichiers li{display:flex;justify-content:space-between;padding:8px 12px}.ecran .fichiers em{font-style:normal;font-variant-numeric:tabular-nums}.ecran .fichiers s{text-decoration:none}
+.ecran pre{font-variant-ligatures:none;font-size:14.5px;line-height:1.7;overflow:hidden;margin-bottom:14px}.ecran pre span{display:block;padding:0 12px}
+.ecran .code-ferme{position:absolute;display:none}.ecran.sans-code .code{display:none}.ecran.sans-code .code-ferme{display:inline-flex;z-index:4}
+.ecran .noms{position:absolute;inset:0;pointer-events:none;overflow:hidden}.ecran .noms span{position:absolute;left:0;top:0;white-space:nowrap;font-size:14px;opacity:calc(var(--repos,.45) + var(--f)*1)}
+.ecran .noms .la{font-size:20px;font-weight:700}
+.ecran .dits{position:absolute;left:50%;translate:-50% 0;text-align:center;width:min(92%,860px)}.ecran .dits p{font-size:34px;line-height:1.3;text-wrap:balance;margin-top:6px}
+.ecran .cmd{position:absolute;left:0;right:0;bottom:34px;display:flex;justify-content:center;gap:16px}.ecran .cmd button{height:58px;padding:0 24px;font-weight:600}
+.ec-tel-appel .dits p{font-size:21px}.ec-appel .cmd button{font-size:20px}.ec-appel .cmd button svg{width:25px;height:25px}.ec-appel .dits b,.ec-appel .tete .etat{font-size:22px!important}.ec-appel .nom{font-size:32px!important}.ec-appel .noms span{font-size:17px}.ec-appel .noms .la{font-size:25px!important}
+.ec-tel .carte-b button{padding:0 16px}.ec-tel-appel .cmd{gap:22px;bottom:30px}.ec-tel-appel .cmd button{width:72px;height:72px;padding:0;position:relative}.ec-tel-appel .cmd button span{position:absolute;top:100%;font-size:13px;font-weight:500;margin-top:4px;opacity:.85}.ec-tel-appel .cmd{bottom:44px}
+.ec-petit nav span,.ec-tel nav button:not(.appeler) span{display:none}.ec-petit nav .appeler span{display:inline}
+.ec-petit,.ec-tel{font-size:16.5px;line-height:1.4}.ec-petit .fil-i,.ec-tel .fil-i{gap:11px}.ec-petit .carte-b{margin-top:9px}.ec-petit .carte-b button{height:38px}
+.ec-grand,.ec-dev{font-size:22px}.ec-grand .fil-i,.ec-dev .fil-i{gap:20px}
+.ec-grand .volets span{font-size:15px}.ec-grand .tete nav,.ec-dev .tete nav{font-size:19px}

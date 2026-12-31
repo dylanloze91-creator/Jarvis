@@ -15,6 +15,56 @@ export interface TeamCard {
   for: string;
   /** Ligne d'en-tête facultative « missions: 2/8 » : réussies sur prévues. */
   missions: { done: number; planned: number } | null;
+  /** En-tête facultatif « quand: » : remise à plus tard, ou annulée. Personne n'y travaille. */
+  when?: 'plus-tard' | 'annulee';
+  /** En-tête « depend-de: » : les cartes à finir avant. */
+  needs?: string[];
+  /** La dernière ligne datée de son journal, et qui l'a écrite. */
+  news?: WrittenAt & { by: string };
+  /** La dernière ligne qui la dit validée : une remarque écrite après ne change pas l'heure où elle a été finie. */
+  doneAt?: WrittenAt;
+  /** « **Attend Dylan** : … », « Question pour Dylan : … » : la dernière question écrite sur la carte. */
+  question?: string;
+}
+
+/** Une heure écrite à la main (« 30/12, 16 h 45 ») : sans année, et parfois un peu en avance. */
+export interface WrittenAt {
+  day: number;
+  month: number;
+  hour: number;
+  minute: number;
+}
+
+const WRITTEN = String.raw`(\d{1,2})\/(\d{1,2}),?\s+(\d{1,2})\s?h(?:\s?(\d{2}))?`;
+
+function writtenAt(found: RegExpExecArray): WrittenAt | null {
+  const [day, month, hour, minute] = [1, 2, 3, 4].map((one) => Number(found[one] ?? 0)) as [number, number, number, number];
+  return day >= 1 && day <= 31 && month >= 1 && month <= 12 && hour <= 23 && minute <= 59 ? { day, month, hour, minute } : null;
+}
+
+/** La date la plus proche avant `now`. Une heure en avance ne dit pas l'avenir : elle vaut `now`. */
+export function dateOf(written: WrittenAt, now: number): number {
+  const year = new Date(now).getFullYear();
+  const on = (one: number): number => new Date(one, written.month - 1, written.day, written.hour, written.minute).getTime();
+  // Deux jours de marge : au-delà, c'est l'année d'avant (« 31/12 » lu le 1er janvier).
+  const at = on(year) - now > 2 * 86_400_000 ? on(year - 1) : on(year);
+  return Math.min(at, now);
+}
+
+const JOURNAL = new RegExp(String.raw`^- ${WRITTEN}\s*\(([^)]{1,80})\)([^\n]*)`, 'gm');
+const SAYS_DONE = /(?<!pas )(?<!pas encore )(?<!sera )(?<!être )valid[ée]e/iu;
+const ASKS_DYLAN = /(?:attend(?:s|ent)?(?: de)? dylan|question pour dylan)[\s*]*:[\s*]*([^\n]{8,})/giu;
+
+function lastNews(text: string, about?: RegExp): (WrittenAt & { by: string }) | null {
+  let last: (WrittenAt & { by: string }) | null = null;
+  const order = (one: WrittenAt): number => ((one.month * 31 + one.day) * 24 + one.hour) * 60 + one.minute;
+  for (const found of text.matchAll(JOURNAL)) {
+    if (about && !about.test(found[6]!)) continue;
+    const at = writtenAt(found as RegExpExecArray);
+    // La plus récente, pas la dernière écrite : une ligne s'ajoute parfois au milieu. Janvier vient après décembre.
+    if (at && (!last || order(at) >= order(last) || last.month - at.month > 6) && !(last && at.month - last.month > 6)) last = { ...at, by: found[5]!.split(',')[0]!.trim() };
+  }
+  return last;
 }
 
 /** `null` : ce n'est pas une carte (nom de fichier ou en-tête inconnus). */
@@ -28,6 +78,12 @@ export function readTeamCard(file: string, text: string): TeamCard | null {
   if (!STATUSES.includes(status)) return null;
   const missions = /^(\d{1,3})\s*\/\s*(\d{1,3})$/.exec(field('missions'));
   const [done, planned] = [Number(missions?.[1]), Number(missions?.[2])];
+  // « apres-5086 » : une version d'après. Toute carte qui porte « quand: » attend, sauf l'annulée.
+  const when = field('quand') && (field('quand') === 'annulee' ? 'annulee' : 'plus-tard');
+  const needs = field('depend-de').match(/\b\d{2}[a-z]?\b/g);
+  const news = lastNews(clean);
+  const finished = status === 'validee' ? lastNews(clean, SAYS_DONE) : null;
+  const question = field('question') || [...clean.slice(clean.indexOf('\n---') + 4).matchAll(ASKS_DYLAN)].at(-1)?.[1]?.replace(/\*\*|`/g, '').trim();
   return {
     id: name[1]!,
     slug: name[2]!,
@@ -35,6 +91,11 @@ export function readTeamCard(file: string, text: string): TeamCard | null {
     status: status as CardStatus,
     for: field('pour'),
     missions: missions && planned > 0 && done <= planned ? { done, planned } : null,
+    ...(when ? { when } : {}),
+    ...(needs ? { needs: [...needs] } : {}),
+    ...(news ? { news } : {}),
+    ...(finished ? { doneAt: { day: finished.day, month: finished.month, hour: finished.hour, minute: finished.minute } } : {}),
+    ...(question ? { question } : {}),
   };
 }
 
@@ -49,6 +110,25 @@ export interface TeamReport {
   others?: { name: string; text: string }[];
   /** Ce que l'équipe demande à Dylan, une question par entrée. */
   questions: string[];
+  /** Qui pose chacune, dans le même ordre. */
+  askers?: string[];
+  /** Les lignes « État » : au travail ou terminé, et depuis quand. */
+  states?: TeamPosteState[];
+}
+
+export interface TeamPosteState {
+  /** « Testeur Windows », le titre de sa partie. */
+  name: string;
+  working: boolean;
+  at: WrittenAt;
+}
+
+const STATE = new RegExp(String.raw`\*\*[ÉE]tat\*\*\s*:\s*(au travail|termin[ée]+)[^\n]{0,20}?${WRITTEN}`, 'iu');
+
+function readState(name: string, body: string): TeamPosteState | null {
+  const found = STATE.exec(body);
+  const at = found && writtenAt([found[0], ...found.slice(2)] as unknown as RegExpExecArray);
+  return at ? { name, working: /^au/i.test(found[1]!), at } : null;
 }
 
 const plain = (text: string): string => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
@@ -64,6 +144,8 @@ export function readTeamReport(text: string): TeamReport {
   const parts: TeamReport['parts'] = {};
   const others: { name: string; text: string }[] = [];
   const questions: string[] = [];
+  const askers: string[] = [];
+  const states: TeamPosteState[] = [];
   for (const block of text.replace(/\r\n/g, '\n').split(/^## /m).slice(1)) {
     const [title = '', ...rest] = block.split('\n');
     const who = plain(title).trim();
@@ -76,9 +158,13 @@ export function readTeamReport(text: string): TeamReport {
       if (apprentice) parts.jarvis = [parts.jarvis, apprentice].filter(Boolean).join('\n');
     } else others.push({ name: title.trim(), text: body });
     // Une question compte, qui que ce soit qui la pose (le bureau, un futur poste).
-    questions.push(...askedIn(body));
+    const asked = askedIn(body);
+    questions.push(...asked);
+    askers.push(...asked.map(() => title.trim()));
+    const state = readState(title.trim(), body);
+    if (state) states.push(state);
   }
-  return { parts, ...(others.length ? { others } : {}), questions };
+  return { parts, ...(others.length ? { others } : {}), questions, ...(askers.length ? { askers } : {}), ...(states.length ? { states } : {}) };
 }
 
 const HIM = "(?:jarvis\\s+)?(?:l.)?(?:qwen 4|apprenti)(?![\\p{L}\\d])";
@@ -222,7 +308,9 @@ export interface TeamCounts {
 }
 
 /** Rien à compter pour quelqu'un : pas de pourcentage. Le travail du vérificateur ne se lit sur aucune carte. */
-export function countTeam(cards: readonly TeamCard[]): TeamCounts {
+export function countTeam(all: readonly TeamCard[]): TeamCounts {
+  // Une carte annulée ne sera jamais faite : elle ne compte pas. Remise à plus tard, elle reste à faire.
+  const cards = all.filter((card) => card.when !== 'annulee');
   const having = (...statuses: CardStatus[]): number => cards.filter((card) => statuses.includes(card.status)).length;
   const [done, toCheck, toFix, waiting] = [having('validee'), having('a-verifier'), having('a-corriger'), having('attend-dylan')];
   // Une tâche rendue passe « pour: testeur » : elle reste celle du senior. Celles du testeur ne sont ni l'un ni l'autre.

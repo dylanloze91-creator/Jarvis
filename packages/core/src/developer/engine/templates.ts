@@ -7,6 +7,7 @@ import {
   type DotnetTemplateId,
 } from './dotnetTemplates.js';
 import { briefBlock, type MissionBrief } from './missionPrompts.js';
+import { simplePageFiles } from './simplePage.js';
 import { platformerWebGameFiles } from './webGamePlatformer.js';
 
 /**
@@ -17,6 +18,7 @@ import { platformerWebGameFiles } from './webGamePlatformer.js';
 export const NODE_TEMPLATE_IDS = [
   'node-cli',
   'ts-lib',
+  'page-simple',
   'vite-react',
   'web-game',
   'node-skill',
@@ -38,6 +40,11 @@ export const PROJECT_TEMPLATES: Record<ProjectTemplateId, { label: string; descr
     'ts-lib': {
       label: 'Bibliothèque TypeScript',
       description: 'des fonctions réutilisables par d’autres projets, avec leurs tests',
+    },
+    'page-simple': {
+      label: 'Page simple à ouvrir d’un double-clic (HTML, CSS, JavaScript)',
+      description:
+        'une page pour un usage personnel, ouverte depuis le disque : sans serveur, sans installation, sans Internet',
     },
     'vite-react': {
       label: 'Application web (Vite, React, TypeScript)',
@@ -711,6 +718,7 @@ function readmeGame(input: TemplateInput): string {
 /** Fichiers de structure d'un gabarit (5.0.1) : ils redemandent toujours confirmation, comme le cœur. */
 export const TEMPLATE_STRUCTURE: Partial<Record<ProjectTemplateId, readonly string[]>> = {
   'web-game': ['index.html', 'src/main.ts', 'src/game.test.ts'],
+  'page-simple': ['tests/page.test.ts'],
 };
 
 /** Fichiers montrés au modèle, en référence, quand il écrit un fichier du gabarit (5.0.1). */
@@ -731,6 +739,12 @@ export const TEMPLATE_GUIDES: Partial<Record<ProjectTemplateId, string>> = {
     'Gabarit « outil en ligne de commande » : déjà fonctionnel et testé (--name, --help). La logique va dans src/main.ts (fonction run), testée dans src/main.test.ts ; src/cli.ts ne fait que l’appeler. Fais seulement le changement demandé.',
   'ts-lib':
     'Gabarit « bibliothèque TypeScript » : déjà fonctionnel et testé (slugify). Ajoute ou change seulement les fonctions demandées dans src/index.ts, avec leurs tests dans src/index.test.ts.',
+  'page-simple': [
+    'Gabarit « page simple » : l’utilisateur double-clique sur index.html, sans serveur, sans rien installer, sans Internet.',
+    '- index.html garde des <script src="…"> simples et des chemins relatifs : jamais type="module", import, export, ni adresse Internet, sinon la page s’ouvre blanche.',
+    '- Les calculs vont dans calculs.js (fonctions pures, à ajouter à module.exports en bas), l’affichage et les clics dans page.js, les essais dans tests/calculs.test.ts.',
+    '- Le compteur n’est qu’un exemple : remplace-le.',
+  ].join('\n'),
   'vite-react':
     'Gabarit « application web » : déjà fonctionnel et testé (un compteur). La logique va dans des fonctions pures testées (comme src/counter.ts), l’interface dans src/App.tsx. Fais seulement le changement demandé.',
   'dotnet-winforms': [
@@ -764,6 +778,19 @@ export function renderTemplate(id: ProjectTemplateId, input: TemplateInput): Tem
   if (id === 'web-game') return webGame(clean);
   if (id === 'node-cli') return nodeCli(clean);
   if (id === 'ts-lib') return tsLib(clean);
+  if (id === 'page-simple')
+    return simplePageFiles(
+      clean,
+      json({
+        name: clean.packageName,
+        version: '0.1.0',
+        description: clean.description,
+        private: true,
+        scripts: { typecheck: 'tsc --noEmit', test: 'vitest run' },
+        devDependencies: pick('@types/node', 'typescript', 'vitest'),
+      }),
+      GITIGNORE,
+    );
   return viteReact(clean);
 }
 
@@ -787,6 +814,8 @@ const TEMPLATE_ALIASES: Record<string, ProjectTemplateId> = {
   plateforme: 'web-game',
   platformer: 'web-game',
   'jeu-web': 'web-game',
+  page: 'page-simple',
+  html: 'page-simple',
   web: 'vite-react',
   site: 'vite-react',
   react: 'vite-react',

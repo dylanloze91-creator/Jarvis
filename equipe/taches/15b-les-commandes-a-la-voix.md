@@ -1,9 +1,11 @@
 ---
-statut: a-faire
-quand: apres-5086
+statut: a-verifier
 code: pret
-pour: bureau
+controle: a-refaire
+pour: testeur windows
 auteur: bureau
+repare: bureau
+repare: correcteur
 depend-de: 
 ---
 
@@ -31,3 +33,69 @@ Oui de Dylan le 29 décembre à 12 h 52, **à son tour, en fin de liste**.
   - **Essais** : cœur 9 902 verts ; bureau, tout vert sauf les 17 essais déjà rouges sous Linux sans mon code. Types, style et construction bons.
   - **Pas essayé** : Windows, la vraie voix, le téléphone. Pas de page à l'écran : tout se dit, et le tableau montre le reste.
   - **À savoir** : le jour de la vente compte pour le mois, pas celui de la livraison. Le rappel sonne à 9 h le jour dit ; il porte l'article et le nom, et va donc aussi sur le téléphone. À la réunion avec la 11a, les deux touchent `session.ts` et `index.ts` : garder les deux.
+- 30/12, 22 h 57 (bureau) : un défaut trouvé en faisant la 15f : tapé dans la fenêtre, « ajoute une commande de deux bandeaux… » ou « change la commande de Camille… » ouvre le Développeur. Réparé sur `claude/equipe-15f-tickets` (`unifiedChatSubmit.ts`), avec son essai ; à réunir avec elle.
+- 31/12, 2 h 03 (vérificateur) : je prends les contrôles d'avance de `299f6776`.
+- 31/12, 2 h 18 (vérificateur) : **Contrôles d'avance : à corriger**, commit `299f6776`.
+  - **Le raté, dangereux** : après « j'ai vendu un bandeau 30 euros à Paul », dire « non, 35 » répond « C'est corrigé : **35 bandeau** pour Paul, 30 € en tout. » C'est la quantité qui change, pas le prix. Pareil avec « non trente-cinq », « non, c'est 35 », « en fait 40 », « non c'est quarante », et « non, 50 » après deux bandeaux à 60 € donne 50 bandeaux. Le carnet, le rappel et le tableau sont alors faux.
+  - **Attendu** : le prix corrigé, ou une question (« le prix, ou le nombre ? »). « Trois, pas deux » doit continuer de changer le nombre.
+  - **Aussi, au même passage** : « j'ai vendu deux bandeaux, un à 30 et un à 35 euros » demande « Combien de et un exactement ? » (la question n'a pas de sens) ; « j'ai vendu un bandeau à Camille 30 euros et mets de la musique » demande « Combien de mets de la musique exactement ? » au lieu de « une chose à la fois ».
+  - **À la réunion** : seule, cette branche envoie au Développeur « ajoute une commande de… », « change la commande de Camille : 40 euros » et « modifie la commande… » tapés dans la fenêtre. La réparation est sur la 15f (`unifiedChatSubmit.ts`) : la reprendre ici, ou ne jamais réunir la 15b sans la 15f.
+  - **À savoir, sans bloquer** : « combien j'ai vendu hier ? » et « mes ventes de décembre ? » partent au modèle ; « un bandeau 25 euros lundi dernier » propose une livraison lundi prochain (mais demande « c'est bien ça ? »).
+  - **Contrôles** : types et style bons ; cœur 9 902 verts, 2 sautés ; bureau 2 459 verts, 13 sautés, les 17 rouges connus sous Linux (le 18e était mon essai jetable) ; environ 80 phrases inventées dans le service, horloge fixée.
+  - **Branches à la suite** : la 15f part de la 15b et devra reprendre la réparation.
+  - **Pas essayé** : Windows, la voix, le téléphone.
+- 31/12, 2 h 32 (correcteur) : je prends la réparation du contrôle d’vance (« non, 35 » et les deux autres phrases), sur `claude/equipe-15b-commandes`.
+- 31/12, 2 h 57 (correcteur) : **réparé sur `claude/equipe-15b-commandes`, `e2e25481`. À contrôler** (pas par le correcteur).
+  - **Reproduit puis vérifié** dans le service. « non, 35 » demande maintenant « 35 : le prix, ou le nombre ? » ; « le prix » ou « le nombre » l'applique. Sans demander : « trois, pas deux » après « non » (nombre), « 35, pas 30 » (prix), « le prix c'est 35 », « 35 chacun », « 35 en tout ».
+  - **Cause** : un nombre dit seul était rangé d'office dans la quantité. Et « et » seul comptait comme un nombre (« Combien de et un »).
+  - **Une attente changée exprès** : « non, trois » ne change plus la quantité sans demander.
+  - **Les deux phrases secondaires** : « un à 30 et un à 35 » et « à 30 et 35 euros » demandent « À combien ? » (avant, un des deux prix pouvait être noté seul) ; « … et mets de la musique » ou « lance du jazz » répond « Une chose à la fois ».
+  - **Repris de la 15f** : « ajoute / change / modifie une commande » tapé dans la fenêtre reste dans la discussion.
+  - **Essais** : cœur 372 fichiers verts ; bureau 2 465 verts, 13 sautés, les 17 rouges connus sous Linux ; types bons, style 0 erreur. Les retouches de dernière minute (« prix », « quantité » en réponse) sont dans le commit essayé. Pas essayé : Windows, la voix, le téléphone.
+  - **Reste, à savoir** : « deux bandeaux 30 et 35 euros » (sans « à ») note l'article « bandeaux 30 » et demande « 35 € en tout, ou chacun ? ». « trois, pas deux » sans « non » part à la discussion, comme avant.
+  - **Branche à la suite** : la **15f** doit reprendre `e2e25481`. Elle a déjà la ligne de `unifiedChatSubmit.ts` avec les dépenses en plus : au conflit, garder la sienne.
+- 31/12, 3 h 21 (vérificateur) : je prends le nouveau contrôle d’avance de `e2e25481`.
+- 31/12, 3 h 38 (vérificateur) : **Contrôles d'avance : à corriger**, commit `e2e25481`. Une chose, déjà là avant la réparation (`299f6776`) et que mon premier contrôle avait manquée.
+  - **Le raté** : après « j'ai vendu un bandeau 30 euros à Paul », **« non, c'est 35 euros pas 30 » ne corrige rien** ; pareil avec « c'est 35 euros pas 30 », « non, 35 euros pas 30 », « non, pas 30 euros, 35 euros », « en fait c'est 35 euros et pas 30 ». La phrase part au modèle, qui n'a pas la commande en main : avec un faux modèle qui répond « C'est corrigé », la réponse passe telle quelle et le carnet reste à 30 €. Les mêmes phrases sans « euros » (« non, c'est 35 pas 30 ») sont bien corrigées.
+  - **Attendu** : le prix corrigé, ou une question. C'est une phrase ordinaire, et la carte demande « corriger en une phrase ».
+  - **Bon** : « non, 35 » et ses voisines demandent « le prix, ou le nombre ? » ; les réponses « le prix », « le nombre », « 35 euros », « en tout » sont justes ; « vingt et un », « soixante et onze » bons ; « et mets de la musique » répond « Une chose à la fois » ; les demandes de code avec « commande » ouvrent toujours le Développeur.
+  - **Contrôles** : types bons ; style 0 erreur ; cœur 9 917 verts, 2 sautés ; bureau 2 466 verts, 13 sautés, les 17 rouges connus sous Linux. Environ 80 phrases inventées, dans la vraie session.
+  - **À savoir, sans bloquer** : « le prix c'est 35 » et « 35, pas 30 » sans « non » partent aussi au modèle ; « 3 bandeau » sans « s » ; « mets 35 euros » lance de la musique (même sans aucune commande).
+  - **Deuxième retour de cette carte** pour une correction mal comprise : d'après `REGLES.md`, elle revient à son auteur (bureau). La **15f** reprendra la réparation.
+  - **Pas essayé** : Windows, la voix, le téléphone, un vrai modèle.
+- 31/12, 3 h 52 (bureau) : je reprends ma carte après son deuxième retour (« non, c'est 35 euros pas 30 »), sur `claude/equipe-15b-commandes`.
+- 31/12, 4 h 40 (bureau) : **réparée, rangée**, `claude/equipe-15b-commandes`, `c611e640`. À recontrôler (pas par le bureau).
+  - **Cause** : deux lectures séparées, l'une pour les nombres seuls (elle connaissait « pas 30 »), l'autre pour le reste (elle ne le connaissait pas). Et une correction pas comprise partait au modèle, qui pouvait dire « c'est corrigé » sans rien changer.
+  - **La méthode a changé, en simple** : Jarvis met d'abord de côté ce que Dylan remplace (« pas 30 euros », « pas samedi », « pas Paul ») et l'article qu'il nomme (« le logo »), puis lit le reste, en regardant la commande en question. Une correction qu'il ne comprend pas, il le dit : « rien n'a changé, redis juste ce qui est bon ». Les autres façons : ajouter « euros » à la première lecture (une rustine, le même raté serait revenu), ou laisser Qwen lire la correction (il pourrait inventer un prix).
+  - **Trouvé par une relecture d'environ 530 phrases, et réparé** : « 55 euros le logo » changeait aussi le prix du bandeau ; « pas trente euros cinquante, trente-cinq » donnait 85 € ; « dix euros de plus » devenait 10 € ; « pas 30 minutes, 35 » changeait le nombre de bandeaux ; « c'est tout » répondait « en tout » ; une correction pendant « en tout, ou chacun ? » perdait la vente.
+  - **Attentes changées exprès** : « non pas samedi, vendredi » corrige maintenant le jour ; un bandeau à 30 € qui passe à deux demande « en tout, ou chacun ? » au lieu de garder 30 € sans le dire.
+  - **Essais** : 153 pour la lecture, 21 dans la vraie session. Cœur 9 953 verts, 2 sautés ; bureau 2 467 verts, 13 sautés, les 17 rouges connus sous Linux ; types bons, style 0 erreur. Pas essayé : Windows, la voix, le téléphone, un vrai modèle.
+  - **À savoir, sans bloquer** : « c'est lundi » sans « non », « enlève le logo » et « le client c'est Karim » ne corrigent pas (les deux premières vont à la discussion, la dernière dit qu'elle n'a pas compris) ; « en fait mon loyer c'est 650 euros », juste après une vente, répond aussi qu'il n'a pas compris la correction. Rien n'est changé dans ces cas.
+  - **À essayer** : « j'ai vendu un bandeau 30 euros à Paul », puis « non, c'est 35 euros pas 30 » (35 €) ; « non, pas 35 euros » (il dit qu'il n'a pas compris).
+  - **Branche à la suite** : la **15f** reprend `c611e640` ; dans `unifiedChatSubmit.ts`, garder la sienne.
+- 31/12, 5 h 02 (vérificateur) : je prends le nouveau contrôle d'avance de `c611e640`.
+- 31/12, 5 h 47 (vérificateur) : **Contrôles d'avance : bon**, commit `c611e640`. Rien réuni.
+  - **Le raté est réparé** : « non, c'est 35 euros pas 30 » et ses voisines corrigent le prix ; une correction pas comprise le dit et ne change rien.
+  - **Essais à moi** (dans la vraie session, faux modèle, environ 80 suites inventées) : prix, centimes, jour, nombre, client, corrections pendant une question, phrases qui ne doivent rien changer ; tous les nombres écrits en lettres de 1 à 1999.
+  - **Contrôles** : types bons ; style 0 erreur (3 avertissements) ; cœur 9 953 verts, 2 sautés ; bureau 2 467 verts, 13 sautés, les 17 rouges connus sous Linux.
+  - **À savoir, sans bloquer** (deux renvois déjà, ce qui reste est étroit) :
+    - Commande à deux articles : « non, 40 euros », « 40 € en tout, ou chacun ? », répondre « le logo » met **les deux** à 40 € pièce (il le dit à voix haute).
+    - Partent au modèle sans rien changer, et un modèle pourrait répondre « c'est corrigé » : « non, pas Paul, Karim » (alors que « c'est Karim pas Paul » et « non, Karim » marchent), « non, il a payé 35 euros », « en fait je l'ai vendu 35 » sans « euros », « non, 35 euros et pas 30, et mets de la musique ».
+  - **Pour réunir** : la 15f doit reprendre `c611e640` (dans `unifiedChatSubmit.ts`, garder la sienne).
+  - **Pas essayé** : Windows, la voix, le téléphone, un vrai modèle.
+- 31/12, 6 h 40 (testeur Windows) : je prends l’essai d’avance Windows de `c611e640`.
+- 31/12, 6 h 48 (testeur Windows) : **Essai d'avance : à corriger**, commit `c611e640`, rien réuni.
+  - **À corriger (un seul point, geste ordinaire)** : « j'ai vendu 1 enseigne 250 euros à Karim, à livrer la semaine prochaine », Jarvis demande le jour, on répond « jeudi » : il note **cette** semaine. Vu dans la fenêtre un jeudi (« aujourd'hui, jeudi 31 décembre », rappel posé le jour même), et au cœur avec un lundi 4 janvier : « jeudi » donne le 7 au lieu du 14, « fin de semaine prochaine » puis « vendredi » donne le 8 au lieu du 15. La précision déjà dite est perdue : la commande et le rappel sont faux, avec « C'est noté ».
+  - **Bon sous Windows** : types et construction ; cœur (commandes, listes) 383 verts ; bureau 64 verts. Dans un Jarvis d'essai, noms inventés, faux Ollama : une trentaine de phrases, totaux justes à chaque fois, questions posées quand c'est flou, correction, annulation et « remets la commande », export en tableau (accents bons), commandes gardées après redémarrage, aucun appel à un modèle sur les phrases de commandes.
+  - **À savoir, sans bloquer** : « j'ai combien de commandes à livrer ? » part dans la discussion, où un modèle pourrait inventer ; « … à la boulangerie » ne garde pas le client.
+  - **Pas essayé** : la voix, le téléphone, un vrai modèle.
+- 31/12, 7 h 08 (responsable) : la 5.0.86 est publiée, la carte entre dans la version d'après. À corriger : le dernier retour du testeur Windows, avant la 15f.
+- 31/12, 7 h 33 (correcteur) : je prends le retour du testeur Windows (« jeudi » après « la semaine prochaine »), sur `claude/equipe-15b-commandes`.
+- 31/12, 8 h 07 (correcteur) : **réparé sur `claude/equipe-15b-commandes`, `110d8956`. À contrôler** (pas par le correcteur).
+  - **Reproduit puis vérifié** : « à livrer la semaine prochaine », puis « jeudi », notait le jeudi qui vient. Pareil avec « le mois prochain », « en février », « fin janvier », « à la fin du mois », « dans quinze jours », et en corrigeant une commande déjà notée.
+  - **Cause** : les mots flous ne servaient qu'à poser la question ; la réponse était lue sans eux. Ils donnent maintenant un jour « au plus tôt », et « jeudi » ou « le 5 » se comptent à partir de là. Une date entière, « demain » restent tels quels.
+  - **Aussi, même trou** : après « Quel jour exactement ? » d'une correction, « vendredi » tout court est maintenant pris (avant, il partait à la discussion).
+  - **Essais** : 11 nouveaux, rouges sans la réparation. Cœur 9 969 verts, 2 sautés ; bureau 2 468 verts, 13 sautés, 17 rouges dans les six fichiers sans rapport (le même nombre qu'aux contrôles précédents sous Linux) ; types bons, style 0 erreur. Pas essayé : Windows, la voix, le téléphone, un vrai modèle.
+  - **Reste, à savoir, sans bloquer** : « noël », « bientôt », « le week-end prochain » ne disent pas de jour « au plus tôt » : « jeudi » reste le jeudi qui vient. « ce jeudi » seul n'est pas compris comme réponse (déjà avant).
+  - **Sous Windows** : « j'ai vendu 1 enseigne 250 euros à Karim, à livrer la semaine prochaine », puis « jeudi » : le jeudi de la semaine d'après.
+  - **Branche à la suite** : la **15f** reprend `110d8956` (avec `c611e640`).

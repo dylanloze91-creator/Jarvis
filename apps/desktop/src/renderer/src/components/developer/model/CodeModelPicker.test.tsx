@@ -45,5 +45,6 @@ describe('la ligne « Modèle qui code » (tâche 03e)', () => {
     expect(files.length).toBeGreaterThan(500);
     const lost = files.filter((file) => /onglet (?:« )?Modèle de code|Réglages → (?:Développeur → )?Modèle de code/u.test(readFileSync(file, 'utf8')));
     expect(lost).toEqual([]);
-  });
+    // Plus de 500 fichiers lus : 0,6 s seul, plus de 5 s quand toute la suite occupe le disque.
+  }, 30_000);
 });

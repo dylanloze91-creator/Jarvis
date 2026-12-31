@@ -1,0 +1,42 @@
+/* Abysse : pas de panneaux. Les mots flottent dans l'eau, à côté d'une présence vivante. */
+.st-abysse{--c:#7fe9f5;--r:#ff7d9c;--t:#eaf6fb;--d:#a9c5d3;background:#030a16;color:var(--t);font-family:"Figtree Variable",sans-serif}
+.st-abysse .nom,.st-abysse h3,.st-abysse .dits b{font-family:"Syne Variable",sans-serif;font-weight:700}
+.st-abysse .nom{font-size:25px}.st-abysse .etat{color:var(--d);font-size:.86em}
+.st-abysse .tete{height:60px;padding:0 18px 0 26px}
+.st-abysse nav button{height:42px;padding:0 14px;border-radius:21px;color:var(--d)}.st-abysse nav button:hover{background:#ffffff14;color:var(--t)}
+.st-abysse nav .appeler{background:linear-gradient(120deg,#ff7d9c,#ffab7a);color:#2a0512;font-weight:700;padding:0 20px}
+.st-abysse .voile{position:absolute;inset:0;background:linear-gradient(90deg,#030a16d9 0,#030a16b8 52%,transparent 74%)}
+.st-abysse .decor{z-index:0}.st-abysse .fil{z-index:1}
+.st-abysse .msg.toi p{background:#8fe9f526;box-shadow:inset 0 1px 0 #c5f7ff55,inset 0 0 22px #7fe9f522;padding:11px 20px;border-radius:26px 26px 8px 26px;backdrop-filter:blur(10px)}
+.st-abysse .etapes{color:var(--c)}
+.st-abysse .carte{background:#fff3ef;color:#33111d;border-radius:30px;padding:18px 22px;box-shadow:0 0 0 3px #ff7d9c,0 0 50px #ff7d9c66}
+.st-abysse .carte i{color:#d43d63}.st-abysse .carte-b button{border-radius:22px}.st-abysse .carte .oui{background:#d32f59;color:#fff}.st-abysse .carte .non{background:#33111d14}
+.st-abysse .saisie{height:60px;border-radius:30px;background:#0c2435cc;box-shadow:inset 0 0 0 1.5px #7fe9f566,0 0 40px #38bfe033;padding:0 9px;backdrop-filter:blur(14px)}
+.st-abysse .saisie button{border-radius:50%;color:var(--d)}.st-abysse .saisie .envoyer{background:var(--c);color:#04202a}
+.ec-petit.st-abysse .fil{left:0;top:62px;width:584px;height:388px;padding:4px 28px 12px}.ec-petit.st-abysse .saisie{left:18px;width:684px;top:456px;height:52px}.ec-petit.st-abysse .saisie button{width:38px;height:38px}.ec-petit.st-abysse .carte{padding:14px 20px;border-radius:26px}
+.ec-petit.st-abysse .voile{background:linear-gradient(90deg,#030a16d0 0,#030a16a8 62%,transparent 88%)}
+.ec-grand.st-abysse .tete,.ec-dev.st-abysse .tete{height:84px;padding:0 40px 0 60px}.ec-grand.st-abysse .nom,.ec-dev.st-abysse .nom{font-size:30px}
+.ec-grand.st-abysse .fil{left:20px;top:92px;width:980px;height:690px;padding:4px 40px 18px}.ec-grand.st-abysse .saisie{left:60px;width:900px;top:796px;height:66px}
+.st-abysse .volets{position:absolute;right:40px;bottom:30px;display:flex;gap:12px;z-index:3;align-items:flex-end}
+.st-abysse .volets button{width:96px;height:96px;border-radius:50%;flex-direction:column;gap:3px;font-size:14px;background:radial-gradient(circle at 32% 24%,#c9fbff44,#5cc7dd1c 42%,#0b283a66 72%);box-shadow:inset 0 0 0 1.5px #a5f2ff4d,inset -7px -9px 20px #7fe9f522;backdrop-filter:blur(6px)}
+.st-abysse .volets button:nth-child(even){margin-bottom:22px}.st-abysse .volets span{line-height:1.1}.st-abysse .volets svg{width:26px;height:26px;color:var(--c)}
+.st-abysse.volet-ouvert .v-jour{background:var(--c);color:#04202a}.st-abysse.volet-ouvert .v-jour svg{color:#04202a}
+.st-abysse .volet{right:60px;top:250px;width:440px;padding:44px 50px 40px;border-radius:120px 120px 120px 60px;background:#0b2a3ce6;box-shadow:inset 0 0 0 1.5px #a5f2ff66,inset -12px -16px 50px #7fe9f522,0 30px 80px #0008;backdrop-filter:blur(18px);transform:translateY(80px) scale(.7);transform-origin:20% 100%}
+.st-abysse .liste time{color:var(--c)}.ec-petit.st-abysse .volet,.ec-tel.st-abysse .volet{right:16px;top:66px;width:350px;border-radius:60px 60px 60px 30px;padding:28px 34px}
+.ec-dev.st-abysse .fil{left:20px;top:92px;width:940px;height:690px;padding:4px 40px 18px}.ec-dev.st-abysse .saisie{left:60px;width:860px;top:796px;height:66px}
+.st-abysse .code{left:980px;top:104px;width:560px;padding:30px 34px;border-radius:44px;background:#071b2ae0;box-shadow:inset 0 0 0 1.5px #a5f2ff44;backdrop-filter:blur(16px)}
+.st-abysse .fichiers li{border-radius:16px}.st-abysse .fichiers .la{background:#7fe9f51f}.st-abysse .fichiers em{color:#92f5cc}.st-abysse .fichiers s{color:#ff9db1}.st-abysse pre{font-family:"JetBrains Mono Variable",monospace;font-size:13px;color:#bdf3e0;background:#020c15;border-radius:22px;padding:14px 6px}
+.ec-dev.st-abysse .scene{-webkit-mask:linear-gradient(#000,#000)}
+.st-abysse .code-ferme{right:40px;top:104px;height:60px;padding:0 26px;border-radius:30px;background:#0b2a3ce6;box-shadow:inset 0 0 0 1.5px #a5f2ff66}
+.st-abysse .mission{padding:20px 24px;border-radius:30px;background:#7fe9f514;box-shadow:inset 0 0 0 1px #7fe9f533}
+.st-abysse .mission li{position:relative;padding-top:30px;color:var(--d)}.st-abysse .mission li::before{content:"";position:absolute;left:0;top:4px;width:18px;height:18px;border-radius:50%;background:#7fe9f522;box-shadow:inset 0 0 0 1.5px #7fe9f566}.st-abysse .mission li:not(:last-child)::after{content:"";position:absolute;left:26px;right:0;top:12px;height:2px;border-radius:2px;background:#7fe9f533}
+.st-abysse .mission .fait,.st-abysse .mission .cours{color:var(--t)}.st-abysse .mission .fait::before{background:var(--c);box-shadow:0 0 16px var(--c)}.st-abysse .mission .cours::before{background:var(--r);box-shadow:0 0 18px var(--r)}
+.st-abysse .choix button{border-radius:22px;background:#ffffff1a}.st-abysse .choix button:first-child{background:var(--c);color:#04202a}
+.ec-tel.st-abysse .tete{height:78px;padding:10px 14px 0 22px}.ec-tel.st-abysse .etat{display:none}.ec-tel.st-abysse .fil{left:0;top:88px;width:390px;height:664px;padding:0 20px 14px}.ec-tel.st-abysse .saisie{left:14px;width:362px;top:762px;height:62px}
+.ec-tel.st-abysse .voile{background:linear-gradient(180deg,transparent 14%,#030a16a0 38%,#030a16c0)}
+.st-abysse[class*=appel] .voile{background:linear-gradient(0deg,#030a16e0 0,#030a1680 22%,transparent 42%)}
+.st-abysse[class*=appel] .tete{height:80px;padding:0 44px;justify-content:space-between}.ec-tel-appel.st-abysse .tete{padding:0 22px}
+.st-abysse .dits{bottom:124px;z-index:1}.st-abysse .dits b{font-size:19px;color:var(--c)}.st-abysse[data-moment=parle] .dits b{color:#ff9db4}.st-abysse[data-moment=reflechit] .dits b{color:#ffc27a}
+.st-abysse .noms span{color:#bfe8f2;--repos:.42}.st-abysse .noms .la{color:#ffd9a3}
+.st-abysse .cmd{z-index:2}.st-abysse .cmd button{border-radius:29px;background:#0d2c40d9;box-shadow:inset 0 0 0 1.5px #a5f2ff44}.st-abysse .cmd .fin{background:#ff5c78;color:#2a0410;box-shadow:none}
+.ec-tel-appel.st-abysse .cmd button{border-radius:50%}.ec-tel-appel.st-abysse .cmd .fin span{color:var(--t)}.ec-tel-appel.st-abysse .dits{bottom:172px}.ec-tel-appel.st-abysse .noms span:not(.la){opacity:0}

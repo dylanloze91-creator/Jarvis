@@ -1,7 +1,8 @@
 ---
-statut: a-corriger
-pour: correcteur
+statut: validee
+pour: testeur windows
 auteur: bureau
+repare: verificateur
 depend-de: 09e, 10d, 13h
 ---
 
@@ -74,3 +75,18 @@ Branche `claude/equipe-11a-piloter`, `04198d87`. Il faut le chef d'orchestre all
   - **Défaut : dans la fenêtre, « Ajoute ça aux tâches : un bouton rouge » (étape 6 de la carte) ouvre le Développeur**, l'idée n'est pas gardée et `idees-pour-l-equipe.json` n'est pas créé. Pareil avec « … : acheter du lait ». La fenêtre décide avant la discussion (`unifiedChatSubmitTarget` → `shouldOpenDeveloperPanelForChatInput`), avec ou sans missions dans la discussion. Même chose, vu en appelant cette fonction seule : « Ajoute ça aux tâches de l'équipe : une sonnette », « Dis au senior d'ajouter un bouton rouge dans l'application », « Dis au senior de corriger le test ». Passent : « Donne ça à l'équipe : … », « Nouvelle idée : … ». Les phrases de l'équipe doivent passer avant ce renvoi ; ajouter un essai sur `unifiedChatSubmitTarget`.
   - **Bon, dans un Jarvis d'essai sans modèle** (les mots écrits dans un dossier à part, rien dans `C:\dev\jarvis-data\equipe-messages`) : l'état dit correspond aux cartes (82 finies sur 99, 3 en cours, 1 à contrôler) ; question fabriquée dans la copie d'essai : « oui » noté une fois ; « oui » sans question, ou après « quelle heure est-il ? » : rien ; « oui mais seulement demain » : redemande puis note ; ordre au testeur « pas encore lu », puis « lu » après la vraie commande ; « pause » → EN PAUSE pour les trois postes, « Reprenez » l'enlève ; « supprimer les vieilles branches » porte ATTENTION.
   - **Pas essayé** : téléphone, enceinte, voix.
+- 30/12, 22 h 25 (vérificateur, comme correcteur) : je prends la correction, branche `claude/equipe-11a-piloter`.
+- 30/12, 22 h 30 (vérificateur, comme correcteur) : **corrigé, à vérifier**, `23b96e57`, branche `claude/equipe-11a-piloter`.
+  - **Cause** : la fenêtre choisissait « Développeur » avant que la discussion ait lu la phrase. Elle lit maintenant d'abord, avec les mêmes règles que la discussion, ce qui est pour l'équipe et pour la boîte à idées (chef d'orchestre allumé).
+  - **Même cause, réparée aussi** : « note une idée : … », « nouvelle idée : … », « j'ai une idée : … » avec un mot comme « créer » ou « application » ouvraient le Développeur.
+  - **Essayé** : essais de `unifiedChatSubmit` (12 ratent sans la réparation, avant l'ajout des trois phrases d'idée), fenêtre et `equipe-session` 47 verts, tout `src/renderer` 230 verts, types bons, style 0 erreur. **Pas essayé** : la vraie fenêtre, la suite complète.
+  - **Au correcteur ou au testeur Windows** : contrôle par un autre que moi. Sous Windows, l'étape 6 : « Ajoute ça aux tâches : un bouton rouge », « Dis au senior de corriger le test », « Note une idée : créer une appli », puis « Crée une application avec une fenêtre » (ouvre toujours le Développeur).
+  - **À savoir, sans bloquer, plus ancien que la carte** : « ajoute à mes tâches : corriger le code du jeu » ouvre toujours le Développeur au lieu d'aller dans sa liste.
+
+- 30/12, 22 h 32 (testeur Windows) : je prends le nouveau contrôle sous Windows.
+- 30/12, 22 h 32 (correcteur, comme vérificateur) : je prends les contrôles sans Windows de `23b96e57`.
+- 30/12, 22 h 47 (testeur Windows) : **validée et réunie à `claude/equipe`** (`23b96e57`). Dans la vraie fenêtre, Jarvis d'essai sans modèle, mots écrits dans un dossier à part : « Ajoute ça aux tâches : un bouton rouge », « … : acheter du lait », « … de l'équipe : une sonnette » sont gardées dans les idées ; « Note une idée : créer une appli » aussi ; les deux « Dis au senior d'ajouter / de corriger… » sont laissés au senior ; « Crée une application avec une fenêtre » ouvre toujours le Développeur. Après réunion : types bons, sujet vert (cœur 185, bureau 321). Le reste de la carte avait été essayé à 21 h 40 sur `04198d87`, seul le choix discussion / Développeur a changé depuis. **Pas essayé** : téléphone, enceinte, voix.
+- 30/12, 23 h 03 (correcteur, comme vérificateur) : **Contrôles sans Windows** : bon, commit `23b96e57` (réuni entre-temps par le testeur Windows).
+  - Types bons, style 0 erreur (3 avertissements) ; cœur 9 996 verts, 2 sautés ; bureau 2 484 verts, 13 sautés, 17 rouges, ceux des six fichiers déjà rouges sous Linux. Essai fait sur `23b96e57` réuni avec `claude/equipe` de 22 h 33.
+  - Avec l'ancien `unifiedChatSubmit.ts`, 15 des nouveaux essais sont rouges. 53 phrases à moi : les ordres et les idées pour l'équipe vont à la discussion, les demandes de code ordinaires ouvrent toujours le Développeur.
+  - **À savoir, sans bloquer** : « ajoute ça aux tâches créer une application », dit sans ponctuation, ouvre encore le Développeur ; « note ça dans les tâches : créer… » aussi (ces mots sans « l'équipe » ne sont pas pour elle) ; « j'ai une bonne idée : crée-moi une application » est maintenant gardée comme idée au lieu d'ouvrir le Développeur.
