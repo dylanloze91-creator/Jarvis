@@ -43,3 +43,4 @@ Oui de Dylan le 29 décembre à 12 h 52, **à son tour, en fin de liste**.
   - **Contrôles** : types et style bons ; cœur 9 902 verts, 2 sautés ; bureau 2 459 verts, 13 sautés, les 17 rouges connus sous Linux (le 18e était mon essai jetable) ; environ 80 phrases inventées dans le service, horloge fixée.
   - **Branches à la suite** : la 15f part de la 15b et devra reprendre la réparation.
   - **Pas essayé** : Windows, la voix, le téléphone.
+- 31/12, 2 h 32 (correcteur) : je prends la réparation du contrôle d’vance (« non, 35 » et les deux autres phrases), sur `claude/equipe-15b-commandes`.
