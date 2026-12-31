@@ -41,3 +41,4 @@ Demande de Dylan, 30 décembre : les bases d'abord, stables ensemble ; les déta
   - Téléphone : « crée un fichier tel.txt avec salut dedans » crée « salut.txt », et le dit.
 - **04l, question en attente** (testeur, 31/12) : quand Jarvis vient de poser une question, « j'avais rangé où la perceuse ? » est pris pour la réponse ; le souvenir n'est pas cherché.
 - 31/12 (testeur Windows) : toute réponse donnée par une règle (« Mes ratés », VX, rappels…) porte aussi l’étiquette « Imager direct, sans modèle » (`Messages.tsx`, `ROUTE_HOW.direct`) ; il faudrait « sans modèle » tout court. Déjà vrai sur la version commune.
+- 31/12 (testeur Windows) : « note pour le bateau : le problème de peinture est réglé » (une note qui finit par « est réglé », « c’est fait »…) n’est pas écrite par la règle : elle est prise pour une tâche à cocher, puis laissée au modèle (pas essayé avec le vrai). Déjà vrai sur la version commune (`pensebete/lecture.ts`).

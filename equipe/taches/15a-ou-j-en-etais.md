@@ -48,3 +48,7 @@ Pour un projet, ou pour tous : la dernière chose faite, la prochaine, ce qui bl
   - **Pour réunir** : conflits avec la version commune dans `unifiedChatSubmit.ts` et son essai. La 15c et la 14 doivent reprendre ce commit.
   - **Pas essayé** : Windows, la voix, le téléphone.
 - 31/12, 3 h 59 (testeur Windows) : je prends l’essai d’avance Windows de `d2ae2976`.
+- 31/12, 4 h 05 (testeur Windows) : **Essai d'avance : bon**, commit `d2ae2976`, rien réuni. Jarvis d'essai sous Windows, sans modèle (faux serveur), listes et notes inventées, tapées, dossier à part.
+  - **Vu** : projet inconnu (« rover » avant toute liste, « voilier ») : « Je ne sais pas », avec les projets connus ; après deux ajouts à une liste, la suite à faire est juste ; après avoir coché, « la dernière chose faite » est juste ; un blocage écrit est cité mot pour mot avec sa note ; réglé par la note suivante, il est dit au passé ; « pas réglé » reste bloquant ; « où j'en étais ? » et « où en sont mes projets ? » font le tour, équipe comprise, court puis détail à l'écran. Rien d'inventé.
+  - **Deux choses qui ne viennent pas de cette carte** (déjà sur la version commune) : voir mon rapport (listes tapées) et `PEAUFINAGE.md` (note qui finit par « est réglé »). Pour l'essai, les missions depuis la discussion étaient allumées.
+  - **Pas essayé** : la voix, le téléphone, la mémoire comme source.
