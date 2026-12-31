@@ -74,3 +74,4 @@ depend-de: rien
   - **Contrôles** : cœur, développeur 1 528 verts ; bureau, développeur 271 verts, 8 sautés ; types et style bons. Deux essais ajoutés.
   - **La mission de 2 h 17 reste valable** : seul ce refus a changé.
   - **À savoir** : un départ programmé dans le script après plus d'une demi-seconde (`setTimeout`) n'est pas vu.
+- 31/12, 3 h 03 (vérificateur) : je prends les contrôles sans Windows de `eb8c842e`.
