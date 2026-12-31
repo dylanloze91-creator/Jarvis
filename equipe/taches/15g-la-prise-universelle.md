@@ -1,7 +1,7 @@
 ---
-statut: a-verifier
+statut: a-corriger
 auteur: renfort
-pour: testeur
+pour: renfort
 depend-de: 14
 ---
 
@@ -128,3 +128,10 @@ Branche `claude/equipe-15g-prise` (partie de la 14). Notice : `docs/brancher-un-
   - Contrôles : cœur 10 954 verts, 2 sautés ; bureau 2 699 verts et les 17 rouges connus sous Linux ; types et style 0 erreur, construction bonne. Un second agent a joué 61 phrases nouvelles en vraie session sur le commit d'avant ; ce qu'il a trouvé de courant est réparé et en essais.
   - **Reste** : la part Windows et vrai modèle.
 - 31/12, 18 h 07 (correcteur, comme vérificateur) : je prends le nouveau contrôle sans Windows de `09a1d228`.
+- 31/12, 18 h 28 (correcteur, comme vérificateur) : **Contrôles sans Windows : à corriger**, `09a1d228`. Deux raisons, reproduites en vraie session (fausse prise, modèle écrit d'avance, mes phrases).
+  1. **Une réponse inventée sans regarder est encore montrée.** « Dans Dessin, de quelle couleur est le cube ? », aucun outil lancé, et ces réponses passent telles quelles : « La scène est vide, veux-tu que j'ajoute un cube ? » ; « La sphère est rouge et le cube fait deux mètres, tu veux que je change ça ? » ; « Oui, ta scène ne contient que la lampe, je la supprime ? » ; « D'accord. Le cube est bleu, autre chose ? » ; « Je ne sais pas tout, mais le cube est rouge. » ; « Je ne peux pas t'en dire plus : la scène est vide. » (6 sur 7 ; seule « Ta scène est vide. » est retenue). Cause : `claimGuard.ts`, `ASKS_ONLY` laisse passer toute phrase finie par « ? » même si elle affirme avant la virgule, et `TELLS_CONTENT` ne connaît que quelques mots.
+  2. **Nouveau avec ce commit : juste après un travail dans Dessin, des phrases ordinaires sont refusées** par « Je n'ai pas regardé dans le logiciel… ». Essayées une par une : « Le plan pour demain, c'est quoi ? » ; « Une boîte mail gratuite, tu conseilles laquelle ? » ; « La pièce de théâtre commence à quelle heure ? » ; « Et une caméra de surveillance, ça vaut le coup ? » ; « Tu es sûr qu'il va pleuvoir ? » ; « C'est tout ? » ; « Elle est où la boulangerie ? » ; « Les objets trouvés ouvrent quand ? » ; « Regarde mieux mes mails ». Sur `34380a51`, aucune n'allait à l'équipe Logiciels. Cause : `QUESTION_DE_SUITE` (`intention.ts`) n'est pas fermée en fin de phrase : « la pièce », « une boîte », « le plan », « elle est où » suffisent. (« C'est tout ? » est voulu dans la suite d'une liste ; après « j'ai ajouté le cube », la réponse toute faite tombe à côté.) « Il reste quoi sur ma liste de courses ? » et « Il reste combien sur mon minuteur ? » y vont aussi, et Jarvis lit alors Dessin ; dans la vraie appli les règles du quotidien passent avant : non essayé ici.
+  - **Vérifié** : installation, construction, types 0 erreur, style 0 erreur (3 avertissements anciens) ; cœur 10 954 verts, 2 sautés ; bureau 2 701 verts, 18 rouges : les 17 connus sous Linux et un de `holo.test.ts` (« une autre pièce arrivée pendant le dessin… »), vert seul (36 sur 36), fichier non touché par la carte.
+  - **Tient bon** : supprimer, ajouter, colorier annoncés sans geste sont retenus (5 sur 6). Le sixième, « Le cube est maintenant rouge. » après une simple lecture, est montré : à regarder avec le vrai modèle.
+  - **Pas essayé** : Windows, vrai modèle ; les essais nouveaux sans la réparation.
+  - Deuxième renvoi du même genre pour le point 1 : rendu à `renfort`, je ne répare pas.
