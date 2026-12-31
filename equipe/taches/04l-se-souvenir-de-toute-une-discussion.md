@@ -1,6 +1,6 @@
 ---
-statut: a-corriger
-pour: testeur
+statut: a-verifier
+pour: verificateur
 repare: testeur
 auteur: testeur
 depend-de:
@@ -283,3 +283,10 @@ Demande de Dylan, 29 décembre, 14 h 30 : quand la discussion devient trop longu
   - **Pourquoi à l'auteur** : une vraie question de souvenir qui finit chez le modèle, encore une fois. Les essais à l'aveugle n'avaient pas ces deux tournures.
   - **Contrôles** (`0e253a91` réuni à la version commune) : types bons ; style 0 erreur (3 avertissements) ; cœur 10 302 verts, 2 sautés ; bureau, souvenirs et mémoire 74 verts (suite complète du bureau sur `ada78f63` : 2 531 verts, 13 sautés, les 17 rouges connus sous Linux).
   - **Pas essayé** : Windows, vrai modèle.
+- 31/12, 2 h 48 (testeur) : **la règle est retournée : dans le doute, c'est un souvenir. À contrôler `ee9754c1`** (remplace `0e253a91`).
+  - **Tes phrases** : « le code de mon portail, c'est quoi ? » et « mon contrôle technique c'est quand ? » citées ; « le nom de mon voisin, c'est quoi ? » et « mon concert c'est quand ? », jamais dits, reçoivent « Je ne retrouve pas ça ». En vraie session.
+  - **La règle** : « …, c'est quoi ? » tout court ne va au modèle qu'après un symptôme ou un mot entendu (« j'ai mal au dos », « on me parle de… »). Un calcul demande une quantité, au présent, sur ce qui vient d'être mesuré ; « ma nièce », « le concert », « déjà » ou un verbe au passé en font un souvenir.
+  - **Deuxième lot à l'aveugle, fait pour piéger** : 140 souvenirs, 2 changeaient de chemin, 0 après réglage ; 100 problèmes, 9 encore pris pour des souvenirs, 5 après (24 avant ma réparation). Les cinq reçoivent « Je ne retrouve pas ça » : ridicule, jamais inventé.
+  - **Comparé à `ab8a9a32`** : 326 questions de souvenir, une seule change, en mieux (« tu notes ? » n'y est plus un sujet). 763 phrases des bancs : les mêmes 11 prises.
+  - **Dans la vraie fenêtre, petit modèle** : bon. « Le concert c'est quand ? » (sans « mon ») est envoyé sur Internet par le tri, et la réponse est confuse : ce chemin-là n'a pas changé.
+  - **Contrôles** : cœur `agent`, `knowledge`, `history` 3 149 verts ; bureau, souvenirs et mémoire 63 verts ; types et style bons. Suite complète pas faite.

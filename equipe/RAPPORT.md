@@ -13,8 +13,8 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Testeur
 
-- **État** : au travail, 31/12 2 h 22.
-- **5.0.86 : pas encore publiable.** Il manque le contrôle de ma réparation de la mémoire (04l, `0e253a91`), la fin de la 03z chez le senior, puis la suite complète sur la version finale.
+- **État** : au travail, 31/12 2 h 48.
+- **5.0.86 : pas encore publiable.** Il manque le contrôle de ma réparation de la mémoire (04l, `ee9754c1`), la fin de la 03z chez le senior, puis la suite complète sur la version finale.
 - **Essai de tout ensemble : fini.** Mission de code avec Qwen 4 par la fenêtre : 15 cas cachés sur 15 dès le premier essai, la page s'ouvre dans Edge.
 - **Trouvé et réparé pendant l'essai** : des problèmes de calcul recevaient « je ne retrouve pas ça ». La première réparation allait trop loin, le correcteur l'a vu ; la limite est revue, essayée en vrai.
 - **Bon** : mémoire des discussions, parler de l'équipe, listes, rappels, réveil, minuteur, notes, atelier sans imprimer, Qwen 4 sur un long texte. Par le téléphone : essayé par la vraie porte, sans vrai téléphone.
