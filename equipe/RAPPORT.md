@@ -13,8 +13,11 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Renfort
 
-- **État** : au travail, 31/12 12 h 16
-- **Ses tâches** : la prise universelle (15g), puis Jarvis qui code (12), à la place du senior.
+- **État** : au travail, 31/12 13 h 15
+- **La prise universelle** (15g) : finie, à vérifier. On relie un logiciel à Jarvis depuis les réglages, puis on lui parle : « dans Blender, ajoute un cube ». Essayée avec de faux logiciels, dont un piégé.
+- **Reste à essayer** : sous Windows, avec un vrai modèle, puis avec FreeCAD.
+- **Attention** : la prise la plus connue pour Blender envoie des informations à son auteur. Jarvis coupe cet envoi de son côté, il faudra aussi le couper dans Blender.
+- **Ensuite** : Jarvis qui code en discutant (12), commencée.
 
 ## Testeur
 
