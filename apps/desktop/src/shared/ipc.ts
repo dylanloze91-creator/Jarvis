@@ -233,6 +233,8 @@ export const IpcChannel = {
   memoryRetained: 'memory:retained',
   recipesGet: 'recipes:get',
   recipesAct: 'recipes:act',
+  bandeauEnregistrer: 'bandeau:enregistrer',
+  bandeauDossier: 'bandeau:dossier',
   pensebeteGet: 'pensebete:get',
   pensebeteAct: 'pensebete:act',
   pensebeteNote: 'pensebete:note',
@@ -1180,6 +1182,11 @@ export interface JarvisApi {
     state(): Promise<DiscussionState>;
     startNew(): Promise<void>;
     onChange(listener: (change: DiscussionChange) => void): () => void;
+  };
+  /** Carte 15e — l'aperçu d'un bandeau : une image JPEG, écrite dans un dossier fixe de Documents. */
+  bandeau: {
+    enregistrer(image: ArrayBuffer, publier: boolean): Promise<{ ok: boolean; text: string }>;
+    ouvrirDossier(): Promise<boolean>;
   };
   pensebete: {
     get(): Promise<PenseBeteSnapshot>;

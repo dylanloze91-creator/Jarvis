@@ -139,6 +139,12 @@ describe('les bords', () => {
     for (const text of ['c’est bloqué', 'ça ne marche pas', 'il me manque une vis', 'la roue ne tourne pas', 'la batterie est morte', 'problème avec le moteur', 'le moteur refuse de démarrer', 'il ne manque plus que le connecteur, impossible de le trouver']) expect(note(text), text).toContain('Ce qui bloque');
     for (const text of ['j’attends le devis', 'Anna doit me rappeler']) expect(note(text), text).toContain('En attente');
   });
+
+  it('un souci noté comme réglé ne bloque plus ; « pas réglé » ou « mal réglé » bloque toujours', () => {
+    const note = (text: string) => dit('où j’en étais sur la lampe ?', { notes: [{ name: 'Lampe', content: `29/12/2026 09:00 — ${text}` }] })!.court;
+    for (const text of ['le problème de moteur est réglé', 'problème avec la roue résolu hier', 'j’ai réglé le problème avec la roue', 'la batterie en panne a été réparée']) expect(note(text), text).not.toContain('Ce qui bloque');
+    for (const text of ['le problème de moteur n’est pas réglé', 'problème avec la roue toujours pas résolu', 'problème de servo mal réglé', 'problème de moteur à faire réparer', 'problème de roue mais servo réparé', 'je n’ai pas réglé le problème avec la roue', 'bloqué depuis que j’ai réparé le servo', 'le moteur est en panne, à réparer', 'problème avec la roue, pas encore résolu', 'j’ai presque réglé le problème avec la roue', 'faut que le problème de la roue soit réglé']) expect(note(text), text).toContain('Ce qui bloque');
+  });
   it('une ligne tapée à la main n’a pas de date : c’est dit', () => expect(dit('où j’en étais sur la lampe ?', { notes: [{ name: 'Lampe', content: 'pied collé' }] })!.court).toContain('Dans ta note « Lampe », sans date : « pied collé »'));
   it('une ligne sans date ne passe jamais devant ce qui est coché, ni pour un blocage d’aujourd’hui', () => {
     const { court } = dit('où j’en étais sur la lampe ?', { listes: [liste('Lampe', tache('souder', 5, 1), tache('tester', 2))], notes: [{ name: 'Lampe', content: '# Lampe\nampoule en panne' }] })!;

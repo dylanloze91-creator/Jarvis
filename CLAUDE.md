@@ -2,7 +2,7 @@
 
 État réel de cet arbre, version courte. **Le détail de chaque version est dans `docs/historique/CLAUDE-complet-2026-12-28.md`** (300 000 caractères : ne le lis jamais en entier, cherche le titre de la section puis lis ce morceau). Avant de toucher à un domaine, lis sa section là-bas ; les règles « à ne pas casser » sont toutes gardées ici.
 
-- **Version** : `apps/desktop/package.json` → `"version": "5.0.86"`, jamais de suffixe `-beta`. Publiée : 5.0.85 (29 décembre 2026, commit `212cab38`). La 5.0.86 est en préparation ; elle attend le « publie » de l'utilisateur.
+- **Version** : `apps/desktop/package.json` → `"version": "5.0.86"`, jamais de suffixe `-beta`. Publiée : 5.0.86 (31 décembre 2026, commit `56e648a9`). La suivante attend un nouveau « publie » de l'utilisateur.
 - **Équipe** : si tu es lancé comme développeur senior, développeur du bureau, vérificateur ou testeur manager, ta fiche est dans `equipe/`.
 
 ## Qu’est-ce que c’est
@@ -60,7 +60,7 @@ Scripts utiles (racine) :
 
 Le script `setup:voice` remplit `apps/desktop/voice-assets/` (runtime ONNX, Whisper, openWakeWord, modèle Vosk français ; non commité, voir `.gitignore`). Premier `dev` / `build` : besoin de réseau.
 
-L’installateur publié est `Jarvis-Setup-5.0.85.exe` (release GitHub `v5.0.85`, 29 décembre).
+L’installateur publié est `Jarvis-Setup-5.0.86.exe` (release GitHub `v5.0.86`, 31 décembre).
 
 Données utilisateur (Electron `userData`, typiquement `%APPDATA%\Jarvis`) :
 
@@ -183,7 +183,7 @@ Spotify est volontairement `safe` (voix : une confirmation à chaque « pause »
 
 ## Updater / GitHub
 
-Dernière publication : **5.0.85** (`https://github.com/dylanloze91-creator/Jarvis/releases/tag/v5.0.85`) — exe, `.blockmap` et `latest.yml` publiés : l’updater intégré la propose.
+Dernière publication : **5.0.86** (`https://github.com/dylanloze91-creator/Jarvis/releases/tag/v5.0.86`) — exe, `.blockmap` et `latest.yml` publiés : l’updater intégré la propose.
 
 - `apps/desktop/electron-builder.yml` : `publish.provider: github`, owner `dylanloze91-creator`, repo `Jarvis`, `releaseType: release`, artifact `Jarvis-Setup-${version}.exe`
 - `apps/desktop/src/main/updater.ts` : contrôle 15 s après le démarrage puis toutes les 4 h ; téléchargement auto ; **installation seulement si l’utilisateur clique**
@@ -506,8 +506,18 @@ une enceinte non modifiée garde exactement le même comportement ; `orchestra.c
 - **relancer un agent est écrit mais éteint** : `initiative.relancer` est absent, aucune case ne l'allume, Dylan décidera ; il ne change ni une carte, ni un ordre, ni un rôle ;
 - son personnage ne se déplace que pour un blocage de la liste, jamais pour faire joli.
 
-### « Où j'en étais ? » (carte 15a, branche `claude/equipe-15a-ou-j-en-etais`, 30 décembre 2026)
+### L'aperçu d'un bandeau sur la photo d'un client (carte 15e, branche `claude/equipe-15e-bandeau`, 30 décembre 2026)
 
+- la voiture ne change pas : hors du bandeau, chaque point de l'image est celui de la photo (`packages/core/src/bandeau/poser.ts`, essai point par point) ; aucun modèle, rien à télécharger, aucun repérage automatique du pare-brise ;
+- « Aperçu, sans cotes » est toujours écrit sur l'image, sans réglage pour l'enlever ;
+- la photo ne quitte pas la fenêtre et n'est jamais recopiée ; seul l'aperçu est écrit, dans Documents (`main/bandeau/enregistrer.ts`), sous un nom choisi par Jarvis, jamais par-dessus un autre ;
+- les quatre points sont remis dans l’ordre à chaque fois qu’on en lâche un, même quand la forme est acceptée (sinon le texte sort couché), et la ligne d’aide garde sa place (la photo ne bouge pas sous le doigt) ;
+- « Enregistrer pour publier » attend les deux cases (accord du client, plaque et visages cachés) ; une nouvelle photo ou une zone découverte les redemande ; ce qui est caché l'est sous une couleur unie prise autour (`masquerZone`), jamais un flou : un flou de plaque se relit ;
+- ce qui passe devant le bandeau est cherché une seule fois, à la taille de l'écran (`repererDevant`), et sert au fichier : cherché en pleine taille, le grain d'une photo effaçait le bandeau ;
+- aucune photo d'un client dans le dépôt, un essai ou l'entraînement : les images d'essai sont dessinées.
+
+### « Où j'en étais ? » (carte 15a, branche `claude/equipe-15a-ou-j-en-etais`, 30 décembre 2026)
+- un souci noté comme réglé (« le problème est réglé », « j’ai réglé le problème ») n’est pas dit bloquant ; au moindre mot de doute, il le reste.
 - avec le chef d'orchestre seulement, sans modèle ni réglage ; lecture seule (`packages/core/src/projets/`, `main/projets/service.ts`) : listes, notes, mémoire, et les cartes de l'équipe pour Jarvis et VX ;
 - chaque ligne recopie une source et dit d'où elle vient et de quand ; rien trouvé = « je ne sais pas », jamais un modèle derrière ; une source illisible est dite ;
 - une note « bloqué » n'est dite au présent que si rien n'a été noté ni coché depuis ; un souvenir est toujours dit « je ne sais pas si c'est encore vrai » ; ni fiche remplacée, ni doute ;

@@ -118,6 +118,11 @@ export interface ChatMessage {
    */
   private?: true;
   /**
+   * « Oublie ça » (carte 04l) : l'échange se lit encore dans la discussion, mais plus aucun modèle, résumé, souvenir ni
+   * apprentissage ne le relit. Écrit sur le disque : un nouveau rangement ne le ramène pas.
+   */
+  forgotten?: true;
+  /**
    * Phrase enregistrée dès qu'elle est dite, tour pas encore fini (ou coupé avant toute réponse) : elle
    * se lit dans la discussion, le modèle ne la reçoit pas comme une demande restée sans réponse.
    */

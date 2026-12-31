@@ -138,7 +138,26 @@ import {
   maybeCancelsMission,
   applianceReply,
   addsWhatWasSaid,
+  deviceLabel,
   earlierTalkNote,
+  NOT_RECALLED_REPLY,
+  asksAboutMe,
+  asksWhatJarvisSaid,
+  citeFacts,
+  citeRecalled,
+  mayBeTold,
+  memoryFactAsked,
+  saysSomething,
+  sharedFactAsked,
+  nothingRecalled,
+  withoutMoment,
+  type RecallAsked,
+  type RecalledQuote,
+  asksOwnFact,
+  isRecallQuestion,
+  NOTHING_ABOUT_USER_NOTE,
+  personalAsked,
+  recallAsked,
   HEAD_CALLED_NOTE,
   lastTalk,
   namedThing,
@@ -159,6 +178,7 @@ import {
   isFreshOrder,
   onlyTells,
   readInitiative,
+  readMemoryOrder,
   readTelling,
   TELLING_NOTE,
   TOLD_OF_OTHERS_NOTE,
@@ -172,6 +192,7 @@ import {
   turnFacts,
   sealPrivateMessages,
   hidePrivateAnswers,
+  withoutForgotten,
   withoutPrivateTurns,
   withoutPhotoTurns,
   PRIVATE_ANSWER_ELSEWHERE,
@@ -355,7 +376,7 @@ import { planFacts, stepRelay, type PausedPlan, type PlanFacts, type StepOfTurn 
 import { IpcChannel } from '../shared/ipc.js';
 import { canOfferTeamValidation, validationPathForHow } from './orchestra/teamValidation.js';
 import type { PersonalizationStore } from './personalization.js';
-import type { KnowledgeStore } from './knowledge.js';
+import type { ExchangeToKeep, KnowledgeStore } from './knowledge.js';
 import type { VoiceBridge } from './voice.js';
 import type { LocalLearningController } from './learning/controller.js';
 import type { ChatMissionHub } from './chatMission/hub.js';
@@ -618,6 +639,8 @@ interface PenseBeteTurn {
   done?: PenseBeteDone;
   /** « Pas des pâtes, du riz » : le retrait, fait avant l'ajout. */
   before?: PenseBeteDone;
+  /** « Oublie ce que tu sais sur… » : la réponse redit ce qui est oublié, plus rien ne la relit (carte 04l). */
+  forgotten?: true;
 }
 
 interface PenseBeteDone {
@@ -702,6 +725,39 @@ const LOST_TEXT_TEAMS: ReadonlySet<OrchestraTeam> = new Set<OrchestraTeam>(['con
 const VX_TALK_MS = 10 * 60_000;
 /** « C'est prêt ? » après un tour sur VX peut parler du repas : le modèle juge si c'est pour Jarvis. */
 const ROOM_TALK = /^\s*(?:et\s+)?(?:c['’]|il\s|elle\s|ça\s+y\s)\s*est\b/iu;
+
+/**
+ * Ce que l'utilisateur a dit dans une discussion, et rien d'autre (décision du 30/12) : ni une réponse de Jarvis, ni une question,
+ * ni un tour privé, ni un texte lâché (« oublie ce texte ») avec tout ce qui en a été dit.
+ */
+function toldHere(messages: readonly ChatMessage[]): ChatMessage[] {
+  const dropped = droppedTexts(messages);
+  const told: ChatMessage[] = [];
+  let given: string | null = null;
+  for (const message of withoutPrivateTurns(settledMessages([...messages]))) {
+    if (message.role !== 'user' || message.news || isDirectImageMessage(message) || hiddenStep(message) || !message.content.trim()) continue;
+    const ends = given !== null && droppedTexts(messages.slice(0, messages.findIndex((one) => one.id === message.id) + 1)).has(given);
+    if (dropped.has(message.id)) given = message.id;
+    const asks = !message.content.includes('?') && isRecallQuestion(message.content, new Date(message.createdAt));
+    if (given === null && !asks && saysSomething(message.content)) told.push(message);
+    if (ends && !dropped.has(message.id)) given = null;
+  }
+  return told;
+}
+
+const PICKS = /^(?:(?:bon|ok|d'accord|finalement|alors|allez|oui),? )*(?:je|on) (?:vais |va )?(?:prends?|prendre|gardes?|garder|choisi[st]|pars? sur|partir sur) .{2,40}$/;
+/** Une demande de cette discussion parle du sujet, et Jarvis y a vraiment répondu (pas par la phrase fixe). */
+function answeredAbove(messages: readonly ChatMessage[], subjects: readonly string[]): boolean {
+  let about = false;
+  return withoutPrivateTurns(settledMessages([...messages])).some((message) => {
+    if (message.role === 'user') {
+      const plain = foldRequest(message.content);
+      about = !saysSomething(message.content) && subjects.every((word) => plain.includes(word));
+      return false;
+    }
+    return about && message.role === 'assistant' && message.content.trim() !== '' && message.content !== NOT_RECALLED_REPLY && !/^(?:Tu m’as dit|J’ai noté) /.test(message.content);
+  });
+}
 
 export class ChatSession {
   private readonly pendingConfirmations = new Map<string, (approved: boolean) => void>();
@@ -1188,7 +1244,7 @@ export class ChatSession {
     const enLigne = !this.localVoice(settings);
     const forModel = (): ChatMessage[] =>
       withAttachmentNotes(
-        stripDirectTurns([...masquerAtelier(enLigne ? withoutPhotoTurns(messages) : messages)]).map((message) =>
+        stripDirectTurns([...masquerAtelier(withoutForgotten(enLigne ? withoutPhotoTurns(messages) : messages))]).map((message) =>
           // Demande rejouée ou corrigée : le modèle et ses règles voient le texte du tour, pas « oui ». La note
           // d'une photo jointe vient après, sinon elle partait avec les mots remplacés.
           message.id === userMessage.id && input.text !== said ? { ...message, content: input.text } : message,
@@ -1298,7 +1354,7 @@ export class ChatSession {
           settings,
           orchestra,
           input.text,
-          messages,
+          withoutForgotten(messages),
           controller.signal,
           this.memory.lastTeam.get(conversation.id) ?? null,
           // « oui » à « Tu veux que je mette de la musique ? » : l'équipe Musique, sans redemander.
@@ -2030,14 +2086,17 @@ export class ChatSession {
   /** La mémoire et l'apprentissage lisent la discussion, sans rien de privé. */
   private learnFrom(updated: Conversation, settings: Settings): void {
     const open = withoutHandoffNotices(withoutPrivateTurns(settledMessages(updated.messages)));
+    const exchanges: ExchangeToKeep[] = toldHere(updated.messages).map((message) => ({
+      text: `user: ${message.content}`,
+      at: message.createdAt,
+      ...(message.from && message.from.kind !== 'fenetre' ? { from: deviceLabel(message.from) } : {}),
+    }));
     void this.deps.knowledge
       .indexConversation(
         `conversation:${updated.id}`,
-        open
-          .filter((message) => (message.role === 'user' || message.role === 'assistant') && !message.news && !isDirectImageMessage(message) && !hiddenStep(message))
-          .map((message) => `${message.role}: ${message.content}`)
-          .join('\n'),
+        exchanges.map((one) => one.text).join('\n'),
         settings,
+        exchanges,
       )
       .catch(() => undefined);
     void this.deps.localLearning.recordTurn(updated.id, withoutPlans(stripDirectTurns(open))).catch(() => undefined);
@@ -2770,7 +2829,8 @@ export class ChatSession {
     const aloud = input.source === 'voice' || input.place?.kind === 'enceinte';
     try {
       const reply = await this.deps.selfMemory.answer(input.text, conversationId, aloud);
-      return reply ? { reply, team: 'memoire' } : null;
+      const forgets = readMemoryOrder(input.text)?.kind.startsWith('forget') === true;
+      return reply ? { reply, team: 'memoire', ...(forgets ? { forgotten: true as const } : {}) } : null;
     } catch (error) {
       console.error('[jarvis] ce que Jarvis a retenu :', error);
       return { reply: `Je n’ai pas pu le faire : ${error instanceof Error ? error.message : String(error)}.`, team: 'memoire' };
@@ -3042,6 +3102,7 @@ export class ChatSession {
     }
     this.release(controller);
     messages.push(createMessage('assistant', turn.reply));
+    if (turn.forgotten) for (let at = conversation.messages.length; at < messages.length; at += 1) messages[at] = { ...messages[at]!, forgotten: true };
     if (superseded()) {
       await this.keepTurn(conversation, messages, true).catch(() => undefined);
       return;
@@ -3262,8 +3323,48 @@ export class ChatSession {
       if (reply === GAME_HOLD_REPLY) return this.heldRoute();
       return reply === null ? null : { team: 'web', label: 'Recherche vérifiée', model: this.teamProvider(settings, orchestra, TETE_TEAM).model, how: 'express', reply };
     }
+    // Carte 04l — « tu te souviens du truc de… ? », « de quoi on a parlé hier ? » : dans toutes les discussions rangées.
+    // « Hier » faisait partir la question sur Internet : ce qu'on s'est dit n'y est pas.
+    const asksUs = !forced && !kept && !withPhoto && !noRules && available.has('conversation') ? recallAsked(text, new Date(), messages.length > 1) : null;
+    // « J'avais rangé où les clés ? » : l'armoire d'abord, et la phrase ne change de chemin que si elle a de quoi répondre.
+    const personal = !forced && !kept && !withPhoto && !noRules && !textInView && !asksUs ? personalAsked(text, new Date()) : null;
+    const wanted = asksUs
+      ? !team || team === 'memoire' || (team === 'web' && asksUs.kind === 'ours') ? asksUs : null
+      : personal?.first && (!team || team === 'memoire' || team === 'web') ? personal.asked : null;
+    // Un souvenir est cité par le code, jamais raconté par un modèle ; ce qui vient d'être dit ici compte aussi.
+    const here = (): RecalledQuote[] => {
+      const told = toldHere(messages.slice(0, -1));
+      // « Bon, je prends la première » : le choix ne dit pas de quoi il parle ; il est cité avec la phrase d'avant.
+      return told.map((one, i) => ({ text: told[i + 1] && PICKS.test(foldRequest(told[i + 1]!.content)) ? `${one.content} » puis « ${told[i + 1]!.content}` : one.content, at: one.createdAt }));
+    };
+    const recall = async (asked: RecallAsked): Promise<RecalledQuote[] | null> => (await this.deps.knowledge.recallTalk?.(text, asked, settings, here()).catch(() => null)) ?? null;
+    // « Propose-moi un prénom pour mon hamster » : la réponse de Jarvis est au-dessus, le modèle l'a sous les yeux.
+    const answeredHere = (asked: RecallAsked): boolean => asked.subjects.length > 0 && answeredAbove(messages.slice(0, -1), asked.subjects);
+    /** Rien dans les discussions, pour une chose personnelle : une fiche citée, sinon la phrase fixe. `null` : une ligne importée en parle. */
+    const notRecalled = async (asked: RecallAsked): Promise<TurnRoute | null> => {
+      const known = (await this.deps.knowledge.memoryFacts?.(asked).catch(() => null)) ?? { facts: [], imported: false };
+      return known.facts.length ? fixed(citeFacts(known.facts)) : known.imported ? null : fixed(NOT_RECALLED_REPLY);
+    };
+    // L'agenda vient d'être lu, la réponse est au-dessus : une vieille phrase ne passe pas devant.
+    const justHere = wanted?.kind === 'deja' && answeredHere(wanted);
+    const quotes = wanted && !justHere && !(wanted.latest && asksWhatJarvisSaid(text)) ? await recall(wanted) : null;
+    if (wanted && quotes) {
+      const wider = withoutMoment(wanted, text);
+      const found = quotes.length || !wider ? quotes : ((await recall(wider)) ?? []);
+      if (found.length) return fixed(citeRecalled(found, wanted.subjects, new Date()));
+      if (!wanted.subjects.length) return fixed(nothingRecalled(wanted));
+      // « Tu te souviens de Waterloo ? », « c'était quoi déjà… ? » : pas forcément une chose dite ici.
+      const ours = wanted.kind === 'perso' || (wanted.kind !== 'ours' ? asksAboutMe(text) : !(messages.length > 1 && asksWhatJarvisSaid(text)));
+      if (ours && !answeredHere(wanted)) {
+        const reply = await notRecalled(wanted);
+        if (reply) return reply;
+        if (available.has('memoire')) team = 'memoire';
+      }
+    }
     // « Camille passe quel jour déjà ? » : dit plus haut dans cette discussion, pas à chercher en mémoire.
     const earlier = !forced && !kept && (!team || team === 'memoire') && available.has('conversation') ? earlierTalkNote(text, messages.slice(0, -1)) : null;
+    // « On en était où ? » en pleine discussion : la réponse est au-dessus, jamais sur Internet.
+    if (!team && !asksUs && !forced && !kept && !noRules && !withPhoto && messages.length > 1 && available.has('conversation') && recallAsked(text, new Date())?.latest) team = 'conversation';
     // « Et le plus profond du monde ? », « je pars sur celle-là » : la discussion continue (tâches 04a et 04d).
     const talk =
       !forced && !earlier && !withPhoto && (!team || team === 'tete') && !callsTheHead(text) && available.has('conversation') && TALKED_BEFORE.has(previousTeam ?? 'conversation')
@@ -3376,6 +3477,19 @@ export class ChatSession {
       return null;
     }
     if (!toolRule && team === TETE_TEAM && this.gameHolds(settings, team)) return this.heldRoute();
+    // « C'est quoi le code de mon portail ? » : aucun outil n'a été choisi, seul l'utilisateur a pu le dire.
+    if (!wanted && !forced && !kept && !earlier && !withPhoto && !noRules && !textInView && !toolRule && !request && (team === 'conversation' || team === 'memoire')) {
+      // Une suite (« elle habite où ? ») peut aussi demander un souvenir : cité s'il est retrouvé, sinon la discussion continue.
+      const own = !talk && asksOwnFact(text, new Date());
+      const asked = personal && (own || mayBeTold(text)) ? personal.asked : team === 'memoire' ? memoryFactAsked(text) : sharedFactAsked(text);
+      if (asked) {
+        const found = await recall(asked);
+        if (found?.length) return fixed(citeRecalled(found, asked.subjects, new Date()));
+        const reply = found && (own || (!talk && !personal && asked.kind !== 'deja')) && !answeredHere(asked) ? await notRecalled(asked) : null;
+        if (reply) return reply;
+      }
+      if (personal) note = [note, NOTHING_ABOUT_USER_NOTE].filter(Boolean).join('\n\n');
+    }
     if (lost && !chats && !textInView && LOST_TEXT_TEAMS.has(team)) note = [note, LOST_TEXT_NOTE].filter(Boolean).join('\n\n');
     const { provider, model, place, heavy } = this.teamProvider(settings, orchestra, team);
     const slow = heavy ? { heavy } : {};

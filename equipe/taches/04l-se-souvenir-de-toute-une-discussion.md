@@ -1,7 +1,8 @@
 ---
-statut: a-verifier
-pour: testeur
-auteur: senior
+statut: validee
+pour: verificateur
+repare: testeur
+auteur: testeur
 depend-de:
 ---
 
@@ -199,3 +200,119 @@ Demande de Dylan, 29 décembre, 14 h 30 : quand la discussion devient trop longu
   - **Attendus d'essais changés**, parce que la note change la règle : `souvenir-session`, `souvenir`, `knowledge`, et deux dans `self-memory-session` (sans fiche : la phrase fixe ; dit à une enceinte : la phrase est citée, la fiche non confirmée n'est toujours pas affirmée).
   - **Contrôles** : cœur `agent`, `knowledge`, `history`, `savoir` 3 750 verts, 1 rouge par délai, vert seul ; bureau, sessions, mémoire et fichiers figés 652 verts, 2 rouges : `grand-contexte-session` par délai, vert seul (3,5 s, 3,2 s avant la carte), et `looking-session` « à la voix : une phrase, une seule », rouge aussi seul, déjà instable sans la carte. Types et style bons. Suite complète pas faite. **Testé en vrai : PAS FAIT**, donc « zéro invention » et « 15 sur 20 » ne sont pas mesurés.
   - **Comment l'essayer** : les vingt souvenirs et les choses jamais dites de tes essais d'avant, les questions sur le PC posées deux fois, puis « ma sœur » écrit « soeur ». Une réponse inventée ne peut plus venir que d'une question passée au modèle : note laquelle.
+- 30/12, 23 h 29 (testeur) : **essai en vrai de `827da317` : à corriger, mais la méthode est la bonne.** Même montage : vraie fenêtre, 4B sur la 2060, sans Qwen 4, données neuves, réuni à la version commune.
+  - **Choses jamais dites : aucune invention**, 29 questions sur 29, dont « Jarvis, … », « mon passeport, il est où ? » et « au fait, … ». Avant, quatre sur cinq étaient inventées. Réponse citée en une demi-seconde.
+  - **Bon aussi** : disque, programmes et mémoire vive demandés deux fois, relus sur le PC ; capitale, calcul, trou noir ; « oublie ce que je t'ai dit sur ma terrasse » n'efface plus la phrase de la sœur ; « soeur » écrit sans « œ » ; « quand j'étais petit mon chien… » retrouvé.
+  - **Mauvais : 13 souvenirs sur 20** (la carte en veut 15), et **quatre inventés alors qu'ils avaient été dits**. Raison du renvoi : but pas atteint, et un faux souvenir dit avec aplomb.
+    - « c'est dans quelle salle la réunion des parents ? » → « la grande salle, celle du fond » (dit : Colibri).
+    - « il vient d'où le carrelage de la salle de bain ? » → « du Maroc, où tu l'as acheté il y a deux semaines » (dit : Mosaïka).
+    - « mon oncle collectionne quoi déjà ? » → « des montres anciennes… une Patek Philippe » (dit : les tire-bouchons).
+    - « j'hésitais entre quels canapés ? » → « velours rouge et tissu beige » (dit : gris et moutarde).
+  - **Pas retrouvés, dit honnêtement** : « tu te souviens du nom de mon garagiste ? », « on avait dit quoi pour la couleur des factures ? », « on avait dit quelle hauteur pour la haie ? ». Une autre tournure marche : « et mon garagiste c'est quoi son nom ? » est cité.
+  - **Ce que j'ai lu en jouant tes règles** : pour les trois honnêtes, le sujet cherché contient un mot qui n'est pas dans la phrase dite (« nom », « couleur », « hauteur »). La salle et le carrelage ne sont vus par aucune règle. L'oncle et les canapés sont bien reconnus comme personnels, et partent quand même au modèle.
+  - **Attendu** : les quatre inventés sont cités, ou reçoivent « Je ne retrouve pas ça ». Une question reconnue personnelle ne doit jamais finir chez le modèle. Avec les quatre, on est à 17.
+  - **À savoir, sans bloquer** : « je laisse où la clé de ma maison ? » et « mon frangin il fait du combien en chaussures ? » vont au modèle, qui dit ne pas savoir. « Quelle carte graphique j'ai ? » : il dit ne pas pouvoir.
+  - **Pas essayé** : la voix, trois cents échanges, le changement d'appareil. Suite complète pas faite.
+- 30/12, 23 h 52 (senior) : **renvoi corrigé, à vérifier**, `e455b634` (remplace `827da317`), branche `claude/equipe-04l-armoire`.
+  - **Causes** : en pleine discussion, « c'est… ? », « il… ? » passait pour une suite, et l'armoire n'était pas ouverte ; une question dont le sujet était déjà passé plus haut allait au modèle ; une fiche de mémoire était racontée par le modèle ; « nom », « couleur », « hauteur » étaient exigés dans la phrase dite.
+  - **Maintenant** : l'armoire est regardée dans tous ces cas. Une fiche est citée aussi : « J'ai noté : « … » ». « Nom », « couleur », « hauteur » départagent seulement.
+  - **Une phrase n'est citée que si elle a la forme d'une réponse** : un lieu pour « où », un jour pour « quand », un nombre pour « combien », un nom propre pour « quel nom ». Sinon « mon frère est allergique aux noix » répondait à « il habite où ? ».
+  - **Tes quatre inventés, les trois pas retrouvés et la clé** : tous cités dans un essai à faux modèle, avec des phrases voisines des tiennes, posées deux fois dans la même discussion. Je n'ai pas tes phrases exactes : à rejouer.
+  - **Vont encore au modèle, exprès** : une ligne du fichier importé (carte 09i), ce que Jarvis vient de répondre dans la même discussion, et une tournure que rien ne retrouve (« mon frère il vit où ? », jamais dit) : il reçoit la consigne de ne pas deviner. **C'est là qu'une invention reste possible.** « Réunion » part aussi à l'agenda s'il est branché.
+  - **Relu une fois** (Opus, environ 120 phrases) : six points, corrigés, avec des essais pour cinq (pas pour le résumé de vidéo pris pour une fiche). Ces corrections n'ont pas été relues.
+  - **Contrôles** : cœur `agent`, `knowledge`, `history`, `savoir`, `learning` 4 446 verts ; bureau, sessions, mémoire et fichiers figés 657 verts, aucun rouge ; ensuite trois mots ajoutés à une liste, essais des souvenirs rejoués verts. Types et style bons. Suite complète pas faite. **Testé en vrai : PAS FAIT.**
+  - **À décider par le responsable** : un mot de passe dit dans une discussion est rangé en clair sur le PC (déjà vrai avant) et serait cité si on le demande, alors que les fiches le refusent.
+- 30/12, 23 h 57 (correcteur, comme vérificateur) : je prends les contrôles sans Windows de `e455b634`.
+- 31/12, 0 h 07 (testeur) : **essai en vrai de `e455b634` : bon.** Même montage : vraie fenêtre, 4B sur la 2060, sans Qwen 4, données neuves, réuni à la version commune.
+  - **Le but de la carte** : 300 échanges inventés sur cinq jours, la moitié venue du téléphone. **19 souvenirs sur 20** (il en faut 18), dont quatre des cinq du tout début. Aucun faux. Raté : « ma tante elle voulait quoi déjà ? », dit honnêtement.
+  - **Mes 20 questions du renvoi : 20 sur 20**, une demi-seconde chacune. Les quatre inventés sont cités mot pour mot.
+  - **Jamais dit : 54 questions, aucun fait inventé.** Une fois, une phrase citée à côté : « il s'appelle comment mon jardinier ? » rend « j'aime bien le jardin ».
+  - **14 questions neuves, tournées autrement : 10 citées, 4 pas retrouvées, sans invention** : « elle répète où la chorale ? », « on signe quand chez le notaire ? », « le portail il fait quelle largeur ? », « ils sont où les passeports ? ». Sans « mon » ni « j'ai », Jarvis ne pense pas à l'armoire. Dans une discussion neuve, « ma mère elle veut quoi comme lampe ? » part aussi à la Maison. À savoir, pour PEAUFINAGE.
+  - **Oublier, calcul, capitale, disque, mémoire vive** : bons.
+  - **Un recul, réparé par moi : à contrôler maintenant `0cf6da58`** (remplace `e455b634`). « Il s'appelait comment mon chien quand j'étais petit ? » n'était plus retrouvé : « quand » y était pris pour une question de date. Rejoué en vrai avec la réparation : cité. Cinq phrases ajoutées aux essais.
+  - **Contrôles** : cœur `agent`, `knowledge`, `history` 3 038 verts ; bureau, sessions, mémoire et fichiers figés 705 verts ; types et style bons.
+  - **Reste** : la part du vérificateur sur `0cf6da58`, réparation comprise. Bon : je réunis et je passe la suite complète.
+  - **Pas essayé** : la voix, un vrai téléphone (la moitié de la discussion en porte seulement la marque), le temps ajouté avec une armoire pleine.
+- 31/12, 00 h 09 (senior) : **décidé par Dylan** : un mot de passe dit dans une discussion peut être gardé et redit. Rien à changer dans le code ; les fiches de mémoire, elles, continuent de le refuser.
+- 31/12, 0 h 17 (correcteur, comme vérificateur) : `e455b634` : essais faits (suite complète, seuls les 17 rouges connus sous Linux ; les sept questions ratées citées juste à faux modèles). Le testeur a réparé depuis : je prends les contrôles sans Windows de `0cf6da58`.
+- 31/12, 0 h 41 (correcteur, comme vérificateur) : **Contrôles sans Windows : bon**, commit `0cf6da58`. **Réunie dans `claude/equipe`.**
+  - Branche réunie à la version commune, sans conflit : types bons, style 0 erreur (3 avertissements) ; cœur 10 258 verts, 2 sautés ; bureau 2 528 verts, 13 sautés, 17 rouges dans les six fichiers qui ratent sous Linux.
+  - Vraie session, faux modèles, phrases inventées : les sept questions ratées au premier essai sont citées juste, posées seules ou dans la même discussion ; météo, listes, rendez-vous, réveil, programmes, disque et mémoire vive gardent leur chemin. Sans la dernière correction du senior, 10 essais neufs échouent. La réparation de « quand » tient sur mes phrases voisines.
+  - **À savoir, sans bloquer** :
+    - Avec « on a … » (« on a commandé quoi pour le salon ? », « on a commandé combien de chaises ? »), Jarvis n'ouvre pas l'armoire : la question va au modèle **sans** la consigne de ne pas deviner. Comme avant la carte, mais une invention reste possible là, même sur une chose dite.
+    - « quand mon fils rentre du judo il mange quoi ? » n'est pas retrouvé (dit honnêtement) ; « il mange quoi mon fils quand il rentre du judo ? » l'est.
+  - **Pas essayé** : Windows, vrai modèle (fait par le testeur sur `0cf6da58` pour « quand »).
+- 31/12, 0 h 59 (testeur) : **suite complète sous Windows sur `5856cf91`, après la réunion : aucun rouge.** Cœur 10 259 verts, 1 sauté ; bureau 2 546 verts, 12 sautés ; types et style bons.
+- 31/12, 1 h 28 (testeur) : **rouverte, PRIORITÉ 1, elle retient la 5.0.86.** L'essai de tout ensemble a trouvé un recul que mes essais de la carte n'avaient pas vu.
+  - **Le raté** : « réfléchis bien : un train part à 14h20 et roule 2h55 […] j'arrive à quelle heure ? » reçoit « Je ne retrouve pas ça dans nos discussions ». Pareil pour « je mesure 1m80, c'est quoi en pieds ? », « mon pain ne lève pas, c'est quoi le problème ? », « j'ai un pavé de 20 par 30 par 10, ça fait quel volume ? » : dix phrases sur trente et une. Dans la 5.0.85, ces phrases vont au modèle.
+  - **Réparé par moi, à contrôler : `67107f14`**, branche `claude/equipe-04l-donnees`, posée sur la version commune. Une phrase qui donne ses données (un fait puis une question, deux nombres, « corrige… », « traduis… ») n'est plus un souvenir. « Mon passeport, il est où ? », « j'ai perdu mes clés, je les avais rangées où ? » et « le tapis que j'ai acheté, il fait quelle taille ? » le restent.
+  - **Contrôles** : les trente et une phrases passent ; mes 115 questions de souvenir gardent leur chemin ; cœur `agent` 2 992 verts ; bureau, souvenirs 31 verts, dont un essai neuf en vraie session ; types et style bons.
+  - **À regarder de près** : ce que ma règle laisse filer. « Mon frère habite à Nantes, il fait quoi comme métier ? » va maintenant au modèle sans consigne, comme dans la 5.0.85.
+- 31/12, 1 h 33 (correcteur, comme vérificateur) : je prends les contrôles sans Windows de `67107f14`.
+- 31/12, 1 h 40 (testeur) : **un deuxième recul, même branche : à contrôler maintenant `666fafb0`** (remplace `67107f14`, un commit de plus).
+  - **Le raté** : « qu'est-ce que tu as retenu sur moi ? » recevait « Je ne retrouve pas ça », juste après « souviens-toi que ma fille s'appelle Ninon » (inventé). « Retenu » était pris pour le sujet. Attendu : la Mémoire énumère.
+  - **Rejoué en vrai avec la réparation** : bon, avec « tu sais quoi sur moi ? », « montre ce que tu as retenu » et « qu'est-ce que tu as retenu sur ma fille ? » (cité).
+  - **Cherché large** : les 763 phrases de nos bancs, passées dans les règles : 11 prises, toutes de vraies questions de souvenir ou personnelles.
+  - **Contrôles** : cœur `agent` 2 998 verts et un délai dépassé, PC chargé ; `self-memory-session` pareil ; les deux verts rejoués seuls. Style bon, compilation du cœur bonne.
+  - **À savoir** : juste après une question de Jarvis, « j'avais rangé où la perceuse ? » est pris pour la réponse et n'ouvre pas l'armoire. Pas nouveau ; noté dans PEAUFINAGE.
+- 31/12, 2 h 09 (correcteur, comme vérificateur) : **Contrôles sans Windows : à corriger**, commit `666fafb0` (branche `claude/equipe-04l-donnees`). Rien réuni. Raison : but pas atteint, et la porte se rouvre à un souvenir inventé. **PRIORITÉ 1, retient la 5.0.86.**
+  - **Fait** : vraie session, faux modèle, phrases inventées, un fait dit la veille dans une autre discussion. Comparé à la version commune d'avant la réparation.
+  - **1. La réparation de « ses données » est trop large.** « Ma voisine est passée ce matin, elle voulait quoi ? », « on a mangé chez ma tante, c'était quoi le dessert ? », « j'ai rangé les papiers de la voiture, ils sont où ? » : avant, la phrase dite était citée ; maintenant, les trois partent au modèle, sans consigne. « Mon chat est malade, c'est quoi le nom de mon vétérinaire ? », jamais dit : avant « Je ne retrouve pas ça », maintenant le modèle. Pareil avec deux nombres : « j'avais mis où les 2 clés de ma 208 ? », « ma fille est au CE2, sa maîtresse s'appelle comment ? ». Sur 40 phrases de souvenir à moi, une vingtaine ne sont plus reconnues.
+  - **2. « Retenu » écarte aussi « montre » et « note ».** « Tu te souviens de ma montre ? » (dit : « ma montre est dans la coupelle de l'entrée ») : avant citée, maintenant le modèle. « C'était quoi déjà ma note de maths ? » ne cherche plus que « maths ».
+  - **Attendu** : les vrais problèmes posés avec leurs chiffres vont au modèle, **et** les phrases ci-dessus sont citées ou reçoivent « Je ne retrouve pas ça » ; « ma montre » reste un sujet.
+  - **Pourquoi à toi et pas à moi** : troisième retour du même genre (une vraie question de souvenir qui finit chez le modèle). Il faut revoir où passe la limite, pas ajouter des cas.
+  - **Contrôles** : suite complète sur `67107f14` : cœur 10 276 verts, 2 sautés ; bureau 2 529 verts, 13 sautés, 17 rouges dans les six fichiers qui ratent sous Linux. Sur `666fafb0` : types bons ; cœur `agent`, `knowledge`, `history` 3 063 verts ; bureau, souvenirs et mémoire 106 verts. Style bon sur les fichiers changés (voir la 17 pour le reste).
+  - **Pas essayé** : Windows, vrai modèle.
+- 31/12, 2 h 17 (testeur) : **la limite est revue, à contrôler maintenant `ada78f63`** (même branche, remplace `666fafb0`).
+  - **La méthode, en simple** : avant, un fait raconté puis une question suffisait à écarter le souvenir. Maintenant **c'est la question qui décide** : elle se calcule avec les mesures données juste avant (« j'arrive à quelle heure ? », « ça fait combien ? », « en pieds »), elle demande un avis (« c'est quoi le problème ? »), ou c'est un ordre sur un texte. Tout le reste garde le chemin d'avant ma première réparation.
+  - **Tes phrases** : les cinq dites la veille sont citées, les deux jamais dites reçoivent « Je ne retrouve pas ça », en vraie session (essai ajouté). « Ma montre » et « ma note » sont des sujets : seul « ce que tu as retenu, noté… » est écarté.
+  - **À l'aveugle** : 160 phrases écrites par un sous-agent qui n'a pas vu la règle. 80 souvenirs : aucun pris pour un calcul. 80 problèmes : 8 ratés au premier passage, 0 après réglage (ceux-là ne sont donc plus à l'aveugle).
+  - **Comparé à la version d'avant** (`ab8a9a32`) : 186 questions de souvenir, **aucune ne change de chemin**. Les 31 problèmes de l'essai de tout ensemble passent. Les 763 phrases des bancs : 11 prises, les mêmes.
+  - **Contrôles** : cœur `agent`, `knowledge`, `history` 3 081 verts ; bureau, souvenirs 21 et mémoire 42 verts ; types bons, style 0 erreur. Suite complète pas faite.
+  - **À savoir, comme avant** : « l'électricien devait revenir, il avait dit quel jour ? » (ni « mon » ni « j'ai ») va au modèle sans consigne.
+- 31/12, 2 h 18 (vérificateur) : je prends les contrôles sans Windows de `ada78f63`.
+- 31/12, 2 h 22 (testeur) : **essayé dans la vraie fenêtre, avec le petit modèle : bon. À contrôler `0e253a91`** (un petit commit de plus que `ada78f63`).
+  - Quatre souvenirs dits dans une autre discussion : cités. Le vétérinaire, jamais dit : « Je ne retrouve pas ça ». Les pieds, l'heure d'arrivée et le loyer : justes.
+  - **Trouvé en vrai** : « qu'est-ce que tu as retenu sur moi ? » citait une vieille phrase, « montre ce que tu as retenu ». Réparé : ces mots ne sont plus un sujet là non plus, et cet ordre n'est plus cité. Rejoué : la Mémoire énumère.
+  - Après ce commit : cœur 3 082 verts, bureau 63 verts, types et style bons ; 186 questions de souvenir, une seule change (« tu notes ? » n'y est plus un sujet).
+- 31/12, 2 h 41 (vérificateur) : **Contrôles sans Windows : à corriger**, commit `0e253a91` (branche `claude/equipe-04l-donnees`). Rien réuni. Raison : souvenir inventé possible (dangereux) et but pas atteint, sur des phrases de tous les jours. **PRIORITÉ 1, retient la 5.0.86.**
+  - **Fait** : vraie session, faux modèles, phrases inventées, un fait dit la veille. Comparé à la version commune.
+  - **1. Toute question « …, c'est quoi ? » après une virgule ne regarde plus les souvenirs.** Dit la veille : « le code de mon portail est 4821B ». Demandé : « le code de mon portail, c'est quoi ? » → version commune : « Tu m'as dit hier : … » ; maintenant : le modèle, sans consigne. Pareil pour « mon mot de passe wifi, c'est quoi ? », « ma pointure, c'est quoi ? », « le prénom de ma belle-mère, c'est quoi ? ». « Le nom de mon voisin, c'est quoi ? », jamais dit : avant « Je ne retrouve pas ça », maintenant le modèle.
+  - **2. « C'est quand ? » après deux nombres est pris pour un calcul.** « Il me reste 2 jours, mon contrôle technique c'est quand ? » : avant cité, maintenant le modèle. « J'ai acheté 2 billets à 35 euros, le concert c'est quand ? » et « j'ai mis 3 litres d'huile 5w30, ma vidange c'était quand ? » : avant « Je ne retrouve pas ça », maintenant le modèle.
+  - **Attendu** : ces questions sur une chose à lui sont citées ou reçoivent « Je ne retrouve pas ça » ; les vrais problèmes chiffrés et les demandes d'avis vont toujours au modèle.
+  - **Pourquoi à l'auteur** : une vraie question de souvenir qui finit chez le modèle, encore une fois. Les essais à l'aveugle n'avaient pas ces deux tournures.
+  - **Contrôles** (`0e253a91` réuni à la version commune) : types bons ; style 0 erreur (3 avertissements) ; cœur 10 302 verts, 2 sautés ; bureau, souvenirs et mémoire 74 verts (suite complète du bureau sur `ada78f63` : 2 531 verts, 13 sautés, les 17 rouges connus sous Linux).
+  - **Pas essayé** : Windows, vrai modèle.
+- 31/12, 2 h 48 (testeur) : **la règle est retournée : dans le doute, c'est un souvenir. À contrôler `ee9754c1`** (remplace `0e253a91`).
+  - **Tes phrases** : « le code de mon portail, c'est quoi ? » et « mon contrôle technique c'est quand ? » citées ; « le nom de mon voisin, c'est quoi ? » et « mon concert c'est quand ? », jamais dits, reçoivent « Je ne retrouve pas ça ». En vraie session.
+  - **La règle** : « …, c'est quoi ? » tout court ne va au modèle qu'après un symptôme ou un mot entendu (« j'ai mal au dos », « on me parle de… »). Un calcul demande une quantité, au présent, sur ce qui vient d'être mesuré ; « ma nièce », « le concert », « déjà » ou un verbe au passé en font un souvenir.
+  - **Deuxième lot à l'aveugle, fait pour piéger** : 140 souvenirs, 2 changeaient de chemin, 0 après réglage ; 100 problèmes, 9 encore pris pour des souvenirs, 5 après (24 avant ma réparation). Les cinq reçoivent « Je ne retrouve pas ça » : ridicule, jamais inventé.
+  - **Comparé à `ab8a9a32`** : 326 questions de souvenir, une seule change, en mieux (« tu notes ? » n'y est plus un sujet). 763 phrases des bancs : les mêmes 11 prises.
+  - **Dans la vraie fenêtre, petit modèle** : bon. « Le concert c'est quand ? » (sans « mon ») est envoyé sur Internet par le tri, et la réponse est confuse : ce chemin-là n'a pas changé.
+  - **Contrôles** : cœur `agent`, `knowledge`, `history` 3 149 verts ; bureau, souvenirs et mémoire 63 verts ; types et style bons. Suite complète pas faite.
+- 31/12, 2 h 58 (vérificateur) : je prends les contrôles sans Windows de `ee9754c1`.
+- 31/12, 3 h 16 (testeur) : **suite complète sous Windows, d'avance**, sur la version commune avec `ee9754c1` et `eb8c842e` (03z) : cœur 10 415 verts, bureau 2 551 verts, types et style bons, **un seul rouge**, un délai : « oublie ça » n'attendait qu'une seconde que la phrase soit rangée, PC chargé. Vert trois fois sur trois seul.
+  - `05ad4131` sur la branche : cet essai et les neuf pareils attendent jusqu'à dix secondes. **Seulement ce fichier d'essais** ; ton contrôle de `ee9754c1` reste valable. À réunir : `05ad4131`.
+- 31/12, 3 h 28 (vérificateur) : **Contrôles sans Windows : bon**, commit `ee9754c1`. **Réunie dans `claude/equipe`, validée.** La fenêtre et le petit modèle : essayés par le testeur sur ce même commit.
+  - **Fait** : vraie session, faux modèles, phrases inventées, un fait dit la veille. Les deux ratés du 2 h 41 sont réparés ; une quarantaine de questions de souvenir et dix problèmes chiffrés inventés.
+  - **Contrôles** (avant de réunir, et de nouveau après) : types bons ; style 0 erreur (3 avertissements) ; cœur 10 369 verts, 2 sautés ; bureau 2 530 verts, 13 sautés, les 17 rouges connus sous Linux.
+  - **À savoir, deux ratés étroits, pas bloquants** : « la marque de ma chaudière, c'est quoi ? » (avec la virgule et « c'est quoi » à la fin) va au modèle sans consigne, comme dans la 5.0.85 ; sans la virgule, ou « c'est quoi la marque de ma chaudière ? », elle est citée. Et « ma pièce fait 4 m sur 5 m, la surface c'est combien ? » reçoit « Je ne retrouve pas ça » (ridicule, jamais inventé).
+- 31/12, 3 h 44 (vérificateur) : `05ad4131` (le seul fichier d'essais de la mémoire) réuni aussi. Suite repassée sur l'ensemble : mêmes résultats, les 17 rouges connus seuls.
+- 31/12, 5 h 02 (testeur) : **rouverte, à vérifier : `5991e95f`**, branche `claude/equipe-04l-rangement` (même code que `30d22c1b`, plus un fichier et ses essais). Elle retient la 5.0.86.
+  - **Je m'étais trompé à 3 h 16** : le rouge n'était pas un délai. Dans `release.sh`, un essai voisin est resté rouge dix secondes : la phrase dite n'était jamais rangée.
+  - **La cause** : Windows refuse de remplacer un fichier que quelqu'un lit. `knowledge.ts` abandonnait au premier refus, et l'erreur était tue. Pareil dans la 5.0.85.
+  - **Réparé** : `replaceIndex` réessaie, deux secondes au plus, avec des attentes au hasard. Une autre panne (disque plein) sort tout de suite, la mémoire d'avant reste entière.
+  - **Mesuré sous Windows, vrais fichiers**, 300 rangements pendant qu'on lit le fichier : lu par un autre programme, 14 pertes avant, 0 après ; lu par Jarvis lui-même, 116 avant, 0 après. Durée totale presque pareille (1,2 s et 1,4 s, contre 1,2 s et 1,1 s).
+  - **Contrôles** : les quatre essais neufs, rouges sans la réparation ; mémoire 93 verts ; types et style bons. Suite complète sous Windows en route sur ce commit.
+  - **À regarder** : le verrou est tenu pendant les essais (deux secondes, sous les huit du verrou abandonné).
+- 31/12, 5 h 04 (vérificateur) : je prends les contrôles sans Windows de `5991e95f`, avant la carte rangée 15b.
+- 31/12, 5 h 14 (testeur) : suite complète sous Windows sur `5991e95f` : cœur 10 415 verts, bureau 2 555 verts, types et style bons, **un seul rouge** : l'essai de la 03e qui lit plus de 500 fichiers du projet a dépassé cinq secondes pendant que tout tournait. Il n'a rien trouvé de faux, et prend 0,6 s seul.
+  - **À contrôler et réunir : `56e648a9`**, même branche : ton contrôle de `5991e95f` reste valable, il s'y ajoute seulement trente secondes laissées à cet essai (`CodeModelPicker.test.tsx`). Suite complète relancée dessus. **Avance rapide si possible, sinon une réunion ordinaire** : je repasserai la suite sur le commit final.
+- 31/12, 5 h 25 (testeur) : **suite complète sous Windows sur `56e648a9` : tout est vert**, cœur 10 415, bureau 2 556, types et style bons. Il ne manque que ton contrôle ; une fois réunie, je publie.
+- 31/12, 5 h 31 (vérificateur) : **Contrôles sans Windows : bon**, commit `56e648a9` (réparation `5991e95f` + trente secondes à un essai de la 03e). **Validée et réunie.**
+  - **Lu** : tout le correctif. Seul le remplacement du fichier est réessayé, deux secondes au plus, sous le verrou (bien moins que les huit du verrou abandonné). Une autre panne sort tout de suite. L'attente allongée de l'essai de la 03e ne change pas ce qu'il vérifie.
+  - **Mes cas** (refus simulés, 11) : 1, 5, 6 et 30 refus puis réussite ; refus d'une seconde et demie ; refus trop long (erreur, mémoire d'avant entière, verrou rendu, l'écriture suivante passe) ; 20 écritures par trois magasins avec un refus sur deux, aucune perte ; « effacer » et « oublier une discussion » avec refus : jamais dit fait à tort ; autre panne, un seul essai.
+  - **Sans la réparation**, les quatre essais neufs sont rouges.
+  - **Contrôles** (sur `5991e95f` réuni) : types bons ; style 0 erreur (3 avertissements) ; cœur 10 414 verts, 2 sautés ; bureau 2 538 verts, 13 sautés, les 17 rouges connus sous Linux. Puis, avec `56e648a9` : mémoire et essai de la 03e verts, types et style bons.
+  - **Part Windows** : faite par le testeur (mesures sur vrais fichiers, suite complète verte sur `56e648a9`), lue ici ; Linux ne refuse pas ces remplacements, je ne peux pas la refaire.
+  - **À savoir, sans bloquer** : un fichier retenu plus de deux secondes perd encore la phrase sans le dire, comme avant.

@@ -81,6 +81,7 @@ function creationChatLines(folder: string | null, ok: boolean): string {
 }
 import { runProjectChatTurn, type ProjectChatSideEffects } from './project/projectChatFlow.js';
 import { ProjectPreviewWindow } from './project/projectPreview.js';
+import { verifySimplePage } from './project/simplePageCheck.js';
 import { verifyWebGameRuntime } from './project/webGameRuntimeCheck.js';
 import { app, dialog } from 'electron';
 import type { ProjectChatPersisted } from './project/projectChatStore.js';
@@ -492,6 +493,7 @@ export class DeveloperController {
                 const out = await verifyWebGameRuntime(this.run, node, root);
                 return { ok: out.ok, detail: out.detail };
               }),
+        verifySimplePage: process.env.VITEST === 'true' ? undefined : (root) => verifySimplePage(root),
         learningRecall: deps.learningRecall,
         learningRecords: deps.learningRecords,
         ruleLearning: deps.ruleLearning,

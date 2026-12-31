@@ -63,6 +63,8 @@ export function genre(texte) {
   if (/^(bon(ne)?s?\b|part windows bonne)/.test(t)) return 'bonne';
   if (/^(a verifier|rendue?|corrigee?\b|finie?\b)/.test(t)) return 'rendue';
   if (/^attend\b|l'aspect te plait/.test(t)) return 'question';
+  // « essai en vrai : à corriger », « relecture de …, à corriger » : le verdict vient après ce qui a été essayé (comme Jarvis)
+  if (/^(?!je\s|j['’]|validee|verifiee|bon|part\s)[^\n]{0,140}?(?:[:,]\s*(?:toujours )?|pas validee,\s*|\b(?:un|deux|trois)(?: seul)? points? )a corriger(?=\s*(?:$|[.,;:(]))/.test(t)) return 'renvoyee';
   // « par la fenêtre sur `abc` : part Windows bonne. »
   const suite = /^par la fenetre[^:]{0,60}:\s*(.*)$/.exec(t)?.[1];
   return suite ? genre(suite) : 'note';

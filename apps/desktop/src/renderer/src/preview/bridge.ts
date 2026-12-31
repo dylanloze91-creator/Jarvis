@@ -475,6 +475,7 @@ export function installPreviewBridge(): void {
     discussion: { state: async () => ({ shared: false, id: null }), startNew: async () => undefined, onChange: () => () => undefined },
     memory: { get: async () => ({ on: true, full: false, items: [] }), act: async () => ({ ok: true, text: 'C’est noté.' }), onRetained: () => () => undefined },
     recipes: { get: async () => ({ on: true, full: false, items: [] }), act: async () => ({ ok: true, text: 'C’est fait.' }) },
+    bandeau: { enregistrer: async () => ({ ok: true, text: 'Enregistré : « bandeau-exemple.jpg », dans Documents, dossier « Aperçus de bandeaux ».' }), ouvrirDossier: async () => true },
     pensebete: previewPenseBete(),
     initiative: previewInitiative(),
     maison: previewMaison(),

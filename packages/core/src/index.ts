@@ -132,6 +132,7 @@ export * from './agent/textQuestion.js';
 export * from './agent/directOrders.js';
 export * from './agent/fileOrders.js';
 export * from './agent/earlierTalk.js';
+export * from './agent/souvenir.js';
 export * from './agent/teamTurn.js';
 export * from './agent/discussionWork.js';
 export * from './agent/privateTurns.js';
@@ -728,3 +729,7 @@ export * from './vx/index.js';
 export * from './logo/index.js';
 // Les ratés de Jarvis, repérés, réunis et comptés (carte 11b).
 export * from './rates/index.js';
+
+// L'aperçu d'un bandeau sur la photo d'une voiture (carte 15e).
+export { bordDuBandeau, coinsImpossibles, masquerZone, poserBandeau, rangerCoins, repererDevant, tailleDe as tailleDuBandeau } from './bandeau/index.js';
+export type { BandeauPose, Coins, Devant, ImageRgba as PhotoRgba, Point as PointPhoto, Peint, ReglagesBandeau, Zone as ZonePhoto } from './bandeau/index.js';

@@ -223,7 +223,7 @@ const UNITE = '(?:volts?|watts?|amp[èe]res?|milliamp[èe]res?|ohms?|degr[ée]s?
 const VALEUR = new RegExp(`\\d|€|\\$|%|(?<!\\p{L})(?:${NOMBRE}|(?:une?|demi-?|quelques|plusieurs|l['’]|d['’]une?)\\s*(?:(?:bon(?:ne)?|petite?|grande?|gros(?:se)?|long(?:ue)?|courte?|simple)s?\\s+){0,2}${UNITE}|euros?|dollars?|centimes?|gratuite?s?|pas chère?s?|bon marché|moins chère?s?)(?!\\p{L})`, 'iu');
 const EN_LETTRES = new RegExp(`(?<!\\p{L})(?:${NOMBRE}\\s+)+${UNITE}(?!\\p{L})`, 'iu');
 const LIEN = /https?:|www\.|\.(?:com|fr|org|net)\b/i;
-const PRETEND = /(?<!\p{L})j['’]ai (?:\p{L}+ )?(?:commandé|acheté|installé|réservé|lancé|imprimé|modifié|envoyé)|(?<!\p{L})(?:je viens de (?:commander|acheter|installer|réserver|lancer|imprimer|modifier|envoyer)|(?:c['’]est|est|sont|a été|ont été) (?:déjà |bien )?(?:commandée?s?|achetée?s?|installée?s?|réservée?s?|payée?s?))(?!\p{L})/iu;
+const PRETEND = /(?<!\p{L})(?:j['’]|je (?:l|t|m)['’]|je (?:les|vous|lui|leur) )ai (?:\p{L}+ )?(?:commandé|acheté|installé|réservé|lancé|imprimé|modifié|envoyé)|(?<!\p{L})(?:je viens de (?:commander|acheter|installer|réserver|lancer|imprimer|modifier|envoyer)|(?:c['’]est|est|sont|a été|ont été) (?:déjà |bien )?(?:commandée?s?|achetée?s?|installée?s?|réservée?s?|payée?s?))(?!\p{L})/iu;
 
 export function lireMemoire(reponse: string): MemoireNuit {
   const lu = lireObjetJson(reponse);
@@ -260,6 +260,17 @@ export interface PageNuit {
 
 /** Quelque chose d'utile à lire ? */
 export const pageUtileNuit = ({ faits, memoire }: PageNuit): boolean => faits.some((one) => one.texte) || memoire.comment.length > 0 || memoire.quoi.length > 0;
+
+/** Ce que le topo dit des réponses. Jamais « vérifiée » pour une réponse que la page note « Pas sûr ». */
+export function reponsesDeLaNuit(faits: readonly FaitNuit[]): string {
+  const trouvees = faits.filter((one) => one.texte);
+  const doutes = trouvees.filter((one) => one.confiance === 'Pas sûr').length;
+  const [n, une] = [trouvees.length, trouvees.length === 1];
+  if (!n) return ', mais sans rien trouver de sûr';
+  if (!doutes) return `, avec ${une ? 'une réponse vérifiée' : `${n} réponses vérifiées`}`;
+  if (doutes === n) return `, avec ${une ? 'une réponse, mais pas sûre' : `${n} réponses, mais aucune n’est sûre`}`;
+  return `, avec ${n} réponses, dont ${doutes === 1 ? 'une pas sûre' : `${doutes} pas sûres`}`;
+}
 
 /** Une ligne par puce : chaque valeur avec son lien et sa date, le reste dit « de mémoire ». */
 export function ecrirePageNuit(page: PageNuit): string {
