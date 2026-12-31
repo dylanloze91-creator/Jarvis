@@ -89,3 +89,4 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 - 4 h 54 : 14 (changer de modèle) à corriger : un seul essai rouge sous Windows ; la page des modèles marche.
 - 4 h 58 : 15c (idée creusée la nuit) : essai d'avance bon pour la demande et l'annulation ; la vraie nuit reste à faire.
 - 6 h 48 : 15b (ventes à la voix) à corriger : après « la semaine prochaine », répondre « jeudi » note cette semaine.
+- 8 h 45 : 15b réparée, bonne sous Windows ; **au vérificateur** : sa part, puis la réunion (conflits avec la 15a et la 15e).

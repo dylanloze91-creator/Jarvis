@@ -2,7 +2,7 @@
 statut: a-verifier
 code: pret
 controle: a-refaire
-pour: testeur windows
+pour: verificateur
 auteur: bureau
 repare: bureau
 repare: correcteur
@@ -100,3 +100,7 @@ Oui de Dylan le 29 décembre à 12 h 52, **à son tour, en fin de liste**.
   - **Sous Windows** : « j'ai vendu 1 enseigne 250 euros à Karim, à livrer la semaine prochaine », puis « jeudi » : le jeudi de la semaine d'après.
   - **Branche à la suite** : la **15f** reprend `110d8956` (avec `c611e640`).
 - 31/12, 8 h 40 (testeur Windows) : je prends le contrôle Windows de `110d8956`.
+- 31/12, 8 h 45 (testeur Windows) : **part Windows : bon**, commit `110d8956`, rien réuni.
+  - **Vu sous Windows** : types et construction ; cœur (commandes, listes) 399 verts ; bureau 65 verts. Dans un Jarvis d'essai, noms inventés, jeudi 31 décembre : « la semaine prochaine » puis « jeudi » note le 7 janvier, « fin de semaine prochaine » puis « vendredi » le 8, « en février » le 4 février, « le mois prochain » puis « le 5 » le 5 janvier, « demain » reste demain ; en correction d'une commande aussi. Aucun modèle pour les commandes.
+  - **À savoir, sans bloquer** : « dans quinze jours » puis « mardi » note le 12 janvier (douze jours).
+  - **Reste au vérificateur** : sa part sans Windows, puis la réunion. Elle a des **conflits** avec la version commune depuis la 15a et la 15e (`session.ts`, `index.ts`, `CLAUDE.md`) ; si leur résolution touche au code, redemander un essai Windows.
