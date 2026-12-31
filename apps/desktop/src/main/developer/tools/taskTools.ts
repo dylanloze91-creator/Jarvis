@@ -274,4 +274,6 @@ export const TASK_TOOLS = [
   'dev_run_tests',
   'dev_rollback',
   'dev_discard_sandbox',
+  'dev_lancer',
+  'dev_question',
 ] as const;

@@ -144,15 +144,28 @@ export class Sandbox {
 
   /**
    * Le même diff, tout en texte : ni un `.gitattributes`, ni un caractère nul ne cachent une ligne à la relecture (carte 12).
-   * Trop long pour être lu en entier : une erreur, jamais une relecture à moitié.
+   * Trop long pour être lu en entier : `null`, jamais une relecture à moitié.
    */
-  async textDiff(signal?: AbortSignal): Promise<string> {
+  async textDiff(signal?: AbortSignal): Promise<string | null> {
     const add = await this.git(['add', '-A'], 'git add -A', signal);
     if (add.code !== 0) throw failed(add, 'git add');
     const outcome = await this.git(['diff', '--cached', '--text', '--no-ext-diff', '--no-textconv', '--no-color', '--no-renames', this.baseCommit], 'git diff --cached', signal);
     if (outcome.code !== 0) throw failed(outcome, 'git diff');
-    if (outcome.truncated) throw new SandboxError('Les changements sont trop longs pour être relus : rien n’est lancé.');
-    return outcome.stdout;
+    return outcome.truncated ? null : outcome.stdout;
+  }
+
+  /** Fichiers différents de ce commit, nouveaux compris ; les plus gros ajouts d'abord. */
+  async changedSince(sha: string, signal?: AbortSignal): Promise<string[]> {
+    const add = await this.git(['add', '-A'], 'git add -A', signal);
+    if (add.code !== 0) throw failed(add, 'git add');
+    const outcome = await this.git(['diff', '--cached', '--numstat', '--text', '--no-renames', '--no-ext-diff', '-z', sha], 'git diff --cached --numstat', signal);
+    if (outcome.code !== 0) throw failed(outcome, 'git diff');
+    return outcome.stdout
+      .split('\0')
+      .map((line) => /^(\d+|-)\t(?:\d+|-)\t([\s\S]+)$/.exec(line))
+      .filter((one) => one !== null)
+      .sort((a, b) => (Number(b[1]) || 0) - (Number(a[1]) || 0))
+      .map((one) => one[2]!);
   }
 
   /** Parmi ces fichiers, ceux que Git ignore : ils ne sont dans aucun diff, donc ni relus ni livrés. */

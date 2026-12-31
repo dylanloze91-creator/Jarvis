@@ -111,12 +111,16 @@ describe('ce que le modèle a écrit, relu avant d’être lancé', () => {
     "const haut = join(ici, '..', '..');",
   ])('vise un endroit hors de la copie : %s', (ligne) => expect(ajout(ligne)).toMatchObject([{ category: 'system' }]));
 
-  it.each(["import x from '../lib/a.js'", "const url = 'src/a.ts'", 'const t = tmpdir();', "const racine = join(ici, '..');", "writeFileSync('sortie.txt', 'a')"])('ordinaire : %s', (ligne) => expect(ajout(ligne)).toEqual([]));
+  it.each(["import x from '../lib/a.js'", "const url = 'src/a.ts'", 'const t = tmpdir();', "const racine = join(ici, '..');", "writeFileSync('sortie.txt', 'a')", "writeFileSync(join(__dirname, '..', 'tmp.txt'), '')", "const deux = ['../a', '../b'];"])('ordinaire : %s', (ligne) => expect(ajout(ligne)).toEqual([]));
 
   it('du code derrière un faux commentaire, ou dans un fichier d’un autre nom', () => {
     const lance = "require('node:child_process').execSync('x')";
     for (const fin of ['\r', '\u2028', '\u2029']) expect(ajout(`// rien${fin}${lance}`), JSON.stringify(fin)).not.toEqual([]);
     for (const path of ['src/e.txt', 'src/e', 'src/e.json', 'src/e.cjs']) expect(ajout(lance, path), path).not.toEqual([]);
+    expect(ajout("require('node:https').get('https://exemple.test')", 'src/n.txt')).not.toEqual([]);
+    expect(ajout("require('./aide.md')")).not.toEqual([]);
+    expect(ajout('Lance `powershell` puis exec (x).', 'LISEZMOI.md')).toEqual([]);
+    for (const [ligne, path] of [['-p:PreBuildEvent=x', 'Directory.Build.rsp'], ['script-shell=x', '.npmrc'], ['<PreBuildEvent>x</PreBuildEvent>', 'App.csproj'], ['<Import Project="x" />', 'Directory.Build.props']] as const) expect(ajout(ligne, path), path).not.toEqual([]);
     expect(ajout('Voir https://exemple.test pour la suite.', 'LISEZMOI.md')).toEqual([]);
   });
 });

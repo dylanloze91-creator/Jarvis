@@ -195,19 +195,30 @@ const HORS_COPIE =
 const ECRIT_DEHORS = /\b(?:writeFile|appendFile|mkdir|mkdtemp|rm|rmdir|unlink|rename|copyFile|cp|createWriteStream|open|symlink|link|chmod|truncate)(?:Sync)?\s*\([^)]*["'`]\.\.(?:[\\/]|["'`])/u;
 
 function viseDehors(path: string, text: string): boolean {
-  if (HORS_COPIE.test(text) || ECRIT_DEHORS.test(text)) return true;
+  if (HORS_COPIE.test(text)) return true;
+  // Parti du dossier du fichier lui-même, seule la profondeur compte.
+  if (ECRIT_DEHORS.test(text) && !/__dirname|import\.meta|new URL\(/u.test(text)) return true;
   const profondeur = path.split('/').length - 1;
-  const remontees = [...text.matchAll(/["'`]((?:\.\.[\\/]+)*\.\.)(?=[\\/"'`])/gu)].map((one) => one[1]!.split(/[\\/]+/u).length);
-  // `join(dossier, '..', '..')` remonte autant que `'../..'`.
-  return remontees.reduce((total, one) => total + one, 0) > profondeur;
+  const chemins = [...text.matchAll(/["'`]((?:\.\.[\\/]+)*\.\.)(?=([\\/"'`]))/gu)].map((one) => ({ haut: one[1]!.split(/[\\/]+/u).length, seul: one[2] !== '/' && one[2] !== '\\' }));
+  // `join(dossier, '..', '..')` remonte autant que `'../..'` ; deux chemins complets, eux, ne s'ajoutent pas.
+  const seuls = chemins.filter((one) => one.seul).reduce((total, one) => total + one.haut, 0);
+  return Math.max(seuls, ...chemins.map((one) => one.haut)) > profondeur;
 }
+
+/** Fichiers que npm ou MSBuild lisent d'eux-mêmes, et qui peuvent leur faire lancer autre chose. */
+const REGLAGE_DE_LANCEUR = /(?:^|\/)\.npmrc$|\.rsp$/iu;
+const PROJET_MSBUILD = /\.(?:[cfv][sb]proj|props|targets)$/iu;
+const MSBUILD_LANCE = /<\s*(?:PreBuildEvent|PostBuildEvent|UsingTask|Import)\b/iu;
+/** Un `.md` n'est que du texte, tant que personne ne le charge comme du code. */
+const TEXTE = /\.(?:md|markdown)$/iu;
+const CHARGE_UN_TEXTE = /\b(?:require|import)\s*\(\s*["'`][^"'`]+\.(?:md|markdown)["'`]/iu;
 
 const CODE_LU = /\.(?:[cm]?[jt]sx?|vue|svelte|ps1|psm1|sh|bash|bat|cmd|py|csx?|vb|xaml|[cfv][sb]proj|props|targets|manifest)$/iu;
 
 /**
  * Tout ce que le modèle a ajouté, relu avant d'être lancé (`diff` demandé avec `--text` : un fichier dit « binaire »
  * se lit aussi). Un `require` charge un fichier quel que soit son nom : les autres fichiers sont donc relus, sauf
- * pour leurs adresses internet, qui n'y sont que du texte.
+ * une adresse internet seule, qui n'y est que du texte.
  */
 export function relireAjouts(diff: string): ScanFinding[] {
   return parseUnifiedDiff(diff).flatMap((file) =>
@@ -215,10 +226,16 @@ export function relireAjouts(diff: string): ScanFinding[] {
       hunk.lines.filter((line) => line.kind === 'add').flatMap((line) =>
         // Pour JavaScript, ces signes finissent la ligne : du code peut se cacher derrière un `//`.
         line.text.split(/[\r\u2028\u2029]/u).flatMap((text) => {
+          if (!text.trim()) return [];
+          const trouve = (category: ScanFinding['category'], reason: string): ScanFinding => ({ category, file: file.path, line: line.newLine ?? 0, text: text.trim().slice(0, 200), reason });
+          if (REGLAGE_DE_LANCEUR.test(file.path)) return [trouve('system', 'change ce que npm ou dotnet lancent')];
           const lu = scanLine(file.path, line.newLine ?? 0, text);
-          if (!CODE_LU.test(file.path)) return lu.filter((one) => one.category !== 'network');
-          if (!text.trim() || text.trim().startsWith('//') || !viseDehors(file.path, text)) return lu;
-          return [...lu, { category: 'system' as const, file: file.path, line: line.newLine ?? 0, text: text.trim().slice(0, 200), reason: 'vise un endroit hors de la copie' }];
+          if (!CODE_LU.test(file.path)) return TEXTE.test(file.path) ? [] : lu.filter((one) => !one.reason.startsWith('adresse externe') || /\b(?:require|import)\b/u.test(text));
+          if (text.trim().startsWith('//')) return lu;
+          if (PROJET_MSBUILD.test(file.path) && MSBUILD_LANCE.test(text)) lu.push(trouve('process', 'lance une commande ou charge du code à la compilation'));
+          if (CHARGE_UN_TEXTE.test(text)) lu.push(trouve('dynamic', 'charge un fichier de texte comme du code'));
+          if (viseDehors(file.path, text)) lu.push(trouve('system', 'vise un endroit hors de la copie'));
+          return lu;
         }),
       ),
     ),

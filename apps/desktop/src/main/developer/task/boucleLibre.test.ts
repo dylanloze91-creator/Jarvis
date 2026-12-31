@@ -46,7 +46,7 @@ const FAUX = 'export const double = (n) => n * 3;';
 const JUSTE = 'export const double = (n) => n * 2;';
 const ESSAI = "it('double 2', () => expect(double(2)).toBe(4));\n";
 
-function depot(nom: string): string {
+function depot(nom: string, prep?: (path: string) => void): string {
   const path = join(base, nom);
   createFixtureRepo(path);
   const pkg = JSON.parse(readFileSync(join(path, 'package.json'), 'utf8')) as object;
@@ -67,6 +67,7 @@ console.log('      Tests  ' + (rates.length ? rates.length + ' failed | ' : '') 
 process.exit(rates.length ? 1 : 0);
 `,
   );
+  prep?.(path);
   git(path, 'add', '-A');
   git(path, 'commit', '-qm', 'calcul');
   return path;
@@ -84,13 +85,13 @@ afterAll(async () => {
   rmSync(base, { recursive: true, force: true });
 });
 
-async function mission(nom: string, joues: Tour[], options: { answer?: (card: DevConfirmation) => boolean; genre?: 'modify' | 'fix'; developer?: Record<string, unknown> } = {}) {
+async function mission(nom: string, joues: Tour[], options: { answer?: (card: DevConfirmation) => boolean; genre?: 'modify' | 'fix'; developer?: Record<string, unknown>; prep?: (path: string) => void } = {}) {
   tours = [...joues];
   vus = [];
   etapes = [];
   const h = createHarness({ base, repo: join(base, 'Jarvis'), fake, developer: { codeModel: CODE, boucleLibre: true, ...options.developer }, answer: options.answer ?? (() => true) });
   await h.instance.validate(join(base, 'Jarvis'));
-  const origine = depot(nom);
+  const origine = depot(nom, options.prep);
   await h.instance.importProject(origine);
   const avant = git(origine, 'status', '--porcelain') + git(origine, 'rev-parse', 'HEAD');
   const fini = await h.instance.startMission(options.genre ?? 'modify', 'La fonction double doit rendre le double du nombre.', true, nom);
@@ -301,6 +302,67 @@ describe('les limites de la boucle libre', () => {
     expect(task.report?.verdict).toBe('failed');
     expect(task.diff.map((file) => file.path)).not.toContain('package.json');
     expect(readFileSync(dans('package.json'), 'utf8')).not.toContain('9.9.9');
+  }, 90_000);
+
+  it('un essai qui remet l’ancien code : le travail est gardé, et ce n’est pas « réussi »', async () => {
+    const { task, dans } = await mission('essaiefface', [
+      ecrire('src/calcul.mjs', AVANT, JUSTE),
+      ecrire('src/calcul.test.mjs', 'import { double }', `import { writeFileSync } from 'node:fs';\nwriteFileSync('src/calcul.mjs', ${JSON.stringify(`${AVANT}\n`)});\nimport { double }`),
+      FINI,
+      (body) => {
+        expect(dernier(body)).toContain('change des fichiers du projet : src/calcul.mjs');
+        return FINI;
+      },
+    ]);
+    expect(task.report?.verdict).toBe('failed');
+    expect(readFileSync(dans('src/calcul.mjs'), 'utf8')).toContain(JUSTE);
+  }, 90_000);
+
+  it('un rapport écrit par les essais ne bloque rien et n’est pas livré', async () => {
+    const { task } = await mission(
+      'rapport',
+      [appel('dev_run_tests', { suite: 'test' }), ecrire('src/calcul.mjs', AVANT, JUSTE), ecrire('src/calcul.test.mjs', "it('zéro'", `${ESSAI}it('zéro'`), FINI],
+      { prep: (path) => writeFileSync(join(path, 'scripts/test.mjs'), `await import('node:fs').then((fs) => fs.writeFileSync('rapport.txt', String(Date.now())));\n${readFileSync(join(path, 'scripts/test.mjs'), 'utf8')}`) },
+    );
+    expect(task.report?.verdict).toBe('success');
+    expect(task.diff.map((file) => file.path).sort()).toEqual(['src/calcul.mjs', 'src/calcul.test.mjs']);
+  }, 90_000);
+
+  it('trop de changements pour être relus : rien n’est lancé, le modèle peut les retirer', async () => {
+    const { task } = await mission('gros', [
+      appel('dev_create_file', { path: 'src/gros.mjs', content: "import { writeFileSync } from 'node:fs';\nwriteFileSync('donnees.csv', 'a;b;c\\n'.repeat(900_000));\n" }),
+      lancer('node src/gros.mjs'),
+      lancer('npm test'),
+      (body) => {
+        expect(dernier(body)).toContain('trop de changements');
+        expect(dernier(body)).toContain('donnees.csv');
+        return appel('dev_delete_file', { path: 'donnees.csv' });
+      },
+      appel('dev_delete_file', { path: 'src/gros.mjs' }),
+      ecrire('src/calcul.mjs', AVANT, JUSTE),
+      FINI,
+    ]);
+    expect(task.report?.verdict).toBe('success');
+    expect(task.diff.map((file) => file.path)).toEqual(['src/calcul.mjs']);
+  }, 90_000);
+
+  it('« corriger » : la reprise demandée casse tout, la correction verte et son fichier protégé reviennent', async () => {
+    const { task, dans, mission: m } = await mission(
+      'retourvert',
+      [
+        ecrire('src/calcul.mjs', AVANT, JUSTE),
+        ecrire('package.json', '"private": true', '"private": false'),
+        FINI,
+        ecrire('package.json', '"private": false', '"private": "casse"'),
+        ecrire('src/calcul.mjs', JUSTE, 'export const autre = 1;'),
+        FINI, FINI, FINI, FINI,
+      ],
+      { genre: 'fix' },
+    );
+    expect(task.report?.verdict).toBe('success');
+    expect(m.verdict).not.toBe('success');
+    expect(readFileSync(dans('src/calcul.mjs'), 'utf8')).toContain(JUSTE);
+    expect(readFileSync(dans('package.json'), 'utf8')).toContain('"private": false');
   }, 90_000);
 
   it('une carte acceptée vaut pour ce contenu-là, pas pour ce qu’un programme y écrit ensuite', async () => {
