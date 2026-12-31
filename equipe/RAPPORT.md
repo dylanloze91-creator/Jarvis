@@ -13,7 +13,8 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Testeur
 
-- **État** : essais d'avance avec un vrai modèle finis pour 15f, 15c et 11b, 31/12 7 h 00. La 3080 est rendue.
+- **État** : terminé, 31/12 8 h 01. La suite attend les réparations des 15b, 11b, 15f, 15c et 14.
+- **Version d'après** : la 15e (bandeau) et la 15a (« où j'en étais ? ») sont **validées et réunies**, suite complète sous Windows toute verte (`13d728b0`). La 11d attend la 11b.
 - **5.0.86 publiée** le 31/12 à 6 h 10, commit `56e648a9`, étiquette `v5.0.86` (oui de Dylan dans ma session). En ligne : installateur, blockmap et `latest.yml` ; l'installateur retéléchargé a la bonne empreinte.
   - **Son Jarvis est à jour et lancé** (6 h 18) : 5.0.86, ses 41 réglages identiques, ses 197 discussions intactes, ses 14 fiches de mémoire. Au démarrage, la mémoire a retiré 6 passages de discussions déjà supprimées : voulu (04l). Sauvegarde d'avant gardée sur le PC. Pas essayé en lui parlant : c'est le sien.
   - **Pour le responsable** : `CLAUDE.md` dit encore « Publiée : 5.0.85 ».

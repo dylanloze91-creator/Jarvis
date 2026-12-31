@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: validee
 code: pret
 controle: bon
 repare: correcteur
@@ -52,3 +52,7 @@ Pour un projet, ou pour tous : la dernière chose faite, la prochaine, ce qui bl
   - **Deux choses qui ne viennent pas de cette carte** (déjà sur la version commune) : voir mon rapport (listes tapées) et `PEAUFINAGE.md` (note qui finit par « est réglé »). Pour l'essai, les missions depuis la discussion étaient allumées.
   - **Pas essayé** : la voix, le téléphone, la mémoire comme source.
 - 31/12, 7 h 08 (responsable) : la 5.0.86 est publiée, la carte entre dans la version d'après. Contrôles et essai d'avance bons : ils valent si le code n'a pas changé. À réunir après la 15e.
+- 31/12, 8 h 01 (testeur) : **validée et réunie dans `claude/equipe`** (`d2ae2976`, réunion `13d728b0`, après la 15e). Suite complète sous Windows : cœur 10 488 verts, bureau 2 567 verts, aucun rouge, types et style bons.
+  - **Dans la vraie fenêtre, petit modèle**, liste et note inventées : dernière chose faite, suite et blocage cités ; projet inconnu : « je ne sais pas » ; tour de tous les projets, équipe comprise ; « où en est ma commande de peinture ? » garde son chemin d'avant.
+  - **Léger, noté dans `PEAUFINAGE.md`** : un blocage noté dans la même minute qu'une tâche cochée est dit au passé.
+  - **Pas essayé** : la voix, le téléphone.
