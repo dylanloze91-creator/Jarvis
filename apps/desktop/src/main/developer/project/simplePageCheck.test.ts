@@ -1,0 +1,70 @@
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
+
+/** Carte 03z : la page écrite par un modèle est ouverte sans clic, elle ne doit rien obtenir. */
+const made = vi.hoisted(() => ({ order: [] as string[], handlers: {} as Record<string, (...args: never[]) => unknown>, preferences: {} as Record<string, unknown> }));
+
+vi.mock('electron', () => {
+  const keep = (name: string) => (handler: (...args: never[]) => unknown) => {
+    made.order.push(name);
+    made.handlers[name] = handler;
+  };
+  const alone = {
+    setPermissionRequestHandler: keep('demande'),
+    setPermissionCheckHandler: keep('vérification'),
+    setDevicePermissionHandler: keep('appareil'),
+    setDisplayMediaRequestHandler: keep('écran'),
+    on: (name: string, handler: (...args: never[]) => unknown) => keep(name)(handler),
+    webRequest: { onBeforeRequest: keep('réseau') },
+  };
+  return {
+    session: { fromPartition: (name: string) => (made.order.push(name.startsWith('persist:') ? 'gardée' : 'mémoire'), alone) },
+    BrowserWindow: class {
+      webContents = {
+        setWindowOpenHandler: () => undefined,
+        setWebRTCIPHandlingPolicy: () => undefined,
+        setAudioMuted: () => undefined,
+        on: () => undefined,
+        executeJavaScript: async () => 'Bonjour',
+      };
+      constructor(options: { show: boolean; webPreferences: Record<string, unknown> }) {
+        made.order.push('fenêtre');
+        made.preferences = { ...options.webPreferences, show: options.show, session: options.webPreferences.session === alone };
+      }
+      loadFile = async () => void made.order.push('page');
+      destroy = () => void made.order.push('fermée');
+    },
+  };
+});
+
+const { staysOnDisk, verifySimplePage } = await import('./simplePageCheck.js');
+const root = mkdtempSync(join(tmpdir(), 'jarvis-page-'));
+afterAll(() => rmSync(root, { recursive: true, force: true }));
+beforeEach(() => (made.order.length = 0));
+
+describe('la page vérifiée n’obtient rien', () => {
+  it('tout est refusé avant que la page s’ouvre, dans une session à part, puis la fenêtre est fermée', async () => {
+    writeFileSync(join(root, 'index.html'), '<p>Bonjour</p>');
+    expect(await verifySimplePage(root)).toMatchObject({ ok: true });
+    expect(made.order).toEqual(['mémoire', 'demande', 'vérification', 'appareil', 'écran', 'will-download', 'réseau', 'fenêtre', 'page', 'fermée']);
+    expect(made.preferences).toMatchObject({ show: false, session: true, sandbox: true, contextIsolation: true, nodeIntegration: false, disableDialogs: true });
+    for (const permission of ['media', 'notifications', 'geolocation', 'openExternal', 'clipboard-read', 'midi', 'une-nouvelle']) {
+      const answer = vi.fn();
+      made.handlers['demande']!(null as never, permission as never, answer as never);
+      expect(answer.mock.calls, permission).toEqual([[false]]);
+      expect(made.handlers['vérification']!(null as never, permission as never), permission).toBe(false);
+    }
+    expect(made.handlers['appareil']!()).toBe(false);
+    expect(made.handlers['écran']).toBeNull();
+    const event = { preventDefault: vi.fn() };
+    made.handlers['will-download']!(event as never);
+    expect(event.preventDefault).toHaveBeenCalled();
+  });
+
+  it('le disque de ce PC, rien d’autre', () => {
+    for (const url of ['file:///C:/projets/page/index.html', 'data:image/png;base64,AA', 'blob:null/1', 'about:blank']) expect(staysOnDisk(url), url).toBe(true);
+    for (const url of ['https://x.test/a', 'http://127.0.0.1:11434/api', 'wss://x.test', 'ftp://x.test', 'file://serveur/partage/a.png', 'file:////serveur/partage/a.png', 'ms-settings:privacy']) expect(staysOnDisk(url), url).toBe(false);
+  });
+});

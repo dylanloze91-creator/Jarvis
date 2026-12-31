@@ -12,6 +12,13 @@ describe('page simple à ouvrir d’un double-clic', () => {
     'Fais-moi une page hors ligne pour calculer mes chutes de vinyle',
     'une petite page que j’ouvre d’un double-clic pour noter mes heures',
     'Crée une page web dans un seul fichier pour convertir des unités',
+    // Renvoi du 30/12, puis des tournures voisines.
+    'Je veux une page que je peux ouvrir avec mon navigateur',
+    'Fais une petite page html pour noter mes commandes, rien à installer',
+    'une page à ouvrir pour compter mes points',
+    'Fais une page pour mes devis, pas besoin d’internet',
+    'Une page qui marche sans réseau pour mes mesures',
+    'Je voudrais une page, je veux l’ouvrir en double cliquant dessus',
   ])('« %s » part de la page simple, quoi que choisisse l’ARCHITECTE', (request) => {
     expect(asksForSimplePage(request)).toBe(true);
     for (const template of ['vite-react', 'node-cli'] as const) {
@@ -26,6 +33,9 @@ describe('page simple à ouvrir d’un double-clic', () => {
     'Une page web React à ouvrir dans le navigateur',
     'Un outil hors ligne qui renomme des photos',
     'Ajoute une page de réglages au site',
+    'Un site avec une page d’accueil qui s’ouvre sur mes photos',
+    'Une page web TypeScript sans serveur',
+    'Mets en page mes notes',
   ])('« %s » garde le choix d’avant', (request) => {
     expect(asksForSimplePage(request)).toBe(false);
   });
@@ -53,5 +63,14 @@ describe('page simple à ouvrir d’un double-clic', () => {
     expect(simplePageProblem('<script src="https://cdn.test/a.js"></script>', tout)).toMatch(/Internet/);
     expect(simplePageProblem('<script src="a.js"></script>', () => false)).toMatch(/n’existe pas/);
     expect(simplePageProblem('<!-- <script type="module"> --><p>ok</p><a href="https://x.test">x</a>', tout)).toBeNull();
+  });
+
+  it('un nom avec « % » et une balise écrite dans un script ne trompent pas le contrôle', () => {
+    const seen: string[] = [];
+    expect(simplePageProblem('<img src="50%.png">', (p) => (seen.push(p), true))).toBeNull();
+    expect(seen).toEqual(['50%.png']);
+    expect(simplePageProblem('<img src="50%.png">', () => false)).toMatch(/n’existe pas/);
+    expect(simplePageProblem(`<script>liste.innerHTML = '<img src="' + nom + '">';</script>`, () => false)).toBeNull();
+    expect(simplePageProblem('<script type="module">import "./a.js"</script>', () => true)).toMatch(/blanche/);
   });
 });

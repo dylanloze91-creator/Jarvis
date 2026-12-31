@@ -1,8 +1,31 @@
+import { randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { BrowserWindow } from 'electron';
+import { BrowserWindow, session, type Session } from 'electron';
 import { simplePageProblem } from '@jarvis/core';
+
+/** Seul le disque de ce PC : ni Internet, ni un dossier partagé du réseau (`file://serveur/…`). */
+export function staysOnDisk(url: string): boolean {
+  return /^(?:file:\/\/\/(?![\\/])|data:|blob:|about:)/i.test(url);
+}
+
+/**
+ * La page est écrite par un modèle et ouverte sans clic : elle n'obtient rien. Electron accorde tout tant que rien n'est posé,
+ * et la caméra s'allumait sans que rien ne se voie (carte 03z).
+ */
+export function refuseEverything(target: Session, outside: (url: string) => void): void {
+  target.setPermissionRequestHandler((_contents, _permission, answer) => answer(false));
+  target.setPermissionCheckHandler(() => false);
+  target.setDevicePermissionHandler(() => false);
+  target.setDisplayMediaRequestHandler(null);
+  target.on('will-download', (event) => event.preventDefault());
+  target.webRequest.onBeforeRequest((details, next) => {
+    const allowed = staysOnDisk(details.url);
+    if (!allowed) outside(details.url);
+    next({ cancel: !allowed });
+  });
+}
 
 /**
  * Page simple (carte 03c) : ouverte depuis le disque, comme un double-clic, dans
@@ -20,18 +43,20 @@ export async function verifySimplePage(
   );
   if (problem) return { ok: false, detail: problem };
   const errors: string[] = [];
+  // Une session neuve, en mémoire, fermée avant que la page existe.
+  const alone = session.fromPartition(`page-${randomUUID()}`, { cache: false });
+  refuseEverything(alone, (url) => errors.push(`La page appelle Internet ou le réseau : ${url.slice(0, 160)}`));
   const win = new BrowserWindow({
     show: false,
-    webPreferences: { sandbox: true, contextIsolation: true, partition: `page-${Date.now()}` },
+    // `disableDialogs` : un `alert()` à l'ouverture attendrait un clic que personne ne peut faire.
+    webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false, disableDialogs: true, session: alone },
   });
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
-    win.webContents.session.webRequest.onBeforeRequest((details, next) => {
-      const outside = /^(?:https?|wss?):/i.test(details.url);
-      if (outside) errors.push(`La page appelle Internet : ${details.url.slice(0, 160)}`);
-      next({ cancel: outside });
-    });
+    win.webContents.on('will-navigate', (event) => event.preventDefault());
+    win.webContents.setWebRTCIPHandlingPolicy('disable_non_proxied_udp');
+    win.webContents.setAudioMuted(true);
     win.webContents.on('console-message', (event) => {
       if (event.level === 'error') errors.push(event.message.slice(0, 240));
     });
