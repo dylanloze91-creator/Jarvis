@@ -129,11 +129,13 @@ import { readPrinterNtfyAddress, sendNtfy } from './initiative/ntfy.js';
 import { homeOnly, phoneReminder } from './initiative/rappels.js';
 import { BourseService } from './bourse/service.js';
 import { dossierEquipe, IdeesService } from './idees/service.js';
+import { CommandesService } from './commandes/service.js';
+import { creerLireTicket } from './depenses/lireTicket.js';
+import { DepensesService } from './depenses/service.js';
 import { BoiteEquipe } from './equipe/boite.js';
 import { EquipeService } from './equipe/service.js';
 import { DOSSIER_APERCUS, enregistrerApercu } from './bandeau/enregistrer.js';
 import { ProjetsService } from './projets/service.js';
-import { CommandesService } from './commandes/service.js';
 import { TriDuSoir } from './idees/triDuSoir.js';
 import { RatesService } from './rates/service.js';
 import { TriDesRates } from './rates/triDesRates.js';
@@ -900,6 +902,22 @@ const triDesRates: TriDesRates = new TriDesRates({
   log: (line) => console.log(`[jarvis] ${line}`),
 });
 const ideesPort = { answer: (said: string, confirmee?: boolean) => ideesService.answer(said, confirmee) };
+/** Carte 15b — les commandes notées à la voix : `userData/commandes`, et rien ailleurs. */
+const commandes = new CommandesService({
+  dir: () => join(app.getPath('userData'), 'commandes'),
+  documents: () => app.getPath('documents'),
+  rappeler: (at, texte) => pensebete.poserRappel(at, texte),
+  oublierRappel: async (id) => void (await pensebete.act({ type: 'reminder-cancel', id })),
+  log: (line) => console.warn(line),
+});
+/** Carte 15f — les tickets et factures en photo : `userData/depenses`, et rien ailleurs. */
+const depenses = new DepensesService({
+  dir: () => join(app.getPath('userData'), 'depenses'),
+  documents: () => app.getPath('documents'),
+  lireTicket: creerLireTicket({ ollama: ollamaDesYeux, varier: varierPhoto }),
+  ventes: (periode) => commandes.bilan(periode),
+  log: (line) => console.warn(line),
+});
 /** Carte 11a — piloter l'équipe en parlant : lue sur le dépôt public, sans jeton ; ce qui est dit reste dans un dossier du PC. */
 const teamMemory: TeamMemory = {};
 const equipe = new EquipeService({
@@ -912,14 +930,6 @@ const equipe = new EquipeService({
 void equipe.prepare().catch(() => undefined);
 /** Carte 15a — « où j'en étais ? » : listes, notes, mémoire et cartes de l'équipe, en lecture seule. */
 const projets = new ProjetsService({ pensebete, memoire: knowledge, equipe, log: (line) => console.warn(line) });
-/** Carte 15b — les commandes notées à la voix : `userData/commandes`, et rien ailleurs. */
-const commandes = new CommandesService({
-  dir: () => join(app.getPath('userData'), 'commandes'),
-  documents: () => app.getPath('documents'),
-  rappeler: (at, texte) => pensebete.poserRappel(at, texte),
-  oublierRappel: async (id) => void (await pensebete.act({ type: 'reminder-cancel', id })),
-  log: (line) => console.warn(line),
-});
 const boursePort = { answer: (text: string, device?: string, signal?: AbortSignal) => bourse.answer(text, device, signal) };
 
 const session = new ChatSession({
@@ -966,9 +976,10 @@ const session = new ChatSession({
   initiative: initiativePort,
   bourse: boursePort,
   idees: ideesPort,
+  commandes,
+  depenses,
   equipe,
   projets,
-  commandes,
   rates,
   savoir: internetDuSavoir,
   savoirNotes,
@@ -1024,9 +1035,10 @@ function newPhoneSession(): ChatSession {
     initiative: initiativePort,
     bourse: boursePort,
     idees: ideesPort,
+    commandes,
+    depenses,
     equipe,
     projets,
-    commandes,
     rates,
     savoir: internetDuSavoir,
     savoirNotes,
@@ -1306,9 +1318,10 @@ const speakers = new SpeakerService({
       initiative: initiativePort,
       bourse: boursePort,
       idees: ideesPort,
+      commandes,
+      depenses,
       equipe,
       projets,
-      commandes,
       rates,
       savoir: internetDuSavoir,
       savoirNotes,

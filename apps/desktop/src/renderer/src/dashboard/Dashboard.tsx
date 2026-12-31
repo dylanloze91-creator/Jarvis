@@ -44,7 +44,7 @@ import { needsCompletion, requestComposerDraft } from '@/lib/composerDraft';
 import { cn } from '@/lib/utils';
 import type { UseVoiceResult } from '@/voice/useVoice';
 import type { RuntimeStatus, ToolInfo } from '../../../shared/ipc';
-import type { ChatItem, PendingConfirmation } from '@/hooks/useChat';
+import type { ChatItem, PendingConfirmation, useChat } from '@/hooks/useChat';
 import { JarvisOrb } from '@/components/JarvisOrb';
 import './dashboard.css';
 
@@ -149,7 +149,7 @@ export interface DashboardProps {
     items: ChatItem[];
     busy: boolean;
     confirmation: PendingConfirmation | null;
-    send: (text: string, source?: 'voice' | 'text') => void;
+    send: ReturnType<typeof useChat>['send'];
     cancel: () => void;
     respond: (requestId: string, approved: boolean) => void;
   };
@@ -276,12 +276,13 @@ export function Dashboard({
     });
   }, [view]);
 
-  const sendText = (text: string, source: 'voice' | 'text' = 'text'): void => {
+  // Même signature que `chat.send` : la photo et la vidéo jointes doivent passer avec la phrase.
+  const sendText: typeof chat.send = (text, source = 'text', extra) => {
     if (looksLikeQuestionnaireIntent(text)) {
       onOpenQuestionnaire?.();
       return;
     }
-    chat.send(text, source);
+    chat.send(text, source, extra);
   };
 
   const ask = (prompt: string): void => {
@@ -470,7 +471,7 @@ export function Dashboard({
               settings={settings}
               voice={voice}
               onSaved={onSaved}
-              chat={{ ...chat, send: (text, source) => sendText(text, source ?? 'text') }}
+              chat={{ ...chat, send: sendText }}
               booting={booting}
               bootError={bootError}
               onOpenDeveloper={onOpenDeveloper}

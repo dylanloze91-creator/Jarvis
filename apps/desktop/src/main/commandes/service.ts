@@ -33,6 +33,7 @@ import {
   recaler,
   tableauCsv,
   totalCommande,
+  type BilanCommandes,
   type Brouillon,
   type CarnetCommandes,
   type Commande,
@@ -203,6 +204,11 @@ export class CommandesService {
 
   private juste(appareil: string, conversation: string, derniere: string): void {
     this.suites.set(appareil, { conversation, jusqua: this.now() + CORRECTION_MS, derniere });
+  }
+
+  /** Carte 15f — les ventes notées, pour « ce qui rentre et ce qui sort ». */
+  async bilan(periode: PeriodeCommandes): Promise<BilanCommandes> {
+    return bilanCommandes((await this.charger()).commandes, periode);
   }
 
   private async ceMois(): Promise<string> {

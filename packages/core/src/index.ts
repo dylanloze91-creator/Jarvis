@@ -733,5 +733,7 @@ export { bordDuBandeau, coinsImpossibles, masquerZone, poserBandeau, rangerCoins
 export type { BandeauPose, Coins, Devant, ImageRgba as PhotoRgba, Point as PointPhoto, Peint, ReglagesBandeau, Zone as ZonePhoto } from './bandeau/index.js';
 // Les commandes notées à la voix (carte 15b).
 export * from './commandes/index.js';
+// Les tickets et factures en photo (carte 15f).
+export * from './depenses/index.js';
 // Les ratés de Jarvis, repérés, réunis et comptés (carte 11b).
 export * from './rates/index.js';

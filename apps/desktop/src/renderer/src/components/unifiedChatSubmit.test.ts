@@ -46,6 +46,11 @@ describe('discussion unifiée : atelier avant le panneau Développeur', () => {
   });
 });
 
+describe('commandes et dépenses (cartes 15b et 15f)', () => {
+  it.each(['Ajoute une commande de deux bandeaux pour Camille', 'Change la commande de Camille : quarante euros', 'Modifie la commande de Camille : 40 euros', 'Exporte mes commandes', 'Exporte mes dépenses', 'Annule la dernière dépense'])('reste dans la discussion : « %s »', (dit) => expect(unifiedChatSubmitTarget(dit, settings)).toBe('chat'));
+  it('« crée une application de commandes » reste du code', () => expect(unifiedChatSubmitTarget('Crée une application de commandes', settings)).toBe('developer'));
+});
+
 /** Essai du 30 décembre (carte 11a) : ces phrases ouvraient le Développeur, et rien n'arrivait à l'équipe. */
 describe('discussion unifiée : les phrases pour l’équipe passent avant le panneau Développeur', () => {
   const equipe = parseSettings({ provider: 'ollama', developer: { enabled: true }, orchestra: { enabled: true, brain: 'qwen2.5:7b' } });
@@ -83,9 +88,4 @@ describe('discussion unifiée : les phrases pour l’équipe passent avant le pa
 describe('« où j’en étais ? » (carte 15a)', () => {
   it.each(['Fais le point sur le jeu Pong', 'Où j’en étais sur mon site web ?', 'Où j’en étais ?'])('reste dans la discussion : « %s »', (dit) => expect(unifiedChatSubmitTarget(dit, settings)).toBe('chat'));
   it('« crée un jeu Pong » va toujours au Développeur', () => expect(unifiedChatSubmitTarget('Crée un jeu Pong', settings)).toBe('developer'));
-});
-
-describe('commandes (carte 15b)', () => {
-  it.each(['Ajoute une commande de deux bandeaux pour Camille', 'Change la commande de Camille : quarante euros', 'Modifie la commande de Camille : 40 euros', 'Exporte mes commandes'])('reste dans la discussion : « %s »', (dit) => expect(unifiedChatSubmitTarget(dit, settings)).toBe('chat'));
-  it('« crée une application de commandes » reste du code', () => expect(unifiedChatSubmitTarget('Crée une application de commandes', settings)).toBe('developer'));
 });

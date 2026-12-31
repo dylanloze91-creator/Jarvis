@@ -477,6 +477,15 @@ une enceinte non modifiée garde exactement le même comportement ; `orchestra.c
 - Qwen 4 n'écrit aucune phrase du topo : il choisit des numéros parmi les points du rapport (`topoChoices`), le code les recopie avec les mots de l'équipe, fait lui-même un choix hors liste, et nomme toutes les choses qui coincent ; ne jamais revenir à un texte libre contrôlé par des mots (raté trois fois) ; rien ne part sans le « confirmé » du testeur pour ce texte exact tant que la relecture dure (dix bons de suite, un nouveau modèle repart à zéro) ; sinon la version courte, faite par le code, dit pourquoi ;
 - un horaire est noté fait avant l'envoi : un topo peut manquer, jamais partir deux fois ni en paquet après une veille ; un jeu, une discussion ou une mission passe avant.
 
+### Les tickets et factures en photo (carte 15f, branche `claude/equipe-15f-tickets`, 30 décembre 2026)
+
+- « range ce ticket » avec une photo, seulement avec le chef d'orchestre et « Les yeux » allumés ; une question sur la photo reste aux yeux ; le modèle est celui des yeux, local, derrière la prise `LireTicket` ;
+- **un montant n'est jamais deviné** (`confronter`) : deux lectures identiques, un montant présent sur les lignes recopiées, et le compte refait par du code ; sinon il est demandé, et « oui » ne suffit pas ; jamais un montant du modèle hors de ces contrôles ;
+- rien n'est écrit avant son oui, photo comprise ; « c'est rangé » n'est dit qu'après relecture du fichier et de la photo ;
+- la même photo est refusée, le même montant le même jour est signalé ; rien n'est effacé (annulée, elle reste avec sa photo) ;
+- `userData/depenses` (dans la sauvegarde) ; tour privé, aucun nom ni montant dans un journal ; les essais inventent leurs tickets (`tests/banc-tickets`) ;
+- un avoir ou un remboursement (`estAvoir`) est dit et demandé, jamais proposé comme une dépense ; un signe moins ne se perd jamais.
+
 ### Piloter l'équipe en parlant à Jarvis (carte 11a, branche `claude/equipe-11a-piloter`, 30 décembre 2026)
 
 - actif seulement avec le chef d'orchestre et si `C:\dev\jarvis-data` existe (`dossierEquipe`) ; ailleurs, aucune phrase n'est prise et rien n'est lu ; aucun réglage nouveau ;
