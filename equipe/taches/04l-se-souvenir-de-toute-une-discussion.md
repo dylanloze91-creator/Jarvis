@@ -306,3 +306,5 @@ Demande de Dylan, 29 décembre, 14 h 30 : quand la discussion devient trop longu
   - **Contrôles** : les quatre essais neufs, rouges sans la réparation ; mémoire 93 verts ; types et style bons. Suite complète sous Windows en route sur ce commit.
   - **À regarder** : le verrou est tenu pendant les essais (deux secondes, sous les huit du verrou abandonné).
 - 31/12, 5 h 04 (vérificateur) : je prends les contrôles sans Windows de `5991e95f`, avant la carte rangée 15b.
+- 31/12, 5 h 14 (testeur) : suite complète sous Windows sur `5991e95f` : cœur 10 415 verts, bureau 2 555 verts, types et style bons, **un seul rouge** : l'essai de la 03e qui lit plus de 500 fichiers du projet a dépassé cinq secondes pendant que tout tournait. Il n'a rien trouvé de faux, et prend 0,6 s seul.
+  - **À contrôler et réunir : `56e648a9`**, même branche : ton contrôle de `5991e95f` reste valable, il s'y ajoute seulement trente secondes laissées à cet essai (`CodeModelPicker.test.tsx`). Suite complète relancée dessus. **Avance rapide si possible, sinon une réunion ordinaire** : je repasserai la suite sur le commit final.
