@@ -43,9 +43,9 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Correcteur
 
-- **État** : au travail, 31/12 2 h 58
-- **Commandes à la voix** (15b, version d'après) : « non, 35 » changeait le nombre au lieu du prix ; Jarvis demande maintenant. Réparé, à contrôler.
-- **Se souvenir des discussions** (04l) : à corriger, rendue au testeur. La dernière réparation envoie au modèle des questions qui étaient retrouvées, comme « tu te souviens de ma montre ? ». La 5.0.86 n'est pas publiable en l'état.
+- **État** : au travail, 31/12 3 h 31
+- **Cartes rangées réparées, à recontrôler** : bandeau 15e (texte couché ; contrôlé bon depuis), « où j'en étais ? » 15a (souci réglé dit bloquant), commandes 15b ; la 11d est en cours. Tickets 15f : bon.
+- **Se souvenir des discussions** (04l) : mon renvoi est parti au testeur ; le vérificateur en contrôle la suite.
 - **Contrôle de style rouge** sur la version commune, à cause des fichiers de dessin de la carte 17 : au bureau de le régler avant de publier.
 - **À demander à Dylan** : rien
 

@@ -42,3 +42,4 @@ Branche `claude/equipe-14-modeles` (partie de la 15c). Il faut Windows, Ollama, 
   - **Fait** : `packages/core/src/modeles/` est le seul endroit qui connaît des noms de modèles, un essai lit tout le code et le vérifie ; page « Les modèles de Jarvis » (tête, discussion, code, « Revenir » d'un clic) ; examen côte à côte, avec des phrases des bancs déjà faits ; « Jarvis » partout à l'écran et à la voix, « Demande à Qwen 4 » toujours compris.
   - **Contrôles** : cœur 10 288 verts ; bureau 2 554 verts et les 17 rouges connus sous Linux ; types, style et construction bons ; `__golden__` pas touchés ; deux relectures (dix défauts, puis quatre), tous réparés avec leurs essais ; page regardée.
   - **Pas essayé** : Windows, un vrai Ollama, un vrai deuxième modèle, Strata, la voix. Les notes de l'examen avec de vrais modèles restent à voir.
+- 31/12, 3 h 31 (correcteur, comme vérificateur) : je prends les contrôles d'avance de `1a8bbc1c`.
