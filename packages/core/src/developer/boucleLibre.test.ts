@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { classifyCommand, JARVIS_PROJECT_PROFILE } from '../index.js';
-import { BOUCLE_MARKER, consigneBoucle, demandeBoucle, echecsRestants, relireAjouts, lireLancement, programmeHorsCage, sortieCourte } from './boucleLibre.js';
+import { BOUCLE_MARKER, consigneBoucle, demandeBoucle, echecsRestants, relireAjouts, lireLancement, paquetNatif, programmeHorsCage, sortieCourte } from './boucleLibre.js';
 
 const SCRIPTS = { test: 'vitest run', build: 'tsc', empaquette: 'node x.js', preempaquette: 'npm publish', prepare2: 'npm install x', tout: 'npm run build && npm run diffuse', ici: 'npm run build && npm test', 'package:win': 'x', diffuse: 'npm publish' };
 
@@ -139,12 +139,25 @@ describe('ce que la cage de Node n’enferme pas', () => {
     [{ test: 'inconnu' }, 'inconnu'],
     [{ test: 'NODE_OPTIONS= vitest run' }, 'NODE_OPTIONS'],
     [{ test: 'npm run test' }, null],
+    [{ test: 'vitest run -t "a|b" > essais.log 2>&1' }, null],
+    [{ test: 'node -e "a(); b()" >> essais.log && tsc' }, null],
+    [{ test: 'tsc >sortie.txt | python x.py' }, 'python'],
   ])('%j → %s', (scripts, attendu) => expect(programmeHorsCage(['test'], [scripts as Record<string, string>], duProjet)).toBe(attendu));
   it('un sous-projet compte aussi, comme `npm run test --workspaces`', () => {
     expect(programmeHorsCage(['test'], [{ test: 'npm run test --workspaces' }, { test: 'python x.py' }], duProjet)).toBe('python');
   });
+  it('un paquet qui porte un programme natif montre une carte ; un paquet ordinaire, non', () => {
+    expect(paquetNatif({ optionalDependencies: { '@esbuild/win32-x64': '1' } })).toBe(true);
+    expect(paquetNatif({ scripts: { install: 'node-gyp rebuild' } })).toBe(true);
+    expect(paquetNatif({ dependencies: { react: '19' }, scripts: { postinstall: 'node x.js' } })).toBe(false);
+    expect(paquetNatif(null)).toBe(false);
+    const diff = (ligne: string) => `diff --git a/src/a.mjs b/src/a.mjs\n--- a/src/a.mjs\n+++ b/src/a.mjs\n@@ -1 +1,2 @@\n const a = 1;\n+${ligne}\n`;
+    const natif = (nom: string) => nom === 'esbuild' || nom === '@img/sharp';
+    for (const ligne of ["import { buildSync } from 'esbuild';", "const s = require('@img/sharp/lib');"]) expect(relireAjouts(diff(ligne), natif), ligne).toMatchObject([{ category: 'process' }]);
+    for (const ligne of ["import React from 'react';", "import x from './esbuild';", "const nom = 'esbuild';"]) expect(relireAjouts(diff(ligne), natif), ligne).toEqual([]);
+  });
   it('un module de Node qui écrit sans que la cage le voie montre une carte', () => {
-    for (const ligne of ["import { DatabaseSync } from 'node:sqlite';", "require('cluster')", "process.env.NODE_OPTIONS = '';"]) expect(ajout(ligne), ligne).not.toEqual([]);
+    for (const ligne of ["import { DatabaseSync } from 'node:sqlite';", "require('cluster')", "import { Worker } from 'node:worker_threads';", "process.env.NODE_OPTIONS = '';"]) expect(ajout(ligne), ligne).not.toEqual([]);
     expect(ajout("if (etat === 'open') ferme();")).toEqual([]);
   });
 });

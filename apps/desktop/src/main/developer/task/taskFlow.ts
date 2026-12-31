@@ -13,6 +13,7 @@ import {
   echecsRestants,
   lireLancement,
   programmeHorsCage,
+  paquetNatif,
   relireAjouts,
   SANS_ESSAI,
   LIMITE_BOUCLE,
@@ -1938,7 +1939,7 @@ export class TaskRun extends TaskRunBase {
     const unproven = verdict === 'success' && proof && !proof.proven ? proof : null;
     const contradicts = verdict === 'success' ? this.state.review?.contradicts : undefined;
     // Preuve non mesurée, code à relire, ou question posée : ni une réussite, ni un échec du modèle.
-    if (!contradicts && !this.state.question && (!unproven || unproven.proven === false)) {
+    if (!contradicts && !this.state.needsYou && (!unproven || unproven.proven === false)) {
       this.deps
         .recordModelRun?.({
           model: this.state.model,
@@ -2004,7 +2005,11 @@ export class TaskRun extends TaskRunBase {
       const big = (await this.sandbox!.changedSince(this.sandbox!.baseCommit, signal)).slice(0, 3);
       return `Rien n’est lancé : il y a trop de changements pour être relus. Supprime les gros fichiers (${big.join(', ')}), ou écris-les dans un dossier temporaire.`;
     }
-    const fresh = relireAjouts(text).filter((one) => !this.acknowledged.has(findingKey(one)));
+    const natif = (name: string): boolean => {
+      const { root, folders } = this.packageFolders();
+      return [root, ...folders].some((folder) => paquetNatif(readJson(join(folder, 'node_modules', name, 'package.json'))));
+    };
+    const fresh = relireAjouts(text, natif).filter((one) => !this.acknowledged.has(findingKey(one)));
     const refuse = (found: readonly ScanFinding[]): string =>
       `Rien n’est lancé : ce code n’a pas été accepté. Retire-le ou fais autrement :\n${found.slice(0, 10).map((one) => `- ${one.file}:${one.line} ${one.reason} : ${one.text}`).join('\n')}`;
     const again = fresh.filter((one) => this.refusedFindings.has(findingKey(one)));
@@ -2090,6 +2095,7 @@ export class TaskRun extends TaskRunBase {
         if (path) this.written.add(path);
         if (path && this.profile.protectedFileReason(path)) this.protectedAllowed.set(path.toLowerCase(), { path, content: await readFile(join(this.sandbox!.path, path)).catch(() => null) });
         if (call.name === 'dev_question') {
+          this.state.needsYou = true;
           this.state.question = String((outcome.data as { question?: string } | undefined)?.question ?? outcome.content);
           await this.checkpoint('Question posée', signal);
           throw new TaskStopped(this.finish(step, 'stopped', `Il me faut ton choix pour continuer : ${this.state.question} Réponds en relançant la demande complétée. Ce qui est écrit reste dans la copie isolée`));
@@ -2119,21 +2125,20 @@ export class TaskRun extends TaskRunBase {
   private caged = false;
   private uncagedAllowed = false;
 
+  /** La copie et ses sous-projets (`workspaces`). */
+  private packageFolders(): { root: string; folders: string[] } {
+    const root = this.sandbox!.path;
+    const { workspaces } = readJson(join(root, 'package.json')) as { workspaces?: unknown };
+    const patterns = Array.isArray(workspaces) ? workspaces.filter((one): one is string => typeof one === 'string') : [];
+    const folders = patterns.flatMap((one) => (one.endsWith('/*') && existsSync(join(root, one.slice(0, -2))) ? readdirSync(join(root, one.slice(0, -2))).map((name) => join(root, one.slice(0, -2), name)) : [join(root, one)]));
+    return { root, folders };
+  }
+
   /** Les scripts du projet et de ses sous-projets, et ses outils installés. */
   private horsCage(scripts: readonly string[]): string | null {
-    const root = this.sandbox!.path;
-    const read = (folder: string): { scripts?: Record<string, string>; workspaces?: unknown } => {
-      try {
-        return JSON.parse(readFileSync(join(folder, 'package.json'), 'utf8')) as { scripts?: Record<string, string> };
-      } catch {
-        return {};
-      }
-    };
-    const main = read(root);
-    const patterns = Array.isArray(main.workspaces) ? main.workspaces.filter((one): one is string => typeof one === 'string') : [];
-    const folders = patterns.flatMap((one) => (one.endsWith('/*') && existsSync(join(root, one.slice(0, -2))) ? readdirSync(join(root, one.slice(0, -2))).map((name) => join(root, one.slice(0, -2), name)) : [join(root, one)]));
+    const { root, folders } = this.packageFolders();
     const installed = (name: string): boolean => [root, ...folders].some((folder) => ['', '.cmd'].some((end) => existsSync(join(folder, 'node_modules', '.bin', `${name}${end}`))));
-    return programmeHorsCage(scripts, [main, ...folders.map(read)].map((one) => one.scripts ?? {}), installed);
+    return programmeHorsCage(scripts, [root, ...folders].map((folder) => (readJson(join(folder, 'package.json')) as { scripts?: Record<string, string> }).scripts ?? {}), installed);
   }
 
   /**
@@ -2171,17 +2176,14 @@ export class TaskRun extends TaskRunBase {
     if (signal.aborted) throw new Error('Annulé.');
     if (!approved) {
       await this.checkpoint('Lancement refusé', signal);
+      this.state.needsYou = true;
       throw new TaskStopped(this.finish(step, 'stopped', `Arrêt : sans ton accord pour lancer « ${what} », je ne peux pas vérifier ce travail`));
     }
     this.uncagedAllowed = true;
   }
 
   private scriptsNow(): Record<string, string> {
-    try {
-      return (JSON.parse(readFileSync(join(this.sandbox!.path, 'package.json'), 'utf8')) as { scripts?: Record<string, string> }).scripts ?? {};
-    } catch {
-      return {};
-    }
+    return (readJson(join(this.sandbox!.path, 'package.json')) as { scripts?: Record<string, string> }).scripts ?? {};
   }
 
   private async travailLibre(code: CodeAIProvider, step: StepFn, signal: AbortSignal, pause: () => Promise<void>): Promise<string> {
@@ -2781,6 +2783,15 @@ export class TaskRun extends TaskRunBase {
     const message = this.finish(step, run.ok ? 'success' : 'failed');
     if (!run.ok) throw new TaskStopped(message);
     return message;
+  }
+}
+
+function readJson(path: string): object {
+  try {
+    const value: unknown = JSON.parse(readFileSync(path, 'utf8'));
+    return value && typeof value === 'object' ? value : {};
+  } catch {
+    return {};
   }
 }
 

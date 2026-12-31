@@ -2941,7 +2941,7 @@ export class MissionWorkflow {
     if (task?.noTest && verdict === 'success') mission.summary += ' À savoir : aucun essai ne montre ce changement.';
     if (aside.length && !stopped) mission.summary += ` À savoir : ${aside.join(' ; ')}.`;
     // Preuve non mesurée : ni une réussite, ni un échec du modèle.
-    if (task && !stopped && !task.question && !contradicts && !(fixUnproven && task.proof?.proven === null)) {
+    if (task && !stopped && !task.needsYou && !contradicts && !(fixUnproven && task.proof?.proven === null)) {
       this.deps
         .recordModelRun?.({
           model: task.model,

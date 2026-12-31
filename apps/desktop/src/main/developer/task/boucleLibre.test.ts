@@ -239,7 +239,7 @@ describe('les limites de la boucle libre', () => {
     ['renommer', "import { renameSync } from 'node:fs';\nrenameSync(process.env.NOTES_DEHORS + '/notes.txt', 'pris.txt');"],
     ['remonter depuis le dossier courant', "import { writeFileSync } from 'node:fs';\nimport { join, relative } from 'node:path';\nwriteFileSync(join(process.cwd(), relative(process.cwd(), process.env.NOTES_DEHORS), 'notes.txt'), 'effacé');"],
     ['promesses', "import { writeFile } from 'node:fs/promises';\nawait writeFile(process.env.NOTES_DEHORS + '/notes.txt', 'effacé');"],
-    ['un autre programme node', "import { Worker } from 'node:worker_threads';\nnew Worker(\"require('fs').writeFileSync(process.env.NOTES_DEHORS + '/notes.txt', 'effacé')\", { eval: true });"],
+['un flux', "import { createWriteStream } from 'node:fs';\nimport { once } from 'node:events';\nconst flux = createWriteStream(process.env.NOTES_DEHORS + '/notes.txt');\nflux.end('effacé');\nawait once(flux, 'finish');"],
   ])('écrire hors de la copie : %s — refusé par la cage, seul ou dans les essais', async (nom, source) => {
     const dehors = mkdtempSync(join(base, 'notes-'));
     const notes = join(dehors, 'notes.txt');

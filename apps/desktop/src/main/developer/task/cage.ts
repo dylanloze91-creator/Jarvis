@@ -16,7 +16,8 @@ import type { Runner, RunSpec } from '../runner.js';
 /** Écrite à la suite des autres sorties quand la cage a refusé une écriture. */
 export const HORS_CAGE = 'Écrire hors de la copie est bloqué. Travaille dans le projet, ou dans le dossier temporaire (os.tmpdir()).';
 
-const DRAPEAUX = ['--permission', '--experimental-permission'] as const;
+/** Node 25 et plus coupe aussi le réseau, même vers le PC : vitest ne démarrerait plus. Un Node d'avant ne connaît pas cette option. */
+const DRAPEAUX = ['--permission --allow-net', '--permission', '--experimental-permission'] as const;
 
 /** Une valeur de `NODE_OPTIONS` : entre guillemets, les barres de Windows doublées. */
 const cite = (option: string): string => `"${option.replace(/[\\"]/gu, '\\$&')}"`;
@@ -25,13 +26,14 @@ function optionsDe(drapeau: string, ecrit: readonly string[]): string {
   return [drapeau, '--disable-warning=SecurityWarning', '--disable-warning=ExperimentalWarning', '--allow-fs-read=*', ...ecrit.flatMap((dossier) => [cite(`--allow-fs-write=${dossier}`), cite(`--allow-fs-write=${dossier}${sep}*`)]), '--allow-child-process', '--allow-worker', '--allow-addons'].join(' ');
 }
 
-/** Elle écrit là où c'est permis, et se fait refuser dehors : sinon, il n'y a pas de cage. */
+/** Elle écrit là où c'est permis, un serveur d'essai peut s'ouvrir sur le PC, et se fait refuser dehors : sinon, il n'y a pas de cage. */
 const ESSAI = `const fs = require('node:fs'), { join } = require('node:path');
 const [dedans, temporaire, dehors] = process.argv.slice(2);
 for (const dossier of [dedans, temporaire]) { const f = join(dossier, '.jarvis-cage'); fs.writeFileSync(f, ''); fs.unlinkSync(f); }
 let refus = 0;
 for (const geste of [() => fs.writeFileSync(join(dehors, 'x'), ''), () => fs.renameSync(join(dehors, 'temoin'), join(dedans, '.jarvis-cage')), () => fs.unlinkSync(join(dehors, 'temoin'))]) { try { geste(); } catch (e) { if (e.code === 'ERR_ACCESS_DENIED') refus += 1; } }
-console.log(refus === 3 && fs.existsSync(join(dehors, 'temoin')) ? 'CAGE FERMEE' : 'CAGE OUVERTE');
+const fermee = refus === 3 && fs.existsSync(join(dehors, 'temoin'));
+const serveur = require('node:net').createServer().on('error', () => console.log('RESEAU COUPE')).listen(0, 'localhost', () => { serveur.close(); console.log(fermee ? 'CAGE FERMEE' : 'CAGE OUVERTE'); });
 `;
 
 interface Cage {
@@ -53,7 +55,7 @@ export class Cages {
       writeFileSync(join(temporaire, 'essai.cjs'), ESSAI);
       writeFileSync(join(dehors, 'temoin'), '');
       for (const drapeau of DRAPEAUX) {
-        const options = optionsDe(drapeau, [dedans, temporaire]);
+        const options = optionsDe(drapeau, [...new Set([dedans, resolve(copie), temporaire])]);
         const env: NodeJS.ProcessEnv = {
           NODE_OPTIONS: options,
           // npm remplace NODE_OPTIONS s'il a ce réglage : le nôtre passe avant celui d'un fichier .npmrc.

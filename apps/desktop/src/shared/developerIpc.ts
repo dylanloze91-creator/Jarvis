@@ -96,6 +96,8 @@ export interface CodeTaskState {
   proof?: { proven: boolean | null; note: string };
   /** Boucle libre (carte 12) : la question du modèle qui a arrêté le travail. */
   question?: string;
+  /** Boucle libre : arrêt qui attend l'utilisateur (question, accord refusé) : pas un raté du modèle. */
+  needsYou?: true;
   /** Boucle libre : modification verte dont aucun essai ne parle, même demandé. */
   noTest?: true;
   /** Le modèle de code n'a écrit aucun fichier, même relancé (tâche 03p) : la phrase à dire, et ce qu'il a fait. */

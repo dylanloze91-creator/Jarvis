@@ -102,6 +102,19 @@ function scriptInterdit(script: string, scripts: Readonly<Record<string, string>
   });
 }
 
+/** Les morceaux d'un script npm, séparés comme la console le fait : ce qui est entre guillemets reste entier, les redirections s'en vont. */
+function segmentsDuScript(corps: string): string[][] {
+  const segments: string[][] = [[]];
+  let saute = false;
+  for (const [mot] of corps.matchAll(/(?:"[^"]*"|'[^']*'|>&|[^\s"';|&])+|&&|\|\||[;|&]/gu)) {
+    if (/^(?:&&|\|\||[;|&])$/u.test(mot)) segments.push([]);
+    else if (saute) saute = false;
+    else if (/^\d*[<>]/u.test(mot)) saute = /^\d*(?:>>?|<)$/u.test(mot);
+    else segments.at(-1)!.push(mot);
+  }
+  return segments;
+}
+
 /** Des gestes de la console, écrits dans le script du projet : ils ne lancent pas le code du modèle. */
 const GESTES = new Set(['echo', 'cd', 'set', 'exit', 'true', 'rm', 'del', 'rd', 'mkdir', 'cp', 'copy', 'mv', 'move', 'type', 'cat']);
 /** Dans `node_modules/.bin`, mais ils ouvrent un autre programme que node. */
@@ -131,8 +144,8 @@ export function programmeHorsCage(noms: readonly string[], paquets: readonly Rea
       for (const scripts of paquets) {
         if (!Object.hasOwn(scripts, un)) continue;
         if (/NODE_OPTIONS/iu.test(scripts[un]!)) return 'NODE_OPTIONS';
-        for (const segment of scripts[un]!.split(/&&|\|\||[;|&]/u)) {
-          const trouve = dansUnSegment(segment.trim().split(/\s+/u));
+        for (const segment of segmentsDuScript(scripts[un]!)) {
+          const trouve = dansUnSegment(segment);
           if (trouve) return trouve;
         }
       }
@@ -257,7 +270,16 @@ const REGLAGE_DE_LANCEUR = /(?:^|\/)\.npmrc$|\.rsp$/iu;
 const PROJET_MSBUILD = /\.(?:[cfv][sb]proj|props|targets)$/iu;
 const MSBUILD_LANCE = /<\s*(?:PreBuildEvent|PostBuildEvent|UsingTask|Import)\b/iu;
 /** Ils écrivent ou lancent sans passer par ce que la cage de Node surveille (essayé avec Node 22). */
-const HORS_DE_LA_CAGE = /\b(?:from|require|import|getBuiltinModule)\b\s*\(?\s*["'`](?:node:)?(?:sqlite|cluster|inspector(?:\/promises)?|repl|shelljs|zx|open|better-sqlite3)["'`]|\bNODE_OPTIONS\b/u;
+const HORS_DE_LA_CAGE = /\b(?:from|require|import|getBuiltinModule)\b\s*\(?\s*["'`](?:node:)?(?:sqlite|cluster|worker_threads|inspector(?:\/promises)?|repl|shelljs|zx|open|simple-git|playwright(?:-core)?|puppeteer(?:-core)?)["'`]|\bNODE_OPTIONS\b/u;
+
+const IMPORTE = /\b(?:from|require|import)\b\s*\(?\s*["'`]((?:@[\w.-]+\/)?[\w][\w.-]*)(?:\/[^"'`]*)?["'`]/gu;
+
+/** Un paquet qui porte un programme natif (esbuild, sharp…) : la cage de Node ne l'enferme pas. D'après son `package.json`. */
+export function paquetNatif(fiche: unknown): boolean {
+  const { optionalDependencies, gypfile, binary, scripts } = (fiche && typeof fiche === 'object' ? fiche : {}) as { optionalDependencies?: Record<string, string>; gypfile?: boolean; binary?: unknown; scripts?: Record<string, string> };
+  return gypfile === true || Boolean(binary) || Object.keys(optionalDependencies ?? {}).some((nom) => /(?:^|[-/])(?:win32|linux|darwin)(?:-|$)/u.test(nom)) || /node-gyp|prebuild|node-pre-gyp/u.test(`${scripts?.install ?? ''} ${scripts?.postinstall ?? ''}`);
+}
+
 /** Un `.md` n'est que du texte, tant que personne ne le charge comme du code. */
 const TEXTE = /\.(?:md|markdown)$/iu;
 const CHARGE_UN_TEXTE = /\b(?:require|import)\s*\(\s*["'`][^"'`]+\.(?:md|markdown)["'`]/iu;
@@ -269,7 +291,7 @@ const CODE_LU = /\.(?:[cm]?[jt]sx?|vue|svelte|ps1|psm1|sh|bash|bat|cmd|py|csx?|v
  * se lit aussi). Un `require` charge un fichier quel que soit son nom : les autres fichiers sont donc relus, sauf
  * une adresse internet seule, qui n'y est que du texte.
  */
-export function relireAjouts(diff: string): ScanFinding[] {
+export function relireAjouts(diff: string, natif: (paquet: string) => boolean = () => false): ScanFinding[] {
   return parseUnifiedDiff(diff).flatMap((file) =>
     file.hunks.flatMap((hunk) =>
       hunk.lines.filter((line) => line.kind === 'add').flatMap((line) =>
@@ -283,6 +305,8 @@ export function relireAjouts(diff: string): ScanFinding[] {
           if (text.trim().startsWith('//')) return lu;
           if (PROJET_MSBUILD.test(file.path) && MSBUILD_LANCE.test(text)) lu.push(trouve('process', 'lance une commande ou charge du code à la compilation'));
           if (CHARGE_UN_TEXTE.test(text)) lu.push(trouve('dynamic', 'charge un fichier de texte comme du code'));
+          const paquet = [...text.matchAll(IMPORTE)].map((un) => un[1]!).find(natif);
+          if (paquet) lu.push(trouve('process', `« ${paquet} » contient un programme qui peut écrire hors de la copie`));
           if (HORS_DE_LA_CAGE.test(text)) lu.push(trouve('process', 'peut agir hors de la copie sans être arrêté'));
           if (viseDehors(file.path, text)) lu.push(trouve('system', 'vise un endroit hors de la copie'));
           return lu;
