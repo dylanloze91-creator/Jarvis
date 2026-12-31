@@ -14,7 +14,7 @@ Dylan a choisi l'aspect le 31 décembre à 11 h 38 (carte 17) et demande la suit
 
 1. **La discussion est la pièce principale**, partout : plus de la moitié du grand écran et toute la hauteur. Les outils se rangent en bas, s'ouvrent à côté sans la rapetisser, et Échap les referme.
 2. **La petite fenêtre** (720 × 520) a « Agrandir », la grande a « Réduire ».
-3. **Jarvis Développeur** : la mission et ses questions sont dans la discussion, en grand ; le code qui change se replie.
+3. *(passé dans la **18c**, ne le fais pas ici)* **Jarvis Développeur** : la mission et ses questions sont dans la discussion, en grand ; le code qui change se replie.
 4. **La sphère de points bleus**, au repos et au travail. L'appel en plein écran et le téléphone sont dans la 18b.
 5. **Un réglage « Aspect : Nuée / Comme avant »**, absent par défaut : sans lui, Jarvis est exactement celui d'aujourd'hui. Dylan l'allume, s'en sert, et décide plus tard si la Nuée devient l'aspect normal.
 
@@ -39,3 +39,4 @@ La petite fenêtre d'abord, puis la grande, puis le Développeur. Une image avan
 - 31/12, 11 h 42 (responsable) : écrite. Ta 15b (correction à la voix) passe d'abord, elle est revenue ce matin.
 - 31/12, 12 h 19 (bureau) : prise, sur `claude/equipe-18-nuee`. Compris ainsi : Dylan allume la Nuée, et dans la petite comme dans la grande fenêtre il parle à Jarvis en grand, sans rien perdre de ce qu'il fait aujourd'hui ; éteinte, rien n'a bougé d'un point. Je commence par la liste de ce que les fenêtres permettent.
 - 31/12, 12 h 30 (responsable) : Dylan veut un côté développement plus simple. Proposition dans `docs/specs/interface/developpement/`, **son avis est attendu**. Commence par la petite et la grande fenêtre ; le Développeur (point 3) attend son oui.
+- 31/12, 12 h 52 (responsable) : Dylan a validé le côté développement. Il a sa carte à lui, la **18c**, après celle-ci.
