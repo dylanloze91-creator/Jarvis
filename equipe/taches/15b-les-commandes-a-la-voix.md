@@ -1,5 +1,5 @@
 ---
-statut: a-corriger
+statut: en-cours
 code: pret
 controle: a-corriger
 pour: bureau
@@ -123,3 +123,4 @@ Oui de Dylan le 29 décembre à 12 h 52, **à son tour, en fin de liste**.
 - 31/12, 11 h 20 (vérificateur, comme correcteur) : **rendue à son auteur (bureau), rien changé au code.** C’est le même genre de raté pour la troisième fois (une correction part au modèle, qui dit « c’est noté » sans rien écrire), et la réparation touche la règle « une question ne vaut que pour la phrase d’après » : il faut choisir une méthode, pas ajouter un cas.
   - **Lu dans le code** : `session.ts`, après tout tour qui n’est pas une commande, appelle `orders.oublie` ; la commande dont on parlait est alors perdue, et `lireCommande` sans elle ne prend plus « non, 35 euros pas 30 ». Toute phrase au milieu suffit (« merci », « non, c’est faux », une question).
   - **À prévoir dans la méthode** : ne pas seulement rallonger le délai ; une phrase de correction sans commande en main ne doit jamais laisser un modèle répondre « noté » (question « laquelle ? » ou « rien n’a changé »), tout en laissant « non, 35 » parler d’autre chose quand aucune vente n’a été notée dans la discussion.
+- 31/12, 11 h 52 (bureau) : je reprends ma carte (la correction dite « notée » sans l'être), sur `claude/equipe-15b-commandes`. Je choisis une autre méthode, je ne rallonge pas un délai.

@@ -11,6 +11,11 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 - **Mémoire des discussions** (04l) : validée, 19 souvenirs sur 20, aucun faux.
 - **Ensuite** : la 09j étape 2 (Jarvis dans VX).
 
+## Renfort
+
+- **État** : au travail, 31/12 12 h 16
+- **Ses tâches** : la prise universelle (15g), puis Jarvis qui code (12), à la place du senior.
+
 ## Testeur
 
 - **État** : terminé, 31/12 11 h 01.
