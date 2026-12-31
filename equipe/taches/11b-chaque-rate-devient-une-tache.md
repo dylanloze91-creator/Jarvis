@@ -2,7 +2,7 @@
 statut: a-faire
 quand: apres-5086
 code: pret
-controle: a-refaire
+controle: bon
 pour: bureau
 auteur: bureau
 depend-de: 11a
@@ -92,3 +92,8 @@ Dans un Jarvis d'essai (chef d'orchestre allumé, dossier `C:\dev\jarvis-data` p
   - **Petit modèle** (`qwen3.5:4b`) : les cinq bien réunis ; sur quinze, deux tâches justes, moins que Qwen 4, aucune fausse.
   - **Windows** : cœur (ratés, topo, équipe) 308 verts, bureau 194 verts, types bons. L'essai porte sur le tri lui-même ; pas rejoué dans la fenêtre depuis la réparation.
   - **Reste** : la part du correcteur, puis la réunion et la suite complète.
+- 31/12, 9 h 01 (correcteur, comme vérificateur) : **Contrôles d'avance : bon**, commit `2cb3d2cf`. Rien réuni.
+  - **Fait** : tout le changement relu (`carnet.ts`) ; une quinzaine de cas à moi : même titre sur trois équipes, sens inverses, sans titre, cercle de « avec », un prénom dans le titre du modèle (gardé sur le PC, jamais donné à l'équipe, parti à l'effacement), raté revenu après correction. Sans la réparation, 6 essais ratent.
+  - **Contrôles** : types bons ; style 0 erreur (3 avertissements) ; cœur 10 119 verts, 2 sautés ; bureau 2 494 verts, 13 sautés, et 17 rouges, le nombre déjà connu sous Linux, aucun sur les ratés.
+  - **À savoir, sans bloquer** : la consigne donne trois titres en exemple ; un petit modèle qui en recopierait un pour des erreurs sans rapport les réunirait à tort (pas vu aux essais du testeur).
+  - **Pas essayé** : Windows, un vrai modèle (fait par le testeur à 8 h 58).
