@@ -232,6 +232,10 @@ export class CommandesService {
       }
       case 'exporter':
         return this.exporter(commandes);
+      case 'pas-compris':
+        // La commande reste celle dont on parle : il peut redire.
+        if (derniere) this.juste(appareil, conversation, derniere);
+        return 'Je n’ai pas compris la correction : rien n’a changé. Redis juste ce qui est bon, « non, 35 euros » ou « non, samedi » par exemple.';
       default: {
         // Aucune commande notée : « annule la commande » parle d'autre chose.
         if (!commandes.length) return null;
@@ -257,7 +261,7 @@ export class CommandesService {
   }
 
   /** La commande visée, ou ce qu'il faut répondre. Plusieurs possibles : jamais devinée. */
-  private viser(commandes: readonly Commande[], ordre: Exclude<OrdreCommande, { sorte: 'vente' | 'bilan' | 'liste' | 'exporter' }>, derniere?: string): Commande | string {
+  private viser(commandes: readonly Commande[], ordre: Exclude<OrdreCommande, { sorte: 'vente' | 'bilan' | 'liste' | 'exporter' | 'pas-compris' }>, derniere?: string): Commande | string {
     const etats: Commande['etat'][] = ordre.sorte === 'reprendre' ? ['annulee'] : ordre.sorte === 'annuler' ? ['prise', 'livree'] : ordre.sorte === 'livree' ? ['prise'] : ['prise', 'livree'];
     const trouvees = chercherCommandes(commandes, ordre.cible, etats);
     const sorte = ordre.sorte === 'reprendre' ? 'commande annulée' : 'commande';
@@ -273,7 +277,7 @@ export class CommandesService {
     return `Tu en as ${trouvees.length} : ${trouvees.slice(0, 4).map((one) => direCommande(one, this.now())).join(' ; ')}. Laquelle ? Redis-le avec le nom ou l’article.`;
   }
 
-  private async changer(commande: Commande, ordre: Exclude<OrdreCommande, { sorte: 'vente' | 'bilan' | 'liste' | 'exporter' }>, appareil: string, conversation: string): Promise<string> {
+  private async changer(commande: Commande, ordre: Exclude<OrdreCommande, { sorte: 'vente' | 'bilan' | 'liste' | 'exporter' | 'pas-compris' }>, appareil: string, conversation: string): Promise<string> {
     const now = this.now();
     let neuve: Commande;
     let dit: string;

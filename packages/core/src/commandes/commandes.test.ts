@@ -167,8 +167,51 @@ describe('corriger, annuler, compter', () => {
   });
 
   it('juste après une vente, un autre ordre n’est pas une correction', () => {
-    for (const dit of ['finalement réveille-moi demain à 7 heures', 'non mets un minuteur de dix minutes', 'en fait rappelle-moi d’appeler Marc demain à 14 h', 'finalement je pars samedi', 'en fait envoie un mail à Marc', 'en fait ajoute deux baguettes à la liste de courses', 'non pas samedi, vendredi']) expect(lire(dit), dit).toBeNull();
+    for (const dit of ['finalement réveille-moi demain à 7 heures', 'non mets un minuteur de dix minutes', 'en fait rappelle-moi d’appeler Marc demain à 14 h', 'finalement je pars samedi', 'en fait envoie un mail à Marc', 'en fait ajoute deux baguettes à la liste de courses']) expect(lire(dit), dit).toBeNull();
     expect(lire('note la commande de Marc', false)).toMatchObject({ sorte: 'vente' });
+  });
+
+  // Deuxième retour de la carte : « non, c'est 35 euros pas 30 » partait au modèle, qui disait « c'est corrigé » pour rien.
+  const corrige = (depart: string, dit: string): string => {
+    const ordre = lire(dit);
+    if (ordre?.sorte !== 'corriger') return ordre?.sorte ?? 'rien';
+    const lu = corrigerCommande(contenuVente(vente(depart)), ordre.change);
+    return 'contenu' in lu ? direCommande(lu.contenu, NOW.getTime()) : lu.flou;
+  };
+  const PAUL = 'j’ai vendu un bandeau 30 euros à Paul, à livrer samedi';
+  it.each([
+    'non, c’est 35 euros pas 30', 'c’est 35 euros pas 30', 'non, 35 euros pas 30', 'non, pas 30 euros, 35 euros', 'en fait c’est 35 euros et pas 30', 'non pas 30 euros 35 euros', 'non pas 30 mais 35 euros', 'non, c’est pas 30 euros, c’est 35',
+    'ce n’est pas 30 euros, c’est 35 euros', 'non, trente-cinq euros, pas trente', 'non, 35 au lieu de 30', 'non c’est 35 € pas 30 €', 'le prix c’est 35', '35, pas 30', 'c’est 35 euros', 'mets 35 euros', 'non, mets 35 euros', 'change le prix à 35 euros', 'non je t’ai dit 35 euros',
+  ])('« %s » : le prix', (dit) => expect(corrige(PAUL, dit)).toBe('1 bandeau pour Paul, 35 €, à livrer samedi 2 janvier'));
+
+  it('« …, pas … » vaut pour le jour, le client et le nombre ; le prix remplacé dit lequel', () => {
+    for (const dit of ['non, vendredi pas samedi', 'non pas samedi, vendredi', 'c’est vendredi, pas samedi']) expect(corrige(PAUL, dit), dit).toBe('1 bandeau pour Paul, 30 €, à livrer vendredi 1er janvier');
+    for (const dit of ['non c’est pour Karim pas Paul', 'non, pas Paul, pour Karim']) expect(corrige(PAUL, dit), dit).toBe('1 bandeau pour Karim, 30 €, à livrer samedi 2 janvier');
+    const deux = 'j’ai vendu deux bandeaux 30 euros chacun';
+    expect(corrige(deux, 'non, 35 euros pas 30')).toBe('2 bandeaux à 35 € pièce, 70 € en tout');
+    expect(corrige(deux, 'non, 70 euros pas 60')).toBe('2 bandeaux, 70 € en tout');
+    expect(corrige(deux, 'non, trois bandeaux pas deux')).toBe('3 bandeaux à 30 € pièce, 90 € en tout');
+    expect(corrige(deux, 'non, 35 euros')).toBe('35 € en tout, ou chacun ?');
+    expect(corrige('j’ai vendu un bandeau 30 euros et un logo 50 euros', 'non, 35 euros pas 30')).toBe('1 bandeau (35 €) et 1 logo (50 €), 85 € en tout');
+  });
+
+  it('une correction pas comprise se dit ; une autre phrase, ou une autre vente, n’en est pas une', () => {
+    for (const dit of ['non pas 30 euros', 'non c’est le mauvais prix, c’est 35 euros', 'non le logo c’est 55 euros pas 50']) expect(corrige(PAUL, dit), dit).toBe('pas-compris');
+    for (const dit of ['un bandeau 25 euros', '35 euros pour Marc', 'non c’est pas grave', 'pas mal', 'non pas maintenant', 'non pas Netflix, YouTube', 'il fait 3 degrés pas 5', 'en fait j’ai payé 50 euros de courses', 'non rappelle-moi de payer 50 euros demain', 'en fait l’essence coûte 60 euros', 'monte le volume à 35', 'c’est samedi'])
+      expect(corrige(PAUL, dit), dit).toBe('rien');
+  });
+
+  it('pendant « 30 € en tout, ou chacun ? », une correction ne perd pas la vente', () => {
+    const debut = vente('j’ai vendu deux bandeaux, trente euros');
+    const suite = (dit: string): string => {
+      const lu = completerVente(debut, questionVente(debut)!.question, dit, NOW);
+      return lu && typeof lu === 'object' ? (questionVente(lu)?.dite ?? direCommande(contenuVente(lu), NOW.getTime())) : String(lu);
+    };
+    expect(suite('non, c’est 35 euros pas 30')).toBe('35 € en tout, ou chacun ?');
+    expect(suite('non pas 30 euros, 35 euros en tout')).toBe('2 bandeaux, 35 € en tout');
+    expect(suite('non, trois bandeaux')).toBe('30 € en tout, ou chacun ?');
+    expect(suite('non pas 30 euros')).toBe('encore');
+    expect(suite('non mets du jazz')).toBe('null');
   });
 
   // Un nombre seul peut être le prix comme la quantité : demandé, jamais deviné.

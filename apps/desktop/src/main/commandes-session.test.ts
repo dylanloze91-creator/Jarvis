@@ -88,6 +88,18 @@ describe('« j’ai vendu deux bandeaux… »', () => {
     expect((await jarvis.say('en tout')).reply).toContain('pour Camille, 50 € en tout');
   });
 
+  it('« non, c’est 35 euros pas 30 » : corrigé dans le carnet ; pas comprise, c’est dit, et aucun modèle ne dit « c’est corrigé »', async () => {
+    const jarvis = await start({ brain: Array(9).fill('conversation') as string[], scripts: { CONVERSATION: Array(9).fill({ say: 'C’est corrigé.' }) } });
+    await jarvis.say('j’ai vendu un bandeau 30 euros à Paul');
+    const un = await jarvis.say('non, c’est 35 euros pas 30');
+    expect(un.reply).toBe('C’est corrigé : 1 bandeau pour Paul, 35 €. Ce mois-ci : 35 €, en 1 commande.');
+    const deux = await jarvis.say('non, pas 35 euros');
+    expect(deux.reply).toContain('Je n’ai pas compris la correction : rien n’a changé.');
+    expect(jarvis.carnet()).toMatchObject([{ lignes: [{ quantite: 1, prix: { centimes: 3500 } }] }]);
+    expect((await jarvis.say('non, 40 euros')).reply).toContain('C’est corrigé : 1 bandeau pour Paul, 40 €');
+    expect([...un.who, ...deux.who]).toEqual([]);
+  });
+
   it('une vente suivie d’un ordre de musique : une chose à la fois, rien de noté', async () => {
     const jarvis = await start(PARLE);
     for (const ordre of ['mets de la musique', 'lance du jazz'])
