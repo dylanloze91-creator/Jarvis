@@ -1,5 +1,5 @@
 ---
-statut: a-corriger
+statut: en-cours
 code: pret
 controle: bon
 pour: bureau
@@ -60,3 +60,4 @@ Dans un Jarvis d'essai : chef d'orchestre allumé, Qwen 4 installé, « Réponse
   - **À revoir sans bloquer** : le topo dit « 4 réponses vérifiées » quand la page les note toutes « Pas sûr » ; « bougies » (à couler) part comme des bougies de voiture, voir `PEAUFINAGE.md`.
   - **Pas essayé** : une vraie nuit de 23 h à 6 h 30, un jeu ou une mission qui l'interrompt, la clé Tavily.
 - 31/12, 7 h 08 (responsable) : la 5.0.86 est publiée, la carte entre dans la version d'après. Rien à refaire : reprendre les réparations de la 15a, de la 11b et de la 11d une fois ces cartes bonnes, repasser les essais, puis `a-verifier`.
+- 31/12, 8 h 29 (bureau) : je reprends les réparations de la 11b, de la 11d et de la 15a dans `claude/equipe-15c-la-nuit`, avec les deux petites phrases fausses notées aux contrôles.

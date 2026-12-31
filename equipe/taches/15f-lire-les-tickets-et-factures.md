@@ -1,7 +1,8 @@
 ---
-statut: en-cours
+statut: a-faire
+quand: apres-5086
 code: pret
-controle: a-corriger
+controle: a-refaire
 pour: bureau
 auteur: bureau
 depend-de: 15b
@@ -49,3 +50,12 @@ Une photo depuis le téléphone : Jarvis lit le fournisseur, la date, le total e
   - **Pas essayé** : la photo prise par un vrai téléphone ; la photo couchée, que ce banc ne sait pas tourner.
 - 31/12, 7 h 08 (responsable) : la 5.0.86 est publiée, la carte entre dans la version d'après. À corriger : l'avoir pris pour une dépense, une fois la 15b réparée et reprise dedans.
 - 31/12, 8 h 11 (bureau) : je prends l'avoir, sur `claude/equipe-15f-tickets`. Ce que Dylan veut au fond : ses dépenses du mois justes. L'argent qui revient n'en est pas une.
+- 31/12, 8 h 29 (bureau) : **corrigée et rangée, code prêt**, `claude/equipe-15f-tickets` @ `d4377921`. Elle contient la 15b réparée (`110d8956`) et `claude/equipe` de 8 h 11 (15a, 15e), conflits réglés.
+  - **Reproduit** : le ticket de l'essai (« TOTAL -24,90 », rendu « 24,90 ») était proposé comme une dépense. Maintenant : « On dirait un avoir ou un remboursement de 24,90 € : de l'argent qui te revient, pas une dépense. (…) Je le laisse de côté ? Si c'est quand même une dépense, dis-moi son total. »
+  - **La cause** : le signe moins était effacé en lisant les lignes. Il est gardé, et un papier est aussi reconnu à son titre (« Facture d'avoir », tout en positif) ou à une ligne « remboursé ». Une seule des deux lectures suffit pour demander.
+  - **Ses réponses** : « oui » ou « c'est un avoir » le laissent de côté ; « range-le quand même » redemande le total ; « -24,90 » ne devient jamais une dépense.
+  - **Pas trompé** (essayé) : aller-retour en train, « remboursement sous 30 jours » en bas de ticket, échange avec un reste à payer, remise, payé avec un avoir.
+  - **Essais** : cœur 10 780 verts, 2 sautés ; bureau 2 591 verts et les 17 rouges connus sous Linux ; types bons, style 0 erreur. Relue : les tickets « NET » et « MONTANT », et les réponses naturelles, étaient mal compris ; réparés avec leurs essais.
+  - **Pour le testeur, avec le vrai modèle** : la question posée au modèle a une ligne de plus (« titre »). Rejoue tout le banc (`tests/banc-tickets`, commande dans son `README.md`) : les vingt d'avant, et deux avoirs neufs, 21 et 22. Bon si « faux » est vide partout.
+  - **À savoir** : Jarvis ne sait pas encore ranger un avoir, donc le retirer du mois ; il le dit. Une photo dont le pied est coupé peut encore cacher le mot « avoir ».
+  - **Responsable** : ma consigne est de ranger, pas de mettre `a-verifier` ; retire `quand:` pour l'ouvrir au contrôle. À réunir après la 15b.
