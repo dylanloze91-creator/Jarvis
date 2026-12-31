@@ -26,7 +26,7 @@ const PARLE_DU_LOGICIEL = new RegExp(`\\b(?:c'est quoi|qu'est-ce que|comment|pou
  * Dans l'autre sens, chaque tournure oubliée partait sur Internet ou recevait une réponse de tête.
  */
 const PAS_POUR_LUI = new RegExp(
-  `\\b(?:${AUTOUR}|comment (?:on|je|tu|ca marche|fai\\w+|(?!dire)\\w+(?:er|ir|re))|qu'est[- ]ce qu\\w*[^?]{0,20}\\b(?:peu[xt]|sai[st]|pourrai[st])\\b[^?]{0,12}\\bfaire|(?:tu en |en )?penses?|a quoi (?:ca |il |elle )?sert|expliqu\\w*|(?:c'est|est-ce) possible|combien de temps|jamais quoi faire)(?![a-z])|${NOTE}`,
+  `\\b(?:${AUTOUR}|comment (?:on|je|tu|ca marche|fai\\w+|(?!dire)\\w+(?:er|ir|re))|qu'est[- ]ce qu\\w*[^?]{0,20}\\b(?:peu[xt]|sai[st]|pourrai[st])\\b[^?]{0,12}\\bfaire|(?:tu en |en )?penses?|a quoi (?:ca |il |elle )?sert|expliqu\\w*|(?:c'est|est-ce) possible d(?:e|')[^?]*|combien de temps|jamais quoi faire)(?![a-z])|${NOTE}`,
   'u',
 );
 /** Ces mots-là peuvent aussi être ce qu'on y écrit : ils ne comptent que si la phrase ne dit pas « dans … ». */
@@ -60,13 +60,10 @@ const GESTE =
   /^(?:jarvis[ ,]+)?(?:[a-z0-9 -]{0,40}[ ,:]+)?(?:et |puis |maintenant |ensuite )*(?:ajoute|cree|supprime|enleve|retire|efface|vire|mets|met|fais(?! (?:le point|l'inventaire|voir))|renomme|deplace|bouge|tourne|agrandis|reduis|colore|peins|dessine|modelise|construis|pose|place|duplique|copie|aligne|centre|ecris|installe|sauve\w*|enregistre|exporte|change|modifie|remplace|ouvre|prends)\b/u;
 const DEMANDE_D_AGIR = /\b(?:peux|pourrais|veux|voudrais|faudrait|faut|on va)\b/u;
 /** « Tu peux me dire ce qu'il y a ? » : poli, mais c'est bien une question. */
-const VEUT_SAVOIR = /\b(?:dire|montrer|savoir|connaitre|lister|regarder|verifier|voir)\b/u;
-const AVIS = /\b(?:conseill\w*|proposes?|idees?|comment (?:on|je|tu|fai\w+|(?!dire)\w+(?:er|ir|re))|outils?|raccourcis?|expliqu\w*|possible|penses?|(?:sais|peux)[- ]tu faire|tu (?:sais|peux) faire|merci)\b/u;
+const VEUT_SAVOIR = /\b(?:dire|montrer|savoir|connaitre|lister|regarder|verifier|voir|donner|rappeler|liste|contenu)\b/u;
+const AVIS = /\b(?:conseill\w*|proposes?|idees?|comment (?:on|je|tu|fai\w+|(?!dire)\w+(?:er|ir|re))|outils?|raccourcis?|expliqu\w*|possible|penses?|(?:sais|peux)[- ]tu faire|tu (?:sais|peux) faire)\b/u;
 
-/**
- * La phrase demande ce qu'il y a dans le logiciel : la réponse se lit là-bas, jamais de tête. **Par défaut, oui** :
- * reconnaître les questions à leurs mots en oubliait toujours (« la caméra elle est où », « jette un œil »).
- */
+/** La phrase demande-t-elle ce qu'il y a dans le logiciel ? Ne sert qu'à `lectureDuContenu` : le garde (`ClaimGuard.unlooked`), lui, ne juge jamais la phrase. */
 export function questionAuLogiciel(texte: string): boolean {
   const phrase = plat(texte.replace(/«[^»]*»|"[^"]*"|“[^”]*”/gu, ' '));
   if (phrase.length > 300 || AVIS.test(phrase)) return false;
@@ -92,6 +89,12 @@ export function lectureDuContenu(outils: readonly { name: string; parameters: un
   return premier && note(premier.name) >= 2 ? premier.name : null;
 }
 
+/** Un logiciel branché est nommé, même si la phrase ne va pas à son équipe. */
+export const nommeUnLogiciel = (texte: string, branches: readonly string[]): boolean => branches.some((id) => nomme(plat(texte), id));
+
+/** Pour une autre équipe, quand la phrase nomme un logiciel branché. */
+export const NOTE_AUTRE_EQUIPE = 'La phrase nomme un logiciel branché à Jarvis, mais tu ne le vois pas. Ne dis jamais ce qu’il contient ni que tu y as fait quelque chose : si on te le demande, dis que tu ne l’as pas regardé.';
+
 /** Les logiciels branchés dont la phrase demande de se servir. `branches` : `prisesBranchees`. */
 export function logicielsVises(texte: string, branches: readonly string[]): string[] {
   if (!branches.length) return [];
@@ -103,7 +106,7 @@ export function logicielsVises(texte: string, branches: readonly string[]): stri
   return branches.filter((id) => {
     const reste = debut.replace(new RegExp(motif(id), 'gu'), ' ');
     const nom = `${motif(id)}(?![a-z0-9])`;
-    const dedans = new RegExp(`\\bdans(?: le logiciel| mon| ma)? ${nom}|\\b(?:contient|contenu (?:de |d')?|est-ce que ${motif(id)} a) ?${nom}|\\best-ce que ${motif(id)} a (?:encore|toujours|un)|(?<![a-z0-9])${nom} (?:il |elle )?(?:contient|y a|a (?:quoi|encore|toujours))\\b`, 'u').test(debut);
+    const dedans = new RegExp(`\\bdans(?: le logiciel| mon| ma)? ${nom}|\\b(?:scene|document|projet|fichier|objets?|pieces?|modele)s?(?: ouverte?)?(?: de| d')? ?${nom}|\\b(?:contient|contenu (?:de |d')?|est-ce que ${motif(id)} a) ?${nom}|\\best-ce que ${motif(id)} a (?:encore|toujours|un)|(?<![a-z0-9])${nom} (?:il |elle )?(?:contient|y a|a (?:quoi|encore|toujours))\\b`, 'u').test(debut);
     if (!(dedans || sEnSert(debut, id)) || PROGRAMME(id).test(debut) || DECOR(id).test(debut)) return false;
     if ((RACONTE.test(debut) || RECIT.test(debut)) && !(dedans && DEMANDE_QUAND_MEME.test(reste))) return false;
     return dedans ? !PAS_POUR_LUI.test(reste) : !PARLE_DU_LOGICIEL.test(reste) && !PARLE_PEUT_ETRE.test(reste);

@@ -169,7 +169,8 @@ import {
   musicSoundOrder,
   lectureDuContenu,
   logicielsVises,
-  questionAuLogiciel,
+  NOTE_AUTRE_EQUIPE,
+  nommeUnLogiciel,
   prisesBranchees,
   sansReponsesDeLogiciels,
   CANCEL_POWER_TOOL,
@@ -1578,7 +1579,8 @@ export class ChatSession {
         const blocExemples = this.deps.exemplesStyle?.(asks(), team, nomsOutils) ?? '';
         const exemples = blocExemples ? `\n\n${blocExemples}` : '';
         const note = first ? route.note : hopNote(hop, startTeam);
-        const net = setup.safetyNetNote ? `\n\n${setup.safetyNetNote}` : '';
+        const softwareNote = team !== 'logiciels' && nommeUnLogiciel(asks(), this.software()) ? `\n\n${NOTE_AUTRE_EQUIPE}` : '';
+        const net = softwareNote + (setup.safetyNetNote ? `\n\n${setup.safetyNetNote}` : '');
         toldToModel = [turn.systemPrompt, recap, character, note].filter(Boolean).join('\n');
         const clockNote = clockLinePrompt(new Date());
         const covered = new Set([...coveredByRecap(stored.messages, stored.recap), ...droppedTexts(messages)]);
@@ -1711,7 +1713,6 @@ export class ChatSession {
           // outils ont vraiment réussi, avant l'écran et avant la voix.
           guard: {
             request: asks(),
-            ...(questionAuLogiciel(asks()) ? { mustLook: true } : {}),
             recent: recentTools(messages.slice(0, -1)),
             before: facts.before ?? [],
             known: [facts.lastReply, ...facts.read],

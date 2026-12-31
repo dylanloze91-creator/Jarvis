@@ -234,6 +234,30 @@ describe('une question sur ce que contient le logiciel', () => {
     }
   }, 30_000);
 
+  it.each([
+    'Tu peux me donner la liste des objets dans Dessin ?', 'Tu peux me donner la couleur du cube dans Dessin ?', 'Je voudrais la taille du cube dans Dessin.', 'Qu’est-ce qu’il y a dans Dessin ? Merci.', 'Dis-moi ce qu’il y a dans Dessin, merci', 'Est-ce que tu peux me rappeler ce qu’il y a dans Dessin ?',
+    'On a quoi dans la scène Dessin ?', 'Dans Dessin, une idée de la taille du cube ?', 'Dans Dessin, c’est possible que le cube soit bleu ?', 'Mets la bille en rouge dans Dessin', 'Dans Dessin, agrandis le cube', 'Dans Dessin blabla le cube',
+  ])('le modèle invente sans rien ouvrir : jamais montré (« %s »)', async (phrase) => {
+    const { dire } = await monter();
+    const invente = { say: 'Il y a une sphère rouge et deux lampes, le cube fait 2 mètres.' };
+    const tour = await dire(phrase, [invente, invente], { carte: false });
+    expect(tour.reponse).not.toContain('sphère rouge');
+    expect(tour.reponse).toMatch(/pas regardé|pas fait|refus|rien fait/u);
+  }, 30_000);
+
+  it('le modèle dit qu’il ne peut pas, ou pose une question : c’est montré', async () => {
+    const { dire } = await monter();
+    expect((await dire('Dans Dessin, fais une animation', [{ say: 'Je ne peux pas faire d’animation avec ces outils.' }])).reponse).toContain('Je ne peux pas faire d’animation');
+    expect((await dire('Dans Dessin, ajoute un objet', [{ say: 'Tu veux un cube ou une sphère ?' }])).reponse).toContain('Tu veux un cube');
+  }, 30_000);
+
+  it('une autre équipe qui entend le nom du logiciel sait qu’elle ne le voit pas', async () => {
+    const { dire } = await monter();
+    const { vus } = await dire('C’est quoi Dessin ?', [{ say: 'Un logiciel de dessin.' }]);
+    expect(vus.at(-1)!.system).toContain('tu ne le vois pas');
+    expect((await dire('Raconte-moi une blague')).vus.at(-1)!.system).not.toContain('tu ne le vois pas');
+  }, 30_000);
+
   it('le logiciel est fermé : la raison est dite, sans rien inventer', async () => {
     const { dire, prises } = await monter();
     await prises.regler('dessin', 'get_object_info', 'lecture');

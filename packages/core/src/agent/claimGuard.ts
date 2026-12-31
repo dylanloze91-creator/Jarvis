@@ -908,6 +908,7 @@ const NOT_A_READING = /memo|memory|souvenir|carnet|personal|liste|rappels?_|note
 const GIVES_A_VALUE = /\d|°|(?<!\p{L})(?:degrés?|euros?|dollars?|pour cent|points?|zéro|un|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze|treize|quatorze|quinze|seize|vingt|trente|quarante|cinquante|soixante|cent|mille)(?!\p{L})|(?<!\p{L})(?:soleil|ensoleillé|pleut|pluie|pluvieux|nuageux|neige|orage|brouillard|couvert|en hausse|en baisse)(?!\p{L})/iu;
 /** Carte 15g — ce qu'il y a dans un logiciel ne se devine pas. */
 export const NOT_LOOKED_REPLY = "Je n'ai pas regardé dans le logiciel et je n'y ai rien changé : je préfère ne pas inventer. Redemande-le-moi autrement et je regarderai.";
+export const NOT_DONE_IN_SOFTWARE = "Ce n'est pas fait : je n'ai rien lancé dans le logiciel. Redemande-le-moi avec le nom exact de l'objet.";
 export const NOT_LOOKED_AFTER_FAILURE = "Je n'ai pas réussi à regarder dans le logiciel, et je préfère ne pas inventer ce qu'il contient.";
 export const MUST_LOOK_RETRY_NOTE =
   "Tu as répondu sans te servir du logiciel : cette réponse n'a pas été montrée. Ce qu'il contient a pu changer. Appelle maintenant l'outil logiciel_* qu'il faut (logiciel_lire_* pour regarder), puis réponds avec ce qu'il renvoie.";
@@ -1082,8 +1083,6 @@ export interface ClaimGuardOptions {
    * coupée parce qu'on s'y reprend : aucune réponse ne sort sans qu'un outil ait réussi dans ce tour.
    */
   mustRead?: boolean;
-  /** Carte 15g — la phrase demande ce qu'il y a dans un logiciel branché : lu dans ce tour, ou « je n'ai pas regardé ». */
-  mustLook?: boolean;
   /** Jarvis a lui-même gardé la phrase (apprentissage local) : « c'est noté » est vrai. */
   remembered?: () => boolean;
   /**
@@ -1255,8 +1254,12 @@ export class ClaimGuard {
   /** Carte 04m — une lecture du moment est demandée, et rien n'a encore été lu dans ce tour. */
   private toolSpoke = false;
 
+  /**
+   * Carte 15g — l'équipe Logiciels n'affirme rien sans s'être servie du logiciel à ce tour. La phrase de l'utilisateur
+   * n'est **pas** jugée : trois fois de suite, une liste de tournures en a laissé passer d'ordinaires.
+   */
   private unlooked(): boolean {
-    if (this.options.mustLook !== true || this.hop.team !== 'logiciels' || this.request.groups.size > 0) return false;
+    if (this.hop.team !== 'logiciels') return false;
     return !this.results.some(({ outcome }) => outcome.status === 'ok' && estOutilLogiciel(outcome.name));
   }
 
@@ -1296,7 +1299,7 @@ export class ClaimGuard {
     this.options.onCorrection?.({ how: 'phrase', team: this.hop.team, said: event.message.content.trim().slice(0, 300) });
     // La raison, dite par Jarvis (« ouvre le logiciel et sa prise ») ; jamais un texte écrit par le logiciel.
     const reason = software ? this.results.findLast(({ outcome }) => estOutilLogiciel(outcome.name) && !outcome.content.includes(ENTETE_RESULTAT))?.outcome.content.trim() : undefined;
-    const sentence = software ? (failed ? [reason, NOT_LOOKED_AFTER_FAILURE].filter(Boolean).join(' ') : NOT_LOOKED_REPLY) : failed ? NOT_READ_AFTER_FAILURE : NOT_READ_REPLY;
+    const sentence = software ? (failed ? [reason, NOT_LOOKED_AFTER_FAILURE].filter(Boolean).join(' ') : this.request.groups.size > 0 ? NOT_DONE_IN_SOFTWARE : NOT_LOOKED_REPLY) : failed ? NOT_READ_AFTER_FAILURE : NOT_READ_REPLY;
     this.emitted += sentence;
     return [...this.asDelta(sentence), { ...event, message: { ...event.message, content: sentence } }];
   }
