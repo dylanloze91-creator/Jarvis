@@ -70,6 +70,8 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Testeur Windows
 
+- 31/12, 18 h 30 : **arrêté, Dylan éteint le PC pour le week-end.** 18c : la suppression marche sous Windows (corbeille, reprise, fichier ouvert ailleurs). **Pas réunie** : 22 essais du développement rouges sur un PC chargé, cause pas vérifiée. Détail sur la carte.
+
 - 31/12, 14 h 55 : 18c, les refus de suppression tiennent sous Windows. **Question à Dylan (dans ma session)** : puis-je supprimer vers la corbeille mes dossiers d’essai de `C:\dev\essais-18c`, puis en reprendre un ?
 
 - 31/12, 13 h 51 : 18 (la Nuée), ma part est bonne : aucune fonction perdue. Au testeur pour la carte graphique.
