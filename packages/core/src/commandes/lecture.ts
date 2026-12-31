@@ -738,11 +738,24 @@ export function viseCommande(text: string, contenu: ContenuCommande): boolean {
   return nommeCommande(text, contenu);
 }
 
+/** Le client seul est nommé. */
+export function nommeClient(text: string, contenu: ContenuCommande): boolean {
+  return contenu.client !== null && nommeCommande(text, { ...contenu, lignes: [] });
+}
+
 /** Le client ou un article de cette commande est nommé. */
 export function nommeCommande(text: string, contenu: ContenuCommande): boolean {
   const mots = ` ${trimRequest(toPhrase(marquer(text))).text} `;
   const client = contenu.client ? plainDe(contenu.client).split(' ').filter((mot) => mot.length > 2 && !/^(?:les?|la|mme|des|monsieur|madame)$/.test(mot)) : [];
   return client.some((mot) => mots.includes(` ${mot} `)) || contenu.lignes.some((one) => new RegExp(` ${cleArticle(one.quoi)}[sx]? `).test(mots));
+}
+
+const EN_VEUT = new RegExp(`^(?:(?:non|finalement|en fait|du coup|ah|bon|et) )*(?:(?:il|elle|ils|elles|le client|la cliente) |(?:[a-z]+ ){1,3})en (?:veut|veulent|voudrait|voudraient|prend|prendra|prennent|aimerait|faut)(?: (?:plutot|finalement|juste|en fait))? (${NOMBRE})(?: (?:en fait|finalement|plutot|maintenant|du coup|en tout|pas ${NOMBRE}|au lieu de ${NOMBRE}))*$`);
+
+/** « Elle en veut 4 en fait », « finalement il en veut trois » : le nouveau nombre. */
+export function lireEnVeut(text: string): number | null {
+  const lu = EN_VEUT.exec(toPhrase(text).plain.replace(/(?: |^)(?:jarvis|euh)(?= |$)/g, '').trim());
+  return lu ? entier(lireNombre(lu[1]!)) : null;
 }
 
 /** « Non, … », « en fait, … » : il revient sur quelque chose. */
@@ -817,6 +830,8 @@ export function lireCommande(text: string, now: Date, juste: boolean | ContenuCo
   if (juste) {
     if (/^(?:non )?(?:annule|efface|supprime|retire)(?: la| le| ca| tout)?$/.test(net)) return { sorte: 'annuler', cible: '' };
     if (FAUX.test(net)) return { sorte: 'faux' };
+    const veut = lireEnVeut(text);
+    if (veut !== null && (juste === true || juste.lignes.length === 1)) return { sorte: 'corriger', cible: '', change: { quantite: veut } };
     const correction = lireCorrection(phrase, dit, offset, now, juste === true ? null : juste);
     if (correction) return correction;
   }

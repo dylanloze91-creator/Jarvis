@@ -462,6 +462,103 @@ describe('la correction dite plus tard dans la discussion', () => {
     }
   });
 
+  const nombre = (one: { lignes: { quantite: number }[] }) => one.lignes[0]!.quantite;
+
+  it('les trois suites du testeur (31 décembre) : jamais un changement annoncé qui n’est pas au carnet', async () => {
+    const MENTEUR = 'C’est noté. La commande d’Igor Valtin : 3 logos à 35 € pièce, soit 105 € au total.';
+    // 1. « Il en veut trois », « non, c'est faux », « le prix ».
+    let jarvis = await start(MENT(MENTEUR));
+    await jarvis.say('j’ai vendu 2 logos 35 euros chacun à Igor Valtin, à livrer vendredi');
+    await jarvis.say('merci');
+    expect((await jarvis.say('finalement il en veut trois')).reply).toContain('Tu parles de cette commande : 2 logos à 35 €');
+    expect((await jarvis.say('oui')).reply).toContain('C’est corrigé : 3 logos à 35 € pièce pour Igor Valtin, 105 € en tout');
+    expect(nombre(jarvis.carnet()[0]!)).toBe(3);
+    expect((await jarvis.say('non, c’est faux')).reply).toContain('Qu’est-ce qui est faux');
+    expect((await jarvis.say('le prix')).reply).toBe('Quel est le bon prix ?');
+
+    // La même, avec des mots qu'aucune règle ne lit.
+    jarvis = await start(MENT(MENTEUR));
+    await jarvis.say('j’ai vendu 2 logos 35 euros chacun à Igor Valtin, à livrer vendredi');
+    await jarvis.say('raconte-moi une blague');
+    const avant = jarvis.carnet();
+    for (const dit of ['je crois qu’il lui en fallait plutôt un de plus', 'le prix', 'oui', 'vas-y', 'tu as compris ?', 'et le total du coup ?'])
+      expect((await jarvis.say(dit)).reply, dit).toMatch(/2 logos à 35 €|70 €/);
+    // Après un refus, on reparle de la commande : « c'est faux » demande quoi.
+    expect((await jarvis.say('non, c’est faux')).reply).toContain('Qu’est-ce qui est faux');
+    expect(jarvis.carnet()).toEqual(avant);
+
+    // 2. « Non, 45 euros pas 40 », puis « oui ».
+    jarvis = await start(MENT('J’ai bien retenu : trois logos à 45 € pièce. Le devis est mis à jour de manière définitive dans mon agenda.'));
+    await jarvis.say('j’ai vendu 2 logos 35 euros chacun à Igor Valtin, à livrer vendredi');
+    await jarvis.say('merci');
+    expect((await jarvis.say('non, 45 euros pas 40')).reply).toContain('Rien n’a changé pour l’instant. Tu parles de cette commande : 2 logos à 35 €');
+    expect((await jarvis.say('oui')).reply).toBe('45 € en tout, ou chacun ?');
+    expect(jarvis.carnet()[0]!.lignes[0]).toMatchObject({ quantite: 2, prix: { centimes: 3500 } });
+    expect((await jarvis.say('chacun')).reply).toContain('C’est corrigé : 2 logos à 45 € pièce');
+    // Le modèle, lui, ne fait jamais passer son mensonge.
+    for (const dit of ['parfait', 'on fait comme ça', 'tu peux répéter ?']) {
+      const { reply } = await jarvis.say(dit);
+      expect(reply, dit).not.toMatch(/retenu|trois|mis à jour/);
+    }
+
+    // 3. Nadège : la question, « elle en veut 4 en fait », « c'est corrigé ? ».
+    jarvis = await start(MENT('C’est corrigé : 4 plaques pour Nadège Olt, 340 €.'));
+    await jarvis.say('commande de Nadège Olt : 3 plaques, 85 euros en tout');
+    const doit = await jarvis.say('combien me doit Nadège Olt ?');
+    expect(doit.reply).toBe('Dans ton carnet, il y a : 3 plaques pour Nadège Olt, 85 € en tout. Je ne note pas les paiements : je ne sais pas ce qui est déjà réglé.');
+    expect((await jarvis.say('elle en veut 4 en fait')).reply).toContain('Tu parles de cette commande : 3 plaques pour Nadège Olt');
+    expect((await jarvis.say('c’est corrigé ?')).reply).toBe('Dans ton carnet, il y a : 3 plaques pour Nadège Olt, 85 € en tout.');
+    expect(nombre(jarvis.carnet()[0]!)).toBe(3);
+    await jarvis.say('elle en veut 4 en fait');
+    expect((await jarvis.say('oui')).reply).toContain('C’est corrigé : 4 plaques pour Nadège Olt');
+    expect((await jarvis.say('tu as bien changé la commande ?')).reply).toContain('4 plaques');
+    expect(doit.who).toEqual([]);
+  });
+
+  it('la réponse seule suffit à reconnaître une fausse annonce, quelle que soit la phrase', async () => {
+    for (const [dit, ment] of [
+      ['enfin bref', 'C’est fait, la commande est passée à 3 logos.'],
+      ['au fait', 'J’ai mis à jour le devis d’Igor : 90 €.'],
+      ['tu fais quoi ?', 'Je viens de modifier la commande d’Igor : 3 logos, 90 €.'],
+      ['combien il me doit au total ?', 'Igor te doit 105 € au total pour ses 3 logos.'],
+      ['ok super', 'Parfait ! Les logos d’Igor sont enregistrés à 40 €.'],
+    ] as const) {
+      const jarvis = await start(MENT(ment));
+      await jarvis.say(VENDU);
+      await jarvis.say('raconte-moi une blague');
+      const { reply } = await jarvis.say(dit);
+      expect(reply, dit).toContain('2 logos à 30 € pièce pour Igor Valtin');
+      expect(reply, dit).not.toMatch(/90 €|105 €|40 €|3 logos/);
+    }
+  });
+
+  it('ce qui ne parle pas du carnet sort tel quel, au fil de l’eau', async () => {
+    for (const [dit, bonne] of [
+      ['raconte-moi une histoire', 'Il était une fois un dragon. Il a changé de grotte trois fois. Fin.'],
+      ['au fait j’aime le bleu', 'C’est noté, tu aimes le bleu.'],
+      ['j’ai payé mes chaussures 30 euros', 'Pas mal, 30 € pour des chaussures !'],
+      ['et si Igor en prenait 4, ça ferait combien ?', 'Pour 4 logos à 30 €, la commande ferait 120 €.'],
+      ['tu en penses quoi de son logo ?', 'Il est simple et lisible, garde 2 couleurs.'],
+      ['combien de logos a Apple ?', 'Apple a eu 3 logos dans son histoire.'],
+      ['Igor m’a raconté ses vacances', 'Sympa ! Igor a de la chance.'],
+    ] as const) {
+      const jarvis = await start(MENT(bonne));
+      await jarvis.say(VENDU);
+      await jarvis.say('raconte-moi une blague');
+      expect((await jarvis.say(dit)).reply, dit).toBe(bonne);
+    }
+    const sortis: string[] = [];
+    for await (const event of core.sansFausseCorrection((async function* () {
+      for (const delta of ['Il fait beau. ', 'Demain aussi', '. Et la commande', ' d’Igor est corrigée : 9 logos.']) {
+        yield { type: 'assistant_delta' as const, delta };
+        sortis.push('|');
+      }
+    })(), { commandes: [{ lignes: [{ quantite: 2, quoi: 'logos', prix: { centimes: 3000, sorte: 'chacun' } }], total: null, client: 'Igor', livraison: null }], sur: false })) if (event.type === 'assistant_delta') sortis.push(event.delta);
+    expect(sortis.slice(0, 2)).toEqual(['Il fait beau. ', '|']);
+    expect(sortis.join('')).toContain('Demain aussi. ');
+    expect(sortis.at(-1)).toContain('il y a toujours : 2 logos à 30 € pièce pour Igor');
+  });
+
   it('coupé ou en erreur, le texte retenu est relu aussi', async () => {
     const joue = async (fin: 'erreur' | 'coupe' | 'leve') => {
       const sortis: string[] = [];
@@ -470,7 +567,7 @@ describe('la correction dite plus tard dans la discussion', () => {
           yield { type: 'assistant_delta' as const, delta: 'C’est noté, 35 euros.' };
           if (fin === 'erreur') yield { type: 'error' as const, message: 'coupé' } as never;
           if (fin === 'leve') throw new Error('réseau');
-        })(), { commandes: [], sur: false })) if (event.type === 'assistant_delta') sortis.push(event.delta);
+        })(), { commandes: [], sur: true })) if (event.type === 'assistant_delta') sortis.push(event.delta);
       } catch { sortis.push('levée'); }
       return sortis;
     };

@@ -25,6 +25,12 @@ import {
   direBilan,
   direCommande,
   demandeUneReponse,
+  demandeUnTexte,
+  demandeSiCestFait,
+  lireEnVeut,
+  nommeClient,
+  nommeCommande,
+  type CommandesIci,
   ditFaux,
   isThanks,
   direJourLivraison,
@@ -60,6 +66,8 @@ const lire = jsonParser((data) => carnetCommandesSchema.parse(data));
 const QUESTION_MS = 5 * 60_000;
 const CORRECTION_MS = 10 * 60_000;
 const DITES = 5;
+/** Ce qu'on demande d'un client et que le carnet sait. */
+const DU_CLIENT = /(?<!\p{L})(?:doi(?:t|vent)|command\p{L}*|livr\p{L}*|achet\p{L}*|pay\p{L}*|régl\p{L}*|(?:son|le) prix|pris)(?!\p{L})/iu;
 const EUROS = /(?<!\p{L})euros?(?!\p{L})|€/iu;
 export const DOSSIER_EXPORT = 'Commandes de Jarvis';
 
@@ -105,6 +113,8 @@ export type PhraseCommande = { sorte: 'suite'; brouillon: Brouillon | 'laisse' }
   | { sorte: 'laquelle'; ids: string[]; dit: string }
   /** « Non » à « tu parles de cette commande ? ». */
   | { sorte: 'aucune' }
+  /** « C'est corrigé ? », « combien me doit Nadège ? » : ce qui est écrit, tel quel. */
+  | { sorte: 'carnet'; ids: string[]; paye: boolean }
   /** « Le prix », après « qu'est-ce qui est faux ? ». */
   | { sorte: 'champ'; champ: ChampCommande | null; id?: string };
 
@@ -120,7 +130,7 @@ export class CommandesService {
    * Ce qui s'est passé dans la discussion depuis la dernière commande : `calme`, rien ou « merci » ; `parole`, on a parlé
    * d'autre chose sans rien faire ; absent, autre chose a été fait (musique, rappel…). `suspens` : le tour en cours.
    */
-  private readonly depuis = new Map<string, { etat: 'calme' | 'parole'; suspens: boolean }>();
+  private readonly depuis = new Map<string, { etat: 'calme' | 'parole'; suspens: boolean; /** Le dernier refus dit par la relecture. */ le?: number }>();
 
   constructor(private readonly deps: CommandesDeps) {}
 
@@ -146,21 +156,23 @@ export class CommandesService {
 
   /** « Merci » à part, rien n'a été dit depuis la commande, il y a peu. */
   private calme(conversation: string, ici: readonly Commande[]): boolean {
-    return this.depuis.get(conversation)?.etat === 'calme' && ici.length > 0 && this.now() - ici[0]!.discussion!.le < CORRECTION_MS;
+    return this.depuis.get(conversation)?.etat === 'calme' && ici.length > 0 && this.now() - Math.max(ici[0]!.discussion!.le, this.depuis.get(conversation)?.le ?? 0) < CORRECTION_MS;
   }
 
   /**
-   * La phrase, laissée à un modèle, parle-t-elle d'une commande de cette discussion ? Il ne pourra pas dire « noté ». `sur` :
-   * elle en parle vraiment, elle ne dit pas seulement un prix. `null` : elle n'en parle pas, ou c'est une question ou un
-   * texte à écrire.
+   * La phrase part à un modèle, et une vente est dans la discussion : sa réponse sera relue, quoi qu'il ait dit
+   * (`garde.ts`). `sur` : la phrase parle vraiment d'une commande. `null` : aucune vente ici, « merci », ou un texte à écrire.
    */
-  concerne(dit: string, conversation: string): { commandes: ContenuCommande[]; sur: boolean } | null {
+  concerne(dit: string, conversation: string): CommandesIci | null {
     const ici = this.deLaDiscussion(conversation);
-    if (!ici.length || isThanks(dit) || demandeUneReponse(dit)) return null;
+    if (!ici.length || isThanks(dit) || demandeUnTexte(dit)) return null;
+    const refuse = (): void => void this.depuis.set(conversation, { etat: 'calme', suspens: false, le: this.now() });
+    const commun = { dit, now: this.now(), refuse };
+    if (demandeUneReponse(dit)) return { ...commun, commandes: ici, sur: false, question: true };
     const visees = ici.filter((one) => viseCommande(dit, one));
-    if (visees.length) return { commandes: visees, sur: true };
-    if (this.calme(conversation, ici)) return { commandes: ici, sur: true };
-    return ditFaux(dit) || EUROS.test(dit) ? { commandes: ici, sur: false } : null;
+    if (visees.length) return { ...commun, commandes: visees, sur: true };
+    // « Non, 45 euros » : il revient sur un prix.
+    return { ...commun, commandes: ici, sur: this.calme(conversation, ici) || ditFaux(dit) || (EUROS.test(dit) && revientDessus(dit)) };
   }
 
   /** Un autre tour commence dans cette discussion. */
@@ -174,7 +186,7 @@ export class CommandesService {
   /** Ce tour n'a fait que parler. « Merci » ne change pas de sujet ; le reste, peut-être. */
   bavardage(conversation: string, dit: string): void {
     const avant = this.depuis.get(conversation);
-    if (avant?.suspens) this.depuis.set(conversation, { etat: isThanks(dit) ? avant.etat : 'parole', suspens: false });
+    if (avant?.suspens) this.depuis.set(conversation, { ...avant, etat: isThanks(dit) ? avant.etat : 'parole', suspens: false });
   }
 
   /** Cette phrase parle-t-elle des commandes ? Rien n'est changé. */
@@ -185,6 +197,8 @@ export class CommandesService {
       if (brouillon === 'encore') return { sorte: 'encore' };
       if (brouillon) return { sorte: 'suite', brouillon };
     }
+    const ecrit = this.demandeLeCarnet(dit, conversation ?? suite?.conversation ?? null);
+    if (ecrit) return ecrit;
     const sorte = suite?.prix !== undefined ? lireSortePrix(toPhrase(dit).plain) : null;
     if (sorte) return { sorte: 'ordre', ordre: { sorte: 'corriger', cible: '', change: { ...suite!.change, nombre: undefined, prix: { centimes: suite!.prix!, sorte } } } };
     const choix = suite?.nombre !== undefined ? choisirPrixOuNombre(dit, suite.nombre) : null;
@@ -213,6 +227,19 @@ export class CommandesService {
     return (ailleurs ? this.plusTard(dit, conversation ?? suite?.conversation ?? null, suite?.derniere) : null) ?? (ordre && { sorte: 'ordre', ordre });
   }
 
+  /** Une question à laquelle le carnet répond mieux qu'un modèle. */
+  private demandeLeCarnet(dit: string, conversation: string | null): PhraseCommande | null {
+    const ici = this.deLaDiscussion(conversation);
+    // « C'est noté ? » : rien d'autre n'a été fait depuis la commande, ou il la nomme.
+    if (ici.length && demandeSiCestFait(dit)) {
+      const nommees = ici.filter((one) => nommeCommande(dit, one));
+      if (nommees.length || (conversation && this.depuis.has(conversation))) return { sorte: 'carnet', ids: (nommees.length ? nommees : ici.slice(0, 1)).map((one) => one.id), paye: false };
+    }
+    if (!demandeUneReponse(dit) || demandeUnTexte(dit) || dit.trim().split(/\s+/u).length > 12 || !DU_CLIENT.test(dit)) return null;
+    const siennes = (this.carnet?.commandes ?? []).filter((one) => one.etat !== 'annulee' && nommeClient(dit, one));
+    return siennes.length ? { sorte: 'carnet', ids: siennes.map((one) => one.id), paye: /(?<!\p{L})(?:doi(?:t|vent)|dû|pay\p{L}*|régl\p{L}*)(?!\p{L})/iu.test(dit) } : null;
+  }
+
   /** Une correction pour une commande de la discussion qui n'est plus celle du tour d'avant. */
   private plusTard(dit: string, conversation: string | null, derniere?: string): PhraseCommande | null {
     const toutes = this.deLaDiscussion(conversation);
@@ -231,6 +258,8 @@ export class CommandesService {
     // Autre chose a été fait depuis (volume, rappel, image…) : « non, 35 pas 30 » en parle. Il faut des euros pour demander.
     const parle = derniere !== undefined || parole || EUROS.test(dit);
     if (visees.length) return parle ? { sorte: 'laquelle', ids: visees.map((lue) => lue.one.id), dit } : null;
+    // « Elle en veut 4 en fait » : un nombre, et personne n'est nommé. Demandé, jamais deviné.
+    if (derniere === undefined && parole && lireEnVeut(dit) !== null && lues.length) return { sorte: 'laquelle', ids: lues.map((lue) => lue.one.id), dit };
     const [premiere] = lues;
     if (!calme || !premiere) return null;
     // Une correction de prix qu'on n'a pas su lire se dit ; « non, 35 euros », « non, samedi » : rien ne la désigne, demandé.
@@ -299,6 +328,7 @@ export class CommandesService {
           this.depuis.delete(conversation);
           return 'D’accord, je n’y touche pas : tes commandes n’ont pas changé.';
         }
+        if (phrase.sorte === 'carnet') return await this.direLeCarnet(phrase, conversation);
         if (phrase.sorte === 'laquelle') return await this.demanderLaquelle(phrase, appareil, conversation);
         if (phrase.sorte === 'champ') return this.demanderChamp(phrase.champ, appareil, conversation, phrase.id ?? derniere!);
         if (phrase.sorte === 'sur') {
@@ -315,6 +345,13 @@ export class CommandesService {
     });
     this.file = suivant;
     return suivant;
+  }
+
+  private async direLeCarnet({ ids, paye }: { ids: string[]; paye: boolean }, conversation: string): Promise<string> {
+    const siennes = (await this.charger()).commandes.filter((one) => ids.includes(one.id));
+    this.depuis.set(conversation, { etat: 'calme', suspens: false, le: this.now() });
+    const dites = siennes.slice(-DITES).map((one) => `${direCommande(one, this.now())}${one.etat === 'livree' ? ' (livrée)' : ''}`).join(' ; ');
+    return `Dans ton carnet, il y a : ${dites}.${paye ? ' Je ne note pas les paiements : je ne sais pas ce qui est déjà réglé.' : ''}`;
   }
 
   private async demanderLaquelle({ ids, dit }: { ids: string[]; dit: string }, appareil: string, conversation: string): Promise<string | null> {

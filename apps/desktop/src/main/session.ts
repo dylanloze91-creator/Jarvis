@@ -1758,7 +1758,8 @@ export class ChatSession {
       );
       // Carte 04n, troisième retour : « Voilà, plus de minuteur. » sans outil. On relit le carnet, plus seulement les
       // mots : mêmes minuteurs à la fin d'un tour sur une phrase qui ne demandait rien = c'est dit.
-      // Carte 15b — la phrase parle d'une commande de cette discussion et aucune règle ne l'a prise : un modèle ne peut pas dire « noté ».
+      // Carte 15b — une vente est dans cette discussion et aucune règle n'a pris la phrase : la réponse du modèle est relue face
+      // au carnet, quelle que soit la phrase.
       // Sauf s'il l'est pour de bon : ce qu'il dit de lui, gardé par la mémoire.
       const { commandes } = this.deps;
       const commandesIci = route.reply === undefined && !learned && classifyUtterance(input.text) !== 'preference' ? commandes?.concerne(input.text, conversation.id) : null;
