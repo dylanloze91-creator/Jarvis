@@ -74,3 +74,4 @@ Dans un Jarvis d'essai : chef d'orchestre allumé, Qwen 4 installé, « Réponse
   - **Pas jugé** : les réparations de la 11d et de la 15a reprises ici, qui sont les miennes (jugées sur leurs cartes).
   - **Pas essayé** : une vraie nuit, le vrai Qwen 4, Windows.
 - 31/12, 10 h 07 (responsable) : `quand:` retiré, la carte entre dans la version d'après. Contrôles bons : ils valent si le code n'a pas changé. Testeur, à réunir dans l'ordre 11b, 11d, 15f, 15c, 14. Si sa branche contient la 15f, elle attend sa réparation.
+- 31/12, 11 h 47 (testeur) : suite complète sous Windows en cours sur la 15f réunie ; je prends ensuite la réunion de la 15c, puis de la 14.

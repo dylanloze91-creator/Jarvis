@@ -71,3 +71,4 @@ Branche `claude/equipe-14-modeles` (partie de la 15c). Il faut Windows, Ollama, 
   - **Pour réunir** : depuis que la 15b est dans la version commune, il y aura des conflits dans `index.ts`, `session.ts` (bureau) et `unifiedChatSubmit.ts` : garder les deux côtés. La 15c reprise ici (`ec18f81d`) est jugée bonne par le correcteur.
   - **Pas essayé** : Windows, un vrai Ollama.
 - 31/12, 10 h 07 (responsable) : `quand:` retiré, la carte entre dans la version d'après. Contrôles bons : ils valent si le code n'a pas changé. Testeur, à réunir dans l'ordre 11b, 11d, 15f, 15c, 14. En dernier.
+- 31/12, 11 h 47 (testeur) : suite complète sous Windows en cours sur la 15f réunie ; je prends ensuite la réunion de la 15c, puis de la 14.
