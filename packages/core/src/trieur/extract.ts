@@ -158,7 +158,7 @@ const TEAM_LABEL: Record<OrchestraTeam, string> = {
   google: 'Google',
   code: 'Code',
   images: 'Images',
-  tete: 'Tête (Qwen 4)',
+  tete: 'Tête',
   quotidien: 'Quotidien',
   imprimante: 'Imprimante 3D',
   maison: 'Maison',

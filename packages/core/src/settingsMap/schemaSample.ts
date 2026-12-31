@@ -1,3 +1,4 @@
+import { MODELE_DISCUSSION } from '../modeles/fiches.js';
 import type { ZodType } from 'zod';
 import { ORCHESTRA_TEAMS } from '../agent/orchestraTeams.js';
 import { settingsSchema } from '../settings.js';
@@ -74,7 +75,7 @@ export function sampleSettingsFromSchema(): Record<string, unknown> {
   if (sample.orchestra && typeof sample.orchestra === 'object') {
     const orchestra = sample.orchestra as Record<string, unknown>;
     orchestra.teams = Object.fromEntries(
-      ORCHESTRA_TEAMS.map((team) => [team, { model: 'qwen2.5:3b', place: 'carte' }]),
+      ORCHESTRA_TEAMS.map((team) => [team, { model: MODELE_DISCUSSION, place: 'carte' }]),
     );
   }
   sample.ollamaNumCtx = 8192;

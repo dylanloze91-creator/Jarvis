@@ -1,4 +1,5 @@
-import { SUGGESTED_ORCHESTRA, type OrchestraTeam, type TeamAssignment } from '../agent/orchestraTeams.js';
+import type { OrchestraTeam, TeamAssignment } from '../agent/orchestraTeams.js';
+import { REPARTITION_PROPOSEE } from '../modeles/repartition.js';
 import { PERSONA_STYLE_LABELS, type PersonaStyle } from '../agent/persona.js';
 import type { PersonalizationProfile } from '../personalization/types.js';
 import { parseSettings, type Settings } from '../settings.js';
@@ -188,10 +189,10 @@ export function onboardingPlan(
   }
 
   const wantsOrchestra = answers.orchestra === 'yes';
-  const brain = settings.orchestra?.brain?.trim() || settings.model || SUGGESTED_ORCHESTRA.brain;
+  const brain = settings.orchestra?.brain?.trim() || settings.model || REPARTITION_PROPOSEE.brain;
   const canOrchestra = settings.provider === 'ollama' && orchestraBrainReady(brain, environment.ollamaModels);
   if (wantsOrchestra && canOrchestra) {
-    const rawTeams = settings.orchestra?.teams ?? SUGGESTED_ORCHESTRA.teams;
+    const rawTeams = settings.orchestra?.teams ?? REPARTITION_PROPOSEE.teams;
     const teams = resolveOrchestraTeams(brain, rawTeams, environment.ollamaModels);
     pushChange(
       changes,

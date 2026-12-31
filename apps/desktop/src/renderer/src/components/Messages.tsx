@@ -381,10 +381,10 @@ function RouteItem({ item }: { item: Extract<ChatItem, { kind: 'route' }> }) {
 
   return (
     <div className="tool-row route-validation-row">
-      <span className="tool-chip" title="Chef d’orchestre : équipe et modèle de cette réponse">
+      <span className="tool-chip" title={`Chef d’orchestre : l’équipe qui a répondu. Détail : ${item.model}`}>
         <Compass className="size-3.5 text-cyan-300" />
         <span className="max-w-[440px] truncate">
-          {item.label} · {item.model}
+          {item.label}
         </span>
         <span className="tool-status">
           {item.how === 'changement' && item.from ? `demande passée par ${item.from}` : ROUTE_HOW[item.how]}

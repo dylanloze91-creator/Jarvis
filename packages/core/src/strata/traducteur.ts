@@ -5,7 +5,7 @@
  *
  * C'est le seul endroit qui décide où va Qwen 4. Boucle locale seulement.
  */
-import { isQwen4 } from '../providers/modelManual.js';
+import { STRATA_SERT } from '../modeles/savoirFaire.js';
 import { ProviderError } from '../providers/types.js';
 
 /** Où part une demande faite à Qwen 4, décidé par le gardien (un seul, dans le bureau). */
@@ -279,7 +279,7 @@ export function tooLongReply(raw: string): string | null {
   const prompt = /prompt \((\d+) tokens\)/i.exec(raw)?.[1];
   const context = /context\s*\((\d+)\)|of the (\d+)-token/i.exec(raw);
   const size = context?.[1] ?? context?.[2];
-  return `Ce texte est trop long pour Qwen 4${prompt ? ` (${prompt} jetons` : ''}${prompt && size ? `, il en lit ${size} au plus)` : prompt ? ')' : ''} : je n’ai rien coupé et rien envoyé. Raccourcis-le, ou donne-le-moi en plusieurs fois.`;
+  return `Ce texte est trop long pour moi${prompt ? ` (${prompt} jetons` : ''}${prompt && size ? `, j’en lis ${size} au plus)` : prompt ? ')' : ''} : je n’ai rien coupé et rien envoyé. Raccourcis-le, ou donne-le-moi en plusieurs fois.`;
 }
 
 const STARTING_TRIES = 90;
@@ -298,7 +298,7 @@ export function strataFetch(inner: typeof fetch, transport: StrataTransport): ty
       return inner(input, init);
     }
     const model = body.model ?? '';
-    if (!isQwen4(model)) return inner(input, init);
+    if (!STRATA_SERT(model)) return inner(input, init);
     // Rendre la carte d'Ollama reste une demande à Ollama : c'est là que le modèle est, s'il y est.
     if (path === 'generate' && (body.keep_alive === 0 || body.keep_alive === '0')) return inner(input, init);
     const send = transport.send ?? fetch;
@@ -307,7 +307,7 @@ export function strataFetch(inner: typeof fetch, transport: StrataTransport): ty
     /** Strata n'a pas répondu : Ollama ne sert que si Strata a rendu la carte. */
     const relay = async (why: string): Promise<Response> => {
       if (!(await transport.failed(why).catch(() => false)))
-        throw new ProviderError(`${why}, et il ne rend pas la carte graphique (il est peut-être occupé) : je ne charge pas Qwen 4 une seconde fois. Réessaie dans un instant.`, 503);
+        throw new ProviderError(`${why}, et il ne rend pas la carte graphique (il est peut-être occupé) : je ne charge pas mon grand modèle une seconde fois. Réessaie dans un instant.`, 503);
       const again = await transport.enter();
       // Il est revenu entre-temps : la demande n'est pas rejouée deux fois de suite sur lui.
       if (again?.base) throw new ProviderError(`${why}. Réessaie dans un instant.`, 503);
@@ -357,7 +357,7 @@ export function strataFetch(inner: typeof fetch, transport: StrataTransport): ty
       const tooLong = tooLongReply(raw);
       // Une demande qu'il refuse serait refusée ou coupée ailleurs aussi : elle se dit, elle ne part pas à Ollama.
       if (tooLong || (response.status >= 400 && response.status < 500)) throw new ProviderError(tooLong ?? `Strata a refusé la demande (${response.status}) : ${raw.slice(0, 200)}`, response.status);
-      return relay(response.status === 503 ? 'Strata met trop longtemps à charger Qwen 4' : `Strata a répondu par une erreur (${response.status})`);
+      return relay(response.status === 503 ? 'Strata met trop longtemps à charger le modèle' : `Strata a répondu par une erreur (${response.status})`);
     }
     const lines = ollamaLines(model, response.body, () => performance.now(), () => signal?.aborted === true);
     if (body.stream === false) {

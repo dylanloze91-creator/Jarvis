@@ -4,6 +4,7 @@
  * changerait et les commandes, que l'utilisateur lance lui-même (le tri de
  * sécurité refuse toute écriture dans le registre ou les variables système).
  */
+import { MODELE_DISCUSSION, MODELES_A_EXPERTS_CONNUS } from '../modeles/fiches.js';
 export interface ServerVariable {
   name: string;
   value: string;
@@ -15,7 +16,7 @@ export const EXPERTS_IN_RAM_VARIABLES: ServerVariable[] = [
     name: 'LLAMA_ARG_CPU_MOE',
     value: '1',
     effect:
-      'Garde les « experts » des modèles MoE (Qwen3.6-35B-A3B, Qwen3-Coder-30B) dans la RAM et met le reste sur la carte. Sans effet sur les modèles denses comme qwen2.5:3b du chat (pas de tenseurs d’experts).',
+      `Garde les « experts » des modèles MoE (${MODELES_A_EXPERTS_CONNUS}) dans la RAM et met le reste sur la carte. Sans effet sur les modèles denses comme ${MODELE_DISCUSSION} du chat (pas de tenseurs d’experts).`,
   },
   {
     name: 'GGML_CUDA_NO_PINNED',

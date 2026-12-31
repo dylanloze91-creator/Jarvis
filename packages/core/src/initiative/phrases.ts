@@ -5,6 +5,7 @@
  * Maison ou dehors se lit sur la phrase entière : « je sors les poubelles », « je pars en vacances en
  * août » ou « je suis rentré tard hier » ne changent rien.
  */
+import { NOM_DIT_TETE_LARGE } from '../modeles/fiches.js';
 import { toPhrase, trimRequest } from '../pensebete/phrase.js';
 import type { NewsSort } from './etat.js';
 
@@ -54,7 +55,7 @@ const NEW = only(
 );
 
 const PRINTS = '(?:(?:de |d |des |les |l |mes |toutes les |la fin des |la fin de l |quand (?:une |l |les |mes |mon |ma |cette )?|mon |ma |cette )*(?:impressions?(?: 3d)?|imprimante(?: 3d)?|pieces?(?: imprimees?)?)(?: (?:est|sont|a|soit|soient))?(?: (?:finies?|terminees?|fini|termine|finit|finissent))?)';
-const WORK = '(?:(?:de |d |des |les |le |tes |la fin des |la fin du |la fin de )*(?:longs? travaux|long travail|travail de qwen(?: 4| quatre)?|qwen(?: 4| quatre)?|reponses? de qwen(?: 4| quatre)?)|quand (?:qwen(?: 4| quatre)?|tu|t) (?:a|as) (?:fini|termine)(?: (?:un|de) (?:long travail|travailler))?)';
+const WORK = `(?:(?:de |d |des |les |le |tes |la fin des |la fin du |la fin de )*(?:longs? travaux|long travail|travail de ${NOM_DIT_TETE_LARGE}|${NOM_DIT_TETE_LARGE}|reponses? de ${NOM_DIT_TETE_LARGE})|quand (?:${NOM_DIT_TETE_LARGE}|tu|t) (?:a|as) (?:fini|termine)(?: (?:un|de) (?:long travail|travailler))?)`;
 const TASKS = '(?:(?:de |d |des |les |mes |ma |la |ce )*(?:taches?(?: qui trainent)?|choses a faire|liste(?: de choses a faire)?|qui traine|trucs qui trainent))';
 const STOCKS = '(?:(?:de |d |des |les |mes |la |le |du |quand )*(?:bourse|actions?|valeurs?(?: que je suis)?|cryptos?|points? (?:de la )?(?:bourse|semaine)|alertes? (?:de |d )?(?:bourse|actions?|cryptos?))(?: (?:bougent|bouge))?)';
 const STOCK_REPORT = '(?:(?:de |d |des |les |le |du |quand )*(?:points?|rapports?) (?:de la |de |du )?(?:bourse|semaine|dimanche))';

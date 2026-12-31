@@ -1,3 +1,4 @@
+import { MODELE_DISCUSSION, MODELE_DISCUSSION_CONSEILLE, MODELE_DISCUSSION_FORT, MODELE_DISCUSSION_LEGER } from '../modeles/fiches.js';
 import { estimateTokens } from '../history/budget.js';
 import type { ChatMessage, ToolCall } from '../types.js';
 import { parseNDJSON } from './ndjson.js';
@@ -18,11 +19,11 @@ import {
   type ProviderDescriptor,
 } from './types.js';
 
-/** Modèle par défaut : voir `packages/core/src/providers/ollamaModels.ts` pour la justification. */
-export const OLLAMA_DEFAULT_MODEL = 'qwen2.5:3b';
+/** Modèle par défaut : voir `packages/core/src/modeles/ollamaModels.ts` pour la justification. */
+export const OLLAMA_DEFAULT_MODEL = MODELE_DISCUSSION;
 /** Recommandé dans la doc. Pas le défaut : l'appel d'outils sur 6 Go n'est pas vérifié. */
-export const OLLAMA_RECOMMENDED_MODEL = 'qwen3.5:4b';
-export const OLLAMA_FALLBACK_MODEL = 'qwen2.5:3b';
+export const OLLAMA_RECOMMENDED_MODEL = MODELE_DISCUSSION_CONSEILLE;
+export const OLLAMA_FALLBACK_MODEL = MODELE_DISCUSSION;
 
 /**
  * Fenêtre de contexte demandée à chaque requête, indépendamment de la valeur
@@ -41,7 +42,7 @@ export const ollamaDescriptor: ProviderDescriptor = {
   label: 'Ollama (local, gratuit)',
   requiresApiKey: false,
   defaultModel: OLLAMA_DEFAULT_MODEL,
-  suggestedModels: ['qwen2.5:3b', 'qwen3.5:4b', 'qwen2.5:7b', 'qwen2.5:1.5b'],
+  suggestedModels: [MODELE_DISCUSSION, MODELE_DISCUSSION_CONSEILLE, MODELE_DISCUSSION_FORT, MODELE_DISCUSSION_LEGER],
   defaultBaseUrl: 'http://127.0.0.1:11434',
 };
 

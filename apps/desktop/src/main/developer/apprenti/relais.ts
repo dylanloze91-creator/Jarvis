@@ -1,5 +1,6 @@
 import { createServer, request, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
+import { AUTEUR_APPRENTI } from '@jarvis/core';
 
 /** Un échange avec le modèle : ce que Jarvis a envoyé, ce que l'apprenti a répondu. */
 export interface Echange {
@@ -7,7 +8,7 @@ export interface Echange {
   dureeMs: number;
   modele: string;
   demande: { auteur: 'jarvis'; messages: unknown; outils: string[] };
-  reponse: { auteur: 'qwen'; texte: string; reflexion: string; appels: unknown[]; jetons: number | null; coupee: boolean };
+  reponse: { auteur: typeof AUTEUR_APPRENTI; texte: string; reflexion: string; appels: unknown[]; jetons: number | null; coupee: boolean };
 }
 
 interface Morceau {
@@ -17,7 +18,7 @@ interface Morceau {
 }
 
 function lireReponse(texte: string): Echange['reponse'] {
-  const reponse: Echange['reponse'] = { auteur: 'qwen', texte: '', reflexion: '', appels: [], jetons: null, coupee: true };
+  const reponse: Echange['reponse'] = { auteur: AUTEUR_APPRENTI, texte: '', reflexion: '', appels: [], jetons: null, coupee: true };
   for (const ligne of texte.split('\n')) {
     if (!ligne.trim()) continue;
     let morceau: Morceau;

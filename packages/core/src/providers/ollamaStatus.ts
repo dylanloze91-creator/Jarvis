@@ -1,3 +1,4 @@
+import { noterModeles } from '../modeles/savoirFaire.js';
 import { ollamaDescriptor } from './ollama.js';
 
 /**
@@ -20,6 +21,8 @@ export interface OllamaModelInfo {
   /** Vrai si `/api/tags` annonce la capacité `tools` pour ce modèle. */
   supportsTools: boolean;
   contextLength?: number;
+  /** Tout ce qu'Ollama annonce : `tools`, `vision`, `thinking`… Absent : il ne le dit pas. */
+  capabilities?: string[];
 }
 
 export interface OllamaStatusResult {
@@ -75,6 +78,7 @@ export async function checkOllamaStatus(
     }
     const data = (await response.json().catch(() => null)) as OllamaTagsResponse | null;
     const models = (data?.models ?? []).map(toModelInfo);
+    noterModeles(models);
     const version = await fetchVersion(url, fetchImpl, controller.signal);
     return {
       status: 'detected',
@@ -116,6 +120,7 @@ function toModelInfo(model: NonNullable<OllamaTagsResponse['models']>[number]): 
     ...(model.details?.family ? { family: model.details.family } : {}),
     quantizationLevel: model.details?.quantization_level ?? '?',
     supportsTools: model.capabilities?.includes('tools') ?? false,
+    ...(model.capabilities ? { capabilities: model.capabilities } : {}),
     contextLength: model.details?.context_length,
   };
 }
