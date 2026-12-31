@@ -19,6 +19,16 @@ describe('page simple à ouvrir d’un double-clic', () => {
     'Fais une page pour mes devis, pas besoin d’internet',
     'Une page qui marche sans réseau pour mes mesures',
     'Je voudrais une page, je veux l’ouvrir en double cliquant dessus',
+    // Relecture du 31/12.
+    'Fais-moi vite une page hors ligne pour mes points',
+    'une page à ouvrir avec une vue par semaine de mes chantiers',
+    'Une page sans connexion ni base de données',
+    'une page html, pas de React ni rien',
+    'une page sans serveur web',
+    'une page hors connexion pour mes mesures',
+    'une petite page en html pour mes notes',
+    'un fichier html que j’ouvre pour compter mes heures',
+    'fais une page pour mes devis, il faut pas qu’il y ait besoin de serveur',
   ])('« %s » part de la page simple, quoi que choisisse l’ARCHITECTE', (request) => {
     expect(asksForSimplePage(request)).toBe(true);
     for (const template of ['vite-react', 'node-cli'] as const) {
@@ -36,6 +46,21 @@ describe('page simple à ouvrir d’un double-clic', () => {
     'Un site avec une page d’accueil qui s’ouvre sur mes photos',
     'Une page web TypeScript sans serveur',
     'Mets en page mes notes',
+    // Relecture du 31/12 : la page n'est pas la chose demandée.
+    'un script qui convertit des pages html en pdf',
+    'Un outil en ligne de commande qui télécharge des pages html',
+    'Une api qui renvoie des pages html',
+    'Un serveur qui sert une page html',
+    'un bot qui surveille une page html et m’envoie un mail',
+    'une appli qui scrape des pages html',
+    'un site next.js avec des pages html',
+    'Un outil en ligne de commande, rien à installer, qui compte les pages d’un livre',
+    'Un tableau de bord avec une page de connexion, pas de connexion automatique',
+    'Une application angular avec une page à ouvrir',
+    'Une application web pour gérer mon stock, je veux l’ouvrir dans mon navigateur, avec une page par client',
+    'un programme qui découpe un pdf en pages, hors ligne',
+    'Une appli web pour suivre mes lectures, nombre de pages par jour, hors ligne',
+    'une extension chrome qui s’ouvre sur chaque page',
   ])('« %s » garde le choix d’avant', (request) => {
     expect(asksForSimplePage(request)).toBe(false);
   });
@@ -71,6 +96,9 @@ describe('page simple à ouvrir d’un double-clic', () => {
     expect(seen).toEqual(['50%.png']);
     expect(simplePageProblem('<img src="50%.png">', () => false)).toMatch(/n’existe pas/);
     expect(simplePageProblem(`<script>liste.innerHTML = '<img src="' + nom + '">';</script>`, () => false)).toBeNull();
+    expect(simplePageProblem('<img src="mon image.png"><img src=\'a%23b.png\'>', (p) => ['mon image.png', 'a#b.png'].includes(p))).toBeNull();
+    expect(simplePageProblem('<template><img src="${x}"></template><!-- <img src="absent.png"> -->', () => false)).toBeNull();
+    expect(simplePageProblem('<script>const a = "<!--";</script><script type="module" src="a.js"></script>', () => true)).toMatch(/blanche/);
     expect(simplePageProblem('<script type="module">import "./a.js"</script>', () => true)).toMatch(/blanche/);
   });
 });

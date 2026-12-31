@@ -18,6 +18,7 @@ vi.mock('electron', () => {
     setDisplayMediaRequestHandler: keep('écran'),
     on: (name: string, handler: (...args: never[]) => unknown) => keep(name)(handler),
     webRequest: { onBeforeRequest: keep('réseau') },
+    setProxy: async (rules: { proxyRules: string }) => void made.order.push(rules.proxyRules),
   };
   return {
     session: { fromPartition: (name: string) => (made.order.push(name.startsWith('persist:') ? 'gardée' : 'mémoire'), alone) },
@@ -28,12 +29,13 @@ vi.mock('electron', () => {
         setAudioMuted: () => undefined,
         on: () => undefined,
         executeJavaScript: async () => 'Bonjour',
+        debugger: { attach: () => undefined, sendCommand: async (name: string) => void (name.startsWith('Page.add') && made.order.push('sans impression')) },
       };
       constructor(options: { show: boolean; webPreferences: Record<string, unknown> }) {
         made.order.push('fenêtre');
         made.preferences = { ...options.webPreferences, show: options.show, session: options.webPreferences.session === alone };
       }
-      loadFile = async () => void made.order.push('page');
+      loadURL = async (url: string) => void made.order.push(url === 'about:blank' ? 'vide' : 'page');
       destroy = () => void made.order.push('fermée');
     },
   };
@@ -48,7 +50,7 @@ describe('la page vérifiée n’obtient rien', () => {
   it('tout est refusé avant que la page s’ouvre, dans une session à part, puis la fenêtre est fermée', async () => {
     writeFileSync(join(root, 'index.html'), '<p>Bonjour</p>');
     expect(await verifySimplePage(root)).toMatchObject({ ok: true });
-    expect(made.order).toEqual(['mémoire', 'demande', 'vérification', 'appareil', 'écran', 'will-download', 'réseau', 'fenêtre', 'page', 'fermée']);
+    expect(made.order).toEqual(['mémoire', 'demande', 'vérification', 'appareil', 'écran', 'will-download', 'réseau', 'http://127.0.0.1:9', 'fenêtre', 'vide', 'sans impression', 'page', 'fermée']);
     expect(made.preferences).toMatchObject({ show: false, session: true, sandbox: true, contextIsolation: true, nodeIntegration: false, disableDialogs: true });
     for (const permission of ['media', 'notifications', 'geolocation', 'openExternal', 'clipboard-read', 'midi', 'une-nouvelle']) {
       const answer = vi.fn();

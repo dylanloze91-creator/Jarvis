@@ -8,21 +8,24 @@ import type { TemplateFile, TemplateInput } from './templates.js';
 export const SIMPLE_PAGE_TEMPLATE = 'page-simple';
 
 // `\b` ne voit pas une lettre accentuée : « page à ouvrir » passait à côté.
-const PAGE = /(?<!\p{L})pages?(?!\p{L})/iu;
+/** La page est la chose demandée : ni « des pages html », ni « avec une page de connexion », ni « un bot qui surveille une page ». */
+const ASKS_A_PAGE =
+  /(?<!\p{L})(?<!(?:avec|qui\s+\p{L}+)\s+)(?:une|ma|la)\s+(?:(?:seule|simple|petite|toute|jolie|belle|nouvelle|vraie)\s+)*page(?!\p{L})(?!\s+(?:par|d['’]accueil|de\s+(?:connexion|réglages)))|(?<!\p{L})fichier\s+html(?!\p{L})/iu;
 const FROM_DISK =
-  /(?<!\p{L})(?:(?:sans|pas)\s+(?:avoir\s+)?(?:besoin\s+)?(?:d['’]\s?|de\s+)?(?:internet|connexion|réseau|wifi|serveur|(?:rien\s+)?(?:avoir\s+)?(?:à\s+)?(?:installer|lancer)|installation)|rien\s+(?:d['’]autre\s+)?(?:à|a)\s+(?:installer|lancer)|hors[- ]ligne|double[- ]cli\p{L}*|un\s+seul\s+fichier|pages?\s+html|(?:à|a)\s+ouvrir|je\s+(?:peux|puisse|pourrai|veux|vais)\s+(?:l['’])?ouvrir|ouvrir\s+(?:avec|dans|sur|depuis)\s+(?:mon|le|un)\s+navigateur|j['’]ouvre|s['’]ouvre)(?!\p{L})/iu;
-const NEEDS_BUILD =
-  /(?<!\p{L})(?:react|vite|vue|svelte|typescript|serveur\s+(?:node|web)|base\s+de\s+données|pages?\s+d['’]accueil)(?!\p{L})/iu;
+  /(?<!\p{L})(?:(?:sans|pas)\s+(?:avoir\s+)?(?:besoin\s+)?(?:d['’]\s?|de\s+)?(?:internet|connexion|réseau|wifi|serveur|(?:rien\s+)?(?:avoir\s+)?(?:à\s+)?(?:installer|lancer)|installation)|pas\s+(?:\S+\s+){0,5}besoin\s+(?:d['’]\s?|de\s+)(?:internet|connexion|réseau|serveur)|rien\s+(?:d['’]autre\s+)?(?:à|a)\s+(?:installer|lancer)|hors[- ](?:ligne|connexion)|double[- ]cli\p{L}*|(?:un\s+seul|juste\s+un)\s+fichier|(?:page|fichier|en)\s+html|(?:à|a)\s+ouvrir|je\s+(?:peux|puisse|pourrai|veux|vais)\s+(?:l['’])?ouvrir|ouvrir\s+(?:avec|dans|sur|depuis)\s+(?:mon|le|un)\s+navigateur|j['’]ouvre|s['’]ouvre)(?!\p{L})/iu;
+/** Un autre genre de projet. « Sans base de données » ne le demande pas ; « fais-moi vite » et « une vue par mois » non plus. */
+const OTHER_KIND =
+  /(?<!\p{L})(?<!(?:sans|ni|aucune?|pas\s+(?:besoin\s+)?de)\s+)(?:react|avec\s+(?:vite|vue)|vue\.?js|vite\.?js|svelte|angular|next(?:\.?js)?|typescript|serveur\s+(?:node|web)|base\s+de\s+données|ligne\s+de\s+commande|extension)(?!\p{L})/iu;
 
 /** « Une page à ouvrir dans mon navigateur, sans rien installer » : elle doit s'ouvrir depuis le disque. */
 export function asksForSimplePage(request: string): boolean {
-  return PAGE.test(request) && FROM_DISK.test(request) && !NEEDS_BUILD.test(request);
+  return ASKS_A_PAGE.test(request) && FROM_DISK.test(request) && !OTHER_KIND.test(request);
 }
 
 /** « 50%.png » n'est pas un code : le nom est pris tel quel. */
 function decoded(path: string): string {
   try {
-    return decodeURI(path);
+    return decodeURIComponent(path);
   } catch {
     return path;
   }
@@ -33,12 +36,16 @@ function decoded(path: string): string {
  * `has` : le fichier voisin existe-t-il ?
  */
 export function simplePageProblem(html: string, has: (path: string) => boolean): string | null {
-  // Une balise écrite dans le texte d'un script n'est pas chargée par la page.
-  const live = html.replace(/<!--[\s\S]*?-->/g, '').replace(/(<script\b[^>]*>)[\s\S]*?(?=<\/script)/gi, '$1');
+  // Rien n'est chargé depuis un commentaire, le texte d'un script ou un modèle jamais affiché.
+  const live = html.replace(
+    /<!--[\s\S]*?-->|(<script\b[^>]*>)[\s\S]*?<\/script\s*>|<(template|textarea)\b[\s\S]*?<\/\2\s*>/gi,
+    (_all, script?: string) => script ?? '',
+  );
   for (const [tag] of live.matchAll(/<(?:script|link|img)\b[^>]*>/gi)) {
     if (/^<script/i.test(tag) && /\btype\s*=\s*["']?module/i.test(tag))
       return 'index.html charge un script en type="module" : la page s’ouvre blanche d’un double-clic. Utilise <script src="…"> simple.';
-    const url = /\s(?:src|href)\s*=\s*["']?([^"'\s>]+)/i.exec(tag)?.[1];
+    const found = /\s(?:src|href)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^"'\s>]+))/i.exec(tag);
+    const url = (found?.[1] ?? found?.[2] ?? found?.[3])?.trim();
     if (!url || /^(?:data:|#)/i.test(url)) continue;
     if (/^(?:https?:)?\/\//i.test(url))
       return `index.html charge « ${url} » depuis Internet : la page doit marcher sans connexion.`;
