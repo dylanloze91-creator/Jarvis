@@ -10,7 +10,7 @@ import type { AgentEvent } from '../agent/agent.js';
 import { isReadOnlyTool, readRequest } from '../agent/claimGuard.js';
 import { isThanks } from '../vitesse/contexteTete.js';
 import { direCommande, totalCommande, type ContenuCommande } from './commandes.js';
-import { cleArticle, nommeClient, nommeCommande, revientDessus } from './lecture.js';
+import { apporteUnSujet, cleArticle, detteDunAutre, nommeClient, nommeCommande, revientDessus } from './lecture.js';
 import { lireMontants, lireNombre } from './montant.js';
 import { plainOf, toPhrase } from '../pensebete/phrase.js';
 
@@ -101,6 +101,8 @@ export function reditAutrement(reponse: string, commandes: readonly ContenuComma
 const sansConseil = (reponse: string): string => reponse.split(/(?<=[.!?\n])\s*/u).filter((phrase) => !/(?<!\p{L})(?:tu (?:peux|pourrais)|propose|demande-lui|beaucoup|en général|souvent|en moyenne)(?!\p{L})/iu.test(phrase)).join(' ');
 
 const EN_COURS = /(?<!\p{L})(?:(?:te|vous|me|nous) (?:doit|doivent|devait)|en (?:cours|attente)|à (?:livrer|préparer|encaisser)|(?:doit|dois|devez) livrer|reste(?:nt)? à|(?:est|encore|toujours) (?:active|valable|maintenue|prévue|d['’]actualité))(?!\p{L})/iu;
+/** « Oui, elle est à livrer », « ta commande est toujours en cours » : quand tout est annulé, c'est faux sans rien nommer. */
+const EN_COURS_NETTE = /(?<!\p{L})(?:commande|vente|elle)(?!\p{L})[^.!?\n]{0,25}(?:en cours|à (?:livrer|préparer)|(?:est|encore|toujours) (?:active|valable|maintenue))(?!\p{L})/iu;
 const PAS_LIVREE = /(?<!\p{L})(?:en cours|à (?:livrer|préparer)|pas (?:encore )?(?:été )?livrée?s?)(?!\p{L})/iu;
 const PAS_ANNULEE = /(?<!\p{L})(?:n['’](?:est|a|ont|était|avait)|ne|pas|jamais|non)(?!\p{L})[^.!?]{0,25}annul/iu;
 const ANNULEE = /(?<!\p{L})(?:commande|vente|celle)(?!\p{L})[^.!?]{0,40}annulée?s?(?!\p{L})|(?<!\p{L})(?:elle|c['’]) ?est (?:bien |déjà )?annulée?(?!\p{L})/iu;
@@ -200,6 +202,8 @@ export interface CommandesIci {
   present?: boolean;
   /** Une vente commencée, dont la question est restée sans réponse : elle n'est pas au carnet. */
   inachevee?: boolean;
+  /** Un autre sujet est venu depuis : « elle me doit combien ? » parle peut-être d'une autre. */
+  sujet?: boolean;
   /** Ce qu'il a dit. */
   dit?: string;
   now?: number;
@@ -208,15 +212,19 @@ export interface CommandesIci {
 }
 
 /** La phrase parle de la commande, ou en parle peut-être : tout est relu avant de sortir. */
-function lien({ commandes, dit = '', calme = false, present = calme }: CommandesIci): { suite: boolean; calme: boolean } {
+function lien({ commandes, toutes = commandes, sujet, dit = '', calme = false, present = calme }: CommandesIci): { suite: boolean; calme: boolean } {
+  if (detteDunAutre(dit, toutes) || (sujet && /(?<!\p{L})doi(?:t|vent)(?!\p{L})/iu.test(dit) && !toutes.some((one) => nommeClient(dit, one)))) return { suite: false, calme: false };
   const sorte = suiteDeCommande(dit);
   const deLui = commandes.some((one) => nommeClient(dit, one)) && /(?<= )(?:payee?|reglee?|livree?s?|annulee?|desistee?|pas|change|rappelee?)(?= )/.test(simple(dit)) && !AUTRE_SUJET.test(simple(dit)) && !AILLEURS.test(simple(dit));
   return { suite: deLui || sorte === 'nette' || (sorte === 'courte' && present), calme: calme && !AUTRE_SUJET.test(simple(dit)) && !AILLEURS.test(simple(dit)) };
 }
 
 /** Cette réponse dit-elle quelque chose de faux sur les commandes de la discussion ? `agi` : un outil a vraiment agi. */
-export function reponseFausse(reponse: string, ici: CommandesIci, agi = false): boolean {
+export function reponseFausse(dite: string, ici: CommandesIci, agi = false): boolean {
   const { commandes, dit = '' } = ici;
+  const toutes = ici.toutes ?? commandes;
+  // « Mon avion est cloué au sol » : « c'est annulé » parle du vol.
+  const reponse = apporteUnSujet(dit, toutes) && !/(?<!\p{L})(?:commandes?|ventes?)(?!\p{L})/iu.test(dite) && !toutes.some((one) => nommeClient(dite, one)) ? dite.replace(/[^.!?,;\n]*annulée?s?(?!\p{L})[^.!?,;\n]*[.!?,;\n]*\s*/giu, '') : dite;
   const nommees = commandes.filter((one) => nommeCommande(reponse, one));
   const autrement = commandes.length > 0 && reditAutrement(reponse, nommees.length ? nommees : commandes);
   // Un message à écrire, un calcul : seul « c'est noté, 3 logos » en tête ment.
@@ -229,9 +237,9 @@ export function reponseFausse(reponse: string, ici: CommandesIci, agi = false): 
   if (agi) return parle && commandes.length > 0 && (autrePrix(reponse, nommees) || autreNombre(reponse, nommees)) && annonces(reponse, ANNONCE_CHANGE);
   const { suite, calme } = lien(ici);
   if (autrement && (parle || (suite && (article || client || duCarnet || annonceUnChangement(reponse))) || (calme && (article || duCarnet)) || (article && montant && autreNombre(reponse, commandes) && autrePrix(reponse, commandes)))) return true;
-  const autreChose = AUTRE_SUJET.test(simple(dit)) || AILLEURS.test(simple(dit));
-  if (commandes.length > 0 && (client || parle || (!autreChose && (suite || calme))) && autreEtat(reponse, commandes, ici.toutes ?? commandes)) return true;
-  const annonce = sansAnnulationVraie(reponse, ici.toutes ?? commandes);
+  const autreChose = detteDunAutre(dit, toutes) || AUTRE_SUJET.test(simple(dit)) || AILLEURS.test(simple(dit));
+  if (commandes.length > 0 && (client || parle || commandes.some((one) => nommeClient(dit, one)) || (!autreChose && toutes.every((one) => one.etat === 'annulee') && EN_COURS_NETTE.test(reponse)) || (!autreChose && (suite || calme))) && autreEtat(reponse, commandes, toutes)) return true;
+  const annonce = sansAnnulationVraie(reponse, toutes);
   if (!autreChose && commandes.length > 0 && annonces(annonce, CHANGE_NET)) return true;
   // « C'est noté » tout seul, juste après : il peut parler d'autre chose ; avec un prix, un jour ou l'article, non.
   const precise = montant || article || client || duCarnet || new RegExp(` (?:${JOURS.join('|')}) `).test(simple(reponse));

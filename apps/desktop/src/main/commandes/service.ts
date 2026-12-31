@@ -184,7 +184,7 @@ export class CommandesService {
     if (!ici.length && !inachevee) return null;
     const visees = ici.filter((one) => viseCommande(dit, one));
     return {
-      commandes: visees.length ? visees : ici, toutes: ici, dit, now: this.now(), inachevee,
+      commandes: visees.length ? visees : ici, toutes: ici, dit, sujet: this.depuis.get(conversation)?.sujet, now: this.now(), inachevee,
       calme: this.calme(conversation, ici), present: inachevee || this.depuis.has(conversation),
       refuse: () => void (ici.length && this.depuis.set(conversation, { etat: 'calme', suspens: false, le: this.now() })),
     };
@@ -262,7 +262,7 @@ export class CommandesService {
       const etats = etat === 'payee' ? { paye: true } : { paye: false, etat };
       if (noms.length) {
         // Sans « la commande de… », le client doit être celui d'une vente d'ici : « Marie a annulé ? » peut parler d'un dîner.
-        const siennes = explicite ? (this.carnet?.commandes ?? []).filter((one) => designe(noms, one)) : parole ? ici.filter((one) => designe(noms, one, etat === 'prise' || !delle)) : [];
+        const siennes = explicite ? (this.carnet?.commandes ?? []).filter((one) => designe(noms, one)) : parole ? ici.filter((one) => designe(noms, one, !delle || etat === 'prise' || depuis.etat !== 'calme')) : [];
         if (siennes.length) return { sorte: 'carnet', ids: mieuxNommees(dit, siennes).map((one) => one.id), ...etats };
       } else if (this.estInachevee(conversation) && (delle || explicite)) return { sorte: 'carnet', ids: [], paye: false };
       else if (courante && (delle || (explicite && ici.length && (parole || this.now() - ici[0]!.discussion!.le < CORRECTION_MS)))) return { sorte: 'carnet', ids: [courante.id], ...etats };

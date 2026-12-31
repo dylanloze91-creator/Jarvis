@@ -831,8 +831,18 @@ const SANS_SUJET = /^(?:blague|histoire|devinette|heure|temps|meteo|capitale|com
 export function apporteUnSujet(text: string, commandes: readonly ContenuCommande[]): boolean {
   const dit = toPhrase(text.replace(/[?!.,]/gu, ' ')).plain;
   const siens = commandes.flatMap((one) => { const { client, articles } = motsDe(one); return [...client, ...articles]; });
-  return /(?:^| )(?:maman|papa)(?= |$)/.test(dit)
+  // « J'ai prêté 20 euros à Nico » : quelqu'un d'autre.
+  const quelquun = [...text.matchAll(/(?<!\p{L})(?:à|chez|avec|pour|par)\s+(\p{Lu}[\p{L}'’-]+)/gu)].some(([, nom]) => !siens.includes(plainDe(nom!)) && !JOURS_MOIS.test(plainDe(nom!)));
+  return quelquun || /(?:^| )(?:maman|papa)(?= |$)/.test(dit)
     || [...dit.matchAll(/(?<=^| )(?:le|la|l|un|une|mon|ma|mes|les|des|du|ce|cet|cette|ton|ta|son|sa|au)(?= ([a-z0-9]+))/g)].some(([, nom]) => !SANS_SUJET.test(nom!) && !siens.includes(nom!) && !siens.includes(nom!.replace(/[sx]$/, '')));
+}
+
+/** « Paul me doit 30 euros », « il me doit combien Nico ? » : la dette d'un autre que ses clients. */
+export function detteDunAutre(text: string, commandes: readonly ContenuCommande[]): boolean {
+  if (!/(?<!\p{L})doi(?:t|vent)(?!\p{L})/iu.test(text)) return false;
+  const siens = commandes.flatMap((one) => motsDe(one).client);
+  const noms = [...text.matchAll(/(?<!\p{L})\p{Lu}\p{L}+/gu)].map(([nom]) => plainDe(nom)).filter((nom) => !/^(?:ils?|elles?|on|combien|et|jarvis|qui|alors|donc|dis|est|ca|la|le|les|monsieur|madame|mme|bon|euh|non|oui|en|qu|que)$/.test(nom));
+  return noms.length > 0 && !noms.some((nom) => siens.includes(nom));
 }
 
 /** « On me doit combien ? », « qui n'a pas payé ? » : tout ce qui est vendu. Les paiements, eux, ne sont pas notés. */

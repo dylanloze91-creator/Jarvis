@@ -785,6 +785,29 @@ describe('la correction dite plus tard dans la discussion', () => {
   });
 
   it.each([
+    [[], 'et Bruno ?', 'Sa commande est toujours en cours.'], [[], 'tu te souviens de Bruno ?', 'Il a commandé 5 stickers. Sa commande est toujours en cours.'], [[], 'je la prépare quand même ?', 'Oui, elle est à livrer samedi.'],
+    [['mon train a du retard'], 'elle est annulée ?', 'Non, elle est toujours en cours, il te doit 30 euros.'],
+  ] as const)('annulée, %j puis « %s » : « %s » ne sort pas', async (avant, dit, ment) => {
+    const jarvis = await annulee(ment);
+    await jarvis.say('raconte-moi une blague');
+    for (const un of avant) await jarvis.say(un);
+    expect((await jarvis.say(dit)).reply).toContain('nnulée');
+    expect((await jarvis.say(dit)).reply).not.toContain('toujours en cours');
+  });
+
+  it.each([
+    ['maman m’a emprunté 50 euros', 'elle me doit combien ?', 'Elle te doit 50 euros.'], ['j’ai prêté 20 euros à Nico', 'il me doit combien ?', 'Il te doit 20 euros.'], ['j’ai prêté 20 euros à Nico', 'il me doit combien Nico ?', 'Il te doit 20 euros.'],
+    ['raconte-moi une blague', 'Paul me doit 30 euros', 'D’accord, Paul te doit 30 euros.'], ['raconte-moi une blague', 'mon avion est cloué au sol', 'Si ton vol est annulé, la compagnie doit te rembourser. C’est annulé pour tout le monde.'],
+  ])('« %s », « %s » : « %s » sort telle quelle, annulée ou non', async (avant, dit, bonne) => {
+    for (const annule of [true, false]) {
+      const jarvis = annule ? await annulee(bonne) : await start(MENT(bonne));
+      if (!annule) await jarvis.say(VENDU);
+      await jarvis.say(avant);
+      expect((await jarvis.say(dit)).reply, String(annule)).toBe(bonne);
+    }
+  });
+
+  it.each([
     ['on est en quelle année scolaire ?', 'L’année scolaire en cours est 2026-2027.'], ['mon frère me doit 50 euros', 'Ton frère te doit 50 euros, je te conseille de lui en parler.'], ['ma sœur elle a annulé son voyage', 'Dommage. Une soirée annulée, ça arrive.'],
     ['et Igor ?', 'La commande d’Igor est en cours, celle de Bruno est annulée.'],
   ])('« %s » : « %s » sort telle quelle', async (dit, bonne) => {
