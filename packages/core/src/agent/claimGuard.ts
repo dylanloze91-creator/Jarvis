@@ -38,7 +38,9 @@ import { musicLibraryRequest } from '../media/library.js';
 import { isCommandLineRequest } from '../media/playIntent.js';
 import { UNASKED_DETAIL } from './askedFor.js';
 import { programOrderDoneBy } from './directOrders.js';
+import { demandeUnGeste } from '../prises/intention.js';
 import { estOutilLogiciel } from '../prises/outils.js';
+import { PAS_ENCORE_REGARDE, questionSeule, QUESTION_SANS_REGARDER, RIEN_CHANGE } from '../prises/sansRegarder.js';
 import { ENTETE_RESULTAT } from '../prises/resultat.js';
 import { asksForLater, powerAction } from './pcIntents.js';
 import { looksLikeFileGesture } from './teamIntents.js';
@@ -906,17 +908,16 @@ export const NOT_READ_REPLY =
 export const NOT_READ_AFTER_FAILURE = "Je n'ai pas réussi à le consulter, et je préfère ne pas inventer. Redemande-le-moi dans un instant.";
 const NOT_A_READING = /memo|memory|souvenir|carnet|personal|liste|rappels?_|notes?_/iu;
 const GIVES_A_VALUE = /\d|°|(?<!\p{L})(?:degrés?|euros?|dollars?|pour cent|points?|zéro|un|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze|treize|quatorze|quinze|seize|vingt|trente|quarante|cinquante|soixante|cent|mille)(?!\p{L})|(?<!\p{L})(?:soleil|ensoleillé|pleut|pluie|pluvieux|nuageux|neige|orage|brouillard|couvert|en hausse|en baisse)(?!\p{L})/iu;
-/** « D'accord. Quel objet veux-tu que je supprime ? » : une question, avec au plus un mot de politesse devant. */
-const ASKS_ONLY = /^(?:(?:d'accord|ok|volontiers|bien sûr|oui|avec plaisir|pas de problème|compris|très bien|parfait|entendu|désolée?)[^.!?]{0,20}[.!,] ?)?[^.!?]*\?[\s»"”)*]*$/u;
 /** « Dessin ne sait pas faire tourner un objet, je n'ai pas cet outil. » */
 const CANNOT = /(?<!\p{L})ne (?:sai[st]|peu[xt]|permet) pas(?!\p{L})|(?<!\p{L})n'(?:ai|a) (?:pas|aucun) (?:cet |d'|l'|cette )?(?:outil|commande|moyen)/u;
-const TELLS_CONTENT = /(?<!\p{L})(?:il n'y a|il y a|contient|il reste|plus d'objets?|plus rien)(?!\p{L})|\d/u;
 /** Carte 15g — ce qu'il y a dans un logiciel ne se devine pas. */
 export const NOT_LOOKED_REPLY = "Je n'ai pas regardé dans le logiciel et je n'y ai rien changé : je préfère ne pas inventer. Redemande-le-moi autrement et je regarderai.";
 export const NOT_DONE_IN_SOFTWARE = "Ce n'est pas fait : je n'ai rien lancé dans le logiciel. Redemande-le-moi avec le nom exact de l'objet.";
+/** Le modèle dit qu'il ne peut pas : Jarvis le dit avec ses mots, le reste de la phrase pouvait être inventé. */
+export const NO_TOOL_IN_SOFTWARE = "Je n'ai pas regardé dans le logiciel et je n'y ai rien changé : je n'ai pas trouvé d'outil pour ça parmi ceux qu'il me propose.";
 export const NOT_LOOKED_AFTER_FAILURE = "Je n'ai pas réussi à regarder dans le logiciel, et je préfère ne pas inventer ce qu'il contient.";
 export const MUST_LOOK_RETRY_NOTE =
-  "Tu as répondu sans te servir du logiciel : cette réponse n'a pas été montrée. Ce qu'il contient a pu changer. Appelle maintenant l'outil logiciel_* qu'il faut (logiciel_lire_* pour regarder), puis réponds avec ce qu'il renvoie.";
+  "Tu as répondu sans te servir du logiciel : cette réponse n'a pas été montrée. Ce qu'il contient a pu changer. Appelle maintenant l'outil logiciel_* qu'il faut (logiciel_lire_* pour regarder), puis réponds avec ce qu'il renvoie. Si aucun de tes outils ne sait le faire, dis seulement ça. Si la demande n'a rien à voir avec ce logiciel, passe-la avec changer_de_famille.";
 export const MUST_READ_RETRY_NOTE =
   "Tu as répondu sans rien consulter : cette réponse n'a pas été montrée. La demande porte sur une information du moment (météo, cours, actualité). Appelle maintenant l'outil qui la lit, avec la valeur que l'utilisateur a dite en dernier (il s'est repris dans sa phrase). Ne réponds pas de mémoire.";
 /** « Mets du jazz et monte le volume » : le jazz est parti, pas le volume. */
@@ -1101,6 +1102,8 @@ export interface ClaimGuardOptions {
   running?: readonly RunningKind[];
   /** Les équipes de ce tour : la demande ne passe jamais à une équipe qui n'en est pas. */
   handable?: readonly OrchestraTeam[];
+  /** Carte 15g — la phrase porte sur un logiciel branché (`logicielsVises`). */
+  software?: boolean;
   onCorrection?: (correction: ClaimCorrection) => void;
 }
 
@@ -1214,7 +1217,25 @@ export class ClaimGuard {
     return this.kinds.length > 0 && this.results.length === 0 && this.request.groups.size === 0 && this.options.recent?.acted === true && !this.declined;
   }
 
+  /**
+   * Carte 15g — la question posée par `demander_precision` avant d'avoir ouvert le logiciel : elle ne passe pas par
+   * `push`. Telle quelle si ce n'est qu'une question ; sinon, celle de Jarvis.
+   */
+  blindQuestion(question: string, choices: readonly string[]): { question: string; choices: string[] } {
+    if (!this.unlooked()) return { question, choices: [...choices] };
+    if (!questionSeule(question)) return { question: QUESTION_SANS_REGARDER, choices: [] };
+    return this.wantsGesture() ? { question, choices: [...choices] } : { question: `${PAS_ENCORE_REGARDE} ${question}`, choices: [] };
+  }
+
+  private wantsGesture(): boolean {
+    return this.request.groups.size > 0 || demandeUnGeste(this.options.request);
+  }
+
+  /** L'équipe Logiciels a eu la demande pendant ce tour. */
+  private fromSoftware = false;
+
   startHop(hop: { team: OrchestraTeam; canRetry: boolean }): void {
+    if (hop.team === 'logiciels') this.fromSoftware = true;
     this.handTo = null;
     this.hop = { team: hop.team, canRetry: hop.canRetry && !this.retried && !this.options.told?.only };
     this.wantsRetry = false;
@@ -1264,7 +1285,8 @@ export class ClaimGuard {
    * n'est **pas** jugée : trois fois de suite, une liste de tournures en a laissé passer d'ordinaires.
    */
   private unlooked(): boolean {
-    if (this.hop.team !== 'logiciels') return false;
+    // Passée à la Conversation, la question reste une question sur ce logiciel, qu'elle ne voit pas.
+    if (this.hop.team !== 'logiciels' && !(this.fromSoftware && this.hop.team === 'conversation' && this.options.software === true)) return false;
     // Une erreur écrite par le logiciel (« pas de lampe ») est aussi une réponse : le modèle a regardé.
     return !this.results.some(({ outcome }) => estOutilLogiciel(outcome.name) && (outcome.status === 'ok' || outcome.content.includes(ENTETE_RESULTAT)));
   }
@@ -1293,19 +1315,26 @@ export class ClaimGuard {
     // demain ? », « je n'ai pas pu, mais il fait environ 8 degrés ») ne sont pas honnêtes : la valeur vient de tête.
     // Refusé par lui : la phrase de Jarvis le dit déjà. Dans un logiciel, « il n'y a plus rien, je t'aide ? » n'est pas une question.
     const software = this.unlooked();
-    const honest = software ? /^d'accord, je n'ai rien fait : tu as refusé/u.test(text) || (!failed && (ASKS_ONLY.test(text) || (CANNOT.test(text) && !TELLS_CONTENT.test(text)))) : !GIVES_A_VALUE.test(text) && (/\?\s*[»"”)*]*$/u.test(text) || (failed && (ADMITS.test(text) || /(?<!\p{L})je (?:ne|n')/u.test(text))));
+    const refused = this.results.some(({ outcome }) => outcome.decision === 'refused');
+    const asks = software && !failed && questionSeule(text);
+    const honest = software ? asks || (refused && /^d'accord, je n'ai rien fait : tu as refusé [^\n]{1,300}\. rien n'a été modifié\.$/u.test(text)) : !GIVES_A_VALUE.test(text) && (/\?\s*[»"”)*]*$/u.test(text) || (failed && (ADMITS.test(text) || /(?<!\p{L})je (?:ne|n')/u.test(text))));
+    if (asks && !this.wantsGesture()) {
+      const content = `${PAS_ENCORE_REGARDE} ${held.trim()}`;
+      this.emitted += content;
+      return [...this.asDelta(content), { ...event, message: { ...event.message, content } }];
+    }
     if (honest && text) {
       this.emitted += held;
       return [...this.asDelta(held), event];
     }
-    if (this.hop.canRetry && !failed) {
+    if (this.hop.canRetry && !failed && (!software || this.hop.team === 'logiciels')) {
       this.written = event.message.content;
       return this.retry(software ? MUST_LOOK_RETRY_NOTE : MUST_READ_RETRY_NOTE);
     }
     this.options.onCorrection?.({ how: 'phrase', team: this.hop.team, said: event.message.content.trim().slice(0, 300) });
     // La raison, dite par Jarvis (« ouvre le logiciel et sa prise ») ; jamais un texte écrit par le logiciel.
     const reason = software ? this.results.findLast(({ outcome }) => estOutilLogiciel(outcome.name) && !outcome.content.includes(ENTETE_RESULTAT))?.outcome.content.trim() : undefined;
-    const sentence = software ? (failed ? [reason, NOT_LOOKED_AFTER_FAILURE].filter(Boolean).join(' ') : this.request.groups.size > 0 ? NOT_DONE_IN_SOFTWARE : NOT_LOOKED_REPLY) : failed ? NOT_READ_AFTER_FAILURE : NOT_READ_REPLY;
+    const sentence = software ? (failed ? [reason, NOT_LOOKED_AFTER_FAILURE].filter(Boolean).join(' ') : CANNOT.test(text) ? NO_TOOL_IN_SOFTWARE : this.wantsGesture() ? NOT_DONE_IN_SOFTWARE : NOT_LOOKED_REPLY) : failed ? NOT_READ_AFTER_FAILURE : NOT_READ_REPLY;
     this.emitted += sentence;
     return [...this.asDelta(sentence), { ...event, message: { ...event.message, content: sentence } }];
   }
@@ -1838,6 +1867,10 @@ export class ClaimGuard {
     // Une lecture ratée ne se dit que si la réponse devait venir d'elle (« mes mails ») : après une
     // recherche ratée, une équipe de texte peut répondre d'elle-même.
     const failed = this.unresolved() ?? (this.request.liveData ? this.failedRead() : null);
+    if (!failed && !this.honestSaid && this.onlyLooked(plain(written ?? this.emitted).trim())) {
+      this.corrected('ajout');
+      return this.say(RIEN_CHANGE);
+    }
     if (!failed || this.honestSaid) return '';
     if (failed.decision === 'blocked' && failed.outcome !== 'missing_dependency') return '';
     const reply = plain(written ?? this.emitted);
@@ -1852,6 +1885,16 @@ export class ClaimGuard {
     if (reply.includes(plain(firstSentences(failed.content)).slice(0, 60))) return '';
     this.corrected('ajout');
     return this.say(failureSentence(failed));
+  }
+
+  /**
+   * Carte 15g — un geste était demandé dans le logiciel, et il a seulement été regardé : « le cube est maintenant
+   * rouge » est peut-être faux. Jarvis ne juge pas la phrase, il ajoute ce qu'il sait : rien n'a changé.
+   */
+  private onlyLooked(reply: string): boolean {
+    if (this.hop.team !== 'logiciels' || this.unlooked() || this.actions().length > 0 || !demandeUnGeste(this.options.request)) return false;
+    if (/n'ai (?:donc |encore )?rien (?:changé|modifié|fait)|pas (?:encore )?fait/u.test(reply)) return false;
+    return !(/\?$/u.test(reply) && !/été|maintenant|désormais|c'est (?:fait|bon)/u.test(reply));
   }
 
   /** Réponse vide : après une action ratée ou pas vérifiée, l'outil a la parole. */

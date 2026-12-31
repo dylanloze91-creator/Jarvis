@@ -72,6 +72,16 @@ export function questionAuLogiciel(texte: string): boolean {
   return VEUT_SAVOIR.test(phrase) || !(GESTE.test(phrase) || DEMANDE_D_AGIR.test(phrase));
 }
 
+const VERBE_DE_GESTE = '(?:ajout|cre|supprim|enlev|retir|effac|vir|mett|renomm|deplac|boug|tourn|agrandi|redui|color|pein|dupliqu|copi|align|centr|modifi|chang|remplac)';
+/** « Fais-moi la liste » : le verbe est celui d'un geste, pas la demande. */
+const FAIS_LE_POINT = /^(?:jarvis[ ,]+)?fais(?:[ -]moi)? (?:une? |la |le |l')?(?:resume|liste|inventaire|point|topo|description|voir)/u;
+/** La phrase demande-t-elle de changer quelque chose, au début ou plus loin (« … ? supprime ensuite le cube ») ? */
+export function demandeUnGeste(texte: string): boolean {
+  const phrase = plat(texte.replace(/«[^»]*»|"[^"]*"|“[^”]*”/gu, ' '));
+  if (new RegExp(`\\b(?:peux|pourrais|veux|voudrais|aimerais|faudrait|faut)\\b[^.?!]{0,30}\\b${VERBE_DE_GESTE}\\w*`, 'u').test(phrase)) return true;
+  return phrase.split(/[.?!;,]+|\b(?:et|puis|ensuite)\b/u).map((bout) => bout.trim()).some((bout) => bout !== '' && !FAIS_LE_POINT.test(bout) && GESTE.test(bout));
+}
+
 /**
  * « Qu'est-ce qu'il y a dans Dessin ? » : la lecture que Jarvis fait lui-même avant que le modèle parle. Seulement
  * un outil qui regarde, sans rien à remplir, dont le nom dit qu'il liste ou décrit tout ; dans le doute, `null`.
@@ -147,10 +157,32 @@ const QUESTION_DE_SUITE = new RegExp(
   'u',
 );
 
+/**
+ * Tous les mots qu'une telle question peut avoir. Un seul mot d'ailleurs (« la boîte **mail** », « le plan pour
+ * **demain** », « elle est où la **boulangerie** ») et la phrase va au tri, qui lit les derniers échanges : une liste
+ * de débuts de phrases, elle, prenait tout ce qui commençait pareil.
+ */
+const MOTS_DE_SUITE = new Set(
+  ('jarvis et puis non oui alors bon ok super parfait merci ah donc maintenant c est ce que qu quoi il elle ils elles on y a en reste restent la le les l un une des d de du deux trois quatre ' +
+    'autre autres pas avec sans pour ma mon mes ta ton tes sa son ses quel quelle quels quelles combien ou comment tout toute tous toutes t es tu sur vraiment bien encore plus moins je j vois ' +
+    'redis moi reverifie regarde mieux nouveau part pareil vire bouge fait font mesure mesurent sont etait grand grande gros grosse petit petite vide ici dedans toujours s appelle appellent nom taille ' +
+    'couleur position hauteur largeur longueur matiere dernier derniere premier premiere rouge bleu bleue vert verte jaune noir noire blanc blanche orange rose violet gris grise').split(' '),
+);
+const UN_OBJET = new RegExp(`^${OBJET}$`, 'u');
+const mots = (phrase: string): string[] => phrase.match(/[a-z0-9]+/gu) ?? [];
+
 /** Passe avant les autres règles : « et maintenant ? » partait sinon sur Internet. */
 export function questionDeSuite(texte: string, history: readonly ChatMessage[], branches: readonly string[]): boolean {
   const phrase = plat(texte);
-  return branches.length > 0 && phrase.length <= 120 && QUESTION_DE_SUITE.test(phrase) && !IMPRIME.test(phrase) && logicielDAvant(history) !== null;
+  if (!branches.length || phrase.length > 120 || !QUESTION_DE_SUITE.test(phrase)) return false;
+  const dernier = dernierOutil(history);
+  if (!dernier) return false;
+  // « C'est tout ? » : la suite d'une liste, pas d'un geste.
+  if (/c'est tout ?[?]?$/u.test(phrase) && !dernier.startsWith('logiciel_lire_')) return false;
+  // Les noms de la demande d'avant (« ajoute une bille », puis « elle est où la bille ? »).
+  const avant = history.at(-1)?.role === 'user' ? history.slice(0, -1) : history;
+  const deja = new Set(mots(plat(avant.findLast((message) => message.role === 'user')?.content.slice(0, 300) ?? '')).filter((mot) => mot.length > 3));
+  return mots(phrase).every((mot) => MOTS_DE_SUITE.has(mot) || UN_OBJET.test(mot) || deja.has(mot));
 }
 
 export function suiteDuLogiciel(texte: string, history: readonly ChatMessage[], branches: readonly string[]): boolean {
@@ -161,11 +193,16 @@ export function suiteDuLogiciel(texte: string, history: readonly ChatMessage[], 
 
 /** Le logiciel dont on s'est servi au dernier échange. `history` peut finir par la phrase du tour. */
 export function logicielDAvant(history: readonly ChatMessage[]): string | null {
+  const dernier = dernierOutil(history);
+  return dernier && priseDeLOutil(dernier);
+}
+
+function dernierOutil(history: readonly ChatMessage[]): string | null {
   const avant = history.at(-1)?.role === 'user' ? history.slice(0, -1) : history;
   for (let index = avant.length - 1; index >= 0; index -= 1) {
     const message = avant[index]!;
     if (message.role === 'user') return null;
-    if (message.role === 'tool' && estOutilLogiciel(message.toolName ?? '')) return priseDeLOutil(message.toolName!);
+    if (message.role === 'tool' && estOutilLogiciel(message.toolName ?? '')) return message.toolName!;
   }
   return null;
 }

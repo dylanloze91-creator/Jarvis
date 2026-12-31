@@ -245,13 +245,74 @@ describe('une question sur ce que contient le logiciel', () => {
     expect(tour.reponse).toMatch(/pas regardé|pas fait|refus|rien fait/u);
   }, 30_000);
 
-  it('le modèle dit qu’il ne peut pas, ou pose une question : c’est montré', async () => {
+  it('le modèle dit qu’il ne peut pas : Jarvis le dit avec ses mots ; il pose une question : c’est montré', async () => {
     const { dire } = await monter();
-    expect((await dire('Dans Dessin, fais une animation', [{ say: 'Je ne peux pas faire d’animation avec ces outils.' }])).reponse).toContain('Je ne peux pas faire d’animation');
+    expect((await dire('Dans Dessin, fais une animation', [{ say: 'Je ne peux pas faire d’animation avec ces outils.' }, { say: 'Je ne peux pas faire d’animation avec ces outils.' }])).reponse).toContain('pas trouvé d\'outil pour ça');
     expect((await dire('Dans Dessin, ajoute un objet', [{ say: 'Tu veux un cube ou une sphère ?' }])).reponse).toContain('Tu veux un cube');
   }, 30_000);
 
-  it.each(['Ma scène est vide ?', 'Et les lampes ?', 'Il en reste combien ?', 'Elle est de quelle couleur ?', 'C’est tout ?', 'T’es sûr ?', 'Revérifie', 'Redis-moi tout', 'Et à part le cube ?', 'Merci, et il reste quoi ?', 'Super merci, c’est quoi la taille du cube ?', 'Pareil pour la caméra ?', 'Et maintenant ?', 'Vire-le', 'Il y a des lampes dans Dessin ?', 'Dessin a combien de sphères là', 'La sphère de Dessin, elle est grosse ?', 'Fais-moi un résumé de Dessin', 'Alors, Dessin ?'])('juste après un travail dans Dessin : « %s » y va, et rien n’est inventé', async (phrase) => {
+  // Dernier contrôle de la carte : une question ou un « je ne peux pas » qui affirme quand même. La réponse d'un tour
+  // sans lecture ne sort plus que si elle n'est rien d'autre qu'une question courte ; le reste est dit par Jarvis.
+  it.each([
+    'La scène est vide, veux-tu que j’ajoute un cube ?', 'La sphère est rouge et le cube fait deux mètres, tu veux que je change ça ?', 'Oui, ta scène ne contient que la lampe, je la supprime ?', 'D’accord. Le cube est bleu, autre chose ?', 'Je ne sais pas tout, mais le cube est rouge.', 'Je ne peux pas t’en dire plus : la scène est vide.', 'Ta scène est vide.',
+    'Le cube est bleu ?', 'Tu veux garder le cube bleu, puisque la scène est vide ?', 'Tu veux que je supprime la lampe qui reste ?', 'Bleu. Tu veux le changer ?', 'Tu veux savoir la taille du cube bleu – il est seul – ?', 'Quelle couleur veux-tu ? Pour l’instant le cube est bleu', 'Avec ces outils je ne peux pas le changer, le cube est bleu.',
+  ])('la couleur demandée, rien d’ouvert : « %s » n’est jamais montré', async (invente) => {
+    const { dire } = await monter();
+    const texte = await dire('Dans Dessin, de quelle couleur est le cube ?', [{ say: invente }, { say: invente }]);
+    expect(texte.reponse).toContain('pas regardé dans le logiciel');
+    expect(texte.reponse).not.toMatch(/vide|rouge|bleu|lampe|sphère/iu);
+    // La même chose, passée par l'outil qui pose une question.
+    const outil = await dire('Dans Dessin, de quelle couleur est le cube ?', [appel('demander_precision', { question: invente, choix: ['le cube bleu'] })]);
+    expect(outil.reponse).not.toMatch(/vide|rouge|bleu|lampe|sphère/iu);
+    expect(outil.reponse).toContain('pas encore regardé');
+  }, 30_000);
+
+  it('une vraie question courte passe, et Jarvis dit qu’il n’a pas regardé si on lui demandait ce qu’il y a', async () => {
+    const { dire } = await monter();
+    expect((await dire('Dans Dessin, ajoute un objet', [{ say: 'Tu veux un cube, une sphère ou un cylindre ?' }])).reponse).toBe('Tu veux un cube, une sphère ou un cylindre ?');
+    expect((await dire('Dans Dessin, ajoute un objet', [appel('demander_precision', { question: 'Quelle forme veux-tu ?', choix: ['cube', 'sphère'] })])).reponse).toContain('Quelle forme veux-tu ?');
+    // Une autre discussion : la réponse à « Quelle forme veux-tu ? » est attendue dans celle-ci.
+    expect((await (await monter()).dire('Dans Dessin, quelle est la taille de l’objet ?', [{ say: 'De quel objet parles-tu ?' }])).reponse).toBe('Je n\'ai pas encore regardé dans le logiciel. De quel objet parles-tu ?');
+  }, 30_000);
+
+  it('passée à la Conversation, une question sur le logiciel n’y est pas inventée non plus', async () => {
+    const { dire } = await monter();
+    const tour = await dire('Dans Dessin, de quelle couleur est le cube ?', [appel('changer_de_famille', { famille: 'conversation', raison: 'question' }), { say: 'Le cube est bleu.' }, { say: 'Le cube est bleu.' }]);
+    expect(tour.reponse).not.toContain('bleu');
+    expect(tour.reponse).toContain('pas regardé dans le logiciel');
+  }, 30_000);
+
+  it('il a seulement regardé, alors qu’on demandait un geste : Jarvis dit que rien n’a changé', async () => {
+    const { dire, prises } = await monter();
+    await prises.regler('dessin', 'list_objects', 'lecture');
+    const RIEN = 'Je n\'ai rien changé dans le logiciel.';
+    expect((await dire('Dans Dessin, mets le cube en rouge', [appel(LISTER), { say: 'Le cube est maintenant rouge.' }])).reponse).toContain(RIEN);
+    expect((await dire('Qu’est-ce qu’il y a dans Dessin ? supprime ensuite le cube', [appel(LISTER), { say: 'Tout a été effacé.' }])).reponse).toContain(RIEN);
+    expect((await dire('Qu’est-ce qu’il y a dans Dessin ?', [{ say: 'Il y a un cube gris.' }])).reponse).toBe('Il y a un cube gris.');
+    expect((await dire('Dans Dessin, mets le cube en rouge', [appel(LISTER), appel(COULEUR, { name: 'Cube', color: 'rouge' }), { say: 'Le cube est rouge.' }])).reponse).toBe('Le cube est rouge.');
+  }, 30_000);
+
+  it.each([
+    'Le plan pour demain, c’est quoi ?', 'Une boîte mail gratuite, tu conseilles laquelle ?', 'La pièce de théâtre commence à quelle heure ?', 'Et une caméra de surveillance, ça vaut le coup ?', 'Tu es sûr qu’il va pleuvoir ?', 'C’est tout ?', 'Elle est où la boulangerie ?', 'Les objets trouvés ouvrent quand ?', 'Regarde mieux mes mails',
+    'Il reste quoi sur ma liste de courses ?', 'Il reste combien sur mon minuteur ?', 'Et la lampe du salon ?', 'Le plan de métro, c’est lequel ?', 'Ils font quoi ce soir ?',
+  ])('juste après un travail dans Dessin : « %s » n’est pas pour lui', async (phrase) => {
+    const { dire } = await monter();
+    await dire('Dans Dessin, ajoute un cube', [appel(CREER, { type: 'cube', name: 'Boîte' }), { say: 'Le cube est là.' }]);
+    const tour = await dire(phrase, [{ say: 'Bonne question.' }]);
+    expect(tour.equipe).not.toContain('logiciels');
+    expect(tour.reponse).not.toContain('dans le logiciel');
+  }, 30_000);
+
+  it('« c’est tout ? » après une liste lue dans Dessin y retourne ; un nom qu’il vient de dire aussi', async () => {
+    const { dire, prises } = await monter();
+    await prises.regler('dessin', 'list_objects', 'lecture');
+    await dire('Qu’est-ce qu’il y a dans Dessin ?', [{ say: 'Il y a un cube gris.' }]);
+    expect((await dire('C’est tout ?', [appel(LISTER), { say: 'Oui.' }])).equipe).toEqual(['logiciels']);
+    await dire('Dans Dessin, ajoute une bille rouge', [appel(CREER, { type: 'sphere', name: 'Bille' }), { say: 'La bille est là.' }]);
+    expect((await dire('Elle est où la bille ?', [appel(LISTER), { say: 'Au centre.' }])).equipe).toEqual(['logiciels']);
+  }, 30_000);
+
+  it.each(['Ma scène est vide ?', 'Et les lampes ?', 'Il en reste combien ?', 'Elle est de quelle couleur ?', 'T’es sûr ?', 'Revérifie', 'Redis-moi tout', 'Et à part le cube ?', 'Merci, et il reste quoi ?', 'Super merci, c’est quoi la taille du cube ?', 'Pareil pour la caméra ?', 'Et maintenant ?', 'Vire-le', 'Il y a des lampes dans Dessin ?', 'Dessin a combien de sphères là', 'La sphère de Dessin, elle est grosse ?', 'Fais-moi un résumé de Dessin', 'Alors, Dessin ?'])('juste après un travail dans Dessin : « %s » y va, et rien n’est inventé', async (phrase) => {
     const { dire } = await monter();
     await dire('Dans Dessin, ajoute un cube', [appel(CREER, { type: 'cube', name: 'Boîte' }), { say: 'Le cube est là.' }]);
     const invente = { say: 'Il y a une sphère rouge et deux lampes.' };
@@ -265,7 +326,7 @@ describe('une question sur ce que contient le logiciel', () => {
     const { dire, prises } = await monter();
     await prises.regler('dessin', 'get_object_info', 'lecture');
     expect((await dire('Dans Dessin, supprime le truc', [{ say: 'D’accord. Quel objet veux-tu que je supprime ?' }])).reponse).toContain('Quel objet veux-tu');
-    expect((await dire('Dans Dessin, fais tourner le cube', [{ say: 'Dessin ne sait pas faire tourner un objet, je n’ai pas cet outil.' }])).reponse).toContain('ne sait pas faire tourner');
+    expect((await dire('Dans Dessin, fais tourner le cube', [{ say: 'Dessin ne sait pas faire tourner un objet, je n’ai pas cet outil.' }, { say: 'Je n’ai pas cet outil.' }])).reponse).toContain('pas trouvé d\'outil pour ça');
     expect((await dire('Dans Dessin, quelle est la taille de la lampe ?', [appel(INFO, { name: 'Lampe' }), { say: 'Il n’y a pas de lampe dans la scène.' }])).reponse).toBe('Il n’y a pas de lampe dans la scène.');
     const merci = await dire('Merci beaucoup', [{ say: 'Avec plaisir !' }], { tri: 'logiciels' });
     expect(merci.equipe).toEqual(['conversation']);

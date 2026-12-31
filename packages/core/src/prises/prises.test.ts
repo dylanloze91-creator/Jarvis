@@ -22,6 +22,9 @@ import {
   lectureDuContenu,
   logicielsVises,
   questionAuLogiciel,
+  questionDeSuite,
+  questionSeule,
+  demandeUnGeste,
   nomsPourJarvis,
   outilsDuTour,
   priseDeLOutil,
@@ -338,6 +341,35 @@ describe('une question sur ce que contient le logiciel', () => {
       expect(logicielsVises(phrase, ['dessin']), phrase).toEqual(['dessin']);
     for (const phrase of ['Qu’est-ce que Dessin ?', 'Tu connais Dessin ?', 'Il y a une nouvelle version de Dessin', 'Comment faire un cube dans Dessin ?'])
       expect(logicielsVises(phrase, ['dessin']), phrase).toEqual([]);
+  });
+});
+
+describe('ce qui se dit sans avoir regardé', () => {
+  it('seule une question courte passe ; ce qui affirme, même poliment ou avec « ? » au bout, non', () => {
+    for (const phrase of [
+      'Quel objet veux-tu que je supprime ?', 'D’accord. Quel objet veux-tu que je supprime ?', 'Tu veux un cube ou une sphère ?', 'Tu veux un cube, une sphère ou un cylindre ?', 'De quelle couleur le veux-tu ?', 'Quelle taille ?',
+      'Où veux-tu que je le mette ?', 'Peux-tu me donner le nom exact de l’objet ?', 'Est-ce que tu veux que je l’enregistre ?', 'Quel objet souhaitez-vous supprimer ?', 'Lequel ?', 'Comment veux-tu l’appeler ?', 'Bien sûr ! Quelle forme préfères-tu ?',
+    ]) expect(questionSeule(phrase), phrase).toBe(true);
+    for (const phrase of [
+      'La scène est vide, veux-tu que j’ajoute un cube ?', 'La sphère est rouge et le cube fait deux mètres, tu veux que je change ça ?', 'Oui, ta scène ne contient que la lampe, je la supprime ?', 'D’accord. Le cube est bleu, autre chose ?', 'Je ne sais pas tout, mais le cube est rouge.',
+      'Le cube est bleu, non ?', 'Bleu ?', 'Tu veux savoir que le cube est rouge ?', 'Quel cube, le rouge est déjà là ?', 'Tu veux le changer puisqu’il est bleu ?', 'Tu veux quoi ? Il est bleu.', 'Oui le cube est bleu. Lequel veux-tu ?', 'Quel objet ? Le cube ? Il est bleu ?', 'Tu veux que je supprime les deux lampes qui restent ?', '', 'Voilà.',
+    ]) expect(questionSeule(phrase), phrase).toBe(false);
+  });
+
+  it('un geste demandé, même après une question', () => {
+    for (const phrase of ['Dans Dessin, mets le cube en rouge', 'Qu’est-ce qu’il y a dans Dessin ? supprime ensuite le cube', 'Tu peux supprimer le cube dans Dessin ?', 'Regarde dans Dessin et enlève la lampe', 'Je voudrais que tu mettes le tube en bleu dans Dessin']) expect(demandeUnGeste(phrase), phrase).toBe(true);
+    for (const phrase of ['Qu’est-ce qu’il y a dans Dessin ?', 'Fais-moi un résumé de Dessin', 'Dans Dessin, de quelle couleur est le cube ?', 'Tu peux me donner la liste des objets dans Dessin ?', 'Montre-moi les objets de Dessin']) expect(demandeUnGeste(phrase), phrase).toBe(false);
+  });
+
+  it('une suite courte n’a que des mots de la scène : un mot d’ailleurs l’envoie au tri', () => {
+    const avant = (outil: string) => [createMessage('user', 'Dans Dessin, ajoute une bille'), createMessage('tool', 'ok', { toolName: outil, toolStatus: 'ok' }), createMessage('assistant', 'Voilà.')];
+    const suite = (phrase: string, outil = 'logiciel_agir_dessin__create_object') => questionDeSuite(phrase, avant(outil), ['dessin']);
+    for (const phrase of ['Et les lampes ?', 'Il en reste combien ?', 'Elle est où la bille ?', 'Elle est où ?', 'T’es sûr ?', 'Et maintenant ?', 'Il reste quoi ?', 'Et le cube rouge ?', 'C’est quoi la taille du cube ?', 'Encore un']) expect(suite(phrase), phrase).toBe(true);
+    for (const phrase of [
+      'Le plan pour demain, c’est quoi ?', 'Une boîte mail gratuite, tu conseilles laquelle ?', 'La pièce de théâtre commence à quelle heure ?', 'Tu es sûr qu’il va pleuvoir ?', 'Elle est où la boulangerie ?', 'Les objets trouvés ouvrent quand ?', 'Regarde mieux mes mails', 'Il reste quoi sur ma liste de courses ?',
+      'Il reste combien sur mon minuteur ?', 'C’est quoi la taille de la tour Eiffel ?', 'Il fait combien dehors ?', 'Et la caméra du garage ?', 'C’est quoi le nom du président ?', 'Redis-moi la météo', 'C’est tout ?',
+    ]) expect(suite(phrase), phrase).toBe(false);
+    expect(suite('C’est tout ?', 'logiciel_lire_dessin__list_objects')).toBe(true);
   });
 });
 

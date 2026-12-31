@@ -1733,6 +1733,8 @@ export class ChatSession {
             // Carte 04n : dire arrêté ce qui tourne, sans outil, est faux quelle que soit la demande.
             running: [...(running.musique ? (['musique'] as const) : []), ...(running.minuteurs?.length && !timerJustStopped(conversation.messages) ? (['minuteur'] as const) : [])],
             handable: teamsNow,
+            // Carte 15g : la phrase porte sur ce logiciel, quelle que soit l'équipe qui finit par répondre.
+            ...(logicielsVises(asks(), this.software()).length > 0 ? { software: true } : {}),
             // Carte 04m : la lecture d'office est coupée quand on se reprend ; une météo ou un cours ne sort alors jamais sans relevé.
             ...(repaired && planCurrentInfoTurn(input.text, new Date(), settings.homeLocation ?? null).action !== 'none' ? { mustRead: true } : {}),
           },

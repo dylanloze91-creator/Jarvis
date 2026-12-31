@@ -436,6 +436,7 @@ export async function* runWithSafetyNet(
       break;
     }
     if (step.kind === 'precision' || step.kind === 'abandon') {
+      if (step.kind === 'precision' && guard) step = { ...step, ...guard.blindQuestion(step.question, step.choices) };
       // Une partie de la demande peut être déjà faite : elle est dite avant la question ou l'échec.
       const rest = step.kind === 'abandon' ? step.text : precisionQuestionText(step.question, step.choices);
       const text = [...new Set(achieved.filter(Boolean)), rest].join(' ');
