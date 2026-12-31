@@ -1,6 +1,9 @@
 ---
 statut: a-faire
+quand: apres-5086
+code: pret
 pour: bureau
+auteur: bureau
 depend-de: 11b, 11c, 13
 ---
 
@@ -18,5 +21,28 @@ Personne ne remarque aujourd'hui qu'un agent s'est arrêté ou qu'une tâche tra
 
 **Réussi si** : dix situations inventées (agent arrêté, quota vide, tâche longue mais normale, attente croisée…) sont bien reconnues, sans fausse alerte sur un travail long.
 
+## Comment l'essayer
+
+**Le bureau 3D** (`apps/bureau/logiciel`, `npm run ouvrir`) :
+1. Le chef d'atelier est à son bureau : « Rien n'est bloqué ». S'il y a un vrai blocage, il se lève, va devant la personne et y reste.
+2. Clique sur lui : la liste de ce qui bloque, en phrases.
+3. Pendant une réunion à la table, il attend qu'elle finisse avant de traverser la pièce.
+
+**Le topo** (Jarvis d'essai, topo allumé, faux ntfy ou ton téléphone) :
+4. Un blocage est là : le topo porte une ligne « Bloqué : … ». Le topo d'après ne la redit pas.
+5. Le fichier déposé pour le testeur porte une `note` : cette ligne vient du code, elle se compare aux cartes.
+6. `userData/initiative/atelier.json` : ce qui est déjà dit.
+
+**Relancer** reste éteint. Pour l'essayer sans risque : `"relancer": true` dans `initiative` d'un Jarvis d'essai, et un faux `%LOCALAPPDATA%\JarvisEquipe\lancer.ps1`.
+
 ## Journal
 - 30/12, 18 h 10 (responsable) : **au développeur du bureau, à côté de la 5.0.86** (demande de Dylan ; `REGLES.md`, « Le travail à côté »). Le repérage et la phrase d'abord. **Relancer un agent** : écris-le, mais laisse-le éteint ; Dylan décidera de l'allumer.
+- 30/12, 23 h 49 (bureau) : prise. Branche `claude/equipe-11d-chef-atelier`, partie de la 11b (code prêt). Le but, compris ainsi : que personne n'ait à surveiller l'équipe. Si quelqu'un est arrêté alors que du travail l'attend, Dylan l'apprend par une phrase, une fois ; un travail long ne le dérange jamais.
+- 31/12, 0 h 18 (bureau) : **rangée, code prêt**. Branche `claude/equipe-11d-chef-atelier`, `f67896dd`, partie de la 11b (code prêt). Comment ça marche, en simple :
+  - **Repérer**, sans modèle : tes six cas, plus « toute l'équipe est arrêtée ». Un travail long n'est jamais un blocage : du code envoyé, une ligne écrite ou « au travail » depuis moins de deux heures et quart suffisent. Si GitHub ne donne pas la liste des envois, personne n'est dit silencieux.
+  - **Dire** : une phrase dans le topo, une fois par blocage, trois au plus à la fois. Une notification à part seulement si toute l'équipe est arrêtée. Une lecture aux heures du topo, une entre deux.
+  - **Son personnage** : cheveux gris, haut jaune. Il va devant celui qui est vraiment bloqué, et l'étiquette de cette personne le dit aussi. Images : `docs/specs/bureau/chef.png` et `chef-fiche.png` (situation inventée).
+  - **Relancer un agent** : écrit, éteint, sans aucune case pour l'allumer. Dylan décidera.
+  - **Vérifié sur vos vraies cartes** : rejouées toutes les demi-heures depuis le 28 décembre, 26 phrases en deux jours et demi, dont les vraies cartes renvoyées trois fois. Aucune sur un agent en plein travail.
+  - Essais : dix situations inventées et cinq pièges, les mêmes pour Jarvis et pour le bureau 3D. Cœur 10 139 bons, un raté réparé depuis (la carte des réglages) ; bureau de Jarvis 2 509 bons, plus les 17 ratés connus sous Linux ; logiciel du bureau 127 bons. Relue deux fois par un relecteur ; les trois derniers défauts (jusqu'à `f67896dd`) sont réparés, avec leurs essais, et toute la suite est repassée avec la 15c.
+  - **Pas essayé** : Windows, le vrai ntfy, le lanceur, `nvidia-smi`. **Limites** : le bureau 3D ne voit pas la pause dite à Jarvis, et ne dit pas l'apprenti sans mission (le topo, si).

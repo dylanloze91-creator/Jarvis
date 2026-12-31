@@ -70,6 +70,13 @@ Missions 2, 3 et 4 : réussies du premier coup, sans clé. Depuis, plus aucune d
 - **Essai 4**, avec une méthode (« liste dix façons de raconter une chose passée ») : 28 sur 30, 25 min, code propre. Il fait bien la liste, mais y met des mots exacts : « il était », « c'était », pas « finissait ». Et « lundi » suffit à croire que c'est à venir, même dans « lundi dernier ». **Ratée.**
 - **Leçon** : il couvre les exemples qu'il a écrits, pas la famille. Il n'essaie pas une phrase que sa liste ne contient pas.
 
+## Mission 03c-4, un petit projet inventé, par la fenêtre (30/12)
+
+- **Demande** : une page pour partager les frais d'un week-end, écrite comme quelqu'un qui ne code pas. 15 cas cachés, écrits avant.
+- **Première fois** : page blanche, à cause de Jarvis ; son code, rendu lisible, 14 sur 15. Corrigé : 15 sur 15.
+- **Refaite de zéro**, Jarvis réparé : 12 sur 15 en six minutes et demie, puis **15 sur 15** en quatre minutes, avec seulement ce que verrait un humain.
+- **Leçon** : il dit « la plus courte possible » dans son code sans le vérifier, deux fois sur deux au premier essai. Dès qu'on lui montre un exemple, il trouve une vraie méthode.
+
 ## Défauts vus (Qwen 4)
 
 - **Son essai ne prouve pas la correction** : le cas « fausse alerte » qu'il a écrit passe aussi avec l'ancien code (mission 3). Le testeur a ajouté un cas qui l'attrape.

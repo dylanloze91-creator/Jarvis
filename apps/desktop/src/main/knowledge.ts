@@ -25,6 +25,12 @@ import {
   resolveLocalOllamaBase,
   type ImportResult,
   type KnowledgeStats,
+  type RecallAsked,
+  toldByUser,
+  addsNothing,
+  canAnswer,
+  saysSomething,
+  type RecalledQuote,
   type LearningRecord,
   type Preview,
   type RetainResult,
@@ -64,7 +70,19 @@ const OVERLAP = 250;
 const MAX_FILES = 200;
 const MAX_WALK_DEPTH = 8;
 const MAX_CHUNKS = 4_000;
-const MAX_CONVERSATION_CHARS = 40_000;
+/** Un passage de discussion : des échanges entiers, jusqu'à cette taille. Un échange plus long est coupé. */
+const EXCHANGE_CHARS = 1_200;
+/** Le titre d'un passage daté. Ceux d'avant la carte 04l portaient la date de leur dernier rangement : jour inconnu. */
+const DATED = 'Discussion du ';
+
+/** Un échange d'une discussion, avec sa date et l'appareil : ce que l'armoire garde (carte 04l). */
+export interface ExchangeToKeep {
+  /** « user: … » puis « assistant: … ». */
+  text: string;
+  at: number;
+  /** « le téléphone », « l'enceinte »… Absent : le PC. */
+  from?: string;
+}
 const TEXT_EXTENSIONS = new Set([
   '.txt',
   '.md',
@@ -173,11 +191,12 @@ export class KnowledgeStore {
 
     const embedding = await this.embed(q, settings).catch(() => null);
     const terms = tokenize(q);
-    const pool = (kind ? index.chunks.filter((chunk) => chunk.kind === kind) : index.chunks).filter(servable);
+    const pool = (kind ? index.chunks.filter((chunk) => chunk.kind === kind) : index.chunks).filter(servable).flatMap(onlyTold);
     const scored = pool.map((chunk) => {
       const lexical = lexicalScore(terms, `${chunk.title} ${chunk.text}`);
       const semantic = embedding && chunk.embedding ? cosine(embedding, chunk.embedding) : 0;
-      const score = embedding ? semantic * 0.78 + lexical * 0.22 : lexical;
+      // Sans vecteur (vieux passage, modèle arrêté ce jour-là), seuls ses mots parlent pour lui.
+      const score = embedding ? (chunk.embedding ? semantic * 0.78 + lexical * 0.22 : lexical * 0.9) : lexical;
       return { chunk, score };
     });
 
@@ -186,6 +205,123 @@ export class KnowledgeStore {
       .sort((a, b) => b.score - a.score)
       .slice(0, Math.max(1, Math.min(limit, 8)))
       .map((item) => item.chunk);
+  }
+
+  /** Ce qui a été effacé pendant qu'un rangement attendait ses vecteurs : il ne doit pas le remettre. */
+  private readonly forgotten = new Map<string, number>();
+  private forgottenAll = 0;
+  private lastTurn = 0;
+  private readonly storedTurn = new Map<string, number>();
+  private era(source: string): number {
+    return this.forgottenAll + (this.forgotten.get(source) ?? 0);
+  }
+
+  /**
+   * Carte 04l — le bon tiroir : les phrases de l'utilisateur qui parlent du sujet, au moment dit, la plus récente d'abord. Un mot
+   * rare compte plus qu'un mot courant. Sans sujet (« de quoi on a parlé hier ? ») : celles du moment. `here` : ce qu'il vient de
+   * dire dans cette discussion, peut-être pas encore rangé.
+   */
+  async recallTalk(question: string, asked: RecallAsked, settings: Settings, here: readonly RecalledQuote[] = [], limit = 3): Promise<RecalledQuote[]> {
+    const { moment } = asked;
+    const seen = new Set<string>();
+    const pool = [
+      ...here.filter((one) => saysSomething(one.text)).map((one) => ({ ...one, embedding: undefined as number[] | undefined })),
+      ...(await this.load()).chunks
+        .filter((item) => item.kind === 'conversation' && !item.learning)
+        .flatMap((item) => toldByUser(item.text).map((text) => ({ text, at: item.title.startsWith(DATED) ? item.updatedAt : null, embedding: item.embedding }))),
+    ].filter(({ text, at }) => {
+      const key = tokenize(text).join(' ');
+      if (seen.has(key) || addsNothing(text, question) || !canAnswer(text, asked) || (moment && (at === null || at < moment.from || at >= moment.to))) return false;
+      seen.add(key);
+      return true;
+    });
+    const recent = (quotes: typeof pool): RecalledQuote[] => [...quotes].sort((a, b) => (b.at ?? 0) - (a.at ?? 0)).map(({ text, at }) => ({ text, at }));
+    if (!asked.subjects.length) {
+      const dated = pool.filter((one) => one.at !== null).sort((a, b) => a.at! - b.at!);
+      if (asked.latest || dated.length <= limit) return recent(dated.slice(-limit));
+      // Une journée peut être longue : des phrases réparties sur tout le moment, pas seulement sa fin.
+      return recent(Array.from({ length: limit }, (_, i) => dated[Math.round((i * (dated.length - 1)) / (limit - 1))]!));
+    }
+    const subjects = [...new Set(asked.subjects.map(shortWord))];
+    const words = pool.map((one) => new Set(tokenize(one.text).map(shortWord)));
+    const weight = new Map(subjects.map((word) => [word, Math.log(1 + pool.length / (1 + words.filter((set) => set.has(word)).length))]));
+    const total = [...weight.values()].reduce((sum, value) => sum + value, 0) || 1;
+    const vector = await this.embed(question, settings).catch(() => null);
+    const scored = pool.map((one, i) => {
+      const lexical = subjects.reduce((sum, word) => sum + (words[i]!.has(word) ? weight.get(word)! : 0), 0) / total;
+      const semantic = vector && one.embedding ? cosine(vector, one.embedding) : 0;
+      const hinted = asked.hints?.some((word) => words[i]!.has(shortWord(word))) ? 0.5 : 0;
+      return { one, lexical, score: lexical + semantic * 0.4 + hinted };
+    });
+    const found = scored.filter((item) => item.lexical >= ENOUGH_WORDS[asked.kind]).sort((a, b) => b.score - a.score || (b.one.at ?? 0) - (a.one.at ?? 0));
+    const best = found[0]?.score ?? 0;
+    return recent(found.filter((item) => item.score >= best * 0.75).slice(0, limit).map((item) => item.one));
+  }
+
+  /**
+   * Ce que la mémoire en a noté (« souviens-toi que… », les fiches), à citer. `imported` : seule une ligne du fichier donné par
+   * l'utilisateur en parle ; elle garde son chemin et ses protections (carte 09i).
+   */
+  async memoryFacts(asked: RecallAsked, limit = 3): Promise<{ facts: string[]; imported: boolean }> {
+    const subjects = [...new Set(asked.subjects.map(shortWord))];
+    const found = (await this.load()).chunks
+      .filter((item) => item.kind === 'memory' && servable(item) && item.title !== 'Vidéo en mémoire' && canAnswer(item.text, asked) && (!item.learning || item.learning.retained))
+      .map((item) => {
+        const words = new Set(tokenize(item.text).map(shortWord));
+        return { item, score: subjects.filter((word) => words.has(word)).length };
+      })
+      .filter(({ score }) => score >= Math.max(1, subjects.length * 0.6))
+      .sort((a, b) => b.score - a.score || b.item.updatedAt - a.item.updatedAt);
+    const own = found.filter(({ item }) => !item.learning?.retained?.author);
+    return { facts: own.filter(({ score }) => score === own[0]!.score).slice(0, limit).map(({ item }) => item.text), imported: found.length > own.length };
+  }
+
+  /** Au démarrage : les passages de discussions supprimées avant que l'armoire sache les oublier. */
+  async pruneConversations(existing: readonly string[]): Promise<void> {
+    const kept = new Set(existing.map((id) => `conversation:${id}`));
+    const orphan = (item: KnowledgeChunk): boolean => item.kind === 'conversation' && item.source.startsWith('conversation:') && !kept.has(item.source);
+    if (!(await this.load()).chunks.some(orphan)) return;
+    await this.mutate((index) => {
+      index.chunks = index.chunks.filter((item) => !orphan(item));
+    });
+  }
+
+  /** Les oublis faits depuis le démarrage : un rangement commencé avant ne remet pas ce qu'ils ont ôté. */
+  private readonly forgets: { turn: number; gone: (exchange: string, conversationId: string) => boolean }[] = [];
+
+  /** « Oublie ça » : les échanges visés sortent des passages de discussion ; les autres échanges du passage restent. */
+  async forgetTalk(gone: (exchange: string, conversationId: string) => boolean): Promise<boolean> {
+    this.forgets.push({ turn: this.lastTurn, gone });
+    const strip = (item: KnowledgeChunk): KnowledgeChunk[] => (item.kind === 'conversation' && !item.learning ? withoutExchanges(item, gone) : [item]);
+    // Rien à ôter (« oublie ça » dit pour « laisse tomber ») : le fichier n'est pas réécrit.
+    if ((await this.load()).chunks.every((item) => strip(item)[0] === item)) return false;
+    await this.mutate((index) => {
+      index.chunks = index.chunks.flatMap(strip);
+    });
+    return true;
+  }
+
+  /** Les « souviens-toi que… » visés par un oubli : dans l'index et dans `memory/*.json`. Rend leurs textes. */
+  async forgetTold(gone: (text: string) => boolean): Promise<string[]> {
+    if (!toldOf(await this.load()).some((item) => gone(item.text))) return [];
+    let texts: string[] = [];
+    await this.mutate((index) => {
+      const out = toldOf(index).filter((item) => gone(item.text));
+      const ids = new Set(out.map((item) => item.id));
+      texts = out.map((item) => item.text);
+      index.chunks = index.chunks.filter((item) => !ids.has(item.id));
+    });
+    if (texts.length) await this.forgetMemoryTexts(texts);
+    return texts;
+  }
+
+  /** Discussion supprimée (ou toutes) : l'armoire l'oublie aussi. */
+  async forgetConversation(id?: string): Promise<void> {
+    if (id === undefined) this.forgottenAll += 1;
+    else this.forgotten.set(`conversation:${id}`, (this.forgotten.get(`conversation:${id}`) ?? 0) + 1);
+    await this.mutate((index) => {
+      index.chunks = index.chunks.filter((item) => item.kind !== 'conversation' || (id !== undefined && item.source !== `conversation:${id}`));
+    });
   }
 
   async searchDocuments(query: string, settings: Settings, limit = 6): Promise<KnowledgeChunk[]> {
@@ -252,29 +388,56 @@ export class KnowledgeStore {
     return { files: files.length, chunks: produced.length };
   }
 
-  async indexConversation(source: string, text: string, settings: Settings): Promise<number> {
-    // Une discussion commune dure des heures : sa fin compte, pas ses quarante mille premiers caractères.
-    const clipped = text.trim().slice(-MAX_CONVERSATION_CHARS);
-    if (!clipped) return 0;
-    const chunks = splitText(clipped);
+  /**
+   * Carte 04l — la discussion entière est rangée, du premier au dernier échange (avant : ses quarante mille derniers
+   * caractères). Les passages partent du début : ils ne bougent plus une fois pleins, et un passage déjà rangé garde
+   * son vecteur. Un tour de plus n'en calcule donc qu'un ou deux ; avant, tous glissaient et étaient recalculés.
+   */
+  async indexConversation(source: string, text: string, settings: Settings, exchanges: readonly ExchangeToKeep[] = []): Promise<number> {
+    const parts = exchanges.length ? groupExchanges(exchanges) : splitText(text).map((part): { text: string; at?: number; title?: string } => ({ text: part }));
+    if (!parts.length) return 0;
+    const era = this.era(source);
+    const turn = (this.lastTurn += 1);
+    const all = (await this.load()).chunks;
+    // Par le texte : un échange retiré au début ne fait pas tout recalculer.
+    const known = new Map(all.filter((item) => item.source === source).map((item) => [item.text, item]));
+    /** Les passages rangés modèle arrêté reçoivent leur vecteur aux tours suivants, quelques-uns à la fois. */
+    let late = all.filter((item) => item.embedding).length < MAX_CHUNKS ? 5 : 0;
     const built: KnowledgeChunk[] = [];
-    for (const [i, part] of chunks.entries()) {
+    /** Modèle absent (jeu en cours, Ollama arrêté) : une seule tentative, pas une par passage. */
+    let reachable = true;
+    for (const [i, part] of parts.entries()) {
       const chunk: KnowledgeChunk = {
-        id: hash(`${source}:${i}:${part}`),
+        id: hash(`${source}:${i}:${part.text}`),
         source,
-        title: 'Conversation Jarvis',
-        text: part,
+        title: part.title ?? 'Conversation Jarvis',
+        text: part.text,
         kind: 'conversation',
-        updatedAt: Date.now(),
+        updatedAt: part.at ?? Date.now(),
       };
-      chunk.embedding = (await this.embed(part, settings).catch(() => null)) ?? undefined;
+      const before = known.get(chunk.text);
+      if (before && (before.embedding || !reachable || late <= 0)) {
+        // Le même objet de date : un passage rangé ne rajeunit pas à chaque tour.
+        chunk.embedding = before.embedding;
+        if (part.at === undefined) chunk.updatedAt = before.updatedAt;
+      } else if (reachable) {
+        if (before) late -= 1;
+        chunk.embedding = (await this.embed(part.text, settings).catch(() => null)) ?? undefined;
+        reachable = chunk.embedding !== undefined;
+      }
       built.push(chunk);
     }
     await this.mutate((index) => {
+      // Supprimée pendant l'attente : elle ne revient pas.
+      if (this.era(source) !== era) return;
+      // Deux tours rapprochés : le plus ancien, fini après, n'écrase pas le plus récent.
+      if ((this.storedTurn.get(source) ?? 0) > turn) return;
+      this.storedTurn.set(source, turn);
       // Modèle indisponible (jeu en cours, Ollama arrêté) : le vecteur déjà calculé pour ce passage est gardé.
       const before = new Map(index.chunks.filter((item) => item.source === source && item.embedding).map((item) => [item.text, item.embedding]));
       for (const chunk of built) chunk.embedding ??= before.get(chunk.text);
-      index.chunks = [...index.chunks.filter((item) => item.source !== source), ...built];
+      const kept = this.forgets.filter((one) => one.turn >= turn).reduce((chunks, { gone }) => chunks.flatMap((item) => withoutExchanges(item, gone)), built);
+      index.chunks = [...index.chunks.filter((item) => item.source !== source), ...kept];
       capIndex(index);
     });
     return built.length;
@@ -282,7 +445,10 @@ export class KnowledgeStore {
 
   /** Après une partie : les passages gardés sans vecteur le reçoivent, les plus récents d'abord. S'arrête au premier échec. */
   async fillEmbeddings(settings: Settings, max = 200): Promise<number> {
-    const missing = (await this.load()).chunks.filter((item) => !item.embedding && !item.learning).sort((a, b) => b.updatedAt - a.updatedAt).slice(0, max);
+    const chunks = (await this.load()).chunks;
+    // Au-delà du plafond, les vieux passages de discussion vivent sans vecteur : ne pas les recalculer pour les perdre encore.
+    const room = MAX_CHUNKS - chunks.filter((item) => item.embedding).length;
+    const missing = chunks.filter((item) => !item.embedding && !item.learning).sort((a, b) => b.updatedAt - a.updatedAt).slice(0, Math.max(0, Math.min(max, room)));
     const found = new Map<string, number[]>();
     for (const chunk of missing) {
       const vector = await this.embed(chunk.text, settings).catch(() => null);
@@ -639,7 +805,8 @@ export class KnowledgeStore {
     if (modern?.ok) {
       const data = (await modern.json()) as { embeddings?: number[][] };
       const vector = data.embeddings?.[0];
-      if (Array.isArray(vector) && vector.length >= 16) return vector;
+      // Quatre décimales suffisent à comparer, et le fichier, réécrit à chaque tour, pèse deux fois moins.
+      if (Array.isArray(vector) && vector.length >= 16) return vector.map((value) => Math.round(value * 1e4) / 1e4);
     }
 
     const legacy = await this.fetch(`${base}/api/embeddings`, {
@@ -907,12 +1074,30 @@ function normalizeText(text: string, file: string): string {
   return text;
 }
 
+/** « La clé », « les clés » : le même mot. */
+const shortWord = (word: string): string => word.slice(0, 5).replace(/[sx]$/u, '');
+/**
+ * Assez de mots du sujet, les plus rares surtout : un mot courant en commun, ou le sens seul, ramènerait n'importe quoi. Une
+ * question « … déjà ? » peut être de culture générale : il les faut tous.
+ */
+const ENOUGH_WORDS: Record<RecallAsked['kind'], number> = { ours: 0.45, souviens: 0.45, perso: 0.6, deja: 0.999 };
+
+/** Des discussions passées, seul sort ce que l'utilisateur a dit : une réponse de Jarvis n'est pas une preuve. */
+function onlyTold(item: KnowledgeChunk): KnowledgeChunk[] {
+  if (item.kind !== 'conversation' || item.learning) return [item];
+  const told = toldByUser(item.text);
+  return told.length ? [{ ...item, text: told.map((text) => `user: ${text}`).join('\n') }] : [];
+}
+
 function tokenize(text: string): string[] {
   return (
     text
       .toLocaleLowerCase('fr-FR')
       .normalize('NFD')
       .replace(/[\u0300-\u036f]/g, '')
+      // « Sœur » et « soeur » : le même mot, au rangement comme à la recherche.
+      .replace(/œ/g, 'oe')
+      .replace(/æ/g, 'ae')
       .match(/[\p{L}\p{N}]{2,}/gu) ?? []
   );
 }
@@ -970,12 +1155,48 @@ async function readJsonArray(path: string): Promise<unknown[]> {
   }
 }
 
+/** Un passage sans les échanges oubliés : le même objet si rien n'y est visé, aucun s'il ne reste rien. Son vecteur, calculé avec eux, part aussi. */
+function withoutExchanges(item: KnowledgeChunk, gone: (exchange: string, conversationId: string) => boolean): KnowledgeChunk[] {
+  const parts = item.text.split(/\n(?=user: )/u);
+  const kept = parts.filter((part) => !gone(part, item.source.replace(/^conversation:/u, '')));
+  if (kept.length === parts.length) return [item];
+  if (!kept.length) return [];
+  const { embedding: _embedding, ...rest } = item;
+  const text = kept.join('\n');
+  return [{ ...rest, id: hash(`${item.source}:${item.id}:${text}`), text }];
+}
+
+/** Des échanges entiers mis bout à bout. Le titre dit quand, et depuis quel appareil si ce n'est pas le PC. */
+function groupExchanges(exchanges: readonly ExchangeToKeep[]): Array<{ text: string; at: number; title: string }> {
+  const groups: Array<{ text: string; at: number; title: string }> = [];
+  let day = '';
+  for (const { text, at, from } of exchanges) {
+    const clean = text.replace(/\r/g, '').trim();
+    if (!clean) continue;
+    const title = `${DATED}${new Date(at).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}${from ? `, depuis ${from}` : ''}`;
+    const last = groups.at(-1);
+    // Une heure au plus par passage : « hier soir » ne doit pas manquer ce qui suit une discussion commencée à 17 h 30.
+    if (last && title === day && at - last.at < 3_600_000 && last.text.length + clean.length < EXCHANGE_CHARS) last.text += `\n${clean}`;
+    else if (clean.length <= CHUNK_CHARS) groups.push({ text: clean, at, title });
+    // Chaque morceau d'un long message garde son auteur : sans lui, il ne sortirait plus.
+    else for (const [i, piece] of splitText(clean).entries()) groups.push({ text: i > 0 && clean.startsWith('user: ') && !clean.includes('\nassistant: ') ? `user: ${piece}` : piece, at, title });
+    day = title;
+  }
+  return groups;
+}
+
+/**
+ * Carte 04l — rien ne tombe de l'armoire. Le poids du fichier vient des vecteurs : au-delà du plafond, les plus vieux
+ * passages de discussion perdent le leur et gardent leurs mots, encore trouvables. Les documents gardent leur place : une
+ * longue discussion ne les chasse pas (au moins six places sur dix pour eux s'ils en ont besoin).
+ */
 function capIndex(index: KnowledgeIndex): void {
   if (index.chunks.length <= MAX_CHUNKS) return;
+  const recent = (kind: KnowledgeChunk['kind']): KnowledgeChunk[] => index.chunks.filter((item) => item.kind === kind).sort((a, b) => b.updatedAt - a.updatedAt);
   const memories = index.chunks.filter((item) => item.kind === 'memory');
-  const rest = index.chunks
-    .filter((item) => item.kind !== 'memory')
-    .sort((a, b) => b.updatedAt - a.updatedAt);
+  const talks = recent('conversation');
   const budget = Math.max(0, MAX_CHUNKS - memories.length);
-  index.chunks = [...memories, ...rest.slice(0, budget)];
+  const files = recent('file').slice(0, Math.max(budget - talks.length, Math.floor(budget * 0.6)));
+  for (const item of talks.slice(Math.max(0, budget - files.length))) delete item.embedding;
+  index.chunks = [...memories, ...files, ...talks];
 }

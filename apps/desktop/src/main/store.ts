@@ -121,6 +121,12 @@ export class FileConversationStore implements ConversationStore {
     return conversations.sort((a, b) => b.updatedAt - a.updatedAt).map(summarize);
   }
 
+  /** Les discussions qui ont encore un fichier, même illisible ou mis de côté. `null` : dossier absent, on ne sait pas. */
+  async ids(): Promise<string[] | null> {
+    const files = await readdir(this.dir).catch(() => null);
+    return files && [...new Set(files.filter((file) => file.includes('.json')).map((file) => file.slice(0, file.indexOf('.json'))))];
+  }
+
   async get(id: string): Promise<Conversation | null> {
     return this.locked(id, () => this.read(id).catch(() => null));
   }

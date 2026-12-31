@@ -6,16 +6,18 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Senior
 
-- **État** : au travail, 30/12 22 h 55 (04l)
+- **État** : au travail, 31/12 01 h 11 (03z)
+- **04l** (se souvenir) : les quatre réponses inventées sont corrigées, rendue au testeur. Pas encore réessayée avec le vrai modèle.
+- **Décidé par Dylan (04l)** : un mot de passe dit dans une discussion peut être gardé et redit.
 - **09j** (« Annuler » dans VX) : validée dans la vraie fenêtre. La suite attend la publication.
-- **04l** (se souvenir) : nouvelle méthode en cours. Jarvis citera tes phrases mot pour mot au lieu de les raconter, et dira « je ne retrouve pas » sinon.
 
 ## Testeur
 
-- **État** : au travail, 30/12 22 h 47. Qwen 4 commence sa mission sur la 3080.
-- **Version commune, vérifiée sur Windows** : 12 348 essais bons ; deux ont raté parce que le PC était chargé, rejoués seuls ils passent.
-- **Machine louée** : supprimée à 20 h 39, vérifié. Dépense totale : 3,17 $ sur 5.
-- **Qwen 4** : cinq missions réussies aujourd'hui, une ratée, une pas gardée. La prochaine est prête, avec ses 15 essais : une page pour partager les frais d'un week-end.
+- **État** : terminé, 31/12 0 h 59. La 3080 est libre.
+- **Version commune, vérifiée sur Windows** : 12 805 essais bons, aucun raté, mémoire des discussions comprise.
+- **Mémoire des discussions** : réunie. 19 souvenirs sur 20 dans une discussion de 300 échanges, aucun faux souvenir.
+- **Qwen 4** : ses dix missions sont faites. La dernière, une page pour partager les frais, est allée de la demande au résultat par la fenêtre seule : 12 sur 15, puis 15 sur 15.
+- **Page blanche et deuxième modification refusée** : réparées et essayées en vrai, mais renvoyées : la page vérifiée en cachette pouvait allumer la caméra. Chez le senior ; je revérifie sous Windows ensuite.
 - **À demander à Dylan** : rien.
 
 ## Vérificateur
@@ -27,21 +29,21 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Bureau
 
-- **État** : au travail, 30/12 22 h 57
-- **Parler de l'équipe à Jarvis** (11a, à vérifier) : « où en est l'équipe ? », « qu'est-ce qui m'attend ? », répondre, laisser un ordre, ajouter une idée.
-- Un « oui » ne compte que juste après la question posée ; publier, payer ou supprimer te sera toujours redemandé.
-- **Tes commandes à la voix** (15b, rangée pour la version d'après) : « j'ai vendu deux bandeaux, trente euros » est noté, relu, avec le rappel et le total du mois ; ce qui est flou est demandé.
-- **Le bandeau sur la photo du client** (15e, rangée aussi) : quatre points à placer, et la même photo sort avec le bandeau. Essayé sur dix photos dessinées, pas encore sur de vraies.
-- **« Où j’en étais ? »** (15a, rangée aussi) : sur un projet ou sur tous, il dit la dernière chose faite, la prochaine et ce qui bloque, d’après tes listes, tes notes et les cartes.
-- **Les tickets en photo** (15f, rangée aussi) : la photo est lue deux fois, le compte refait, et rien n’est rangé sans ton oui. La vraie lecture reste à essayer avec le modèle.
-- **Pas encore essayé** sous Windows, pour les quatre rangées. Je continue avec la 11b.
+- **État** : terminé, 31/12, 0 h 37
+- **Parler de l'équipe à Jarvis** (11a) : à vérifier, dans la 5.0.86.
+- **Sept nouveautés prêtes pour la version d'après** : tes commandes à la voix, le bandeau sur la photo du client, les tickets en photo, « où j'en étais ? », et les trois de cette nuit :
+  - **« C'est faux »** (11b) : Jarvis le note sur ton PC, visible et effaçable ; l'équipe ne reçoit qu'un titre et un compte.
+  - **Le chef d'atelier** (11d) : si un agent est arrêté alors qu'une carte l'attend, le topo le dit une fois, et un personnage va devant lui dans le bureau 3D.
+  - **« Creuse cette idée cette nuit »** (15c) : une page le matin, chaque prix avec son lien et sa date.
+- **Pas encore essayé** : Windows et le vrai Qwen 4, pour toutes. Tout est essayé avec de faux modèles et des exemples inventés.
 - **À demander à Dylan** : rien
 
 ## Correcteur
 
-- **État** : terminé, 30/12, 23 h 03
+- **État** : terminé, 31/12 0 h 41
+- **Se souvenir des discussions** (04l) : contrôlé, bon, et réuni à la version commune.
+- **Page à ouvrir d'un double-clic** (03z) : à corriger, rendue au senior. En vérifiant la page avant de la livrer, Jarvis lui laisserait allumer la caméra et le micro sans demander.
 - **Parler de l'équipe à Jarvis** (11a) : la dernière réparation est contrôlée, elle est bonne.
-- **Mémoire des discussions** (04l) : contrôlée à 21 h 09, à corriger ; le senior l'a reprise.
 - **À demander à Dylan** : rien
 
 ## Testeur Windows

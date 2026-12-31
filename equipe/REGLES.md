@@ -38,11 +38,27 @@ L'abonnement de Dylan sera sans doute épuisé dans la nuit de jeudi à vendredi
    - **30 décembre, 14 h 21** : le testeur garde ce qui demande Qwen 4 ; 04n, 04q et 09e passent au testeur Windows, avec le petit modèle.
 4. Une carte pas prête à ce moment-là ne retarde pas les autres : elle reste sur sa branche.
 
+## Cette nuit : finir la 5.0.86, et avancer tout le reste (Dylan, 31 décembre, 1 h 06)
+
+« Si on peut publier, on publie, sinon on fait toutes les autres tâches. » La 5.0.86 n'est pas encore prête : il manque la 03z et l'essai de tout ensemble. **La publication attend toujours son « publie », dit au testeur dans sa session.** Cette partie passe devant « Le cap » et « Le travail à côté » quand elles disent autre chose.
+
+1. **Senior** : la **03z** d'abord. Ensuite, à côté : la **09j, étape 2**, puis la **12** (la page qui compare, puis l'étape 1). Une correction de la 5.0.86 passe toujours devant.
+2. **Testeur** : l'essai de tout ensemble, sur la version commune, dans la vraie fenêtre et avec le vrai modèle : mémoire des discussions, parler de l'équipe, rappels et listes, musique, atelier (sans imprimer), téléphone, une mission de code. Résultat en cinq lignes dans `RAPPORT.md`. Puis la 03z sous Windows, et la suite complète si du code a été réuni. Si Dylan se sert de sa carte graphique, il passe avant.
+3. **Vérificateur et correcteur** : rien pour la 5.0.86 ? **Contrôlez d'avance les cartes rangées** (`code: pret`), dans cet ordre, celui des branches : 15b, 15e, 15a, 11b, 11d, 15f, 15c.
+   - Même soin que d'habitude, part sans Windows seulement. **Ne réunissez rien dans `claude/equipe`, ne changez ni `statut` ni `quand:`.** Le résultat va au journal (« **Contrôles d'avance** : bon » ou « à corriger », avec le commit) et dans l'en-tête : `controle: bon` ou `controle: a-corriger`.
+   - Une carte `controle: a-corriger` est réparée sur sa branche par le correcteur, qui met `repare: correcteur` et `controle: a-refaire`. L'autre la contrôle : personne ne juge ce qu'il a réparé.
+   - Des branches partent les unes des autres : après une réparation, dites sur la carte quelles branches suivantes doivent la reprendre.
+4. **Développeur du bureau** : une carte à lui `controle: a-corriger` pour la deuxième fois, puis la **17** (uniquement des visuels, demande de Dylan), puis la **14**, sur une branche partie de `claude/equipe-15c-la-nuit`. Elle n'attend plus la 09j : elle se range comme les autres, avec `code: pret`.
+5. **Pas cette nuit** : 15g (choix de Dylan entre FreeCAD et Blender, et elle suit la 14), 10a (il faut sa voix), 04k (il faut une autre idée), 11 (à découper avec lui).
+6. À 85 % de l'abonnement, l'arrêt vaut pour tout ce travail à côté.
+
+**Après la publication** (Dylan, 31 décembre, 1 h 07) : une fois la 5.0.86 publiée et son Jarvis mis à jour, le testeur la **lance** et vérifie qu'elle démarre bien sous le bon numéro, avec ses réglages et ses discussions. Il le fait sur le « publie » et l'accord de mise à jour donnés dans sa session, jamais avant, et sans couper un jeu ni une discussion en cours.
+
 ## Le travail à côté (demande de Dylan, 30 décembre, 18 h 05)
 
 Le développeur du bureau construit d'avance les cartes de la version d'après, pendant que les autres finissent la 5.0.86. **Les deux ne se mélangent pas.**
 
-- Ses cartes, dans cet ordre : 11a (elle, dans la 5.0.86), puis 15b, 15e, 15a, 11b, 11d, 15f, 15c. La 14 et la 15g attendent la publication : la 14 change une vingtaine de fichiers où les autres travaillent, la 15g attend un choix de Dylan.
+- Ses cartes, dans cet ordre : 11a (elle, dans la 5.0.86), puis 15b, 15e, 15a, 11b, 11d, 15f, 15c. La 15g attend un choix de Dylan (la 14 : voir « Cette nuit »).
 - **Finie, une carte à côté se range** : `statut: a-faire`, `quand: apres-5086` et `code: pret` en tête, avec la branche et le commit dans le journal. Personne ne la contrôle, ne la réunit ni ne la corrige avant que le responsable retire `quand:`. Elle devient alors `a-verifier`.
 - Elle peut s'appuyer sur une carte `code: pret` pas encore validée : la nouvelle branche part de celle-là, et le journal le dit.
 - Rien de ce travail n'entre dans `claude/equipe` avant la publication, sauf la carte et le rapport.

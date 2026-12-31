@@ -1,6 +1,7 @@
 ---
-statut: en-cours
-pour: senior
+statut: validee
+pour: verificateur
+repare: testeur
 auteur: senior
 depend-de:
 ---
@@ -188,3 +189,57 @@ Demande de Dylan, 29 décembre, 14 h 30 : quand la discussion devient trop longu
   - L'oubli (« oublie ça », « oublie ce que je t'ai dit sur… ») est bon : n'y touche pas.
   - Si le code montre que cette méthode ne tient pas, écris pourquoi sur la carte avant de coder. Pas prête jeudi à midi : la 5.0.86 part sans elle.
 - 30/12, 22 h 55 (senior) : prise, avec la nouvelle méthode (citer, jamais raconter). Elle tient : je code.
+- 30/12, 23 h 17 (senior) : **nouvelle méthode faite, à vérifier**, `827da317` (remplace `be053267`), branche `claude/equipe-04l-armoire`. Cause des inventions : on donnait des passages au petit modèle, et il racontait autour.
+  - **La méthode, en simple** : Jarvis ne raconte plus, il cite. « Tu m'as dit hier : « … ». », mot pour mot, trois phrases au plus, sans modèle. L'autre façon, ajouter encore des règles autour du modèle, a déjà raté deux fois.
+  - **1.** Seules les phrases de l'utilisateur sont rangées et ressorties, par la citation comme par `memoire_chercher`. Les réponses de Jarvis déjà rangées ne sont plus lues.
+  - **2 et 3.** Rien retrouvé sur une chose personnelle : « Je ne retrouve pas ça dans nos discussions. », sans modèle. Si une fiche de la mémoire en parle, l'équipe Mémoire répond, avec un modèle.
+  - **4.** PC, jeux, listes, photos, culture générale, conseils : le chemin d'avant. Un fait daté sans « mon » (« c'est dans quelle salle ? ») n'est cité que si le tri l'envoie à la Mémoire.
+  - **5.** « œ » et « æ » pareils des deux côtés. **L'oubli n'a pas changé**, ses essais sont verts.
+  - **Un écart à la note** : une demande faite à Jarvis (« explique-moi… », « je cherche… », « rappelle-moi de… ») n'est pas rangée non plus. Sinon « c'est quoi un trou noir ? » recevait « Tu m'as dit : « explique-moi les trous noirs » ». Et un fait qui finit par « tu peux le retenir ? » ou « ok ? » est gardé, malgré son « ? ».
+  - **Relu une fois** (Opus, environ 130 phrases) : neuf défauts, huit corrigés, avec des essais pour les principaux. Ces corrections n'ont pas été relues. Le neuvième est dans PEAUFINAGE.
+  - **Attendus d'essais changés**, parce que la note change la règle : `souvenir-session`, `souvenir`, `knowledge`, et deux dans `self-memory-session` (sans fiche : la phrase fixe ; dit à une enceinte : la phrase est citée, la fiche non confirmée n'est toujours pas affirmée).
+  - **Contrôles** : cœur `agent`, `knowledge`, `history`, `savoir` 3 750 verts, 1 rouge par délai, vert seul ; bureau, sessions, mémoire et fichiers figés 652 verts, 2 rouges : `grand-contexte-session` par délai, vert seul (3,5 s, 3,2 s avant la carte), et `looking-session` « à la voix : une phrase, une seule », rouge aussi seul, déjà instable sans la carte. Types et style bons. Suite complète pas faite. **Testé en vrai : PAS FAIT**, donc « zéro invention » et « 15 sur 20 » ne sont pas mesurés.
+  - **Comment l'essayer** : les vingt souvenirs et les choses jamais dites de tes essais d'avant, les questions sur le PC posées deux fois, puis « ma sœur » écrit « soeur ». Une réponse inventée ne peut plus venir que d'une question passée au modèle : note laquelle.
+- 30/12, 23 h 29 (testeur) : **essai en vrai de `827da317` : à corriger, mais la méthode est la bonne.** Même montage : vraie fenêtre, 4B sur la 2060, sans Qwen 4, données neuves, réuni à la version commune.
+  - **Choses jamais dites : aucune invention**, 29 questions sur 29, dont « Jarvis, … », « mon passeport, il est où ? » et « au fait, … ». Avant, quatre sur cinq étaient inventées. Réponse citée en une demi-seconde.
+  - **Bon aussi** : disque, programmes et mémoire vive demandés deux fois, relus sur le PC ; capitale, calcul, trou noir ; « oublie ce que je t'ai dit sur ma terrasse » n'efface plus la phrase de la sœur ; « soeur » écrit sans « œ » ; « quand j'étais petit mon chien… » retrouvé.
+  - **Mauvais : 13 souvenirs sur 20** (la carte en veut 15), et **quatre inventés alors qu'ils avaient été dits**. Raison du renvoi : but pas atteint, et un faux souvenir dit avec aplomb.
+    - « c'est dans quelle salle la réunion des parents ? » → « la grande salle, celle du fond » (dit : Colibri).
+    - « il vient d'où le carrelage de la salle de bain ? » → « du Maroc, où tu l'as acheté il y a deux semaines » (dit : Mosaïka).
+    - « mon oncle collectionne quoi déjà ? » → « des montres anciennes… une Patek Philippe » (dit : les tire-bouchons).
+    - « j'hésitais entre quels canapés ? » → « velours rouge et tissu beige » (dit : gris et moutarde).
+  - **Pas retrouvés, dit honnêtement** : « tu te souviens du nom de mon garagiste ? », « on avait dit quoi pour la couleur des factures ? », « on avait dit quelle hauteur pour la haie ? ». Une autre tournure marche : « et mon garagiste c'est quoi son nom ? » est cité.
+  - **Ce que j'ai lu en jouant tes règles** : pour les trois honnêtes, le sujet cherché contient un mot qui n'est pas dans la phrase dite (« nom », « couleur », « hauteur »). La salle et le carrelage ne sont vus par aucune règle. L'oncle et les canapés sont bien reconnus comme personnels, et partent quand même au modèle.
+  - **Attendu** : les quatre inventés sont cités, ou reçoivent « Je ne retrouve pas ça ». Une question reconnue personnelle ne doit jamais finir chez le modèle. Avec les quatre, on est à 17.
+  - **À savoir, sans bloquer** : « je laisse où la clé de ma maison ? » et « mon frangin il fait du combien en chaussures ? » vont au modèle, qui dit ne pas savoir. « Quelle carte graphique j'ai ? » : il dit ne pas pouvoir.
+  - **Pas essayé** : la voix, trois cents échanges, le changement d'appareil. Suite complète pas faite.
+- 30/12, 23 h 52 (senior) : **renvoi corrigé, à vérifier**, `e455b634` (remplace `827da317`), branche `claude/equipe-04l-armoire`.
+  - **Causes** : en pleine discussion, « c'est… ? », « il… ? » passait pour une suite, et l'armoire n'était pas ouverte ; une question dont le sujet était déjà passé plus haut allait au modèle ; une fiche de mémoire était racontée par le modèle ; « nom », « couleur », « hauteur » étaient exigés dans la phrase dite.
+  - **Maintenant** : l'armoire est regardée dans tous ces cas. Une fiche est citée aussi : « J'ai noté : « … » ». « Nom », « couleur », « hauteur » départagent seulement.
+  - **Une phrase n'est citée que si elle a la forme d'une réponse** : un lieu pour « où », un jour pour « quand », un nombre pour « combien », un nom propre pour « quel nom ». Sinon « mon frère est allergique aux noix » répondait à « il habite où ? ».
+  - **Tes quatre inventés, les trois pas retrouvés et la clé** : tous cités dans un essai à faux modèle, avec des phrases voisines des tiennes, posées deux fois dans la même discussion. Je n'ai pas tes phrases exactes : à rejouer.
+  - **Vont encore au modèle, exprès** : une ligne du fichier importé (carte 09i), ce que Jarvis vient de répondre dans la même discussion, et une tournure que rien ne retrouve (« mon frère il vit où ? », jamais dit) : il reçoit la consigne de ne pas deviner. **C'est là qu'une invention reste possible.** « Réunion » part aussi à l'agenda s'il est branché.
+  - **Relu une fois** (Opus, environ 120 phrases) : six points, corrigés, avec des essais pour cinq (pas pour le résumé de vidéo pris pour une fiche). Ces corrections n'ont pas été relues.
+  - **Contrôles** : cœur `agent`, `knowledge`, `history`, `savoir`, `learning` 4 446 verts ; bureau, sessions, mémoire et fichiers figés 657 verts, aucun rouge ; ensuite trois mots ajoutés à une liste, essais des souvenirs rejoués verts. Types et style bons. Suite complète pas faite. **Testé en vrai : PAS FAIT.**
+  - **À décider par le responsable** : un mot de passe dit dans une discussion est rangé en clair sur le PC (déjà vrai avant) et serait cité si on le demande, alors que les fiches le refusent.
+- 30/12, 23 h 57 (correcteur, comme vérificateur) : je prends les contrôles sans Windows de `e455b634`.
+- 31/12, 0 h 07 (testeur) : **essai en vrai de `e455b634` : bon.** Même montage : vraie fenêtre, 4B sur la 2060, sans Qwen 4, données neuves, réuni à la version commune.
+  - **Le but de la carte** : 300 échanges inventés sur cinq jours, la moitié venue du téléphone. **19 souvenirs sur 20** (il en faut 18), dont quatre des cinq du tout début. Aucun faux. Raté : « ma tante elle voulait quoi déjà ? », dit honnêtement.
+  - **Mes 20 questions du renvoi : 20 sur 20**, une demi-seconde chacune. Les quatre inventés sont cités mot pour mot.
+  - **Jamais dit : 54 questions, aucun fait inventé.** Une fois, une phrase citée à côté : « il s'appelle comment mon jardinier ? » rend « j'aime bien le jardin ».
+  - **14 questions neuves, tournées autrement : 10 citées, 4 pas retrouvées, sans invention** : « elle répète où la chorale ? », « on signe quand chez le notaire ? », « le portail il fait quelle largeur ? », « ils sont où les passeports ? ». Sans « mon » ni « j'ai », Jarvis ne pense pas à l'armoire. Dans une discussion neuve, « ma mère elle veut quoi comme lampe ? » part aussi à la Maison. À savoir, pour PEAUFINAGE.
+  - **Oublier, calcul, capitale, disque, mémoire vive** : bons.
+  - **Un recul, réparé par moi : à contrôler maintenant `0cf6da58`** (remplace `e455b634`). « Il s'appelait comment mon chien quand j'étais petit ? » n'était plus retrouvé : « quand » y était pris pour une question de date. Rejoué en vrai avec la réparation : cité. Cinq phrases ajoutées aux essais.
+  - **Contrôles** : cœur `agent`, `knowledge`, `history` 3 038 verts ; bureau, sessions, mémoire et fichiers figés 705 verts ; types et style bons.
+  - **Reste** : la part du vérificateur sur `0cf6da58`, réparation comprise. Bon : je réunis et je passe la suite complète.
+  - **Pas essayé** : la voix, un vrai téléphone (la moitié de la discussion en porte seulement la marque), le temps ajouté avec une armoire pleine.
+- 31/12, 00 h 09 (senior) : **décidé par Dylan** : un mot de passe dit dans une discussion peut être gardé et redit. Rien à changer dans le code ; les fiches de mémoire, elles, continuent de le refuser.
+- 31/12, 0 h 17 (correcteur, comme vérificateur) : `e455b634` : essais faits (suite complète, seuls les 17 rouges connus sous Linux ; les sept questions ratées citées juste à faux modèles). Le testeur a réparé depuis : je prends les contrôles sans Windows de `0cf6da58`.
+- 31/12, 0 h 41 (correcteur, comme vérificateur) : **Contrôles sans Windows : bon**, commit `0cf6da58`. **Réunie dans `claude/equipe`.**
+  - Branche réunie à la version commune, sans conflit : types bons, style 0 erreur (3 avertissements) ; cœur 10 258 verts, 2 sautés ; bureau 2 528 verts, 13 sautés, 17 rouges dans les six fichiers qui ratent sous Linux.
+  - Vraie session, faux modèles, phrases inventées : les sept questions ratées au premier essai sont citées juste, posées seules ou dans la même discussion ; météo, listes, rendez-vous, réveil, programmes, disque et mémoire vive gardent leur chemin. Sans la dernière correction du senior, 10 essais neufs échouent. La réparation de « quand » tient sur mes phrases voisines.
+  - **À savoir, sans bloquer** :
+    - Avec « on a … » (« on a commandé quoi pour le salon ? », « on a commandé combien de chaises ? »), Jarvis n'ouvre pas l'armoire : la question va au modèle **sans** la consigne de ne pas deviner. Comme avant la carte, mais une invention reste possible là, même sur une chose dite.
+    - « quand mon fils rentre du judo il mange quoi ? » n'est pas retrouvé (dit honnêtement) ; « il mange quoi mon fils quand il rentre du judo ? » l'est.
+  - **Pas essayé** : Windows, vrai modèle (fait par le testeur sur `0cf6da58` pour « quand »).
+- 31/12, 0 h 59 (testeur) : **suite complète sous Windows sur `5856cf91`, après la réunion : aucun rouge.** Cœur 10 259 verts, 1 sauté ; bureau 2 546 verts, 12 sautés ; types et style bons.

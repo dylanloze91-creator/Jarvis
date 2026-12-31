@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { createMessage, type ChatMessage } from '../types.js';
 import {
+  retainedOn,
+  saysForgotten,
+  talksOf,
   applyRetained,
   confirmRetained,
   correctRetained,
@@ -265,7 +268,7 @@ describe('à la voix', () => {
     ['oublie ça', { kind: 'forget' }],
     ['non, ne retiens pas ça', { kind: 'forget' }],
     ['efface ça de ta mémoire', { kind: 'forget' }],
-    ['oublie ce que tu sais sur mon chien', { kind: 'forgetAbout', about: 'mon chien' }],
+    ['oublie ce que tu sais sur mon chien', { kind: 'forgetAbout', about: 'mon chien', talks: true }],
     ['non, c’est faux, mon dentiste c’est le docteur Petit', { kind: 'correct', subject: 'Dentiste', value: 'le docteur Petit' }],
     ['Non mon dentiste c’est le docteur Petit.', { kind: 'correct', subject: 'Dentiste', value: 'le docteur Petit' }],
   ])('%s', (text, order) => expect(readMemoryOrder(text)).toEqual(order));
@@ -347,4 +350,106 @@ describe('une question à laquelle une fiche répond', () => {
     ['pas une question sur lui', 'Comment s’appelle la capitale du Pérou ?'],
     ['un jugement', 'C’est quoi mon problème ?'],
   ])('%s : le chemin d’avant', (_what, text) => expect(answer(text)).toBeNull());
+});
+
+describe('ce qui est oublié (carte 04l)', () => {
+  const garage = { subject: 'Garagiste', value: 'Trabuchon', said: 'mon garagiste s’appelle Trabuchon' };
+  it.each([
+    ['user: Mon garagiste s’appelle Trabuchon.\nassistant: C’est noté.', false],
+    ['user: comment s’appelle mon garagiste ?\nassistant: C’est Trabuchon.', false],
+    ['- Garagiste : Trabuchon', false],
+    ['user: Trabuchon a rappelé pour la voiture', true],
+  ])('le dit : « %s »', (text, sameTalk) => expect(saysForgotten(text, garage, sameTalk)).toBe(true));
+  it('ailleurs, le nom seul ne suffit pas ; sans le nom, jamais', () => {
+    expect(saysForgotten('user: Trabuchon a rappelé pour la voiture', garage)).toBe(false);
+    expect(saysForgotten('user: mon garagiste est fermé lundi', garage, true)).toBe(false);
+  });
+  it.each([
+    [{ subject: 'Âge de mon fils', value: '8 ans' }, 'user: une garantie de 8 ans pour une chaudière'],
+    [{ subject: 'Âge de mon fils', value: '8 ans' }, 'user: mon fils veut un vélo\nassistant: Garanti 10 ans.'],
+    [{ subject: 'Âge', value: '40 ans' }, 'user: Netflix existe depuis 40 ans'],
+    [{ subject: 'Travail', value: 'de nuit' }, 'user: rendez-vous de travail samedi ?\nassistant: Oui, et bonne nuit !'],
+    [{ subject: 'Couleur préférée', value: 'le bleu' }, 'user: mets la lumière en bleu, une couleur douce'],
+    [{ subject: 'Prénom', value: 'Anselme' }, 'user: appelle le plombier\nassistant: Je ne peux pas, Anselme.'],
+    [{ subject: 'Médecin', value: 'Martin' }, 'user: vacances en Martinique, faut-il voir un médecin ?'],
+  ])('sans rapport, gardé : %o', (told, text) => expect(saysForgotten(text, told)).toBe(false));
+  it.each([
+    [{ subject: 'Âge de mon fils', value: '8 ans' }, 'user: quel âge a mon fils ?\nassistant: Il a huit ans.'],
+    [{ subject: 'Âge', value: '40 ans' }, 'user: j’ai 40 ans, je peux courir ?'],
+    [{ subject: 'Travail', value: 'de nuit' }, 'user: comme je travaille de nuit, je dors le matin'],
+    [{ subject: 'Couleur préférée', value: 'le bleu' }, 'user: c’est quoi ma couleur préférée ?\nassistant: Le bleu.'],
+    [{ subject: 'Prénom', value: 'Anselme' }, 'user: je m’appelle Anselme'],
+  ])('le dit autrement, oublié : %o', (told, text) => expect(saysForgotten(text, told)).toBe(true));
+  it.each(['oublie tout ce que tu sais sur mon garagiste', 'oublie ce que je t’ai dit sur mon garagiste'])('« %s »', (said) =>
+    expect(readMemoryOrder(said)).toMatchObject({ kind: 'forgetAbout', about: 'mon garagiste' }));
+  it.each([
+    ['oublie ce que je t’ai dit sur la terrasse', 'la terrasse'], ['oublie tout ce qu’on a dit du projet Lilas', 'projet lilas'], ['tu peux oublier ce que je t’ai dit sur Paul ?', 'paul'], ['oublie ce que je t’ai raconté à propos de mon voisin, stp', 'mon voisin'],
+    ['efface de ta mémoire mon ancien travail', 'mon ancien travail'],
+  ])('« %s » vise aussi les discussions', (said, about) => expect(readMemoryOrder(said)).toEqual(expect.objectContaining({ about, talks: true })));
+  it.each(['oublie mon rappel de demain', 'oublie la terrasse', 'oublie de fermer la porte', 'n’oublie pas ce que je t’ai dit sur la terrasse', 'oublie ce que je t’ai dit sur la lampe, mets-la à 50', 'efface tout', 'supprime tout ce qu’il y a dans la liste', 'supprime tout de ma liste de courses', 'efface tout du dossier photos', 'efface tout sur le bureau',
+    'oublie ce que je t’ai dit de faire', 'oublie ce que je t’ai dit de chercher', 'oublie ce que j’ai dit pour demain', 'supprime ce que j’ai dit pour demain', 'oublie ce que j’ai dit pour le rappel', 'oublie ce que j’ai dit pour la musique',
+    'efface ce que j’ai dit de la liste de courses', 'efface tout de la carte mémoire', 'supprime tout sur la carte mémoire', 'efface du bureau le mémoire de Lucas', 'oublie de sauvegarder le mémoire', 'supprime de la liste de courses la carte mémoire',
+    'oublie du pain', 'oublie ce que je t’ai dit sur moi', 'oublie tout ce que je t’ai dit'])('pas : « %s »', (said) => {
+    const order = readMemoryOrder(said);
+    expect(order && 'talks' in order).toBeFalsy();
+  });
+  it.each([
+    ['ok oublie ce que je t’ai dit sur la terrasse', 'la terrasse'], ['est-ce que tu peux oublier ce que je t’ai dit sur la terrasse ?', 'la terrasse'], ['oublie ce que je viens de te dire sur la terrasse', 'la terrasse'],
+    ['oublie qu’on a parlé de la terrasse', 'la terrasse'], ['oublie notre discussion sur la terrasse', 'la terrasse'], ['je veux que tu oublies tout ce que tu sais sur mon travail', 'mon travail'],
+  ])('« %s »', (said, about) => expect(readMemoryOrder(said)).toMatchObject({ kind: 'forgetAbout', about, talks: true }));
+  it.each([
+    'tout de suite', 'maintenant', 'définitivement', 'pour de bon', 'en fait', 'aussi', 'à partir de maintenant', 'tout à l’heure', 'hier soir', 'la semaine dernière', 'il y a deux jours', 'complètement', 'une bonne fois pour toutes', 'du coup',
+    'tout à l’heure, s’il te plaît', 'maintenant stp', 'pour toujours, merci', 'de ta mémoire', 'plutôt', 'si tu veux',
+  ])('« … sur la terrasse %s » : le sujet reste la terrasse, et ce n’est pas un accord', (end) => {
+    expect(readMemoryOrder(`oublie ce que je t’ai dit sur la terrasse ${end}`)).toEqual({ kind: 'forgetAbout', about: 'la terrasse', talks: true });
+    expect(readMemoryOrder(`oublie tout ce que je t’ai dit sur la terrasse ${end}`)).toMatchObject({ about: 'la terrasse', all: true });
+  });
+  it.each([
+    ['la réunion de lundi', 'la réunion des parents est le 14', 'la réunion lundi à 9 h'],
+    ['la réunion de lundi dernier', 'la réunion de chantier de jeudi', 'la réunion de lundi dernier'],
+    ['la réunion lundi', 'la réunion de chantier de jeudi', 'la réunion lundi à 9 h'],
+    ['mon rendez-vous de vendredi', 'mon rendez-vous de mardi', 'mon rendez-vous vendredi'],
+    ['la soirée d’hier', 'la soirée de samedi', 'la soirée hier'],
+    ['la soirée de la semaine dernière', 'la soirée de samedi', 'la soirée la semaine dernière'],
+    ['mon rendez-vous de demain', 'mon rendez-vous de mardi', 'demain mon rendez-vous'],
+    ['mon rendez-vous demain', 'mon rendez-vous de mardi', 'demain mon rendez-vous'],
+    ['le code de maintenant', 'le code de la route', 'le code maintenant'],
+    ['le dîner de ce soir', 'le dîner de Noël', 'le dîner ce soir'],
+    ['la liste pour ce week-end', 'la liste pour Noël', 'la liste pour ce week-end'],
+  ])('« … sur %s » : le moment nomme la chose, « %s » n’est pas visé', (subject, other, same) => {
+    for (const end of ['', ' tout de suite', ', s’il te plaît']) {
+      const order = readMemoryOrder(`oublie ce que je t’ai dit sur ${subject}${end}`);
+      expect(order).toMatchObject({ kind: 'forgetAbout', talks: true });
+      const { about } = order as { about: string };
+      expect([talksOf(other, about), talksOf(same, about)]).toEqual([false, true]);
+    }
+  });
+  it.each(['oublie ce que je t’ai dit tout à l’heure sur la terrasse', 'oublie ce que je t’ai dit hier soir sur la terrasse', 'efface ce que je t’ai dit sur la terrasse', 'oublie tout ce qui concerne la terrasse', 'tu peux effacer ce que tu sais sur la terrasse ?', 'supprime ce que je t’ai dit sur la terrasse'])('« %s »', (said) =>
+    expect(readMemoryOrder(said)).toMatchObject({ kind: 'forgetAbout', about: 'la terrasse', talks: true }));
+  it('la fiche du sujet, jamais une voisine', () => {
+    const told = (id: string, subject: string, value: string) => ({ id, content: `${subject} : ${value}`, status: 'validated', retained: { subject, value } }) as unknown as LearningRecord;
+    const all = [told('nom', 'Chien', 'Rex'), told('age', 'Âge de mon chien', '8 ans'), told('job', 'Travail', 'chez Renault'), told('lieu', 'Lieu de vie', 'Lyon')];
+    const on = (about: string, every = false) => retainedOn(all, about, every).map((item) => item.id);
+    expect(on('mon chien')).toEqual(['nom']);
+    expect(on('mon chien', true)).toEqual(['nom', 'age']);
+    expect(on('l’âge de mon chien')).toEqual(['age']);
+    expect(on('le collier de mon chien', true)).toEqual([]);
+    expect(on('ma boîte')).toEqual(['job']);
+    expect(on('la boîte')).toEqual([]);
+    expect(on('l’adresse du resto')).toEqual([]);
+  });
+  it('un sujet : tous ses mots, au singulier comme au pluriel', () => {
+    expect(talksOf('user: les terrasses en bois', 'la terrasse')).toBe(true);
+    expect(talksOf('user: Lilas avance bien', 'le projet lilas')).toBe(true);
+    expect(talksOf('user: le chien du voisin', 'l’âge du chien')).toBe(false);
+    expect(talksOf('user: bonjour', 'ça')).toBe(false);
+    expect(talksOf('user: je refais la terrasse', 'la terrasse hier')).toBe(true);
+    expect(talksOf('user: je refais la terrasse', 'la terrasse et le jardin')).toBe(true);
+    expect(talksOf('user: mon travail me fatigue', 'la boîte')).toBe(false);
+  });
+  it('oublier où j’habite n’efface pas un voyage dans cette ville', () => {
+    const home = { subject: 'Lieu de vie', value: 'à Bordeaux', said: 'j’habite à Bordeaux' };
+    expect(saysForgotten('user: au fait j’habite à Bordeaux maintenant', home)).toBe(true);
+    expect(saysForgotten('user: un hôtel à Bordeaux pour samedi', home)).toBe(false);
+  });
 });
