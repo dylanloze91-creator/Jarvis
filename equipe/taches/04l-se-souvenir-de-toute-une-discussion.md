@@ -270,3 +270,4 @@ Demande de Dylan, 29 décembre, 14 h 30 : quand la discussion devient trop longu
   - **Comparé à la version d'avant** (`ab8a9a32`) : 186 questions de souvenir, **aucune ne change de chemin**. Les 31 problèmes de l'essai de tout ensemble passent. Les 763 phrases des bancs : 11 prises, les mêmes.
   - **Contrôles** : cœur `agent`, `knowledge`, `history` 3 081 verts ; bureau, souvenirs 21 et mémoire 42 verts ; types bons, style 0 erreur. Suite complète pas faite.
   - **À savoir, comme avant** : « l'électricien devait revenir, il avait dit quel jour ? » (ni « mon » ni « j'ai ») va au modèle sans consigne.
+- 31/12, 2 h 18 (vérificateur) : je prends les contrôles sans Windows de `ada78f63`.

@@ -2,6 +2,7 @@
 statut: a-faire
 quand: apres-5086
 code: pret
+controle: a-corriger
 pour: bureau
 auteur: bureau
 depend-de: 
@@ -33,3 +34,12 @@ Oui de Dylan le 29 décembre à 12 h 52, **à son tour, en fin de liste**.
   - **À savoir** : le jour de la vente compte pour le mois, pas celui de la livraison. Le rappel sonne à 9 h le jour dit ; il porte l'article et le nom, et va donc aussi sur le téléphone. À la réunion avec la 11a, les deux touchent `session.ts` et `index.ts` : garder les deux.
 - 30/12, 22 h 57 (bureau) : un défaut trouvé en faisant la 15f : tapé dans la fenêtre, « ajoute une commande de deux bandeaux… » ou « change la commande de Camille… » ouvre le Développeur. Réparé sur `claude/equipe-15f-tickets` (`unifiedChatSubmit.ts`), avec son essai ; à réunir avec elle.
 - 31/12, 2 h 03 (vérificateur) : je prends les contrôles d'avance de `299f6776`.
+- 31/12, 2 h 18 (vérificateur) : **Contrôles d'avance : à corriger**, commit `299f6776`.
+  - **Le raté, dangereux** : après « j'ai vendu un bandeau 30 euros à Paul », dire « non, 35 » répond « C'est corrigé : **35 bandeau** pour Paul, 30 € en tout. » C'est la quantité qui change, pas le prix. Pareil avec « non trente-cinq », « non, c'est 35 », « en fait 40 », « non c'est quarante », et « non, 50 » après deux bandeaux à 60 € donne 50 bandeaux. Le carnet, le rappel et le tableau sont alors faux.
+  - **Attendu** : le prix corrigé, ou une question (« le prix, ou le nombre ? »). « Trois, pas deux » doit continuer de changer le nombre.
+  - **Aussi, au même passage** : « j'ai vendu deux bandeaux, un à 30 et un à 35 euros » demande « Combien de et un exactement ? » (la question n'a pas de sens) ; « j'ai vendu un bandeau à Camille 30 euros et mets de la musique » demande « Combien de mets de la musique exactement ? » au lieu de « une chose à la fois ».
+  - **À la réunion** : seule, cette branche envoie au Développeur « ajoute une commande de… », « change la commande de Camille : 40 euros » et « modifie la commande… » tapés dans la fenêtre. La réparation est sur la 15f (`unifiedChatSubmit.ts`) : la reprendre ici, ou ne jamais réunir la 15b sans la 15f.
+  - **À savoir, sans bloquer** : « combien j'ai vendu hier ? » et « mes ventes de décembre ? » partent au modèle ; « un bandeau 25 euros lundi dernier » propose une livraison lundi prochain (mais demande « c'est bien ça ? »).
+  - **Contrôles** : types et style bons ; cœur 9 902 verts, 2 sautés ; bureau 2 459 verts, 13 sautés, les 17 rouges connus sous Linux (le 18e était mon essai jetable) ; environ 80 phrases inventées dans le service, horloge fixée.
+  - **Branches à la suite** : la 15f part de la 15b et devra reprendre la réparation.
+  - **Pas essayé** : Windows, la voix, le téléphone.
