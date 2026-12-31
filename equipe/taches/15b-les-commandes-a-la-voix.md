@@ -187,3 +187,8 @@ Oui de Dylan le 29 décembre à 12 h 52, **à son tour, en fin de liste**.
   - **À savoir, sans bloquer** : dans une **nouvelle** discussion, « et Bruno ? » part au modèle sans relecture (il n'a pas la vente sous les yeux, mais peut inventer) ; « lequel je livre en premier ? » peut citer une annulée ; un client avec une commande annulée et une en cours : « deux commandes, 110 euros » peut passer. « C'est bon pour le prix ? » répond maintenant par le carnet, juste après une vente.
   - **Pas essayé** : Windows, un vrai modèle, la voix, le téléphone.
 - 31/12, 16 h 51 (vérificateur) : je prends le nouveau contrôle sans Windows de `cd8a0ac5`.
+- 31/12, 17 h 10 (vérificateur) : **Contrôles sans Windows : bon**, commit `cd8a0ac5`. Pas réunie : elle attend le testeur (petit modèle).
+  - **Essais à moi** (vraie session, faux modèle qui ment) : une commande annulée n'est plus dite due ni en cours avec « il me doit combien ? », « elle est annulée ? », « tu es sûr que c'est annulé ? », « vérifie que c'est annulé » ; des phrases sans rapport (train, vol, match, ami) sortent comme avant et le carnet ne bouge pas.
+  - **Contrôles** : types bons ; style 0 erreur (3 avertissements) ; cœur 11 047 verts, 2 sautés ; bureau 2 870 verts, 14 sautés, les 17 rouges connus sous Linux.
+  - **À savoir, sans bloquer** (deux renvois déjà, ce qui reste est étroit) : sur une commande annulée, « tu peux me dire si elle est bien annulée ? » et « peux-tu vérifier qu'elle est annulée ? » vont encore au modèle ; s'il répond « sa commande est toujours en cours », ça peut passer. Rien n'est écrit au carnet. **Testeur** : essaie ces deux phrases avec le petit modèle.
+
