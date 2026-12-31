@@ -1,6 +1,6 @@
 ---
-statut: a-verifier
-pour: testeur
+statut: a-corriger
+pour: bureau
 auteur: bureau
 depend-de: 18
 ---
@@ -30,3 +30,9 @@ La suite de la 18, après elle. Modèle : les quatre images `appel-*.jpg` et le 
   - **Pas essayé ici** : un vrai micro, une vraie voix, un vrai modèle, Windows, un vrai iPhone.
   - **Testeur** : cinq minutes de conversation, au casque puis sur haut-parleurs. Regarde : la voix ne se coupe pas seule, le temps de réponse face à une discussion vocale sans appel, « stop », une carte à valider pendant l'appel, un rappel qui sonne, un jeu lancé, et l'écoute permanente éteinte puis allumée.
 - 31/12, 14 h 53 (correcteur, comme vérificateur) : contrôles sans Windows commencés sur `claude/equipe-18b-appel` @ `26a5b1a0`.
+- 31/12, 15 h 13 (correcteur, comme vérificateur) : **Contrôles sans Windows : à corriger**, commit `26a5b1a0`. Types et style bons, cœur 11 029 verts et 2 sautés, bureau 2 751 verts et les 17 rouges connus sous Linux. Deux points, reproduits avec la vraie `App` dans un faux écran (voix et discussion imitées) :
+  1. **Une phrase dite pendant qu'il travaille répond à une question pas encore posée.** Fait : en appel, Jarvis occupé, « oui vas-y ». Sorti : rien ne part, « Juste après : oui vas-y » ; dès la fin du tour elle part toute seule. Attendu : un « oui » ne compte que pour la question qu'il vient d'entendre (liste à vider, mission à lancer, « je la lance ? »). Même cause, lu dans le code et pas joué : « annule » ou « stop » dit pendant un long travail n'arrête rien avant la fin, et une phrase dite pendant qu'une carte attend reste en attente jusqu'au clic.
+  2. **Aspect remis sur « avant » pendant un appel : le micro reste ouvert, sans « Raccrocher ».** Fait : appel ouvert, puis réglage « Aspect » changé. Sorti : l'appel continue, `raccrocher` jamais appelé, aucun bouton à l'écran, même avec l'écoute permanente coupée. Attendu : l'appel finit et le micro se ferme.
+  - **À savoir** (pas un renvoi) : fenêtre fermée ou cachée pendant un appel, il continue, et après la minute le micro écoute encore « Jarvis » même écoute permanente coupée (à dire à Dylan) ; répondre par-dessus la question avec ses mots (« oui vide la liste ») est pris pour l'écho et perdu sans un mot.
+  - **Mes cas qui tiennent** : raccrocher ou couper le micro au milieu d'une phrase (rien ne part), remettre le micro, appeler deux fois (un seul micro), réponse arrivée micro coupé, réponse après un raccrochage.
+  - **Pour Windows ensuite** : la liste « Testeur » ci-dessus reste entière.
