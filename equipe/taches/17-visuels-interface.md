@@ -6,28 +6,50 @@ depend-de:
 
 # 17 — Des visuels pour une plus belle interface de Jarvis
 
-Demandée par Dylan le 31 décembre à 1 h 07. **Uniquement des visuels, dans plusieurs styles.** Aucune ligne de l'application ne change : il regarde, il choisit, et le code viendra plus tard, dans une autre carte.
+Demandée par Dylan le 31 décembre, précisée à 1 h 10. **Uniquement des visuels, dans plusieurs styles.** Aucune ligne de l'application ne change : il regarde, il choisit, et le code viendra dans une autre carte. Le but : l'effet « waouh », et une interface où l'on est à l'aise.
 
-**Ce qu'il aime** : beau, stylé et surtout futuriste. Pour le boîtier du hub, il a écarté des dessins trop sages et a choisi « Furtif » : facettes, graphite, cadre lumineux. Sois créatif : un style prudent ne sert à rien ici.
+## Tu as carte blanche
 
-**À faire**
+- **Aucun contrôle** : ni vérificateur, ni testeur. Tu travailles dans ton coin et tu montres à Dylan.
+- **Cherche sur Internet autant que tu veux** : idées, interfaces qui impressionnent, animations, bibliothèques de dessin.
+- Aucune limite de style ni de nombre. Une idée folle et belle vaut mieux que quatre idées sages. Pour le boîtier du hub, il a écarté les dessins trop prudents et choisi « Furtif » : facettes, graphite, cadre lumineux.
 
-1. **Regarde d'abord l'interface d'aujourd'hui** : `apps/desktop/src/renderer/src`, ses écrans et ses images. Note en cinq lignes ce qui la rend chargée, terne ou difficile à lire. Les visuels répondent à ça.
-2. **Quatre styles vraiment différents**, pas quatre couleurs du même : la forme, la place des choses, les lettres, la lumière et l'ambiance changent. Un des quatre va avec le hub « Furtif ». Un autre est clair et très calme. Les deux derniers sont libres. Chacun a un nom simple et une phrase qui dit son idée.
-3. **Les quatre mêmes écrans pour chacun**, pour pouvoir comparer : la petite fenêtre de discussion (720 × 520), Jarvis qui écoute et parle, le grand tableau de bord, la page du téléphone. Et une carte de confirmation, bien visible, dans l'un d'eux.
-4. **Une planche par style** et **une planche qui compare les quatre**, lisibles sur un téléphone. Images dans `docs/specs/interface/`, sources à côté.
-5. Regarde chaque image toi-même et recommence tant qu'elle n'est pas belle. Un texte coupé, illisible ou qui déborde : l'image n'est pas finie.
+## Ce qui le gêne aujourd'hui, à résoudre par le dessin
 
-**À respecter**
+1. **Jarvis Développeur** : plusieurs onglets, et la discussion est toute petite.
+2. **Le grand écran** : des panneaux partout, et la discussion principale est toute petite, sans pouvoir l'agrandir.
+3. En général, des fenêtres trop petites pour ce qu'on y fait.
 
-- Ce qui est dessiné existe déjà dans Jarvis, ou c'est écrit sur la planche. Pas de bouton inventé en silence.
-- Les confirmations et ce que Jarvis est en train de faire restent toujours visibles.
-- Contenu inventé : aucune phrase, aucun nom, aucun chiffre de Dylan. Aucune vraie marque, aucun personnage ni décor de film copié. Lettres et images libres de droits, licence notée.
-- Texte lisible : contraste suffisant, jamais plus petit que dans l'interface d'aujourd'hui.
+Partout, **la discussion est la pièce principale** : grande d'office, et le reste se range, se replie ou apparaît quand on en a besoin. Montre aussi comment on agrandit et comment on revient. Regarde l'interface actuelle avant de dessiner (`apps/desktop/src/renderer/src`).
 
-**Rendue** : `statut: attend-dylan`, une ligne : « Quel style préfères-tu ? ». Le responsable lui montre les planches et note sa réponse. Ces images peuvent aller dans `claude/equipe` tout de suite : elles ne changent rien à la 5.0.86. Ensuite, continue avec la 14 sans attendre.
+## Le mode appel, animé
 
-**Réussi si** Dylan peut choisir en regardant une seule image, et qu'il a envie de l'un des quatre.
+Quand on parle à Jarvis à la voix et qu'il répond, comme au téléphone, il y a quelque chose de vivant à l'écran. Fais **au moins trois idées animées**, dont :
+
+- **un cerveau** (ou un réseau) qui bouge, où les équipes de Jarvis sont reliées comme des neurones : on voit laquelle travaille, et le lien s'allume quand il lui passe la main ;
+- **un robot** ou un personnage original qui parle ;
+- une idée à toi.
+
+Chacune montre quatre moments : il attend, il écoute, il réfléchit, il parle. Le mouvement suit la voix.
+
+## Ce que tu rends
+
+- **Quatre styles au moins**, vraiment différents, avec un nom et une phrase chacun. Un va avec le hub « Furtif ».
+- Pour chaque style, les mêmes écrans : la petite fenêtre (720 × 520), le grand écran, Jarvis Développeur, le mode appel, le téléphone.
+- Les images sur une planche par style, et une planche qui les compare, lisibles sur un téléphone.
+- Les animations en page web qui s'ouvre d'un double-clic, sans Internet, **et** en courte vidéo ou image animée, pour les voir sur le téléphone.
+- Tout dans `docs/specs/interface/`. Regarde chaque image et chaque animation toi-même, et recommence tant que ce n'est pas beau.
+
+## Les seules limites
+
+- Tu ne touches à aucun fichier de l'application.
+- Le dépôt est public : ce que tu reprends d'Internet doit être libre de droits, source et licence notées. Le reste sert d'inspiration, sans le copier : pas de vraie marque, pas de personnage ni de décor de film. Aucune phrase ni donnée de Dylan : contenu inventé.
+- Rien d'acheté, aucun compte créé.
+- Une fonction dessinée qui n'existe pas encore dans Jarvis : dis-le sur la planche. Une carte de confirmation reste toujours bien visible.
+- Une animation doit pouvoir tourner sur son PC sans gêner le modèle ni un jeu : note ce qu'elle demande.
+
+**Rendue** : `statut: attend-dylan`, une ligne : « Quel style et quelle animation préfères-tu ? ». Le responsable lui montre et note sa réponse. Ces fichiers peuvent aller dans `claude/equipe` tout de suite. Ensuite, continue avec la 14 sans attendre.
 
 ## Journal
 - 31/12, 1 h 08 (responsable) : écrite à la demande de Dylan, qui rouvre la liste pour celle-ci seulement.
+- 31/12, 1 h 12 (responsable) : précisée par Dylan : discussion trop petite, mode appel animé, carte blanche, recherche sur Internet permise, aucun contrôle.
