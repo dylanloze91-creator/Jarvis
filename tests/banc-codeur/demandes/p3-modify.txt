@@ -1,0 +1,1 @@
+Quand je cherche « etoile » il ne trouve pas « Étoile filante », parce que j'ai pas mis l'accent. Je veux que ça marche sans les accents, et aussi quand je me trompe d'une lettre, genre « dargon », « dragn » ou « tortu de mer ». Mais faut pas qu'il me sorte n'importe quoi.

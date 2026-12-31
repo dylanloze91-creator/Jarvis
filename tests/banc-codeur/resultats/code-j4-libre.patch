@@ -1,0 +1,34 @@
+diff --git a/packages/core/src/pensebete/lecture.test.ts b/packages/core/src/pensebete/lecture.test.ts
+index ba88f2c3..be2b4b9b 100644
+--- a/packages/core/src/pensebete/lecture.test.ts
++++ b/packages/core/src/pensebete/lecture.test.ts
+@@ -290,6 +290,11 @@ describe('carnet de notes : ce qui est pris', () => {
+     expect(action('dans ma note filament ASA ajoute sécher 4 heures à 80')).toEqual({ type: 'note-write', text: 'sécher 4 heures à 80', note: 'filament ASA' });
+     expect(action('crée une note recettes')).toEqual({ type: 'note-write', text: '', note: 'recettes' });
+     expect(action('nouvelle note : idée de sticker pour le rover')).toEqual({ type: 'note-write', text: 'idée de sticker pour le rover' });
++    // 31/12 (testeur) : une note qui finit par « est réglé », « est fini » ou « c'est fait » est écrite,
++    // jamais prise pour une tâche à cocher. « les inserts c'est fait » seul reste coché (essai « j'ai acheté… »).
++    expect(action('note pour le bateau : le problème de peinture est réglé')).toEqual({ type: 'note-write', text: 'le problème de peinture est réglé', note: 'bateau' });
++    expect(action('note pour le bateau : le ponçage est fini')).toEqual({ type: 'note-write', text: 'le ponçage est fini', note: 'bateau' });
++    expect(action('note pour le bateau : les inserts c’est fait')).toEqual({ type: 'note-write', text: 'les inserts c’est fait', note: 'bateau' });
+   });
+ 
+   it('« note-moi un truc » : Jarvis écoute, la phrase suivante est la note', () => {
+diff --git a/packages/core/src/pensebete/lecture.ts b/packages/core/src/pensebete/lecture.ts
+index 195d7a0e..519917d9 100644
+--- a/packages/core/src/pensebete/lecture.ts
++++ b/packages/core/src/pensebete/lecture.ts
+@@ -537,7 +537,12 @@ function readTasksRequest(reading: Reading): PenseBeteDecision | null {
+     const query = orig(reading, m.span('done') ?? m.span('item'));
+     if (query) return { kind: 'act', soft: true, action: { type: 'task-check', query } };
+   }
+-  if ((m = match('^(?<item>.+?) (?:c est|est) (?:fait|bon|regle|termine|fini)$', p)) && !/^(?:ca|c|tout|le travail|ce)$/.test(m.text('item'))) {
++  // Un verbe de note en tête (« note pour le bateau : le problème de peinture est réglé ») : c'est une note,
++  // lue plus bas, même si la phrase finit par « est réglé », « est fini » ou « c'est fait ».
++  const NOTE_HEAD = /^(?:notes?|noter|ecri[st]?|ecrire|marque[rsz]?|inscri[st]?|inscrire)\b/;
++  if ((m = match('^(?<item>.+?) (?:c est|est) (?:fait|bon|regle|termine|fini)$', p))
++      && !/^(?:ca|c|tout|le travail|ce)$/.test(m.text('item'))
++      && !NOTE_HEAD.test(p)) {
+     return { kind: 'act', soft: true, action: { type: 'task-check', query: orig(reading, m.span('item')) } };
+   }
+ 

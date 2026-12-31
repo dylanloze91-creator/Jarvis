@@ -1,0 +1,6 @@
+branche notée : apprenti
+cachés : 9 bons, 1 ratés
+not ok 8 - le même dit deux fois : 6 + 6 font 12 pareils
+# tests 13
+# pass 13
+# fail 0

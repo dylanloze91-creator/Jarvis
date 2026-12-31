@@ -1,0 +1,5 @@
+branche notée : apprenti
+      Tests  2 failed | 10 passed (12)
+ × src/zz-j4.test.ts > note : ajoute à ma note rover : le capot est fini 11ms
+ × src/zz-j4.test.ts > note : prends note : le devis c’est bon 1ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯

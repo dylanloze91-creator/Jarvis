@@ -1,0 +1,1 @@
+Fais-moi une page pour calculer le prix d'un autocollant. Je mets la largeur et la hauteur en centimètres, combien j'en veux, le prix du vinyle au mètre carré et ma marge en pourcentage. Ça me donne le prix d'un seul et le prix de tout, et ça me prévient si j'ai mis n'importe quoi.

@@ -1,0 +1,82 @@
+diff --git a/src/caisse.test.mjs b/src/caisse.test.mjs
+index 17ead50..7e07f0b 100644
+--- a/src/caisse.test.mjs
++++ b/src/caisse.test.mjs
+@@ -28,6 +28,19 @@ test('chercher un autocollant', () => {
+   assert.deepEqual(chercher(produits, 'licorne'), []);
+ });
+ 
++test('chercher sans accent ni faute de frappe', () => {
++  const liste = [
++    { id: 'etoile', nom: 'Étoile filante' },
++    { id: 'tortue', nom: 'Tortue de mer' },
++    { id: 'dragon', nom: 'Dragon rouge' },
++  ];
++  assert.deepEqual(chercher(liste, 'etoile').map((un) => un.id), ['etoile']);
++  assert.deepEqual(chercher(liste, 'dargon').map((un) => un.id), ['dragon']);
++  assert.deepEqual(chercher(liste, 'dragn').map((un) => un.id), ['dragon']);
++  assert.deepEqual(chercher(liste, 'tortu de mer').map((un) => un.id), ['tortue']);
++  assert.deepEqual(chercher(liste, 'licorne'), []);
++});
++
+ test('le stock baisse, et ne passe pas sous zéro', () => {
+   assert.deepEqual(retirerDuStock(produits, panier).map((un) => un.stock), [3, 1]);
+   assert.throws(() => retirerDuStock(produits, [{ ...produits[1], quantite: 3 }]), /Il ne reste que 2/);
+diff --git a/src/produits.mjs b/src/produits.mjs
+index 339dd8a..9ca2428 100644
+--- a/src/produits.mjs
++++ b/src/produits.mjs
+@@ -1,8 +1,50 @@
+-/** Les autocollants dont le nom contient ce qui est cherché. */
++/** Minuscules et sans accents : « Étoile » devient « etoile ». */
++function normalise(texte) {
++  return texte.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '');
++}
++
++/** Distance de Damerau-Levenshtein : substitutions, insertions, suppressions et transpositions. */
++function distance(a, b) {
++  const lignes = a.length + 1;
++  const colonnes = b.length + 1;
++  const cout = [];
++  for (let i = 0; i < lignes; i += 1) {
++    cout[i] = [];
++    for (let j = 0; j < colonnes; j += 1) {
++      cout[i][j] = i === 0 ? j : j === 0 ? i : 0;
++    }
++  }
++  for (let i = 1; i < lignes; i += 1) {
++    for (let j = 1; j < colonnes; j += 1) {
++      if (a[i - 1] === b[j - 1]) {
++        cout[i][j] = cout[i - 1][j - 1];
++      } else {
++        cout[i][j] = 1 + Math.min(cout[i - 1][j - 1], cout[i - 1][j], cout[i][j - 1]);
++        if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) {
++          cout[i][j] = Math.min(cout[i][j], cout[i - 2][j - 2] + 1);
++        }
++      }
++    }
++  }
++  return cout[lignes - 1][colonnes - 1];
++}
++
++/** Combien de lettres on tolère : 1 pour les mots courts, 1 de plus tous les 3 caractères. */
++function tolerance(mot) {
++  return mot.length <= 4 ? 1 : Math.floor(mot.length / 3);
++}
++
++/** Les autocollants dont le nom contient ce qui est cherché, sans accents et avec une faute de frappe tolérée. */
+ export function chercher(produits, texte) {
+-  const voulu = texte.trim().toLowerCase();
++  const voulu = normalise(texte.trim());
+   if (!voulu) return [];
+-  return produits.filter((produit) => produit.nom.toLowerCase().includes(voulu));
++  const motsVoulus = voulu.split(/\s+/);
++  return produits.filter((produit) => {
++    const nom = normalise(produit.nom);
++    if (nom.includes(voulu)) return true;
++    const motsDuNom = nom.split(/\s+/);
++    return motsVoulus.every((mot) => motsDuNom.some((unMot) => distance(mot, unMot) <= tolerance(mot)));
++  });
+ }
+ 
+ export function trouver(produits, id) {

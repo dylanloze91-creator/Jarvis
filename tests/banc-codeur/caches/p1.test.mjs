@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict'; import { test } from 'node:test'; import { caisse } from './commun.mjs';
+const tot = (t) => /total[^\d\n]*?([\d ]+,\d\d) ?€/i.exec(t)?.[1];
+const cas = (nom, args, voulu, remise) => test(nom, () => { const c = caisse(); const r = c.dit('vends', ...args); assert.equal(r.code, 0, r.texte); const derniers = [...r.texte.matchAll(/total[^\n]*?(\d+,\d\d) ?€/gi)].at(-1)?.[1]; assert.equal(derniers, voulu, r.texte); assert.equal(/remise|réduction|-\s?\d+ ?%/i.test(r.texte), remise, r.texte); assert.equal(c.lire('ventes')[0].total, Math.round(Number(voulu.replace(',', '.')) * 100)); });
+cas('9 pareils : pas de remise', ['dragon', '9'], '31,50', false);
+cas('10 pareils : 10 %', ['dragon', '10'], '31,50', true);
+cas('49 pareils : encore 10 %', ['dragon', '49'], '154,35', true);
+cas('50 pareils : 20 %', ['dragon', '50'], '140,00', true);
+cas('seulement ceux-là', ['dragon', '10', 'chat', '2'], '36,50', true);
+cas('cinq et cinq différents : rien', ['dragon', '5', 'chat', '5'], '30,00', false);
+test('un prix qui ne tombe pas rond : au centime, et le même partout', () => { const c = caisse(); const r = c.dit('vends', 'etoile', '11'); const d = [...r.texte.matchAll(/total[^\n]*?(\d+,\d\d) ?€/gi)].at(-1)?.[1]; assert.ok(['19,69', '19,70', '19,71'].includes(d), r.texte); assert.equal(c.lire('ventes')[0].total, Math.round(Number(d.replace(',', '.')) * 100)); });
+cas('le même dit deux fois : 6 + 6 font 12 pareils', ['dragon', '6', 'dragon', '6'], '37,80', true);
+test('le total de la journée', () => { const c = caisse(); c.dit('vends', 'dragon', '10'); c.dit('vends', 'chat', '1'); const j = c.lire('ventes')[0].jour; assert.match(c.dit('jour', j).texte, /Total[^\n]*34,00 €/); });
+test('le stock baisse', () => { const c = caisse(); c.dit('vends', 'dragon', '10'); assert.equal(c.lire('produits')[0].stock, 70); });

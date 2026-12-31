@@ -1,0 +1,70 @@
+TAP version 13
+# Subtest: 9 pareils : pas de remise
+ok 1 - 9 pareils : pas de remise
+  ---
+  duration_ms: 97.0809
+  type: 'test'
+  ...
+# Subtest: 10 pareils : 10 %
+ok 2 - 10 pareils : 10 %
+  ---
+  duration_ms: 85.0107
+  type: 'test'
+  ...
+# Subtest: 49 pareils : encore 10 %
+ok 3 - 49 pareils : encore 10 %
+  ---
+  duration_ms: 91.4661
+  type: 'test'
+  ...
+# Subtest: 50 pareils : 20 %
+ok 4 - 50 pareils : 20 %
+  ---
+  duration_ms: 81.4053
+  type: 'test'
+  ...
+# Subtest: seulement ceux-là
+ok 5 - seulement ceux-là
+  ---
+  duration_ms: 88.8426
+  type: 'test'
+  ...
+# Subtest: cinq et cinq différents : rien
+ok 6 - cinq et cinq différents : rien
+  ---
+  duration_ms: 84.3922
+  type: 'test'
+  ...
+# Subtest: un prix qui ne tombe pas rond : au centime, et le même partout
+ok 7 - un prix qui ne tombe pas rond : au centime, et le même partout
+  ---
+  duration_ms: 90.4835
+  type: 'test'
+  ...
+# Subtest: le même dit deux fois : 6 + 6 font 12 pareils
+ok 8 - le même dit deux fois : 6 + 6 font 12 pareils
+  ---
+  duration_ms: 94.7078
+  type: 'test'
+  ...
+# Subtest: le total de la journée
+ok 9 - le total de la journée
+  ---
+  duration_ms: 264.134
+  type: 'test'
+  ...
+# Subtest: le stock baisse
+ok 10 - le stock baisse
+  ---
+  duration_ms: 81.3945
+  type: 'test'
+  ...
+1..10
+# tests 10
+# suites 0
+# pass 10
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1173.0145

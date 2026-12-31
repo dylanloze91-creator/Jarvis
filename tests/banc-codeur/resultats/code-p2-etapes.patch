@@ -1,0 +1,169 @@
+diff --git a/src/caisse.test.mjs b/src/caisse.test.mjs
+index 17ead50..8a4d56d 100644
+--- a/src/caisse.test.mjs
++++ b/src/caisse.test.mjs
+@@ -3,7 +3,8 @@ import { test } from 'node:test';
+ import { enEuros, total } from './prix.mjs';
+ import { chercher, retirerDuStock } from './produits.mjs';
+ import { ticket } from './ticket.mjs';
+-import { nouvelleVente, ventesDuJour } from './ventes.mjs';
++import { nouvelleVente, ventesDuJour } from './ventes.mjs';
++import { formaterDate, formaterHeure, jourDeVente } from './dateJournee.mjs';
+ 
+ const produits = [
+   { id: 'dragon', nom: 'Dragon rouge', prix: 350, stock: 5 },
+@@ -34,9 +35,93 @@ test('le stock baisse, et ne passe pas sous zéro', () => {
+ });
+ 
+ test('les ventes d’un jour', () => {
+-  const vente = nouvelleVente(panier, new Date(2026, 6, 11, 15, 30));
++  // Date explicite en UTC (indépendante du TZ du runner) : 13:30Z = 15:30 locales en été.
++  const vente = nouvelleVente(panier, new Date('2026-07-11T13:30:00Z'), 'Europe/Paris');
+   assert.equal(vente.jour, '2026-07-11');
++  assert.equal(vente.heure, '15:30');
+   assert.equal(vente.total, 950);
+   assert.equal(ventesDuJour([vente], '2026-07-11').length, 1);
+   assert.equal(ventesDuJour([vente], '2026-07-12').length, 0);
+ });
++
++test('jourDeVente, formaterHeure et formaterDate testées directement avec des dates injectées', () => {
++  // Été (+02:00) : minuit passé avant minuit UTC.
++  assert.equal(jourDeVente(new Date('2024-07-14T22:05:00Z'), 'Europe/Paris'), '2024-07-15');
++  assert.equal(formaterHeure(new Date('2024-07-14T22:05:00Z'), 'Europe/Paris'), '00:05');
++  assert.equal(jourDeVente(new Date('2024-07-15T00:30:00+02:00'), 'Europe/Paris'), '2024-07-15');
++  assert.equal(jourDeVente(new Date('2024-07-14T23:45:00Z'), 'Europe/Paris'), '2024-07-15');
++  assert.equal(jourDeVente(new Date('2024-07-15T21:45:00Z'), 'Europe/Paris'), '2024-07-15');
++  // Hiver (+01:00) : 23:00Z du 14 = minuit passé le 15.
++  assert.equal(jourDeVente(new Date('2024-01-14T23:00:00Z'), 'Europe/Paris'), '2024-01-15');
++  assert.equal(formaterHeure(new Date('2024-01-14T23:00:00Z'), 'Europe/Paris'), '00:00');
++  // Bords de journée et date lisible « JJ/MM/AAAA ».
++  assert.equal(jourDeVente(new Date('2024-07-14T21:59:59Z'), 'Europe/Paris'), '2024-07-14');
++  assert.equal(jourDeVente(new Date('2024-07-14T22:00:00Z'), 'Europe/Paris'), '2024-07-15');
++  assert.equal(formaterDate(new Date('2024-07-14T22:00:00Z'), 'Europe/Paris'), '15/07/2024');
++  // Fuseau injecté : la même instantanée à Tokyo (+09:00) est déjà dans la journée du 15.
++  assert.equal(jourDeVente(new Date('2024-07-14T22:00:00Z'), 'Asia/Tokyo'), '2024-07-15');
++  assert.equal(formaterHeure(new Date('2024-07-14T22:00:00Z'), 'Asia/Tokyo'), '07:00');
++});
++
++test("« Les ventes juste après minuit sont rangées dans le jour d'avant et les heures affichées sont fausses »", () => {
++  const vente = nouvelleVente(panier, new Date('2024-07-15T00:05:00+02:00'));
++  assert.equal(vente.jour, '2024-07-15');
++  assert.equal(vente.heure, '00:05');
++  assert.equal(ventesDuJour([vente], '2024-07-15').length, 1);
++  const nuit = nouvelleVente(panier, new Date('2024-07-14T23:59:00Z'));
++  assert.equal(nuit.jour, '2024-07-15');
++  assert.equal(nuit.heure, '01:59');
++});
++
++test('les ventes de 23:59 restent le jour même, et 23:30 et 00:30 forment une journée', () => {
++  const fin = nouvelleVente(panier, new Date('2024-07-15T23:59:00+02:00'));
++  assert.equal(fin.jour, '2024-07-15');
++  const soir = nouvelleVente(panier, new Date('2024-07-15T23:30:00+02:00'));
++  const nuit = nouvelleVente(panier, new Date('2024-07-15T00:30:00+02:00'));
++  assert.equal(ventesDuJour([fin, soir, nuit], '2024-07-15').length, 3);
++});
++
++test('passage heure d’été/hiver et bord de journée, sans doublon', () => {
++  // Passage à l’heure d’été : dernier dimanche de mars 2024, 01:00Z → 02:00 locales.
++  // Avant 01:00Z on est encore à +01:00 ; après, à +02:00 (l’heure locale 02:00–03:00 n’existe pas ce matin-là).
++  const avantEté = nouvelleVente(panier, new Date('2024-03-31T00:30:00Z'), 'Europe/Paris');
++  assert.equal(avantEté.jour, '2024-03-31');
++  assert.equal(avantEté.heure, '01:30');
++  const aprèsEté = nouvelleVente(panier, new Date('2024-03-31T01:30:00Z'), 'Europe/Paris');
++  assert.equal(aprèsEté.jour, '2024-03-31');
++  assert.equal(aprèsEté.heure, '03:30');
++
++  // Passage à l’heure d’hiver : dernier dimanche de octobre 2024, 01:00Z → 02:00 locales (heure répétée).
++  const avantHiver = nouvelleVente(panier, new Date('2024-10-27T00:30:00Z'), 'Europe/Paris');
++  assert.equal(avantHiver.jour, '2024-10-27');
++  assert.equal(avantHiver.heure, '02:30'); // encore +02:00 avant 01:00Z
++  const aprèsHiver = nouvelleVente(panier, new Date('2024-10-27T01:30:00Z'), 'Europe/Paris');
++  assert.equal(aprèsHiver.jour, '2024-10-27');
++  assert.equal(aprèsHiver.heure, '02:30'); // +01:00 : l’heure locale 02:30 est vécue deux fois
++  const finHiver = nouvelleVente(panier, new Date('2024-10-27T23:30:00Z'), 'Europe/Paris');
++  assert.equal(finHiver.jour, '2024-10-28');
++  assert.equal(finHiver.heure, '00:30'); // +01:00 en hiver : minuit passé à 23:30Z
++
++  // Bord de journée : 23:59:59 puis 00:00:00 locaux, une seconde d’écart, deux journées distinctes.
++  const veille = nouvelleVente(panier, new Date('2024-07-14T21:59:59Z'), 'Europe/Paris');
++  assert.equal(veille.jour, '2024-07-14');
++  assert.equal(veille.heure, '23:59');
++  const lendemain = nouvelleVente(panier, new Date('2024-07-14T22:00:00Z'), 'Europe/Paris');
++  assert.equal(lendemain.jour, '2024-07-15');
++  assert.equal(lendemain.heure, '00:00');
++  assert.equal(ventesDuJour([veille, lendemain], '2024-07-14').length, 1);
++  assert.equal(ventesDuJour([veille, lendemain], '2024-07-15').length, 1);
++});
++
++test('23:30 et 00:30 du même jour de journée restent dans la même journée', () => {
++  const soir = nouvelleVente(panier, new Date('2024-07-15T21:30:00Z'), 'Europe/Paris'); // 23:30 locales le 15
++  const nuit = nouvelleVente(panier, new Date('2024-07-14T22:30:00Z'), 'Europe/Paris'); // 00:30 locales le 15
++  assert.equal(soir.jour, '2024-07-15');
++  assert.equal(soir.heure, '23:30');
++  assert.equal(nuit.jour, '2024-07-15');
++  assert.equal(nuit.heure, '00:30'); // heure locale affichée, pas 22:30 UTC
++  assert.equal(formaterDate(new Date('2024-07-14T22:30:00Z'), 'Europe/Paris'), '15/07/2024'); // 00:30 locales le 15
++  const duJour = ventesDuJour([soir, nuit], '2024-07-15');
++  assert.equal(duJour.length, 2);
++  assert.equal(duJour.reduce((somme, vente) => somme + vente.total, 0), 1900);
++});
+diff --git a/src/dateJournee.mjs b/src/dateJournee.mjs
+new file mode 100644
+index 0000000..338a7d2
+--- /dev/null
++++ b/src/dateJournee.mjs
+@@ -0,0 +1,32 @@
++const FUSEAU_PAR_DEFAUT = 'Europe/Paris';
++
++/** Formateur Intl pour un fuseau donné ( heure d’été et d’hiver gérées par Intl ). */
++function formater(fuseau, options) {
++  return new Intl.DateTimeFormat('fr-FR', { timeZone: fuseau, ...options });
++}
++
++function parties(date, fuseau, options) {
++  const resultat = {};
++  for (const part of formater(fuseau, options).formatToParts(date)) {
++    resultat[part.type] = part.value;
++  }
++  return resultat;
++}
++
++/** Clé « AAAA-MM-JJ » du jour calendaire local au stand, dans le fuseau du marché. */
++export function jourDeVente(date, fuseau = FUSEAU_PAR_DEFAUT) {
++  const { year, month, day } = parties(date, fuseau, { year: 'numeric', month: '2-digit', day: '2-digit' });
++  return `${year}-${month}-${day}`;
++}
++
++/** Heure locale du stand au format « HH:mm », dans le fuseau du marché. */
++export function formaterHeure(date, fuseau = FUSEAU_PAR_DEFAUT) {
++  const { hour, minute } = parties(date, fuseau, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
++  return `${hour}:${minute}`;
++}
++
++/** Date du jour calendaire local au stand, par exemple « 15/07/2024 ». */
++export function formaterDate(date, fuseau = FUSEAU_PAR_DEFAUT) {
++  const { day, month, year } = parties(date, fuseau, { day: '2-digit', month: '2-digit', year: 'numeric' });
++  return `${day}/${month}/${year}`;
++}
+\ No newline at end of file
+diff --git a/src/ventes.mjs b/src/ventes.mjs
+index 5a09ac0..01e6430 100644
+--- a/src/ventes.mjs
++++ b/src/ventes.mjs
+@@ -1,11 +1,11 @@
++import { formaterHeure, jourDeVente } from './dateJournee.mjs';
+ import { total } from './prix.mjs';
+ 
+-/** La vente à garder, faite maintenant. */
+-export function nouvelleVente(panier, maintenant = new Date()) {
+-  const [jour, heure] = maintenant.toISOString().split('T');
++/** La vente à garder, faite maintenant. Le jour et l’heure sont ceux du stand, pas de l’UTC. */
++export function nouvelleVente(panier, maintenant = new Date(), fuseau = 'Europe/Paris') {
+   return {
+-    jour,
+-    heure: heure.slice(0, 5),
++    jour: jourDeVente(maintenant, fuseau),
++    heure: formaterHeure(maintenant, fuseau),
+     lignes: panier.map(({ id, nom, prix, quantite }) => ({ id, nom, prix, quantite })),
+     total: total(panier),
+   };

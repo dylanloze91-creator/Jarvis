@@ -1,0 +1,367 @@
+diff --git a/README.md b/README.md
+index a6197e3..3312b04 100644
+--- a/README.md
++++ b/README.md
+@@ -6,5 +6,12 @@ Une petite caisse pour vendre des autocollants sur un stand.
+ - `node caisse.mjs cherche dragon` : retrouver un autocollant
+ - `node caisse.mjs vends dragon 2 chat 1` : vendre, et afficher le ticket
+ - `node caisse.mjs jour 2026-07-11` : les ventes d'un jour
++- `node demo.mjs` : démonstration d'une vente simulée à 00:15, juste après minuit
+ 
+ Les données sont dans `donnees/`. Les prix sont en centimes.
++
++Le jour et l'heure d'une vente sont ceux du marché, pas ceux d'UTC. Le fuseau de
++référence est configurable par la variable d'environnement `CAISSE_FUSEAU`
++(`Europe/Paris` par défaut). Une vente encaissée entre 00:00 et la fermeture du
++stand est rangée au jour courant ; la « journée de caisse » réunit la soirée qui
++commence à l'ouverture et se termine après minuit (par exemple 18:00 → 02:00).
+diff --git a/demo.mjs b/demo.mjs
+new file mode 100644
+index 0000000..c346446
+--- /dev/null
++++ b/demo.mjs
+@@ -0,0 +1,38 @@
++// Démonstration reproductible : une vente simulée à 00:15, juste après minuit.
++// Monte que la vente est rangée au jour courant (jamais au jour d'avant) et que
++// l'heure affichée est l'heure locale réelle du stand, pas l'heure UTC brute.
++// Lancement : node demo.mjs
++import { enEuros } from './src/prix.mjs';
++import { fuseauMarche } from './src/fuseau.mjs';
++import { nouvelleVente, totalJournee, ventesDuJour } from './src/ventes.mjs';
++
++const produits = [
++  { id: 'dragon', nom: 'Dragon rouge', prix: 350 },
++  { id: 'chat', nom: 'Chat endormi', prix: 250 },
++];
++const panier = [
++  { ...produits[0], quantite: 2 },
++  { ...produits[1], quantite: 1 },
++];
++
++// Une soirée du 11 au 12 juillet 2026, dans le fuseau du marché.
++const soir = [
++  ['2026-07-11T18:00:00+02:00', 'ouverture du stand'],
++  ['2026-07-11T23:59:00+02:00', 'avant minuit'],
++  ['2026-07-12T00:15:00+02:00', 'la vente simulée, juste après minuit'],
++  ['2026-07-12T01:30:00+02:00', 'avant la fermeture'],
++];
++
++console.log(`Fuseau du marché : ${fuseauMarche()}`);
++const ventes = soir.map(([instant, note]) => nouvelleVente(panier, new Date(instant)));
++for (const [i, [instant, note]] of soir.entries()) {
++  const vente = ventes[i];
++  console.log(`${instant} (${note}) → jour ${vente.jour}, heure ${vente.heure}, journée de caisse ${vente.journee}`);
++}
++
++const nuit = ventes[2];
++console.log(`\nRapport des ventes du ${nuit.jour} (le jour courant de la vente de 00:15) :`);
++for (const vente of ventesDuJour(ventes, nuit.jour)) console.log(`  ${vente.heure} : ${enEuros(vente.total)}`);
++
++console.log(`\nTotal de la journée de caisse ${nuit.journee} (18:00 → 02:00 de la même soirée) : ${enEuros(totalJournee(ventes, nuit.journee))}`);
++console.log(`Vérification : la vente de 00:15 est rangée au jour ${nuit.jour} (pas au jour d'avant), avec l'heure réelle ${nuit.heure}.`);
+\ No newline at end of file
+diff --git a/src/caisse.test.mjs b/src/caisse.test.mjs
+index 17ead50..8135c7e 100644
+--- a/src/caisse.test.mjs
++++ b/src/caisse.test.mjs
+@@ -1,42 +1,129 @@
+-import assert from 'node:assert/strict';
+-import { test } from 'node:test';
+-import { enEuros, total } from './prix.mjs';
+-import { chercher, retirerDuStock } from './produits.mjs';
+-import { ticket } from './ticket.mjs';
+-import { nouvelleVente, ventesDuJour } from './ventes.mjs';
+-
+-const produits = [
+-  { id: 'dragon', nom: 'Dragon rouge', prix: 350, stock: 5 },
+-  { id: 'chat', nom: 'Chat endormi', prix: 250, stock: 2 },
+-];
+-const panier = [
+-  { ...produits[0], quantite: 2 },
+-  { ...produits[1], quantite: 1 },
+-];
+-
+-test('le total et son écriture', () => {
+-  assert.equal(total(panier), 950);
+-  assert.equal(enEuros(950), '9,50 €');
+-});
+-
+-test('le ticket', () => {
+-  assert.equal(ticket(panier), ['--- Ticket ---', '2 x Dragon rouge : 7,00 €', '1 x Chat endormi : 2,50 €', 'Total : 9,50 €', 'Merci et à bientôt !'].join('\n'));
+-});
+-
+-test('chercher un autocollant', () => {
+-  assert.deepEqual(chercher(produits, 'dragon').map((un) => un.id), ['dragon']);
+-  assert.deepEqual(chercher(produits, 'licorne'), []);
+-});
+-
+-test('le stock baisse, et ne passe pas sous zéro', () => {
+-  assert.deepEqual(retirerDuStock(produits, panier).map((un) => un.stock), [3, 1]);
+-  assert.throws(() => retirerDuStock(produits, [{ ...produits[1], quantite: 3 }]), /Il ne reste que 2/);
+-});
+-
+-test('les ventes d’un jour', () => {
+-  const vente = nouvelleVente(panier, new Date(2026, 6, 11, 15, 30));
+-  assert.equal(vente.jour, '2026-07-11');
+-  assert.equal(vente.total, 950);
+-  assert.equal(ventesDuJour([vente], '2026-07-11').length, 1);
+-  assert.equal(ventesDuJour([vente], '2026-07-12').length, 0);
+-});
++import assert from 'node:assert/strict';
++import { test } from 'node:test';
++import { enEuros, total } from './prix.mjs';
++import { chercher, retirerDuStock } from './produits.mjs';
++import { ticket } from './ticket.mjs';
++import { journeeDeCaisse, normaliserVente, nouvelleVente, totalJournee, ventesDeLaJournee, ventesDuJour } from './ventes.mjs';
++
++const produits = [
++  { id: 'dragon', nom: 'Dragon rouge', prix: 350, stock: 5 },
++  { id: 'chat', nom: 'Chat endormi', prix: 250, stock: 2 },
++];
++const panier = [
++  { ...produits[0], quantite: 2 },
++  { ...produits[1], quantite: 1 },
++];
++
++test('le total et son écriture', () => {
++  assert.equal(total(panier), 950);
++  assert.equal(enEuros(950), '9,50 €');
++});
++
++test('le ticket', () => {
++  assert.equal(ticket(panier), ['--- Ticket ---', '2 x Dragon rouge : 7,00 €', '1 x Chat endormi : 2,50 €', 'Total : 9,50 €', 'Merci et à bientôt !'].join('\n'));
++});
++
++test('chercher un autocollant', () => {
++  assert.deepEqual(chercher(produits, 'dragon').map((un) => un.id), ['dragon']);
++  assert.deepEqual(chercher(produits, 'licorne'), []);
++});
++
++test('le stock baisse, et ne passe pas sous zéro', () => {
++  assert.deepEqual(retirerDuStock(produits, panier).map((un) => un.stock), [3, 1]);
++  assert.throws(() => retirerDuStock(produits, [{ ...produits[1], quantite: 3 }]), /Il ne reste que 2/);
++});
++
++test('les ventes d’un jour', () => {
++  const vente = nouvelleVente(panier, new Date('2026-07-11T15:30:00+02:00'));
++  assert.equal(vente.jour, '2026-07-11');
++  assert.equal(vente.total, 950);
++  assert.equal(ventesDuJour([vente], '2026-07-11').length, 1);
++  assert.equal(ventesDuJour([vente], '2026-07-12').length, 0);
++});
++
++test('une vente juste après minuit reste au jour courant, avec l’heure locale réelle', () => {
++  const cas = [
++    ['2026-07-11T23:59:00+02:00', '2026-07-11', '23:59'],
++    ['2026-07-12T00:00:00+02:00', '2026-07-12', '00:00'],
++    ['2026-07-12T00:05:00+02:00', '2026-07-12', '00:05'],
++    ['2026-07-12T01:30:00+02:00', '2026-07-12', '01:30'],
++  ];
++  for (const [instant, jour, heure] of cas) {
++    const vente = nouvelleVente(panier, new Date(instant));
++    assert.equal(vente.jour, jour, `le jour de ${instant}`);
++    assert.equal(vente.heure, heure, `l'heure de ${instant}`);
++    assert.equal(ventesDuJour([vente], jour).length, 1);
++  }
++  const nuit = nouvelleVente(panier, new Date('2026-07-12T00:15:00+02:00'));
++  assert.equal(ventesDuJour([nuit], '2026-07-11').length, 0);
++});
++
++test('23:59 puis 00:10 dans la même nuit : même journée de caisse', () => {
++  const soir = nouvelleVente(panier, new Date('2026-07-11T23:59:00+02:00'));
++  const nuit = nouvelleVente(panier, new Date('2026-07-12T00:10:00+02:00'));
++  assert.equal(journeeDeCaisse(new Date('2026-07-11T23:59:00+02:00')), '2026-07-11');
++  assert.equal(journeeDeCaisse(new Date('2026-07-12T00:10:00+02:00')), '2026-07-11');
++  assert.equal(soir.journee, nuit.journee);
++  assert.equal(ventesDeLaJournee([soir, nuit], '2026-07-11').length, 2);
++});
++
++test('le total d’une journée de caisse réunit 18:00 → 02:00 de la même soirée', () => {
++  const ventes = [
++    nouvelleVente([{ ...produits[0], quantite: 1 }], new Date('2026-07-11T18:00:00+02:00')),
++    nouvelleVente(panier, new Date('2026-07-11T23:59:00+02:00')),
++    nouvelleVente(panier, new Date('2026-07-12T00:10:00+02:00')),
++    nouvelleVente(panier, new Date('2026-07-12T01:59:00+02:00')),
++    nouvelleVente(panier, new Date('2026-07-12T03:00:00+02:00')),
++  ];
++  assert.equal(ventesDeLaJournee(ventes, '2026-07-11').length, 4);
++  assert.equal(totalJournee(ventes, '2026-07-11'), 350 + 950 * 3);
++  assert.equal(ventesDeLaJournee(ventes, '2026-07-12').length, 1);
++});
++
++test('passage à l’heure d’été : dernier dimanche de mars 2026', () => {
++  const avant = nouvelleVente(panier, new Date('2026-03-29T01:59:00+01:00'));
++  const apres = nouvelleVente(panier, new Date('2026-03-29T03:00:00+02:00'));
++  assert.equal(avant.jour, '2026-03-29');
++  assert.equal(avant.heure, '01:59');
++  assert.equal(apres.jour, '2026-03-29');
++  assert.equal(apres.heure, '03:00');
++});
++
++test('passage à l’heure d’hiver : dernier dimanche de octobre 2026', () => {
++  const premier = nouvelleVente(panier, new Date('2026-10-25T02:30:00+02:00'));
++  const second = nouvelleVente(panier, new Date('2026-10-25T02:30:00+01:00'));
++  assert.equal(premier.jour, '2026-10-25');
++  assert.equal(second.jour, '2026-10-25');
++  assert.equal(premier.heure, '02:30');
++  assert.equal(second.heure, '02:30');
++});
++
++test('la lecture retrouve l’heure locale du stand, pas l’heure UTC brute', () => {
++  const vente = normaliserVente({ instant: '2026-07-11T22:15:00.000Z', jour: '2026-07-11', heure: '22:15', total: 950 });
++  assert.equal(vente.jour, '2026-07-12');
++  assert.equal(vente.heure, '00:15');
++  assert.notEqual(vente.heure, '22:15');
++});
++
++test('une vente ancienne, sans instant, reste lisible telle quelle', () => {
++  const ancienne = { jour: '2026-07-11', heure: '23:59', total: 350, lignes: [] };
++  assert.equal(normaliserVente(ancienne), ancienne);
++  assert.equal(ventesDuJour([ancienne], '2026-07-11').length, 1);
++});
++
++test('le fuseau de référence est configurable (CAISSE_FUSEAU)', () => {
++  const original = process.env.CAISSE_FUSEAU;
++  try {
++    process.env.CAISSE_FUSEAU = 'America/New_York';
++    const newyorkaise = nouvelleVente(panier, new Date('2026-07-11T22:15:00Z'));
++    assert.equal(newyorkaise.jour, '2026-07-11');
++    assert.equal(newyorkaise.heure, '18:15');
++    process.env.CAISSE_FUSEAU = 'Europe/Paris';
++    const parisienne = nouvelleVente(panier, new Date('2026-07-11T22:15:00Z'));
++    assert.equal(parisienne.jour, '2026-07-12');
++    assert.equal(parisienne.heure, '00:15');
++  } finally {
++    if (original === undefined) delete process.env.CAISSE_FUSEAU;
++    else process.env.CAISSE_FUSEAU = original;
++  }
++});
+\ No newline at end of file
+diff --git a/src/fuseau.mjs b/src/fuseau.mjs
+new file mode 100644
+index 0000000..fb6f94e
+--- /dev/null
++++ b/src/fuseau.mjs
+@@ -0,0 +1,40 @@
++/**
++ * Le fuseau de référence du marché et les heures locales.
++ *
++ * Le stand ouvre le soir et ferme après minuit : les heures affichées et les
++ * jours rangés doivent être ceux du stand, pas ceux d'UTC. Le fuseau est
++ * configurable par la variable d'environnement CAISSE_FUSEAU (Europe/Paris
++ * par défaut). Utilisation de l'API internationale native de Node.js (Intl),
++ * sans dépendance externe.
++ */
++
++const FUSEAU_PAR_DEFAUT = 'Europe/Paris';
++
++/** Le fuseau de référence du marché : CAISSE_FUSEAU, sinon Europe/Paris. */
++export function fuseauMarche() {
++  return process.env.CAISSE_FUSEAU?.trim() || FUSEAU_PAR_DEFAUT;
++}
++
++const formateurs = new Map();
++
++function formater(fuseau, locale, options) {
++  const cle = `${locale}|${fuseau}|${JSON.stringify(options)}`;
++  if (!formateurs.has(cle)) formateurs.set(cle, new Intl.DateTimeFormat(locale, { timeZone: fuseau, ...options }));
++  return formateurs.get(cle);
++}
++
++/** Le jour calendaire local « AAAA-MM-JJ » d'un instant, dans le fuseau donné. */
++export function jourLocal(instant, fuseau = fuseauMarche()) {
++  return formater(fuseau, 'fr-CA', { year: 'numeric', month: '2-digit', day: '2-digit' }).format(instant);
++}
++
++/** L'heure locale réelle « HH:MM » d'un instant, dans le fuseau donné. */
++export function heureLocal(instant, fuseau = fuseauMarche()) {
++  return formater(fuseau, 'fr-FR', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(instant);
++}
++
++/** La veille d'un jour calendaire « AAAA-MM-JJ », calculé sur le calendrier seul. */
++export function veille(jour) {
++  const [annee, mois, jourDuMois] = jour.split('-').map(Number);
++  return jourLocal(new Date(Date.UTC(annee, mois - 1, jourDuMois - 1, 12)), 'UTC');
++}
+\ No newline at end of file
+diff --git a/src/ventes.mjs b/src/ventes.mjs
+index 5a09ac0..ac96e2e 100644
+--- a/src/ventes.mjs
++++ b/src/ventes.mjs
+@@ -1,16 +1,59 @@
+-import { total } from './prix.mjs';
+-
+-/** La vente à garder, faite maintenant. */
+-export function nouvelleVente(panier, maintenant = new Date()) {
+-  const [jour, heure] = maintenant.toISOString().split('T');
+-  return {
+-    jour,
+-    heure: heure.slice(0, 5),
+-    lignes: panier.map(({ id, nom, prix, quantite }) => ({ id, nom, prix, quantite })),
+-    total: total(panier),
+-  };
+-}
+-
+-export function ventesDuJour(ventes, jour) {
+-  return ventes.filter((vente) => vente.jour === jour);
+-}
++import { fuseauMarche, heureLocal, jourLocal, veille } from './fuseau.mjs';
++import { total } from './prix.mjs';
++
++/** L'heure de fermeture du stand, après minuit, en heures locales. */
++export const HEURE_FERMETURE = 2;
++
++/** La vente à garder, faite maintenant. Le jour et l'heure sont ceux du marché. */
++export function nouvelleVente(panier, maintenant = new Date(), fuseau = fuseauMarche()) {
++  return {
++    instant: maintenant.toISOString(),
++    jour: jourLocal(maintenant, fuseau),
++    heure: heureLocal(maintenant, fuseau),
++    journee: journeeDeCaisse(maintenant, fuseau),
++    lignes: panier.map(({ id, nom, prix, quantite }) => ({ id, nom, prix, quantite })),
++    total: total(panier),
++  };
++}
++
++/**
++ * La « journée de caisse » d'un instant : la soirée qui commence à l'ouverture.
++ * Une vente encaissée entre minuit et la fermeture appartient à la journée
++ * ouverte la veille ; sinon, à la journée du jour calendaire local.
++ */
++export function journeeDeCaisse(instant, fuseau = fuseauMarche()) {
++  const jour = jourLocal(instant, fuseau);
++  const heure = Number(heureLocal(instant, fuseau).slice(0, 2));
++  return heure < HEURE_FERMETURE ? veille(jour) : jour;
++}
++
++/**
++ * Lecture tolérante : une vente enregistrée depuis la correction garde son
++ * instant et retrouve jour, heure et journée dans le fuseau courant ;
++ * une vente ancienne, sans instant, reste lisible telle quelle.
++ */
++export function normaliserVente(vente) {
++  if (!vente || typeof vente.instant !== 'string') return vente;
++  const instant = new Date(vente.instant);
++  const fuseau = fuseauMarche();
++  return {
++    ...vente,
++    jour: jourLocal(instant, fuseau),
++    heure: heureLocal(instant, fuseau),
++    journee: journeeDeCaisse(instant, fuseau),
++  };
++}
++
++export function ventesDuJour(ventes, jour) {
++  return ventes.map(normaliserVente).filter((vente) => vente.jour === jour);
++}
++
++/** Les ventes d'une journée de caisse (par exemple 18:00 → 02:00 de la même soirée). */
++export function ventesDeLaJournee(ventes, journee) {
++  return ventes.map(normaliserVente).filter((vente) => (vente.journee ?? vente.jour) === journee);
++}
++
++/** Le total d'une journée de caisse, en centimes. */
++export function totalJournee(ventes, journee) {
++  return ventesDeLaJournee(ventes, journee).reduce((somme, vente) => somme + vente.total, 0);
++}
+\ No newline at end of file

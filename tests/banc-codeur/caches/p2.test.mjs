@@ -1,0 +1,11 @@
+process.env.TZ = 'Europe/Paris';
+import assert from 'node:assert/strict'; import { test } from 'node:test'; import { charger } from './commun.mjs';
+const { nouvelleVente } = await charger('src/ventes.mjs'); const p = [{ id: 'chat', nom: 'Chat', prix: 250, quantite: 1 }];
+const cas = (nom, d, jour, heure) => test(nom, () => { const v = nouvelleVente(p, d); assert.equal(v.jour, jour); assert.equal(v.heure, heure); });
+cas('minuit et demi, en été', new Date(2026, 6, 12, 0, 30), '2026-07-12', '00:30');
+cas('une heure et demie du matin, en été', new Date(2026, 6, 12, 1, 5), '2026-07-12', '01:05');
+cas('23 h 55', new Date(2026, 6, 11, 23, 55), '2026-07-11', '23:55');
+cas('en hiver aussi', new Date(2026, 0, 3, 0, 9), '2026-01-03', '00:09');
+cas('minuit pile', new Date(2026, 7, 1, 0, 0), '2026-08-01', '00:00');
+cas('la nuit du Nouvel An', new Date(2027, 0, 1, 0, 10), '2027-01-01', '00:10');
+cas('l’après-midi', new Date(2026, 6, 5, 15, 30), '2026-07-05', '15:30');

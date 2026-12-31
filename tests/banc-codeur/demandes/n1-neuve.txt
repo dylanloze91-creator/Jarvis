@@ -1,0 +1,1 @@
+Fais-moi une petite application pour compter mes heures de travail. Je clique quand je commence, je clique quand je m'arrête, et je vois combien j'ai fait aujourd'hui et cette semaine. Si je ferme et que je rouvre, faut que tout soit encore là.

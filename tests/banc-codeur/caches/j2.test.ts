@@ -1,0 +1,14 @@
+import { expect, it } from 'vitest';
+import { direPoint, type SourcesPoint } from './projets/point.js';
+const M = (h: number, m: number, s = 0) => new Date(2026, 11, 30, h, m, s).getTime(); const NOW = M(18, 0);
+const monde = (note: string, ...coches: number[]): SourcesPoint => ({ listes: [{ id: 'l', name: 'Rover', createdAt: 0, items: [...coches.map((doneAt, i) => ({ id: `c${i}`, text: `étape ${i + 1}`, createdAt: NOW - 9e8, doneAt })), { id: 'o', text: 'câbler', createdAt: NOW - 8e8 }] }], notes: [{ name: 'Rover', content: note }], rappels: [], souvenirs: [], equipe: null, illisibles: [] }) as SourcesPoint;
+const dit = (note: string, ...c: number[]) => direPoint({ nom: 'rover', sure: true }, monde(note, ...c), NOW)!.court;
+const B = '30/12/2026 17:10 — bloqué, il manque la visseuse\n';
+it('coché dans la même minute : toujours bloqué', () => { const t = dit(B, M(17, 10, 30)); expect(t).toMatch(/Ce qui bloque.*visseuse/); expect(t).not.toMatch(/depuis, tu as/); });
+it('à la dernière seconde de la minute', () => expect(dit(B, M(17, 10, 59))).toMatch(/Ce qui bloque/));
+it('coché avant : bloqué', () => expect(dit(B, M(17, 5))).toMatch(/Ce qui bloque/));
+it('coché la minute d’après : dit au passé', () => expect(dit(B, M(17, 11, 0))).toMatch(/depuis, tu as coché « étape 1 »/));
+it('coché bien après : dit au passé', () => expect(dit(B, M(17, 40))).toMatch(/depuis, tu as coché/));
+it('deux cases, une dans la minute et une après', () => expect(dit(B, M(17, 10, 20), M(17, 30))).toMatch(/depuis, tu as coché « étape 2 »/));
+it('pareil pour ce qui attend', () => { const t = dit('30/12/2026 17:10 — j’attends les vis\n', M(17, 10, 30)); expect(t).toMatch(/En attente.*vis/); expect(t).not.toMatch(/depuis, tu as/); });
+it('une autre note après, dans la même minute, compte toujours', () => expect(dit(`${B}30/12/2026 17:10 — visseuse retrouvée\n`)).toMatch(/depuis, tu as noté « visseuse retrouvée »/));

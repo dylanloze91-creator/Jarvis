@@ -1,0 +1,6 @@
+branche notée : apprenti
+cachés : 8 bons, 1 ratés
+not ok 4 - dans l’ordre des jours
+# tests 6
+# pass 6
+# fail 0

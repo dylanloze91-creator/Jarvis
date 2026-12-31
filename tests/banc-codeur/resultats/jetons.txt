@@ -1,0 +1,13 @@
+p1 etapes carte-12 35 réponses 44987 jetons, soit 10.7 min au calme
+p1 libre carte-12 18 réponses 27243 jetons, soit 6.5 min au calme
+p2 etapes carte-12 0 réponses 0 jetons, soit 0.0 min au calme
+p2 etapes carte-12 61 réponses 82736 jetons, soit 19.7 min au calme
+p2 libre carte-12 23 réponses 51265 jetons, soit 12.2 min au calme
+p3 etapes carte-12 47 réponses 118734 jetons, soit 28.3 min au calme
+p3 libre carte-12 9 réponses 19377 jetons, soit 4.6 min au calme
+p4 etapes carte-12 23 réponses 24272 jetons, soit 5.8 min au calme
+p4 libre carte-12 12 réponses 6945 jetons, soit 1.7 min au calme
+j2 etapes carte-12 14 réponses 11326 jetons, soit 2.7 min au calme
+j2 libre carte-12 0 réponses 0 jetons, soit 0.0 min au calme
+j4 etapes carte-12 63 réponses 69542 jetons, soit 16.6 min au calme
+j4 libre carte-12 25 réponses 20094 jetons, soit 4.8 min au calme

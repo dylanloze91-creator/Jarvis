@@ -1,0 +1,19 @@
+… Raisonnement : objectif, critères et questions
+… Débogueur : conception (lecture seule)
+… Plan (lecture du dépôt, rien n’est modifié)
+… Ta validation du plan
+… Copie isolée (branche jarvis-dev/*)
+… Dépendances de la copie isolée
+… Tests de référence (avant modification)
+… Modification
+… Tests
+… Correction 1/3 : analyse des erreurs
+… Tests après la correction 1
+… Correction 2/3 : analyse des erreurs
+… Tests après la correction 2
+Mission 20261231-1628-quand-je-dis-note-pour : a-verifier, 1 essai(s), 37 min.
+Essai 1 : a-verifier. Tests bons, mais correction non prouvée : 2 cas de la demande ne sont pas vérifiés : « note qui finit par « est fini » » (sans essai) ; « « c'est fait » sans référence à une tâche » (sans essai) (mesuré par ailleurs : 4 essai(s) rouge(s) avec l’ancien code, vert(s) avec le nouveau) ; l’apprenti a changé ce qui décide des tests (packages/core/src/pensebete/lecture.test.ts).
+  fichiers : packages/core/src/pensebete/lecture.test.ts, packages/core/src/pensebete/lecture.ts ; corrections : 2 ; actions refusées : 0
+  modèle : qwen4-code:latest, 63 réponse(s) (goal, design, plan-1, edit-1, diagnose-1, fix-1, review-1, diagnose-2, fix-2, review-2)
+  traces : C:\dev\jarvis-data\apprenti\carte-12\traces\etapes\j4-fix\20261231-1628-quand-je-dis-note-pour
+sortie 1 en 2285 s, fini 18:05

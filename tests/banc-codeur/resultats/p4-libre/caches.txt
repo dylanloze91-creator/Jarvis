@@ -1,0 +1,88 @@
+TAP version 13
+# Subtest: marche
+ok 1 - marche
+  ---
+  duration_ms: 1.2709
+  type: 'test'
+  ...
+# Subtest: chaque jour vendu, additionné
+ok 2 - chaque jour vendu, additionné
+  ---
+  duration_ms: 0.3269
+  type: 'test'
+  ...
+# Subtest: le total du mois
+ok 3 - le total du mois
+  ---
+  duration_ms: 0.2074
+  type: 'test'
+  ...
+# Subtest: dans l’ordre des jours
+not ok 4 - dans l’ordre des jours
+  ---
+  duration_ms: 0.9924
+  type: 'test'
+  location: 'F:\\jarvis-testeur\\jarvis-data\\apprenti\\carte-12\\caches\\p4.test.mjs:9:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    2026-07-11 : 26,66 €
+    2026-07-04 : 16,95 €
+    Total du mois : 43,61 €
+    Les plus vendus :
+    Étoile filante : 9 vendus
+    Dragon rouge : 4 vendus
+    Chat endormi : 3 vendus
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///F:/jarvis-testeur/jarvis-data/apprenti/carte-12/caches/p4.test.mjs:9:45)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: les trois meilleurs, dans l’ordre, avec leur nombre
+ok 5 - les trois meilleurs, dans l’ordre, avec leur nombre
+  ---
+  duration_ms: 0.4785
+  type: 'test'
+  ...
+# Subtest: ni un autre mois ni une autre année
+ok 6 - ni un autre mois ni une autre année
+  ---
+  duration_ms: 0.1993
+  type: 'test'
+  ...
+# Subtest: un mois sans vente : dit, sans planter
+ok 7 - un mois sans vente : dit, sans planter
+  ---
+  duration_ms: 230.7862
+  type: 'test'
+  ...
+# Subtest: « mois » tout seul ou mal tapé : une phrase, pas un plantage
+ok 8 - « mois » tout seul ou mal tapé : une phrase, pas un plantage
+  ---
+  duration_ms: 556.4904
+  type: 'test'
+  ...
+# Subtest: « jour » marche toujours
+ok 9 - « jour » marche toujours
+  ---
+  duration_ms: 264.129
+  type: 'test'
+  ...
+1..9
+# tests 9
+# suites 0
+# pass 8
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1661.5321

@@ -1,0 +1,1 @@
+Quand je demande « où j'en étais ? », il y a un truc faux. Si je coche une tâche et que dans la même minute je note que je suis bloqué, Jarvis me dit « depuis, tu as coché… », comme si le problème était passé. Alors que je suis toujours bloqué. Il faut qu'il me dise ce qui bloque.

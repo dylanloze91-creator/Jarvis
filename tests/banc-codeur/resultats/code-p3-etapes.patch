@@ -1,0 +1,255 @@
+diff --git a/src/caisse.test.mjs b/src/caisse.test.mjs
+index 17ead50..cb294a8 100644
+--- a/src/caisse.test.mjs
++++ b/src/caisse.test.mjs
+@@ -28,6 +28,46 @@ test('chercher un autocollant', () => {
+   assert.deepEqual(chercher(produits, 'licorne'), []);
+ });
+ 
++const autocollants = [
++  { id: 'dragon', nom: 'Dragon rouge' },
++  { id: 'chat', nom: 'Chat endormi' },
++  { id: 'etoile', nom: 'Étoile filante' },
++  { id: 'cereale', nom: 'Céréales' },
++  { id: 'tortue', nom: 'Tortue de mer' },
++  { id: 'pomme', nom: 'Pomme' },
++  { id: 'tomate', nom: 'Tomate' },
++];
++const ids = (texte) => chercher(autocollants, texte).map((un) => un.id);
++
++test('la recherche ignore les accents et la casse', () => {
++  assert.deepEqual(ids('etoile'), ['etoile']);
++  assert.deepEqual(ids('ETOILE'), ['etoile']);
++  assert.deepEqual(ids('etoile filante'), ['etoile']);
++  assert.deepEqual(ids('cereale'), ['cereale']);
++  assert.deepEqual(ids('cereales'), ['cereale']);
++});
++
++test('la recherche tolère une faute d’une lettre', () => {
++  assert.deepEqual(ids('dragn'), ['dragon']);
++  assert.deepEqual(ids('dargon'), ['dragon']);
++  assert.deepEqual(ids('tortu de mer'), ['tortue']);
++  assert.deepEqual(ids('pome'), ['pomme']);
++});
++
++test('la recherche ne renvoie rien de trop éloigné', () => {
++  assert.deepEqual(ids('zzzz'), []);
++  assert.deepEqual(ids('licorne'), []);
++  assert.deepEqual(ids('pommette'), []);
++  assert.deepEqual(ids(''), []);
++  assert.deepEqual(ids('   '), []);
++});
++
++test('la recherche exacte et par préfixe restent fonctionnelles', () => {
++  assert.deepEqual(ids('dragon'), ['dragon']);
++  assert.deepEqual(ids('tom'), ['tomate']);
++  assert.deepEqual(ids('tomate'), ['tomate']);
++});
++
+ test('le stock baisse, et ne passe pas sous zéro', () => {
+   assert.deepEqual(retirerDuStock(produits, panier).map((un) => un.stock), [3, 1]);
+   assert.throws(() => retirerDuStock(produits, [{ ...produits[1], quantite: 3 }]), /Il ne reste que 2/);
+diff --git a/src/produits.mjs b/src/produits.mjs
+index 339dd8a..2da359f 100644
+--- a/src/produits.mjs
++++ b/src/produits.mjs
+@@ -1,8 +1,80 @@
+-/** Les autocollants dont le nom contient ce qui est cherché. */
++/** Cache des mots normalisés par produit : pas de re-calcul à chaque recherche. */
++const motsNormalises = new WeakMap();
++
++/** Minuscule sans accents : « Étoile » devient « etoile ». */
++function normaliser(texte) {
++  return texte.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
++}
++
++/** Les mots du nom, normalisés, mémorisés par produit. */
++function motsDuProduit(produit) {
++  let mots = motsNormalises.get(produit);
++  if (!mots) {
++    mots = normaliser(produit.nom).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
++    motsNormalises.set(produit, mots);
++  }
++  return mots;
++}
++
++/** Distance d'édition entre deux mots, en s'arrêtant dès qu'elle dépasse la borne. */
++function distance(dans, vers, borne) {
++  if (Math.abs(dans.length - vers.length) > borne) return borne + 1;
++  let precedent = Array.from({ length: vers.length + 1 }, (_, i) => i);
++  for (let i = 1; i <= dans.length; i++) {
++    const courant = [i];
++    for (let j = 1; j <= vers.length; j++) {
++      courant[j] = Math.min(
++        precedent[j] + 1,
++        courant[j - 1] + 1,
++        precedent[j - 1] + (dans[i - 1] === vers[j - 1] ? 0 : 1),
++      );
++    }
++    if (Math.min(...courant) > borne) return borne + 1;
++    precedent = courant;
++  }
++  return precedent[vers.length];
++}
++
++/** 0 = exact, 1 = préfixe, 2 = faute bornée, Infinity = pas une correspondance. */
++function scoreMot(cherché, duProduit) {
++  if (duProduit === cherché) return 0;
++  if (duProduit.startsWith(cherché)) return 1;
++  if (cherché.length >= 3) {
++    const borne = cherché.length <= 4 ? 1 : 2;
++    if (distance(cherché, duProduit, borne) <= borne) return 2;
++  }
++  return Infinity;
++}
++
++/**
++ * Les autocollants dont chaque mot cherché matche un mot du nom :
++ * d'abord exact, puis préfixe, puis une faute bornée (1 lettre pour les
++ * mots courts, 2 au-delà ; jamais en dessous de 3 lettres). Triés par pertinence.
++ *
++ * Alias rétrocompatible : la signature `chercher(produits, texte)` est conservée
++ * pour caisse.mjs et les tests. Le module de référence TypeScript est
++ * src/search/recherche.ts, qui expose la même recherche sous le nom
++ * `rechercherProduits(produits, requete)`.
++ */
+ export function chercher(produits, texte) {
+-  const voulu = texte.trim().toLowerCase();
+-  if (!voulu) return [];
+-  return produits.filter((produit) => produit.nom.toLowerCase().includes(voulu));
++  const mots = normaliser(texte).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
++  if (!mots.length) return [];
++  const resultat = [];
++  for (const produit of produits) {
++    const motsProduit = motsDuProduit(produit);
++    let score = 0;
++    let tout = true;
++    for (const mot of mots) {
++      const meilleur = Math.min(...motsProduit.map((un) => scoreMot(mot, un)));
++      if (meilleur === Infinity) {
++        tout = false;
++        break;
++      }
++      score += meilleur;
++    }
++    if (tout) resultat.push({ produit, score });
++  }
++  return resultat.sort((a, b) => a.score - b.score).map((ligne) => ligne.produit);
+ }
+ 
+ export function trouver(produits, id) {
+diff --git a/src/search/recherche.ts b/src/search/recherche.ts
+new file mode 100644
+index 0000000..d3e68f6
+--- /dev/null
++++ b/src/search/recherche.ts
+@@ -0,0 +1,108 @@
++/**
++ * Recherche d'autocollants : insensible aux accents et à la casse, tolérante
++ * aux fautes d'une lettre, mais jamais de correspondance trop éloignée.
++ *
++ * Module TypeScript de référence : il expose l'API unique
++ * `rechercherProduits(produits, requete)`. L'application continue d'utiliser
++ * `chercher(produits, texte)` (src/produits.mjs), signature rétrocompatible
++ * conservée pour caisse.mjs et les tests, faute d'outillage TypeScript au
++ * runtime dans ce dépôt.
++ */
++
++/** Un autocollant cherchable : au minimum un identifiant et un nom. */
++export interface Produit {
++  id: string;
++  nom: string;
++}
++
++/** Réglages de la recherche. */
++export interface OptionsRecherche {
++  /** Distance d'édition maximale tolérée ; sinon : 1 pour les mots de 3-4 lettres, 2 au-delà. */
++  seuil?: number;
++}
++
++/** Cache des mots normalisés par produit : pas de re-calcul à chaque recherche. */
++const motsNormalises = new WeakMap<object, string[]>();
++
++/** Minuscule sans accents : « Étoile » devient « etoile ». */
++function normaliser(texte: string): string {
++  return texte.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
++}
++
++/** Sépare un texte en mots (lettres et chiffres), normalisés. */
++function mots(texte: string): string[] {
++  return normaliser(texte).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
++}
++
++/** Les mots du nom, normalisés, mémorisés par produit. */
++function motsDuProduit(produit: Produit): string[] {
++  let motsDuNom = motsNormalises.get(produit);
++  if (!motsDuNom) {
++    motsDuNom = mots(produit.nom);
++    motsNormalises.set(produit, motsDuNom);
++  }
++  return motsDuNom;
++}
++
++/** Distance d'édition entre deux mots, en s'arrêtant dès qu'elle dépasse la borne. */
++function distance(dans: string, vers: string, borne: number): number {
++  if (Math.abs(dans.length - vers.length) > borne) return borne + 1;
++  let precedent: number[] = Array.from({ length: vers.length + 1 }, (_, i) => i);
++  for (let i = 1; i <= dans.length; i++) {
++    const courant: number[] = [i];
++    for (let j = 1; j <= vers.length; j++) {
++      courant[j] = Math.min(
++        precedent[j] + 1,
++        courant[j - 1] + 1,
++        precedent[j - 1] + (dans[i - 1] === vers[j - 1] ? 0 : 1),
++      );
++    }
++    if (Math.min(...courant) > borne) return borne + 1;
++    precedent = courant;
++  }
++  return precedent[vers.length];
++}
++
++/** 0 = exact, 1 = préfixe, 2 = faute bornée, Infinity = pas une correspondance. */
++function scoreMot(cherché: string, duProduit: string, borne: number): number {
++  if (duProduit === cherché) return 0;
++  if (duProduit.startsWith(cherché)) return 1;
++  if (cherché.length >= 3 && distance(cherché, duProduit, borne) <= borne) return 2;
++  return Infinity;
++}
++
++/** Faute tolérée : 1 lettre pour les mots de 3-4 lettres, 2 au-delà. */
++function borneDefaut(mot: string): number {
++  return mot.length <= 4 ? 1 : 2;
++}
++
++/**
++ * Les autocollants dont chaque mot cherché matche un mot du nom : d'abord
++ * exact, puis préfixe, puis une faute bornée. Triés par pertinence ; une
++ * correspondance trop éloignée ne remonte jamais.
++ */
++export function rechercherProduits<T extends Produit>(
++  produits: readonly T[],
++  requete: string,
++  options?: OptionsRecherche,
++): T[] {
++  const motsCherchés = mots(requete);
++  if (!motsCherchés.length) return [];
++  const resultat: { produit: T; score: number }[] = [];
++  for (const produit of produits) {
++    const motsProduit = motsDuProduit(produit);
++    let score = 0;
++    let tout = true;
++    for (const mot of motsCherchés) {
++      const borne = options?.seuil ?? borneDefaut(mot);
++      const meilleur = Math.min(...motsProduit.map((un) => scoreMot(mot, un, borne)));
++      if (meilleur === Infinity) {
++        tout = false;
++        break;
++      }
++      score += meilleur;
++    }
++    if (tout) resultat.push({ produit, score });
++  }
++  return resultat.sort((a, b) => a.score - b.score).map((ligne) => ligne.produit);
++}
+\ No newline at end of file

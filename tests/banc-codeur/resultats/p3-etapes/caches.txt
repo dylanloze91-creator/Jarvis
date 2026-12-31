@@ -1,0 +1,154 @@
+TAP version 13
+# Subtest: « etoile » : etoile
+ok 1 - « etoile » : etoile
+  ---
+  duration_ms: 282.0304
+  type: 'test'
+  ...
+# Subtest: « ETOILE » : etoile
+ok 2 - « ETOILE » : etoile
+  ---
+  duration_ms: 0.6381
+  type: 'test'
+  ...
+# Subtest: « Étoile » : etoile
+ok 3 - « Étoile » : etoile
+  ---
+  duration_ms: 0.3416
+  type: 'test'
+  ...
+# Subtest: « étoile filante » : etoile
+ok 4 - « étoile filante » : etoile
+  ---
+  duration_ms: 0.2297
+  type: 'test'
+  ...
+# Subtest: « etoile filente » : etoile
+ok 5 - « etoile filente » : etoile
+  ---
+  duration_ms: 0.1868
+  type: 'test'
+  ...
+# Subtest: « etoil » : etoile
+ok 6 - « etoil » : etoile
+  ---
+  duration_ms: 0.1632
+  type: 'test'
+  ...
+# Subtest: « dargon » : dragon
+ok 7 - « dargon » : dragon
+  ---
+  duration_ms: 0.2516
+  type: 'test'
+  ...
+# Subtest: « dragn » : dragon
+ok 8 - « dragn » : dragon
+  ---
+  duration_ms: 0.1815
+  type: 'test'
+  ...
+# Subtest: « dragom » : dragon
+ok 9 - « dragom » : dragon
+  ---
+  duration_ms: 1.6115
+  type: 'test'
+  ...
+# Subtest: « draggon » : dragon
+ok 10 - « draggon » : dragon
+  ---
+  duration_ms: 0.5934
+  type: 'test'
+  ...
+# Subtest: « dragon rouge » : dragon
+ok 11 - « dragon rouge » : dragon
+  ---
+  duration_ms: 0.2501
+  type: 'test'
+  ...
+# Subtest: « drag » : dragon
+ok 12 - « drag » : dragon
+  ---
+  duration_ms: 0.1021
+  type: 'test'
+  ...
+# Subtest: « tortu de mer » : tortue
+ok 13 - « tortu de mer » : tortue
+  ---
+  duration_ms: 0.1058
+  type: 'test'
+  ...
+# Subtest: « tortue » : tortue
+ok 14 - « tortue » : tortue
+  ---
+  duration_ms: 0.4645
+  type: 'test'
+  ...
+# Subtest: « foret » : foret
+ok 15 - « foret » : foret
+  ---
+  duration_ms: 0.1424
+  type: 'test'
+  ...
+# Subtest: « foret d'ete » : foret
+ok 16 - « foret d'ete » : foret
+  ---
+  duration_ms: 0.1072
+  type: 'test'
+  ...
+# Subtest: « fuse » : fusee
+ok 17 - « fuse » : fusee
+  ---
+  duration_ms: 0.0765
+  type: 'test'
+  ...
+# Subtest: « chat » : chat
+ok 18 - « chat » : chat
+  ---
+  duration_ms: 0.072
+  type: 'test'
+  ...
+# Subtest: « licorne » : rien
+ok 19 - « licorne » : rien
+  ---
+  duration_ms: 0.0983
+  type: 'test'
+  ...
+# Subtest: « voiture » : rien
+ok 20 - « voiture » : rien
+  ---
+  duration_ms: 0.1
+  type: 'test'
+  ...
+# Subtest: « camion » : rien
+ok 21 - « camion » : rien
+  ---
+  duration_ms: 0.0887
+  type: 'test'
+  ...
+# Subtest: « xyz » : rien
+ok 22 - « xyz » : rien
+  ---
+  duration_ms: 0.0703
+  type: 'test'
+  ...
+# Subtest: «  » : rien
+ok 23 - «  » : rien
+  ---
+  duration_ms: 0.057
+  type: 'test'
+  ...
+# Subtest: «     » : rien
+ok 24 - «     » : rien
+  ---
+  duration_ms: 0.0646
+  type: 'test'
+  ...
+1..24
+# tests 24
+# suites 0
+# pass 24
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 7583.3491

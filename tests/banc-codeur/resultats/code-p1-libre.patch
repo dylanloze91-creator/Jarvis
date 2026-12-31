@@ -1,0 +1,361 @@
+diff --git a/caisse.mjs b/caisse.mjs
+index ed2905f..e4c760e 100644
+--- a/caisse.mjs
++++ b/caisse.mjs
+@@ -1,8 +1,9 @@
+ import { ecrire, lire } from './src/donnees.mjs';
+ import { enEuros } from './src/prix.mjs';
+ import { chercher, retirerDuStock, trouver } from './src/produits.mjs';
++import { panierAvecRemises } from './src/remise-quantite.mjs';
+ import { ticket } from './src/ticket.mjs';
+-import { nouvelleVente, ventesDuJour } from './src/ventes.mjs';
++import { bilanDuJour, nouvelleVente } from './src/ventes.mjs';
+ 
+ const ligneProduit = (produit) => `${produit.id} : ${produit.nom}, ${enEuros(produit.prix)}, reste ${produit.stock}`;
+ 
+@@ -24,15 +25,19 @@ const commandes = {
+   vends: (...mots) => {
+     const produits = lire('produits');
+     const panier = lirePanier(mots, produits);
++    const panierRemise = panierAvecRemises(panier);
+     ecrire('produits', retirerDuStock(produits, panier));
+-    ecrire('ventes', [...lire('ventes'), nouvelleVente(panier)]);
+-    return ticket(panier);
++    ecrire('ventes', [...lire('ventes'), nouvelleVente(panierRemise)]);
++    return ticket(panierRemise);
+   },
+   jour: (jour) => {
+-    const ventes = ventesDuJour(lire('ventes'), jour);
+-    if (!ventes.length) return `Aucune vente le ${jour}.`;
+-    const somme = ventes.reduce((somme, vente) => somme + vente.total, 0);
+-    return [...ventes.map((vente) => `${vente.heure} : ${enEuros(vente.total)}`), `Total : ${enEuros(somme)}`].join('\n');
++    const { duJour, total: somme, remise } = bilanDuJour(lire('ventes'), jour);
++    if (!duJour.length) return `Aucune vente le ${jour}.`;
++    return [
++      ...duJour.map((vente) => `${vente.heure} : ${enEuros(vente.total)}`),
++      `Remises accordées : ${enEuros(remise)}`,
++      `Total : ${enEuros(somme)}`,
++    ].join('\n');
+   },
+ };
+ 
+diff --git a/donnees/produits.json b/donnees/produits.json
+index 433458b..8ce6818 100644
+--- a/donnees/produits.json
++++ b/donnees/produits.json
+@@ -1,8 +1,8 @@
+-[
+-  { "id": "dragon", "nom": "Dragon rouge", "prix": 350, "stock": 80 },
+-  { "id": "chat", "nom": "Chat endormi", "prix": 250, "stock": 40 },
+-  { "id": "etoile", "nom": "Étoile filante", "prix": 199, "stock": 120 },
+-  { "id": "foret", "nom": "Forêt d'été", "prix": 420, "stock": 25 },
+-  { "id": "fusee", "nom": "Fusée", "prix": 300, "stock": 12 },
+-  { "id": "tortue", "nom": "Tortue de mer", "prix": 280, "stock": 33 }
+-]
++[
++  { "id": "dragon", "nom": "Dragon rouge", "prix": 350, "stock": 80 },
++  { "id": "chat", "nom": "Chat endormi", "prix": 250, "stock": 40 },
++  { "id": "etoile", "nom": "Étoile filante", "prix": 199, "stock": 120 },
++  { "id": "foret", "nom": "Forêt d'été", "prix": 420, "stock": 25 },
++  { "id": "fusee", "nom": "Fusée", "prix": 300, "stock": 12 },
++  { "id": "tortue", "nom": "Tortue de mer", "prix": 280, "stock": 33 }
++]
+\ No newline at end of file
+diff --git a/donnees/ventes.json b/donnees/ventes.json
+index 60b0742..0637a08 100644
+--- a/donnees/ventes.json
++++ b/donnees/ventes.json
+@@ -1 +1 @@
+-[]
++[]
+\ No newline at end of file
+diff --git a/src/caisse.test.mjs b/src/caisse.test.mjs
+index 17ead50..6e7b9f0 100644
+--- a/src/caisse.test.mjs
++++ b/src/caisse.test.mjs
+@@ -1,9 +1,10 @@
+ import assert from 'node:assert/strict';
+ import { test } from 'node:test';
+-import { enEuros, total } from './prix.mjs';
++import { enEuros, prixLigne, total } from './prix.mjs';
+ import { chercher, retirerDuStock } from './produits.mjs';
++import { panierAvecRemises, remiseQuantite, remiseTotale, tauxDeRemise } from './remise-quantite.mjs';
+ import { ticket } from './ticket.mjs';
+-import { nouvelleVente, ventesDuJour } from './ventes.mjs';
++import { bilanDuJour, nouvelleVente, ventesDuJour } from './ventes.mjs';
+ 
+ const produits = [
+   { id: 'dragon', nom: 'Dragon rouge', prix: 350, stock: 5 },
+@@ -40,3 +41,108 @@ test('les ventes d’un jour', () => {
+   assert.equal(ventesDuJour([vente], '2026-07-11').length, 1);
+   assert.equal(ventesDuJour([vente], '2026-07-12').length, 0);
+ });
++
++// --- Remise de quantité sur les autocollants ---
++
++const etoile = { id: 'etoile', nom: 'Étoile filante', prix: 199, stock: 120 };
++
++test('les seuils frontaliers de la remise', () => {
++  assert.equal(tauxDeRemise(9), 0);
++  assert.equal(tauxDeRemise(10), 0.1);
++  assert.equal(tauxDeRemise(49), 0.1);
++  assert.equal(tauxDeRemise(50), 0.2);
++  assert.equal(tauxDeRemise(51), 0.2);
++});
++
++test('remiseQuantite : fonction pure sur une référence', () => {
++  const dix = remiseQuantite('dragon', 10, 350);
++  assert.equal(dix.tauxRemise, 0.1);
++  assert.equal(dix.prixUnitaireNet, 315);
++  assert.equal(dix.sousTotal, 3150);
++  assert.equal(dix.montantRemise, 350);
++  const cinquante = remiseQuantite('dragon', 50, 350);
++  assert.equal(cinquante.tauxRemise, 0.2);
++  assert.equal(cinquante.sousTotal, 14000);
++  assert.equal(cinquante.montantRemise, 3500);
++  const neuf = remiseQuantite('dragon', 9, 350);
++  assert.equal(neuf.tauxRemise, 0);
++  assert.equal(neuf.montantRemise, 0);
++});
++
++test('panier mixte : seuls les autocollants en quantité sont remisés', () => {
++  const mixte = panierAvecRemises([
++    { ...produits[0], quantite: 10 },
++    { ...produits[1], quantite: 1 },
++    { ...etoile, quantite: 2 },
++  ]);
++  const dragon = mixte.find((ligne) => ligne.id === 'dragon');
++  const chat = mixte.find((ligne) => ligne.id === 'chat');
++  const etoileLigne = mixte.find((ligne) => ligne.id === 'etoile');
++  assert.equal(dragon.tauxRemise, 0.1);
++  assert.equal(dragon.sousTotal, 3150);
++  assert.equal(chat.tauxRemise, 0);
++  assert.equal(chat.sousTotal, 250);
++  assert.equal(etoileLigne.tauxRemise, 0);
++  assert.equal(etoileLigne.sousTotal, 398);
++});
++
++test('le même autocollant sur plusieurs lignes compte ensemble', () => {
++  const fusionne = panierAvecRemises([
++    { ...produits[0], quantite: 5 },
++    { ...produits[0], quantite: 5 },
++  ]);
++  assert.equal(fusionne.length, 1);
++  assert.equal(fusionne[0].quantite, 10);
++  assert.equal(fusionne[0].tauxRemise, 0.1);
++});
++
++test('arrondi au centime : la somme des lignes est exactement le total', () => {
++  const mixte = panierAvecRemises([
++    { ...etoile, quantite: 10 }, // 199 x 0,9 = 179,1 -> 179 au centime
++    { ...produits[1], quantite: 1 },
++  ]);
++  const etoileLigne = mixte.find((ligne) => ligne.id === 'etoile');
++  assert.equal(etoileLigne.prixUnitaireNet, 179);
++  assert.equal(etoileLigne.sousTotal, 1790);
++  assert.equal(etoileLigne.montantRemise, 200);
++  // Écart nul en centimes entre la somme des lignes et le total du ticket.
++  const sommeDesLignes = mixte.reduce((somme, ligne) => somme + prixLigne(ligne), 0);
++  assert.equal(sommeDesLignes, total(mixte));
++  assert.equal(total(mixte), 2040);
++  assert.equal(remiseTotale(mixte), 200);
++});
++
++test('le ticket montre la remise de la ligne et la remise totale', () => {
++  const mixte = panierAvecRemises([
++    { ...produits[0], quantite: 10 },
++    { ...produits[1], quantite: 1 },
++  ]);
++  assert.equal(
++    ticket(mixte),
++    [
++      '--- Ticket ---',
++      '10 x Dragon rouge : 3,50 € l\'unité, remise 10 % : 31,50 €',
++      '1 x Chat endormi : 2,50 €',
++      'Remise totale : -3,50 €',
++      'Total : 34,00 €',
++      'Merci et à bientôt !',
++    ].join('\n'),
++  );
++});
++
++test('total de journée = somme des tickets, remise du jour = somme des remises', () => {
++  const vente1 = nouvelleVente(panierAvecRemises([{ ...produits[0], quantite: 50 }]), new Date(2026, 6, 11, 9, 0));
++  const vente2 = nouvelleVente(panierAvecRemises([{ ...produits[1], quantite: 2 }]), new Date(2026, 6, 11, 18, 15));
++  const vente3 = nouvelleVente(panierAvecRemises([{ ...produits[0], quantite: 1 }]), new Date(2026, 6, 12, 8, 0));
++  const ventes = [vente1, vente2, vente3];
++  const bilan = bilanDuJour(ventes, '2026-07-11');
++  assert.equal(bilan.duJour.length, 2);
++  // 50 dragons à 280 = 14000, remise 3500 ; 2 chats pleins = 500.
++  assert.equal(vente1.total, 14000);
++  assert.equal(vente1.remise, 3500);
++  assert.equal(vente2.remise, 0);
++  assert.equal(bilan.total, 14500);
++  assert.equal(bilan.remise, 3500);
++  assert.equal(bilan.total, bilan.duJour.reduce((somme, vente) => somme + vente.total, 0));
++  assert.equal(bilan.remise, bilan.duJour.reduce((somme, vente) => somme + vente.remise, 0));
++});
+diff --git a/src/prix.mjs b/src/prix.mjs
+index cbaf983..b3af8a7 100644
+--- a/src/prix.mjs
++++ b/src/prix.mjs
+@@ -3,9 +3,9 @@ export function enEuros(centimes) {
+   return `${(centimes / 100).toFixed(2).replace('.', ',')} €`;
+ }
+ 
+-/** Le prix d'une ligne du panier, en centimes. */
++/** Le prix d'une ligne du panier, en centimes (sous-total remisé s'il y a remise). */
+ export function prixLigne(ligne) {
+-  return ligne.prix * ligne.quantite;
++  return ligne.sousTotal ?? ligne.prix * ligne.quantite;
+ }
+ 
+ /** Le prix du panier entier, en centimes. */
+diff --git a/src/remise-quantite.mjs b/src/remise-quantite.mjs
+new file mode 100644
+index 0000000..e8b3842
+--- /dev/null
++++ b/src/remise-quantite.mjs
+@@ -0,0 +1,54 @@
++// Paliers de remise de quantité (seuils inclusifs, paliers non cumulatifs) :
++//   - à partir de 10 exemplaires du même autocollant : 10 % de remise ;
++//   - à partir de 50 exemplaires : 20 % de remise (le palier supérieur remplace le premier).
++// Pour changer les paliers, il suffit de modifier cette liste (du plus grand au plus petit seuil).
++const PALIERS_REMISE_QUANTITE = [
++  { aPartirDe: 50, taux: 0.2 }, // 20 % dès 50 exemplaires
++  { aPartirDe: 10, taux: 0.1 }, // 10 % dès 10 exemplaires
++];
++
++/** Le taux de remise pour une quantité : 0, 0,1 ou 0,2. */
++export function tauxDeRemise(quantite) {
++  for (const palier of PALIERS_REMISE_QUANTITE) {
++    if (quantite >= palier.aPartirDe) return palier.taux;
++  }
++  return 0;
++}
++
++/**
++ * Remise sur une référence d'autocollant, en centimes (hors taxes, avant TVA).
++ * Fonction pure : (referenceProduit, quantite, prixUnitaire) => détail de la remise.
++ * Le prix unitaire net est arrondi au centime ; le sous-total et la remise
++ * en découlent exactement, pour que la somme des lignes soit juste.
++ */
++export function remiseQuantite(referenceProduit, quantite, prixUnitaire) {
++  const tauxRemise = tauxDeRemise(quantite);
++  const prixUnitaireNet = Math.round(prixUnitaire * (1 - tauxRemise));
++  const sousTotal = prixUnitaireNet * quantite;
++  const montantRemise = prixUnitaire * quantite - sousTotal;
++  return { referenceProduit, quantite, prixUnitaire, prixUnitaireNet, tauxRemise, montantRemise, sousTotal };
++}
++
++/**
++ * Le panier avec les remises de quantité appliquées.
++ * Les lignes d'une même référence sont regroupées : le même autocollant
++ * ajouté sur plusieurs lignes compte ensemble pour les paliers.
++ * Les autres articles restent au prix normal.
++ */
++export function panierAvecRemises(panier) {
++  const parReference = new Map();
++  for (const ligne of panier) {
++    const existante = parReference.get(ligne.id);
++    if (existante) existante.quantite += ligne.quantite;
++    else parReference.set(ligne.id, { ...ligne });
++  }
++  return [...parReference.values()].map((ligne) => {
++    const remise = remiseQuantite(ligne.id, ligne.quantite, ligne.prix);
++    return { ...ligne, prixUnitaireNet: remise.prixUnitaireNet, tauxRemise: remise.tauxRemise, montantRemise: remise.montantRemise, sousTotal: remise.sousTotal };
++  });
++}
++
++/** La remise totale d'un panier, en centimes. */
++export function remiseTotale(panier) {
++  return panier.reduce((somme, ligne) => somme + (ligne.montantRemise ?? 0), 0);
++}
+\ No newline at end of file
+diff --git a/src/ticket.mjs b/src/ticket.mjs
+index 444fb94..45b5248 100644
+--- a/src/ticket.mjs
++++ b/src/ticket.mjs
+@@ -1,7 +1,24 @@
+-import { enEuros, prixLigne, total } from './prix.mjs';
+-
+-/** Le ticket à montrer au client. */
+-export function ticket(panier) {
+-  const lignes = panier.map((ligne) => `${ligne.quantite} x ${ligne.nom} : ${enEuros(prixLigne(ligne))}`);
+-  return ['--- Ticket ---', ...lignes, `Total : ${enEuros(total(panier))}`, 'Merci et à bientôt !'].join('\n');
+-}
++import { enEuros, prixLigne, total } from './prix.mjs';
++import { remiseTotale } from './remise-quantite.mjs';
++
++/** Un taux de remise en pourcentage lisible : 0,1 donne « 10 % ». */
++function enPourcent(taux) {
++  return `${Math.round(taux * 100)} %`;
++}
++
++/** Le ticket à montrer au client. */
++export function ticket(panier) {
++  const lignes = panier.map((ligne) =>
++    ligne.tauxRemise
++      ? `${ligne.quantite} x ${ligne.nom} : ${enEuros(ligne.prix)} l'unité, remise ${enPourcent(ligne.tauxRemise)} : ${enEuros(prixLigne(ligne))}`
++      : `${ligne.quantite} x ${ligne.nom} : ${enEuros(prixLigne(ligne))}`,
++  );
++  const remise = remiseTotale(panier);
++  return [
++    '--- Ticket ---',
++    ...lignes,
++    ...(remise ? [`Remise totale : -${enEuros(remise)}`] : []),
++    `Total : ${enEuros(total(panier))}`,
++    'Merci et à bientôt !',
++  ].join('\n');
++}
+\ No newline at end of file
+diff --git a/src/ventes.mjs b/src/ventes.mjs
+index 5a09ac0..e24449a 100644
+--- a/src/ventes.mjs
++++ b/src/ventes.mjs
+@@ -1,16 +1,28 @@
+-import { total } from './prix.mjs';
+-
+-/** La vente à garder, faite maintenant. */
+-export function nouvelleVente(panier, maintenant = new Date()) {
+-  const [jour, heure] = maintenant.toISOString().split('T');
+-  return {
+-    jour,
+-    heure: heure.slice(0, 5),
+-    lignes: panier.map(({ id, nom, prix, quantite }) => ({ id, nom, prix, quantite })),
+-    total: total(panier),
+-  };
+-}
+-
+-export function ventesDuJour(ventes, jour) {
+-  return ventes.filter((vente) => vente.jour === jour);
+-}
++import { total } from './prix.mjs';
++import { remiseTotale } from './remise-quantite.mjs';
++
++/** La vente à garder, faite maintenant. */
++export function nouvelleVente(panier, maintenant = new Date()) {
++  const [jour, heure] = maintenant.toISOString().split('T');
++  return {
++    jour,
++    heure: heure.slice(0, 5),
++    lignes: panier.map(({ id, nom, prix, quantite, tauxRemise, montantRemise }) => ({ id, nom, prix, quantite, tauxRemise: tauxRemise ?? 0, remise: montantRemise ?? 0 })),
++    total: total(panier),
++    remise: remiseTotale(panier),
++  };
++}
++
++export function ventesDuJour(ventes, jour) {
++  return ventes.filter((vente) => vente.jour === jour);
++}
++
++/** Le bilan d'une journée : tickets, total encaissé et remises accordées (pour le Z de journée). */
++export function bilanDuJour(ventes, jour) {
++  const duJour = ventesDuJour(ventes, jour);
++  return {
++    duJour,
++    total: duJour.reduce((somme, vente) => somme + vente.total, 0),
++    remise: duJour.reduce((somme, vente) => somme + (vente.remise ?? 0), 0),
++  };
++}
+\ No newline at end of file

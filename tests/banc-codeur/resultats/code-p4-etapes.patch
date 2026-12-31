@@ -1,0 +1,145 @@
+diff --git a/caisse.mjs b/caisse.mjs
+index ed2905f..99828da 100644
+--- a/caisse.mjs
++++ b/caisse.mjs
+@@ -1,5 +1,6 @@
+ import { ecrire, lire } from './src/donnees.mjs';
+ import { enEuros } from './src/prix.mjs';
++import { bilanMois } from './src/mois.mjs';
+ import { chercher, retirerDuStock, trouver } from './src/produits.mjs';
+ import { ticket } from './src/ticket.mjs';
+ import { nouvelleVente, ventesDuJour } from './src/ventes.mjs';
+@@ -34,6 +35,14 @@ const commandes = {
+     const somme = ventes.reduce((somme, vente) => somme + vente.total, 0);
+     return [...ventes.map((vente) => `${vente.heure} : ${enEuros(vente.total)}`), `Total : ${enEuros(somme)}`].join('\n');
+   },
++  mois: (mois = '') => {
++    const bilan = bilanMois(lire('ventes'), mois);
++    const jours = bilan.jours.length
++      ? bilan.jours.map((jour) => `${jour.date} : ${enEuros(jour.total)}`)
++      : [`Aucune vente en ${mois}.`];
++    const meilleures = bilan.top3.map(({ libelle, quantite }) => `${libelle} : ${quantite} vendus`);
++    return [...jours, `Total du mois : ${enEuros(bilan.totalMois)}`, ...meilleures].join('\n');
++  },
+ };
+ 
+ const [nom = 'produits', ...mots] = process.argv.slice(2);
+diff --git a/src/mois.mjs b/src/mois.mjs
+new file mode 100644
+index 0000000..4656d6c
+--- /dev/null
++++ b/src/mois.mjs
+@@ -0,0 +1,30 @@
++const FORMAT_MOIS = /^\d{4}-(0[1-9]|1[0-2])$/;
++
++/**
++ * Bilan pur d'un mois : gains par jour de vente (croissant), total du mois
++ * en centimes, et top 3 des autocollants (quantité décroissante, puis libellé).
++ */
++export function bilanMois(ventes, mois) {
++  if (!FORMAT_MOIS.test(String(mois))) {
++    throw new Error(`Le mois « ${mois} » n'est pas au format AAAA-MM.`);
++  }
++  const prefixe = `${mois}-`;
++  const parJour = new Map();
++  const quantites = new Map();
++  for (const vente of ventes) {
++    if (!vente.jour.startsWith(prefixe)) continue;
++    parJour.set(vente.jour, (parJour.get(vente.jour) ?? 0) + vente.total);
++    for (const { nom, quantite } of vente.lignes) {
++      quantites.set(nom, (quantites.get(nom) ?? 0) + quantite);
++    }
++  }
++  const jours = [...parJour.entries()]
++    .sort(([jourA], [jourB]) => jourA.localeCompare(jourB))
++    .map(([date, total]) => ({ date, total }));
++  const totalMois = jours.reduce((somme, jour) => somme + jour.total, 0);
++  const top3 = [...quantites.entries()]
++    .sort(([nomA, quantiteA], [nomB, quantiteB]) => quantiteB - quantiteA || nomA.localeCompare(nomB))
++    .slice(0, 3)
++    .map(([libelle, quantite]) => ({ libelle, quantite }));
++  return { jours, totalMois, top3 };
++}
+\ No newline at end of file
+diff --git a/src/mois.test.mjs b/src/mois.test.mjs
+new file mode 100644
+index 0000000..863a6f7
+--- /dev/null
++++ b/src/mois.test.mjs
+@@ -0,0 +1,75 @@
++import assert from 'node:assert/strict';
++import { test } from 'node:test';
++import { bilanMois } from './mois.mjs';
++import { enEuros } from './prix.mjs';
++
++const ligne = (id, nom, prix, quantite) => ({ id, nom, prix, quantite });
++const vente = (jour, lignes) => ({ jour, heure: '10:00', lignes, total: lignes.reduce((somme, l) => somme + l.prix * l.quantite, 0) });
++
++const ventesDeJuillet = [
++  vente('2026-07-11', [ligne('dragon', 'Dragon', 350, 2), ligne('chat', 'Chat', 250, 1)]),
++  vente('2026-07-12', [ligne('chat', 'Chat', 250, 1)]),
++];
++
++test('« combien j\'ai gagné chaque jour où j\'ai vendu »', () => {
++  assert.deepEqual(bilanMois(ventesDeJuillet, '2026-07').jours, [
++    { date: '2026-07-11', total: 950 },
++    { date: '2026-07-12', total: 250 },
++  ]);
++  const uneSeuleVente = [vente('2026-07-11', [ligne('dragon', 'Dragon', 350, 2), ligne('chat', 'Chat', 250, 1)])];
++  assert.deepEqual(bilanMois(uneSeuleVente, '2026-07').jours, [
++    { date: '2026-07-11', total: 950 },
++  ]);
++});
++
++test('« le total du mois »', () => {
++  const avecVoisins = [
++    ...ventesDeJuillet,
++    vente('2026-06-30', [ligne('bison', 'Bison', 500, 1)]),
++    vente('2026-08-01', [ligne('alpha', 'Alpha', 300, 1)]),
++  ];
++  assert.equal(bilanMois(avecVoisins, '2026-07').totalMois, 1200);
++  assert.equal(enEuros(bilanMois(avecVoisins, '2026-07').totalMois), '12,00 €');
++  const moisSansVente = [vente('2026-06-30', [ligne('bison', 'Bison', 500, 1)])];
++  assert.equal(bilanMois(moisSansVente, '2026-07').totalMois, 0);
++  assert.deepEqual(bilanMois(moisSansVente, '2026-07').jours, []);
++});
++
++test('« les trois autocollants qui se vendent le mieux avec combien j\'en ai vendu »', () => {
++  const juillet = [
++    vente('2026-07-15', [
++      ligne('zebra', 'Zebra', 100, 4),
++      ligne('alpha', 'Alpha', 100, 4),
++      ligne('bison', 'Bison', 100, 3),
++      ligne('chat', 'Chat', 100, 1),
++    ]),
++  ];
++  assert.deepEqual(bilanMois(juillet, '2026-07').top3, [
++    { libelle: 'Alpha', quantite: 4 },
++    { libelle: 'Zebra', quantite: 4 },
++    { libelle: 'Bison', quantite: 3 },
++  ]);
++  const deuxAutocollants = [
++    vente('2026-07-10', [ligne('alpha', 'Alpha', 100, 2), ligne('zebra', 'Zebra', 100, 1)]),
++  ];
++  assert.deepEqual(bilanMois(deuxAutocollants, '2026-07').top3, [
++    { libelle: 'Alpha', quantite: 2 },
++    { libelle: 'Zebra', quantite: 1 },
++  ]);
++});
++
++test('« mois 2026-07 »', () => {
++  assert.deepEqual(bilanMois(ventesDeJuillet, '2026-07'), {
++    jours: [
++      { date: '2026-07-11', total: 950 },
++      { date: '2026-07-12', total: 250 },
++    ],
++    totalMois: 1200,
++    top3: [
++      { libelle: 'Chat', quantite: 2 },
++      { libelle: 'Dragon', quantite: 2 },
++    ],
++  });
++  assert.throws(() => bilanMois(ventesDeJuillet, '2026-13'), new Error('Le mois « 2026-13 » n\'est pas au format AAAA-MM.'));
++  assert.throws(() => bilanMois(ventesDeJuillet, '2026-7'), new Error('Le mois « 2026-7 » n\'est pas au format AAAA-MM.'));
++});
+\ No newline at end of file

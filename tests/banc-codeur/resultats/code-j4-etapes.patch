@@ -1,0 +1,69 @@
+diff --git a/packages/core/src/pensebete/lecture.test.ts b/packages/core/src/pensebete/lecture.test.ts
+index ba88f2c3..b897b90a 100644
+--- a/packages/core/src/pensebete/lecture.test.ts
++++ b/packages/core/src/pensebete/lecture.test.ts
+@@ -292,6 +292,31 @@ describe('carnet de notes : ce qui est pris', () => {
+     expect(action('nouvelle note : idée de sticker pour le rover')).toEqual({ type: 'note-write', text: 'idée de sticker pour le rover' });
+   });
+ 
++  it('« note pour le bateau : le problème de peinture est réglé » : la note est écrite ; « les inserts c\'est fait » reste coché', () => {
++    expect(action('note pour le bateau : le problème de peinture est réglé')).toEqual({ type: 'note-write', note: 'bateau', text: 'le problème de peinture est réglé' });
++    expect(read("les inserts c'est fait")).toMatchObject({ kind: 'act', soft: true, action: { type: 'task-check', query: 'les inserts' } });
++  });
++
++  it('« note que la soudure du rover est finie » : la note est écrite ; « la soudure du rover est finie » reste cochée', () => {
++    const decision = action('note que la soudure du rover est finie');
++    expect(decision.type).toBe('note-write');
++    expect((decision as { text: string }).text).toContain('la soudure du rover est finie');
++    expect(read('la soudure du rover est finie')).toMatchObject({ kind: 'act', soft: true, action: { type: 'task-check', query: 'la soudure du rover' } });
++  });
++
++  // Anti-régression : le titre d'une tâche peut lui-même contenir « réglé » ou « fini » ;
++  // ces phrases ne commencent pas par « note », la règle ambiguë les coche toujours.
++  it('une tâche dont le titre contient « fini » ou « réglé » reste cochable', () => {
++    expect(action('coche le mur fini')).toMatchObject({ type: 'task-check', query: 'le mur fini' });
++    expect(read('le mur fini c’est fait')).toMatchObject({ kind: 'act', soft: true, action: { type: 'task-check', query: 'le mur fini' } });
++    expect(read('la peinture réglée est terminée')).toMatchObject({ kind: 'act', soft: true, action: { type: 'task-check', query: 'la peinture réglée' } });
++  });
++
++  it('« note c\'est fait » : une note rapide, sans titre ; « c\'est fait » seul n\'est pas pris', () => {
++    expect(action("note c'est fait")).toEqual({ type: 'note-write', text: "c'est fait" });
++    expect(read("c'est fait")).toEqual({ kind: 'none' });
++  });
++
+   it('« note-moi un truc » : Jarvis écoute, la phrase suivante est la note', () => {
+     for (const phrase of ['note-moi un truc', 'Note moi un truc', 'tu peux me noter quelque chose', 'prends note', "j'ai un truc à noter", 'note ça', 'note']) {
+       const decision = read(phrase);
+diff --git a/packages/core/src/pensebete/lecture.ts b/packages/core/src/pensebete/lecture.ts
+index 195d7a0e..671841b5 100644
+--- a/packages/core/src/pensebete/lecture.ts
++++ b/packages/core/src/pensebete/lecture.ts
+@@ -450,6 +450,15 @@ function knownListLead(reading: Reading, span: [number, number]): { list?: strin
+   return { item: [span[0] + 1, span[1]] };
+ }
+ 
++/**
++ * Marqueur explicite de prise de note en tête de phrase (« note », « noter », « note pour/sur/que/dans… »).
++ * Une phrase qui commence par « note » demande une note, pas une tâche : la règle ambiguë
++ * « X c'est fait / X est réglé / X est fini » ne doit pas la cocher, elle tombe sur readNotesRequest.
++ * Ce garde ne porte que sur cette règle : « note acheter du scotch dans ma liste » est pris plus haut,
++ * avant la règle ambiguë, et garde son task-add.
++ */
++const NOTE_MARK = /^note[rsz]?\b/;
++
+ function readTasksRequest(reading: Reading): PenseBeteDecision | null {
+   const p = reading.text;
+   if (NOT_A_TASK_LIST.test(p)) return null;
+@@ -537,7 +546,11 @@ function readTasksRequest(reading: Reading): PenseBeteDecision | null {
+     const query = orig(reading, m.span('done') ?? m.span('item'));
+     if (query) return { kind: 'act', soft: true, action: { type: 'task-check', query } };
+   }
+-  if ((m = match('^(?<item>.+?) (?:c est|est) (?:fait|bon|regle|termine|fini)$', p)) && !/^(?:ca|c|tout|le travail|ce)$/.test(m.text('item'))) {
++  // « X c'est fait / X est réglé / X est fini » : coché seulement si la tâche existe.
++  // Une phrase ouverte par un marqueur de note (« note que la soudure est finie », « note c'est fait »)
++  // est une prise de note : on ne la coche pas, elle passe à readNotesRequest.
++  // « est finie / réglée / terminée » (accord au féminin) doit aussi cocher : « la soudure du rover est finie ».
++  if ((m = match('^(?<item>.+?) (?:c est|est) (?:fait|bon|regle|termine|fini)[e]?$', p)) && !/^(?:ca|c|tout|le travail|ce)$/.test(m.text('item')) && !NOTE_MARK.test(p)) {
+     return { kind: 'act', soft: true, action: { type: 'task-check', query: orig(reading, m.span('item')) } };
+   }
+ 

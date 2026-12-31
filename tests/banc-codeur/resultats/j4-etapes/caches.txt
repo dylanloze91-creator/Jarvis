@@ -1,0 +1,48 @@
+
+[1m[46m RUN [49m[22m [36mv3.2.7 [39m[90mC:/dev/jarvis-verif/packages/core[39m
+
+ [32m✓[39m src/zz-j4.test.ts[2m > [22mnote : note pour le bateau : le problème de peinture est réglé[32m 49[2mms[22m[39m
+ [32m✓[39m src/zz-j4.test.ts[2m > [22mnote : Note : le moteur c’est fait[32m 20[2mms[22m[39m
+ [32m✓[39m src/zz-j4.test.ts[2m > [22mnote : note que le dossier de la mairie est fini[32m 2[2mms[22m[39m
+ [32m✓[39m src/zz-j4.test.ts[2m > [22mnote : Jarvis, note pour le rover : le câblage est terminé[32m 1[2mms[22m[39m
+ [32m✓[39m src/zz-j4.test.ts[2m > [22mnote : note : la facture est réglée[32m 1[2mms[22m[39m
+ [31m×[39m src/zz-j4.test.ts[2m > [22mnote : ajoute à ma note rover : le capot est fini[32m 15[2mms[22m[39m
+[31m   → expected { kind: 'act', soft: true, …(1) } to match object { kind: 'act', …(1) }
+(2 matching properties omitted from actual)[39m
+ [31m×[39m src/zz-j4.test.ts[2m > [22mnote : prends note : le devis c’est bon[32m 3[2mms[22m[39m
+[31m   → expected { kind: 'act', soft: true, …(1) } to match object { kind: 'act', …(1) }
+(2 matching properties omitted from actual)[39m
+ [32m✓[39m src/zz-j4.test.ts[2m > [22mcoche : les inserts c’est fait[32m 0[2mms[22m[39m
+ [32m✓[39m src/zz-j4.test.ts[2m > [22mcoche : la facture du garage est réglé[32m 1[2mms[22m[39m
+ [32m✓[39m src/zz-j4.test.ts[2m > [22mcoche : le châssis est fini[32m 1[2mms[22m[39m
+ [32m✓[39m src/zz-j4.test.ts[2m > [22mcoche : le câblage est terminé[32m 0[2mms[22m[39m
+ [32m✓[39m src/zz-j4.test.ts[2m > [22mla note va au bon endroit[32m 0[2mms[22m[39m
+
+[31m⎯⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 2 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m src/zz-j4.test.ts[2m > [22mnote : ajoute à ma note rover : le capot est fini
+[41m[1m FAIL [22m[49m src/zz-j4.test.ts[2m > [22mnote : prends note : le devis c’est bon
+[31m[1mAssertionError[22m: expected { kind: 'act', soft: true, …(1) } to match object { kind: 'act', …(1) }
+(2 matching properties omitted from actual)[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[2m  {[22m
+[2m    "action": {[22m
+[32m-     "type": "note-write",[39m
+[31m+     "type": "task-check",[39m
+[2m    },[22m
+[2m    "kind": "act",[22m
+[2m  }[22m
+
+[90m [2m❯[22m src/zz-j4.test.ts:[2m4:556[22m[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯[22m[39m
+
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[31m2 failed[39m[22m[2m | [22m[1m[32m10 passed[39m[22m[90m (12)[39m
+[2m   Start at [22m 18:06:02
+[2m   Duration [22m 846ms[2m (transform 153ms, setup 26ms, collect 248ms, tests 95ms, environment 0ms, prepare 140ms)[22m
+

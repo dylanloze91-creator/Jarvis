@@ -1,0 +1,52 @@
+TAP version 13
+# Subtest: minuit et demi, en été
+ok 1 - minuit et demi, en été
+  ---
+  duration_ms: 20.5574
+  type: 'test'
+  ...
+# Subtest: une heure et demie du matin, en été
+ok 2 - une heure et demie du matin, en été
+  ---
+  duration_ms: 0.2526
+  type: 'test'
+  ...
+# Subtest: 23 h 55
+ok 3 - 23 h 55
+  ---
+  duration_ms: 0.1499
+  type: 'test'
+  ...
+# Subtest: en hiver aussi
+ok 4 - en hiver aussi
+  ---
+  duration_ms: 0.2536
+  type: 'test'
+  ...
+# Subtest: minuit pile
+ok 5 - minuit pile
+  ---
+  duration_ms: 0.1623
+  type: 'test'
+  ...
+# Subtest: la nuit du Nouvel An
+ok 6 - la nuit du Nouvel An
+  ---
+  duration_ms: 0.1414
+  type: 'test'
+  ...
+# Subtest: l’après-midi
+ok 7 - l’après-midi
+  ---
+  duration_ms: 0.1339
+  type: 'test'
+  ...
+1..7
+# tests 7
+# suites 0
+# pass 7
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 127.1704

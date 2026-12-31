@@ -1,0 +1,1 @@
+Quand quelqu'un prend beaucoup du même autocollant, je veux lui faire une remise : 10 % sur ceux-là à partir de 10 pareils, et 20 % à partir de 50. Les autres autocollants du panier restent au prix normal. Je veux que la remise se voie sur le ticket, et que le total de la journée soit juste.

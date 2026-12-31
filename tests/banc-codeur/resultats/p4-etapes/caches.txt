@@ -1,0 +1,64 @@
+TAP version 13
+# Subtest: marche
+ok 1 - marche
+  ---
+  duration_ms: 1.3353
+  type: 'test'
+  ...
+# Subtest: chaque jour vendu, additionné
+ok 2 - chaque jour vendu, additionné
+  ---
+  duration_ms: 0.3311
+  type: 'test'
+  ...
+# Subtest: le total du mois
+ok 3 - le total du mois
+  ---
+  duration_ms: 0.1878
+  type: 'test'
+  ...
+# Subtest: dans l’ordre des jours
+ok 4 - dans l’ordre des jours
+  ---
+  duration_ms: 0.2878
+  type: 'test'
+  ...
+# Subtest: les trois meilleurs, dans l’ordre, avec leur nombre
+ok 5 - les trois meilleurs, dans l’ordre, avec leur nombre
+  ---
+  duration_ms: 0.4189
+  type: 'test'
+  ...
+# Subtest: ni un autre mois ni une autre année
+ok 6 - ni un autre mois ni une autre année
+  ---
+  duration_ms: 0.1604
+  type: 'test'
+  ...
+# Subtest: un mois sans vente : dit, sans planter
+ok 7 - un mois sans vente : dit, sans planter
+  ---
+  duration_ms: 265.4327
+  type: 'test'
+  ...
+# Subtest: « mois » tout seul ou mal tapé : une phrase, pas un plantage
+ok 8 - « mois » tout seul ou mal tapé : une phrase, pas un plantage
+  ---
+  duration_ms: 584.671
+  type: 'test'
+  ...
+# Subtest: « jour » marche toujours
+ok 9 - « jour » marche toujours
+  ---
+  duration_ms: 161.6506
+  type: 'test'
+  ...
+1..9
+# tests 9
+# suites 0
+# pass 9
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1528.781

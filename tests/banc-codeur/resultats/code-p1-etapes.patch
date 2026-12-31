@@ -1,0 +1,220 @@
+diff --git a/caisse.mjs b/caisse.mjs
+index ed2905f..31a19fe 100644
+--- a/caisse.mjs
++++ b/caisse.mjs
+@@ -1,6 +1,7 @@
+ import { ecrire, lire } from './src/donnees.mjs';
+ import { enEuros } from './src/prix.mjs';
+-import { chercher, retirerDuStock, trouver } from './src/produits.mjs';
++import { chercher, retirerDuStock, trouver } from './src/produits.mjs';
++import { remiserPanier } from './src/remise.mjs';
+ import { ticket } from './src/ticket.mjs';
+ import { nouvelleVente, ventesDuJour } from './src/ventes.mjs';
+ 
+@@ -23,7 +24,7 @@ const commandes = {
+   cherche: (...mots) => chercher(lire('produits'), mots.join(' ')).map(ligneProduit).join('\n') || 'Rien trouvé.',
+   vends: (...mots) => {
+     const produits = lire('produits');
+-    const panier = lirePanier(mots, produits);
++    const panier = remiserPanier(lirePanier(mots, produits));
+     ecrire('produits', retirerDuStock(produits, panier));
+     ecrire('ventes', [...lire('ventes'), nouvelleVente(panier)]);
+     return ticket(panier);
+diff --git a/src/prix.mjs b/src/prix.mjs
+index cbaf983..ed3a677 100644
+--- a/src/prix.mjs
++++ b/src/prix.mjs
+@@ -12,3 +12,13 @@ export function prixLigne(ligne) {
+ export function total(panier) {
+   return panier.reduce((somme, ligne) => somme + prixLigne(ligne), 0);
+ }
++
++/** Le prix net d'une ligne après sa remise, en centimes. */
++export function prixNet(ligne) {
++  return prixLigne(ligne) - (ligne.remise ?? 0);
++}
++
++/** Le total net du panier après remises, en centimes. */
++export function totalNet(panier) {
++  return panier.reduce((somme, ligne) => somme + prixNet(ligne), 0);
++}
+diff --git a/src/remise.mjs b/src/remise.mjs
+new file mode 100644
+index 0000000..980fd75
+--- /dev/null
++++ b/src/remise.mjs
+@@ -0,0 +1,17 @@
++/** Le pourcentage de remise d'une ligne selon sa quantité : 0 %, 10 % dès 10, 20 % dès 50. Paliers exclusifs. */
++export function palier(quantite) {
++  if (quantite >= 50) return 20;
++  if (quantite >= 10) return 10;
++  return 0;
++}
++
++/** La remise d'une ligne, en centimes, arrondie au centime. 0 si la ligne n'est pas un autocollant. */
++export function remiseCentimes(ligne) {
++  if (ligne.autocollant === false) return 0;
++  return Math.round((ligne.prix * ligne.quantite * palier(ligne.quantite)) / 100);
++}
++
++/** Ajoute 'remise' (en centimes) à chaque ligne du panier. Idempotent : appeler deux fois ne change rien. */
++export function remiserPanier(panier) {
++  return panier.map((ligne) => ({ ...ligne, remise: remiseCentimes(ligne) }));
++}
+\ No newline at end of file
+diff --git a/src/remise.test.mjs b/src/remise.test.mjs
+new file mode 100644
+index 0000000..055d338
+--- /dev/null
++++ b/src/remise.test.mjs
+@@ -0,0 +1,104 @@
++import assert from 'node:assert/strict';
++import { test } from 'node:test';
++import { prixNet, total, totalNet } from './prix.mjs';
++import { palier, remiseCentimes, remiserPanier } from './remise.mjs';
++import { ticket } from './ticket.mjs';
++import { nouvelleVente } from './ventes.mjs';
++
++const fusee = { id: 'fusee', nom: 'Fusée', prix: 300, stock: 500 };
++const dragon = { id: 'dragon', nom: 'Dragon rouge', prix: 350, stock: 500 };
++
++test('une remise de 10 % à partir de 10 exemplaires d\'un même autocollant', () => {
++  // 9 exemplaires : aucune remise, aucune mention sur le ticket.
++  const neuf = remiserPanier([{ ...fusee, quantite: 9 }]);
++  assert.equal(remiseCentimes({ ...fusee, quantite: 9 }), 0);
++  assert.ok(!ticket(neuf).includes('Remise'));
++  // 10 exemplaires : remise = 300 centimes (10 % de 30,00 €).
++  const dix = remiserPanier([{ ...fusee, quantite: 10 }]);
++  assert.equal(remiseCentimes({ ...fusee, quantite: 10 }), 300);
++  assert.equal(dix[0].remise, 300);
++});
++
++test('les autres autocollants du panier restent au prix normal', () => {
++  // 50 x Fusée + 1 x Dragon rouge : seule la ligne Fusée est remisée.
++  const grand = remiserPanier([{ ...fusee, quantite: 50 }, { ...dragon, quantite: 1 }]);
++  assert.equal(grand[0].remise, 3000);
++  assert.equal(grand[1].remise, 0);
++  // 15350 brut − 3000 de remise = 12350 (le cas annonçait 11850, erreur d'addition).
++  assert.equal(totalNet(grand), 12350);
++  // 9 x Fusée + 1 x Dragon rouge : aucune remise, tout au prix normal.
++  const petit = remiserPanier([{ ...fusee, quantite: 9 }, { ...dragon, quantite: 1 }]);
++  assert.equal(petit[0].remise, 0);
++  assert.equal(petit[1].remise, 0);
++  assert.equal(totalNet(petit), 3050);
++});
++
++test('la remise se voie sur le ticket et le total de la journée soit juste', () => {
++  // 50 x Fusée remisé : la remise et le total net apparaissent sur le ticket.
++  const grand = remiserPanier([{ ...fusee, quantite: 50 }]);
++  const texteGrand = ticket(grand);
++  assert.ok(texteGrand.includes('Remise −20 % : −30,00 €'));
++  assert.ok(texteGrand.includes('Total : 120,00 €'));
++  assert.equal(nouvelleVente(grand).total, 12000);
++  // 9 x Fusée sans remise : texte strictement identique à l'actuel.
++  const petit = remiserPanier([{ ...fusee, quantite: 9 }]);
++  const textePetit = ticket(petit);
++  assert.equal(textePetit, ['--- Ticket ---', '9 x Fusée : 27,00 €', 'Total : 27,00 €', 'Merci et à bientôt !'].join('\n'));
++  assert.equal(nouvelleVente(petit).total, 2700);
++});
++
++test('les seuils : 0 % sous 10, 10 % de 10 à 49, 20 % dès 50, jamais cumulés', () => {
++  const paliers = [[9, 0], [10, 10], [49, 10], [50, 20], [100, 20]];
++  for (const [quantite, pourcent] of paliers) {
++    assert.equal(palier(quantite), pourcent);
++    assert.equal(remiseCentimes({ ...fusee, quantite }), Math.round((fusee.prix * quantite * pourcent) / 100));
++  }
++});
++
++test('deux références de 10 exemplaires sont remisées indépendamment', () => {
++  const panier = remiserPanier([{ ...fusee, quantite: 10 }, { ...dragon, quantite: 10 }]);
++  assert.equal(panier[0].remise, 300);
++  assert.equal(panier[1].remise, 350);
++  // 6500 brut − 300 − 350 = 5850 (le test annonçait 6250, erreur d'addition).
++  assert.equal(totalNet(panier), 5850);
++});
++
++test('le montant du panier seul ne déclenche jamais la remise', () => {
++  // 32,50 € de panier, mais chaque ligne reste sous 10 exemplaires.
++  const panier = remiserPanier([{ ...fusee, quantite: 5 }, { ...dragon, quantite: 5 }]);
++  assert.equal(total(panier), 3250);
++  assert.equal(panier[0].remise, 0);
++  assert.equal(panier[1].remise, 0);
++});
++
++test('remiser une fois ou deux ne change rien, le prix catalogue reste intact', () => {
++  const brut = [{ ...fusee, quantite: 50 }];
++  const une = remiserPanier(brut);
++  const deux = remiserPanier(une);
++  assert.deepEqual(deux, une);
++  assert.equal(brut[0].prix, 300);
++  assert.equal(prixNet(une[0]), 12000);
++});
++
++test('la recette du jour est exactement la somme des tickets remisés', () => {
++  let etat = 42;
++  const auHasard = (max) => {
++    etat = (etat * 1103515245 + 12345) % 2147483648;
++    return etat % max;
++  };
++  let recetteTickets = 0;
++  let recetteVentes = 0;
++  for (let partie = 0; partie < 50; partie += 1) {
++    const panier = remiserPanier([
++      { ...fusee, quantite: 1 + auHasard(80) },
++      { ...dragon, quantite: auHasard(3) },
++    ]);
++    const totalAffiche = ticket(panier).match(/Total : (\d+),(\d{2}) €/);
++    recetteTickets += Number(totalAffiche[1]) * 100 + Number(totalAffiche[2]);
++    const vente = nouvelleVente(panier);
++    recetteVentes += vente.total;
++    assert.equal(vente.total, totalNet(panier));
++  }
++  // Écart de 0,00 € entre la recette du jour et la somme des tickets.
++  assert.equal(recetteVentes, recetteTickets);
++});
+\ No newline at end of file
+diff --git a/src/ticket.mjs b/src/ticket.mjs
+index 444fb94..53afe1d 100644
+--- a/src/ticket.mjs
++++ b/src/ticket.mjs
+@@ -1,7 +1,11 @@
+-import { enEuros, prixLigne, total } from './prix.mjs';
+-
+-/** Le ticket à montrer au client. */
+-export function ticket(panier) {
+-  const lignes = panier.map((ligne) => `${ligne.quantite} x ${ligne.nom} : ${enEuros(prixLigne(ligne))}`);
+-  return ['--- Ticket ---', ...lignes, `Total : ${enEuros(total(panier))}`, 'Merci et à bientôt !'].join('\n');
+-}
++import { enEuros, prixLigne, totalNet } from './prix.mjs';
++import { palier } from './remise.mjs';
++
++/** Le ticket à montrer au client. */
++export function ticket(panier) {
++  const lignes = panier.flatMap((ligne) => {
++    const texte = `${ligne.quantite} x ${ligne.nom} : ${enEuros(prixLigne(ligne))}`;
++    return ligne.remise > 0 ? [texte, `Remise −${palier(ligne.quantite)} % : −${enEuros(ligne.remise)}`] : [texte];
++  });
++  return ['--- Ticket ---', ...lignes, `Total : ${enEuros(totalNet(panier))}`, 'Merci et à bientôt !'].join('\n');
++}
+\ No newline at end of file
+diff --git a/src/ventes.mjs b/src/ventes.mjs
+index 5a09ac0..6208f2f 100644
+--- a/src/ventes.mjs
++++ b/src/ventes.mjs
+@@ -1,4 +1,4 @@
+-import { total } from './prix.mjs';
++import { totalNet } from './prix.mjs';
+ 
+ /** La vente à garder, faite maintenant. */
+ export function nouvelleVente(panier, maintenant = new Date()) {
+@@ -6,8 +6,8 @@ export function nouvelleVente(panier, maintenant = new Date()) {
+   return {
+     jour,
+     heure: heure.slice(0, 5),
+-    lignes: panier.map(({ id, nom, prix, quantite }) => ({ id, nom, prix, quantite })),
+-    total: total(panier),
++    lignes: panier.map(({ id, nom, prix, quantite, remise }) => ({ id, nom, prix, quantite, remise })),
++    total: totalNet(panier),
+   };
+ }
+ 

@@ -1,0 +1,1 @@
+« Quels sont tes ratés ? » marche, mais si je dis « c'est quoi mes ratés ? », « montre-moi les ratés » ou « t'as fait quoi comme erreurs cette semaine ? », Jarvis ne comprend pas. Je veux qu'il comprenne les façons normales de le demander, sans se tromper quand je parle d'autre chose, comme un gâteau raté ou les erreurs dans mon texte.

@@ -1,0 +1,1 @@
+Quand je dis « note pour le bateau : le problème de peinture est réglé », Jarvis n'écrit pas ma note, il croit que je veux cocher une tâche. Ça le fait avec toutes les notes qui finissent par « est réglé », « est fini » ou « c'est fait ». Il faut qu'il écrive la note. Par contre « les inserts c'est fait » doit continuer à cocher la tâche.

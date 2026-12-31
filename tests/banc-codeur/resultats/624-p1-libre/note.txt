@@ -1,0 +1,5 @@
+branche notée : apprenti
+cachés : 10 bons, 0 ratés
+# tests 12
+# pass 12
+# fail 0

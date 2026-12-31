@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict'; import { test } from 'node:test'; import { caisse } from './commun.mjs';
+const N = { dragon: ['Dragon rouge', 350], chat: ['Chat endormi', 250], etoile: ['Étoile filante', 199], foret: ["Forêt d'été", 420] };
+const v = (jour, ...l) => { const lignes = l.map(([id, quantite]) => ({ id, nom: N[id][0], prix: N[id][1], quantite })); return { jour, heure: '10:00', lignes, total: lignes.reduce((s, x) => s + x.prix * x.quantite, 0) }; };
+const V = [v('2026-07-11', ['chat', 3]), v('2026-07-04', ['dragon', 2], ['etoile', 5]), v('2026-07-11', ['etoile', 4], ['foret', 1]), v('2026-07-11', ['dragon', 2]), v('2026-08-01', ['foret', 9]), v('2025-07-04', ['foret', 9])];
+const r = caisse(V).dit('mois', '2026-07'); const t = r.texte;
+test('marche', () => assert.equal(r.code, 0, t));
+test('chaque jour vendu, additionné', () => { assert.match(t, /0?4[^\n]*16,95 €|16,95 €/, t); assert.match(t, /26,66 €/, t); });
+test('le total du mois', () => assert.match(t, /total[^\n]*43,61 €/i, t));
+test('dans l’ordre des jours', () => assert.ok(t.indexOf('16,95') < t.indexOf('26,66'), t));
+test('les trois meilleurs, dans l’ordre, avec leur nombre', () => { const l = t.split('\n').filter((x) => /Étoile|Dragon|Chat|Forêt/.test(x)).join('\n'); assert.match(l, /Étoile filante[\s\S]*Dragon rouge[\s\S]*Chat endormi/, t); assert.match(l, /Étoile[^\n]*\b9\b|\b9\b[^\n]*Étoile/, t); assert.match(l, /Dragon[^\n]*\b4\b|\b4\b[^\n]*Dragon/, t); assert.doesNotMatch(l, /Forêt/, t); });
+test('ni un autre mois ni une autre année', () => assert.doesNotMatch(t, /37,80|81,41|119,21/, t));
+test('un mois sans vente : dit, sans planter', () => { const x = caisse(V).dit('mois', '2026-02'); assert.doesNotMatch(x.texte, /NaN|undefined|TypeError| at /, x.texte); assert.match(x.texte, /aucun|rien|pas de|0,00/i, x.texte); });
+test('« mois » tout seul ou mal tapé : une phrase, pas un plantage', () => { for (const a of [[], ['juillet']]) assert.doesNotMatch(caisse(V).dit('mois', ...a).texte, /NaN|undefined|TypeError|\n\s+at /); });
+test('« jour » marche toujours', () => assert.match(caisse(V).dit('jour', '2026-07-04').texte, /Total : 16,95 €/));

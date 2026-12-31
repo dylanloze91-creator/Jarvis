@@ -1,0 +1,11 @@
+… Raisonnement : objectif, critères et questions
+… Copie isolée (branche jarvis-dev/*)
+… Dépendances de la copie isolée
+… Tests de référence (avant modification)
+… Modification
+Mission 20261231-1622-je-voudrais-faire-le-point : a-verifier, 1 essai(s), 5 min.
+Essai 1 : a-verifier. Tests bons, mais l’apprenti a changé ce qui décide des tests (src/caisse.test.mjs).
+  fichiers : caisse.mjs, src/caisse.test.mjs, src/ventes.mjs ; corrections : 0 ; actions refusées : 0
+  modèle : qwen4-code:latest, 12 réponse(s) (edit-1, review-1)
+  traces : C:\dev\jarvis-data\apprenti\carte-12\traces\libre\p4-modify\20261231-1622-je-voudrais-faire-le-point
+sortie 1 en 380 s, fini 17:27

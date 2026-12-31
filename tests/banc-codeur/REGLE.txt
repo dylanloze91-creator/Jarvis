@@ -1,0 +1,5 @@
+Écrit le 31/12 avant tout résultat. Réussie = tous les contrôles cachés verts ET les essais du projet verts, au premier essai, sans aide.
+Détails (notés à part, ne font pas rater) : p1 « le même dit deux fois », p4 « mois tout seul ».
+Ordre : etapes puis libre pour chaque demande ; même modèle, même machine, 45 minutes au plus. Un passage gâché par le PC, un jeu ou le testeur est refait et noté.
+n1 et n2 : par la fenêtre, une seule façon ; elles comptent pareil des deux côtés.
+Ajout, 31/12 17 h 15 (contrôles cachés inchangés) : depuis 16 h 20 le PC est partagé avec d'autres essais, Qwen 4 va trois fois moins vite (20 jetons/s au lieu de 70). Limite portée à 100 minutes, durée comparée en jetons écrits. p3-etapes, coupée à 45 minutes, est rejouée.
