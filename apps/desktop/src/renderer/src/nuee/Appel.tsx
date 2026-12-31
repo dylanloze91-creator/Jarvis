@@ -48,7 +48,7 @@ export function missionAttend(items: readonly ChatItem[]): boolean {
 const DIT: Record<Moment, string> = { attend: 'Il attend', ecoute: 'Il t’écoute', reflechit: 'Il réfléchit', parle: 'Il parle' };
 
 /** L'appel en plein écran (carte 18b) : la sphère, ce qui se dit, trois boutons. Une carte à valider passe devant. */
-export function Appel({ moment, voice, chat, parole, equipe, accordAilleurs, onVoirAccord, onDiscussion, onRaccrocher, enAttente = null }: {
+export function Appel({ moment, voice, chat, parole, equipe, accordAilleurs, onVoirAccord, onDiscussion, onRaccrocher, enAttente = null, note = null }: {
   moment: Moment;
   voice: UseVoiceResult;
   chat: ReturnType<typeof useChat>;
@@ -62,6 +62,8 @@ export function Appel({ moment, voice, chat, parole, equipe, accordAilleurs, onV
   onRaccrocher: () => void;
   /** Dite pendant qu'il travaillait : elle part dès qu'il a fini. */
   enAttente?: string | null;
+  /** Dite trop tôt : elle ne part pas, et ça se dit. */
+  note?: string | null;
 }) {
   const appel = voice.appel!;
   const souci = voice.micError ?? voice.voiceError;
@@ -89,12 +91,14 @@ export function Appel({ moment, voice, chat, parole, equipe, accordAilleurs, onV
       {chat.confirmation ? (
         <div className="nuee-appel-carte">
           <ConfirmationCard confirmation={chat.confirmation} onRespond={chat.respond} />
+          {note ? <p className="nuee-appel-note" aria-live="polite">{note}</p> : null}
         </div>
       ) : (
         <div className="nuee-appel-dit" aria-live="polite">
           <small>{appel.coupe && moment !== 'parle' ? 'Micro coupé' : DIT[moment]}</small>
           <p>{phrase}</p>
           {enAttente ? <p className="nuee-appel-note">Juste après : « {enAttente} »</p> : null}
+          {note ? <p className="nuee-appel-note">{note}</p> : null}
           {souci ? <p role="alert">{souci}</p> : null}
           {!parole && !souci ? <p className="nuee-appel-note">Sa voix est coupée (Réglages, Voix) : il répond par écrit.</p> : null}
         </div>

@@ -20,6 +20,7 @@ import { Dashboard } from '@/dashboard/Dashboard';
 import { useWideLayout } from '@/dashboard/useWideLayout';
 import type { View } from '@/dashboard/useAccueil';
 import { NueeShell } from '@/nuee/NueeShell';
+import { usePhraseEnAppel } from '@/nuee/phraseEnAppel';
 import { HistoryPanel } from '@/components/HistoryPanel';
 import { HealthBanner } from '@/components/HealthBanner';
 import { SettingsPanel, openSettingsAt, openSettingsOnTab } from '@/components/SettingsPanel';
@@ -158,7 +159,7 @@ export default function App() {
   // Marque explicitement l'origine vocale : le modèle en est averti côté
   // prompt système (voir `withVoiceOriginNotice`), jamais dans le texte
   // affiché ou enregistré, qui reste la transcription telle quelle.
-  const [apres, setApres] = useState<string | null>(null);
+  const enAppelRef = useRef<(dit: string) => boolean>(() => false);
   const onVoiceTranscript = useCallback(
     (text: string, meta?: { followUp?: boolean }) => {
       if (looksLikeQuestionnaireIntent(text)) {
@@ -166,25 +167,32 @@ export default function App() {
         voiceRef.current?.noteAssistantReply('');
         return;
       }
-      // Pendant un appel, une phrase dite pendant qu'il travaille attend la fin de son tour au lieu de se perdre.
-      if (voiceRef.current?.appel && chat.busy) {
-        setApres((avant) => (avant ? `${avant} ${text}` : text));
-        return;
-      }
+      // Pendant un appel, une phrase dite pendant qu'il travaille : arrêtée, gardée ou laissée (`phraseEnAppel.ts`).
+      if (enAppelRef.current(text)) return;
       deliverVoiceTranscript(text, (t) => chat.send(t, 'voice', { followUp: meta?.followUp === true }));
     },
-    [chat.send, chat.busy],
+    [chat.send],
   );
   const voice = useVoice({
     settings,
     voiceKeyConfigured: status?.voiceKeyConfigured ?? false,
     onTranscript: onVoiceTranscript,
   });
+  const enAppel = usePhraseEnAppel({
+    enAppel: voice.appel !== null,
+    chat,
+    envoyer: (dit) => deliverVoiceTranscript(dit, (t) => chat.send(t, 'voice')),
+    arrete: () => voice.noteAssistantReply(''),
+  });
+  enAppelRef.current = enAppel.prendre;
+  // L'aspect change pendant un appel : sans la Nuée, plus de bouton « Raccrocher ». L'appel finit, le micro avec lui.
+  const nueeAllumee = settings?.aspect === 'nuee';
   useEffect(() => {
-    if (!apres || chat.busy) return;
-    setApres(null);
-    if (voiceRef.current?.appel) deliverVoiceTranscript(apres, (t) => chat.send(t, 'voice'));
-  }, [apres, chat.busy, chat.send]);
+    if (!nueeAllumee && voice.appel) voice.raccrocher({ reponseEnRoute: chat.busy });
+  }, [nueeAllumee]);
+  useEffect(() => {
+    if (!chat.busy) voice.tourFini();
+  }, [chat.busy]);
   const nuee = apercuAppel(sceneFromLocation(), voice, chat);
   voiceRef.current = voice;
   // Lot 6 : pendant une dictée ou une lecture à voix haute, une nouvelle attend.
@@ -486,7 +494,8 @@ export default function App() {
         bootError={bootError}
         chat={nuee.chat}
         voice={nuee.voice}
-        enAttente={apres}
+        enAttente={enAppel.apres}
+        noteAppel={enAppel.note}
         update={update.state}
         onInstallUpdate={update.install}
         onSaved={enregistrer}

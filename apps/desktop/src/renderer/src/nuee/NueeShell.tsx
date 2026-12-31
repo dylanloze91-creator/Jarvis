@@ -55,6 +55,8 @@ export interface NueeShellProps {
   onOpenDeveloper: (initialMessage?: string) => void;
   /** Phrase dite pendant l'appel alors qu'il travaillait. */
   enAttente?: string | null;
+  /** Une phrase dite trop tôt, dont il ne tient pas compte. */
+  noteAppel?: string | null;
   onOpenQuestionnaire: () => void;
   onToggleStayVisible: () => void;
   onAssistantReply: (text: string) => void;
@@ -148,9 +150,6 @@ export function NueeShell(props: NueeShellProps) {
     return () => window.removeEventListener('keydown', touche, true);
   }, [plein, chat.confirmation !== null]);
   const raccrocher = (): void => voice.raccrocher({ reponseEnRoute: chat.busy });
-  useEffect(() => {
-    if (!chat.busy) voice.tourFini();
-  }, [chat.busy]);
   // Sa phrase a ouvert le côté développement : elle l'y attend, l'appel continue.
   useEffect(() => {
     if (enAppel && developpeur) setReduit(true);
@@ -355,6 +354,7 @@ export function NueeShell(props: NueeShellProps) {
           equipe={equipe}
           onRaccrocher={raccrocher}
           enAttente={props.enAttente ?? null}
+          note={props.noteAppel ?? null}
           accordAilleurs={accordCode}
           onVoirAccord={() => {
             setReduit(true);
