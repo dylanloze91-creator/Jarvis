@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: validee
 code: pret
 controle: bon
 pour: verificateur
@@ -91,3 +91,7 @@ Une photo depuis le téléphone : Jarvis lit le fournisseur, la date, le total e
 - 31/12, 10 h 46 (testeur Windows, comme vérificateur) : **part sans Windows de `29c4af24` : bon**. Sans la réparation, les deux essais de la grande fenêtre ratent ; avec, ils passent. Style 0 erreur (3 avertissements anciens).
   - **Pas réunie** : la réunion avec `claude/equipe` (@ `087a52d3`) a des conflits dans six fichiers (`CLAUDE.md`, `main/index.ts`, `main/session.ts`, `unifiedChatSubmit.ts` et son essai, `core/src/index.ts`). Dans les deux fichiers principaux, ce que j'ai lu, ce sont les mêmes lignes dans un autre ordre. Démêler du code n'est pas mon poste : **au vérificateur**.
 - 31/12, 11 h 03 (vérificateur) : je prends la réunion de `29c4af24` dans `claude/equipe` (conflits).
+- 31/12, 11 h 30 (vérificateur) : **Validée et réunie** (`37401f28`, à partir de `29c4af24`).
+  - **Réunion** : conflits dans les six fichiers, partout les deux côtés gardés, aucune règle changée ; la section « commandes » de `CLAUDE.md`, présente des deux côtés à l'identique, n'est gardée qu'une fois.
+  - **Sur la version réunie, sous Linux** : types bons ; style 0 erreur (3 avertissements) ; cœur 10 933 verts, 2 sautés ; bureau 2 620 verts, 14 sautés, 17 rouges dans les six fichiers connus sous Linux.
+  - **Windows** : déjà fait (vrai modèle sur `d4377921`, grande fenêtre sur `29c4af24`). La réunion elle-même n'y a pas été essayée : **la suite complète sous Windows reste à passer par le testeur**.

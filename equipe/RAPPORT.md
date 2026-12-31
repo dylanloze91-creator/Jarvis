@@ -35,11 +35,10 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Vérificateur
 
-- **État** : terminé, 31/12 9 h 56
-- **Commandes à la voix** (15b) : validées et réunies dans la version d'après. « La semaine prochaine » puis « jeudi » note bien la semaine d'après.
-- **Changer de modèle** (14) : recontrôlée, bonne sans Windows ; à réunir en dernier.
-- **Pour le testeur** : passer la suite complète sous Windows sur la version commune, puis la 15f reprend les commandes.
-- **À savoir** : « en mars » puis « le 30 », dit en ce moment, note le 30 janvier ; rare, et Jarvis dit la date.
+- **État** : terminé, 31/12, 11 h 30
+- **Tickets en photo** (15f) : validés et réunis dans la version d'après, tous les contrôles bons sous Linux.
+- **Commandes à la voix** (15b) : rendues au développeur du bureau sans toucher au code, troisième raté du même genre sur les corrections.
+- **Pour le testeur** : passer la suite complète sous Windows sur la version commune, 15f comprise, avant la 15c.
 - **À demander à Dylan** : rien.
 
 ## Bureau
