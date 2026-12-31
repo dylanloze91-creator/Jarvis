@@ -32,3 +32,4 @@ Oui de Dylan le 29 décembre à 12 h 52, **à son tour, en fin de liste**.
   - **Pas essayé** : Windows, la vraie voix, le téléphone. Pas de page à l'écran : tout se dit, et le tableau montre le reste.
   - **À savoir** : le jour de la vente compte pour le mois, pas celui de la livraison. Le rappel sonne à 9 h le jour dit ; il porte l'article et le nom, et va donc aussi sur le téléphone. À la réunion avec la 11a, les deux touchent `session.ts` et `index.ts` : garder les deux.
 - 30/12, 22 h 57 (bureau) : un défaut trouvé en faisant la 15f : tapé dans la fenêtre, « ajoute une commande de deux bandeaux… » ou « change la commande de Camille… » ouvre le Développeur. Réparé sur `claude/equipe-15f-tickets` (`unifiedChatSubmit.ts`), avec son essai ; à réunir avec elle.
+- 31/12, 2 h 03 (vérificateur) : je prends les contrôles d'avance de `299f6776`.
