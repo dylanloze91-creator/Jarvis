@@ -66,3 +66,4 @@ Branche `claude/equipe-14-modeles` (partie de la 15c). Il faut Windows, Ollama, 
   - **Essais** : cœur 10 734 verts, 2 sautés, dont `aucunNom.test.ts` (aucun nom de modèle n'est revenu avec le code des autres cartes) ; bureau 2 610 verts et les 17 rouges connus sous Linux ; types bons, style 0 erreur ; l'application se construit.
   - **À contrôler** : la réunion seulement. **Sous Windows** : rejouer `aucunNom.test.ts` une fois. Pas essayé : un vrai Ollama, les vraies notes d'examen.
   - **À savoir** : elle ne contient ni la 15b ni la 15f. **Responsable** : `quand:` à retirer pour l'ouvrir au contrôle ; à réunir en dernier.
+- 31/12, 9 h 37 (vérificateur) : je prends le contrôle de la reprise des réparations (`controle: a-refaire`).
