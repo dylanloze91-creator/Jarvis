@@ -221,7 +221,7 @@ export interface PersonalAsked {
  */
 export function personalAsked(text: string, now: Date): PersonalAsked | null {
   const plain = foldRequest(text).replace(/[ .!?…]+$/u, '');
-  if (!plain || plain.length > 200 || ON_AIR.test(plain) || PLANNED.test(plain) || !ABOUT_ME.test(plain) || recallAsked(text, now)) return null;
+  if (!plain || plain.length > 200 || ON_AIR.test(plain) || PLANNED.test(plain) || !ABOUT_ME.test(plain) || givesItsData(text) || recallAsked(text, now)) return null;
   const first = !READ_NOW.test(plain) && !PUBLIC.test(plain) && (PAST_ASKED.test(plain) || NAME_OF.test(plain)) && !/ ou (?:pas|non)(?![a-z])/.test(plain);
   if (!first && !/\?\s*$/u.test(text) && !ASKS.test(plain)) return null;
   const verb = (first ? PAST_VERB.exec(plain)?.slice(1).find(Boolean) : ITS_VERB.exec(plain)?.[1])?.slice(0, 5);
@@ -249,6 +249,27 @@ const FACT_ASKED =
 /** « Qu'est-ce que tu sais sur moi ? », « tu as retenu quoi ? » : la Mémoire énumère, il n'y a pas de sujet à chercher. */
 const ABOUT_MEMORY = /(?<![a-z])(?:sais|retenue?s?|retiens|souvenirs?|memoire|memorise|oublie|appris|fiches?)(?![a-z])/;
 
+const VERBS = /(?:^|[ ,])(?:j'|je |on |c'est|s'appel|n'|ne |est |sont |a |ont |ai |va |part |arrive |habite|vient|aime|fait |font |mesure |pese |coute |roule |gagne |dure |prend |augmente|commence |finit )/;
+const DATES = new RegExp(`\\d{1,2}(?:er)? (?:${MONTHS.join('|')})(?: \\d{4})?|(?<!\\d)(?:19|20)\\d{2}(?!\\d)`, 'g');
+const TEXT_ORDER = /^(?:(?:et|bon|dis|jarvis|alors|euh|ok|stp|reflechis bien|s'il te plait)[,:]? )*(?:tu peux (?:me )?)?(?:corrige|traduis|reformule|conjugue|resume|calcule|complete|corriger|traduire|reformuler|calculer)(?![a-z])/;
+/**
+ * « Je pars à 8 h et je roule 3 h, j'arrive à quelle heure ? », « je mesure 1 m 80, c'est quoi en pieds ? » : la phrase donne
+ * de quoi répondre, elle ne demande pas un souvenir (essai de tout ensemble du 31/12). Reste un souvenir : « j'ai perdu mes
+ * clés, je les avais rangées où ? », et une chose désignée par « que j'ai… ».
+ */
+export function givesItsData(text: string): boolean {
+  const plain = foldRequest(text).replace(/[ .!?…]+$/u, '');
+  if (TEXT_ORDER.test(plain)) return true;
+  if ((plain.replace(DATES, '').match(/\d+(?:[.,]\d+)?/g) ?? []).length >= 2) return true;
+  const cut = Math.max(...[', ', '; ', ': ', '. ', '? ', '! ', '\n'].map((mark) => plain.lastIndexOf(mark)));
+  if (cut < 0) return false;
+  const said = plain.slice(0, cut);
+  if (/\d/.test(said) && VERBS.test(said)) return !ASKING.test(said);
+  const asked = plain.slice(cut + 1).trim();
+  if (PAST_ASKED.test(asked) || /^je (?:les |l')(?:ai|avais) /.test(asked)) return false;
+  return said.split(' ').length > 2 && VERBS.test(said) && !ASKING.test(said) && !/(?<![a-z])(?:que|qu'|dont|qui)(?![a-z])/.test(said);
+}
+
 /** « J'avais rangé où mon passeport ? », « c'est quoi le code de mon portail ? » : seul l'utilisateur a pu le dire. */
 export function asksOwnFact(text: string, now: Date): boolean {
   const plain = foldRequest(text);
@@ -272,7 +293,7 @@ export function mayBeTold(text: string): boolean {
 /** La demande que le tri a donnée à la Mémoire : « c'est dans quelle salle la réunion ? ». `null` : pas un fait précis. */
 export function memoryFactAsked(text: string): RecallAsked | null {
   const plain = foldRequest(text);
-  if (!/\?\s*$/u.test(text) || ADVICE.test(plain) || READ_NOW.test(plain) || PUBLIC.test(plain) || ABOUT_MEMORY.test(plain) || !FACT_ASKED.test(plain) || PLANNED.test(plain)) return null;
+  if (!/\?\s*$/u.test(text) || ADVICE.test(plain) || READ_NOW.test(plain) || PUBLIC.test(plain) || ABOUT_MEMORY.test(plain) || !FACT_ASKED.test(plain) || PLANNED.test(plain) || givesItsData(text)) return null;
   const subjects = wordsOf(text).filter((word) => !HELPERS.has(word));
   // « Dans quelle salle la réunion ? » : « elle est au Colibri » suffit, sans le mot « salle ».
   const trait = /quel(?:le)?s? ([a-z]+)/.exec(plain)?.[1]?.slice(0, 5);

@@ -270,6 +270,14 @@ describe('se souvenir de toutes les discussions (carte 04l)', () => {
     expect([out.who, out.reply]).toEqual([[], 'Tu m’as dit aujourd’hui : « j’hésite entre une perceuse Makita et une perceuse Bosch » puis « bon je prends la première ».']);
   });
 
+  it('un problème posé avec ses chiffres va au modèle, jamais « je ne retrouve pas » (essai de tout ensemble du 31/12)', async () => {
+    const knowledge = new KnowledgeStore({ getUserDataPath: () => join(userData, 't'), fetchImpl: NO_MODEL });
+    for (const said of ['je pars à 8h et je roule 3h, j’arrive à quelle heure ?', 'je mesure 1m80, c’est quoi en pieds ?', 'mon pain ne lève pas, c’est quoi le problème ?']) {
+      const jarvis = await talk(core, ChatSession, { deps: { knowledge }, brain: ['conversation'], scripts: { CONVERSATION: [{ say: 'Voilà le compte.' }] } });
+      expect((await jarvis.say(said)).reply).toBe('Voilà le compte.');
+    }
+  });
+
   it('ce qui vient d’être dit est rangé avec sa date', async () => {
     const knowledge = new KnowledgeStore({ getUserDataPath: () => join(userData, 'c'), fetchImpl: NO_MODEL });
     const jarvis = await talk(core, ChatSession, { deps: { knowledge }, brain: ['conversation'] });

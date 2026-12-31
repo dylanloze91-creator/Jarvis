@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { asksOwnFact, isRecallQuestion, daysAgo, nothingRecalled, pastMoment, personalAsked, recallAsked, citeRecalled, memoryFactAsked, sharedFactAsked, canAnswer, asksAboutMe, addsNothing, saysSomething, toldByUser } from './souvenir.js';
+import { asksOwnFact, givesItsData, isRecallQuestion, daysAgo, nothingRecalled, pastMoment, personalAsked, recallAsked, citeRecalled, memoryFactAsked, sharedFactAsked, canAnswer, asksAboutMe, addsNothing, saysSomething, toldByUser } from './souvenir.js';
 
 /** Carte 04l. Phrases inventées. Mercredi 16 décembre 2026, 15 h. */
 const NOW = new Date(2026, 11, 16, 15, 0);
@@ -105,6 +105,32 @@ describe('une question sur l’utilisateur, quelle que soit sa tournure (essai e
   it.each<[string, string | undefined]>([
     ['il s’appelait comment mon chien quand j’étais petit ?', undefined], ['quand je pars je laisse où la clé ?', 'lieu'], ['mon frère il est né quand ?', 'moment'], ['quand est-ce que j’ai changé le filtre ?', 'moment'], ['mon cousin il arrive quand ?', 'moment'],
   ])('« quand » qui raconte n’attend pas une date (essai en vrai du 31/12) : « %s »', (said, shape) => expect(personalAsked(said, NOW)?.asked.shape).toBe(shape));
+  it.each([
+    'réfléchis bien : un train part à 14h20 et roule 2h55, puis encore 1h10 de trajet. j’arrive à quelle heure ?',
+    'je pars à 8h et je roule 3h j’arrive à quelle heure ?',
+    'j’ai un pavé de 20 par 30 par 10, ça fait quel volume ?',
+    'mon fils a 8 ans et sa sœur a le double, elle a quel âge ?',
+    'j’ai un écran de 27 pouces, ça fait combien en centimètres ?',
+    'corrige ma phrase : ou est mon chien ?',
+    'je mesure 1m80, c’est quoi en pieds ?',
+    'j’ai mal au dos depuis hier, c’est quoi ?',
+    'ma plante a les feuilles jaunes, c’est dû à quoi ?',
+    'mon pain ne lève pas, c’est quoi le problème ?',
+    'j’ai acheté 3 kilos à 2,50, j’ai payé combien ?',
+  ])('la phrase donne ses données, ce n’est pas un souvenir (essai de tout ensemble du 31/12) : « %s »', (said) => {
+    expect(asksOwnFact(said, NOW)).toBe(false);
+    expect(personalAsked(said, NOW)).toBeNull();
+    expect(memoryFactAsked(said)).toBeNull();
+  });
+  it.each([
+    'mon passeport, il est où ?',
+    'la réunion des parents, c’est dans quelle salle ?',
+    'le tapis que j’ai acheté hier, il fait quelle taille ?',
+    'quand je pars, je laisse où la clé ?',
+    'j’ai perdu mes clés, je les avais rangées où ?',
+    'le 14 mars 2025 j’avais acheté quoi ?',
+    'dis, mon garagiste, c’est quoi son nom ?',
+  ])('reste un souvenir : « %s »', (said) => expect(givesItsData(said)).toBe(false));
   it('« j’ai vu que… » ne passe pas devant Internet', () => expect(personalAsked('j’ai vu que le match est fini, quel score pour mon équipe ?', NOW)?.first).toBe(false));
   it('un fait suivi d’une petite question est toujours rangé (relecture)', () => {
     expect(isRecallQuestion('on avait dit quoi pour le vin ?', NOW)).toBe(true);
