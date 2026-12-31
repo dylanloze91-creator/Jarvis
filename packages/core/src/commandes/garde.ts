@@ -152,7 +152,8 @@ export const demandeUnTexte = (dit: string): boolean =>
 
 /** « C'est corrigé ? », « tu as bien changé le prix ? » : le carnet répond, pas un modèle. */
 export const demandeSiCestFait = (dit: string): boolean =>
-  /^(?:(?:alors|et|donc|du coup|bon|jarvis|euh) )*(?:c est|ca y est c est|tu (?:l |les )?as|est ce que (?:c est|tu (?:l |les )?as)) (?:bien |bon |vraiment |deja |enfin )*(?:corrigee?s?|notee?s?|changee?s?|modifiee?s?|enregistree?s?|mise? a jour|pris en compte|rectifiee?s?|fait)(?: (?:le prix|pour (?:le prix|la quantite|le nombre|la date|le jour|la commande)|la quantite|le nombre|la date|le jour|la commande(?: (?:de|d) [a-z ]{2,30})?|la vente|dans (?:le|ton|mon) carnet|cette fois|alors|jarvis))*$/.test(plainOf(dit).trim());
+  /^(?:(?:alors|et|donc|jarvis) )*c est (?:bien )?(?:bon|juste) pour (?:le prix|la quantite|le nombre|la date|le jour|la commande)$/.test(plainOf(dit).trim()) && /\?\s*$/u.test(dit) ||
+  /^(?:(?:alors|et|donc|du coup|bon|jarvis|euh) )*(?:c est|ca y est c est|tu (?:l |les )?as|est ce que (?:c est|tu (?:l |les )?as)) (?:bien |bon |vraiment |deja |enfin )*(?:corrigee?s?|notee?s?|changee?s?|modifiee?s?|enregistree?s?|mise? a jour|pris en compte|rectifiee?s?|fait)(?: (?:le prix|la quantite|le nombre|la date|le jour|la commande(?: (?:de|d) [a-z ]{2,30})?|la vente|dans (?:le|ton|mon) carnet|cette fois|alors|jarvis))*$/.test(plainOf(dit).trim());
 
 /** « Tu es sûr ? », juste après une commande. */
 export const demandeSiCestSur = (dit: string): boolean => /\?/.test(dit) && /^(?:(?:alors|et|donc|bon|jarvis|euh) )*(?:(?:tu es|t es|c est) (?:bien |vraiment )?(?:sure?|certaine?|bon)|sur|vraiment)$/.test(plainOf(dit).trim());

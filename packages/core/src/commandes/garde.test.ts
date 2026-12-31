@@ -27,5 +27,5 @@ describe('la réponse relue face au carnet', () => {
     expect(reponseFausse('Pour 4 logos, la commande d’Igor ferait 140 € au total.', ici('et si Igor en prenait 4, ça ferait combien ?'))).toBe(false));
 });
 
-it.each(['c’est corrigé ?', 'c’est bien noté', 'tu as bien changé le prix ?', 'est-ce que c’est à jour ?'])('« %s »', (dit) => expect(demandeSiCestFait(dit)).toBe(!dit.startsWith('est-ce')));
+it.each(['c’est corrigé ?', 'c’est bien noté', 'tu as bien changé le prix ?', 'c’est bon pour le prix ?', 'est-ce que c’est à jour ?'])('« %s »', (dit) => expect(demandeSiCestFait(dit)).toBe(!dit.startsWith('est-ce')));
 it.each([['elle en veut 4 en fait', 4], ['finalement il en veut trois', 3], ['elle en veut encore', null], ['il veut du pain', null]] as const)('« %s » → %s', (dit, nombre) => expect(lireEnVeut(dit)).toBe(nombre));
