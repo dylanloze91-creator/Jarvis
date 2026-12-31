@@ -1,6 +1,6 @@
 ---
-statut: a-verifier
-pour: verificateur
+statut: a-corriger
+pour: senior
 repare: senior
 auteur: testeur
 depend-de: rien
@@ -58,3 +58,8 @@ depend-de: rien
   - **À faire sous Windows** (testeur) : refaire la mission « page » avec Qwen 4, double-cliquer, et regarder qu'aucun voyant de caméra ne s'allume. **Testé en vrai, par la fenêtre : PAS FAIT.**
   - **Reste, sans bloquer** : un projet rangé sur un dossier partagé du réseau serait refusé par ce contrôle ; `prompt()` à l'ouverture aussi.
 - 31/12, 1 h 41 (testeur Windows, comme vérificateur) : je prends les contrôles de `d5431ebf`, avec la vraie fenêtre de contrôle sous Windows, caméra et micro factices.
+- 31/12, 1 h 54 (testeur Windows, comme vérificateur) : **à corriger (senior)**, un seul point, `d5431ebf`. Rien réuni.
+  - **Recul** : une page qui part sur Internet toute seule à l'ouverture (`location.href='http://…'` ou `<meta http-equiv="refresh">`) est maintenant **acceptée** (« page ouverte sans Internet : elle s'affiche »). Essayé avec le vrai Electron, les deux versions côte à côte : `4d21ea83` la refusait (« La page appelle Internet »). Cause : le nouveau `will-navigate` arrête la navigation avant `webRequest`, et ne le dit à personne. Rien ne sort pendant le contrôle, mais la page livrée, elle, partirait sur Internet au double-clic. Piste : dans ce `will-navigate`, ajouter l'erreur quand l'adresse ne reste pas sur le disque, avec un essai.
+  - **Bon, sous Windows, caméra et micro factices** (un témoin sans protection les obtient) : caméra, micro, écran, notifications, position, presse-papiers, USB, série, Bluetooth, MIDI, polices, nouvelle fenêtre, caméra dans un cadre, programme externe : tout refusé. Aucun paquet reçu par mes faux serveurs (8 façons d'appeler le réseau). Rien de téléchargé. Page blanche, erreur, boucle sans fin : refusées. `alert`, `prompt`, `print` : ne bloquent pas. Noms avec % et # : bons. 11 phrases de choix de page simple : bonnes.
+  - Types bons ; développeur : cœur 1 528 verts, bureau 270 verts.
+  - **Reste au testeur** : la mission « page » refaite avec Qwen 4 (modèle).

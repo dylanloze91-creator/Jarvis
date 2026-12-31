@@ -63,3 +63,4 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 - 21 h 59 : parler de l’équipe à Jarvis (11a) marche, sauf un point : « ajoute ça aux tâches : … » ouvre le Développeur au lieu de garder ton idée. À corriger avant de réunir.
 - 22 h 32 : « Annuler » dans VX (09j, première étape) est **corrigé et validé** : il défait la demande et garde tes retouches. Pas encore mis dans la version principale de VX.
 - 22 h 47 : parler de l’équipe à Jarvis (11a) est **corrigé, validé et réuni**.
+- 31/12, 1 h 54 : la page à ouvrir d’un double-clic (03z) n’allume plus ni caméra ni micro, mais une page qui part sur Internet toute seule n’est plus refusée. Rendue au senior.
