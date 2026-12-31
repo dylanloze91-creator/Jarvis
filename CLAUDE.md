@@ -507,6 +507,15 @@ une enceinte non modifiée garde exactement le même comportement ; `orchestra.c
 - l'état de l'équipe passe par `EquipeService.pourLePoint` (même lecture, même minute que la 11a) et n'est lu que pour Jarvis, VX ou « tous mes projets » ;
 - le détail (`TITRE_DETAIL`) se lit à l'écran, jamais à voix haute (`stripScreenDetail`) ; une enceinte ou Siri ne le reçoit pas ;
 - une carte qui porte `quand:`, quelle que soit sa valeur, n'est jamais la prochaine tâche.
+### Les commandes à la voix (carte 15b, branche `claude/equipe-15b-commandes`, 30 décembre 2026)
+
+- lues par règles, avant tout modèle (`packages/core/src/commandes/`), seulement avec le chef d'orchestre ; montants en centimes entiers, additions par du code ;
+- **chaque mot doit être compris** (`net`, `LIAISON`, `MAL_LU`) : un mot en trop, et Jarvis relit ce qu'il a compris et demande au lieu de noter ; une réponse ou une correction suit la même règle, sinon la phrase garde son chemin (« finalement réveille-moi demain ») ;
+- une correction se lit avec la commande sous les yeux (`lireCorrection`, son `contenu`) : ce qu'elle remplace (« pas 30 ») et l'article nommé (« le logo ») sont mis à part d'abord, puis le reste se lit comme une valeur ; une correction pas comprise est **dite**, jamais envoyée à un modèle, qui répondrait « c'est corrigé » sans rien changer ;
+- jamais devinés : « en tout » ou « chacun », une quantité ou un jour vagues, la commande visée quand il y en a plusieurs ;
+- une question ne vaut que pour la phrase d'après, même appareil, même discussion ;
+- « c'est noté » n'est dit qu'après relecture du fichier ; un carnet illisible n'est jamais remplacé ; rien n'est effacé (annulée, elle reste ; une correction garde la version d'avant) ;
+- le tour est privé (`PenseBeteTurn.private`) : ni mémoire, ni apprentissage, ni service en ligne ; aucun nom, article ni prix dans un journal ; les essais inventent leurs clients.
 
 ### Un jeu passe avant tout (carte 09f, branche `claude/equipe-09f-jeu`, 28 décembre 2026)
 

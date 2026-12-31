@@ -133,6 +133,7 @@ import { BoiteEquipe } from './equipe/boite.js';
 import { EquipeService } from './equipe/service.js';
 import { DOSSIER_APERCUS, enregistrerApercu } from './bandeau/enregistrer.js';
 import { ProjetsService } from './projets/service.js';
+import { CommandesService } from './commandes/service.js';
 import { TriDuSoir } from './idees/triDuSoir.js';
 import { InitiativeService, NEWS_AFTER_TALK_MS } from './initiative/service.js';
 import { readTeam, type TeamMemory } from './topo/lire.js';
@@ -893,6 +894,14 @@ const equipe = new EquipeService({
 void equipe.prepare().catch(() => undefined);
 /** Carte 15a — « où j'en étais ? » : listes, notes, mémoire et cartes de l'équipe, en lecture seule. */
 const projets = new ProjetsService({ pensebete, memoire: knowledge, equipe, log: (line) => console.warn(line) });
+/** Carte 15b — les commandes notées à la voix : `userData/commandes`, et rien ailleurs. */
+const commandes = new CommandesService({
+  dir: () => join(app.getPath('userData'), 'commandes'),
+  documents: () => app.getPath('documents'),
+  rappeler: (at, texte) => pensebete.poserRappel(at, texte),
+  oublierRappel: async (id) => void (await pensebete.act({ type: 'reminder-cancel', id })),
+  log: (line) => console.warn(line),
+});
 const boursePort = { answer: (text: string, device?: string, signal?: AbortSignal) => bourse.answer(text, device, signal) };
 
 const session = new ChatSession({
@@ -941,6 +950,7 @@ const session = new ChatSession({
   idees: ideesPort,
   equipe,
   projets,
+  commandes,
   savoir: internetDuSavoir,
   savoirNotes,
 });
@@ -997,6 +1007,7 @@ function newPhoneSession(): ChatSession {
     idees: ideesPort,
     equipe,
     projets,
+    commandes,
     savoir: internetDuSavoir,
     savoirNotes,
   });
@@ -1274,6 +1285,7 @@ const speakers = new SpeakerService({
       idees: ideesPort,
       equipe,
       projets,
+      commandes,
       savoir: internetDuSavoir,
       savoirNotes,
     });

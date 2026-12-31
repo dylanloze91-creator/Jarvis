@@ -731,3 +731,5 @@ export * from './logo/index.js';
 // L'aperçu d'un bandeau sur la photo d'une voiture (carte 15e).
 export { bordDuBandeau, coinsImpossibles, masquerZone, poserBandeau, rangerCoins, repererDevant, tailleDe as tailleDuBandeau } from './bandeau/index.js';
 export type { BandeauPose, Coins, Devant, ImageRgba as PhotoRgba, Point as PointPhoto, Peint, ReglagesBandeau, Zone as ZonePhoto } from './bandeau/index.js';
+// Les commandes notées à la voix (carte 15b).
+export * from './commandes/index.js';

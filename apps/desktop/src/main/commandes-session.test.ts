@@ -1,0 +1,279 @@
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterAll, describe, expect, it, vi } from 'vitest';
+import { talk, type TalkOptions } from './conversation.testkit.js';
+
+/** Les commandes à la voix (carte 15b) dans la vraie session. Faux modèles, vrais fichiers, vrais rappels ; clients inventés. */
+const root = mkdtempSync(join(tmpdir(), 'jarvis-commandes-'));
+afterAll(() => rmSync(root, { recursive: true, force: true, maxRetries: 5 }));
+
+vi.mock('electron', () => ({
+  app: { getPath: () => root, getVersion: () => '5.0.86', isPackaged: false },
+  shell: { openExternal: async () => undefined },
+  desktopCapturer: {},
+  screen: {},
+  clipboard: {},
+  nativeImage: {},
+}));
+
+const core = await import('@jarvis/core');
+const { ChatSession } = await import('./session.js');
+const { CommandesService, DOSSIER_EXPORT } = await import('./commandes/service.js');
+const { PenseBeteService } = await import('./pensebete/service.js');
+
+let n = 0;
+async function start(options: TalkOptions = {}) {
+  const base = join(root, `monde-${(n += 1)}`);
+  // Mercredi 30 décembre 2026, 14 h.
+  const monde = { now: new Date(2026, 11, 30, 14, 0).getTime() };
+  const pensebete = new PenseBeteService({ dir: join(base, 'pensebete'), notesDir: () => join(base, 'notes'), now: () => monde.now });
+  const journal: string[] = [];
+  const faire = () =>
+    new CommandesService({
+      dir: () => join(base, 'commandes'),
+      documents: () => join(base, 'documents'),
+      rappeler: (at, texte) => pensebete.poserRappel(at, texte),
+      oublierRappel: async (id) => void (await pensebete.act({ type: 'reminder-cancel', id })),
+      now: () => monde.now,
+      log: (line) => void journal.push(line),
+    });
+  const learned: unknown[] = [];
+  const indexed: string[] = [];
+  const jarvis = await talk(core, ChatSession, {
+    ...options,
+    deps: {
+      commandes: faire(),
+      localLearning: { recordTurn: async (_id: string, messages: unknown) => void learned.push(messages) } as never,
+      knowledge: { indexConversation: async (_id: string, text: string) => (indexed.push(text), 0) } as never,
+      ...options.deps,
+    },
+  });
+  const carnet = () => core.carnetCommandesSchema.parse(JSON.parse(readFileSync(join(base, 'commandes', 'commandes.json'), 'utf8'))).commandes;
+  const rappels = () => {
+    try {
+      return (JSON.parse(readFileSync(join(base, 'pensebete', 'rappels.json'), 'utf8')) as { reminders: { state: string; text: string; dueAt: number }[] }).reminders.filter((one) => one.state === 'attente').map((one) => [one.text, new Date(one.dueAt).getDate(), new Date(one.dueAt).getHours()]);
+    } catch {
+      return [];
+    }
+  };
+  return { ...jarvis, base, monde, carnet, rappels, journal, learned, indexed, faire };
+}
+const PARLE = { brain: Array(9).fill('conversation') as string[], scripts: { CONVERSATION: Array(9).fill({ say: 'D’accord.' }) } } satisfies TalkOptions;
+
+describe('« j’ai vendu deux bandeaux… »', () => {
+  it('floue : demandée, puis notée, relue, avec le rappel et le total du mois ; aucun modèle', async () => {
+    const jarvis = await start();
+    const un = await jarvis.say('J’ai vendu deux bandeaux, trente euros, à livrer samedi');
+    expect(un.reply).toBe('30 € en tout, ou chacun ?');
+    const deux = await jarvis.say('chacun');
+    expect(deux.reply).toBe('C’est noté : 2 bandeaux à 30 € pièce, 60 € en tout, à livrer samedi 2 janvier. Je te le rappelle samedi 2 janvier à 9 h. Ce mois-ci : 60 €, en 1 commande.');
+    expect([...un.who, ...deux.who, ...un.calls, ...deux.calls, ...un.cards]).toEqual([]);
+    expect(deux.of('route').at(-1)).toMatchObject({ label: 'Commandes' });
+    expect(jarvis.rappels()).toEqual([['livrer 2 bandeaux', 2, 9]]);
+    expect(jarvis.carnet()).toMatchObject([{ etat: 'prise', lignes: [{ quantite: 2, prix: { centimes: 3000, sorte: 'chacun' } }] }]);
+  });
+
+  it('« non, 35 » : le prix ou le nombre est demandé, puis appliqué ; rien n’est noté avant', async () => {
+    const jarvis = await start();
+    await jarvis.say('commande de Camille : un bandeau 30 euros');
+    expect((await jarvis.say('non, 35')).reply).toBe('35 : le prix, ou le nombre ?');
+    expect(jarvis.carnet()).toMatchObject([{ lignes: [{ quantite: 1, prix: { centimes: 3000 } }] }]);
+    expect((await jarvis.say('le prix')).reply).toBe('C’est corrigé : 1 bandeau pour Camille, 35 €. Ce mois-ci : 35 €, en 1 commande.');
+    await jarvis.say('non, 2');
+    // Un bandeau à 35 €, puis deux : 35 € en tout, ou chacun ? Jamais deviné.
+    expect((await jarvis.say('le nombre')).reply).toBe('35 € en tout, ou chacun ?');
+    await jarvis.say('en tout');
+    expect(jarvis.carnet()).toMatchObject([{ lignes: [{ quantite: 2, prix: { centimes: 3500 } }] }]);
+    await jarvis.say('non, 50');
+    expect((await jarvis.say('c’est le prix')).reply).toBe('50 € en tout, ou chacun ?');
+    expect((await jarvis.say('en tout')).reply).toContain('pour Camille, 50 € en tout');
+  });
+
+  it('« non, c’est 35 euros pas 30 » : corrigé dans le carnet ; pas comprise, c’est dit, et aucun modèle ne dit « c’est corrigé »', async () => {
+    const jarvis = await start({ brain: Array(9).fill('conversation') as string[], scripts: { CONVERSATION: Array(9).fill({ say: 'C’est corrigé.' }) } });
+    await jarvis.say('j’ai vendu un bandeau 30 euros à Paul');
+    const un = await jarvis.say('non, c’est 35 euros pas 30');
+    expect(un.reply).toBe('C’est corrigé : 1 bandeau pour Paul, 35 €. Ce mois-ci : 35 €, en 1 commande.');
+    const deux = await jarvis.say('non, pas 35 euros');
+    expect(deux.reply).toContain('Je n’ai pas compris la correction : rien n’a changé.');
+    expect(jarvis.carnet()).toMatchObject([{ lignes: [{ quantite: 1, prix: { centimes: 3500 } }] }]);
+    expect((await jarvis.say('non, 40 euros')).reply).toContain('C’est corrigé : 1 bandeau pour Paul, 40 €');
+    expect([...un.who, ...deux.who]).toEqual([]);
+  });
+
+  it('« non, deux bandeaux, à livrer samedi » : le prix est demandé, et le jour dit avec n’est pas perdu', async () => {
+    const jarvis = await start();
+    await jarvis.say('j’ai vendu un bandeau 30 euros à Paul');
+    expect((await jarvis.say('non, deux bandeaux, à livrer samedi')).reply).toBe('30 € en tout, ou chacun ?');
+    expect((await jarvis.say('chacun')).reply).toContain('C’est corrigé : 2 bandeaux à 30 € pièce pour Paul, 60 € en tout, à livrer samedi 2 janvier.');
+    expect(jarvis.rappels()).toHaveLength(1);
+  });
+
+  it('une vente suivie d’un ordre de musique : une chose à la fois, rien de noté', async () => {
+    const jarvis = await start(PARLE);
+    for (const ordre of ['mets de la musique', 'lance du jazz'])
+      expect((await jarvis.say(`j’ai vendu un bandeau 30 euros et ${ordre}`)).reply, ordre).toContain('Une chose à la fois');
+  });
+
+  it('corriger, annuler, reprendre : une phrase chacun, le rappel suit, rien n’est effacé', async () => {
+    const jarvis = await start();
+    await jarvis.say('commande de Camille : deux bandeaux, 30 euros en tout, à livrer samedi');
+    expect((await jarvis.say('non, quarante euros en tout')).reply).toBe('C’est corrigé : 2 bandeaux pour Camille, 40 € en tout, à livrer samedi 2 janvier. Ce mois-ci : 40 €, en 1 commande.');
+    expect(jarvis.rappels()).toHaveLength(1);
+    expect((await jarvis.say('en fait c’est lundi')).reply).toContain('à livrer lundi 4 janvier. Je te le rappelle lundi 4 janvier à 9 h.');
+    expect(jarvis.rappels()).toEqual([['livrer 2 bandeaux (Camille)', 4, 9]]);
+    expect((await jarvis.say('annule la commande de Camille')).reply).toContain('Elle reste dans le carnet');
+    expect(jarvis.rappels()).toEqual([]);
+    expect((await jarvis.say('combien j’ai vendu ce mois-ci ?')).reply).toBe('Aucune vente comptée ce mois-ci.');
+    expect((await jarvis.say('remets la commande de Camille')).reply).toContain('Elle est de retour');
+    expect(jarvis.rappels()).toHaveLength(1);
+    expect((await jarvis.say('la commande de Camille est livrée')).reply).toContain('Livrée : 2 bandeaux');
+    expect(jarvis.rappels()).toEqual([]);
+    expect(jarvis.carnet()).toHaveLength(1);
+    expect(jarvis.carnet()[0]!.avant).toHaveLength(5);
+    expect((await jarvis.say('mes commandes')).reply).toBe('Tu n’as plus rien à livrer.');
+  });
+
+  it('« non, trente euros » parle de celle qu’il vient de changer, pas de la dernière vendue', async () => {
+    const jarvis = await start();
+    await jarvis.say('commande de Camille : un logo, 80 euros');
+    jarvis.monde.now += 60_000;
+    await jarvis.say('commande de Karim : un bandeau, 40 euros');
+    await jarvis.say('corrige la commande de Camille : 90 euros');
+    expect((await jarvis.say('non, 95 euros')).reply).toContain('1 logo pour Camille, 95 €');
+    expect(jarvis.carnet().map((one) => core.totalCommande(one))).toEqual([9500, 4000]);
+  });
+
+  it('sans dire laquelle : demandé ; « la dernière », ou celle dont on parle, suffit', async () => {
+    const jarvis = await start(PARLE);
+    await jarvis.say('commande de Camille : un logo, 80 euros');
+    await jarvis.say('commande de Karim : un bandeau, 40 euros');
+    await jarvis.say('raconte-moi une blague');
+    expect((await jarvis.say('ma commande est livrée')).who.length).toBeGreaterThan(0);
+    expect((await jarvis.say('annule la commande')).reply).toMatch(/^Tu en as 2/);
+    expect(jarvis.carnet().every((one) => one.etat === 'prise')).toBe(true);
+    expect((await jarvis.say('annule la dernière commande')).reply).toContain('Karim');
+  });
+
+  it('une correction floue attend sa réponse, une réponse pas comprise fait redire la question', async () => {
+    const jarvis = await start();
+    await jarvis.say('commande de Camille : deux bandeaux, 30 euros');
+    expect((await jarvis.say('tout ça')).reply).toBe('Je n’ai pas compris ta réponse. 30 € en tout, ou chacun ?');
+    await jarvis.say('en tout');
+    expect((await jarvis.say('non, quarante euros')).reply).toBe('40 € en tout, ou chacun ?');
+    expect((await jarvis.say('chacun')).reply).toContain('C’est corrigé : 2 bandeaux à 40 € pièce pour Camille, 80 € en tout.');
+  });
+
+  it('une vente d’hier compte hier', async () => {
+    const jarvis = await start();
+    jarvis.monde.now = new Date(2027, 0, 1, 10).getTime();
+    expect((await jarvis.say('hier j’ai vendu un logo 80 euros')).reply).toBe('C’est noté : 1 logo, 80 €, vendu hier. Aucune vente comptée ce mois-ci.');
+    expect((await jarvis.say('combien j’ai vendu le mois dernier ?')).reply).toBe('En décembre 2026 : 80 €, en 1 commande.');
+  });
+
+  it('un autre ordre juste après une vente garde son chemin', async () => {
+    const jarvis = await start(PARLE);
+    await jarvis.say('commande de Camille : un logo, 80 euros');
+    await jarvis.say('finalement réveille-moi demain à 7 heures');
+    expect(jarvis.carnet()[0]!.livraison).toBeNull();
+  });
+
+  it('deux possibles : jamais devinée', async () => {
+    const jarvis = await start();
+    await jarvis.say('commande de Camille : un logo, 80 euros');
+    await jarvis.say('commande de Camille : un bandeau, 40 euros');
+    expect((await jarvis.say('annule la commande de Camille')).reply).toMatch(/^Tu en as 2 : .+ Laquelle \?/);
+    expect(jarvis.carnet().every((one) => one.etat === 'prise')).toBe(true);
+  });
+});
+
+describe('ce qui ne doit pas arriver', () => {
+  it('une autre phrase, un autre appareil ou cinq minutes : la question ne vaut plus', async () => {
+    const jarvis = await start(PARLE);
+    const VENTE = 'j’ai vendu deux bandeaux, trente euros';
+    await jarvis.say(VENTE);
+    await jarvis.say('raconte-moi une blague');
+    await jarvis.say('en tout');
+    await jarvis.say(VENTE);
+    await jarvis.say('en tout', { place: { kind: 'telephone' } });
+    jarvis.monde.now += 6 * 60_000;
+    await jarvis.say('en tout');
+    expect(() => jarvis.carnet()).toThrow();
+    await jarvis.say(VENTE);
+    await jarvis.say('en tout');
+    expect(jarvis.carnet()).toHaveLength(1);
+  });
+
+  it('le tour est privé : ni mémoire, ni apprentissage, ni journal ; et le total suit sur le disque', async () => {
+    const jarvis = await start();
+    await jarvis.say('commande de Camille : deux bandeaux, 30 euros en tout');
+    expect(JSON.stringify([jarvis.learned, jarvis.indexed, jarvis.journal])).not.toMatch(/Camille|bandeau/);
+    expect(JSON.stringify(await jarvis.audit.list())).not.toMatch(/Camille|bandeau/);
+    expect((await jarvis.saved()).messages[0]).toMatchObject({ private: true });
+    expect(await (async () => { const neuf = jarvis.faire(); return neuf.repond(neuf.regarde('le total du mois', 'x', null)!, 'x', 'c'); })()).toBe('Ce mois-ci : 30 €, en 1 commande.');
+  });
+
+  it('confié à un service en ligne, le modèle ne reçoit jamais la vente', async () => {
+    const messages = [core.createMessage('user', 'commande de Camille', { private: true }), core.createMessage('assistant', 'C’est noté'), core.createMessage('user', 'bonjour')];
+    expect(core.withoutPhotoTurns(messages).map((one) => one.content)).toEqual(['bonjour']);
+  });
+
+  it('un carnet illisible n’est jamais remplacé, et l’échec est dit', async () => {
+    const jarvis = await start();
+    mkdirSync(join(jarvis.base, 'commandes'), { recursive: true });
+    writeFileSync(join(jarvis.base, 'commandes', 'commandes.json'), '{"version":1,"commandes":[{');
+    expect((await jarvis.say('j’ai vendu un logo 80 euros')).reply).toContain('Je n’ai pas réussi');
+  });
+
+  it('un disque qui refuse : l’échec est dit, jamais « noté »', async () => {
+    const jarvis = await start();
+    mkdirSync(jarvis.base, { recursive: true });
+    writeFileSync(join(jarvis.base, 'commandes'), 'pas un dossier');
+    expect((await jarvis.say('j’ai vendu un logo 80 euros')).reply).toContain('Je n’ai pas réussi');
+  });
+
+  it('un autre ordre dans la même phrase n’est pas avalé, une valeur reprise non plus', async () => {
+    const jarvis = await start();
+    expect((await jarvis.say('j’ai vendu un logo 80 euros et mets un minuteur de dix minutes')).reply).toContain('Une chose à la fois');
+    expect((await jarvis.say('j’ai vendu un logo trente euros, non, quarante euros')).reply).toContain('Redis-le-moi');
+    expect(() => jarvis.carnet()).toThrow();
+  });
+
+  it('sans aucune commande, « annule la commande » suit son chemin ; sans chef d’orchestre, tout aussi', async () => {
+    const jarvis = await start(PARLE);
+    expect((await jarvis.say('annule la commande')).who.length).toBeGreaterThan(0);
+    const simple = await start({ orchestra: false });
+    expect((await simple.say('j’ai vendu un logo 80 euros')).who).toEqual(['chat']);
+  });
+
+  it('à la voix, la réponse à la question n’est jugée par aucun modèle', async () => {
+    const jarvis = await start({ settings: { voice: { addresseeCheck: true } } });
+    await jarvis.say('j’ai vendu deux bandeaux, trente euros', { source: 'voice' });
+    expect((await jarvis.say('en tout', { source: 'voice', followUp: true })).who).toEqual([]);
+    expect(jarvis.carnet()).toHaveLength(1);
+  });
+});
+
+it('le tableau : un vrai fichier dans Documents, son nom est dit', async () => {
+  const jarvis = await start();
+  expect((await jarvis.say('exporte mes commandes')).reply).toContain('rien à mettre');
+  await jarvis.say('commande de Camille : un logo, 80 euros');
+  const { reply } = await jarvis.say('exporte mes commandes');
+  const [nom] = readdirSync(join(jarvis.base, 'documents', DOSSIER_EXPORT));
+  expect(reply).toContain(`« ${nom} »`);
+  expect(reply).toContain('pas une comptabilité officielle');
+  expect(readFileSync(join(jarvis.base, 'documents', DOSSIER_EXPORT, nom!), 'utf8')).toContain('30/12/2026;Camille;1;logo;80,00;en tout;80,00;;à livrer');
+});
+
+it('« la semaine prochaine » puis « jeudi » : la semaine d’après, à la vente comme à la correction', async () => {
+  const jarvis = await start();
+  await jarvis.say('j’ai vendu 1 enseigne 250 euros à Karim, à livrer la semaine prochaine');
+  // Mercredi 30 décembre : la semaine prochaine commence le lundi 4 janvier.
+  expect((await jarvis.say('jeudi')).reply).toContain('à livrer jeudi 7 janvier');
+  expect((await jarvis.say('non, à livrer la semaine prochaine')).reply).toContain('Quel jour exactement ?');
+  expect((await jarvis.say('vendredi')).reply).toContain('C’est corrigé : 1 enseigne pour Karim, 250 €, à livrer vendredi 8 janvier.');
+  await jarvis.say('non, à livrer en février');
+  expect((await jarvis.say('non, mardi')).reply).toContain('à livrer mardi 2 février');
+  expect(jarvis.rappels().map(([, jour]) => jour)).toEqual([2]);
+});

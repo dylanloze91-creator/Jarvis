@@ -84,3 +84,8 @@ describe('« où j’en étais ? » (carte 15a)', () => {
   it.each(['Fais le point sur le jeu Pong', 'Où j’en étais sur mon site web ?', 'Où j’en étais ?'])('reste dans la discussion : « %s »', (dit) => expect(unifiedChatSubmitTarget(dit, settings)).toBe('chat'));
   it('« crée un jeu Pong » va toujours au Développeur', () => expect(unifiedChatSubmitTarget('Crée un jeu Pong', settings)).toBe('developer'));
 });
+
+describe('commandes (carte 15b)', () => {
+  it.each(['Ajoute une commande de deux bandeaux pour Camille', 'Change la commande de Camille : quarante euros', 'Modifie la commande de Camille : 40 euros', 'Exporte mes commandes'])('reste dans la discussion : « %s »', (dit) => expect(unifiedChatSubmitTarget(dit, settings)).toBe('chat'));
+  it('« crée une application de commandes » reste du code', () => expect(unifiedChatSubmitTarget('Crée une application de commandes', settings)).toBe('developer'));
+});

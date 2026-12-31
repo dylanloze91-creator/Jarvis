@@ -217,6 +217,7 @@ import {
   directOrder,
   type DemandePoint,
   type PhraseEquipe,
+  extractSpotifyPlayQuery,
   extendPlan,
   hiddenStep,
   isReadOnlyTool,
@@ -362,6 +363,7 @@ import type { CurrentDiscussion } from './discussion/current.js';
 import type { BourseService } from './bourse/service.js';
 import type { EquipeService } from './equipe/service.js';
 import type { ProjetsService } from './projets/service.js';
+import type { CommandesService } from './commandes/service.js';
 import type { InitiativeService } from './initiative/service.js';
 import { deviceKey, DiscussionMemory } from './discussion/memory.js';
 import { Looking } from './looking.js';
@@ -560,6 +562,8 @@ interface SessionDeps {
   equipe?: Pick<EquipeService, 'regarde' | 'oublie' | 'repond'>;
   /** Carte 15a — « où j'en étais ? », sur un projet ou sur tous : par règles, avec le chef d'orchestre. Absent : comme avant. */
   projets?: Pick<ProjetsService, 'regarde' | 'repond'>;
+  /** Carte 15b — « j'ai vendu deux bandeaux… » : noté par règles, sans modèle. Le tour est privé. Absent : rien ne change. */
+  commandes?: Pick<CommandesService, 'regarde' | 'oublie' | 'repond'>;
   /** Carte 10 — Internet pour la recherche vérifiée ; le modèle est la tête. Absent : comme avant. */
   savoir?: Pick<DepsEnquete, 'chercher' | 'lire' | 'lirePlan'> & { /** Pourquoi le moteur choisi n'a pas répondu à la dernière recherche. */ refusMoteur?(): string | null };
   /** Autour d'elle : la fiche « Mon monde », le carnet de réponses, et la phrase d'après. Absent : la recherche seule. */
@@ -625,6 +629,8 @@ interface PenseBeteTurn {
   team?: OrchestraTeam;
   /** Le nom affiché, s'il n'est pas celui de l'équipe. */
   label?: string;
+  /** Un client, un prix : ni mémoire, ni apprentissage, ni service en ligne. */
+  private?: true;
   pending?: PenseBetePending;
   /** « Dis-m'en plus » : où la lecture s'arrête cette fois. */
   reading?: ReadingPlace | null;
@@ -879,7 +885,10 @@ export class ChatSession {
       const idea = Boolean(this.deps.idees) && activeOrchestra(checkSettings) !== null && ((dictee !== null && !dictee.doute) || (this.ideaPending() !== null && reponseAuDoute(input.text) !== null));
       // Carte 11a — « oui », juste après une question de l'équipe : la réponse est pour Jarvis.
       const forTeam = this.readTeam(input)?.sorte === 'reponse';
-      if (!idea && !forTeam && addresseeCheckEnabled(checkSettings.voice)) {
+      // Carte 15b — une vente, ou « en tout » juste après « en tout, ou chacun ? » : pour Jarvis, sans qu'un modèle en juge.
+      const forOrders = activeOrchestra(checkSettings) === null ? null : this.deps.commandes?.regarde(input.text, deviceKey(chatDevice(input.place)), input.conversationId);
+      const ordersFirst = forOrders ? forOrders.sorte !== 'ordre' || forOrders.ordre.sorte === 'vente' : false;
+      if (!idea && !forTeam && !ordersFirst && addresseeCheckEnabled(checkSettings.voice)) {
         // Discussion commune : la phrase se juge avec la discussion en cours, sans en ouvrir une neuve.
         const heard =
           input.conversationId === null && this.deps.discussion?.on()
@@ -916,14 +925,18 @@ export class ChatSession {
     const controller = new AbortController();
     this.controller = controller;
     // Lot 5a (25 décembre 2026) — « mets du jazz et monte le volume à 70 » : une étape à la fois.
+    const orders = this.deps.commandes;
     const plan =
       (await this.missionStop(input)) ??
       (this.ideaReply ? null : await this.newsReply(input).catch(() => null)) ??
+      (await this.orderTurn(input)) ??
       (await this.readOn(input)) ??
       (await this.readPlan(input, controller.signal).catch((error: unknown) => {
         console.error('[jarvis] demande en plusieurs étapes non lue :', error);
         return null;
       }));
+    // Carte 15b — une question (« en tout, ou chacun ? ») ne vaut que pour la phrase d'après.
+    if (!(plan?.kind === 'dit' && plan.reply.private)) orders?.oublie(deviceKey(chatDevice(input.place)));
     const known = plan?.kind === 'tete' || plan?.kind === 'dit' || plan?.kind === 'rendu' ? plan : null;
     if (plan && !known && (await this.planTurn(sender, input, controller, plan as PlanStart))) return;
     await this.turn(sender, input, controller, {
@@ -1191,7 +1204,7 @@ export class ChatSession {
     // Lot 5b bis (25 décembre 2026) — ce qu'il dit de lui, sous une forme courante, est écrit avant la
     // réponse : « c'est noté » est alors vrai. Une réponse à une question de Jarvis n'en est pas une.
     const telling =
-      found || aboutIdea || step || unsure || attachments.length || (daily && daily.team === 'memoire') || follow || answer || (asked && !askedElsewhere) || !activeOrchestra(settings) ? null : readTelling(said);
+      found || aboutIdea || how.answered?.private || step || unsure || attachments.length || (daily && daily.team === 'memoire') || follow || answer || (asked && !askedElsewhere) || !activeOrchestra(settings) ? null : readTelling(said);
     const learned = telling?.facts.length ? await this.learn(said, conversation.id, device) : false;
     /** Il raconte, il ne demande rien : une phrase de l'équipe Conversation, sans tri ni outil. */
     const tellsOnly = narrated || (telling?.plain === true && !how.team && onlyTells(said));
@@ -1210,6 +1223,7 @@ export class ChatSession {
         ? null
         : await this.directImageRequest(input.text, conversation.messages);
     const userMessage = createMessage('user', said, {
+      ...(how.answered?.private ? { private: true as const } : {}),
       ...(attachments.length ? { attachments } : {}),
       ...(direct ? { direct: 'image' as const, directPrompt: direct.prompt } : {}),
       // La demande complète suivie par ce tour : une suite de suite repart d'elle.
@@ -2236,6 +2250,37 @@ export class ChatSession {
     this.memory.settle(conversation.id, 'questions');
     this.memory.settle(conversation.id, 'dailyQuestions');
     return 'request' in said ? { kind: 'rendu', conversation, text: said.request } : { kind: 'dit', conversation, reply: { reply: said.text } };
+  }
+
+  /** Carte 15b — une vente, une correction, un total : fait par règles, avant tout modèle. Privé : le tour ne va ni à la mémoire ni en ligne. */
+  private async orderTurn(input: SendChatInput): Promise<KnownTurn | null> {
+    const { commandes } = this.deps;
+    if (!commandes || this.ideaReply || input.attachments?.length || input.video || !activeOrchestra(this.deps.getSettings())) return null;
+    const key = deviceKey(chatDevice(input.place));
+    let phrase = commandes.regarde(input.text, key, input.conversationId);
+    if (!phrase || (this.deps.idees && lireIdeeDictee(input.text))) return null;
+    const conversation = await this.loadConversation(input.conversationId, this.deps.discussion?.on() ? this.deps.discussion : null);
+    // Une question posée depuis (« Qu'est-ce que je note ? ») attend cette phrase, sauf si c'est la vente en cours.
+    if (phrase.sorte === 'ordre' && !this.memory.askedElsewhere(conversation.id, chatDevice(input.place)) && (this.memory.questions.has(conversation.id) || this.memory.dailyQuestions.has(conversation.id)) && phrase.ordre.sorte !== 'vente') return null;
+    let reply: string | null = null;
+    if (phrase.sorte === 'ordre' && phrase.ordre.sorte === 'vente') {
+      // « Trente euros, non, quarante » : jamais la première valeur.
+      const repair = lireReprise(input.text);
+      if (repair?.kind === 'corrigee') phrase = commandes.regarde(repair.text, key, input.conversationId) ?? phrase;
+      else if (repair) reply = REPRISE_A_REDIRE;
+      // « … et mets du jazz » : l'autre ordre se perdrait dans la vente.
+      const ordered = (piece: string): boolean => directOrder(piece) !== null || looksLikePenseBeteIntent(piece) || extractSpotifyPlayQuery(piece) !== null;
+      if ([...input.text.matchAll(/(?:[,.;]|\bet|\bpuis|\bensuite)\s+/giu)].some((cut) => ordered(input.text.slice(cut.index + cut[0].length)))) reply = 'Une chose à la fois, pour ne rien noter de travers : redis-moi la vente seule, puis le reste.';
+    }
+    reply ??= await commandes.repond(phrase, key, conversation.id);
+    // Il parle d'autre chose : une demande en plusieurs étapes laissée en pause s'arrête, un « oui » ne la relance pas.
+    const paused = reply && !this.memory.askedElsewhere(conversation.id, chatDevice(input.place)) ? this.memory.pausedPlan(conversation.id) : null;
+    if (paused) {
+      this.memory.settlePlan(conversation.id);
+      paused.run.plan.state = 'arrete';
+      await this.showPlan(conversation.id, paused.messageId, paused.run);
+    }
+    return reply ? { kind: 'dit', conversation, reply: { reply, label: 'Commandes', private: true } } : null;
   }
 
   /** Lot 6 — ce que Jarvis ajoute après sa réponse. Un message à part, jamais lu par un modèle. */
