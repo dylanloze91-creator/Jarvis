@@ -546,17 +546,22 @@ const TOTAL_NU = seul('(?:quel est |c est quoi |donne moi )?(?:le |mon )?total (
 const LISTE = seul(
   '(?:(?:dis moi |donne moi |montre moi |montre |lis(?: moi)? |liste(?: moi)? |quelles sont |c est quoi )?(?:mes|les) commandes(?: (?:en cours|a livrer|en attente|a faire|qui restent|du moment))?|(?:quelles commandes|qu est ce que?|quoi)(?: (?:il me reste|qu il me reste|je dois|j ai|est ce que j ai|est ce que je dois))?(?: a)? livrer(?: (?:cette semaine|demain|bientot|en ce moment|aujourd hui))?|(?:j ai|il me reste) (?:quoi|quelles commandes) a livrer|j ai des commandes(?: (?:en cours|a livrer))?)',
 );
+const LISTE_DITE = seul(
+  '(?:ou en sont|ou j en suis (?:de|dans|avec)) (?:mes|les) commandes|(?:fais|donne|dis|montre|lis)(?: moi)? (?:la |une )?liste (?:de mes|des|de toutes mes) commandes|(?:quelles commandes (?:tu as|t as|as tu)|(?:tu as|t as) (?:note|enregistre) quoi comme commandes?)(?: (?:notees|enregistrees))?|(?:est ce qu )?(?:il )?y a (?:encore )?des commandes (?:en cours|a livrer|en attente)|(?:je dois|il faut que je) livrer? qui|qui (?:est ce que )?(?:je dois|il me reste a) livrer|quelles commandes (?:me|il me) restent?(?: a livrer)?',
+);
+const UNE_EN_COURS = seul('(?:est ce que )?(?:j ai|il me reste|on a) (?:encore |toujours )?une commande (?:en cours|a livrer|en attente)');
 /** Les mots d'une question sur ses commandes : « quelles commandes j'ai en cours ? », « j'ai quoi comme commandes ? ». */
 const MOTS_LISTE = /^(?:dis|rappelle|deja|ne|on|tu|t|as|a|donne|montre|lis|liste|moi|quelles?|sont|est|ce|que|qu|qui|c|quoi|combien|de|d|des|mes|les|toutes|comme|j|ai|je|dois|il|y|a|me|reste|restent|encore|toujours|en|cours|livrer|preparer|faire|attente|du|au|moment|actuellement|maintenant|la|aujourd|hui|cette|semaine|demain|bientot|alors|et|jarvis|bon|carnet|ton|mon|dans|commandes)$/;
 
 /** Chaque mot doit être compris : « quelles commandes Linux… », « mes commandes Amazon » parlent d'autre chose. */
-function lireListe(net: string): OrdreCommande | null {
-  if (LISTE.test(net)) return { sorte: 'liste' };
-  const pasLivrees = / (?:(?:non|pas)(?: encore)? livrees|a livrer)$/.test(net);
+function lireListe(net: string, question: boolean): OrdreCommande | null {
+  if (LISTE.test(net) || LISTE_DITE.test(net) || (question && UNE_EN_COURS.test(net))) return { sorte: 'liste' };
+  // « Toutes les commandes sont annulées ? » : celles qui restent répondent.
+  const pasLivrees = / (?:(?:non|pas)(?: encore)? (?:livrees|annulees)|a livrer)$/.test(net) || /(?:^| )toutes (?:mes|les) commandes sont /.test(net);
   const etat = pasLivrees ? undefined : / annulees$/.test(net) ? 'annulee' as const : / livrees$/.test(net) ? 'livree' as const : undefined;
   const mots = net.replace(/ (?:(?:non|pas)(?: encore)? |deja )?(?:livrees|annulees)$/, '').split(' ');
-  const aLui = /(?:^| )(?:mes|j ai|on a|je dois|il me reste|en cours|a livrer|(?:mon|ton) carnet)(?= |$)/.test(net) || etat !== undefined;
-  const demande = /(?:^| )(?:quelles?|quoi|combien|mes|il me reste|j ai encore des|on a encore des|est ce que|qu est ce que|(?:dis|donne|montre) moi)(?= |$)/.test(net) || (etat !== undefined && mots.length <= 4);
+  const aLui = /(?:^| )(?:mes|j ai|on a|je dois|il me reste|en cours|a livrer|(?:mon|ton) carnet)(?= |$)/.test(net) || etat !== undefined || pasLivrees;
+  const demande = /(?:^| )(?:quelles?|quoi|combien|mes|il me reste|j ai encore des|on a encore des|est ce que|qu est ce que|toutes (?:mes|les) commandes sont|(?:dis|donne|montre) moi)(?= |$)/.test(net) || (etat !== undefined && mots.length <= 4);
   if (!mots.includes('commandes') || !aLui || !demande || !mots.every((mot) => MOTS_LISTE.test(mot))) return null;
   return etat ? { sorte: 'liste', etat } : { sorte: 'liste' };
 }
@@ -771,33 +776,68 @@ export function demandeSaCommande(text: string, contenu: ContenuCommande): boole
   return new RegExp(`(?:^| )(?:me|m|nous) (?:doit|doivent)(?: .*)? ${n}$|(?:^| )${n} (?:me|m|nous) (?:doit|doivent)|(?:^| )(?:commandes?|vente) (?:de|d|pour|a) ${n}(?: .*)?$|(?:^| )${n} (?:m )?a (?:command|pris|achet)[a-z]*(?: (?:quoi|combien))?$|(?:^| )(?:m )?a (?:command|achet|pris)[a-z]* ${n}$|(?:^| )prix pour ${n}$|(?:^| )(?:livrer|livraison|livre)(?: (?:de|d|a|pour|chez))? ${n}$`).test(dit);
 }
 
-export type EtatDemande = 'prise' | 'livree' | 'annulee';
-const MOTS_ETAT = /^(?:alors|et|donc|du|coup|bon|jarvis|euh|dis|moi|est|ce|que|qu|c|ca|y|elle|il|la|le|l|de|d|pour|a|au|commande|vente|celle|cette|tu|t|as|je|j|ai|ete|bien|deja|toujours|vraiment|encore|enfin|pas|n|ne|maintenant|carnet|dans|mon|ton|sa|client|cliente|monsieur|madame|mme|m|ou|non|finalement|annulee?|annuler|supprimee?|effacee?|livree?|annulee?s|livree?s|sont|ont|les|en|cours|tient|livrer|active|valable|maintenue)$/;
+/** `payee` : le carnet ne note pas les paiements, et le dit. */
+export type EtatDemande = 'prise' | 'livree' | 'annulee' | 'payee';
+const MOTS_ETAT = /^(?:alors|et|donc|du|coup|bon|jarvis|euh|dis|moi|verifie|regarde|confirme|si|es|sure?|certaine?|est|ce|que|qu|c|ca|y|elle|il|la|le|l|de|d|pour|a|au|commande|vente|celle|cette|tu|t|on|as|je|j|ai|ete|bien|deja|toujours|vraiment|encore|enfin|pas|n|ne|maintenant|carnet|dans|mon|ton|sa|client|cliente|monsieur|madame|mme|m|ou|non|finalement|annulee?s?|annuler|supprimee?|effacee?|livree?s?|payee?s?|reglee?s?|sont|ont|les|encours|livrer|active|valable|maintenue|tient)$/;
 
 /**
  * « Elle est annulée ? », « c'est bien annulé ? », « la commande de Bruno est livrée ? » : l'état demandé, et les mots qui
  * nomment la commande. Le carnet le sait ; un modèle répondait « non » pour une commande annulée. Chaque mot doit être
- * compris : « le match est annulé ? » n'en parle pas (`noms` ne désigne alors aucune commande).
+ * compris : « le match est annulé ? » n'en parle pas (`noms` ne désigne alors aucune commande). `explicite` : il dit
+ * « la commande », « celle de » ; sinon « Marie a annulé ? », « l'impression est en cours ? » peuvent parler d'autre chose.
  */
-export function demandeSonEtat(text: string): { etat: EtatDemande; noms: string[]; elle: boolean } | null {
-  const dit = toPhrase(text.replace(/[?!.,]/gu, ' ')).plain.trim();
-  if (!/\?\s*$/u.test(text) && !/^(?:(?:alors|et|bon|jarvis|euh) )*(?:est ce que |tu (?:l )?as bien |(?:c est|elle est) bien )/.test(dit)) return null;
+export function demandeSonEtat(text: string): { etat: EtatDemande; noms: string[]; explicite: boolean } | null {
+  const dit = toPhrase(text.replace(/[?!.,]/gu, ' ')).plain.trim().replace(/(^| )en cours(?= |$)/g, '$1encours');
+  if (!/\?\s*$/u.test(text) && !/^(?:(?:alors|et|bon|jarvis|euh) )*(?:est ce que |tu (?:l )?as bien |(?:c est|elle est) bien |(?:verifie|regarde|confirme|dis)(?: moi)? (?:que|si) )/.test(dit)) return null;
   if (dit.split(' ').length > 14 || /(?:^| )(?:quand|combien|pourquoi|comment|qui|ma commande)(?= |$)/.test(dit)) return null;
-  const etat = /(?:^| )(?:annulee?s?|annuler|supprimee?|effacee?)(?= |$)/.test(dit) ? 'annulee' : /(?:^| )(?:livree?|(?:sont|ont)(?: ete| deja| bien| pas)* livree?s)(?= |$)/.test(dit) ? 'livree' : /(?:^| )(?:en cours|a livrer|active|valable|maintenue|tient)(?= |$)/.test(dit) ? 'prise' : null;
-  // « Tu peux l'annuler ? » est un ordre.
-  if (!etat || /(?:^| )(?:peux|pourrais|veux|faut|vas|va)(?= |$)/.test(dit)) return null;
-  const elle = /(?:^| )(?:elle|commande|vente|celle)(?= |$)/.test(dit);
+  const explicite = /(?:^| )(?:commande|vente|celle)(?= |$)/.test(dit);
+  const etat = /(?:^| )(?:annulee?s?|annuler)(?= |$)/.test(dit) || (explicite && /(?:^| )(?:supprimee?|effacee?)(?= |$)/.test(dit)) ? 'annulee'
+    : /(?:^| )(?:livree?|(?:sont|ont)(?: ete| deja| bien| pas)* livree?s)(?= |$)/.test(dit) ? 'livree'
+      : /(?:^| )(?:payee?s?|reglee?s?)(?= |$)/.test(dit) ? 'payee'
+        : /(?:^| )(?:encours|a livrer|active|valable|maintenue|tient)(?= |$)/.test(dit) ? 'prise' : null;
+  // « Tu peux l'annuler ? », « annule la commande d'Igor ? » sont des ordres.
+  if (!etat || /(?:^| )(?:peux|pourrais|veux|faut|vas|va)(?= |$)|^(?:jarvis )?annule (?:la|cette|sa) /.test(dit)) return null;
   const noms = dit.split(' ').filter((mot) => !MOTS_ETAT.test(mot));
-  // « Ils sont annulés ? » : des trains, peut-être. Au pluriel, il faut un nom.
-  return noms.length || (!/(?:^| )(?:sont|ont|les)(?= |$)/.test(dit) && (elle || etat !== 'prise')) ? { etat, noms, elle } : null;
+  // « Ils sont annulés ? » : des trains, peut-être. Au pluriel, il faut un nom ; « c'est en cours ? » parle de tout.
+  const pluriel = /(?:^| )(?:sont|ont|les)(?= |$)/.test(dit);
+  return noms.length || explicite || (!pluriel && (etat !== 'prise' || /(?:^| )elle(?= |$)/.test(dit))) ? { etat, noms, explicite } : null;
 }
 
-/** Ces mots désignent-ils cette commande : tous dans le nom du client ou de l'article ? */
-export function designe(noms: readonly string[], contenu: ContenuCommande): boolean {
-  const client = contenu.client ? plainDe(contenu.client).split(' ') : [];
-  const articles = contenu.lignes.flatMap((one) => plainDe(one.quoi).split(' ').map((mot) => mot.replace(/[sx]$/, '')));
-  return noms.length > 0 && noms.every((mot) => client.includes(mot) || articles.includes(mot.replace(/[sx]$/, '')));
+const motsDe = (contenu: ContenuCommande): { client: string[]; articles: string[] } => ({
+  client: contenu.client ? plainDe(contenu.client).split(' ') : [],
+  articles: contenu.lignes.flatMap((one) => plainDe(one.quoi).split(' ').map((mot) => mot.replace(/[sx]$/, ''))),
+});
+
+/** Ces mots désignent-ils cette commande : tous dans le nom du client ou de l'article ? `parClient` : le client en est. */
+export function designe(noms: readonly string[], contenu: ContenuCommande, parClient = false): boolean {
+  const { client, articles } = motsDe(contenu);
+  return noms.length > 0 && noms.every((mot) => client.includes(mot) || articles.includes(mot.replace(/[sx]$/, ''))) && (!parClient || noms.some((mot) => client.includes(mot)));
 }
+
+/** « Bruno Vasse », quand il y a aussi Bruno Mallet : celles dont le plus de mots du nom sont dits. */
+export function mieuxNommees<T extends ContenuCommande>(text: string, commandes: readonly T[]): T[] {
+  const dits = toPhrase(text.replace(/[?!.,]/gu, ' ')).plain.split(' ');
+  const score = (one: T): number => motsDe(one).client.filter((mot) => dits.includes(mot)).length;
+  const haut = Math.max(0, ...commandes.map(score));
+  return commandes.filter((one) => score(one) === haut);
+}
+
+const SANS_SUJET = /^(?:blague|histoire|devinette|heure|temps|meteo|capitale|commandes?|ventes?|carnet|prix|client|cliente|date|jour|livraison|total|nombre|monde|fois|question|autre|peu|meme|plus|semaine|matin|soir)$/;
+
+/**
+ * La phrase apporte-t-elle un autre sujet (un train, un colis, maman) ? « Il est annulé ? » en parle alors, pas de la
+ * commande. Dans le doute, oui : la question part au modèle, dont la réponse est relue.
+ */
+export function apporteUnSujet(text: string, commandes: readonly ContenuCommande[]): boolean {
+  const dit = toPhrase(text.replace(/[?!.,]/gu, ' ')).plain;
+  const siens = commandes.flatMap((one) => { const { client, articles } = motsDe(one); return [...client, ...articles]; });
+  return /(?:^| )(?:maman|papa)(?= |$)/.test(dit)
+    || [...dit.matchAll(/(?<=^| )(?:le|la|l|un|une|mon|ma|mes|les|des|du|ce|cet|cette|ton|ta|son|sa|au)(?= ([a-z0-9]+))/g)].some(([, nom]) => !SANS_SUJET.test(nom!) && !siens.includes(nom!) && !siens.includes(nom!.replace(/[sx]$/, '')));
+}
+
+/** « On me doit combien ? », « qui n'a pas payé ? » : tout ce qui est vendu. Les paiements, eux, ne sont pas notés. */
+export const demandeLesDus = (text: string): boolean =>
+  /^(?:(?:alors|et|bon|jarvis|donc) )*(?:(?:on|les clients|les gens) me doi(?:t|vent) combien|combien (?:on|les clients|les gens) me doi(?:t|vent)|qui (?:est ce qui )?(?:me doit (?:encore )?(?:de l argent|quelque chose|des sous)|(?:n )?a pas (?:encore )?(?:paye|regle))|(?:il me reste combien|combien il me reste|il reste combien) a encaisser)(?: (?:encore|en tout|au total|jarvis))*$/.test(toPhrase(text.replace(/[?!.,]/gu, ' ')).plain.trim());
 
 const SANS_NOM = /^(?:(?:et|alors|du coup|donc|bon|jarvis|dis moi) )*(?:(?:ca|cela) (?:me |nous )?fait combien|combien (?:ca|cela) (?:me )?fait|combien|(?:il|elle|ils|elles) (?:me |m )?doi(?:t|vent) combien|combien (?:il|elle|ils|elles) (?:me |m )?doi(?:t|vent)|(?:je|on) (?:le |la |les |lui )?livre (?:quand|quel jour)|quand (?:est ce que |c est que )?(?:je|on) (?:le |la |les |lui |dois |doit )*livrer?|c est (?:a livrer |pour )(?:quand|quel jour)|(?:il|elle|ils|elles) en (?:a|ont|veut|voulait) (?:pris |commande |achete |voulu )?combien|combien (?:il|elle|ils|elles) en (?:a pris|ont pris|veut|voulait|a commande)|(?:il|elle|ils|elles) (?:a|ont) (?:pris|commande|achete) quoi|(?:c est )?quoi (?:le total|la commande)|(?:quel est |c est quoi )le (?:total|prix total|jour de livraison))(?: (?:au total|en tout|deja|maintenant|du coup|la|alors|la commande|la livraison))*$/;
 
@@ -881,7 +921,7 @@ export function lireCommande(text: string, now: Date, juste: boolean | ContenuCo
   const mois = BILAN.exec(net);
   if (mois) return { sorte: 'bilan', mois: mois.groups?.mois ? { mois: MOIS.indexOf(mois.groups.mois) } : / aujourd hui$/.test(net) ? 'jour' : / cette semaine$/.test(net) ? 'semaine' : { ecart: / mois dernier$/.test(net) ? -1 : 0 } };
   if (TOTAL_NU.test(net)) return { sorte: 'bilan', mois: { ecart: 0 } };
-  const liste = lireListe(net);
+  const liste = lireListe(net, /\?\s*$/.test(text));
   if (liste) return liste;
   if (EXPORTER.test(net)) return { sorte: 'exporter' };
   if (/\?\s*$/.test(text)) return null;

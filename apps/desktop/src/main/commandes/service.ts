@@ -31,6 +31,9 @@ import {
   demandeSaCommande,
   demandeSansNom,
   demandeSonEtat,
+  demandeLesDus,
+  apporteUnSujet,
+  mieuxNommees,
   designe,
   type EtatDemande,
   demandeMiseAJour,
@@ -136,7 +139,10 @@ export class CommandesService {
    * Ce qui s'est passé dans la discussion depuis la dernière commande : `calme`, rien ou « merci » ; `parole`, on a parlé
    * d'autre chose sans rien faire ; absent, autre chose a été fait (musique, rappel…). `suspens` : le tour en cours.
    */
-  private readonly depuis = new Map<string, { etat: 'calme' | 'parole'; suspens: boolean; /** Le dernier refus dit par la relecture. */ le?: number }>();
+  private readonly depuis = new Map<string, { etat: 'calme' | 'parole'; suspens: boolean; /** Le dernier refus dit par la relecture. */ le?: number; /** Un autre sujet est venu : un train, un colis. */ sujet?: boolean }>();
+
+  /** La commande dont on parle, par discussion : la dernière notée, changée ou dite. */
+  private readonly courantes = new Map<string, string>();
 
   /** Les ventes commencées et jamais finies, par discussion : quand. */
   private readonly inachevees = new Map<string, number>();
@@ -178,7 +184,7 @@ export class CommandesService {
     if (!ici.length && !inachevee) return null;
     const visees = ici.filter((one) => viseCommande(dit, one));
     return {
-      commandes: visees.length ? visees : ici, dit, now: this.now(), inachevee,
+      commandes: visees.length ? visees : ici, toutes: ici, dit, now: this.now(), inachevee,
       calme: this.calme(conversation, ici), present: inachevee || this.depuis.has(conversation),
       refuse: () => void (ici.length && this.depuis.set(conversation, { etat: 'calme', suspens: false, le: this.now() })),
     };
@@ -200,7 +206,7 @@ export class CommandesService {
   /** Ce tour n'a fait que parler. « Merci » ne change pas de sujet ; le reste, peut-être. */
   bavardage(conversation: string, dit: string): void {
     const avant = this.depuis.get(conversation);
-    if (avant?.suspens) this.depuis.set(conversation, { ...avant, etat: isThanks(dit) ? avant.etat : 'parole', suspens: false });
+    if (avant?.suspens) this.depuis.set(conversation, { ...avant, etat: isThanks(dit) ? avant.etat : 'parole', suspens: false, sujet: avant.sujet || apporteUnSujet(dit, this.deLaDiscussion(conversation, true)) });
   }
 
   /** Cette phrase parle-t-elle des commandes ? Rien n'est changé. */
@@ -244,17 +250,27 @@ export class CommandesService {
   /** Une question à laquelle le carnet répond mieux qu'un modèle. */
   private demandeLeCarnet(dit: string, conversation: string | null): PhraseCommande | null {
     const ici = this.deLaDiscussion(conversation, true);
-    const parole = conversation ? this.depuis.get(conversation)?.suspens === false : false;
+    const depuis = conversation ? this.depuis.get(conversation) : undefined;
+    const parole = depuis?.suspens === false;
+    // « Il », « elle », « c'est » : la commande, tant qu'aucun autre sujet n'est venu.
+    const delle = parole && !depuis.sujet;
+    const courante = this.carnet?.commandes.find((one) => one.id === this.courantes.get(conversation ?? '')) ?? ici[0];
     if (demandeSiCestFait(dit) && this.estInachevee(conversation)) return { sorte: 'carnet', ids: [], paye: false };
     const sonEtat = demandeSonEtat(dit);
     if (sonEtat) {
-      const { etat, noms, elle } = sonEtat;
+      const { etat, noms, explicite } = sonEtat;
+      const etats = etat === 'payee' ? { paye: true } : { paye: false, etat };
       if (noms.length) {
-        const siennes = [...ici, ...(this.carnet?.commandes ?? [])].filter((one, place, toutes) => designe(noms, one) && toutes.indexOf(one) === place);
-        if (siennes.length) return { sorte: 'carnet', ids: siennes.map((one) => one.id), paye: false, etat };
-      } else if (this.estInachevee(conversation)) return { sorte: 'carnet', ids: [], paye: false };
-      // « C'est annulé ? », après un rappel, parle du rappel.
-      else if (ici.length && (parole || (elle && this.now() - ici[0]!.discussion!.le < CORRECTION_MS))) return { sorte: 'carnet', ids: [ici[0]!.id], paye: false, etat };
+        // Sans « la commande de… », le client doit être celui d'une vente d'ici : « Marie a annulé ? » peut parler d'un dîner.
+        const siennes = explicite ? (this.carnet?.commandes ?? []).filter((one) => designe(noms, one)) : parole ? ici.filter((one) => designe(noms, one, etat === 'prise' || !delle)) : [];
+        if (siennes.length) return { sorte: 'carnet', ids: mieuxNommees(dit, siennes).map((one) => one.id), ...etats };
+      } else if (this.estInachevee(conversation) && (delle || explicite)) return { sorte: 'carnet', ids: [], paye: false };
+      else if (courante && (delle || (explicite && ici.length && (parole || this.now() - ici[0]!.discussion!.le < CORRECTION_MS)))) return { sorte: 'carnet', ids: [courante.id], ...etats };
+    }
+    const vendues = this.carnet?.commandes ?? [];
+    if (vendues.length && demandeLesDus(dit)) {
+      const vivantes = vendues.filter((one) => one.etat !== 'annulee');
+      return { sorte: 'carnet', ids: (vivantes.length ? vivantes : vendues).map((one) => one.id), paye: true };
     }
     // « C'est noté ? » : rien d'autre n'a été fait depuis la commande, ou il la nomme.
     if (ici.length && (demandeSiCestFait(dit) || (demandeSiCestSur(dit) && this.calme(conversation!, ici)))) {
@@ -263,14 +279,15 @@ export class CommandesService {
     }
     if (parole && ici.length && demandeMiseAJour(dit)) return { sorte: 'champ', champ: null, id: ici[0]!.id };
     const recente = ici.length > 0 && (parole || (this.now() - ici[0]!.discussion!.le < CORRECTION_MS && /(?<!\p{L})(?:ils?|elles?|livr\p{L}*)(?!\p{L})/iu.test(dit)));
-    if (recente && demandeSansNom(dit)) {
+    const pronom = /(?<!\p{L})(?:il|elle)s?(?!\p{L})/iu.test(dit);
+    if (recente && demandeSansNom(dit) && !(pronom && depuis?.sujet)) {
       const vivantes = ici.filter((one) => one.etat !== 'annulee');
       // « Il me doit combien ? », juste après avoir annulé la sienne : c'est d'elle qu'il parle.
-      if (ici[0]!.etat === 'annulee' && /(?<!\p{L})(?:il|elle)(?!\p{L})/iu.test(dit)) return { sorte: 'carnet', ids: [ici[0]!.id], paye: true };
+      if (pronom && courante?.etat === 'annulee') return { sorte: 'carnet', ids: [courante.id], paye: true };
       return { sorte: 'carnet', ids: (vivantes.length ? vivantes : ici).slice(0, DITES).map((one) => one.id), paye: /(?<!\p{L})doi(?:t|vent)(?!\p{L})/iu.test(dit) };
     }
     if (!demandeUneReponse(dit) || demandeUnTexte(dit)) return null;
-    const toutes = (this.carnet?.commandes ?? []).filter((one) => demandeSaCommande(dit, one));
+    const toutes = mieuxNommees(dit, vendues.filter((one) => demandeSaCommande(dit, one)));
     // Une commande annulée se dit seulement s'il n'y en a pas d'autre : sans elle, la question partait à un modèle.
     const vivantes = toutes.filter((one) => one.etat !== 'annulee');
     const siennes = vivantes.length ? vivantes : toutes;
@@ -391,6 +408,7 @@ export class CommandesService {
     const siennes = (await this.charger()).commandes.filter((one) => ids.includes(one.id));
     this.depuis.set(conversation, { etat: 'calme', suspens: false, le: this.now() });
     const [une] = siennes;
+    if (une && siennes.length === 1) this.courantes.set(conversation, une.id);
     if (etat && une && siennes.length === 1) {
       const quoi = direCommande(une, this.now());
       if (une.etat === 'annulee') return `Elle est annulée : ${quoi}. Dis « remets la commande » pour la reprendre.`;
@@ -398,8 +416,9 @@ export class CommandesService {
       return `${etat === 'annulee' ? 'Elle n’est pas annulée' : etat === 'livree' ? 'Elle n’est pas encore notée comme livrée' : 'Elle est en cours'} : ${quoi}.`;
     }
     if (paye && siennes.every((one) => one.etat === 'annulee')) return `Rien à payer dans ton carnet : ${siennes.length > 1 ? 'ces commandes sont annulées' : 'cette commande est annulée'}, ${siennes.slice(-DITES).map((one) => direCommande(one, this.now())).join(' ; ')}.`;
+    const suite = siennes.length - DITES;
     const dites = siennes.slice(-DITES).map((one) => `${direCommande(one, this.now())}${one.etat === 'livree' ? ' (livrée)' : one.etat === 'annulee' ? ' (annulée)' : ''}`).join(' ; ');
-    return `Dans ton carnet, il y a : ${dites}.${paye ? ' Je ne note pas les paiements : je ne sais pas ce qui est déjà réglé.' : ''}`;
+    return `Dans ton carnet, il y a : ${dites}${suite > 0 ? ` ; et ${suite} de plus, dans le tableau (« exporte mes commandes »)` : ''}.${paye ? ' Je ne note pas les paiements : je ne sais pas ce qui est déjà réglé.' : ''}`;
   }
 
   private async demanderLaquelle({ ids, dit }: { ids: string[]; dit: string }, appareil: string, conversation: string): Promise<string | null> {
@@ -464,6 +483,7 @@ export class CommandesService {
 
   private juste(appareil: string, conversation: string, derniere: string): void {
     this.inachevees.delete(conversation);
+    this.courantes.set(conversation, derniere);
     this.suites.set(appareil, { conversation, jusqua: this.now() + CORRECTION_MS, derniere });
     this.depuis.set(conversation, { etat: 'calme', suspens: false });
   }
@@ -604,7 +624,10 @@ export class CommandesService {
     const rappel = memeJour ? '' : await this.rappel(neuve);
     if (ordre.sorte !== 'annuler') this.juste(appareil, conversation, commande.id);
     // Annulée, elle reste celle dont on parle (« elle est annulée ? »), mais « non, 35 euros » ne la corrige plus.
-    else this.depuis.set(conversation, { etat: 'calme', suspens: false });
+    else {
+      this.courantes.set(conversation, commande.id);
+      this.depuis.set(conversation, { etat: 'calme', suspens: false });
+    }
     return `${dit}${rappel}${ordre.sorte === 'livree' || totalCommande(neuve) === totalCommande(commande) && neuve.etat === commande.etat ? '' : ` ${await this.ceMois()}`}`;
   }
 
