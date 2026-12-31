@@ -27,3 +27,9 @@
   - **À ne pas perdre** : tourner, zoomer, recadrer, les cotes lisibles, les versions. L'animation est courte et ne retarde jamais la pièce ; rien pendant un jeu, trente images par seconde au plus, plus simple sur le téléphone.
   - **Refusé** (18 h 12) : l'épure de charpentier. Jarvis est un assistant de tech, de développement et d'électronique : son style ne vient pas de la charpente. Vaut pour toute l'interface.
   - **Sans appel aussi** : l'animation est dans la visionneuse, pas dans l'appel. Demande tapée ou dite, petite ou grande fenêtre, la pièce se forme à sa place dans la discussion.
+- **Modifier la pièce à la main dans la visionneuse, avec une bibliothèque** (Dylan, 31 décembre, 18 h 18 : « on va faire ça » ; à faire avec la visionneuse née de la Nuée, après la prochaine version).
+  - **À la souris** : cliquer sur une cote et taper la valeur ; attraper un trou ou un élément et le glisser ; en poser un sur une face ; annuler d'un clic. La voix marche en même temps (« celui-là, plus gros »).
+  - **La bibliothèque, rangée par catégories** : objets de base, murs et segments, trous, renforts, attaches, et des supports déjà aux bonnes cotes pour l'électronique (Raspberry Pi, ESP32…). On prend, on pose.
+  - **Existe déjà** : `cao_ajouter_element`, `cao_deplacer_element`, `cao_regler_element`, `cao_retirer_element`, `cao_annuler` (FreeCAD, sans fenêtre) et les fiches de `composantsDonnees.ts`. Manque : la main dans la visionneuse, et les pièces de l'atelier (OpenSCAD), qui n'ont pas ces actions. À trancher en premier : un seul moteur, ou les mêmes gestes pour les deux.
+  - **Règles** : une cote de composant est mesurée ou trouvée avec sa source, jamais inventée, et ce qui n'est pas sûr est dit ; la pièce est contrôlée après chaque geste ; l'impression garde sa carte.
+  - **Hors de portée** : dessiner une forme libre à partir de zéro, ça reste dans FreeCAD.
