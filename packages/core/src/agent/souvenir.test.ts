@@ -117,6 +117,11 @@ describe('une question sur l’utilisateur, quelle que soit sa tournure (essai e
     'ma plante a les feuilles jaunes, c’est dû à quoi ?',
     'mon pain ne lève pas, c’est quoi le problème ?',
     'j’ai acheté 3 kilos à 2,50, j’ai payé combien ?',
+    'je cours 10 kilomètres en 54 minutes, c’est quoi mon allure au kilo ?',
+    'mon loyer passe de 640 à 662 euros, ça fait quoi comme pourcentage d’augmentation ?',
+    'ma mayonnaise tourne à chaque fois, c’est quoi mon erreur ?',
+    'je chausse du 42, ça correspond à quelle pointure américaine ?',
+    'j’ai 3 pommes, j’en mange une, il m’en reste combien ?',
   ])('la phrase donne ses données, ce n’est pas un souvenir (essai de tout ensemble du 31/12) : « %s »', (said) => {
     expect(asksOwnFact(said, NOW)).toBe(false);
     expect(personalAsked(said, NOW)).toBeNull();
@@ -130,8 +135,20 @@ describe('une question sur l’utilisateur, quelle que soit sa tournure (essai e
     'j’ai perdu mes clés, je les avais rangées où ?',
     'le 14 mars 2025 j’avais acheté quoi ?',
     'dis, mon garagiste, c’est quoi son nom ?',
+    'ma voisine est passée ce matin, elle voulait quoi ?',
+    'on a mangé chez ma tante, c’était quoi le dessert ?',
+    'j’ai rangé les papiers de la voiture, ils sont où ?',
+    'mon chat est malade, c’est quoi le nom de mon vétérinaire ?',
+    'j’avais mis où les 2 clés de ma 208 ?',
+    'ma fille est au CE2, sa maîtresse s’appelle comment ?',
+    'mon frère habite à Nantes, il fait quoi comme métier ?',
+    'j’ai payé combien les 2 pneus de 17 pouces ?',
+    'j’ai pris 2 planches de 3 mètres, j’ai payé combien ?',
+    'on a visité 5 appartements en mars, on avait préféré lequel ?',
+    'j’ai commandé 8 chaises, je les avais prises en quelle couleur ?',
   ])('reste un souvenir : « %s »', (said) => expect(givesItsData(said)).toBe(false));
   it.each(['qu’est-ce que tu as retenu sur moi ?', 'tu as retenu quoi sur moi ?', 'qu’est-ce que tu as retenu ?', 'montre ce que tu as retenu', 'rappelle-moi ce que tu sais de moi', 'tu as noté quoi sur moi ?'])('la Mémoire énumère, rien à chercher (essai de tout ensemble du 31/12) : « %s »', (said) => expect(recallAsked(said, NOW)).toBeNull());
+  it.each<[string, string[]]>([['tu te souviens de ma montre ?', ['montr']], ['c’était quoi déjà ma note de maths ?', ['note', 'maths']]])('« ma montre », « ma note » sont des sujets (contrôle du 31/12) : « %s »', (said, subjects) => expect(recallAsked(said, NOW)?.subjects).toEqual(subjects));
   it('« retenu sur ma fille » cherche la fille', () => expect(recallAsked('qu’est-ce que tu as retenu sur ma fille ?', NOW)?.subjects).toEqual(['fille']));
   it('« j’ai vu que… » ne passe pas devant Internet', () => expect(personalAsked('j’ai vu que le match est fini, quel score pour mon équipe ?', NOW)?.first).toBe(false));
   it('un fait suivi d’une petite question est toujours rangé (relecture)', () => {

@@ -165,7 +165,8 @@ function split(words: readonly string[], aside: (word: string) => boolean = () =
   return subjects.length && hints.length ? { subjects, hints } : { subjects: [...words] };
 }
 
-const KEEPING = new Set(['reten', 'retie', 'note', 'appri', 'montr', 'sais', 'memor']);
+/** « Ce que tu as retenu », « tu as noté quoi », « montre ce que… » : ce que fait Jarvis n'est pas un sujet ; « ma montre » et « ma note » le sont. */
+const HE_KEEPS = /(?<![a-z])(?:(?:tu |t')(?:l'|les |en )?(?:as |avais )?(?:bien |deja )?(?:notee?s?|retenue?s?|retiens|appris|memorise|enregistre|sais)(?![a-z])|(?:as|avais)[- ]tu (?:note|retenu|appris|memorise)(?![a-z])|montre(?:[- ]moi)? (?=ce qu|tout ce|les? souvenir|tes ))/g;
 /**
  * La phrase demande-t-elle de se souvenir d'une discussion ? `null` : elle suit son chemin. `talking` : la discussion est déjà
  * commencée ; « on en était où ? » parle alors d'elle, et le modèle l'a sous les yeux.
@@ -177,7 +178,7 @@ export function recallAsked(text: string, now: Date, talking = false): RecallAsk
   if (!kind) return null;
   const moment = kind === 'deja' ? null : pastMoment(text, now);
   // « Qu'est-ce que tu as retenu sur moi ? » : la Mémoire énumère, « retenu » n'est pas un sujet (essai de tout ensemble du 31/12).
-  const subjects = wordsOf(text).filter((word) => (!moment || !(MOMENT_WORDS.has(word) || /^\d+$/.test(word))) && (kind === 'ours' || !KEEPING.has(word)));
+  const subjects = wordsOf(kind === 'ours' ? text : foldRequest(text).replace(HE_KEEPS, ' ')).filter((word) => !moment || !(MOMENT_WORDS.has(word) || /^\d+$/.test(word)));
   if (!subjects.length && !moment) return kind === 'ours' && !talking ? { subjects, moment, kind, latest: true } : null;
   if (!subjects.length && kind !== 'ours') return null;
   const trait = kind === 'deja' ? null : traitOf(plain);
@@ -251,25 +252,37 @@ const FACT_ASKED =
 /** « Qu'est-ce que tu sais sur moi ? », « tu as retenu quoi ? » : la Mémoire énumère, il n'y a pas de sujet à chercher. */
 const ABOUT_MEMORY = /(?<![a-z])(?:sais|retenue?s?|retiens|souvenirs?|memoire|memorise|oublie|appris|fiches?)(?![a-z])/;
 
-const VERBS = /(?:^|[ ,])(?:j'|je |on |c'est|s'appel|n'|ne |est |sont |a |ont |ai |va |part |arrive |habite|vient|aime|fait |font |mesure |pese |coute |roule |gagne |dure |prend |augmente|commence |finit )/;
 const DATES = new RegExp(`\\d{1,2}(?:er)? (?:${MONTHS.join('|')})(?: \\d{4})?|(?<!\\d)(?:19|20)\\d{2}(?!\\d)`, 'g');
-const TEXT_ORDER = /^(?:(?:et|bon|dis|jarvis|alors|euh|ok|stp|reflechis bien|s'il te plait)[,:]? )*(?:tu peux (?:me )?)?(?:corrige|traduis|reformule|conjugue|resume|calcule|complete|corriger|traduire|reformuler|calculer)(?![a-z])/;
+const TEXT_ORDER = /^(?:(?:et|bon|dis|jarvis|alors|euh|ok|stp|reflechis bien|s'il te plait) ?[,:]? )*(?:tu peux (?:me )?)?(?:corrige|traduis|reformule|conjugue|resume|calcule|complete|corriger|traduire|reformuler|calculer)(?![a-z])/;
+const UNIT = '(?:h|heures?|mn|min|minutes?|secondes?|jours?|semaines?|mois|ans|km|kilometres?|cm|centimetres?|mm|millimetres?|m|metres?|pieds?|pouces?|miles?|kg|kilos?|g|grammes?|livres?|onces?|l|litres?|cl|centilitres?|ml|millilitres?|euros?|€|dollars?|francs?|degres?|celsius|fahrenheit|%|pour cent|watts?|kwh|m2|metres? carres?|m3|metres? cubes?)(?![a-z])';
+const MEASURE = new RegExp(`\\d ?${UNIT}|\\d (?:par|sur|fois|x) \\d|\\d[.,]\\d|(?<![a-z])a \\d+ pendant`);
+const HOW_MUCH = /(?<![a-z])(?:combien|quand|quelle heure|quel(?:le)? (?:est )?(?:l'|la |le )?(?:age|volume|surface|taille|duree|vitesse|distance|hauteur|largeur|longueur|poids|prix|total|pourcentage|moyenne|budget|quantite)|quoi (?:(?:comme |mon |ma |le |la |l')(?:allure|imc|moyenne|vitesse|pourcentage|total|age|surface|volume|taux|consommation)))(?![a-z])/;
+const SHARE = /(?<![a-z])(?:double|triple|moitie|tiers|de plus|de moins|chacun|reste)(?![a-z])|\d ?(?:%|pour cent)/;
+const CONVERT = new RegExp(`(?<![a-z])(?:c'est quoi|combien|ca (?:fait|donne)|equivaut|converti[a-z]*)(?![a-z]).*(?<![a-z])en ${UNIT}`);
+/** « C'est quoi le problème ? », « c'est dû à quoi ? », « je fais quoi ? » : un avis sur ce qui vient d'être raconté. */
+const DIAGNOSE =
+  /^(?:(?:et|mais|du coup|alors|donc) )?(?:(?:c'est|ca (?:peut|pourrait) etre) quoi(?: (?:ca|ce truc|a ton avis|d'apres toi|(?:le|la|l'|les) ?(?:problemes?|soucis?|hic|remede|traitement|cause|panne|solution|astuce))| (?:mon |l')erreur| (?:au juste|exactement|en gros|au fond)| (?:la |le )(?:bonne?|meilleure?) [a-z ]+)?$|ca (?:sert|correspond|equivaut|veut dire|marche|fonctionne) (?:a |comment|quoi)|c'est (?:grave|normal|du a|cause par|a cause de)|ca (?:vient|viendrait) (?:de|d'ou)|d'ou ca vient|a quoi c'est du|qu'est[- ]ce (?:que j'ai$|qui (?:cloche|se passe|va pas|ne va pas|deconne)|que ca (?:peut|pourrait|veut)))/;
 /**
- * « Je pars à 8 h et je roule 3 h, j'arrive à quelle heure ? », « je mesure 1 m 80, c'est quoi en pieds ? » : la phrase donne
- * de quoi répondre, elle ne demande pas un souvenir (essai de tout ensemble du 31/12). Reste un souvenir : « j'ai perdu mes
- * clés, je les avais rangées où ? », et une chose désignée par « que j'ai… ».
+ * « Je pars à 8 h et je roule 3 h, j'arrive à quelle heure ? », « je mesure 1 m 80, c'est quoi en pieds ? » : la réponse se
+ * calcule avec ce qui vient d'être dit, ou c'est un avis. C'est la question qui décide, jamais le récit d'avant : « ma voisine est
+ * passée ce matin, elle voulait quoi ? », « j'avais mis où les 2 clés de ma 208 ? » restent des souvenirs (contrôle du 31/12).
  */
 export function givesItsData(text: string): boolean {
   const plain = foldRequest(text).replace(/[ .!?…]+$/u, '');
-  if (TEXT_ORDER.test(plain)) return true;
-  if ((plain.replace(DATES, '').match(/\d+(?:[.,]\d+)?/g) ?? []).length >= 2) return true;
+  if (TEXT_ORDER.test(plain) || (/\d/.test(plain) && CONVERT.test(plain))) return true;
   const cut = Math.max(...[', ', '; ', ': ', '. ', '? ', '! ', '\n'].map((mark) => plain.lastIndexOf(mark)));
-  if (cut < 0) return false;
-  const said = plain.slice(0, cut);
-  if (/\d/.test(said) && VERBS.test(said)) return !ASKING.test(said);
-  const asked = plain.slice(cut + 1).trim();
-  if (PAST_ASKED.test(asked) || /^je (?:les |l')(?:ai|avais) /.test(asked)) return false;
-  return said.split(' ').length > 2 && VERBS.test(said) && !ASKING.test(said) && !/(?<![a-z])(?:que|qu'|dont|qui)(?![a-z])/.test(said);
+  if (cut > 0 && DIAGNOSE.test(plain.slice(cut + 1).trim())) return true;
+  // Ce qui est dit avant la question : jusqu'à la dernière virgule, sinon jusqu'à son sujet (« … et je roule 3 h j'arrive quand ? »).
+  const asks = plain.search(HOW_MUCH);
+  const last = Math.max(cut, ...[...plain.slice(0, Math.max(0, asks)).matchAll(/ (?:j'|je |il |elle |on |ca |c'est )/g)].map((hit) => hit.index));
+  const [said, asked] = [plain.slice(0, Math.max(0, last)), plain.slice(Math.max(0, last))];
+  if (!HOW_MUCH.test(asked) || /(?<![a-z])(?:ou|qui|comment)(?![a-z])/.test(asked)) return false;
+  if (/(?<![a-z])nee? /.test(said) && /(?:19|20)\d{2}/.test(said) && /(?<![a-z])age(?![a-z])/.test(asked)) return true;
+  const numbers = (said.replace(DATES, '').match(/\d+(?:h\d+|m\d+|[.,]\d+)?/g) ?? []).length;
+  if (!numbers) return false;
+  // « J'ai pris 2 planches de 3 mètres, j'ai payé combien ? » : sans prix, cela ne se calcule pas.
+  if (/(?<![a-z])(?:paye|coute|depense)(?![a-z])/.test(asked)) return numbers >= 2 && /\d ?(?:euros?|€)|\d[.,]\d/.test(said);
+  return SHARE.test(plain) || / ca (?:me |nous |m')?(?:fait|donne|revient)(?! .*temps)/.test(` ${asked.trim()}`) || (numbers >= 2 && MEASURE.test(said));
 }
 
 /** « J'avais rangé où mon passeport ? », « c'est quoi le code de mon portail ? » : seul l'utilisateur a pu le dire. */

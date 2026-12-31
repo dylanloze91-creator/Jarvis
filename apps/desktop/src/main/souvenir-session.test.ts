@@ -27,7 +27,7 @@ afterAll(() => {
   rmSync(userData, { recursive: true, force: true });
 });
 
-for (const name of ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l', 'm', 'n', 'o', 'p', 'q', 'r', 's']) mkdirSync(join(userData, name));
+for (const name of ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l', 'm', 'n', 'o', 'p', 'q', 'r', 's', 't', 'u']) mkdirSync(join(userData, name));
 const NO_MODEL = async () => new Response('nope', { status: 404 });
 
 describe('se souvenir de toutes les discussions (carte 04l)', () => {
@@ -276,6 +276,24 @@ describe('se souvenir de toutes les discussions (carte 04l)', () => {
       const jarvis = await talk(core, ChatSession, { deps: { knowledge }, brain: ['conversation'], scripts: { CONVERSATION: [{ say: 'Voilà le compte.' }] } });
       expect((await jarvis.say(said)).reply).toBe('Voilà le compte.');
     }
+  });
+
+  it('un fait raconté puis une question sur lui reste un souvenir, cité ou « je ne retrouve pas » (contrôle du 31/12)', async () => {
+    const knowledge = new KnowledgeStore({ getUserDataPath: () => join(userData, 'u'), fetchImpl: NO_MODEL });
+    const facts = ['ma voisine voulait une échelle', 'le dessert chez ma tante c’était une charlotte', 'les papiers de la voiture sont dans la boîte bleue', 'j’ai mis les 2 clés de ma 208 dans le vide-poche', 'ma montre est dans la coupelle de l’entrée'];
+    for (const [i, text] of facts.entries()) await knowledge.indexConversation(`conversation:${i}`, '', core.parseSettings({}), [{ at: START - 86_400_000, text: `user: ${text}\nassistant: Très bien.` }]);
+    const cases = [
+      ['ma voisine est passée ce matin, elle voulait quoi ?', 'échelle'], ['on a mangé chez ma tante, c’était quoi le dessert ?', 'charlotte'], ['j’ai rangé les papiers de la voiture, ils sont où ?', 'boîte bleue'],
+      ['j’avais mis où les 2 clés de ma 208 ?', 'vide-poche'], ['tu te souviens de ma montre ?', 'coupelle'],
+      ['mon chat est malade, c’est quoi le nom de mon vétérinaire ?', 'Je ne retrouve pas ça'], ['ma fille est au CE2, sa maîtresse s’appelle comment ?', 'Je ne retrouve pas ça'],
+    ] as const;
+    const missed: string[] = [];
+    for (const [said, fact] of cases) {
+      const jarvis = await talk(core, ChatSession, { deps: { knowledge }, brain: ['conversation'], scripts: { CONVERSATION: [{ say: 'Une invention.' }] } });
+      const out = await jarvis.say(said);
+      if (!out.reply.includes(fact)) missed.push(`${said} → ${out.who.join()} ${out.reply}`);
+    }
+    expect(missed).toEqual([]);
   });
 
   it('ce qui vient d’être dit est rangé avec sa date', async () => {
