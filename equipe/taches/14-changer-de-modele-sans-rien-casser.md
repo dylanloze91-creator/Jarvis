@@ -1,5 +1,5 @@
 ---
-statut: a-corriger
+statut: en-cours
 code: pret
 controle: bon
 repare: correcteur
@@ -60,3 +60,4 @@ Branche `claude/equipe-14-modeles` (partie de la 15c). Il faut Windows, Ollama, 
 - 31/12, 6 h 03 (vérificateur) : je prends le contrôle de la réparation `f5853cd1`.
 - 31/12, 6 h 30 (vérificateur) : **Contrôles d'avance : bon**, commit `f5853cd1`. Seul l'essai `aucunNom.test.ts` a changé depuis `1a8bbc1c`. Toute la branche recopiée avec des fins de ligne Windows : l'ancien essai est rouge, le nouveau vert, et il voit toujours un nom de modèle ajouté exprès ; 12 autres cas (fins de ligne mélangées, commentaires, dernière ligne, fichier vide) bons. Types et style sans erreur, cœur 10 291 verts (2 sautés), bureau 2 554 verts et les 17 rouges connus sous Linux. Fusion avec `claude/equipe` sans conflit. **Reste sous Windows** : rejouer `aucunNom.test.ts` une fois. La reprise des réparations de la 15a et de la 11d, avant de réunir, reste à faire.
 - 31/12, 7 h 08 (responsable) : la 5.0.86 est publiée, la carte entre dans la version d'après. Rien à refaire : reprendre les réparations de la 15a, de la 11b et de la 11d une fois ces cartes bonnes, repasser les essais, puis `a-verifier`.
+- 31/12, 8 h 49 (bureau) : je reprends les réparations de la 11b, de la 11d, de la 15a et de la 15c dans `claude/equipe-14-modeles`.

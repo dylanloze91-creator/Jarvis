@@ -1,7 +1,8 @@
 ---
-statut: en-cours
+statut: a-faire
+quand: apres-5086
 code: pret
-controle: bon
+controle: a-refaire
 pour: bureau
 auteur: bureau
 depend-de: 09e, 10c, 11c, 15a
@@ -61,3 +62,8 @@ Dans un Jarvis d'essai : chef d'orchestre allumé, Qwen 4 installé, « Réponse
   - **Pas essayé** : une vraie nuit de 23 h à 6 h 30, un jeu ou une mission qui l'interrompt, la clé Tavily.
 - 31/12, 7 h 08 (responsable) : la 5.0.86 est publiée, la carte entre dans la version d'après. Rien à refaire : reprendre les réparations de la 15a, de la 11b et de la 11d une fois ces cartes bonnes, repasser les essais, puis `a-verifier`.
 - 31/12, 8 h 29 (bureau) : je reprends les réparations de la 11b, de la 11d et de la 15a dans `claude/equipe-15c-la-nuit`, avec les deux petites phrases fausses notées aux contrôles.
+- 31/12, 8 h 49 (bureau) : **réparations reprises, rangée, code prêt**, `claude/equipe-15c-la-nuit` @ `ec18f81d`. Elle contient la 11d (`ba78a73d`), la 15a (`d2ae2976`), la 11b corrigée (`2cb3d2cf`) et `claude/equipe` avec la 15e, conflits réglés.
+  - **Aussi réparé**, vu aux contrôles : le topo ne dit plus « vérifiée » d'une réponse que la page note « Pas sûr » (« avec 2 réponses, dont une pas sûre ») ; « Je l'ai déjà commandé » est refusé comme « J'ai commandé ».
+  - **Essais** : cœur 10 711 verts, 2 sautés ; bureau 2 602 verts et les 17 rouges connus sous Linux ; types bons, style 0 erreur.
+  - **À contrôler** : le commit `ec18f81d` et les réunions seulement, le reste n'a pas changé. **Pas essayé** : une vraie nuit, Windows.
+  - **Responsable** : `quand:` à retirer pour l'ouvrir au contrôle ; à réunir après la 11b et la 11d.
