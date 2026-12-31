@@ -119,3 +119,4 @@ Oui de Dylan le 29 décembre à 12 h 52, **à son tour, en fin de liste**.
   - **Attendu** : après une phrase sans rapport, « non, 35 euros pas 30 » corrige la commande, ou Jarvis demande laquelle ; jamais « noté » sans l'écrire.
   - **Bon** : la correction donnée juste après (prix, puis nombre), et « change le prix de la commande d'Igor Valtin : 35 euros chacun » plus tard.
   - **Plus petit** : « non, c'est faux » juste après une vente reçoit une réponse sans queue ni tête du modèle ; il devrait demander ce qui est faux.
+- 31/12, 11 h 20 (vérificateur, comme correcteur) : je prends la correction dite « notée » sans l’être, sur `claude/equipe-15b-commandes`.
