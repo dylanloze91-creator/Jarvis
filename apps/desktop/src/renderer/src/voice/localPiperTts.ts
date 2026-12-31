@@ -12,6 +12,7 @@ import {
 } from '@jarvis/core';
 
 import { playPiperWavBytes } from './piperWavPlayback';
+import { voixSortante } from './voixSortante';
 
 export { localPiperTtsDescriptor };
 
@@ -82,6 +83,7 @@ export class LocalPiperTtsProvider implements TextToSpeechProvider {
     return playPiperWavBytes(data, mimeType, undefined, cancelled, {
       onAudio: (audio) => {
         this.activeAudio = audio;
+        voixSortante.suivre(audio, data);
       },
     }).finally(() => {
       if (this.activeAudio) this.activeAudio = null;

@@ -1,0 +1,43 @@
+/* L'appel (carte 18b) : la sphère prend la fenêtre. Couleurs et polices : `nuee.css`. */
+.nuee-tete nav .nuee-appeler { height: 36px; padding: 0 16px; background: var(--bleu); color: #071014; font-weight: 600; clip-path: polygon(0 0, calc(100% - 9px) 0, 100% 9px, 100% 100%, 9px 100%, 0 calc(100% - 9px)); }
+.nuee-tete nav .nuee-appeler:hover { background: var(--bleu-clair); color: #071014; }
+.nuee-petit .nuee-tete nav .nuee-appeler { padding: 0 11px; }
+.nuee-petit .nuee-appeler span { display: none; }
+.nuee-tete nav .nuee-raccrocher { background: #ff5a47; color: #1b0604; }
+.nuee-en-appel { flex: none; padding: 0 8px; color: var(--discret); font-size: 0.92em; font-variant-numeric: tabular-nums; }
+
+/* La discussion reste là, dessous : on y revient d'un clic, brouillon compris. */
+.nuee[data-appel='plein'] :is(.nuee-fil, .nuee-outils, .nuee-volet, .nuee-ombre) { visibility: hidden; }
+.nuee[data-appel='plein'] .nuee-tete nav > button:not(.nuee-taille, [aria-label='Fermer']) { display: none; }
+.nuee[data-appel='plein'] .nuee-tete nav > .nuee-taille + .nuee-taille ~ .nuee-taille { display: none; }
+.nuee.nuee[data-appel='plein'] .nuee-sphere { top: 0; right: 0; bottom: 150px; left: 0; width: auto; height: auto; margin: 0; display: block; }
+.nuee-petit.nuee[data-appel='plein'] .nuee-sphere { bottom: 132px; }
+.nuee-petit[data-appel='plein'] .nuee-tete { padding-left: var(--marge); }
+
+.nuee-appel { position: absolute; z-index: 2; inset: 72px 0 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 16px; padding: 0 30px 34px; background: linear-gradient(transparent 52%, var(--fond) 88%); text-align: center; }
+.nuee-petit .nuee-appel { top: 54px; gap: 10px; padding: 0 16px 16px; }
+.nuee-appel p { margin: 0; }
+.nuee-appel-dit { max-width: 820px; min-height: 0; max-height: 40%; overflow: auto; text-shadow: 0 0 12px #000, 0 0 4px #000; }
+.nuee-appel-dit small { color: var(--bleu-clair); font: 600 1em/1.4 var(--police-titre); }
+.nuee-appel[data-nuee-appel='reflechit'] small { color: #ffb44d; }
+.nuee-appel-dit > p { font-size: 1.45em; line-height: 1.4; color: #fff; }
+.nuee-petit .nuee-appel-dit > p { font-size: 1.25em; }
+.nuee-appel-dit > p[role='alert'], .nuee-appel-dit > .nuee-appel-note { margin-top: 6px; font-size: 0.95em; color: #ffcd8a; }
+.nuee-appel-note.nuee-appel-note { color: var(--discret); }
+/* L'équipe qui travaille : son nom, relié à la surface qui se lève en or. */
+.nuee-appel-equipe { position: absolute; top: calc(50% - 128px); left: calc(50% + min(24vw, 34vh)); text-align: left; line-height: 1.25; }
+.nuee-petit .nuee-appel-equipe { top: calc(50% - 116px); }
+.nuee-appel-equipe::before { content: ''; position: absolute; right: calc(100% + 10px); top: 0.75em; width: 54px; height: 1px; background: linear-gradient(90deg, transparent, #ffb44d); }
+.nuee-appel-equipe b { display: block; color: #ffb44d; font: 600 1.25em/1.2 var(--police-titre); }
+.nuee-appel-equipe small { color: var(--discret); }
+.nuee-appel-carte { width: min(680px, 100%); max-height: calc(100% - 90px); display: flex; flex-direction: column; text-align: left; }
+.nuee-appel-carte > [data-confirmation] { min-height: 0; }
+.nuee-appel-accord { padding: 9px 18px; border: 0; background: var(--ambre); color: var(--ambre-encre); font: inherit; font-weight: 600; cursor: pointer; }
+.nuee-appel-boutons { flex: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+.nuee-appel-boutons button { display: flex; align-items: center; gap: 10px; height: 50px; padding: 0 20px; border: 0; background: var(--bulle); color: var(--texte); font: 600 1em/1 var(--police-titre); cursor: pointer; clip-path: polygon(0 0, calc(100% - 11px) 0, 100% 11px, 100% 100%, 11px 100%, 0 calc(100% - 11px)); }
+.nuee-petit .nuee-appel-boutons button { height: 42px; padding: 0 15px; }
+.nuee-appel-boutons button:hover { background: #1d3557; }
+.nuee-appel-boutons button[aria-pressed='true'] { background: #ffb44d; color: var(--ambre-encre); }
+.nuee-appel-boutons .nuee-raccrocher { background: #ff5a47; color: #1b0604; }
+.nuee-appel-boutons .nuee-raccrocher:hover { background: #ff7563; }
+.nuee-appel-boutons svg { width: 19px; height: 19px; }

@@ -643,7 +643,7 @@ export function installPreviewBridge(): void {
   };
 
   // `?scene=piece` : les fichiers d'une pièce inventée, pour voir l'écran 3D et la sphère. Ailleurs, comme avant.
-  if (new URLSearchParams(window.location.search).get('scene') === 'piece') {
+  if (/^(?:piece|appel-.*)$/.test(new URLSearchParams(window.location.search).get('scene') ?? '')) {
     api.atelier = {
       fichier: async (_dossier, fichier) => {
         const data = atelierSampleVersions().find((one) => `v${one.numero}.stl` === fichier)?.stl;

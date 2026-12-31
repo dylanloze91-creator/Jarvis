@@ -37,6 +37,9 @@ export const LISTEN_MAX_MS = 30_000;
  */
 export const FOLLOW_UP_WINDOW_MS = DEFAULT_FOLLOW_UP_SECONDS * 1_000;
 
+/** Pendant un appel, une minute sans un mot : « Jarvis » redevient nécessaire, l'appel reste affiché. */
+export const CALL_SILENCE_MS = 60_000;
+
 const STOP_PHRASES = new Set(['stop', 'tais toi', 'merci c est bon']);
 
 export type ConversationPhase = 'standby' | 'command' | 'hot' | 'follow-up';
@@ -143,6 +146,16 @@ export class ConversationSession {
     this.awaitingReply = false;
     this.replyEndsAt = null;
     return 'started';
+  }
+
+  /**
+   * Un appel (carte 18b) : il a appuyé sur « Appeler », il peut parler tout de suite, sans « Jarvis ». Comme après une
+   * réponse, `followUpMs` sans parole ramènent en veille : jamais une écoute sans fin.
+   */
+  openHot(atMs: number): void {
+    this.phase = 'hot';
+    this.awaitingReply = false;
+    this.replyEndsAt = atMs;
   }
 
   /**

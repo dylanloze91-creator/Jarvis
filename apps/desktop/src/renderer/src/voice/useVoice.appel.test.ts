@@ -1,0 +1,259 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+/**
+ * L'appel (carte 18b), avec le vrai `useVoice` : des sons fabriqués, un faux réveil, un faux Whisper, une fausse voix. React
+ * est réduit à ce que le crochet utilise : états, références et effets avec leur nettoyage.
+ */
+type Case = { value?: unknown; deps?: readonly unknown[]; clean?: (() => void) | void };
+let cases: Case[] = [];
+let rang = 0;
+let aRefaire = false;
+let effets: (() => void)[] = [];
+const change = (avant: readonly unknown[] | undefined, apres: readonly unknown[] | undefined): boolean => !avant || !apres || avant.some((x, i) => !Object.is(x, apres[i]));
+const prendre = (): Case => (cases[rang++] ??= {});
+vi.mock('react', () => ({
+  useRef: (initial: unknown) => (prendreAvec(() => ({ current: initial })).value),
+  useState: (initial: unknown) => {
+    const une = prendreAvec(() => (typeof initial === 'function' ? (initial as () => unknown)() : initial));
+    return [
+      une.value,
+      (suite: unknown) => {
+        const neuf = typeof suite === 'function' ? (suite as (x: unknown) => unknown)(une.value) : suite;
+        if (Object.is(neuf, une.value)) return;
+        une.value = neuf;
+        aRefaire = true;
+      },
+    ];
+  },
+  useCallback: (callback: unknown, deps: readonly unknown[]) => memo(() => callback, deps),
+  useMemo: memo,
+  useEffect: (effet: () => (() => void) | void, deps?: readonly unknown[]) => {
+    const une = prendre();
+    if ('deps' in une && !change(une.deps, deps)) return;
+    une.deps = deps;
+    effets.push(() => {
+      une.clean?.();
+      une.clean = effet();
+    });
+  },
+}));
+function prendreAvec(faire: () => unknown): Case {
+  const une = prendre();
+  if (!('value' in une)) une.value = faire();
+  return une;
+}
+function memo(faire: () => unknown, deps: readonly unknown[]): unknown {
+  const une = prendre();
+  if (!('value' in une) || change(une.deps, deps)) Object.assign(une, { value: faire(), deps });
+  return une.value;
+}
+
+let onFrame: (frame: Float32Array, rate: number) => void = () => undefined;
+/** Combien tiennent le micro : jamais deux. */
+let baux = 0;
+let bauxMax = 0;
+vi.mock('./audioCapture', () => ({
+  computeRms: (frame: Float32Array) => Math.sqrt(frame.reduce((sum, value) => sum + value * value, 0) / frame.length),
+  listMicrophones: async () => [],
+  microphone: {
+    subscribe: () => () => undefined,
+    setPreferredDevice: async () => undefined,
+    acquire: () => {
+      baux += 1;
+      bauxMax = Math.max(bauxMax, baux);
+      return () => (baux -= 1);
+    },
+    markWakeScore: () => undefined,
+    getStatus: () => ({ phase: 'open' }),
+    onFrame: (listener: typeof onFrame) => {
+      onFrame = listener;
+      return () => undefined;
+    },
+  },
+}));
+let transcript = '';
+vi.mock('./whisper/pipelineLoader', () => ({
+  getWhisperPipeline: async () => undefined,
+  subscribeWhisperProgress: () => () => undefined,
+  describeWhisperProgress: () => '',
+  describeWhisperLoadError: String,
+  whisperRunsApart: () => true,
+  transcribeWithWhisper: async () => transcript,
+}));
+const RATE = 16_000;
+let wake: () => void = () => undefined;
+const dit: string[] = [];
+let finDeLaVoix: () => void = () => undefined;
+let coupees = 0;
+vi.mock('./registries', async () => {
+  const { SpeechToTextRegistry } = await import('@jarvis/core');
+  const { LocalWhisperSttProvider, localWhisperSttDescriptor } = await import('./localWhisperStt');
+  return {
+    createSttRegistry: () => new SpeechToTextRegistry().register(localWhisperSttDescriptor, () => new LocalWhisperSttProvider()),
+    createTtsRegistry: () => ({
+      describe: () => undefined,
+      create: () => ({
+        managesOwnPlayback: true,
+        speak: (text: string, handlers: { onEnd?: () => void }) => {
+          dit.push(text);
+          finDeLaVoix = () => handlers.onEnd?.();
+          return { stop: () => (coupees += 1) };
+        },
+      }),
+    }),
+    createWakeWordEngine: () => ({
+      managesOwnCapture: false,
+      start: (handlers: { onDetected: () => void }) => {
+        wake = handlers.onDetected;
+        return { stop: () => (wake = () => undefined), pushAudio: () => undefined, getLastAnalyzedWindow: () => null };
+      },
+    }),
+  };
+});
+vi.mock('./voiceStartup', () => ({ startWakeWhenWindowVisible: async (_window: unknown, start: () => void) => start() }));
+
+const { parseSettings } = await import('@jarvis/core');
+const { useVoice } = await import('./useVoice');
+
+const silence = (seconds: number) => new Float32Array(Math.round(seconds * RATE));
+const speech = (seconds: number) => silence(seconds).map((_, i) => (i % 3840 < 2880 ? 0.15 * Math.sin(i / 5) : 0));
+const settle = () => new Promise((resolve) => setImmediate(resolve));
+const envoye: [string, { followUp?: boolean } | undefined][] = [];
+let voix: ReturnType<typeof useVoice>;
+let reglages: ReturnType<typeof parseSettings>;
+function rendre(): void {
+  do {
+    aRefaire = false;
+    rang = 0;
+    voix = useVoice({ settings: reglages, voiceKeyConfigured: false, onTranscript: (text, meta) => envoye.push([text, meta]) });
+    const aFaire = effets;
+    effets = [];
+    for (const effet of aFaire) effet();
+  } while (aRefaire);
+}
+async function entendre(...sons: Float32Array[]): Promise<void> {
+  for (const son of sons)
+    for (let i = 0; i < son.length; i += 1024) {
+      onFrame(son.slice(i, i + 1024), RATE);
+      await settle();
+      if (aRefaire) rendre();
+    }
+}
+async function geste(faire: () => void): Promise<void> {
+  faire();
+  rendre();
+  await settle();
+  rendre();
+}
+const dire = (texte: string): Promise<void> => {
+  transcript = texte;
+  return entendre(speech(2), silence(2));
+};
+function ouvrir(ecoute: boolean): void {
+  cases = [];
+  effets = [];
+  envoye.length = 0;
+  dit.length = 0;
+  baux = 0;
+  bauxMax = 0;
+  coupees = 0;
+  reglages = parseSettings({ voice: { enabled: ecoute, ttsEnabled: true } });
+  vi.stubGlobal('window', {
+    setTimeout: () => 0,
+    clearTimeout: () => undefined,
+    jarvis: { voice: { setListening: () => undefined, sendLevel: () => undefined, log: () => undefined }, window: {} },
+  });
+  rendre();
+}
+
+describe('un appel avec Jarvis (18b)', () => {
+  beforeEach(() => ouvrir(true));
+
+  it('il parle tout de suite sans « Jarvis », et sa phrase part sans vérification', async () => {
+    await dire('quelle heure est-il');
+    expect(envoye).toEqual([]);
+    await geste(voix.appeler);
+    expect(voix.appel).toMatchObject({ coupe: false });
+    await dire('quelle heure est-il');
+    expect(envoye).toEqual([['quelle heure est-il', undefined]]);
+  });
+
+  it('la conversation continue : réponse dite, puis il enchaîne ; un seul micro', async () => {
+    await geste(voix.appeler);
+    for (const phrase of ['fais-moi un support', 'plus large, dix centimètres', 'et combien de temps']) {
+      await dire(phrase);
+      await geste(() => voix.noteAssistantReply(`Réponse à ${phrase}.`));
+      expect(voix.speakingText).toContain(phrase);
+      await geste(finDeLaVoix);
+      expect(voix.speakingText).toBeNull();
+      await entendre(silence(20));
+    }
+    expect(envoye.map(([texte]) => texte)).toEqual(['fais-moi un support', 'plus large, dix centimètres', 'et combien de temps']);
+    expect(dit).toHaveLength(3);
+    expect(bauxMax).toBe(1);
+  });
+
+  it('jamais une écoute sans fin : une minute sans un mot, et « Jarvis » redevient nécessaire ; l’appel reste', async () => {
+    await geste(voix.appeler);
+    await entendre(silence(62));
+    expect(voix.inVoiceConversation).toBe(false);
+    expect(voix.appel).not.toBeNull();
+    await dire('ce que dit la télé');
+    expect(envoye).toEqual([]);
+    await geste(wake);
+    await dire('Jarvis, mets du jazz');
+    expect(envoye).toEqual([['mets du jazz', undefined]]);
+  });
+
+  it('raccrocher coupe vraiment : plus rien ne part, la voix se tait, la réponse en route ne se dit pas', async () => {
+    await geste(voix.appeler);
+    await dire('raconte');
+    await geste(voix.raccrocher);
+    expect(voix.appel).toBeNull();
+    await geste(() => voix.noteAssistantReply('Une longue histoire.'));
+    expect(dit).toEqual([]);
+    await dire('et après');
+    expect(envoye).toHaveLength(1);
+    // Une réponse suivante, à une question tapée, se dit comme avant.
+    await geste(() => voix.noteAssistantReply('Autre réponse.'));
+    expect(dit).toEqual(['Autre réponse.']);
+  });
+
+  it('écoute permanente coupée : le micro s’ouvre pour l’appel, se ferme au micro coupé et en raccrochant', async () => {
+    ouvrir(false);
+    expect(baux).toBe(0);
+    await geste(voix.appeler);
+    expect(baux).toBe(1);
+    await dire('bonjour');
+    expect(envoye).toHaveLength(1);
+    await geste(() => voix.noteAssistantReply('Bonjour.'));
+    await geste(finDeLaVoix);
+    await geste(() => voix.couperMicro(true));
+    expect(baux).toBe(0);
+    await dire('rien ne doit partir');
+    expect(envoye).toHaveLength(1);
+    await geste(() => voix.couperMicro(false));
+    expect(baux).toBe(1);
+    await dire('me revoilà');
+    expect(envoye).toHaveLength(2);
+    await geste(voix.raccrocher);
+    expect(baux).toBe(0);
+    expect(voix.state).toBe('idle');
+    expect(bauxMax).toBe(1);
+  });
+
+  it('« stop » le fait taire sans finir l’appel ; « merci c’est bon » rend l’écoute au mot de réveil', async () => {
+    await geste(voix.appeler);
+    await dire('raconte');
+    await geste(() => voix.noteAssistantReply('Il était une fois…'));
+    await dire('stop');
+    expect(coupees).toBeGreaterThan(0);
+    await dire('plutôt la météo');
+    expect(envoye.map(([texte]) => texte)).toEqual(['raconte', 'plutôt la météo']);
+    await geste(() => voix.noteAssistantReply('Soleil.'));
+    await geste(finDeLaVoix);
+    await dire('merci c’est bon');
+    expect(voix.inVoiceConversation).toBe(false);
+    expect(voix.appel).not.toBeNull();
+  });
+});

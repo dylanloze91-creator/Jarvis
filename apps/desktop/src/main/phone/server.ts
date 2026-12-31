@@ -43,6 +43,7 @@ import {
 import type { ChatEvent, SendChatInput, TeamValidationInput } from '../../shared/ipc.js';
 import type { InitiativeService } from '../initiative/service.js';
 import { answeredPage, askPage, sendAnswerPage } from './pageReponse.js';
+import { PHONE_NUEE_CSS, PHONE_NUEE_HTML, PHONE_NUEE_JS } from './pageNuee.js';
 import { PHONE_CSS, PHONE_HTML, PHONE_JS, PHONE_MANIFEST, PHONE_SW } from './page.js';
 import type { PhoneFilesBridge } from './partage.js';
 import type { PhonePushBridge } from './push.js';
@@ -162,6 +163,8 @@ export interface PhoneServerDeps {
    * chef d'orchestre : `/api/mode` répond 404 et la page est celle d'avant.
    */
   initiative?: PhoneInitiativeBridge;
+  /** Carte 18b : l'aspect choisi sur le PC est « Nuée ». Absent ou faux : la page d'avant. */
+  nuee?: () => boolean;
   /** Réglages offerts au téléphone. Absent : `/api/settings` répond 404 et l'onglet reste caché. */
   settings?: PhoneSettingsBridge;
   /**
@@ -762,9 +765,17 @@ export class PhoneServer {
   }
 
   private async serveStatic(path: string, res: ServerResponse): Promise<void> {
+    const nuee = this.deps.nuee?.() === true;
+    const html = nuee ? PHONE_NUEE_HTML : PHONE_HTML;
     const files: Record<string, { type: string; body: string }> = {
-      '/': { type: 'text/html; charset=utf-8', body: PHONE_HTML },
-      '/index.html': { type: 'text/html; charset=utf-8', body: PHONE_HTML },
+      '/': { type: 'text/html; charset=utf-8', body: html },
+      '/index.html': { type: 'text/html; charset=utf-8', body: html },
+      ...(nuee
+        ? {
+            '/nuee.css': { type: 'text/css; charset=utf-8', body: PHONE_NUEE_CSS },
+            '/nuee.js': { type: 'text/javascript; charset=utf-8', body: PHONE_NUEE_JS },
+          }
+        : {}),
       '/app.js': { type: 'text/javascript; charset=utf-8', body: PHONE_JS },
       '/app.css': { type: 'text/css; charset=utf-8', body: PHONE_CSS },
       '/manifest.webmanifest': { type: 'application/manifest+json; charset=utf-8', body: PHONE_MANIFEST },

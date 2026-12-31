@@ -546,6 +546,16 @@ une enceinte non modifiée garde exactement le même comportement ; `orchestra.c
 - la page d'un projet s'affiche dans un cadre d'une autre origine (`frame-src http://127.0.0.1:*`), sans aucun canal de Jarvis ; un programme ne se lance qu'après une carte ;
 - pas de bouton « Logiciels branchés » tant que la 15g n'est pas validée.
 
+### L'appel avec la Nuée, et le téléphone (carte 18b, branche `claude/equipe-18b-appel`, 31 décembre 2026)
+
+- un appel ne s'ouvre que par le bouton « Appeler », avec l'aspect Nuée ; c'est le même `useVoice` : un seul micro, une seule dictée, rien d'enregistré ;
+- pendant un appel, ses phrases partent sans « Jarvis » ni vérification ; **jamais une écoute sans fin** : une minute sans un mot (`CALL_SILENCE_MS`) et « Jarvis » redevient nécessaire ;
+- raccrocher ferme le micro s'il n'était ouvert que pour l'appel, et la réponse encore en route ne se dit pas ; « Micro » le ferme vraiment (le bail est rendu) ;
+- `voixSortante` lit une copie du son pour la sphère : ne jamais rien brancher entre la voix et le haut-parleur ;
+- l'or et le nom de l'équipe viennent de l'événement `route` du tour, seulement pendant qu'il travaille ; rien d'inventé ;
+- la discussion reste montée sous l'appel (brouillon gardé) ; une carte à valider passe devant la sphère ;
+- téléphone : `pageNuee.ts` ajoute une feuille de style et un dessin ; sans l'aspect, la page est la même au caractère près ; pas de bouton « Appeler » tant que la page ne sait pas écouter en continu.
+
 ### Les ratés de Jarvis (carte 11b, branche `claude/equipe-11b-rates`, 30 décembre 2026)
 
 - repérés par règles (`packages/core/src/rates/reperer.ts`), avec le chef d'orchestre seulement, en silence : aucune question, et la phrase suit son chemin ; dans le doute rien n'est noté ; « non, en jaune » est une retouche ;

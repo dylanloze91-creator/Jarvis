@@ -651,6 +651,7 @@ export {
   type WakeAddress,
 } from './speech/addressee.js';
 export {
+  CALL_SILENCE_MS,
   ConversationSession,
   FOLLOW_UP_WINDOW_MS,
   type ConversationSessionOptions,

@@ -22,7 +22,7 @@ vi.stubGlobal('document', { hasFocus: () => true });
 vi.stubGlobal('window', { matchMedia: () => ({ matches: false }) });
 
 const rien = (): void => undefined;
-const voice = { state: 'sleeping', level: 0, mic: { phase: 'open', muted: false, opens: 0, inputs: [], timings: {} } } as never;
+const voice = { state: 'sleeping', level: 0, speakingText: null, entend: false, appel: null, mic: { phase: 'open', muted: false, opens: 0, inputs: [], timings: {} } } as never;
 const send = vi.fn();
 const discussion = (plus: object = {}): NueeShellProps['chat'] => ({ items: [], busy: false, waiting: null, confirmation: null, conversationId: null, send, cancel: rien, respond: rien, ...plus }) as never;
 const fenetre = (plus: Partial<NueeShellProps> = {}): string =>
@@ -123,10 +123,14 @@ describe('la sphère ne coûte que quand on la regarde', () => {
     expect(cadence({ ...vue, devant: false, moment: 'reflechit' })).toBe(30);
   });
   it('ce que Jarvis fait vraiment', () => {
-    expect(momentDe({ state: 'sleeping' }, false)).toBe('attend');
-    expect(momentDe({ state: 'sleeping' }, true)).toBe('reflechit');
-    expect(momentDe({ state: 'listening' }, true)).toBe('ecoute');
-    expect(momentDe({ state: 'speaking' }, true)).toBe('parle');
+    const calme = { speakingText: null, entend: false, appel: null };
+    expect(momentDe({ ...calme, state: 'sleeping' }, false)).toBe('attend');
+    expect(momentDe({ ...calme, state: 'sleeping' }, true)).toBe('reflechit');
+    expect(momentDe({ ...calme, state: 'listening' }, false)).toBe('ecoute');
+    // Micro resté ouvert pendant qu'il cherche : il réfléchit ; qu'on lui parle alors, il écoute.
+    expect(momentDe({ ...calme, state: 'listening' }, true)).toBe('reflechit');
+    expect(momentDe({ ...calme, state: 'listening', entend: true }, true)).toBe('ecoute');
+    expect(momentDe({ ...calme, state: 'speaking' }, true)).toBe('parle');
   });
   it('d’un moment à l’autre en douceur, sans rien perdre', () => {
     let poids = { attend: 1, ecoute: 0, reflechit: 0, parle: 0 };

@@ -28,6 +28,7 @@ import { OnboardingSummary } from '@/components/onboarding/OnboardingSummary';
 import { SETTINGS_SPECIAL_LINKS } from '@/components/settings/settingsDeepLinks';
 import { UpdateBadge } from '@/components/UpdateBadge';
 import { Button } from '@/components/ui/button';
+import { apercuAppel } from '@/preview/appelSample';
 import { useChat } from '@/hooks/useChat';
 import { useSharedDiscussion } from '@/hooks/useSharedDiscussion';
 import { useUpdate } from '@/hooks/useUpdate';
@@ -172,6 +173,7 @@ export default function App() {
     voiceKeyConfigured: status?.voiceKeyConfigured ?? false,
     onTranscript: onVoiceTranscript,
   });
+  const nuee = apercuAppel(sceneFromLocation(), voice, chat);
   voiceRef.current = voice;
   // Lot 6 : pendant une dictée ou une lecture à voix haute, une nouvelle attend.
   const voiceBusy = voice.state === 'listening' || voice.state === 'speaking';
@@ -265,7 +267,7 @@ export default function App() {
     if (scene === 'chat') {
       seeded.current = true;
       chat.load(SAMPLE_CONVERSATION);
-    } else if (scene === 'piece') {
+    } else if (scene === 'piece' || (scene?.startsWith('appel-') && scene !== 'appel-attend')) {
       seeded.current = true;
       chat.load(SAMPLE_PIECE);
     } else if (scene === 'chat-mission-questions') {
@@ -470,8 +472,8 @@ export default function App() {
         status={status}
         booting={booting}
         bootError={bootError}
-        chat={chat}
-        voice={voice}
+        chat={nuee.chat}
+        voice={nuee.voice}
         update={update.state}
         onInstallUpdate={update.install}
         onSaved={enregistrer}

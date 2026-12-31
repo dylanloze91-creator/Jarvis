@@ -1,3 +1,4 @@
+import { PHONE_HTML, PHONE_JS } from './page.js';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { request } from 'node:http';
 import { tmpdir } from 'node:os';
@@ -101,7 +102,7 @@ afterEach(async () => {
   servers = [];
 });
 
-async function setup(script: (sender: PhoneSender, input: SendChatInput) => Promise<void> | void = () => undefined) {
+async function setup(script: (sender: PhoneSender, input: SendChatInput) => Promise<void> | void = () => undefined, plus: { nuee?: () => boolean } = {}) {
   const store = new PhoneStore(() => join(dir, `phone-${Math.random().toString(36).slice(2)}.json`));
   await store.load();
   const chat = new FakeChat(script);
@@ -115,6 +116,7 @@ async function setup(script: (sender: PhoneSender, input: SendChatInput) => Prom
     version: () => '5.0.63',
     phoneVoice: async () => 'device',
     onPaired: (device) => paired.push(device.name),
+    ...plus,
   });
   await server.start(0);
   servers.push(server);
@@ -127,6 +129,31 @@ async function setup(script: (sender: PhoneSender, input: SendChatInput) => Prom
   };
   return { store, chat, server, port, paired, pairPhone };
 }
+
+describe('l’aspect Nuée du téléphone (18b)', () => {
+  it('éteint, la page est celle d’avant au caractère près, et ses fichiers à lui n’existent pas', async () => {
+    const { port } = await setup();
+    expect((await call(port, '/')).body).toBe(PHONE_HTML);
+    expect((await call(port, '/nuee.css')).status).toBe(404);
+    expect((await call(port, '/nuee.js')).status).toBe(404);
+  });
+
+  it('allumé, seulement une feuille de style, une toile et son dessin en plus ; il suit le réglage sans redémarrer', async () => {
+    let nuee = true;
+    const { port } = await setup(undefined, { nuee: () => nuee });
+    const page = await call(port, '/');
+    expect(page.headers['content-security-policy']).toContain("script-src 'self'");
+    expect(page.body).toContain('href="/nuee.css"');
+    expect(page.body.replace('<link rel="stylesheet" href="/nuee.css">\n', '').replace('\n<script src="/nuee.js" defer></script>', '').replace('\n  <canvas id="nuee" aria-hidden="true"></canvas>', '').replace('#030405', '#05080d')).toBe(PHONE_HTML);
+    expect((await call(port, '/app.js')).body).toBe(PHONE_JS);
+    const dessin = (await call(port, '/nuee.js')).body;
+    // La sphère regarde la page : ni micro, ni réseau, ni texte écrit.
+    expect(dessin).not.toMatch(/getUserMedia|SpeechRecognition|fetch|XMLHttp|innerHTML|textContent|localStorage/);
+    expect((await call(port, '/nuee.css')).status).toBe(200);
+    nuee = false;
+    expect((await call(port, '/')).body).toBe(PHONE_HTML);
+  });
+});
 
 describe('serveur du téléphone (5.0.63)', () => {
   it('sert la page, le script, le style, le manifeste et l’icône, avec une politique stricte', async () => {

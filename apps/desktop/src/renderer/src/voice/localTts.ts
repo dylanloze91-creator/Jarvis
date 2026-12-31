@@ -5,6 +5,7 @@ import type {
   TextToSpeechProvider,
   VoiceDescriptor,
 } from '@jarvis/core';
+import { voixSortante } from './voixSortante';
 
 export const localTtsDescriptor: TextToSpeechDescriptor = {
   id: 'browser-local',
@@ -54,6 +55,10 @@ export class LocalBrowserTtsProvider implements TextToSpeechProvider {
     let stopped = false;
     utterance.onstart = () => {
       if (!stopped) handlers.onStart?.();
+    };
+    // Le son de Windows ne se lit pas : la sphère suit au moins le début de chaque mot.
+    utterance.onboundary = () => {
+      if (!stopped) voixSortante.motDit();
     };
     utterance.onend = () => {
       if (!stopped) handlers.onEnd?.();

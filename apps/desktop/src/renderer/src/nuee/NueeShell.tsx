@@ -3,11 +3,12 @@
  * rangés en bas. Un habillage : la discussion, l'envoi, les cartes de confirmation et les panneaux sont ceux d'avant, et ce
  * fichier ne fait que les placer. Absent du réglage « Aspect », rien d'ici ne s'affiche.
  */
-import { Maximize2, Menu, MessageSquare, Minimize2, Pin, PinOff, Plus, X } from 'lucide-react';
+import { Maximize2, Menu, MessageSquare, Minimize2, Phone, PhoneOff, Pin, PinOff, Plus, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Conversation, Settings } from '@jarvis/core';
 import { BandeauPanel } from '@/bandeau/BandeauPanel';
 import { AuditPanel } from '@/components/AuditPanel';
+import { Appel, Chrono, equipeAuTravail } from './Appel';
 import { Developpement } from './dev/Developpement';
 import { HealthBanner } from '@/components/HealthBanner';
 import { HistoryPanel } from '@/components/HistoryPanel';
@@ -32,6 +33,7 @@ import { derniere, SphereNuee, type MesureSphere } from './SphereNuee';
 import { Tout } from './Tout';
 import './nuee.css';
 import './dev/developpement.css';
+import './appel.css';
 
 export interface NueeShellProps {
   /** La grande fenêtre ; sinon la petite, 720 × 520. */
@@ -61,10 +63,12 @@ export interface NueeShellProps {
 }
 
 /** Ce que Jarvis fait vraiment, rien d'autre. */
-export function momentDe(voice: Pick<UseVoiceResult, 'state'>, busy: boolean): Moment {
-  if (voice.state === 'listening') return 'ecoute';
-  if (voice.state === 'speaking') return 'parle';
-  return busy ? 'reflechit' : 'attend';
+export function momentDe(voice: Pick<UseVoiceResult, 'state' | 'speakingText' | 'entend' | 'appel'>, busy: boolean): Moment {
+  if (voice.state === 'speaking' || voice.speakingText) return 'parle';
+  if (voice.entend) return 'ecoute';
+  if (busy) return 'reflechit';
+  // Le micro reste ouvert après une réponse : en temps normal ça se dit « il écoute » ; pendant un appel, il attend.
+  return voice.state === 'listening' && !voice.appel ? 'ecoute' : 'attend';
 }
 const DIT: Record<Moment, string> = { attend: 'Prêt', ecoute: 'Il écoute', reflechit: 'Il réfléchit', parle: 'Il parle' };
 
@@ -120,7 +124,26 @@ export function NueeShell(props: NueeShellProps) {
 
   const moment = momentDe(voice, chat.busy);
   // Le panneau « Machine » dit ce que la sphère coûte : elle continue dessous.
-  const couverte = volet !== null && volet !== 'machine' && !developpeur;
+  /** L'appel est en plein écran, ou réduit pendant qu'il lit la discussion ; il continue dans les deux cas. */
+  const [reduit, setReduit] = useState(false);
+  const enAppel = voice.appel !== null;
+  const plein = enAppel && !reduit;
+  useEffect(() => {
+    if (!enAppel) setReduit(false);
+  }, [enAppel]);
+  // Échap : de l'appel à la discussion. Il ne raccroche pas, et ne cache pas la fenêtre.
+  useEffect(() => {
+    if (!plein) return;
+    const touche = (event: KeyboardEvent): void => {
+      if (event.key !== 'Escape' || chat.confirmation) return;
+      event.stopImmediatePropagation();
+      setReduit(true);
+    };
+    window.addEventListener('keydown', touche, true);
+    return () => window.removeEventListener('keydown', touche, true);
+  }, [plein, chat.confirmation !== null]);
+  const equipe = plein ? equipeAuTravail(chat.items, chat.busy) : null;
+  const couverte = !plein && volet !== null && volet !== 'machine' && !developpeur;
   const situation = useSituation(moment, machine.snapshot?.jeu === true, machine.snapshot?.cachee === true, couverte);
   const mesure = useRef<MesureSphere>({ imagesParSeconde: 0, coutMs: null, largeur: 0, hauteur: 0, absente: false });
   const piece = useMemo(() => derniere(chat.items), [chat.items]);
@@ -171,8 +194,8 @@ export function NueeShell(props: NueeShellProps) {
   const epingle = settings?.stayVisibleOnBlur === true;
 
   return (
-    <div className={cn('nuee', grand ? 'nuee-grand' : 'nuee-petit', developpeur && 'nuee-dev')} data-ui-ready={booting ? 'no' : 'yes'} data-ui-view={view} data-ui-layout={grand ? 'dashboard' : 'compact'} data-ui-aspect="nuee" data-moment={moment} data-vide={vide || undefined}>
-      <SphereNuee className="nuee-sphere" situation={situation.vue} voix={moment === 'ecoute' || moment === 'parle' ? normalizedLevel(voice.level) : 0} piece={piece} code={developpeur} mesure={mesure} />
+    <div className={cn('nuee', grand ? 'nuee-grand' : 'nuee-petit', developpeur && 'nuee-dev')} data-ui-ready={booting ? 'no' : 'yes'} data-ui-view={view} data-ui-layout={grand ? 'dashboard' : 'compact'} data-ui-aspect="nuee" data-moment={moment} data-vide={vide || undefined} data-appel={plein ? 'plein' : enAppel ? 'reduit' : undefined}>
+      <SphereNuee className="nuee-sphere" situation={situation.vue} voix={moment === 'ecoute' || moment === 'parle' ? normalizedLevel(voice.level) : 0} piece={piece} code={developpeur && !plein} equipe={equipe !== null} mesure={mesure} />
       <div className="nuee-ombre" aria-hidden />
 
       <header className="nuee-tete drag-region">
@@ -192,6 +215,25 @@ export function NueeShell(props: NueeShellProps) {
           <button type="button" title="Nouvelle discussion" aria-label="Nouvelle discussion" onClick={() => { setPropre(null); props.onNew(); }}>
             <Plus />
           </button>
+          {voice.appel ? (
+            <span className="nuee-en-appel" role="timer">
+              En appel <Chrono depuis={voice.appel.depuis} />
+            </span>
+          ) : null}
+          {enAppel && !plein ? (
+            <>
+              <button type="button" className="nuee-appeler" data-nuee-reprendre onClick={() => setReduit(false)}>
+                <Phone /> <span>Voir l’appel</span>
+              </button>
+              <button type="button" className="nuee-raccrocher" title="Raccrocher" aria-label="Raccrocher" onClick={voice.raccrocher}>
+                <PhoneOff />
+              </button>
+            </>
+          ) : enAppel || !settings ? null : (
+            <button type="button" className="nuee-appeler" title="Parler à Jarvis, sans dire « Jarvis »" data-nuee-appeler onClick={voice.appeler}>
+              <Phone /> <span>Appeler</span>
+            </button>
+          )}
           {grand ? null : (
             <>
               <button type="button" title={epingle ? 'Rester ouverte (activé)' : 'Rester ouverte (désactivé : se masque au clic ailleurs)'} aria-label="Rester ouverte" aria-pressed={epingle} onClick={props.onToggleStayVisible}>
@@ -290,6 +332,24 @@ export function NueeShell(props: NueeShellProps) {
             </button>
           ))}
         </nav>
+      ) : null}
+      {plein ? (
+        <Appel
+          moment={moment}
+          voice={voice}
+          chat={chat}
+          parole={settings?.voice.ttsEnabled === true}
+          equipe={equipe}
+          accordAilleurs={accordCode}
+          onVoirAccord={() => {
+            setReduit(true);
+            if (!developpeur) ouvrir('developer');
+          }}
+          onDiscussion={() => {
+            setReduit(true);
+            if (volet !== null) ouvrir(null);
+          }}
+        />
       ) : null}
       {props.children}
     </div>

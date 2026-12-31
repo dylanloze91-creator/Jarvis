@@ -1,4 +1,5 @@
 import {
+  CALL_SILENCE_MS,
   COMMAND_STARTED_SPEECH_MS,
   ConversationSession,
   END_OF_SPEECH_RMS,
@@ -24,6 +25,7 @@ import { computeRms, listMicrophones, microphone } from './audioCapture';
 import type { MicrophoneStatus } from './microphone';
 import { createSttRegistry, createTtsRegistry, createWakeWordEngine } from './registries';
 import { wavBlobFromBytes } from './piperWavPlayback';
+import { voixSortante } from './voixSortante';
 import { startWakeWhenWindowVisible } from './voiceStartup';
 import { wakeLearningSession } from './wakeLearning/session';
 import { describeWhisperProgress, getWhisperPipeline, subscribeWhisperProgress } from './whisper/pipelineLoader';
@@ -90,6 +92,15 @@ export interface UseVoiceResult {
   listMicrophones: typeof listMicrophones;
   /** Nouvelle tentative d'ouverture du micro. */
   retryMicrophone: () => void;
+  /** Il parle à Jarvis en ce moment (et pas seulement : le micro est ouvert). */
+  entend: boolean;
+  /** L'appel en cours (carte 18b), ou `null`. `coupe` : micro fermé par le bouton. */
+  appel: { depuis: number; coupe: boolean } | null;
+  /** Ouvre un appel : il parle tout de suite, sans « Jarvis ». Même micro, même dictée, même voix qu'en temps normal. */
+  appeler: () => void;
+  /** Ferme l'appel : la voix se tait, et le micro se ferme s'il n'était ouvert que pour l'appel. */
+  raccrocher: () => void;
+  couperMicro: (coupe: boolean) => void;
 }
 
 function buildWakeWordDetectorConfig(
@@ -132,6 +143,15 @@ export function useVoice({
   const [speakingText, setSpeakingText] = useState<string | null>(null);
   const [inVoiceConversation, setInVoiceConversation] = useState(false);
   const [mic, setMic] = useState<MicrophoneStatus>(() => microphone.getStatus());
+  const [entend, setEntend] = useState(false);
+  const [appel, setAppel] = useState<UseVoiceResult['appel']>(null);
+  const tairLaSuite = useRef(false);
+  const appelRef = useRef(appel);
+  appelRef.current = appel;
+  /** Le micro est voulu : écoute permanente, ou appel ; jamais pendant un appel au micro coupé. */
+  const ecoute = settings !== null && !appel?.coupe && (settings.voice.enabled || appel !== null);
+  const ecouteRef = useRef(ecoute);
+  ecouteRef.current = ecoute;
 
   const sttRegistry = useMemo(() => createSttRegistry(), []);
   const ttsRegistry = useMemo(() => createTtsRegistry(), []);
@@ -185,8 +205,8 @@ export function useVoice({
 
   // 5.0.62 : délai pour enchaîner sans « Jarvis », appliqué sans couper la discussion en cours.
   useEffect(() => {
-    conversationRef.current.followUpMs = followUpWindowMs(settings?.voice);
-  }, [settings?.voice.followUpSeconds]);
+    conversationRef.current.followUpMs = appel ? CALL_SILENCE_MS : followUpWindowMs(settings?.voice);
+  }, [settings?.voice.followUpSeconds, appel !== null]);
 
   const setVoiceError = useCallback((message: string | null) => {
     if (voiceErrorTimerRef.current !== null) window.clearTimeout(voiceErrorTimerRef.current);
@@ -245,7 +265,7 @@ export function useVoice({
   }, []);
 
   const backToSleepOrIdle = useCallback(() => {
-    setVoiceState(settingsRef.current?.voice.enabled ? 'sleeping' : 'idle');
+    setVoiceState(ecouteRef.current ? 'sleeping' : 'idle');
   }, [setVoiceState]);
 
   const clearMaxDurationTimer = useCallback(() => {
@@ -275,6 +295,7 @@ export function useVoice({
 
   const returnToStandby = useCallback(() => {
     closingRef.current = false;
+    setEntend(false);
     clearMaxDurationTimer();
     sttControllerRef.current?.abort();
     sttControllerRef.current = null;
@@ -289,6 +310,7 @@ export function useVoice({
 
   const armHot = useCallback(() => {
     closingRef.current = false;
+    setEntend(false);
     clearMaxDurationTimer();
     sttControllerRef.current = null;
     endOfSpeechRef.current = new EndOfSpeechDetector(roomRef.current);
@@ -296,6 +318,14 @@ export function useVoice({
     hotTailRef.current.clear();
     setVoiceState('listening');
   }, [clearMaxDurationTimer, setVoiceState]);
+
+  /** Rien à envoyer : en temps normal, retour en veille ; pendant un appel, il peut reparler tout de suite. */
+  const attendre = useCallback(() => {
+    if (!appelRef.current) return returnToStandby();
+    conversationRef.current.openHot(audioMs());
+    armHot();
+    syncVoiceConversation();
+  }, [armHot, audioMs, returnToStandby, syncVoiceConversation]);
 
   const finalizeTranscript = useCallback(
     (text: string, failed = false) => {
@@ -326,7 +356,8 @@ export function useVoice({
         wakeLearningSession.outcome(decision.kind === 'stop' ? 'stop' : sent, failed);
       }
       if (decision.kind === 'send') {
-        onTranscriptRef.current(sent, unsure ? { followUp: true } : undefined);
+        // Un appel lui est adressé : pas de vérification, donc pas d'attente en plus.
+        onTranscriptRef.current(sent, unsure && !appelRef.current ? { followUp: true } : undefined);
         armHot();
         syncVoiceConversation();
         return;
@@ -334,17 +365,19 @@ export function useVoice({
       if (decision.kind === 'stop') {
         ttsGenerationRef.current += 1;
         stopPlayback();
-        returnToStandby();
+        // « Stop » pendant un appel le fait taire ; « merci, c'est bon » le rend au mot de réveil.
+        if (/merci/i.test(text)) returnToStandby();
+        else attendre();
         return;
       }
       if (conversationRef.current.phase === 'standby') {
-        returnToStandby();
+        attendre();
         return;
       }
       armHot();
       syncVoiceConversation();
     },
-    [armHot, clearMaxDurationTimer, returnToStandby, stopPlayback, wakeMatch, syncVoiceConversation],
+    [armHot, attendre, clearMaxDurationTimer, returnToStandby, stopPlayback, wakeMatch, syncVoiceConversation],
   );
 
   const finishListening = useCallback(() => {
@@ -365,6 +398,7 @@ export function useVoice({
   const beginListening = useCallback(() => {
     if (conversationRef.current.acceptWake(audioMs()) !== 'started') return;
     syncVoiceConversation();
+    setEntend(true);
     closingRef.current = false;
     microphoneLog(
       `[latence] réveil · audio ${audioClockRef.current.toFixed(2)} s · dernière parole ${Math.round((audioClockRef.current - lastVoiceClockRef.current) * 1000)} ms avant`,
@@ -424,6 +458,7 @@ export function useVoice({
   const beginFollowUp = useCallback(
     (frames: Float32Array[], sampleRate: number) => {
       closingRef.current = false;
+      setEntend(true);
       setVoiceState('listening');
       setLiveTranscript('');
       const provider = resolveStt();
@@ -554,6 +589,7 @@ export function useVoice({
     closingRef.current = false;
     conversationRef.current.standby();
     syncVoiceConversation();
+    setEntend(false);
     levelRef.current = 0;
     setLevel(0);
     setLiveTranscript('');
@@ -576,7 +612,7 @@ export function useVoice({
   // (débranché, changé, pilote relancé) ne redémarre pas le moteur.
   useEffect(() => {
     if (!settings) return;
-    if (!settings.voice.enabled) {
+    if (!ecoute) {
       stopEngines();
       setVoiceState('idle');
       return;
@@ -599,7 +635,34 @@ export function useVoice({
     };
     // Volontairement limité à l'activation : le micro et la configuration
     // du mot de réveil sont appliqués par les autres effets.
-  }, [settings?.voice.enabled]);
+  }, [settings ? ecoute : null]);
+
+  // L'appel s'ouvre, ou le micro est remis : il parle sans dire « Jarvis ». Après l'effet du micro, qui vient de passer en veille.
+  useEffect(() => {
+    if (!appel || appel.coupe) return;
+    const session = conversationRef.current;
+    if (session.phase !== 'standby') return;
+    session.openHot(audioMs());
+    armHot();
+    syncVoiceConversation();
+  }, [appel]);
+
+  const appeler = useCallback(() => {
+    if (appelRef.current) return;
+    tairLaSuite.current = false;
+    setAppel({ depuis: Date.now(), coupe: false });
+  }, []);
+
+  const raccrocher = useCallback(() => {
+    if (!appelRef.current) return;
+    appelRef.current = null;
+    setAppel(null);
+    // La réponse encore en route s'écrira ; elle ne se dira pas après l'appel.
+    tairLaSuite.current = conversationRef.current.awaitingReply;
+    endConversation();
+  }, [endConversation]);
+
+  const couperMicro = useCallback((coupe: boolean) => setAppel((avant) => (avant ? { ...avant, coupe } : null)), []);
 
   useEffect(() => {
     if (!settings?.voice.enabled || !settings.voice.wakeLearning) return;
@@ -641,6 +704,7 @@ export function useVoice({
     const url = URL.createObjectURL(blob);
     const audio = new Audio(url);
     audioElementRef.current = audio;
+    voixSortante.suivre(audio, data);
     audio.addEventListener('ended', () => {
       URL.revokeObjectURL(url);
       onEnd();
@@ -722,6 +786,10 @@ export function useVoice({
 
   const noteAssistantReply = useCallback(
     (text: string) => {
+      if (tairLaSuite.current) {
+        tairLaSuite.current = false;
+        return;
+      }
       const session = conversationRef.current;
       if (!session.showListening || session.phase === 'command' || session.phase === 'follow-up') {
         if (!session.showListening) speak(text);
@@ -783,7 +851,7 @@ export function useVoice({
     void microphone.retry();
   }, []);
 
-  const enabled = settings?.voice.enabled ?? false;
+  const enabled = ecoute;
   const effectiveState: VoiceState = enabled && mic.phase === 'error' ? 'error' : state;
 
   return {
@@ -804,6 +872,11 @@ export function useVoice({
     endConversation,
     listMicrophones,
     retryMicrophone,
+    entend,
+    appel,
+    appeler,
+    raccrocher,
+    couperMicro,
   };
 }
 

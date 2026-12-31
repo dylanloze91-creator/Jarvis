@@ -127,6 +127,8 @@ export interface ImageNuee {
   poids: Readonly<Record<Moment, number>>;
   /** 0 : pas de pièce ; 1 : la pièce est formée au milieu. */
   piece: number;
+  /** 0 à 1 : une équipe travaille, la surface se lève en or à droite, sous son nom. */
+  equipe?: number;
 }
 
 export class SphereGl {
@@ -188,7 +190,7 @@ export class SphereGl {
     this.cibles = { scene: this.cible(l, h), quart: paire(4), seizieme: paire(16) };
   }
 
-  dessiner({ temps: t, voix, poids, piece }: ImageNuee): void {
+  dessiner({ temps: t, voix, poids, piece, equipe = 0 }: ImageNuee): void {
     const { gl, cibles } = this;
     if (!cibles || gl.isContextLost()) return;
     const mesure = this.commencerMesure();
@@ -222,8 +224,8 @@ export class SphereGl {
       gl.uniform2f(this.lieu(p, 'centre'), 0, 0);
       gl.uniform4f(this.lieu(p, 'w'), ...(MOMENTS.map((one) => poids[one]) as [number, number, number, number]));
       gl.uniform1f(this.lieu(p, 'vie'), piece);
-      gl.uniform1f(this.lieu(p, 'force'), 0);
-      gl.uniform3f(this.lieu(p, 'actif'), 0, 1, 0);
+      gl.uniform1f(this.lieu(p, 'force'), equipe);
+      gl.uniform3f(this.lieu(p, 'actif'), 0.93, 0.16, 0.33);
       gl.bindVertexArray(nuage.tableau);
       gl.drawArrays(gl.POINTS, 0, Math.ceil(nuage.nombre * part));
     }

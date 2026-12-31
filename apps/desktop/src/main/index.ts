@@ -1087,6 +1087,7 @@ const phoneFiles = new PhoneFileShare({
   log: (line) => console.info(line),
 });
 const phone = new PhoneService({
+  nuee: () => settings.aspect === 'nuee',
   yeux: () => yeux.actif(),
   files: phoneFiles,
   // Atelier 3D : images et STL d'une pièce, par liens à usage unique.

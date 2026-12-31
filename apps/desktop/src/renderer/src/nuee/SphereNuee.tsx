@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { lireStl, type AtelierEtat } from '@jarvis/core';
 import type { ChatItem } from '@/hooks/useChat';
+import { voixSortante } from '@/voice/voixSortante';
 import { avancerMoments, cadence, type Situation } from './cadence';
 import { maillageCode, pointsPiece } from './points';
 import { NUEE, type Moment } from './reglages';
@@ -38,6 +39,7 @@ export function SphereNuee({
   voix,
   piece,
   code = false,
+  equipe = false,
   mesure,
   className,
 }: {
@@ -47,13 +49,15 @@ export function SphereNuee({
   piece: { dossier: string; stl: string } | null;
   /** Le côté développement : le signe du code au milieu, à la place de la pièce. */
   code?: boolean;
+  /** Une équipe travaille vraiment. */
+  equipe?: boolean;
   mesure: { current: MesureSphere };
   className?: string;
 }) {
   const cadre = useRef<HTMLDivElement>(null);
   const [gl, setGl] = useState<SphereGl | null>(null);
-  const courante = useRef({ situation, voix });
-  courante.current = { situation, voix };
+  const courante = useRef({ situation, voix, equipe });
+  courante.current = { situation, voix, equipe };
   const vie = useRef({ vaut: 0, vise: 0 });
   /** Combien de fois la carte graphique a repris la toile (pilote relancé, mémoire pleine) ; au-delà, la fenêtre s'en passe. */
   const [pertes, setPertes] = useState(0);
@@ -89,18 +93,22 @@ export function SphereNuee({
     let temps = 12;
     let poids: Record<Moment, number> = { attend: 1, ecoute: 0, reflechit: 0, parle: 0 };
     let niveau = 0;
+    let or = 0;
     let avant = 0;
     let demande = 0;
     let comptees = 0;
     let depuis = 0;
     const image = (ecoule: number): void => {
-      const { situation: vue, voix: brut } = courante.current;
+      const { situation: vue, voix: entendue, equipe: auTravail } = courante.current;
+      // Son tour de parler : le bord suit sa voix à lui.
+      const brut = vue.moment === 'parle' ? voixSortante.niveau() : entendue;
+      or += ((auTravail ? 1 : 0) - or) * (vue.sansAnimation ? 1 : 1 - Math.exp(-ecoule * 3));
       temps += ecoule;
       poids = avancerMoments(poids, vue.moment, ecoule);
       niveau += (brut - niveau) * (1 - Math.exp(-ecoule * 14));
       const { current: v } = vie;
       v.vaut += Math.max(-ecoule * 1.6, Math.min(ecoule * 0.7, v.vise - v.vaut));
-      dessin.dessiner({ temps, voix: niveau, poids, piece: v.vaut });
+      dessin.dessiner({ temps, voix: niveau, poids, piece: v.vaut, equipe: or });
     };
     const mesurer = (): void => {
       if (!node.isConnected) return;
@@ -163,7 +171,7 @@ export function SphereNuee({
     };
   }, [mesure, pertes]);
 
-  useEffect(() => reveiller.current(), [situation]);
+  useEffect(() => reveiller.current(), [situation, equipe]);
 
   const nom = code ? '{/}' : piece ? `${piece.dossier}/${piece.stl}` : '';
   useEffect(() => {

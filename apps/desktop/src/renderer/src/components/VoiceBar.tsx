@@ -18,7 +18,8 @@ interface VoiceBarProps {
  * composer.
  */
 export function VoiceBar({ voice, voiceEnabled, onEnable }: VoiceBarProps) {
-  if (!voiceEnabled) {
+  // Pendant un appel (carte 18b), le micro est ouvert même si l'écoute permanente est coupée.
+  if (!voiceEnabled && !voice.appel) {
     return (
       <div className="voice-strip">
         <span>
