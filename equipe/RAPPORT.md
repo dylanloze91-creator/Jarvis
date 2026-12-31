@@ -51,9 +51,9 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Correcteur
 
-- **État** : terminé, 31/12 8 h 07.
-- **Réparé, à recontrôler** : la 15b (commandes à la voix) : « la semaine prochaine » puis « jeudi » notait cette semaine ; c'est maintenant la semaine d'après.
-- **Avant de réunir la 15f** : elle doit reprendre cette réparation.
+- **État** : terminé, 31/12 9 h 39
+- **Contrôles d'avance bons** (sans Windows) : le tri des ratés (11b, `2cb3d2cf`), les tickets avec les avoirs (15f, `d4377921`) et « la nuit » (15c, `ec18f81d`).
+- **Prêtes à réunir, dans cet ordre** : 11b, 11d, 15f, 15c, une fois leur attente levée par le responsable.
 - **À demander à Dylan** : rien
 
 ## Testeur Windows
