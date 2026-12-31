@@ -1,6 +1,6 @@
 ---
 statut: a-faire
-pour: senior
+pour: renfort
 depend-de: 14
 ---
 
@@ -23,3 +23,4 @@ MCP est une prise standard entre une IA et un logiciel. Aujourd'hui, chaque logi
 ## Journal
 - 29/12, 17 h 40 (responsable) : écrite, d'après ses choix dans le rapport d'idées.
 - 31/12, 11 h 20 (responsable) : Dylan rappelle le but, une prise vers beaucoup d'outils. **Plus de choix à attendre de lui** : essais avec FreeCAD d'abord, Blender ensuite. Installer l'un ou l'autre, ou leur prise, attend toujours son oui. La carte part dès que la 14 est validée.
+- 31/12, 12 h 10 (responsable) : au **renfort**, tout de suite (demande de Dylan : le senior est arrêté). La 14 est contrôlée et se réunit : pars de `claude/equipe` si elle y est, sinon de `claude/equipe-14-modeles`. Construis et essaie avec de **fausses prises écrites par toi**, dont une piégée ; FreeCAD puis Blender en vrai attendent le PC et le oui de Dylan. Une bibliothèque sans rien à compiler et à licence libre peut entrer dans le projet : dis laquelle et pourquoi.

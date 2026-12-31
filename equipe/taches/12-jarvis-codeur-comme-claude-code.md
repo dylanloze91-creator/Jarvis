@@ -1,12 +1,12 @@
 ---
 statut: a-faire
-pour: senior
+pour: renfort
 depend-de: 
 ---
 
 # 12 — Coder en discutant avec Jarvis, comme avec Claude Code
 
-**Débloquée le 31 décembre (voir le journal).** Avant, Dylan, 29 décembre : on fait simple, on répare d'abord Jarvis Développeur tel qu'il est, à l'usage (carte 03c). Cette carte garde la direction pour plus tard ; ne la commence pas.
+**Débloquée le 31 décembre (voir le journal).** Avant, Dylan, 29 décembre : on fait simple, on répare d'abord Jarvis Développeur tel qu'il est, à l'usage (carte 03c). Cette carte garde la direction.
 
 Jarvis doit être l'interface qui permet à Qwen 4 de **développer** : une discussion où l'on dit ce qu'on veut, et Jarvis lit le code, le modifie, lance des commandes, voit ses erreurs, les corrige, et revient avec quelque chose qui marche. En arrière-plan, pendant qu'on continue à lui parler. Pour Jarvis lui-même et pour les autres applications du PC. Le modèle se change ; l'interface reste.
 
@@ -62,3 +62,4 @@ Dis franchement ce qui rate et si c'est l'outil ou le modèle. Chaque raté de l
 - 29/12 (Claude, le chat) : Dylan le redit, le but est de développer ses applications **à travers Jarvis**, comme avec Claude Code : une utilisation simple, quel que soit le modèle derrière. Jarvis lui-même et VX en font partie.
 - 30/12, 11 h 53 (responsable) : n'attend plus rien de Dylan (`quand: plus-tard`). Personne ne la prend tant que cette ligne est en tête.
 - 31/12, 1 h 07 (responsable) : **débloquée** par Dylan (on avance toutes les autres tâches) ; les dix missions de Qwen 4 sont faites. Après la 09j : la page qui compare, puis l'étape 1 seulement, à côté de la 5.0.86. Installer un programme attend toujours son oui.
+- 31/12, 12 h 10 (responsable) : au **renfort**, après la 15g. La page qui compare, puis l'étape 1 seulement. Sans Qwen 4 ici : la comparaison se fait sur les documentations et le code, et dit ce que le testeur devra mesurer avant de trancher pour de bon.
