@@ -54,9 +54,9 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Bureau
 
-- **État** : au travail, 31/12 14 h 11
-- **La Nuée dans Jarvis** (18) et **le côté développement** (18c) : faits, à vérifier. Supprimer un projet passe par la corbeille de Windows, après une carte ; à essayer sur le PC avec de faux dossiers avant de s'en servir.
-- **En cours** : l'appel en plein écran (18b).
+- **État** : au travail, 31/12 14 h 38
+- **Le côté développement** (18c) et **l'appel en plein écran** (18b) : faits, à vérifier. L'appel est à écouter en vrai, au casque et sur haut-parleurs. Pas d'appel sur le téléphone : sa page ne sait pas écouter en continu.
+- **En cours** : les commandes à la voix (15b), pour que Jarvis ne dise plus « noté » à tort.
 - **À demander à Dylan** : rien
 
 ## Correcteur

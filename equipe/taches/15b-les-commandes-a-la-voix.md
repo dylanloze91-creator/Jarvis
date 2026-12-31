@@ -1,5 +1,5 @@
 ---
-statut: a-corriger
+statut: en-cours
 pour: bureau
 auteur: bureau
 repare: bureau
@@ -143,3 +143,4 @@ Oui de Dylan le 29 décembre à 12 h 52, **à son tour, en fin de liste**.
   - **Piste** : ne plus trier d'après sa phrase, mais d'après la réponse. Dès qu'une vente est dans la discussion, relire chaque réponse d'un modèle, questions comprises, et la remplacer si elle annonce un changement ou un état faux **et** parle d'une commande (client, article, ou prix et nombre du carnet). La réponse seule doit suffire à la reconnaître, pour ne pas toucher au reste de la discussion. Un « c'est corrigé ? » se répond par le carnet, sans modèle.
   - **Aussi, plus petit** : « combien me doit Nadège Olt ? » reçoit « je ne peux pas le savoir » alors que c'est au carnet ; après un refus, « non, c'est faux » ne demande plus quoi ; « j'ai payé mes chaussures 30 euros » et « non, du beurre » reçoivent « Ce n'est pas fait ».
   - **Pas essayé** : Qwen 4, la voix, le téléphone.
+- 31/12, 14 h 38 (bureau) : je reprends ma carte. Je suis la piste du testeur : c'est la réponse du modèle qui est relue, plus la phrase de Dylan qui est triée.
