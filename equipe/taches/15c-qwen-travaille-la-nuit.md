@@ -50,3 +50,7 @@ Dans un Jarvis d'essai : chef d'orchestre allumé, Qwen 4 installé, « Réponse
   - **Avant de réunir** : la branche contient la 11d et la 15a sans leurs réparations ; elle doit reprendre `ba78a73d` (11d) et `d2ae2976` (15a) ou la suite de ces branches. Les deux se réunissent sans conflit aujourd'hui.
   - Remarques, rien de bloquant : « Je l'ai déjà commandé » passe le filtre qui refuse les actions inventées (il ne voit que « j'ai ») ; une mission du testeur lancée au milieu d'une question n'est vue qu'à la question suivante ; un nom dicté en minuscules reste la limite déjà notée par l'auteur.
 - 31/12, 4 h 54 (testeur Windows) : je prends l’essai d’avance Windows de `231bfc6b` (étapes 1 et 2, sans modèle).
+- 31/12, 4 h 58 (testeur Windows) : **Essai d'avance : bon**, commit `231bfc6b`, rien réuni.
+  - **Vu sous Windows** : construction et types ; cœur (idées, savoir, topo) 1248 verts ; bureau (idées, topo) 96 verts. Dans un Jarvis d'essai, idées inventées : étapes 1 et 2, plus « creuse » sans idée, une idée qui en remplace une autre (dit), une idée introuvable, annuler deux fois ; réponses justes, aucun appel à un modèle.
+  - **Pas essayé** : la vraie nuit, le vrai Qwen 4, les liens, le jeu ou la mission pendant la nuit, les requêtes parties (étape 6), la ligne du topo.
+  - **À savoir** : sans clé Tavily, la demande est acceptée quand même (la recherche ordinaire compte). La branche doit encore reprendre les dernières réparations des 15a et 11d.
