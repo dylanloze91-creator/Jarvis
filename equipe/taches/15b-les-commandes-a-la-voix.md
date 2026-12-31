@@ -83,3 +83,4 @@ Oui de Dylan le 29 décembre à 12 h 52, **à son tour, en fin de liste**.
     - Partent au modèle sans rien changer, et un modèle pourrait répondre « c'est corrigé » : « non, pas Paul, Karim » (alors que « c'est Karim pas Paul » et « non, Karim » marchent), « non, il a payé 35 euros », « en fait je l'ai vendu 35 » sans « euros », « non, 35 euros et pas 30, et mets de la musique ».
   - **Pour réunir** : la 15f doit reprendre `c611e640` (dans `unifiedChatSubmit.ts`, garder la sienne).
   - **Pas essayé** : Windows, la voix, le téléphone, un vrai modèle.
+- 31/12, 6 h 40 (testeur Windows) : je prends l’essai d’avance Windows de `c611e640`.
