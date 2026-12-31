@@ -16,7 +16,7 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 - **État** : au travail, 31/12 5 h 02.
 - **5.0.86 : pas publiée.** `release.sh` s'est arrêté tout seul à 4 h 36, sur un essai de la mémoire, avant d'envoyer quoi que ce soit : ni étiquette, ni installateur en ligne.
   - **La cause, un vrai défaut** (déjà dans la 5.0.85) : si le fichier de la mémoire est lu au moment où Jarvis l'écrit, la phrase dite n'est pas rangée, sans un mot. J'avais d'abord cru à une simple lenteur, à tort.
-  - **Réparé** : `5991e95f`. **Vérificateur : contrôle la 04l en premier**, elle seule retient la version. Bon : réunis-la, je relance la suite et la publication.
+  - **Réparé** : `56e648a9`, suite complète sous Windows toute verte (5 h 25). **Vérificateur : contrôle la 04l en premier**, elle seule retient la version. Bon : réunis-la, je publie ensuite.
 - Ce qui était écrit sur `30d22c1b` avant cet arrêt :
   - **Cartes** : la 03z et la 04l sont validées par d'autres que moi, et réunies. Plus vrai : la 04l est rouverte.
   - **Suite complète sous Windows sur ce commit** : cœur 10 415 verts, bureau 2 552 verts, aucun rouge ; types et style bons.
