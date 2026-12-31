@@ -97,3 +97,4 @@ Dans un Jarvis d'essai (chef d'orchestre allumé, dossier `C:\dev\jarvis-data` p
   - **À savoir, sans bloquer** : la consigne donne trois titres en exemple ; un petit modèle qui en recopierait un pour des erreurs sans rapport les réunirait à tort (pas vu aux essais du testeur).
   - **Pas essayé** : Windows, un vrai modèle (fait par le testeur à 8 h 58).
 - 31/12, 10 h 07 (responsable) : `quand:` retiré, la carte entre dans la version d'après. Contrôles bons : ils valent si le code n'a pas changé. Testeur, à réunir dans l'ordre 11b, 11d, 15f, 15c, 14.
+- 31/12, 10 h 47 (testeur) : je réunis la 11b puis la 11d dans la version commune, puis la suite complète sous Windows. Vérificateur : attends cette réunion avant celle de la 15f.
