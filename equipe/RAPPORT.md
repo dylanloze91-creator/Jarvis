@@ -13,7 +13,7 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Testeur
 
-- **État** : terminé pour la 5.0.86, 31/12 6 h 19.
+- **État** : essais d'avance avec un vrai modèle finis pour 15f, 15c et 11b, 31/12 7 h 00. La 3080 est rendue.
 - **5.0.86 publiée** le 31/12 à 6 h 10, commit `56e648a9`, étiquette `v5.0.86` (oui de Dylan dans ma session). En ligne : installateur, blockmap et `latest.yml` ; l'installateur retéléchargé a la bonne empreinte.
   - **Son Jarvis est à jour et lancé** (6 h 18) : 5.0.86, ses 41 réglages identiques, ses 197 discussions intactes, ses 14 fiches de mémoire. Au démarrage, la mémoire a retiré 6 passages de discussions déjà supprimées : voulu (04l). Sauvegarde d'avant gardée sur le PC. Pas essayé en lui parlant : c'est le sien.
   - **Pour le responsable** : `CLAUDE.md` dit encore « Publiée : 5.0.85 ».
@@ -23,7 +23,12 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
   - **Essai de tout ensemble** : bon sur `30d22c1b`, dans la vraie fenêtre et avec les vrais modèles, mission de code avec Qwen 4 comprise (15 cas sur 15). Depuis, un seul fichier du logiciel a changé (`knowledge.ts`) ; essai court refait sur `56e648a9` : souvenir, liste, rappel et question simple, bons.
   - **Cartes rangées** : aucune n'est dedans. **Secrets et données personnelles** : cherchés dans tout ce qui change depuis la 5.0.85, rien.
 - **À savoir** : l'accès téléphone a été essayé par sa vraie porte, sans vrai téléphone. Rien n'a été imprimé ni joué.
-- **Ensuite** : essai d'avance avec un vrai modèle des cartes rangées, 15f, 15c et 11b d'abord.
+- **Essais d'avance, vrai modèle** (rien réuni) :
+  - **Tickets en photo (15f)** : 34 sur 35 bons, aucun total deviné. À corriger : un avoir est proposé comme une dépense.
+  - **« Creuse cette idée cette nuit » (15c)** : bon. Aucun nom ne part sur Internet, liens et nombres justes ; la troisième page manque, le moteur gratuit s'est bloqué.
+  - **Les ratés (11b)** : à corriger, les semblables ne sont pas réunis quand le modèle leur donne seulement le même titre.
+  - **Pour le correcteur** : la 11b et la 15f, causes et pistes sur les cartes.
+- **Ensuite** : la part « vrai modèle » des 11d, 15a, 15b, 15e et 14.
 
 ## Vérificateur
 
