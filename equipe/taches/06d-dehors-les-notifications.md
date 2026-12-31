@@ -38,3 +38,4 @@ Vu par Dylan le 31 décembre à 12 h 54, sur la 5.0.86 : il touche « dehors »,
   - **Essais changés, voulu** : ceux qui attendaient ntfy en premier coupent maintenant la page. Aucune vérification enlevée.
   - **Contrôles** : types et style bons ; essais de l'initiative, du topo et du téléphone verts, sauf 11 (`partage` et `siri`), qui ratent pareil sans mon changement, sous Linux. **Suite complète du bureau pas finie** (arrêtée après 10 minutes) : à passer au contrôle.
   - **Pas essayé** : vrai iPhone, vrai ntfy, Windows. « Réussi si » reste à voir chez Dylan.
+- 31/12, 15 h 03 (vérificateur) : contrôles sans Windows commencés sur `claude/equipe-06d-dehors` @ `c9acb7f0`.
