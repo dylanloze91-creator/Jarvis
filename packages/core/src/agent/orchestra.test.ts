@@ -1,3 +1,4 @@
+import { REPARTITION_PROPOSEE } from '../modeles/repartition.js';
 import { describe, expect, it } from 'vitest';
 import { createMessage } from '../types.js';
 import { parseSettings } from '../settings.js';
@@ -22,7 +23,6 @@ import {
   teamPrompt,
   routerUserPrompt,
   solveArithmetic,
-  SUGGESTED_ORCHESTRA,
   teamAssignment,
   teamHasTool,
   teamMissedNotice,
@@ -177,7 +177,7 @@ describe('chef d’orchestre — équipes, modèles et réglages', () => {
 
   it('une équipe sans modèle choisi prend le cerveau, sur la carte', () => {
     expect(teamAssignment({ brain: 'qwen2.5:7b', teams: {} }, 'pc')).toEqual({ model: 'qwen2.5:7b', place: 'carte' });
-    expect(teamAssignment(SUGGESTED_ORCHESTRA, 'code')).toEqual({ model: 'qwen2.5-coder:7b', place: 'processeur' });
+    expect(teamAssignment(REPARTITION_PROPOSEE, 'code')).toEqual({ model: 'qwen2.5-coder:7b', place: 'processeur' });
   });
 
   it('options Ollama : processeur = num_gpu 0, réflexion coupée pour Qwen3, appels relus', () => {

@@ -131,7 +131,7 @@ export class StrataProcess {
     };
     child.on('error', gone);
     child.on('exit', gone);
-    this.deps.log?.('[strata] je lance Strata (sans charger Qwen 4 : il le fera à la première demande).');
+    this.deps.log?.('[strata] je lance Strata (sans charger la tête : il le fera à la première demande).');
     return null;
   }
 

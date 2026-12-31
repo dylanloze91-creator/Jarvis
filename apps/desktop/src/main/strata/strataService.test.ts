@@ -159,7 +159,7 @@ describe('Qwen 4 par Strata : le gardien (tâche 05d)', () => {
     expect(await stuck.ask()).toBe('strata');
     stuck.m.reponse = () => new Response('boum', { status: 500 });
     stuck.m.occupe = true;
-    await expect(stuck.ask()).rejects.toThrow('je ne charge pas Qwen 4 une seconde fois');
+    await expect(stuck.ask()).rejects.toThrow('je ne charge pas mon grand modèle une seconde fois');
     expect([stuck.m.double, stuck.m.chezOllama]).toEqual([false, false]);
     expect(service.status().relays).toBe(1);
   });
@@ -181,7 +181,7 @@ describe('Qwen 4 par Strata : le gardien (tâche 05d)', () => {
     expect(await ask()).toBe('strata');
     settings.vx = { enabled: true } as Settings['vx'];
     m.occupe = true;
-    await expect(ask()).rejects.toThrow('je ne charge pas Qwen 4 une seconde fois');
+    await expect(ask()).rejects.toThrow('je ne charge pas mon grand modèle une seconde fois');
     expect(m.chezOllama).toBe(false);
     m.occupe = false;
     expect(await ask()).toBe('ollama');
@@ -223,7 +223,7 @@ describe('Qwen 4 par Strata : le gardien (tâche 05d)', () => {
     const slow = monde({ enabled: true });
     slow.m.chezStrata = true;
     slow.m.lent = true;
-    await expect(slow.ask()).rejects.toThrow('je ne le charge pas ailleurs sans le savoir');
+    await expect(slow.ask()).rejects.toThrow('je ne la charge pas ailleurs sans le savoir');
     expect([slow.m.chezOllama, await slow.service.release(), slow.service.status().state]).toEqual([false, false, 'absent']);
     slow.m.lent = false;
     expect([await slow.ask(), slow.m.double]).toEqual(['strata', false]);

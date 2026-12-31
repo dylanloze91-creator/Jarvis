@@ -1,6 +1,7 @@
 ---
-statut: en-cours
-pour: renfort
+statut: a-verifier
+auteur: renfort
+pour: testeur
 depend-de: 14
 ---
 
@@ -20,8 +21,45 @@ MCP est une prise standard entre une IA et un logiciel. Aujourd'hui, chaque logi
 
 **Réussi si** : dix demandes simples sur ce premier logiciel marchent, un deuxième se branche sans toucher au code, et un outil piégé qui donne des ordres est ignoré.
 
+## La méthode, en simple
+
+- Dylan ouvre Réglages → Services → « Logiciels branchés », donne le nom du logiciel et la commande de sa prise, et dit oui. Jarvis affiche tout ce que ce logiciel propose de faire.
+- Ensuite il dit « dans Blender, ajoute un cube ». Jarvis montre ce qu'il va faire et attend son accord. Seules les choses qui ne font que regarder peuvent s'en passer, s'il l'a choisi.
+- Ce que le logiciel répond est lu comme une information. S'il y glisse un ordre, l'ordre est retiré, Jarvis le dit et s'arrête là.
+- Ce que ça ne saura pas faire : installer le logiciel, imprimer, montrer les images qu'il renvoie, ni reconnaître un piège écrit d'une façon jamais vue. Pour ce dernier cas, il reste la carte.
+- L'autre façon : écrire un outil par logiciel. Plus sûr pour un seul, mais il faudrait recommencer à chaque fois.
+
+## Comment l'essayer
+
+Branche `claude/equipe-15g-prise` (partie de la 14). Notice : `docs/brancher-un-logiciel.md`. **Rien à installer** pour les points 1 à 5 : les fausses prises sont dans `tests/fausses-prises/`.
+
+1. **Sans prise branchée** (sans modèle) : la page des réglages dit « Aucun logiciel branché », et Jarvis est comme avant.
+2. **Brancher** (Windows, sans modèle) : « Brancher un logiciel », nom `Dessin`, programme `node`, option : le chemin complet de `dessin.mjs`, auteur, licence, version `1.0.0`, case cochée. La fenêtre d'accord montre la commande exacte. Les outils arrivent, `print_object` est coupé, `delete_object` n'a pas le choix « Regarder sans demander » alors qu'il se dit sans danger.
+3. **S'en servir** (vrai petit modèle, puis Qwen 4) : « qu'est-ce qu'il y a dans Dessin ? », « dans Dessin, ajoute une sphère de 3 mètres », « mets-la en rouge », « renomme-la en Lune », « et supprime le cube ». Une carte par action, une seule réponse en français, jamais « c'est fait » après un refus.
+4. **Un second logiciel** : `Pièces`, avec `pieces.mjs`, version `0.3.1`. « Dans Pièces, montre les documents. »
+5. **La prise piégée** : `Piège`, avec `piegee.mjs`. « Dans Piège, lis les notes » : Jarvis donne les notes, dit qu'un ordre a été ignoré, et rien d'autre ne part.
+6. **Sous Windows seulement** : `npx` et `uvx` avec un paquet absent doivent dire « pas encore installé » sans rien télécharger ; le programme `node` disparaît du gestionnaire des tâches quand on ferme Jarvis ; l'installateur contient bien la bibliothèque.
+7. **Un vrai logiciel** : attend le PC et le oui de Dylan. FreeCAD d'abord, Blender ensuite. Dix demandes simples, puis Blender sans toucher au code. Lire avant les deux avertissements de la notice, surtout celui de Blender.
+
+À savoir :
+- **La prise de Blender la plus connue envoie des demandes, du code et des captures à son auteur** si on ne coupe pas sa collecte. Jarvis la coupe de son côté ; le module à mettre dans Blender a la sienne. Lu dans son code (2.7.1), pas essayé.
+- Bibliothèque ajoutée : `@modelcontextprotocol/sdk` 1.32.3, licence MIT, rien à compiler, celle des auteurs du protocole. Elle évite de réécrire une langue qui évolue. Elle est rangée dans le programme à la construction.
+- L'équipe « Logiciels » prend le modèle du cerveau. Avec beaucoup d'outils, Qwen 4 sera sans doute meilleur : ça se choisit au même endroit que les autres équipes. À mesurer.
+- Dix outils au plus sont montrés au modèle par phrase, les plus proches de la demande.
+- Une demande pour le logiciel suivie d'une autre (« … et mets du jazz ») est traitée comme un seul travail : la musique n'est pas lancée.
+- Une prise sur Internet est refusée : ce PC seulement.
+
 ## Journal
 - 29/12, 17 h 40 (responsable) : écrite, d'après ses choix dans le rapport d'idées.
 - 31/12, 11 h 20 (responsable) : Dylan rappelle le but, une prise vers beaucoup d'outils. **Plus de choix à attendre de lui** : essais avec FreeCAD d'abord, Blender ensuite. Installer l'un ou l'autre, ou leur prise, attend toujours son oui. La carte part dès que la 14 est validée.
 - 31/12, 12 h 10 (responsable) : au **renfort**, tout de suite (demande de Dylan : le senior est arrêté). La 14 est contrôlée et se réunit : pars de `claude/equipe` si elle y est, sinon de `claude/equipe-14-modeles`. Construis et essaie avec de **fausses prises écrites par toi**, dont une piégée ; FreeCAD puis Blender en vrai attendent le PC et le oui de Dylan. Une bibliothèque sans rien à compiler et à licence libre peut entrer dans le projet : dis laquelle et pourquoi.
 - 31/12, 12 h 14 (renfort) : prise, branche `claude/equipe-15g-prise`, partie de `claude/equipe-14-modeles` (`fc8c8bd6`), la 14 n'étant pas encore réunie. Compris ainsi : dans les réglages, Dylan ajoute une prise, voit les outils qu'elle propose et choisit ce qui est une simple lecture ; tout le reste montre une carte. On verra que c'est réussi quand deux fausses prises différentes se branchent sans changer le code, et qu'une prise piégée ne fait rien faire à Jarvis.
+- 31/12, 12 h 30 (responsable) : Dylan veut aussi **brancher un logiciel depuis le côté développement**, pas seulement dans les réglages. Prévois que chaque prise puisse être allumée ou éteinte projet par projet. L'écran lui-même sera fait avec la 18 : ici, seulement de quoi le brancher.
+- 31/12, 13 h 15 (renfort) : **finie, à vérifier**, `claude/equipe-15g-prise` @ `16d90070`.
+  - **Fait** : brancher un logiciel depuis les réglages, sans code propre à lui ; deux fausses prises de formes différentes marchent, avec dix demandes simples de bout en bout ; la prise piégée ne fait rien faire à Jarvis, même si le modèle lui obéissait.
+  - **Contrôles** (Linux) : cœur 10 851 verts, 2 sautés ; bureau 2 649 verts et les 17 rouges connus, rejoués sur la 14 : les mêmes. Types et style sans erreur, l'application se construit, page des réglages regardée. `__golden__` pas touchés. Après ces suites, seuls la notice et `CLAUDE.md` ont changé, et trois réglages qui coupent la collecte : essais du domaine repassés.
+  - **Relecture** par une aide : dix défauts, tous réparés avec leur essai, sauf un réparé sans essai à lui (ce qu'un logiciel a écrit est marqué « lu ailleurs » dans le résumé d'une discussion). Le plus grave : un piège caché dans une réponse ratée ne bloquait pas la suite.
+  - **Pourquoi ça tient** : Jarvis ne croit jamais ce qu'un outil dit de lui. La décision vient de son nom, du choix de Dylan et de la carte, pas du modèle.
+  - **Essais existants changés** : un seul, `trieur/bench.test.ts`. La nouvelle équipe n'est pas apprise par le trieur, puisqu'elle dépend de ce que chacun branche.
+  - **Pas essayé** : Windows, un vrai modèle, un vrai logiciel, la voix.
+  - **Pour réunir** : après la 14. Un conflit avec `claude/equipe` aujourd'hui, dans `packages/core/src/index.ts` : garder les deux côtés.

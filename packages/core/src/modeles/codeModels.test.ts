@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { CODE_MODEL_CATALOG, codeModelById, codeModelOptions } from './codeModels.js';
-import { calibrate, predictModel, type CalibrationRun } from './estimate.js';
-import { checkHardware, parseNvidiaSmi, type HardwareFacts } from './hardware.js';
+import { calibrate, predictModel, type CalibrationRun } from '../developer/estimate.js';
+import { checkHardware, parseNvidiaSmi, type HardwareFacts } from '../developer/hardware.js';
 import {
   EXPERTS_IN_RAM_VARIABLES,
   expertsInRamChanges,
   expertsInRamInstructions,
-} from './ollamaServer.js';
+} from '../developer/ollamaServer.js';
 
 const PC: HardwareFacts = {
   platform: 'win32',

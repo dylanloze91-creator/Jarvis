@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { TRIEUR_BASE_CANDIDATES } from './candidates.js';
+import { TRIEUR_BASE_CANDIDATES } from './trieurModeles.js';
 
 describe('trieur candidats modèle de base', () => {
   it('propose trois tailles 1–4B avec lien de licence Hugging Face', () => {

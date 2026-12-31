@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { CODE_MODEL_CATALOG } from '../developer/codeModels.js';
+import { CODE_MODEL_CATALOG } from '../modeles/codeModels.js';
 import { OLLAMA_DEFAULT_MODEL, OLLAMA_RECOMMENDED_NUM_CTX, OllamaProvider } from '../providers/ollama.js';
 import { defaultSettings, parseSettings } from '../settings.js';
 import {

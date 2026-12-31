@@ -1,3 +1,4 @@
+import { CODEURS_PREFERES, FAMILLE_A_EXPERTS, MODELE_CODE, TROP_GROS_POUR_6_GO } from '../../modeles/fiches.js';
 import { modelParamsB } from './difficulty.js';
 import {
   appendModelRun,
@@ -35,10 +36,10 @@ export function pickInstalledCompletionModel(installed: ReadonlySet<string>): st
   return null;
 }
 
-const MISSION_CODER_PREFER = ['qwen3.6:35b-a3b-coding', 'qwen2.5-coder:14b', 'qwen2.5-coder:7b'];
+const MISSION_CODER_PREFER = CODEURS_PREFERES;
 
 /** Codeur MoE déjà prévu pour une carte de 6 Go. Jamais téléchargé par la mission. */
-export const PREFERRED_SIX_GB_CODER = 'qwen3.6:35b-a3b-coding';
+export const PREFERRED_SIX_GB_CODER = MODELE_CODE;
 
 const SIX_GB = 6e9;
 /** Plafond toléré pour un codeur choisi par l'utilisateur (9B dense en Q4 : 6,2 Go). */
@@ -54,7 +55,7 @@ export function modelFitsSixGb(
   parameterSize?: string | null,
   options: { relaxed?: boolean } = {},
 ): boolean {
-  if (/qwen3\.8/i.test(name)) return false;
+  if (TROP_GROS_POUR_6_GO.test(name)) return false;
   if (/a3b/i.test(name)) return true;
   const params = modelParamsB(name, parameterSize);
   if (params === null) return true;
@@ -76,7 +77,7 @@ export function modelFitsSixGbRelaxed(name: string, parameterSize?: string | nul
  * carte même si son nom ne porte pas « a3b » (`qwen4-code` est le même modèle que `qwen4:35b-a3b`).
  */
 export function isMixtureFamily(family?: string | null): boolean {
-  return /(?:moe|^qwen4exp)$/i.test(family?.trim() ?? '');
+  return FAMILLE_A_EXPERTS.test(family?.trim() ?? '');
 }
 
 /** Au-delà, même un modèle à experts ne tient pas dans la mémoire vive de ce genre de PC (64 Go). */

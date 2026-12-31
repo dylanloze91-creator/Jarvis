@@ -28,7 +28,7 @@ export { OpenAIProvider, openAIDescriptor } from './providers/openai.js';
 export { AnthropicProvider, anthropicDescriptor } from './providers/anthropic.js';
 export { ProviderRegistry, createDefaultRegistry } from './providers/registry.js';
 
-export * from './providers/modelManual.js';
+export * from './modeles/index.js';
 export * from './strata/traducteur.js';
 export {
   OllamaProvider,
@@ -55,7 +55,7 @@ export {
   getOllamaDefaultRecommendation,
   type OllamaModelRecommendation,
   type OllamaRecommendationRole,
-} from './providers/ollamaModels.js';
+} from './modeles/ollamaModels.js';
 export {
   testOllamaConnection,
   type OllamaDiagnosticResult,

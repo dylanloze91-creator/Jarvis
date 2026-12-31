@@ -3,6 +3,7 @@
  * Aucun entraînement, aucun poids, aucun second magasin.
  * Une ligne synthétique reste étiquetée et hors du jeu réel.
  */
+import { MODELE_DISCUSSION_FORT, MODELE_DISCUSSION_LEGER, SOCLE_ENTRAINEMENT_LABEL } from '../modeles/fiches.js';
 import type { BenchResult } from '../developer/benchmarkTypes.js';
 import type { MissionState } from '../developer/engine/mission.js';
 import { redactSecrets } from '../security/redact.js';
@@ -804,7 +805,7 @@ export interface LocalTrainRecommendation {
 
 /** Recommandation seulement. N’installe rien et ne télécharge rien. */
 export function recommendLocalQlora(input: { keptRows: number; readyForFinetune: boolean }): LocalTrainRecommendation {
-  const onSmall = planLocalLearningTrain('qwen2.5:1.5b');
+  const onSmall = planLocalLearningTrain(MODELE_DISCUSSION_LEGER);
   const resources = assessTrainResources({
     examples: input.keptRows,
     ramBytes: 64 * 1024 ** 3,
@@ -812,8 +813,8 @@ export function recommendLocalQlora(input: { keptRows: number; readyForFinetune:
   });
   const reasons = [
     'PC visé : i7-9700KF, 64 Go de RAM, RTX 2060 6 Go. La VM de preuve est plus petite et sans GPU : l’entraînement n’y est pas lancé.',
-    `Socle retenu : ${DEFAULT_LOCAL_TRAIN_BASE} (${huggingFaceIdForOllamaTrainBase(DEFAULT_LOCAL_TRAIN_BASE)}), QLoRA 4 bits, r=8, lot 1. qwen2.5:7b est refusé (${canQloraTrainOnOllamaModel('qwen2.5:7b') ? 'accepté' : 'refusé'} par la porte 6 Go).`,
-    `qwen2.5:1.5b tient en VRAM, et le plan dirait « ${onSmall.trainNote} ». Le catalogue l’écarte pour l’appel d’outils, donc le socle reste le 3B.`,
+    `Socle retenu : ${DEFAULT_LOCAL_TRAIN_BASE} (${huggingFaceIdForOllamaTrainBase(DEFAULT_LOCAL_TRAIN_BASE)}), QLoRA 4 bits, r=8, lot 1. ${MODELE_DISCUSSION_FORT} est refusé (${canQloraTrainOnOllamaModel(MODELE_DISCUSSION_FORT) ? 'accepté' : 'refusé'} par la porte 6 Go).`,
+    `${MODELE_DISCUSSION_LEGER} tient en VRAM, et le plan dirait « ${onSmall.trainNote} ». Le catalogue l’écarte pour l’appel d’outils, donc le socle reste le 3B.`,
     resources.ok ? resources.note : resources.reason,
     input.readyForFinetune
       ? 'Le manifest autoriserait un essai. Cette version ne le lance pas.'
@@ -824,7 +825,7 @@ export function recommendLocalQlora(input: { keptRows: number; readyForFinetune:
     base: DEFAULT_LOCAL_TRAIN_BASE,
     huggingFace: huggingFaceIdForOllamaTrainBase(DEFAULT_LOCAL_TRAIN_BASE),
     quantization: 'QLoRA 4-bit NF4, adaptateur r=8, pas un entraînement complet',
-    vram: 'environ 2,5 à 2,9 Go pour Qwen2.5 3B Q4 ; le 7B déborde',
+    vram: `environ 2,5 à 2,9 Go pour ${SOCLE_ENTRAINEMENT_LABEL} ; le 7B déborde`,
     runNow: false,
     datasetReady: input.readyForFinetune,
     reasons,

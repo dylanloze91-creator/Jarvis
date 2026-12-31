@@ -25,8 +25,8 @@ export const HEAVY_TURN_DEADLINE_MS = 20 * 60_000;
 
 export interface WaitingState {
   elapsedMs: number;
-  /** Nom du modèle lent, dit tel quel (« Qwen 4 ») ; `null` : un tour ordinaire. */
-  label: string | null;
+  /** C'est la tête qui travaille : lente à charger et à répondre. Sinon, un tour ordinaire. */
+  heavy: boolean;
   /** Le modèle est-il chargé dans Ollama ? `null` : on ne sait pas. */
   loaded: boolean | null;
   /** Outil en cours (`web_search_current`, `fetch_page`…), ou `null`. */
@@ -55,30 +55,23 @@ export function isWaitingOverdue(elapsedMs: number): boolean {
 /** La phrase de la nouvelle, en français simple. */
 export function waitingNews(state: WaitingState): string {
   const since = waitingDuration(state.elapsedMs);
-  const who = state.label ?? 'Jarvis';
-  const reads = state.label !== null && state.loaded !== false && !state.tool && (state.readingMinutes ?? 0) > 0;
+  const reads = state.heavy && state.loaded !== false && !state.tool && (state.readingMinutes ?? 0) > 0;
   if (isWaitingOverdue(state.elapsedMs)) {
     const doing =
       state.tool && isWebTool(state.tool)
-        ? `${who} cherche toujours sur Internet`
-        : state.label && state.loaded === false
-          ? `${state.label} est toujours en train de se charger`
+        ? 'je cherche toujours sur Internet'
+        : state.heavy && state.loaded === false
+          ? 'mon grand modèle est toujours en train de se charger'
           : reads
-            ? `${who} lit toujours ton long texte`
-            : `${who} travaille toujours`;
+            ? 'je lis toujours ton long texte'
+            : 'je travaille toujours';
     return `Ça fait plus de 3 minutes (${since}) : ${doing}. La réponse s’affichera ici dès qu’elle arrive.`;
   }
   if (state.tool && isWebTool(state.tool)) return `Je cherche sur Internet… (${since})`;
   if (state.tool) return `Je travaille… (${since})`;
-  if (state.label && state.loaded === false) return `Je charge ${state.label}… (${since})`;
-  if (reads) return `${who} lit ton texte. Il est long : jusqu’à ${state.readingMinutes} min la première fois, et tu peux l’arrêter… (${since})`;
-  if (state.label && state.loaded === true) return `${state.label} réfléchit… (${since})`;
-  if (state.label) return `${state.label} travaille… (${since})`;
+  if (state.heavy && state.loaded === false) return `Je charge mon grand modèle… (${since})`;
+  if (reads) return `Je lis ton texte. Il est long : jusqu’à ${state.readingMinutes} min la première fois, et tu peux l’arrêter… (${since})`;
+  if (state.heavy && state.loaded === true) return `Je réfléchis… (${since})`;
+  if (state.heavy) return `Je travaille… (${since})`;
   return `Je travaille toujours dessus… (${since})`;
-}
-
-/** « qwen4:35b-a3b » → « Qwen 4 » ; un autre modèle garde son nom. */
-export function heavyModelLabel(model: string): string {
-  const match = /^qwen\s*(\d+(?:\.\d+)?)/i.exec(model.trim());
-  return match ? `Qwen ${match[1]}` : model.trim();
 }

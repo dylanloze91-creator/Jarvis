@@ -252,6 +252,11 @@ export default function App() {
       setView('settings');
       return;
     }
+    if (scene === 'modeles') {
+      openSettingsAt({ category: 'brain', subcategory: 'modeles' });
+      setView('settings');
+      return;
+    }
     if (scene === 'dashboard-v2') {
       setView('chat');
       return;
@@ -539,8 +544,8 @@ export default function App() {
           )}
         </div>
         <div className="ml-1 hidden min-w-0 items-center gap-1.5 text-[10px] tracking-wide text-slate-500 sm:flex">
-          <span className="truncate">
-            {status ? `${status.providerLabel} · ${status.model}` : 'Initialisation…'}
+          <span className="truncate" title={status ? `Détail : ${status.model}` : undefined}>
+            {status ? status.providerLabel : 'Initialisation…'}
           </span>
         </div>
         <UpdateBadge state={update.state} onInstall={update.install} />

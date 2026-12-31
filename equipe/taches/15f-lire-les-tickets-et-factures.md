@@ -95,3 +95,4 @@ Une photo depuis le téléphone : Jarvis lit le fournisseur, la date, le total e
   - **Réunion** : conflits dans les six fichiers, partout les deux côtés gardés, aucune règle changée ; la section « commandes » de `CLAUDE.md`, présente des deux côtés à l'identique, n'est gardée qu'une fois.
   - **Sur la version réunie, sous Linux** : types bons ; style 0 erreur (3 avertissements) ; cœur 10 933 verts, 2 sautés ; bureau 2 620 verts, 14 sautés, 17 rouges dans les six fichiers connus sous Linux.
   - **Windows** : déjà fait (vrai modèle sur `d4377921`, grande fenêtre sur `29c4af24`). La réunion elle-même n'y a pas été essayée : **la suite complète sous Windows reste à passer par le testeur**.
+- 31/12, 12 h 28 (testeur) : suite complète sous Windows faite sur la version commune avec la 15f, sans rouge de sa part ; verte en entier sur `b1f66526`.

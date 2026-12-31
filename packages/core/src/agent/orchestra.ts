@@ -21,7 +21,9 @@ import { EXPRESS_RULES, matchExpressRules } from './expressRules.js';
 import { isProcessListRequest, requestsBefore } from './forcedReads.js';
 import type { ChatMessage } from '../types.js';
 import type { ProviderConfig } from '../providers/types.js';
-import { modelManual } from '../providers/modelManual.js';
+import { NOM_DIT_TETE } from '../modeles/fiches.js';
+import { modelManual } from '../modeles/notice.js';
+import { teteAPart, teteRepondATout, type ReglageTete } from '../modeles/roles.js';
 import { extractKnowledgeIntent } from '../knowledge/intent.js';
 import { looksLikePenseBeteIntent } from '../pensebete/intent.js';
 import { looksForOwnPaper } from './fileOrders.js';
@@ -56,7 +58,7 @@ import {
 import { teamViewToolNames } from './teamFacades.js';
 import { modelNumCtx } from '../vitesse/contexteTete.js';
 import { OLLAMA_RECOMMENDED_NUM_CTX } from '../providers/ollama.js';
-import { applyBrainChoice, teteAssignment, type BrainChoice } from './brainChoice.js';
+import { applyBrainChoice, teteAssignment } from './brainChoice.js';
 
 export * from './orchestraTeams.js';
 export * from './brainChoice.js';
@@ -472,6 +474,8 @@ export function tellMeWhenDone(text: string): boolean {
   return TELL_WHEN_DONE.test(foldRequest(text));
 }
 
+const CALLS_HEAD = new RegExp(String.raw`\b(?:reflechis(?:[- ]y)? bien|prends (?:bien )?(?:ton|le) temps|${NOM_DIT_TETE}|avec ta tete|demande a ta tete)\b`);
+
 /** La phrase appelle la tête par son nom : « réfléchis bien », « prends ton temps », « Qwen 4 ». */
 export function callsTheHead(text: string): boolean {
   const folded = text
@@ -479,7 +483,7 @@ export function callsTheHead(text: string): boolean {
     .normalize('NFD')
     .replace(/\p{M}/gu, '')
     .replace(/[’']/g, ' ');
-  return /\b(?:reflechis(?:[- ]y)? bien|prends (?:bien )?(?:ton|le) temps|qwen ?4|avec ta tete|demande a ta tete)\b/.test(folded);
+  return CALLS_HEAD.test(folded);
 }
 
 /**
@@ -671,14 +675,14 @@ export const TEAM_KEEP_ALIVE = '10m';
 
 /** Configuration du fournisseur pour un modèle de l'orchestre (Ollama seulement). */
 export function orchestraProviderConfig(
-  base: { model?: string; baseUrl?: string; apiKey?: string },
+  base: { model?: string; baseUrl?: string; apiKey?: string; orchestra?: OrchestraSettingsLike | undefined },
   model: string,
   place: ModelPlace,
   brain: boolean,
   /** Mémoire du PC : la tête reçoit un grand contexte s'il en a assez (`modelNumCtx`). Absente : comme avant. */
   ramBytes = 0,
 ): ProviderConfig {
-  const numCtx = modelNumCtx(model, place, ramBytes);
+  const numCtx = modelNumCtx(model, place, ramBytes, teteAPart({ model: '', orchestra: base.orchestra }));
   return {
     provider: 'ollama',
     model,
@@ -687,9 +691,7 @@ export function orchestraProviderConfig(
       ...(numCtx !== OLLAMA_RECOMMENDED_NUM_CTX ? { numCtx } : {}),
       ...(place === 'processeur' ? { numGpu: 0 } : {}),
       keepAlive: brain ? BRAIN_KEEP_ALIVE : TEAM_KEEP_ALIVE,
-      // Qwen3, 3.5, 3.6, Qwen 4 : la « réflexion » ralentit sans rien apporter ici.
-      ...(/^qwen[34]/i.test(model) ? { think: false } : {}),
-      // Qwen 4 parle avec les réglages de sa notice ; un autre modèle garde les siens.
+      // La « réflexion » d'un modèle ralentit sans rien apporter ici ; s'il a une notice, il parle avec ses réglages.
       ...modelManual(model, 'parler'),
       // Décision 5.0.60 : en mode orchestre, un appel d'outil écrit en texte est relu (petits modèles).
       recoverToolCalls: true,
@@ -731,13 +733,11 @@ export function availableTeams(toolNames: readonly string[]): OrchestraTeam[] {
   );
 }
 
-export interface OrchestraSettingsLike {
+export interface OrchestraSettingsLike extends ReglageTete {
   enabled: boolean;
   brain: string;
   teams?: OrchestraConfig['teams'];
   router?: { model: string; place: ModelPlace };
-  cerveau?: BrainChoice;
-  qwen4Model?: string;
   tete?: boolean;
 }
 
@@ -763,7 +763,7 @@ export function activeOrchestra(settings: {
   if (!orchestra?.enabled || settings.provider !== 'ollama' || !orchestra.brain.trim()) return null;
   // La tête (travail lourd) : Qwen 4 sauf autre choix ; avec Qwen 4 pour cerveau, c'est lui.
   // Proposée au cerveau seulement si la session la dit prête (`teteOn` + modèle installé).
-  if (settings.orchestra?.cerveau === 'qwen4') return { brain: orchestra.brain.trim(), teams: orchestra.teams ?? {} };
+  if (teteRepondATout(settings.orchestra)) return { brain: orchestra.brain.trim(), teams: orchestra.teams ?? {} };
   return { brain: orchestra.brain.trim(), teams: { ...(orchestra.teams ?? {}), tete: teteAssignment(settings.orchestra) } };
 }
 

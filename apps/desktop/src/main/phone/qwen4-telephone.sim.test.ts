@@ -77,7 +77,7 @@ describe.skipIf(!enabled)('Qwen 4 sur le téléphone, en vrai (Ollama et Qwen 4 
         orchestra: { enabled: true, brain: 'qwen2.5:7b' },
       });
       const getSettings = () => settings;
-      const qwen4 = core.qwen4ModelOf(settings.orchestra);
+      const qwen4 = core.modeleTete(settings.orchestra);
       const installed = createInstalledModels();
       const loaded = createLoadedModels();
       expect(await installed.has(OLLAMA, qwen4), `${qwen4} doit être installé dans Ollama`).toBe(true);

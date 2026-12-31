@@ -1,4 +1,4 @@
-import { REPO_PLACE } from './codeModels.js';
+import { REPO_PLACE } from '../modeles/codeModels.js';
 import type { DevCheck } from './repoCheck.js';
 
 /**

@@ -13,15 +13,19 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Renfort
 
-- **État** : au travail, 31/12 12 h 16
-- **Ses tâches** : la prise universelle (15g), puis Jarvis qui code (12), à la place du senior.
+- **État** : au travail, 31/12 13 h 15
+- **La prise universelle** (15g) : finie, à vérifier. On relie un logiciel à Jarvis depuis les réglages, puis on lui parle : « dans Blender, ajoute un cube ». Essayée avec de faux logiciels, dont un piégé.
+- **Reste à essayer** : sous Windows, avec un vrai modèle, puis avec FreeCAD.
+- **Attention** : la prise la plus connue pour Blender envoie des informations à son auteur. Jarvis coupe cet envoi de son côté, il faudra aussi le couper dans Blender.
+- **Ensuite** : Jarvis qui code en discutant (12), commencée.
 
 ## Testeur
 
-- **État** : terminé, 31/12 11 h 01.
-- **Version d'après** : la 15e, la 15a, la 15b, la 11b et la 11d sont réunies ; suite complète sous Windows : cœur 10 809, bureau 2 619, aucun rouge, types bons, style 0 erreur (`a49cff5b`).
-- **À corriger avant de publier** : la 15b. Après un « merci », corriger un prix fait dire « je le note » à Jarvis, sans rien changer. Au correcteur, détail sur la carte.
-- **Vérificateur** : la 15f peut être réunie maintenant. Je prends ensuite la 15c, puis la 14.
+- **État** : terminé, 31/12 12 h 31.
+- **Version d'après** : les huit cartes (15e, 15a, 15b, 11b, 11d, 15f, 15c, 14) sont réunies ; suite complète sous Windows (`b1f66526`) : cœur 11 028, bureau 2 674, aucun rouge ; types bons, style 0 erreur.
+- **15b renvoyée au bureau** : dans trois suites, Jarvis dit encore « c'est corrigé » sans rien changer dans la commande. La réparation n'est pas réunie.
+- **Avant un « publie »** : la 15b bonne, puis un essai de tout ensemble dans la fenêtre avec le vrai Qwen 4.
+- **Vérificateur** : relire deux essais que j'ai rendus plus patients (`673c804a`, `d7d12042`), aucun code de Jarvis touché.
 - **5.0.86 publiée** le 31/12 à 6 h 10, commit `56e648a9`, étiquette `v5.0.86` (oui de Dylan dans ma session). En ligne : installateur, blockmap et `latest.yml` ; l'installateur retéléchargé a la bonne empreinte.
   - **Son Jarvis est à jour et lancé** (6 h 18) : 5.0.86, ses 41 réglages identiques, ses 197 discussions intactes, ses 14 fiches de mémoire. Au démarrage, la mémoire a retiré 6 passages de discussions déjà supprimées : voulu (04l). Sauvegarde d'avant gardée sur le PC. Pas essayé en lui parlant : c'est le sien.
   - **Pour le responsable** : `CLAUDE.md` dit encore « Publiée : 5.0.85 ».

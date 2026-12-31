@@ -431,7 +431,7 @@ describe('un très long texte', () => {
   it('dit qu’elle lit un long texte, et qu’on peut l’arrêter', async () => {
     const { say } = build({ qwen4: true, slowMs: 150, isModelLoaded: async () => true, waitingClock: { everyMs: 30 } });
     const turn = await say(`Résume ce texte :\n${ARTICLE}`);
-    expect(turn.waiting[0]?.message).toMatch(/^Qwen 4 lit ton texte\. Il est long : jusqu’à \d+ min la première fois, et tu peux l’arrêter/);
+    expect(turn.waiting[0]?.message).toMatch(/^Je lis ton texte\. Il est long : jusqu’à \d+ min la première fois, et tu peux l’arrêter/);
   });
 
   it('la tête ne relit jamais l’annonce de Jarvis : elle répond à chaque fois', async () => {
@@ -475,9 +475,9 @@ describe('un très long texte', () => {
     const back = await say('Traduis en anglais.');
     expect(back.route?.team).toBe('tete');
     expect(back.requests.at(-1)!.messages.join()).toContain('Rosalie');
-    expect(said(back)).toContain('lit ton texte');
+    expect(said(back)).toContain('Je lis ton texte');
     // Lu, cette fois : plus d'annonce.
-    expect(said(await say('Qui est Quentin ?'))).not.toContain('lit ton texte');
+    expect(said(await say('Qui est Quentin ?'))).not.toContain('Je lis ton texte');
   });
 });
 

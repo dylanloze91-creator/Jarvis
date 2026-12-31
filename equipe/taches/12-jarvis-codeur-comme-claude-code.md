@@ -1,5 +1,5 @@
 ---
-statut: a-faire
+statut: en-cours
 pour: renfort
 depend-de: 
 ---
@@ -70,3 +70,4 @@ Dis franchement ce qui rate et si c'est l'outil ou le modèle. Chaque raté de l
 - 31/12, 1 h 07 (responsable) : **débloquée** par Dylan (on avance toutes les autres tâches) ; les dix missions de Qwen 4 sont faites. Après la 09j : la page qui compare, puis l'étape 1 seulement, à côté de la 5.0.86. Installer un programme attend toujours son oui.
 - 31/12, 12 h 10 (responsable) : au **renfort**, après la 15g. La page qui compare, puis l'étape 1 seulement. Sans Qwen 4 ici : la comparaison se fait sur les documentations et le code, et dit ce que le testeur devra mesurer avant de trancher pour de bon.
 - 31/12, 12 h 20 (responsable) : Dylan a relu la carte, elle correspond à ce qu'il veut. Il ajoute : une des plus importantes, sans erreur, en prenant le temps (encadré en tête). Vérificateur et testeur : même exigence.
+- 31/12, 13 h 15 (renfort) : prise. D'abord la page qui compare, puis l'étape 1, sur `claude/equipe-12-codeur`.

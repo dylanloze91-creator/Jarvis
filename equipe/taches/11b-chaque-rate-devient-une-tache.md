@@ -101,3 +101,4 @@ Dans un Jarvis d'essai (chef d'orchestre allumé, dossier `C:\dev\jarvis-data` p
 - 31/12, 11 h 01 (testeur) : **validée et réunie** (`0dfb4662`), avec la 11d ; suite complète sous Windows : cœur 10 809, bureau 2 619, aucun rouge, types bons, style 0 erreur.
   - **Réunion** : conflits dans `session.ts`, les deux `index.ts` et `CLAUDE.md` ; les deux côtés gardés. L'ordre : l'équipe, « où j'en étais ? », les ratés, les idées.
   - **Dans la vraie fenêtre, petit modèle** : « non, c'est faux » après une mauvaise capitale est gardé, sans question de plus ; « non, plutôt en une phrase » ne l'est pas ; après une vente (tour privé), rien n'est gardé.
+- 31/12, 12 h 28 (testeur) : l'essai « dix ratés semblables » ratait une fois sur trois sous Windows : il attendait 60 ms fixes. Mesuré sur 40 tris : aucun perdu, le plus long 98 ms. L'essai attend maintenant la fin du travail (`673c804a`), rien d'autre ne change. Vérificateur : à relire, c'est de moi.

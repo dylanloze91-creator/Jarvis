@@ -9,9 +9,9 @@
 import { randomUUID } from 'node:crypto';
 import { mkdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { ProviderError } from '@jarvis/core';
+import { FICHIER_TOUR_TETE, ProviderError } from '@jarvis/core';
 
-export const FICHIER_TOUR = 'qwen4.json';
+export const FICHIER_TOUR = FICHIER_TOUR_TETE;
 /** Au-delà, un tour qui n'est plus renouvelé est libre. */
 export const TOUR_VALABLE_MS = 60_000;
 export const TOUR_RENOUVELE_MS = 20_000;
@@ -61,7 +61,7 @@ function lireBillet(texte: string): Billet | null {
   }
 }
 
-export class TourQwen4 {
+export class TourTete {
   private tenu: { id: string; compte: number; minuterie: NodeJS.Timeout } | null = null;
   private renouvelle = false;
   private efface: Promise<void> = Promise.resolve();
@@ -72,7 +72,7 @@ export class TourQwen4 {
 
   /** « VX se sert de Qwen 4 : j'attends mon tour. », ou `null` si personne n'attend. */
   attente(): string | null {
-    return this.attendent > 0 && this.devant ? `${this.devant} se sert de Qwen 4 : j’attends mon tour` : null;
+    return this.attendent > 0 && this.devant ? `${this.devant} se sert de mon grand modèle : j’attends mon tour` : null;
   }
 
   /** Attend son tour. Rend de quoi le rendre. Rejette si on arrête, ou au bout de dix minutes. */
@@ -89,7 +89,7 @@ export class TourQwen4 {
           this.attendent += 1;
         }
         if (Date.now() - debut >= (this.deps.attenteMaxMs ?? TOUR_ATTENTE_MAX_MS)) {
-          throw new ProviderError(`${this.devant ?? 'Un autre programme'} se sert encore de Qwen 4 : j’ai attendu dix minutes, j’arrête. Redemande-le-moi quand il aura fini.`);
+          throw new ProviderError(`${this.devant ?? 'Un autre programme'} se sert encore de mon grand modèle : j’ai attendu dix minutes, j’arrête. Redemande-le-moi quand il aura fini.`);
         }
         await writeFile(this.fichierAttente(this.qui), String(debut)).catch(() => undefined);
         await new Promise((r) => setTimeout(r, this.deps.essaiMs ?? 500));
@@ -226,7 +226,7 @@ export class TourQwen4 {
 }
 
 /** Le même transport, mais chaque demande attend son tour et le rend quand la réponse est finie. */
-export function fetchAvecTour(transport: typeof fetch, tour: TourQwen4, actif: () => boolean): typeof fetch {
+export function fetchAvecTour(transport: typeof fetch, tour: TourTete, actif: () => boolean): typeof fetch {
   return async (input, init) => {
     if (!actif()) return transport(input, init);
     const signal = init?.signal;

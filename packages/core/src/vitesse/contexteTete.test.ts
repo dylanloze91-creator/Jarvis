@@ -129,11 +129,11 @@ describe('le grand contexte de la tête', () => {
   });
 
   it('dit que la tête lit, et qu’on peut l’arrêter', () => {
-    const state = { elapsedMs: 40_000, label: 'Qwen 4', loaded: true, tool: null, readingMinutes: 4 };
-    expect(waitingNews(state)).toBe('Qwen 4 lit ton texte. Il est long : jusqu’à 4 min la première fois, et tu peux l’arrêter… (40 s)');
-    expect(waitingNews({ ...state, elapsedMs: 200_000 })).toContain('Qwen 4 lit toujours ton long texte');
-    expect(waitingNews({ ...state, loaded: false })).toContain('Je charge Qwen 4');
-    expect(waitingNews({ ...state, readingMinutes: 0 })).toBe('Qwen 4 réfléchit… (40 s)');
+    const state = { elapsedMs: 40_000, heavy: true, loaded: true, tool: null, readingMinutes: 4 };
+    expect(waitingNews(state)).toBe('Je lis ton texte. Il est long : jusqu’à 4 min la première fois, et tu peux l’arrêter… (40 s)');
+    expect(waitingNews({ ...state, elapsedMs: 200_000 })).toContain('je lis toujours ton long texte');
+    expect(waitingNews({ ...state, loaded: false })).toContain('Je charge mon grand modèle');
+    expect(waitingNews({ ...state, readingMinutes: 0 })).toBe('Je réfléchis… (40 s)');
   });
 
   it('ce qui sort du long texte', () => {

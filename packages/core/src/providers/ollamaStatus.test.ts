@@ -49,6 +49,7 @@ describe('checkOllamaStatus', () => {
         parameterSize: '3.1B',
         quantizationLevel: 'Q4_K_M',
         supportsTools: true,
+        capabilities: ['completion', 'tools'],
         contextLength: 32768,
       },
       {
@@ -57,6 +58,7 @@ describe('checkOllamaStatus', () => {
         parameterSize: '1B',
         quantizationLevel: 'Q4_0',
         supportsTools: false,
+        capabilities: ['completion'],
         contextLength: undefined,
       },
     ]);

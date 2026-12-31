@@ -14,6 +14,7 @@
  * En cas de doute, la règle laisse passer : deux règles d'équipes différentes qui prennent la même
  * phrase ne décident rien, et le cerveau tranche comme avant.
  */
+import { EXEMPLE_DEMANDE_TETE, NOMS_DITS_TETE } from '../modeles/fiches.js';
 import type { OrchestraTeam } from './orchestraTeams.js';
 
 export interface ExpressRule {
@@ -364,8 +365,7 @@ export const EXPRESS_RULES: readonly ExpressRule[] = [
     id: 'tete-travail-lourd',
     team: 'tete',
     declencheurs: [
-      'qwen 4',
-      'qwen4',
+      ...NOMS_DITS_TETE,
       'avec ta tête',
       'demande à ta tête',
       'réfléchis bien',
@@ -390,7 +390,7 @@ export const EXPRESS_RULES: readonly ExpressRule[] = [
       'rappelle moi',
     ],
     pour: [
-      'Demande à Qwen 4 de me faire un plan pour le projet VX',
+      EXEMPLE_DEMANDE_TETE,
       'Prends ton temps et compare les trois meilleures imprimantes 3D à moins de 500 euros',
       'Compare ces deux casques avant que j’achète',
       'Prépare-moi pour cette nuit la liste des pièces du rover à commander',
