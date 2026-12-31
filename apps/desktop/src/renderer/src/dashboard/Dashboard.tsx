@@ -15,6 +15,7 @@ import {
   UserRound,
   Workflow,
   AppWindow,
+  Car,
   Code2,
   ImagePlus,
   ListTodo,
@@ -29,6 +30,7 @@ import { UnifiedJarvisChat } from '@/components/UnifiedJarvisChat';
 import { DeveloperSimpleView } from '@/components/developer/DeveloperSimpleView';
 import { ImagerDirectPanel } from '@/components/ImagerDirectPanel';
 import { PenseBetePanel } from '@/components/PenseBetePanel';
+import { BandeauPanel } from '@/bandeau/BandeauPanel';
 import { SetupGuideView } from '@/components/SetupGuideView';
 import { HealthBanner } from '@/components/HealthBanner';
 import { SettingsPanel, openSettingsAt, openSettingsOnTab } from '@/components/SettingsPanel';
@@ -46,7 +48,7 @@ import type { ChatItem, PendingConfirmation } from '@/hooks/useChat';
 import { JarvisOrb } from '@/components/JarvisOrb';
 import './dashboard.css';
 
-type View = 'chat' | 'developer' | 'imager' | 'quotidien' | 'history' | 'settings' | 'audit' | 'setup-guide';
+type View = 'chat' | 'bandeau' | 'developer' | 'imager' | 'quotidien' | 'history' | 'settings' | 'audit' | 'setup-guide';
 
 interface FunctionCard {
   id: string;
@@ -346,6 +348,7 @@ export function Dashboard({
               onClick={() => navigate(view === 'imager' ? 'chat' : 'imager')}
             />
           ) : null}
+          <SideButton label="Aperçu bandeau" icon={Car} active={view === 'bandeau'} onClick={() => navigate(view === 'bandeau' ? 'chat' : 'bandeau')} />
           {holoActif ? <SideButton label="Holo desk" icon={Hand} active={false} onClick={() => void window.jarvis.holo?.ouvrir(null)} /> : null}
           <SideButton label="Réglages" icon={SettingsIcon} active={view === 'settings'} onClick={() => navigate(view === 'settings' ? 'chat' : 'settings')} />
           <SideButton
@@ -481,6 +484,13 @@ export function Dashboard({
               Retour à l’accueil
             </button>
             <PenseBetePanel />
+          </section>
+        ) : view === 'bandeau' ? (
+          <section className="dash-panel flex min-h-0 flex-1 flex-col overflow-hidden">
+            <button type="button" className="panel-back" onClick={() => setView('chat')}>
+              Retour à l’accueil
+            </button>
+            <BandeauPanel />
           </section>
         ) : view === 'imager' ? (
           <section className="dash-panel flex min-h-0 flex-1 flex-col overflow-hidden">
