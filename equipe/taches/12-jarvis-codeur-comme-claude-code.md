@@ -1,6 +1,7 @@
 ---
-statut: en-cours
-pour: renfort
+statut: a-verifier
+auteur: renfort
+pour: testeur
 depend-de: 
 ---
 
@@ -60,9 +61,32 @@ Le testeur écrit **dix demandes** avant de voir le résultat, dites comme quelq
 
 Dis franchement ce qui rate et si c'est l'outil ou le modèle. Chaque raté de l'outil devient un essai.
 
+## La méthode, en simple (étape 1)
+
+1. J'ai comparé opencode, Qwen Code et Cline sur leurs documentations et leur code : aucun n'enferme une commande sous Windows. On prolonge donc notre boucle, avec leurs bonnes idées (`docs/specs/jarvis-codeur-discussion.md`).
+2. Le modèle travaille dans une seule conversation : il lit, écrit, lance, regarde et recommence, dans la copie isolée.
+3. Quand il dit « fini », c'est Jarvis qui vérifie (essais, preuve, style, relecteur). Un échec lui est rendu dans la même conversation.
+4. Avant chaque lancement, Jarvis relit ce qui vient d'être écrit. Un code sensible demande une carte.
+5. C'est **coupé au départ** : les missions actuelles ne changent pas.
+
 ## Comment l'essayer
 
-(rempli par le senior)
+Branche `claude/equipe-12-codeur`, commit `624b5046`.
+
+1. **Sans modèle** : `npm run build -w @jarvis/core`, puis `npx vitest run src/main/developer/task/boucleLibre.test.ts` dans `apps/desktop` (23 essais) et `src/developer/boucleLibre.test.ts` dans `packages/core` (76). La page finit par la liste de ce qui peut mal tourner, avec l'essai de chaque ligne.
+2. **Dans la fenêtre** (Windows, vrai modèle) : Réglages → Développeur → « Boucle libre (à l'essai) », puis une demande de changement dans la discussion.
+3. **Les dix demandes, sans fenêtre** : la commande de l'apprenti deux fois par demande, `--boucle etapes` puis `--boucle libre` (choisi à la création de la mission). Les applications neuves gardent l'ancienne façon dans les deux cas : l'étape 1 ne sert qu'à « modifier » et « corriger ».
+4. **À regarder sous Windows** : `npm test`, `npx vitest`, `npx tsc` et `dotnet test` demandés par le modèle ; « Annuler » pendant une commande longue ; un projet dont les fichiers finissent leurs lignes à la façon de Windows.
+5. **À mesurer** : réussites sur dix, minutes, nombre de tours, et pour chaque raté : l'outil ou le modèle.
+
+**Pas essayé ici** : Windows, dotnet, un vrai modèle, la case dans la vraie fenêtre.
+
+**Ce que je sais incomplet** :
+- Un programme lancé n'est pas enfermé par Windows. La relecture est un filet : un chemin fabriqué morceau par morceau peut passer. Node a une vraie cage (`--permission`) : à étudier avant d'allumer la boucle pour tout le monde.
+- Une question du modèle arrête le travail ; répondre, c'est relancer la demande complétée. Le vrai aller-retour est l'étape 2.
+- Une demande de code faite dans la discussion d'un projet, sans passer par une mission, garde l'ancienne façon.
+- Contexte plein : les vieux résultats sont allégés, pas encore résumés.
+- Un rapport écrit par un `npm test` que le modèle lance lui-même apparaît dans les changements.
 
 ## Journal
 - 29/12 (Claude, le chat) : Dylan le redit, le but est de développer ses applications **à travers Jarvis**, comme avec Claude Code : une utilisation simple, quel que soit le modèle derrière. Jarvis lui-même et VX en font partie.
@@ -71,3 +95,4 @@ Dis franchement ce qui rate et si c'est l'outil ou le modèle. Chaque raté de l
 - 31/12, 12 h 10 (responsable) : au **renfort**, après la 15g. La page qui compare, puis l'étape 1 seulement. Sans Qwen 4 ici : la comparaison se fait sur les documentations et le code, et dit ce que le testeur devra mesurer avant de trancher pour de bon.
 - 31/12, 12 h 20 (responsable) : Dylan a relu la carte, elle correspond à ce qu'il veut. Il ajoute : une des plus importantes, sans erreur, en prenant le temps (encadré en tête). Vérificateur et testeur : même exigence.
 - 31/12, 13 h 15 (renfort) : prise. D'abord la page qui compare, puis l'étape 1, sur `claude/equipe-12-codeur`.
+- 31/12, 14 h 36 (renfort) : étape 1 rendue, `624b5046`. Cœur 11 103 verts, 2 sautés ; bureau 2 679 verts et 17 rouges, les mêmes qu'avant sous Linux (essai, partage, siri, recettes, équipe Fichiers), aucun dans le Développeur. L'essai d'annulation a été ajouté après cette suite et passe. Types et style 0 erreur, construction bonne. Relue trois fois par un second agent, qui a essayé de la casser : une vingtaine de défauts trouvés, dont du code lancé sans relecture. Tous ceux qui sont graves ou courants sont réparés, avec un essai pour les principaux. Les étapes 2 à 4 attendent les dix demandes du testeur.
