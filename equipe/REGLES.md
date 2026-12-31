@@ -10,7 +10,7 @@ Décidées avec Dylan, le patron, le 28 décembre 2026. Elles valent pour les tr
 - **Une carte bonne sans Windows reste `a-verifier`** et attend le PC. Ne la contrôle pas une seconde fois, ne cherche pas à côté.
 - Rien de tout ça à faire : arrête-toi tout de suite, sans rien relire ni écrire.
 - **Rien n'est réuni ni publié** sans l'essai sur le PC.
-- **Au retour** : testeur : 12, 15b, 15g, 18b ; testeur Windows : 09j étape 2, puis la fin de la 18c (la vraie suppression attend le oui écrit de Dylan). Puis tout ensemble.
+- **Au retour** : testeur : 12, 15b, 15g, 18b ; testeur Windows : 09j étape 2, puis la fin de la 18c : la suppression est essayée et bonne (oui écrit de Dylan), restent les 22 essais rouges à relancer sur un PC calme, en cherchant la cause, avant de réunir. Senior : les trois remarques du correcteur sur la 09j. Puis tout ensemble.
 
 ## Qui fait quoi
 
