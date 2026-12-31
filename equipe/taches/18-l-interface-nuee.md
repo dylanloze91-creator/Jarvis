@@ -1,5 +1,6 @@
 ---
-statut: a-verifier
+statut: validee
+controle: bon
 pour: testeur
 auteur: bureau
 depend-de: 17
@@ -67,3 +68,4 @@ La petite fenêtre d'abord, puis la grande, puis le Développeur. Une image avan
   - Mes essais dans l'aperçu (petite et grande fenêtre) : Échap ferme le panneau avant de masquer (7 panneaux) ; carte arrivée pendant qu'un panneau est ouvert ou étalé : elle repasse devant, rien ne part sans clic ; cartes du développeur avec leurs deux boutons ; aspect changé trois fois en direct, la discussion reste, une seule toile ; 25 images par seconde au plus, 0 sous un panneau, pendant un jeu ou avec « moins d'animations », reprise après une carte graphique perdue. Sans le réglage, rien de la Nuée ne s'affiche ; le découpage de l'ancienne grande fenêtre n'a perdu que des imports.
   - **À savoir, sans bloquer** : (1) petite fenêtre, carte arrivée pendant un panneau : le curseur va dans le champ et pas sur « Refuser », donc « Entrée = refuser » ne fait rien avant un clic (rien ne s'exécute ; même famille que le point 2 du testeur) ; (2) en démonstration, la grande fenêtre n'écrit plus « aucun modèle connecté », seulement « Démonstration ».
   - **Reste** : la suite sous Windows sur la réunion (testeur, lancée).
+- 31/12, 14 h 23 (testeur) : **validée et réunie** à la version commune. Suite complète sous Windows sur la réunion : cœur 11 028, bureau 2 695, aucun rouge ; types bons, style 0 erreur. Un seul conflit, dans la page d'images de la 18c : gardée. Les petits points sont dans `PEAUFINAGE.md`.
