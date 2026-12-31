@@ -1,0 +1,179 @@
+/* Le côté développement dans la Nuée (carte 18c) : projets, discussion, application. Couleurs et polices : `nuee.css`. */
+.nuee-dev .nuee-fil { width: 100%; }
+.nuee-grand.nuee-dev .nuee-fil { padding-right: 0; }
+.nuee-dev .nuee-ombre { display: none; }
+.nuee-grand.nuee-dev { --projets: 268px; --marge: 40px; --taille-texte: 16px; }
+/* La sphère : grande derrière la question de départ, petite sous les projets ensuite. */
+.nuee-grand.nuee-dev .nuee-sphere { top: auto; left: 0; right: auto; bottom: 0; width: 300px; height: 300px; }
+.nuee-grand.nuee-dev:has([data-dev-accueil]) .nuee-sphere { inset: 0 0 34% var(--projets); width: auto; height: auto; }
+.nuee-petit.nuee-dev:has([data-dev-accueil]) .nuee-sphere { top: 50px; left: 50%; width: 300px; height: 230px; margin-left: -150px; }
+.nuee-petit.nuee-dev:has([data-dev-accueil]) .nuee-tete { padding-left: var(--marge); }
+
+.nuee-dev-vue { position: relative; flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); }
+.nuee-grand .nuee-dev-vue { grid-template-columns: calc(var(--projets) - var(--marge)) minmax(0, 1fr); gap: 44px; padding-right: 40px; }
+.nuee-grand .nuee-dev-trois { grid-template-columns: calc(var(--projets) - var(--marge)) minmax(0, 1fr) minmax(0, 0.62fr); gap: 36px; }
+.nuee-dev-vue button { border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.nuee-dev-vue button:disabled { opacity: 0.5; cursor: default; }
+.nuee-dev-vue button svg { flex: none; width: 15px; height: 15px; }
+.nuee-dev-vue p { margin: 0; }
+
+/* Beaucoup de projets, ou une fenêtre basse : la liste passe devant la sphère, jamais dessous. */
+.nuee-grand .nuee-projets { align-self: start; max-height: 100%; padding-bottom: 10px; background: var(--fond); }
+@media (max-height: 760px) { .nuee-grand.nuee-dev:not(:has([data-dev-accueil])) .nuee-sphere { display: none; } }
+
+/* --- Les projets. --- */
+.nuee-projets { display: flex; flex-direction: column; gap: 6px; min-height: 0; margin-left: -12px; padding-left: 12px; overflow: auto; font-size: 14.5px; }
+.nuee-projets-tete { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+.nuee-projets h2 { margin: 0; font: 600 16.5px/1.3 var(--police-titre); }
+.nuee-projets-tete button { display: flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; background: var(--bulle); color: var(--bleu-clair); font-size: 13.5px; clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%); }
+.nuee-projets ul { margin: 0 0 0 -12px; padding: 0; list-style: none; }
+.nuee-projets li { padding: 8px 12px; }
+.nuee-projets li[data-actif] { margin: 2px 0; padding: 10px 12px 12px; background: var(--bulle); clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 0 100%); }
+.nuee-projet { display: grid; grid-template-columns: 16px minmax(0, 1fr); width: 100%; text-align: left; line-height: 1.35; }
+.nuee-projet i { width: 7px; height: 7px; margin-top: 7px; background: var(--vert, #7fe0b0); transform: rotate(45deg); }
+.nuee-projet i[data-ton='travail'] { background: var(--bleu); }
+.nuee-projet i[data-ton='toi'] { background: #ffb44d; }
+.nuee-projet i[data-ton='souci'] { background: var(--rouge); }
+.nuee-projet b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nuee-projet small { grid-column: 2; color: var(--discret); font-size: 12.8px; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.nuee-projets li:not([data-actif]):hover { background: #ffffff0d; }
+.nuee-projet-gestes { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-top: 10px; }
+.nuee-projet-gestes button { display: flex; align-items: center; gap: 7px; height: 32px; padding: 0 10px; background: #ffffff12; font-size: 13px; white-space: nowrap; }
+.nuee-projet-gestes button:hover:not(:disabled) { background: #ffffff24; }
+.nuee-projet-gestes .nuee-supprimer { color: var(--rouge); }
+.nuee-projet-avis { display: grid; gap: 6px; margin-top: 10px; font-size: 13px; }
+.nuee-projet-avis button { height: 32px; background: #ffffff14; }
+.nuee-projet-avis button:first-of-type { background: #ffb44d; color: var(--ambre-encre); font-weight: 600; }
+.nuee-fermes { display: flex; flex-direction: column; align-items: flex-start; }
+.nuee-fermes button, .nuee-projets-reglages { display: flex; align-items: center; gap: 8px; min-height: 32px; padding: 0; color: var(--discret); font-size: 13.5px; }
+.nuee-fermes button + button { padding-left: 23px; }
+.nuee-fermes button[aria-expanded='false'] svg { transform: rotate(-90deg); }
+.nuee-fermes button:hover, .nuee-projets-reglages:hover { color: #fff; }
+.nuee-projets-reglages { align-self: flex-start; }
+.nuee-projets-reglages[aria-pressed='true'] { color: var(--bleu); }
+
+/* --- La discussion. --- */
+.nuee-dev-fil { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+.nuee-dev-messages { flex: 1 100 0px; min-height: 60px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; padding: 20px 4px 12px 0; mask-image: linear-gradient(transparent, #000 20px); }
+.nuee-dev-messages > :first-child { margin-top: auto; }
+.nuee-dev-messages > * { flex: none; }
+.nuee-dev-messages > .user-bubble { align-self: flex-end; }
+.nuee-dev-vide, .nuee-dev-fin { color: var(--discret); }
+.nuee-dev-avis { flex: none; padding: 6px 0 2px; color: #ffcd8a; font-size: 13.5px; }
+.nuee-dev-avis button { padding: 2px 10px; margin-left: 6px; background: #ffb44d26; color: #ffe0b0; }
+.nuee-dev-champ { flex: none; position: relative; margin-top: 8px; }
+.nuee-dev-champ textarea { display: block; width: 100%; height: 54px; max-height: 40vh; field-sizing: content; min-height: 54px; resize: none; padding: 15px 96px 13px 18px; border: 0; border-radius: 0; background: var(--champ); color: #fff; font: inherit; clip-path: polygon(var(--coin) 0, 100% 0, 100% calc(100% - var(--coin)), calc(100% - var(--coin)) 100%, 0 100%, 0 var(--coin)); }
+.nuee-dev-champ textarea::placeholder { color: var(--discret); }
+.nuee-dev-champ textarea:focus { outline: 0; background: #13233af0; box-shadow: inset 0 -2px 0 var(--bleu); }
+.nuee-dev-champ button { position: absolute; right: 10px; bottom: 9px; display: grid; place-items: center; width: 36px; height: 36px; background: var(--texte); color: #0a0f12; clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px); }
+.nuee-dev-champ button:disabled { background: #2a3a4d; color: #9db4cc; opacity: 1; }
+.nuee-dev-champ .nuee-capture { right: 50px; background: none; color: var(--discret); }
+.nuee-dev-champ .nuee-capture:disabled { background: none; }
+.nuee-dev-champ button svg { width: 18px; height: 18px; }
+
+.nuee-dev-carte, .nuee-dev-fil [data-dev-mission-questions], .nuee-dev-fil [data-mission-gate], .nuee-dev-fil [data-dev-mission-offer] { padding: 14px 18px; border: 0; border-radius: 0; background: var(--creux); font-size: 0.94em; clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 0 100%); }
+.nuee-dev-carte { display: flex; flex-direction: column; gap: 10px; }
+.nuee-dev-carte h3, .nuee-dev-garder h3 { margin: 0; font: 600 1.1em/1.35 var(--police-titre); }
+.nuee-dev-carte > button { align-self: flex-start; padding: 6px 14px; background: var(--bulle); }
+.nuee-dev-carte-tete { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.nuee-dev-vue .nuee-stop { display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 14px; background: #4a14104d; color: var(--rouge); font-size: 13.5px; }
+.nuee-dev-vue .nuee-stop:hover { background: #7a1f1a80; }
+.nuee-etapes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 0; padding: 0; list-style: none; color: var(--discret); font-size: 0.92em; }
+.nuee-etapes li { padding-top: 8px; border-top: 3px solid #ffffff1f; }
+.nuee-etapes li[data-ou] { border-color: var(--bleu); color: var(--texte); }
+.nuee-etapes li[data-ou='ici'] { border-image: linear-gradient(90deg, var(--bleu) 60%, #ffffff1f 60%) 1; color: #fff; font-weight: 600; }
+.nuee-dev-carte > p { color: var(--discret); }
+.nuee-repli summary { cursor: pointer; color: var(--bleu-clair); font-size: 13.5px; }
+.nuee-repli > div { max-height: 46vh; margin-top: 10px; overflow: auto; font-size: 13.5px; }
+.nuee-repli ol { margin: 0 0 10px; padding-left: 20px; color: var(--discret); }
+
+/* Les cartes d'avant, à la taille d'ici. */
+.nuee-dev-fil :is([data-dev-mission-questions], [data-mission-gate], [data-dev-mission-offer]) :is(p, label, span, input, button) { font-size: 15px; color: var(--texte); }
+.nuee-dev-fil [data-dev-mission-questions] { background: #ffb44d1f; }
+.nuee-dev-fil [data-dev-mission-questions] > p { font: 600 1.02em/1.4 var(--police-titre); }
+.nuee-dev-fil [data-dev-mission-questions] input { padding: 9px 12px; border: 0; border-radius: 0; background: #00000066; }
+.nuee-dev-fil :is([data-dev-mission-questions], [data-mission-gate], [data-dev-mission-offer], [data-plan-card]) button { height: 36px; padding: 0 16px; border-radius: 0; background: #ffffff14; font-weight: 600; }
+.nuee-dev-fil :is([data-dev-mission-answer], [data-dev-mission-offer-start], [data-plan-approve]) { background: var(--texte) !important; color: #0a0f12 !important; }
+.nuee-dev-messages > div:has(> [data-plan-card]) { padding: 0; border: 0; }
+.nuee-dev-fil [data-plan-card] { border: 0; border-radius: 0; background: var(--creux); font-size: 14.5px; }
+.nuee-dev-fil [data-plan-card] :is(p, span, li, .font-mono) { font-size: 13.5px; }
+.nuee-dev-fil [data-plan-card] > :has([data-plan-approve]) { position: sticky; bottom: 0; margin: 0 -14px -12px; padding: 10px 14px 12px; background: #0d1218; }
+
+.nuee-dev-bilan { display: flex; flex-direction: column; gap: 8px; }
+.nuee-dev-bilan ul { margin: 0; padding: 0; list-style: none; color: #9be8c0; font-size: 0.94em; }
+.nuee-dev-bilan li { display: flex; align-items: center; gap: 9px; }
+.nuee-dev-bilan li svg { width: 15px; height: 15px; }
+.nuee-dev-bilan > button { align-self: flex-start; padding: 6px 14px; background: var(--bulle); }
+.nuee-dev-garder { padding: 14px 20px 16px; background: var(--ambre); color: var(--ambre-encre); clip-path: polygon(0 0, calc(100% - 20px) 0, 100% 20px, 100% 100%, 20px 100%, 0 calc(100% - 20px)); }
+.nuee-dev-garder p { font-size: 0.92em; }
+.nuee-dev-garder > div, .nuee-suppression-choix { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.nuee-dev-garder button, .nuee-suppression button { height: 38px; padding: 0 16px; background: #1b110326; color: var(--ambre-encre); font-weight: 600; clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px); }
+.nuee-dev-vue :is(.nuee-dev-garder, .nuee-suppression) .nuee-oui { background: var(--ambre-encre); color: #ffdca3; }
+.nuee :is(.nuee-dev-garder, .nuee-suppression) button:focus-visible { outline: 3px solid #fff; outline-offset: -3px; }
+.nuee-voir-code { flex: none; align-self: center; display: flex; align-items: center; gap: 8px; height: 34px; color: var(--discret); font-size: 13.5px; }
+.nuee-voir-code:hover { color: #fff; }
+
+/* Une carte à valider : elle défile en entier (commande et code compris), ses boutons restent en vue. */
+.nuee .developer-confirmation-dock { position: static; flex: 0 1 auto; display: flex; flex-direction: column; width: auto; max-width: none; min-height: 150px; max-height: none; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; }
+.nuee .developer-confirmation-dock-inner { display: block; flex: 0 1 auto; min-height: 0; max-height: none; overflow: auto; padding-bottom: 0; }
+.nuee .developer-confirmation-dock-inner :is(p, pre) { font-size: 14px; }
+.nuee .developer-confirmation-dock-inner pre { max-height: none; }
+.nuee .developer-confirmation-dock-inner > :last-child { position: sticky; bottom: 0; margin: 0 -20px; padding: 10px 20px 14px; background: #ffa63d; }
+
+/* Petite fenêtre : la carte à valider a toute la place. */
+.nuee-petit .nuee-dev-fil:has([data-developer-confirmation-dock]) :is(.nuee-dev-messages, .nuee-voir-code, .nuee-dev-avis) { display: none; }
+.nuee-petit .nuee-dev-fil .developer-confirmation-dock { margin-top: auto; }
+
+/* --- L'application, le code, les modèles : à droite. --- */
+.nuee-dev-page, .nuee-dev-panneau { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+.nuee-dev-page-tete { display: flex; align-items: center; gap: 6px; height: 40px; }
+.nuee-dev-page-tete h2 { flex: 1; margin: 0; font: 600 16.5px/1.3 var(--police-titre); }
+.nuee-dev-page-tete button { display: flex; align-items: center; gap: 7px; height: 32px; padding: 0 8px; color: var(--discret); font-size: 13.5px; }
+.nuee-dev-page-tete button:hover { color: #fff; background: #ffffff14; }
+.nuee-dev-page iframe { flex: 1; min-height: 0; width: 100%; border: 0; background: #fff; }
+.nuee-dev-page-large { position: absolute; z-index: 3; inset: 0 40px 0 0; background: var(--fond); }
+.nuee-dev-panneau { background: var(--panneau); clip-path: polygon(0 0, calc(100% - 24px) 0, 100% 24px, 100% 100%, 0 100%); }
+.nuee-petit .nuee-dev-panneau { position: absolute; z-index: 3; inset: 0 calc(var(--marge) * -1) -10px; clip-path: none; background: #050b13; }
+.nuee-dev-panneau-corps { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 10px; padding: 6px 22px 22px; font-size: 14px; }
+.nuee-dev-panneau-corps h3 { margin: 12px 0 0; font: 600 1.05em/1.3 var(--police-titre); }
+.nuee-dev-panneau-corps > p { color: var(--discret); }
+.nuee-dev-panneau-corps .nuee-voir-code { align-self: flex-start; }
+.nuee-dev-panneau-corps [data-code-model-picker] :is(label, p, select) { font-size: 13.5px; }
+.nuee-dev-panneau-corps [data-code-model-picker] label { flex-direction: column; align-items: stretch; }
+.nuee-dev-modeles { margin: 0; padding: 0; list-style: none; }
+.nuee-dev-modeles button { display: flex; flex-direction: column; width: 100%; padding: 8px 12px; text-align: left; overflow-wrap: anywhere; }
+.nuee-dev-modeles small { color: var(--discret); }
+.nuee-dev-modeles button[aria-pressed='true'] { background: var(--bulle); box-shadow: inset 3px 0 0 var(--bleu); }
+
+/* --- L'accueil : la question, puis le champ. --- */
+.nuee-dev-accueil .nuee-dev-fil { justify-content: flex-end; }
+.nuee-dev-depart { width: 100%; max-width: 760px; margin: 0 auto 3.5vh; }
+.nuee-dev-depart h2 { margin: 0 0 18px; text-align: center; font: 600 2.1em/1.2 var(--police-titre); color: #fff; }
+.nuee-petit .nuee-dev-depart { margin-bottom: 0; }
+.nuee-petit .nuee-dev-depart h2 { margin-bottom: 8px; font-size: 1.5em; }
+.nuee-dev-departs { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 12px; }
+.nuee-dev-departs button { display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px; background: var(--bulle); font-size: 14px; }
+.nuee-petit .nuee-dev-departs button { height: 32px; padding: 0 10px; font-size: 13px; }
+.nuee-dev-departs button:hover:not(:disabled) { background: #1d3557; }
+.nuee-dev-departs svg { color: var(--bleu); }
+
+/* --- Petite fenêtre. --- */
+.nuee-petit .nuee-dev-vue { grid-template-rows: auto minmax(0, 1fr); }
+.nuee-dev-barre { display: flex; align-items: center; gap: 10px; min-width: 0; height: 38px; font-size: 14.5px; }
+.nuee-dev-barre > button:first-child { display: grid; place-items: center; width: 34px; height: 34px; margin-left: -8px; }
+.nuee-dev-barre > button:first-child svg { width: 19px; height: 19px; color: var(--bleu); }
+.nuee-dev-barre b { flex: none; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nuee-dev-barre small { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--discret); font-size: 13px; }
+.nuee-dev-tiroir { position: absolute; z-index: 2; inset: 40px calc(var(--marge) * -1) -10px; padding: 8px calc(var(--marge) + 12px) 14px; background: #050b13; overflow: auto; }
+.nuee-dev-tiroir .nuee-projet-gestes { grid-template-columns: repeat(4, 1fr); }
+
+/* --- Supprimer un projet du PC. --- */
+.nuee-voile { position: absolute; z-index: 6; inset: 0 calc(var(--marge) * -1) 0; display: grid; place-items: center; padding: 10px; background: #030405c4; }
+.nuee-grand .nuee-voile { inset: -72px 0 -22px calc(var(--projets) - var(--marge) + 20px); }
+.nuee-suppression { display: flex; flex-direction: column; width: min(680px, 100%); max-height: 100%; padding: 22px 28px 24px; background: var(--ambre); color: var(--ambre-encre); clip-path: polygon(0 0, calc(100% - 22px) 0, 100% 22px, 100% 100%, 22px 100%, 0 calc(100% - 22px)); }
+.nuee-suppression h2 { flex: none; margin: 0 0 8px; font: 600 1.4em/1.25 var(--police-titre); }
+.nuee-suppression-corps { min-height: 0; overflow: auto; }
+.nuee-dev-vue .nuee-suppression-corps > * + * { margin-top: 10px; }
+.nuee-suppression pre { margin-bottom: 0; padding: 9px 14px; background: #1b11031f; font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.nuee-suppression ul { margin-bottom: 0; padding-left: 20px; list-style: disc; font-weight: 600; }
+.nuee-suppression-choix { flex: none; }

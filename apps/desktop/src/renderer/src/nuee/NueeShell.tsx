@@ -3,12 +3,12 @@
  * rangés en bas. Un habillage : la discussion, l'envoi, les cartes de confirmation et les panneaux sont ceux d'avant, et ce
  * fichier ne fait que les placer. Absent du réglage « Aspect », rien d'ici ne s'affiche.
  */
-import { Maximize2, Menu, Minimize2, Pin, PinOff, Plus, X } from 'lucide-react';
+import { Maximize2, Menu, MessageSquare, Minimize2, Pin, PinOff, Plus, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Conversation, Settings } from '@jarvis/core';
 import { BandeauPanel } from '@/bandeau/BandeauPanel';
 import { AuditPanel } from '@/components/AuditPanel';
-import { DeveloperSimpleView } from '@/components/developer/DeveloperSimpleView';
+import { Developpement } from './dev/Developpement';
 import { HealthBanner } from '@/components/HealthBanner';
 import { HistoryPanel } from '@/components/HistoryPanel';
 import { ImagerDirectPanel } from '@/components/ImagerDirectPanel';
@@ -31,6 +31,7 @@ import type { Moment } from './reglages';
 import { derniere, SphereNuee, type MesureSphere } from './SphereNuee';
 import { Tout } from './Tout';
 import './nuee.css';
+import './dev/developpement.css';
 
 export interface NueeShellProps {
   /** La grande fenêtre ; sinon la petite, 720 × 520. */
@@ -171,7 +172,7 @@ export function NueeShell(props: NueeShellProps) {
 
   return (
     <div className={cn('nuee', grand ? 'nuee-grand' : 'nuee-petit', developpeur && 'nuee-dev')} data-ui-ready={booting ? 'no' : 'yes'} data-ui-view={view} data-ui-layout={grand ? 'dashboard' : 'compact'} data-ui-aspect="nuee" data-moment={moment} data-vide={vide || undefined}>
-      <SphereNuee className="nuee-sphere" situation={situation.vue} voix={moment === 'ecoute' || moment === 'parle' ? normalizedLevel(voice.level) : 0} piece={piece} mesure={mesure} />
+      <SphereNuee className="nuee-sphere" situation={situation.vue} voix={moment === 'ecoute' || moment === 'parle' ? normalizedLevel(voice.level) : 0} piece={piece} code={developpeur} mesure={mesure} />
       <div className="nuee-ombre" aria-hidden />
 
       <header className="nuee-tete drag-region">
@@ -183,6 +184,11 @@ export function NueeShell(props: NueeShellProps) {
         </p>
         <UpdateBadge state={props.update} onInstall={props.onInstallUpdate} />
         <nav className="no-drag" aria-label="Fenêtre">
+          {developpeur ? (
+            <button type="button" className="nuee-taille" onClick={() => ouvrir(null)}>
+              <MessageSquare /> Discussion
+            </button>
+          ) : null}
           <button type="button" title="Nouvelle discussion" aria-label="Nouvelle discussion" onClick={() => { setPropre(null); props.onNew(); }}>
             <Plus />
           </button>
@@ -213,16 +219,13 @@ export function NueeShell(props: NueeShellProps) {
           booting ? (
             <div className="dash-loading">Chargement du développeur…</div>
           ) : (
-            <DeveloperSimpleView
-              embedded
-              nuee
-              compactChrome={!grand}
+            <Developpement
+              grand={grand}
               settings={settings}
               status={status}
               voice={voice}
               onAssistantReply={props.onAssistantReply}
               onSaved={props.onSaved}
-              onBack={() => ouvrir(null)}
               pendingVoice={props.pendingDevVoice}
               onPendingVoiceConsumed={props.onPendingDevVoiceConsumed}
             />

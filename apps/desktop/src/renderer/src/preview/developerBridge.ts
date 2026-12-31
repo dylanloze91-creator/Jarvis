@@ -1,3 +1,4 @@
+import { sceneDeveloppement } from './developpementSample';
 import {
   JARVIS_DEFAULT_MEMORY,
   SUGGESTED_REPO_PATH,
@@ -229,6 +230,8 @@ export function createPreviewDeveloperApi(
     projectChat: null,
   };
   applyTaskScene(scene, state);
+  const page = new URLSearchParams(window.location.search).get('page');
+  Object.assign(state, sceneDeveloppement(scene, previewTaskState('developer-task-report').codeTask, page));
   if (scene === 'developer-pull') {
     const command =
       'ollama pull qwen3.6:35b-a3b-coding\n(23 Go à télécharger dans C:\\Users\\dex\\.ollama\\models)';
@@ -396,6 +399,13 @@ export function createPreviewDeveloperApi(
       set({
         developerBulletin: 'Aperçu : aucun espace vide n’est créé.',
       }),
+    closeProject: async (id, closed) => set({ projects: state.projects?.map(({ fermeLe: _avant, ...one }) => ({ ...one, ...(_avant && one.id !== id ? { fermeLe: _avant } : {}), ...(one.id === id && closed ? { fermeLe: 1 } : {}) })) ?? null }),
+    askProjectRemoval: async () => set({ suppression: sceneDeveloppement('developer-nuee-supprimer', null, null)!.suppression! }),
+    answerProjectRemoval: async () => set({ suppression: null }),
+    openProjectFolder: async () => set({ notice: 'Aperçu : aucun dossier n’est ouvert.' }),
+    tryProject: async () => set({ notice: 'Aperçu : rien n’est lancé.' }),
+    showProjectPage: async () => set({}),
+    openProjectFromPc: async () => set({ notice: 'Aperçu : aucun dossier n’est ouvert.' }),
     forgetProject: async () => set({ notice: 'Aperçu : rien n’est retiré.' }),
     saveProjectMemory: async () => set({ notice: 'Aperçu : mémoire non enregistrée.' }),
     buildProject: async () => set({ notice: 'Aperçu : rien n’est construit.' }),

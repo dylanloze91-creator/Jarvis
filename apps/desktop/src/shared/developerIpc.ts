@@ -170,6 +170,33 @@ export interface ProjectView {
   memoryDefault: boolean;
   /** Ce que « Construire » lance, ou null. */
   build: { command: string; artifact: string | null } | null;
+  /** « Fermer » (carte 18c) : rangé depuis cette date. L'ancien aspect le montre comme avant. */
+  fermeLe?: number;
+  /** Ce que « Essayer » ferait : montrer sa page, lancer son programme, le construire d'abord ; absent : rien. */
+  essai?: 'page' | 'programme' | 'construire';
+}
+
+/** Tout ce qu'il faut savoir avant de supprimer un projet du PC (carte 18c), relu sur le disque. */
+export interface FicheSuppression {
+  id: string;
+  projetId: string;
+  nom: string;
+  chemin: string;
+  fichiers: number;
+  modifieLe: number | null;
+  /** Ce qui serait perdu : pas enregistré, pas envoyé, pas appliqué. */
+  aSavoir: string[];
+  /** Pourquoi ce dossier ne se supprime pas. */
+  refus: string | null;
+  /** Une suppression commencée que Windows n'a pas finie : fichiers déjà dans la corbeille. -1 : impossible à dire. */
+  partis?: number;
+  /** Le dossier n'est déjà plus là. */
+  absent: boolean;
+  /** Jarvis compte encore les fichiers. */
+  lecture?: true;
+  /** Le dossier a changé entre la carte et le clic : elle est montrée de nouveau. */
+  change?: true;
+  enCours?: true;
 }
 
 export interface SandboxView {
@@ -310,6 +337,13 @@ export const DeveloperChannel = {
   projectPrepareWorkspace: 'dev:project-prepare-workspace',
   projectPickFolder: 'dev:project-pick-folder',
   projectForget: 'dev:project-forget',
+  projectClose: 'dev:project-close',
+  projectRemovalAsk: 'dev:project-removal-ask',
+  projectRemovalAnswer: 'dev:project-removal-answer',
+  projectFolder: 'dev:project-folder',
+  projectTry: 'dev:project-try',
+  projectPage: 'dev:project-page',
+  projectOpenFromPc: 'dev:project-open-from-pc',
   projectMemory: 'dev:project-memory',
   projectBuild: 'dev:project-build',
   projectChatOpen: 'dev:project-chat-open',
@@ -432,6 +466,10 @@ export interface DeveloperState {
   focusProjectId?: string | null;
   /** Message court affiché dans le panneau chat (import, espace vide). */
   developerBulletin?: string | null;
+  /** Carte « Supprimer ce projet ? » (18c). */
+  suppression?: FicheSuppression | null;
+  /** Page du projet montrée à côté de la discussion (18c). `travail` : la copie de la mission, pas encore gardée. */
+  page?: { projetId: string; url: string; travail: boolean } | null;
 }
 
 export interface DeveloperApi {
@@ -486,6 +524,16 @@ export interface DeveloperApi {
   prepareWorkspace(path?: string): Promise<DeveloperState>;
   pickProjectFolder(): Promise<{ path: string | null; state: DeveloperState }>;
   forgetProject(id: string): Promise<DeveloperState>;
+  /** Ranger un projet, ou le rouvrir. Rien ne bouge sur le PC. */
+  closeProject(id: string, closed: boolean): Promise<DeveloperState>;
+  askProjectRemoval(id: string): Promise<DeveloperState>;
+  answerProjectRemoval(ficheId: string, choice: 'supprimer' | 'fermer' | 'annuler'): Promise<DeveloperState>;
+  openProjectFolder(id: string): Promise<DeveloperState>;
+  tryProject(id: string): Promise<DeveloperState>;
+  /** Montre la page de ce projet à côté de la discussion ; `null` : l'enlève. */
+  showProjectPage(id: string | null): Promise<DeveloperState>;
+  /** « Ouvrir un dossier du PC » : vide, c'est un nouveau projet ; sinon il est importé. */
+  openProjectFromPc(): Promise<DeveloperState>;
   saveProjectMemory(id: string, notes: string): Promise<DeveloperState>;
   buildProject(id: string): Promise<DeveloperState>;
   openProjectChat(projectId: string): Promise<DeveloperState>;

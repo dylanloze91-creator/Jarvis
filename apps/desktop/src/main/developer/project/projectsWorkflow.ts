@@ -33,6 +33,7 @@ import {
   type ToolCallOutcome,
 } from '@jarvis/core';
 import type {
+  FicheSuppression,
   DevStepStatus,
   DevTaskKind,
   DeveloperState,
@@ -58,6 +59,8 @@ import { gatherRepoFacts } from '../repo.js';
 import { pickProjectDirectory } from './projectDirectory.js';
 import type { ProjectChatPersisted } from './projectChatStore.js';
 import type { ProjectStore } from './projectStore.js';
+import { dossierDeLaPage } from './page.js';
+import { compter, memeDossier, verifier, type DepsSuppression } from './suppression.js';
 
 type Step = (id: string, status: DevStepStatus, detail?: string) => void;
 
@@ -95,6 +98,8 @@ export interface ProjectsDeps {
   settings(): Settings;
   home: string;
   now?(): number;
+  /** Supprimer un projet du PC (carte 18c) : ce que le reste de Jarvis sait et sait faire. */
+  suppression?: Omit<DepsSuppression, 'run' | 'projets'>;
 }
 
 /** Projet prêt pour une mission : sa copie et son profil. */
@@ -130,6 +135,7 @@ async function clearWorkspaceMissionDir(dir: string): Promise<void> {
 export class ProjectsWorkflow {
   private views: ProjectView[] | null = null;
   private dotnet: DotnetSdk | null = null;
+  private fiche: FicheSuppression | null = null;
 
   constructor(
     private readonly host: ProjectsHost,
@@ -147,8 +153,9 @@ export class ProjectsWorkflow {
     );
   }
 
-  view(): Pick<DeveloperState, 'projects' | 'projectsRoot' | 'dotnet'> {
+  view(): Pick<DeveloperState, 'projects' | 'projectsRoot' | 'dotnet' | 'suppression'> {
     return {
+      suppression: this.fiche,
       projects: this.views,
       projectsRoot: this.projectsRoot(),
       dotnet: this.dotnet ? { sdks: this.dotnet.sdks, hint: this.dotnet.hint } : null,
@@ -194,6 +201,19 @@ export class ProjectsWorkflow {
   }
 
   private async nodeView(entry: ProjectEntry): Promise<ProjectView> {
+    const view = await this.entryView(entry);
+    const build = view.build;
+    const essai = (await dossierDeLaPage(entry.path))
+      ? 'page'
+      : build?.artifact && existsSync(join(entry.path, build.artifact))
+        ? 'programme'
+        : build && (build.artifact || entry.template === 'web-game' || entry.template === 'vite-react')
+          ? 'construire'
+          : null;
+    return { ...view, ...(entry.fermeLe ? { fermeLe: entry.fermeLe } : {}), ...(essai ? { essai } : {}) };
+  }
+
+  private async entryView(entry: ProjectEntry): Promise<ProjectView> {
     if (entry.origin === 'workspace') {
       const memory = await this.deps.store.memory(entry.id);
       const empty = await this.dirIsEmpty(entry.path);
@@ -298,6 +318,7 @@ export class ProjectsWorkflow {
         return 'Ce dossier est la copie de Jarvis : utilise le projet « Jarvis » dans la liste.';
       const known = entries.find((e) => samePath(e.path, dir));
       if (known) {
+        if (known.fermeLe) await this.close(known.id, false);
         return { projectId: known.id, chatLine: `Déjà dans la liste : les commandes travaillent dans ${dir}.` };
       }
       try {
@@ -414,6 +435,7 @@ export class ProjectsWorkflow {
       };
     const entries = await this.deps.store.list();
     const known = entries.find((e) => samePath(e.path, dir));
+    if (known?.fermeLe) await this.close(known.id, false);
     if (known)
       return {
         ok: true,
@@ -508,6 +530,97 @@ export class ProjectsWorkflow {
         ? 'Projet retiré de la liste. Son dossier, sa mémoire et ses missions restent sur le disque.'
         : 'Projet introuvable.',
     );
+  }
+
+  /** « Fermer » : rangé, rien ne bouge sur le PC ; `false` le rouvre. */
+  async close(id: string, closed: boolean): Promise<DeveloperState> {
+    if (id === JARVIS_PROJECT_ID) return this.host.notice('Jarvis reste toujours dans la liste.');
+    if (!(await this.deps.store.close(id, closed ? this.now : null))) return this.host.notice('Projet introuvable.');
+    await this.refresh();
+    return this.host.emit();
+  }
+
+  private depsSuppression(): DepsSuppression | null {
+    const { suppression, store, run } = this.deps;
+    if (!suppression) return null;
+    return {
+      ...suppression,
+      run,
+      proteges: () => [...suppression.proteges(), { chemin: this.projectsRoot(), nom: 'le dossier de tous tes projets' }],
+      projets: async () => (await store.list()).map(({ id, name, path }) => ({ id, nom: name, chemin: path })),
+    };
+  }
+
+  /** « Supprimer » : montre la carte. Rien d'autre. */
+  async askRemoval(id: string): Promise<DeveloperState> {
+    const deps = this.depsSuppression();
+    if (!deps || id === JARVIS_PROJECT_ID) return this.host.notice('Jarvis ne se supprime pas d’ici.');
+    if (this.fiche?.enCours) return this.host.emit();
+    const entry = (await deps.projets()).find((un) => un.id === id);
+    if (!entry) return this.host.notice('Projet introuvable.');
+    const cle = randomId();
+    this.fiche = { id: cle, projetId: id, nom: entry.nom, chemin: entry.chemin, fichiers: 0, modifieLe: null, aSavoir: [], refus: null, absent: false, lecture: true };
+    this.host.emit();
+    const fiche = await verifier(deps, id, cle);
+    // Refermée pendant le compte : elle ne se rouvre pas toute seule.
+    if (this.fiche?.id === cle) this.fiche = fiche;
+    return this.host.emit();
+  }
+
+  /** Son choix sur la carte. « Supprimer » relit tout : au moindre changement, la carte est montrée de nouveau. */
+  async answerRemoval(ficheId: string, choice: 'supprimer' | 'fermer' | 'annuler'): Promise<DeveloperState> {
+    const deps = this.depsSuppression();
+    const avant = this.fiche;
+    if (!deps || !avant || avant.id !== ficheId || avant.enCours) return this.host.emit();
+    if (choice !== 'supprimer') {
+      this.fiche = null;
+      if (choice === 'fermer') return this.close(avant.projetId, true);
+      this.record('dev_delete_project', { project: avant.projetId, path: avant.chemin }, false, 'Suppression annulée.');
+      return this.host.emit();
+    }
+    if (avant.lecture || avant.refus) return this.host.emit();
+    this.fiche = { ...avant, enCours: true };
+    const garder = (ok: boolean, content: string): string => {
+      this.record('dev_delete_project', { project: avant.projetId, path: avant.chemin }, ok, content);
+      return content;
+    };
+    let dit = '';
+    await this.host.runTask('project', `Supprimer ${avant.nom}`, [{ id: 'check', label: 'Tout relire' }, { id: 'trash', label: 'Vers la corbeille de Windows' }], async (step) => {
+      try {
+        step('check', 'running');
+        const maintenant = await verifier(deps, avant.projetId, randomId());
+        if (!maintenant) {
+          this.fiche = null;
+          return garder(false, 'Projet introuvable : rien n’a été supprimé.');
+        }
+        if (!memeDossier(avant, maintenant)) {
+          this.fiche = { ...maintenant, change: true };
+          return garder(false, 'Le dossier a changé depuis la carte : rien n’a été supprimé.');
+        }
+        step('check', 'done');
+        step('trash', 'running');
+        let souci = '';
+        if (!maintenant.absent) await deps.jeter(maintenant.chemin).catch((error: unknown) => (souci = error instanceof Error ? error.message : String(error)));
+        if (!(await deps.parti(maintenant.chemin))) {
+          const reste = await compter(maintenant.chemin).catch(() => null);
+          const partis = reste ? Math.max(0, maintenant.fichiers - reste.fichiers) : -1;
+          this.fiche = { ...maintenant, refus: 'Windows ne l’a pas pris : un de ses fichiers est sans doute ouvert dans un autre programme. Ferme-le, puis recommence.', ...(partis ? { partis } : {}) };
+          step('trash', 'failed', souci.slice(0, 300));
+          return garder(false, `Le dossier est toujours là.${souci ? ` ${souci.slice(0, 300)}` : ''}`);
+        }
+        await this.deps.store.remove(avant.projetId);
+        await this.deps.store.setAside(avant.projetId, this.now);
+        this.fiche = null;
+        step('trash', 'done');
+        dit = maintenant.absent ? `« ${avant.nom} » est retiré de la liste.` : `« ${avant.nom} » est supprimé : son dossier est dans la corbeille de Windows.`;
+        return garder(true, dit);
+      } finally {
+        // Une panne ne laisse jamais la carte bloquée sur « Suppression… ».
+        if (this.fiche?.enCours) this.fiche = null;
+      }
+    });
+    await this.refresh();
+    return dit ? this.host.notice(dit) : this.host.emit();
   }
 
   async saveMemory(id: string, notes: string): Promise<DeveloperState> {

@@ -1,5 +1,6 @@
 import {
   ASK_TOOLS,
+  SAFETY_LABELS,
   JARVIS_PROJECT_ID,
   JARVIS_PROJECT_PROFILE,
   NEW_PROJECT_SCOPE,
@@ -62,6 +63,7 @@ import {
   teteAPart,
 } from '@jarvis/core';
 import { existsSync } from 'node:fs';
+import { readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 
 function creationChatLines(folder: string | null, ok: boolean): string {
@@ -83,7 +85,7 @@ import { runProjectChatTurn, type ProjectChatSideEffects } from './project/proje
 import { ProjectPreviewWindow } from './project/projectPreview.js';
 import { verifySimplePage } from './project/simplePageCheck.js';
 import { verifyWebGameRuntime } from './project/webGameRuntimeCheck.js';
-import { app, dialog } from 'electron';
+import { app, dialog, shell } from 'electron';
 import type { ProjectChatPersisted } from './project/projectChatStore.js';
 import { createProjectChatTools } from './tools/projectChatTools.js';
 import type {
@@ -109,6 +111,11 @@ import {
 } from './mission/history.js';
 import { MissionWorkflow } from './mission/missionWorkflow.js';
 import { ProjectStore } from './project/projectStore.js';
+import { PageProjet, dossierDeLaPage, pageVieille, programmeVieux } from './project/page.js';
+import { dossiersProteges } from './platform/proteges.js';
+import { lireCorbeille, refusCorbeille } from './platform/corbeille.js';
+import { devPlatform } from './platform/index.js';
+import { waitUntilGone } from '../tools/platform/fileCheck.js';
 import { ProjectsWorkflow, type ResolvedProject } from './project/projectsWorkflow.js';
 import { measureFree, probeEnvironment, type EnvironmentProbe } from './environment.js';
 import { detectRepo, gatherRepoFacts } from './repo.js';
@@ -169,6 +176,8 @@ export interface ControllerDeps {
   ) => Promise<void>;
   /** Disque du journal de mission. Les tests injectent un rename ou un rm qui ne revient pas. */
   journalIo?: JournalIo;
+  /** Explorateur et corbeille de Windows. Les tests mettent les leurs : aucun essai ne touche un vrai dossier. */
+  bureau?: { ouvrir(chemin: string): Promise<string>; jeter(chemin: string): Promise<void>; corbeille?(chemin: string, octets: number): Promise<string | null> };
   /** Personne devant l'écran (apprenti) : les missions redemandent tout ce que le plan ne couvre pas. */
   unattended?: boolean;
 }
@@ -178,6 +187,8 @@ export const DEVELOPER_DISABLED_NOTICE =
 const MAX_LOG_LINES = 40;
 /** Longueur d'une demande de mission (même limite que `MissionWorkflow.start`). */
 const MISSION_REQUEST_MAX = 2_000;
+
+const PAGE_VIEILLE = 'Ce que tu vois date d’avant le dernier changement : « Essayer » la reconstruit.';
 
 function directRunIntent(phase: TaskPhase, status: TaskPhaseStatus, detail?: string): string {
   if (status === 'failed') return 'Un problème est survenu ; je m’arrête.';
@@ -212,6 +223,7 @@ export class DeveloperController {
   private askView: AskView | null = null;
   private projectChat: ProjectChatView | null = null;
   private readonly projectPreview = new ProjectPreviewWindow();
+  private readonly page = new PageProjet();
   private notice: string | null = null;
   private focusProjectId: string | null = null;
   private developerBulletin: string | null = null;
@@ -409,6 +421,37 @@ export class DeveloperController {
         settings: () => deps.getSettings(),
         home: deps.home,
         now: deps.now ? () => deps.now!().getTime() : undefined,
+        suppression: {
+          proteges: () =>
+            dossiersProteges({
+              home: deps.home,
+              platform: deps.platform,
+              env: this.env,
+              settings: deps.getSettings(),
+              getPath: (nom) => app.getPath(nom as Parameters<typeof app.getPath>[0]),
+              appPath: typeof app?.getAppPath === 'function' ? app.getAppPath() : process.cwd(),
+              userData: deps.userDataPath(),
+            }),
+          occupe: (id) => {
+            const { mission } = this.missions.view();
+            return mission?.projectId === id && ['running', 'task', 'waiting-answers'].includes(mission.status)
+              ? 'Jarvis travaille sur ce projet : attends la fin, ou arrête-le d’abord.'
+              : null;
+          },
+          estJarvis: async (chemin) => {
+            const code = await gatherRepoFacts(chemin, this.run);
+            return code.rootPackageName === 'jarvis' && code.desktopPackageName === '@jarvis/desktop';
+          },
+          corbeille: async (chemin, octets) =>
+            deps.bureau?.corbeille ? deps.bureau.corbeille(chemin, octets) : devPlatform().id === 'windows' ? refusCorbeille(await lireCorbeille(chemin), octets) : null,
+          jeter: async (chemin) => {
+            // Un aperçu ouvert tiendrait ses fichiers.
+            await this.page.fermer();
+            this.projectPreview.close();
+            await this.bureau.jeter(chemin);
+          },
+          parti: (chemin) => waitUntilGone(chemin, 4_000),
+        },
       },
     );
     this.missions = new MissionWorkflow(
@@ -526,6 +569,11 @@ export class DeveloperController {
     return this.repo?.ok ? this.repoPath : null;
   }
 
+  /** `trashItem` renonce de lui-même si la corbeille ne peut pas prendre le dossier : jamais un effacement définitif. */
+  private get bureau(): NonNullable<ControllerDeps['bureau']> {
+    return this.deps.bureau ?? { ouvrir: (chemin) => shell.openPath(chemin), jeter: (chemin) => shell.trashItem(chemin) };
+  }
+
   private repoNotice(): string {
     return repoNotReady(this.repoPath, this.repo?.checks ?? null);
   }
@@ -591,6 +639,7 @@ export class DeveloperController {
       missionOffer: this.missionOffer,
       focusProjectId: this.focusProjectId,
       developerBulletin: this.developerBulletin,
+      page: this.page.view(),
     };
   }
 
@@ -903,6 +952,118 @@ export class DeveloperController {
 
   async forgetProject(id: string): Promise<DeveloperState> {
     return this.guard() ?? this.projects.forget(id);
+  }
+
+  async closeProject(id: string, closed: boolean): Promise<DeveloperState> {
+    if (!this.enabled()) return this.guard() ?? this.state();
+    if (closed) {
+      if (this.focusProjectId === id) this.focusProjectId = null;
+      if (this.page.view()?.projetId === id) await this.page.fermer();
+    }
+    return this.projects.close(id, closed);
+  }
+
+  async askProjectRemoval(id: string): Promise<DeveloperState> {
+    return this.enabled() ? this.projects.askRemoval(id) : (this.guard() ?? this.state());
+  }
+
+  async answerProjectRemoval(ficheId: string, choice: 'supprimer' | 'fermer' | 'annuler'): Promise<DeveloperState> {
+    if (choice === 'supprimer' && (this.launching() || this.controller)) {
+      this.notice = 'Jarvis travaille en ce moment : attends la fin avant de supprimer. Rien n’a bougé.';
+      return this.emit();
+    }
+    const id = this.projects.view().suppression?.projetId;
+    await this.projects.answerRemoval(ficheId, choice);
+    if (id && choice === 'fermer' && this.projects.view().projects?.some((one) => one.id === id && one.fermeLe)) return this.closeProject(id, true);
+    if (id && !this.projects.view().projects?.some((one) => one.id === id)) {
+      if (this.projectChat?.projectId === id) this.projectChat = null;
+      if (this.focusProjectId === id) this.focusProjectId = null;
+      if (this.missionOffer?.projectId === id) this.missionOffer = null;
+    }
+    return this.emit();
+  }
+
+  private async dossierDe(id: string): Promise<string | null> {
+    if (id === JARVIS_PROJECT_ID) return this.jarvisRoot();
+    return (await this.projects.list()).projects?.find((one) => one.id === id)?.path ?? null;
+  }
+
+  async openProjectFolder(id: string): Promise<DeveloperState> {
+    if (!this.enabled()) return this.guard() ?? this.state();
+    const dossier = await this.dossierDe(id);
+    const la = dossier !== null && existsSync(dossier);
+    if (!la || (await this.bureau.ouvrir(dossier))) this.notice = la ? 'Windows n’a pas pu ouvrir ce dossier.' : 'Ce dossier n’est plus là.';
+    return this.emit();
+  }
+
+  /** La page du projet, à côté de la discussion. Un travail fini et pas encore gardé se montre d'abord : il l'essaie avant de dire oui. */
+  async showProjectPage(id: string | null): Promise<DeveloperState> {
+    if (!this.enabled()) return this.guard() ?? this.state();
+    if (this.notice === PAGE_VIEILLE) this.notice = null;
+    const racine = id && id !== JARVIS_PROJECT_ID ? await this.dossierDe(id) : null;
+    if (!id || !racine) {
+      await this.page.fermer();
+      return this.emit();
+    }
+    const tache = this.tasks.view().codeTask;
+    const neuf = tache?.projectId === id && tache.report?.verdict === 'success' && !tache.applied && !tache.closed && tache.worktreePath ? await dossierDeLaPage(tache.worktreePath) : null;
+    const dossier = neuf ?? (await dossierDeLaPage(racine));
+    if (dossier) await this.page.montrer(id, dossier, neuf !== null);
+    else await this.page.fermer();
+    if (dossier && !neuf && (await pageVieille(racine))) this.notice = PAGE_VIEILLE;
+    return this.emit();
+  }
+
+  /** « Essayer » : la page à côté, le programme après une carte, ou d'abord la construction (sa carte aussi). */
+  async tryProject(id: string): Promise<DeveloperState> {
+    const refused = this.guard();
+    if (refused) return refused;
+    const racine = await this.dossierDe(id);
+    const projet = this.projects.view().projects?.find((one) => one.id === id);
+    if (!racine || !projet?.essai) {
+      this.notice = 'Rien à lancer dans ce projet : ouvre son dossier.';
+      return this.emit();
+    }
+    const programme = projet.build?.artifact ? join(racine, projet.build.artifact) : null;
+    if (projet.essai === 'construire' || (projet.build && (projet.essai === 'programme' && programme ? await programmeVieux(racine, programme) : await pageVieille(racine)))) {
+      await this.projects.build(id);
+      if (this.task?.outcome !== 'success') return this.emit();
+      await this.projects.list();
+      if (await dossierDeLaPage(racine)) return this.showProjectPage(id);
+      return this.emit();
+    }
+    if (projet.essai === 'page' || !programme) return this.showProjectPage(id);
+    return this.runTask('project', `Essayer ${projet.name}`, [{ id: 'confirm', label: 'Ta confirmation (toujours demandée)' }, { id: 'open', label: 'Lancement' }], async (step, signal) => {
+      step('confirm', 'running');
+      const command = `"${programme}"`;
+      const approved = await this.askUser(
+        { callId: randomId(), toolName: 'dev_try_project', title: `Lancer ${projet.name} ?`, details: 'Ouvre le programme de ce projet sur ton PC.', command, forced: true },
+        signal,
+        { safety: { command, level: 'always-confirm', label: SAFETY_LABELS['always-confirm'], reasons: ['programme de ton projet'], runsWithoutAsking: false }, reason: 'lancer un programme : toujours confirmé' },
+      );
+      step('confirm', approved ? 'done' : 'failed');
+      if (!approved) return 'Rien n’a été lancé.';
+      step('open', 'running');
+      const souci = await this.bureau.ouvrir(programme);
+      if (souci) throw new Error(`Windows n’a pas pu le lancer : ${souci}`);
+      return `${projet.name} est ouvert.`;
+    });
+  }
+
+  /** « Ouvrir un dossier du PC ». */
+  async openProjectFromPc(): Promise<DeveloperState> {
+    const { path, state } = await this.pickProjectFolder();
+    if (!path) return state;
+    const vide = (await readdir(path).catch(() => ['?'])).length === 0;
+    const fait = vide ? await this.projects.prepareWorkspace(path) : await this.projects.import(path);
+    // Un refus se dit là où il regarde, jamais dans la discussion d'un autre projet.
+    const id = typeof fait === 'string' ? null : fait.projectId;
+    if (!id) {
+      this.notice = typeof fait === 'string' ? fait : fait.chatLine;
+      return this.emit();
+    }
+    this.focusProjectId = id;
+    return this.openProjectChat(id);
   }
 
   async saveProjectMemory(id: string, notes: string): Promise<DeveloperState> {

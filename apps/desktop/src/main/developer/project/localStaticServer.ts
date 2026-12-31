@@ -1,6 +1,6 @@
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
-import { join, extname, normalize } from 'node:path';
+import { join, extname, normalize, sep } from 'node:path';
 
 function contentType(ext: string): string {
   if (ext === '.html') return 'text/html; charset=utf-8';
@@ -22,13 +22,14 @@ export async function serveStaticDir(
         let rel = decodeURIComponent((req.url ?? '/').split('?')[0]!);
         if (rel === '/') rel = '/index.html';
         const file = normalize(join(base, rel.replace(/^\//, '')));
-        if (!file.startsWith(base)) {
+        if (!file.startsWith(base.endsWith(sep) ? base : base + sep)) {
           res.writeHead(403);
           res.end();
           return;
         }
         const data = await readFile(file);
-        res.writeHead(200, { 'Content-Type': contentType(extname(file)) });
+        // Jamais gardée : après un changement, la page rouverte est la neuve.
+        res.writeHead(200, { 'Content-Type': contentType(extname(file)), 'Cache-Control': 'no-store' });
         res.end(data);
       } catch {
         res.writeHead(404);
@@ -47,6 +48,8 @@ export async function serveStaticDir(
     close: () =>
       new Promise((resolve) => {
         server.close(() => resolve());
+        // Une page encore ouverte tient sa connexion : sans ça, la fermeture attendrait.
+        server.closeAllConnections();
       }),
   };
 }

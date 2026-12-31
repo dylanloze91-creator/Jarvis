@@ -160,3 +160,28 @@ export function pointsPiece({ positions, triangles, min, max }: Maillage, nombre
   }
   return melanger(Float32Array.from(out), 5);
 }
+
+/** Le signe du code, `{/}`, taillé dans des barres : le milieu de la sphère quand on construit une application (18c). */
+export function maillageCode(): Maillage {
+  const traits: Array<[number, number, number, number]> = [];
+  const accolade = (sens: 1 | -1): void => {
+    const x = (v: number): number => sens * v;
+    traits.push([x(-52), 46, x(-70), 46], [x(-70), 46, x(-70), 9], [x(-70), 9, x(-84), 0], [x(-84), 0, x(-70), -9], [x(-70), -9, x(-70), -46], [x(-70), -46, x(-52), -46]);
+  };
+  accolade(1);
+  accolade(-1);
+  traits.push([-13, -40, 13, 40]);
+  const positions: number[] = [];
+  for (const [ax, az, bx, bz] of traits) {
+    const [dx, dz] = [bx - ax, bz - az];
+    const l = Math.hypot(dx, dz);
+    const [nx, nz] = [(-dz / l) * 5, (dx / l) * 5];
+    const coins = [[ax + nx, az + nz], [bx + nx, bz + nz], [bx - nx, bz - nz], [ax - nx, az - nz]] as const;
+    const p = (i: number, y: number): V3 => [coins[i]![0], y, coins[i]![1]];
+    const face = (a: V3, b: V3, c: V3, d: V3): void => void positions.push(...a, ...b, ...c, ...a, ...c, ...d);
+    face(p(0, -9), p(1, -9), p(2, -9), p(3, -9));
+    face(p(3, 9), p(2, 9), p(1, 9), p(0, 9));
+    for (let i = 0; i < 4; i += 1) face(p(i, 9), p((i + 1) % 4, 9), p((i + 1) % 4, -9), p(i, -9));
+  }
+  return { positions: Float32Array.from(positions), normales: new Float32Array(), triangles: positions.length / 9, min: [-89, -9, -51], max: [89, 9, 51] };
+}

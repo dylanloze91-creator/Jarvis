@@ -139,6 +139,8 @@ export class SphereGl {
   private readonly finale: WebGLProgram;
   private readonly programmePiece: WebGLProgram;
   private piece: Nuage | null = null;
+  /** Un signe se lit de face : il se balance ; une pièce tourne. */
+  private deFace = false;
   private readonly vide: WebGLVertexArrayObject;
   private readonly format: { interne: number; type: number };
   private cibles: { scene: Cible; quart: [Cible, Cible]; seizieme: [Cible, Cible] } | null = null;
@@ -166,7 +168,8 @@ export class SphereGl {
     this.vide = gl.createVertexArray();
   }
 
-  montrerPiece(points: Float32Array | null): void {
+  montrerPiece(points: Float32Array | null, deFace = false): void {
+    this.deFace = deFace;
     if (this.piece) {
       this.gl.deleteBuffer(this.piece.tampon);
       this.gl.deleteVertexArray(this.piece.tableau);
@@ -205,7 +208,7 @@ export class SphereGl {
       [this.sphere, t * NUEE.rotation, 0.12 * Math.sin(t * 0.17)],
       [this.poussiere, t * 0.05, Math.sin(t * 0.09) * 0.2],
       [this.eclats, t * 0.04, 0],
-      ...(this.piece && piece > 0 ? [[this.piece, 0.42 + t * 0.12, 0.32] as [Nuage, number, number]] : []),
+      ...(this.piece && piece > 0 ? [[this.piece, this.deFace ? 0.3 * Math.sin(t * 0.35) : 0.42 + t * 0.12, this.deFace ? 0.08 : 0.32] as [Nuage, number, number]] : []),
     ];
     for (const [nuage, y, x] of nuages) {
       const p = nuage.programme;
