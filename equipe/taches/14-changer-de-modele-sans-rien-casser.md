@@ -1,10 +1,9 @@
 ---
-statut: a-faire
-quand: apres-5086
+statut: a-verifier
 code: pret
 controle: bon
 repare: correcteur
-pour: bureau
+pour: testeur
 depend-de: 11b, 11d
 ---
 
@@ -71,3 +70,4 @@ Branche `claude/equipe-14-modeles` (partie de la 15c). Il faut Windows, Ollama, 
   - **Fait** : la réunion est automatique, sans aucune retouche à la main (vérifié). Types bons ; style 0 erreur (3 avertissements) ; cœur 10 734 verts, 2 sautés ; bureau 2 610 verts, 13 sautés, les 17 rouges connus sous Linux. `aucunNom.test.ts` vert avec des fins de ligne Windows.
   - **Pour réunir** : depuis que la 15b est dans la version commune, il y aura des conflits dans `index.ts`, `session.ts` (bureau) et `unifiedChatSubmit.ts` : garder les deux côtés. La 15c reprise ici (`ec18f81d`) est jugée bonne par le correcteur.
   - **Pas essayé** : Windows, un vrai Ollama.
+- 31/12, 10 h 07 (responsable) : `quand:` retiré, la carte entre dans la version d'après. Contrôles bons : ils valent si le code n'a pas changé. Testeur, à réunir dans l'ordre 11b, 11d, 15f, 15c, 14. En dernier.

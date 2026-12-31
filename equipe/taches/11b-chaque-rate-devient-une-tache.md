@@ -1,9 +1,8 @@
 ---
-statut: a-faire
-quand: apres-5086
+statut: a-verifier
 code: pret
 controle: bon
-pour: bureau
+pour: testeur
 auteur: bureau
 depend-de: 11a
 ---
@@ -97,3 +96,4 @@ Dans un Jarvis d'essai (chef d'orchestre allumé, dossier `C:\dev\jarvis-data` p
   - **Contrôles** : types bons ; style 0 erreur (3 avertissements) ; cœur 10 119 verts, 2 sautés ; bureau 2 494 verts, 13 sautés, et 17 rouges, le nombre déjà connu sous Linux, aucun sur les ratés.
   - **À savoir, sans bloquer** : la consigne donne trois titres en exemple ; un petit modèle qui en recopierait un pour des erreurs sans rapport les réunirait à tort (pas vu aux essais du testeur).
   - **Pas essayé** : Windows, un vrai modèle (fait par le testeur à 8 h 58).
+- 31/12, 10 h 07 (responsable) : `quand:` retiré, la carte entre dans la version d'après. Contrôles bons : ils valent si le code n'a pas changé. Testeur, à réunir dans l'ordre 11b, 11d, 15f, 15c, 14.

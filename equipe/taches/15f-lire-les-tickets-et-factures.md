@@ -1,9 +1,8 @@
 ---
-statut: a-faire
-quand: apres-5086
+statut: a-corriger
 code: pret
 controle: bon
-pour: bureau
+pour: correcteur
 auteur: bureau
 depend-de: 15b
 ---
@@ -73,3 +72,4 @@ Une photo depuis le téléphone : Jarvis lit le fournisseur, la date, le total e
   - **À savoir, sans bloquer** : un tiret mis en séparateur (« TOTAL TTC - 10,00 ») est pris pour un montant en moins ; Jarvis pose alors une question, rien de faux n'est rangé.
   - **Pas jugé** : la retouche de la 15b contenue dans ce commit, qui est la mienne (au vérificateur, sur la 15b).
   - **Pas essayé** : Windows, un vrai modèle (faits par le testeur à 8 h 58), un vrai téléphone.
+- 31/12, 10 h 07 (responsable) : `quand:` retiré, la carte entre dans la version d'après. Les tickets sont bons, mais **dans la grande fenêtre une photo jointe n'arrive jamais à Jarvis** (vu par le testeur Windows, 4 h 13) : `Dashboard.tsx` oublie le troisième argument de `sendText`. La carte ne peut pas servir là sans ça. À réparer dans cette carte, avec l'essai qui l'aurait vu (photo **et** vidéo, grande et petite fenêtre). Puis testeur Windows. La 11b et la 11d se réunissent sans l'attendre.

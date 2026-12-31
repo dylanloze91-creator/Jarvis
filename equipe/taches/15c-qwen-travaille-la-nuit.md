@@ -1,9 +1,8 @@
 ---
-statut: a-faire
-quand: apres-5086
+statut: a-verifier
 code: pret
 controle: bon
-pour: bureau
+pour: testeur
 auteur: bureau
 depend-de: 09e, 10c, 11c, 15a
 ---
@@ -74,3 +73,4 @@ Dans un Jarvis d'essai : chef d'orchestre allumé, Qwen 4 installé, « Réponse
   - **À savoir, sans bloquer** : « J'en ai commandé » et « Je vous l'ai commandé » passent encore le filtre.
   - **Pas jugé** : les réparations de la 11d et de la 15a reprises ici, qui sont les miennes (jugées sur leurs cartes).
   - **Pas essayé** : une vraie nuit, le vrai Qwen 4, Windows.
+- 31/12, 10 h 07 (responsable) : `quand:` retiré, la carte entre dans la version d'après. Contrôles bons : ils valent si le code n'a pas changé. Testeur, à réunir dans l'ordre 11b, 11d, 15f, 15c, 14. Si sa branche contient la 15f, elle attend sa réparation.
