@@ -1,4 +1,4 @@
-# La Nuée dans les fenêtres du PC (carte 18)
+# La Nuée dans Jarvis (cartes 18, 18c, 18b)
 
 Images de l'aperçu de l'interface sous Linux, avec des conversations inventées. La sphère y est dessinée sans carte graphique.
 
@@ -11,6 +11,9 @@ Images de l'aperçu de l'interface sous Linux, avec des conversations inventées
 | `developpement.jpg` | le côté développement (18c) : avant, puis l'accueil, un travail en cours, un travail à garder |
 | `developpement-suite.jpg` | une question, la carte « Supprimer », un refus, le code replié ouvert |
 | `developpement-petite.jpg` | la petite fenêtre : accueil, projets, à garder, supprimer |
+| `appel.jpg` | l'appel (18b) : il attend, il écoute, il réfléchit avec l'équipe au travail, il parle, une carte à valider, la discussion pendant l'appel |
+| `appel-petite.jpg` | l'appel dans la petite fenêtre |
+| `telephone.jpg` | la page du téléphone : avant, puis la Nuée ; une carte à valider ; une longue discussion |
 
 ## Tout ce que les fenêtres d'avant permettent, et où c'est dans la Nuée
 
@@ -70,3 +73,10 @@ Pas repris : la pastille avec l'initiale de Dylan. Elle ne faisait rien.
 
 - Un panneau peut prendre toute la fenêtre (bouton à côté de sa croix), pour Imager et le bandeau.
 - « Machine » dit ce que la sphère coûte à la carte graphique, et l'arrête.
+
+## L'appel, et ce qui manque au téléphone (18b)
+
+- « Appeler » est en haut des deux fenêtres. Il parle sans dire « Jarvis ». Après une minute sans un mot, « Jarvis » redevient nécessaire et l'écran le dit.
+- La voix de Windows ne donne pas son signal : la sphère fait une vague au début de chaque mot. Avec une voix Piper, elle suit le vrai volume.
+- **Pas d'appel sur le téléphone.** Sa page sait dicter une phrase à la fois et lire une réponse. Il lui manque : réécouter toute seule après chaque réponse, garder l'écoute écran éteint, et le volume de la voix sans ouvrir un second micro. Aucun faux bouton n'y est.
+- Sur le téléphone, les polices sont celles de l'appareil.
