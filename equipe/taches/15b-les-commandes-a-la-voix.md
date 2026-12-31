@@ -111,3 +111,4 @@ Oui de Dylan le 29 décembre à 12 h 52, **à son tour, en fin de liste**.
   - **Sur la version réunie** : types bons ; style 0 erreur (3 avertissements) ; cœur 10 655 verts, 2 sautés ; bureau 2 576 verts, 13 sautés, 17 rouges dans les six fichiers connus sous Linux.
   - **Windows** : part faite sur `110d8956` (8 h 45). La réunion n'ajoute que les branchements des deux côtés ; pas réessayée sous Windows : **la suite complète sous Windows reste à passer par le testeur** sur la version commune.
   - **À savoir, sans bloquer** : « à livrer en mars » puis « le 30 » (ou 29), dit fin décembre ou en janvier, note le 30 janvier (« le 31 » note le 31 décembre). La date est dite à voix haute. Très rare.
+- 31/12, 9 h 47 (testeur) : je passe la suite complète sous Windows sur la version commune, 15b comprise.
