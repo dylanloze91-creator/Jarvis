@@ -54,3 +54,4 @@ Oui de Dylan le 29 décembre à 12 h 52, **à son tour, en fin de liste**.
   - **Essais** : cœur 372 fichiers verts ; bureau 2 465 verts, 13 sautés, les 17 rouges connus sous Linux ; types bons, style 0 erreur. Les retouches de dernière minute (« prix », « quantité » en réponse) sont dans le commit essayé. Pas essayé : Windows, la voix, le téléphone.
   - **Reste, à savoir** : « deux bandeaux 30 et 35 euros » (sans « à ») note l'article « bandeaux 30 » et demande « 35 € en tout, ou chacun ? ». « trois, pas deux » sans « non » part à la discussion, comme avant.
   - **Branche à la suite** : la **15f** doit reprendre `e2e25481`. Elle a déjà la ligne de `unifiedChatSubmit.ts` avec les dépenses en plus : au conflit, garder la sienne.
+- 31/12, 3 h 21 (vérificateur) : je prends le nouveau contrôle d’avance de `e2e25481`.

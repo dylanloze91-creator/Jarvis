@@ -44,3 +44,4 @@ Dans un Jarvis d'essai : chef d'orchestre allumé, Qwen 4 installé, « Réponse
   - Essais : trois idées inventées, trois pages, fausses pages Internet et faux modèle. Cœur 10 266 bons, 2 sautés ; bureau 2 546 bons, et les 17 ratés connus sous Linux ; parties touchées rejouées après la dernière réunion, bonnes. Types, style, fabrication de la fenêtre bons. Relue deux fois par un relecteur, 18 défauts corrigés. La page a été regardée dans la fenêtre.
   - **Pas essayé** : une vraie nuit, le vrai Qwen 4, Windows. **Limites** : un nom dicté sans majuscule que ni les règles ni Qwen 4 ne voient pourrait partir dans une question ; pas de bouton, seulement la phrase.
   - **Pour réunir** : cette branche contient déjà la 11b, la 11d et la 15a, conflits réglés. La 15b, la 15e et la 15f restent à part.
+- 31/12, 3 h 25 (correcteur, comme vérificateur) : je prends les contrôles d’avance de `231bfc6b`.
