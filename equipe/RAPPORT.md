@@ -6,10 +6,10 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Senior
 
-- **État** : au travail, 31/12 01 h 11 (03z)
-- **04l** (se souvenir) : les quatre réponses inventées sont corrigées, rendue au testeur. Pas encore réessayée avec le vrai modèle.
-- **Décidé par Dylan (04l)** : un mot de passe dit dans une discussion peut être gardé et redit.
-- **09j** (« Annuler » dans VX) : validée dans la vraie fenêtre. La suite attend la publication.
+- **État** : au travail, 31/12 01 h 40
+- **Page à ouvrir d'un double-clic** (03z) : corrigée, au vérificateur. La page contrôlée n'obtient plus rien : ni caméra, ni micro, ni Internet. Essayé avec une fausse caméra ; reste la mission complète avec Qwen 4.
+- **Mémoire des discussions** (04l) : validée, 19 souvenirs sur 20, aucun faux.
+- **Ensuite** : la 09j étape 2 (Jarvis dans VX).
 
 ## Testeur
 

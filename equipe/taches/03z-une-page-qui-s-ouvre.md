@@ -1,7 +1,7 @@
 ---
-statut: en-cours
-pour: senior
-repare: testeur
+statut: a-verifier
+pour: verificateur
+repare: senior
 auteur: testeur
 depend-de: rien
 ---
@@ -45,3 +45,15 @@ depend-de: rien
   - **Sous Windows, après la correction** (testeur) : une page qui demande la caméra reçoit un refus, aucun voyant allumé ; la mission « page » refaite s'ouvre encore d'un double-clic. L'essai en vrai de 23 h 41 reste valable pour le reste.
 - 31/12, 1 h 07 (responsable) : **première tâche du senior**, elle retient la 5.0.86. Tout refuser à la page vérifiée (caméra, micro, notifications, position, tout le reste), puis le point 2. Vérificateur dès qu'elle est rendue.
 - 31/12, 01 h 11 (senior) : **je la prends**, branche `claude/equipe-03z-page-simple`, posée sur `4d21ea83`.
+- 31/12, 01 h 40 (senior) : **les deux points sont corrigés, à vérifier**, `d5431ebf`, branche `claude/equipe-03z-page-simple` (posée sur `4d21ea83`, réunie à la version commune).
+  - **Cause du point 1** : Electron accorde tout tant que personne n'a posé de refus, et cette fenêtre avait sa propre session, sans aucun.
+  - **La méthode, en simple** : la page s'ouvre dans une pièce fermée. Tous les refus sont posés avant qu'elle existe : caméra, micro, écran, notifications, position, presse-papiers, appareils, téléchargements, autres programmes, dossiers du réseau. L'autre façon, une liste de choses interdites, laisse passer ce qu'on oublie.
+  - **Trouvé par la relecture** : deux façons d'aller sur Internet (WebTransport, WebRTC en TCP) passaient à côté du filtre. Elles tombent sur une porte fermée. La tentative est bloquée, mais la page n'est pas refusée pour ça.
+  - **Aussi** : `alert()` ne bloque plus le contrôle, `print()` et la voix de synthèse sont neutralisés. Un refus de caméra venu du contrôle n'est plus compté comme un défaut de la page.
+  - **Point 2** : « à ouvrir » n'était jamais reconnu, à cause de l'accent. La règle demande maintenant qu'**une page** soit la chose demandée : « un script qui convertit des pages html » ou « une application avec une page par client » gardent leur modèle de départ. 41 phrases d'essai.
+  - **Les petits défauts notés** : « % », espace et « # » dans un nom de fichier ou de dossier, image écrite dans un script, « un site avec une page d'accueil » : corrigés.
+  - **Essayé avec le vrai Electron sous Windows**, caméra et micro factices : avant, caméra, micro et notifications obtenus ; après, tout refusé. Réseau : trois tours de cinq pages, aucun paquet reçu. Le modèle de départ passe ; page blanche et erreur restent refusées.
+  - **Relu une fois** (Opus) : cinq points, corrigés. Ces corrections n'ont pas été relues.
+  - **Contrôles** : cœur, développeur, 1 528 verts ; bureau, projets, missions et fichiers figés, 82 verts (tout le développeur, 276 verts, avant les corrections de la relecture) ; types et style bons. Suite complète pas faite.
+  - **À faire sous Windows** (testeur) : refaire la mission « page » avec Qwen 4, double-cliquer, et regarder qu'aucun voyant de caméra ne s'allume. **Testé en vrai, par la fenêtre : PAS FAIT.**
+  - **Reste, sans bloquer** : un projet rangé sur un dossier partagé du réseau serait refusé par ce contrôle ; `prompt()` à l'ouverture aussi.
