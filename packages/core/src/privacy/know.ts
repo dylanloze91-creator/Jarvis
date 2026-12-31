@@ -11,6 +11,7 @@ export const KNOW_CATEGORY_IDS = [
   'wake',
   'monde',
   'carnet',
+  'rates',
 ] as const;
 
 export type KnowCategoryId = (typeof KNOW_CATEGORY_IDS)[number];
@@ -39,6 +40,7 @@ export const KNOW_LABELS: Record<KnowCategoryId, { label: string; hint: string }
   wake: { label: 'Apprentissage du réveil', hint: 'Extraits de ta voix' },
   monde: { label: 'Mon monde', hint: 'Tes voitures et tes machines' },
   carnet: { label: 'Carnet de réponses', hint: 'Ce que Jarvis a trouvé sur Internet, et ce que tu en as dit' },
+  rates: { label: 'Mes ratés', hint: 'Les fois où tu m’as dit que je me trompais' },
 };
 
 const LEARNING_TYPES = new Set(['correction', 'preference']);

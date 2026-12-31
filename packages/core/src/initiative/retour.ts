@@ -31,6 +31,8 @@ export interface DayFacts {
   reminders: readonly ComingReminder[];
   /** Ce qui attend sa réponse, une phrase chacun (« Un plan attend ta réponse : « … ». »). */
   waiting: readonly string[];
+  /** Une phrase de plus, à la fin : les ratés corrigés (carte 11b). */
+  also?: string;
 }
 
 /** Est-ce le moment de faire le point ? Une seule fois par jour, sauf en bavard après un long silence. */
@@ -126,6 +128,7 @@ function point(facts: DayFacts, news: readonly News[], state: Pick<InitiativeSta
     ...(tasks.length ? [`Sur ta liste : ${list(tasks.map((task) => quote(task.text)))}.`] : []),
     ...(stale ? [`${quote(stale.text)} attend sur ta liste depuis ${ageInDays(stale, now)} jours.`] : []),
   ];
+  if (facts.also) sentences.push(facts.also);
   const leftTasks = facts.tasks.length - tasks.length - (stale ? 1 : 0);
   const leftReminders = soon.length - reminders.length;
   const leftOther = facts.waiting.length - waiting.length + news.length - told.length;

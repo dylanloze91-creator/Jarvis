@@ -517,6 +517,15 @@ une enceinte non modifiée garde exactement le même comportement ; `orchestra.c
 - « c'est noté » n'est dit qu'après relecture du fichier ; un carnet illisible n'est jamais remplacé ; rien n'est effacé (annulée, elle reste ; une correction garde la version d'avant) ;
 - le tour est privé (`PenseBeteTurn.private`) : ni mémoire, ni apprentissage, ni service en ligne ; aucun nom, article ni prix dans un journal ; les essais inventent leurs clients.
 
+### Les ratés de Jarvis (carte 11b, branche `claude/equipe-11b-rates`, 30 décembre 2026)
+
+- repérés par règles (`packages/core/src/rates/reperer.ts`), avec le chef d'orchestre seulement, en silence : aucune question, et la phrase suit son chemin ; dans le doute rien n'est noté ; « non, en jaune » est une retouche ;
+- **un seul journal** : `userData/rates/rates.json` (phrase, bouton « C'était faux », réponse du carnet dite fausse) ; n'en ouvre pas un autre ; les corrections apprises (`learning/`) restent des règles, `familyChanges` reste au trieur ;
+- un tour privé, une photo, VX ou Imager direct n'y entrent jamais (`echangeRate`) ;
+- **l'équipe travaille en ligne : elle ne reçoit que `rates-pour-l-equipe.json`** (titre, compte, outils), jamais une phrase de l'utilisateur ; un titre du modèle n’est gardé que s’il est fait des mots de `VOCABULAIRE` (`titreSansLui`), jamais une liste de mots interdits ; donner plus demande son oui écrit ;
+- effacer efface partout : journal, `.bak`, fichier de l'équipe, fiche de correction qui en venait ; hors de la sauvegarde et de tout jeu d'entraînement ;
+- le tri du soir ne range que si le modèle est déjà chargé, et une réponse illisible ne change rien ; l'équipe reproduit avec une phrase **inventée** avant de corriger, puis `node equipe/rates.mjs --corrige`.
+
 ### Un jeu passe avant tout (carte 09f, branche `claude/equipe-09f-jeu`, 28 décembre 2026)
 
 - `settings.jeu` absent = allumé, sans défaut Zod ; Ollama seulement ; décoché = aucune écoute ;
