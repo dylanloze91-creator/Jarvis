@@ -159,7 +159,7 @@ export default function App() {
   // Marque explicitement l'origine vocale : le modèle en est averti côté
   // prompt système (voir `withVoiceOriginNotice`), jamais dans le texte
   // affiché ou enregistré, qui reste la transcription telle quelle.
-  const enAppelRef = useRef<(dit: string) => boolean>(() => false);
+  const enAppelRef = useRef<Pick<ReturnType<typeof usePhraseEnAppel>, 'prendre' | 'stop'> | null>(null);
   const onVoiceTranscript = useCallback(
     (text: string, meta?: { followUp?: boolean }) => {
       if (looksLikeQuestionnaireIntent(text)) {
@@ -168,7 +168,7 @@ export default function App() {
         return;
       }
       // Pendant un appel, une phrase dite pendant qu'il travaille : arrêtée, gardée ou laissée (`phraseEnAppel.ts`).
-      if (enAppelRef.current(text)) return;
+      if (enAppelRef.current?.prendre(text)) return;
       deliverVoiceTranscript(text, (t) => chat.send(t, 'voice', { followUp: meta?.followUp === true }));
     },
     [chat.send],
@@ -177,6 +177,7 @@ export default function App() {
     settings,
     voiceKeyConfigured: status?.voiceKeyConfigured ?? false,
     onTranscript: onVoiceTranscript,
+    onStop: () => enAppelRef.current?.stop(),
   });
   const enAppel = usePhraseEnAppel({
     enAppel: voice.appel !== null,
@@ -184,7 +185,7 @@ export default function App() {
     envoyer: (dit) => deliverVoiceTranscript(dit, (t) => chat.send(t, 'voice')),
     arrete: () => voice.noteAssistantReply(''),
   });
-  enAppelRef.current = enAppel.prendre;
+  enAppelRef.current = enAppel;
   // L'aspect change pendant un appel : sans la Nuée, plus de bouton « Raccrocher ». L'appel finit, le micro avec lui.
   const nueeAllumee = settings?.aspect === 'nuee';
   useEffect(() => {

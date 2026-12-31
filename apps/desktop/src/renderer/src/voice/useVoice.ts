@@ -52,6 +52,11 @@ export interface UseVoiceOptions {
    * que « Jarvis » n'est pas dans le texte entendu — la session vérifie qu'il lui est adressé.
    */
   onTranscript: (text: string, meta?: { followUp?: boolean }) => void;
+  /**
+   * « Stop », « tais-toi » pendant un appel : la voix se tait ici, et le travail en cours s'arrête chez celui qui le connaît.
+   * Sans ça, la phrase restait dans la couche voix et le tour continuait.
+   */
+  onStop?: (text: string) => void;
 }
 
 export interface UseVoiceResult {
@@ -137,6 +142,7 @@ export function useVoice({
   settings,
   voiceKeyConfigured,
   onTranscript,
+  onStop,
 }: UseVoiceOptions): UseVoiceResult {
   const [state, setState] = useState<VoiceState>('idle');
   const [level, setLevel] = useState(0);
@@ -171,6 +177,8 @@ export function useVoice({
   voiceKeyConfiguredRef.current = voiceKeyConfigured;
   const onTranscriptRef = useRef(onTranscript);
   onTranscriptRef.current = onTranscript;
+  const onStopRef = useRef(onStop);
+  onStopRef.current = onStop;
 
   const stateRef = useRef<VoiceState>('idle');
   const wakeWordControllerRef = useRef<WakeWordEngineController | null>(null);
@@ -379,7 +387,10 @@ export function useVoice({
         stopPlayback();
         // « Stop » pendant un appel le fait taire ; « merci, c'est bon » le rend au mot de réveil.
         if (/merci/i.test(text)) returnToStandby();
-        else attendre();
+        else {
+          if (appelRef.current) onStopRef.current?.(text);
+          attendre();
+        }
         return;
       }
       if (conversationRef.current.phase === 'standby') {

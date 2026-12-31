@@ -114,6 +114,7 @@ vi.mock('./voiceStartup', () => ({ startWakeWhenWindowVisible: async (_window: u
 
 const { parseSettings } = await import('@jarvis/core');
 const { useVoice } = await import('./useVoice');
+const { usePhraseEnAppel } = await import('@/nuee/phraseEnAppel');
 
 const silence = (seconds: number) => new Float32Array(Math.round(seconds * RATE));
 const speech = (seconds: number, fort = 0.15) => silence(seconds).map((_, i) => (i % 3840 < 2880 ? fort * Math.sin(i / 5) : 0));
@@ -121,11 +122,16 @@ const settle = () => new Promise((resolve) => setImmediate(resolve));
 const envoye: [string, { followUp?: boolean } | undefined][] = [];
 let voix: ReturnType<typeof useVoice>;
 let reglages: ReturnType<typeof parseSettings>;
+/** Le vrai `usePhraseEnAppel` derrière la vraie voix, branchés comme dans `App.tsx` ; seule la discussion est imitée. */
+let enAppel: ReturnType<typeof usePhraseEnAppel> | null = null;
+const discussion = { busy: false, confirmation: null as object | null, items: [], cancel: () => void ((annules += 1), (discussion.busy = false)) };
+let annules = 0;
 function rendre(): void {
   do {
     aRefaire = false;
     rang = 0;
-    voix = useVoice({ settings: reglages, voiceKeyConfigured: false, onTranscript: (text, meta) => envoye.push([text, meta]) });
+    voix = useVoice({ settings: reglages, voiceKeyConfigured: false, onTranscript: (text, meta) => void (enAppel?.prendre(text) || envoye.push([text, meta])), onStop: () => enAppel?.stop() });
+    enAppel = usePhraseEnAppel({ enAppel: voix.appel !== null, chat: { ...discussion } as never, envoyer: (dite) => envoye.push([dite, undefined]), arrete: () => voix.noteAssistantReply('') });
     const aFaire = effets;
     effets = [];
     for (const effet of aFaire) effet();
@@ -157,6 +163,9 @@ function ouvrir(ecoute: boolean): void {
   baux = 0;
   bauxMax = 0;
   coupees = 0;
+  annules = 0;
+  enAppel = null;
+  Object.assign(discussion, { busy: false, confirmation: null });
   reglages = parseSettings({ voice: { enabled: ecoute, ttsEnabled: true } });
   vi.stubGlobal('window', {
     setTimeout: () => 0,
@@ -313,5 +322,37 @@ describe('un appel avec Jarvis (18b)', () => {
     await dire('merci c’est bon');
     expect(voix.inVoiceConversation).toBe(false);
     expect(voix.appel).not.toBeNull();
+  });
+
+  it.each(['stop', 'Stop !', 'Jarvis stop', 'stop Jarvis', 'arrête Jarvis', 'annule, Jarvis', 'tais-toi', 'Tais-toi.', 'annule', 'arrête', 'laisse tomber', 'stop arrête', 'non, stop', 'arrête tout'])('« %s » pendant qu’il travaille arrête le tour, carte affichée ou non, et le micro réécoute', async (mot) => {
+    for (const carte of [null, {}]) {
+      ouvrir(true);
+      await geste(voix.appeler);
+      await dire('cherche-moi tout sur les bandeaux');
+      Object.assign(discussion, { busy: true, confirmation: carte });
+      rendre();
+      await dire(mot);
+      expect(annules).toBe(1);
+      expect(envoye).toHaveLength(1);
+      await dire('plutôt la météo');
+      expect(envoye.map(([texte]) => texte)).toEqual(['cherche-moi tout sur les bandeaux', 'plutôt la météo']);
+    }
+  });
+
+  it('« stop » sans travail en cours, ou hors d’un appel, n’annule rien ; « merci c’est bon » laisse finir', async () => {
+    await geste(voix.appeler);
+    await dire('stop');
+    expect(annules).toBe(0);
+    discussion.busy = true;
+    rendre();
+    await dire('merci c’est bon');
+    expect(annules).toBe(0);
+    ouvrir(true);
+    await geste(wake);
+    await dire('Jarvis, cherche les bandeaux');
+    discussion.busy = true;
+    rendre();
+    await dire('stop');
+    expect(annules).toBe(0);
   });
 });

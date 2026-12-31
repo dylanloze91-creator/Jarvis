@@ -269,3 +269,11 @@ describe('un appel (carte 18b)', () => {
     expect(session.pollHot(11_000)).toBe('standby');
   });
 });
+
+it.each(['stop Jarvis', 'Stop, Jarvis.', 'tais-toi Jarvis'])('« %s » arrête (carte 18b)', (dit) => {
+  for (const role of ['command', 'follow-up'] as const) expect(classifySpokenTurn(dit, role, { word: 'jarvis', variants: [] })).toEqual({ kind: 'stop' });
+});
+it('« annule Jarvis » est un ordre ; « le Jarvis de mon frère » reste une mention', () => {
+  expect(classifySpokenTurn('annule Jarvis', 'follow-up', { word: 'jarvis', variants: [] })).toEqual({ kind: 'send', text: 'annule' });
+  expect(classifySpokenTurn('le Jarvis de mon frère', 'follow-up', { word: 'jarvis', variants: [] })).toMatchObject({ kind: 'ignore', reason: 'mention' });
+});

@@ -42,6 +42,8 @@ export const CALL_SILENCE_MS = 60_000;
 
 const STOP_PHRASES = new Set(['stop', 'tais toi', 'merci c est bon']);
 
+const ORDRES_D_ARRET = new Set(['arrete', 'arrete toi', 'arrete tout', 'annule', 'annule tout', 'laisse tomber']);
+
 export type ConversationPhase = 'standby' | 'command' | 'hot' | 'follow-up';
 
 export type SpokenTurnDecision =
@@ -76,6 +78,13 @@ export function classifySpokenTurn(
   const stripped = withoutSilenceTail(stripLeadingWakeWord(trimmed, wake));
   if (isConversationStop(trimmed) || (stripped !== trimmed && isConversationStop(stripped))) {
     return { kind: 'stop' };
+  }
+
+  // « Stop Jarvis », « arrête Jarvis » : un ordre, pas une phrase qui parle de lui.
+  const sansNom = withoutSilenceTail(stripTrailingWakeWord(trimmed, wake));
+  if (sansNom !== trimmed) {
+    if (isConversationStop(sansNom)) return { kind: 'stop' };
+    if (ORDRES_D_ARRET.has(normalizeForWakeWordMatch(sansNom))) return { kind: 'send', text: sansNom };
   }
 
   // « Tu connais Jarvis ? », « le Jarvis de mon frère » : on parle de lui, pas à lui.
