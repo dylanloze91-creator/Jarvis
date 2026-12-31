@@ -313,6 +313,20 @@ describe('une question sur ce que contient le logiciel', () => {
   });
   it.each(['C’est quoi Dessin ?', 'C’est quoi Dessin maintenant ?', 'Pourquoi Dessin coûte si cher ?', 'Qu’est-ce que je peux faire dans Dessin ?', 'Comment créer un cube dans Dessin ?', 'Tu penses quoi de Dessin ?', 'Quelle différence entre Dessin et Blender ?', 'Un tuto pour débuter dans Dessin', 'J’ai fait une maison dans Dessin hier'])('« %s » parle du logiciel', (phrase) => expect(logicielsVises(phrase, ['dessin'])).toEqual([]));
 
+  it.each([
+    'j’ai quoi dans Dessin', 'je vois pas ce qu’il y a dans Dessin', 'mon cube il est où dans Dessin', 'ma scène Dessin elle contient quoi', 'on a mis quoi dans Dessin', 'elle est de quelle couleur la sphère dans Dessin', 'rappelle-moi ce qu’il y a dans Dessin',
+    'il s’appelle comment le cube dans Dessin', 'Dessin y a quoi dedans', 'Dessin il contient quoi', 'donne-moi le contenu de Dessin', 'est-ce que Dessin a encore le cône', 'jette un œil dans Dessin', 'vérifie si la lampe est là dans Dessin',
+    'dis-moi tout ce qu’il y a dans Dessin', 'la caméra elle est où dans Dessin', 'le cylindre existe encore dans Dessin', 'je veux connaître la position du cube dans Dessin', 'dans Dessin il est rouge ou pas',
+  ])('à l’oral : « %s » se lit dans Dessin', (phrase) => {
+    expect(logicielsVises(phrase, ['dessin'])).toEqual(['dessin']);
+    expect(questionAuLogiciel(phrase)).toBe(true);
+  });
+  it.each(['il faut un cube dans Dessin', 'on va ajouter un tore dans Dessin', 'dans Dessin écris rappel en gros', 'dans Dessin ajoute un minuteur en 3D', 'dans Dessin fais un cours d’eau', 'dans Dessin installe une fenêtre', 'dans Dessin mets à jour la couleur du cube', 'Dessin enlève le cube'])('un geste, pour Dessin : « %s »', (phrase) => {
+    expect(logicielsVises(phrase, ['dessin'])).toEqual(['dessin']);
+    expect(questionAuLogiciel(phrase)).toBe(false);
+  });
+  it.each(['c’est quoi les raccourcis dans Dessin', 'dans Dessin je sais jamais quoi faire', 'combien de temps pour être bon dans Dessin', 'explique-moi les calques dans Dessin', 'c’est possible de faire des animations dans Dessin', 'dans le film ils ont tout fait avec Dessin', 'ce soir j’ai modélisé un truc dans Dessin', 'installe un module dans Dessin', 'mets à jour Dessin', 'mets un rappel pour finir la scène dans Dessin', 'mets un minuteur de dix minutes, je finis dans Dessin'])('pas pour Dessin : « %s »', (phrase) => expect(logicielsVises(phrase, ['dessin'])).toEqual([]));
+
   it('« ce qu’il y a », « les objets » : Jarvis lit la liste lui-même', () => {
     const liste = [outil('logiciel_lire_dessin__list_objects')];
     for (const phrase of ['Montre-moi ce qu’il y a dans Dessin', 'Dis-moi ce qu’il y a dans Dessin', 'C’est quoi les objets dans Dessin maintenant ?', 'Peux-tu me dire ce que contient Dessin ?', 'Dessin contient quoi ?']) expect(lectureDuContenu(liste, phrase), phrase).toBe('logiciel_lire_dessin__list_objects');

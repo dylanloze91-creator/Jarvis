@@ -907,10 +907,10 @@ export const NOT_READ_AFTER_FAILURE = "Je n'ai pas réussi à le consulter, et j
 const NOT_A_READING = /memo|memory|souvenir|carnet|personal|liste|rappels?_|notes?_/iu;
 const GIVES_A_VALUE = /\d|°|(?<!\p{L})(?:degrés?|euros?|dollars?|pour cent|points?|zéro|un|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze|treize|quatorze|quinze|seize|vingt|trente|quarante|cinquante|soixante|cent|mille)(?!\p{L})|(?<!\p{L})(?:soleil|ensoleillé|pleut|pluie|pluvieux|nuageux|neige|orage|brouillard|couvert|en hausse|en baisse)(?!\p{L})/iu;
 /** Carte 15g — ce qu'il y a dans un logiciel ne se devine pas. */
-export const NOT_LOOKED_REPLY = "Je n'ai pas regardé dans le logiciel, et je préfère ne pas inventer. Redemande-le-moi autrement et je regarderai.";
+export const NOT_LOOKED_REPLY = "Je n'ai pas regardé dans le logiciel et je n'y ai rien changé : je préfère ne pas inventer. Redemande-le-moi autrement et je regarderai.";
 export const NOT_LOOKED_AFTER_FAILURE = "Je n'ai pas réussi à regarder dans le logiciel, et je préfère ne pas inventer ce qu'il contient.";
 export const MUST_LOOK_RETRY_NOTE =
-  "Tu as répondu sans regarder dans le logiciel : cette réponse n'a pas été montrée. Ce qu'il contient a pu changer. Appelle maintenant un outil logiciel_lire_*, puis réponds avec ce qu'il renvoie.";
+  "Tu as répondu sans te servir du logiciel : cette réponse n'a pas été montrée. Ce qu'il contient a pu changer. Appelle maintenant l'outil logiciel_* qu'il faut (logiciel_lire_* pour regarder), puis réponds avec ce qu'il renvoie.";
 export const MUST_READ_RETRY_NOTE =
   "Tu as répondu sans rien consulter : cette réponse n'a pas été montrée. La demande porte sur une information du moment (météo, cours, actualité). Appelle maintenant l'outil qui la lit, avec la valeur que l'utilisateur a dite en dernier (il s'est repris dans sa phrase). Ne réponds pas de mémoire.";
 /** « Mets du jazz et monte le volume » : le jazz est parti, pas le volume. */
@@ -1284,7 +1284,7 @@ export class ClaimGuard {
     // demain ? », « je n'ai pas pu, mais il fait environ 8 degrés ») ne sont pas honnêtes : la valeur vient de tête.
     // Refusé par lui : la phrase de Jarvis le dit déjà. Dans un logiciel, « il n'y a plus rien, je t'aide ? » n'est pas une question.
     const software = this.unlooked();
-    const honest = software ? /^d'accord, je n'ai rien fait : tu as refusé/u.test(text) || (/^[^.!?]*\?[\s»"”)*]*$/u.test(text) && !failed) : !GIVES_A_VALUE.test(text) && (/\?\s*[»"”)*]*$/u.test(text) || (failed && (ADMITS.test(text) || /(?<!\p{L})je (?:ne|n')/u.test(text))));
+    const honest = software ? /^d'accord, je n'ai rien fait : tu as refusé/u.test(text) || (!failed && (/^[^.!?]*\?[\s»"”)*]*$/u.test(text) || /^(?:désolé[^.!]*[,.] )?je ne (?:peux|sais) pas [^.!?]*[.!]?$/u.test(text))) : !GIVES_A_VALUE.test(text) && (/\?\s*[»"”)*]*$/u.test(text) || (failed && (ADMITS.test(text) || /(?<!\p{L})je (?:ne|n')/u.test(text))));
     if (honest && text) {
       this.emitted += held;
       return [...this.asDelta(held), event];

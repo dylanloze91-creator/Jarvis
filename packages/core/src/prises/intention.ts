@@ -16,7 +16,7 @@ const motif = (id: string): string => id.split('').join('[ -]?');
 const nomme = (phrase: string, id: string): boolean => new RegExp(`(?<![a-z0-9])${motif(id)}(?![a-z0-9])`, 'u').test(phrase);
 
 /** Installer le logiciel, l'apprendre, s'en souvenir plus tard : jamais pour lui, même s'il est dit « dans … ». */
-const AUTOUR = String.raw`tutos?|tutoriels?|(?:un|des|les) cours|formations?|coute\w*|apprendre|appren\w*|telecharg\w*|install\w*|mise a jour|mets? a jour|rappel\w*|retiens|souviens|(?:ma|mes) (?:listes?|notes?)|minuteur`;
+const AUTOUR = String.raw`tutos?|tutoriels?|(?:un|des|les) cours(?! d')|formations?|coute\w*|apprendre|appren\w*|telecharg\w*|installation|install\w* ?(?:$|[.!?,]|sur|le logiciel|(?:un |le |des |l')?(?:plugins?|modules?|extensions?|add-?ons?))|mise a jour(?! d)|(?:mets?|mettre) a jour ?(?:$|[.!?,])|rappelle\w*(?!(?:-moi)? ?(?:ce qu|quoi|combien|quel))(?:-moi)?|rappel (?:de|pour|a)|retiens|souviens|(?:ma|mes) (?:listes?|notes?)|minuteur (?:de|pour)|raccourcis?|astuces?`;
 const NOTE = String.raw`^(?:jarvis[ ,]+)?note[ sz]`;
 /** « C'est quoi Dessin ? », « tu connais Dessin ? » : parler du logiciel n'est pas s'en servir. */
 const PARLE_DU_LOGICIEL = new RegExp(`\\b(?:c'est quoi|qu'est-ce que|comment|pourquoi|compar\\w*|difference|connais|${AUTOUR})\\b|${NOTE}`, 'u');
@@ -26,7 +26,7 @@ const PARLE_DU_LOGICIEL = new RegExp(`\\b(?:c'est quoi|qu'est-ce que|comment|pou
  * Dans l'autre sens, chaque tournure oubliée partait sur Internet ou recevait une réponse de tête.
  */
 const PAS_POUR_LUI = new RegExp(
-  `\\b(?:${AUTOUR}|comment (?!s'appel|est\\b|sont\\b)|qu'est[- ]ce qu\\w*[^?]{0,20}\\b(?:peu[xt]|sai[st]|pourrai[st])\\b[^?]{0,12}\\bfaire|(?:tu en |en )?penses?|a quoi (?:ca |il |elle )?sert)\\b|${NOTE}`,
+  `\\b(?:${AUTOUR}|comment (?:on|je|tu|ca marche|fai\\w+|(?!dire)\\w+(?:er|ir|re))|qu'est[- ]ce qu\\w*[^?]{0,20}\\b(?:peu[xt]|sai[st]|pourrai[st])\\b[^?]{0,12}\\bfaire|(?:tu en |en )?penses?|a quoi (?:ca |il |elle )?sert|expliqu\\w*|(?:c'est|est-ce) possible|combien de temps|jamais quoi faire)(?![a-z])|${NOTE}`,
   'u',
 );
 /** Ces mots-là peuvent aussi être ce qu'on y écrit : ils ne comptent que si la phrase ne dit pas « dans … ». */
@@ -35,6 +35,11 @@ const PARLE_PEUT_ETRE = /\b(?:videos?|version|gratuit|prix|internet|google|web|y
 const DECOR = (id: string): RegExp => new RegExp(`\\b(?:je|on|j')(?: |')?(?:suis|serai|travaill\\w*|bosse|dessine|modelise|joue|passe|utilise|reste|etais|ouvre)\\b[^.;]{0,50}${motif(id)}`, 'u');
 /** « Je travaille dans Blender depuis deux ans » : il raconte. « Je voudrais que… » demande. */
 const RACONTE = /^(?:jarvis[ ,]+)?(?:hier|ce matin|mon |ma |mes |il (?!(?:y a|reste) (?:quoi|combien|quel))|elle |ils |elles |on (?!peut|pourrait)|j'(?!aimerais|ai besoin)|je (?!veux|voudrais|souhait))/u;
+/** « Mon cube il est où dans Dessin ? », « il faut un cube dans Dessin » : le début raconte, la suite demande. */
+const DEMANDE_QUAND_MEME = /\b(?:quoi|comment|combien|quel\w*|lesquel\w*|contient|(?:est|sont) ou|il faut|on va|(?:vois|sais|trouve) pas)\b/u;
+/** « Dans le film ils ont tout fait avec Blender », « ce soir j'ai modélisé un truc dans Blender ». */
+const RECIT = /\b(?:ils? ont|elles ont|j'ai (?:modelis|fait|dessin|passe|travaill|cree)\w*)\b/u;
+const ORDRE = "(?:ajoute|cree|supprime|enleve|retire|efface|vire|mets|met|fais|renomme|deplace|bouge|tourne|agrandis|reduis|colore|peins|montre|liste|dis|regarde|ouvre)";
 const PROGRAMME = (id: string): RegExp => new RegExp(`^(?:jarvis[ ,]+)?(?:(?:tu )?(?:peux|veux|pourrais)(?:[ -]tu)? )?(?:ouvr\\w*|lanc\\w*|demarr\\w*|ferm\\w*|quitt\\w*|relanc\\w*|arret\\w*)(?:[ -]moi)? (?:le logiciel |l'appli(?:cation)? )?${motif(id)}[ .!?]*$`, 'u');
 const IMPRIME = /\b(?:imprim\w*|impression|plateau|filament|gcode)\b/u;
 
@@ -45,28 +50,34 @@ function sEnSert(phrase: string, id: string): boolean {
     new RegExp(`\\b(?:dans|avec|via|depuis|sous|sur)(?: le logiciel| mon| ma)? ${nom}(?![a-z0-9])`, 'u').test(phrase) ||
     new RegExp(`\\b(?:scene|document|projet|fichier|objets?|pieces?|modele)s?(?: ouverte?)?(?: de| d')? ?${nom}(?![a-z0-9])`, 'u').test(phrase) ||
     new RegExp(`\\b(?:demande|dis|envoie)(?: |-)(?:a|vers) ${nom}(?![a-z0-9])`, 'u').test(phrase) ||
-    new RegExp(`^(?:jarvis[ ,]+)?(?:et )?${nom}[ ]?[,:]`, 'u').test(phrase)
+    // La dictée ne met pas la virgule : « Dessin enlève le cube ».
+    new RegExp(`^(?:jarvis[ ,]+)?(?:et )?${nom}(?: ?[,:]| ${ORDRE}(?![a-z]))`, 'u').test(phrase)
   );
 }
 
-/** Une question sur ce qu'il y a dans le logiciel : la réponse se lit là-bas, jamais de tête. */
-const QUESTION =
-  /\b(?:qu'est[- ]ce qu\w*|qu'y a|y a[- ]t[- ]il|est[- ]ce qu\w*|quoi|quel\w*|combien|que contient|que reste|qu'as[- ]tu|liste|lister|enumere|montre\w*|regarde\w* (?:ce qu\w*|si|dans|combien|quel\w*)|savoir|me dire|dis[- ]moi (?:ce|si|quel\w*|combien)|ou (?:est|sont)|(?:est|sont)-(?:il|elle)s?)\b|\b(?:il|elle|ils|elles) (?:est|sont|fait|mesure\w*)\b[^.!]*\?|\?\s*$/u;
-const DEMANDE_D_AGIR = /\b(?:peux|pourrais|veux|voudrais|faudrait|faut)\b/u;
+/** Un geste demandé : ce que le modèle annonce est alors vérifié comme pour toute action. */
+const GESTE =
+  /^(?:jarvis[ ,]+)?(?:[a-z0-9 -]{0,40}[ ,:]+)?(?:et |puis |maintenant |ensuite )*(?:ajoute|cree|supprime|enleve|retire|efface|vire|mets|met|fais(?! (?:le point|l'inventaire|voir))|renomme|deplace|bouge|tourne|agrandis|reduis|colore|peins|dessine|modelise|construis|pose|place|duplique|copie|aligne|centre|ecris|installe|sauve\w*|enregistre|exporte|change|modifie|remplace|ouvre|prends)\b/u;
+const DEMANDE_D_AGIR = /\b(?:peux|pourrais|veux|voudrais|faudrait|faut|on va)\b/u;
 /** « Tu peux me dire ce qu'il y a ? » : poli, mais c'est bien une question. */
-const VEUT_SAVOIR = /\b(?:dire|montrer|savoir|lister|regarder|voir)\b/u;
-const AVIS = /\b(?:conseill\w*|proposes?|idees?|comment(?! (?:s'appel|est\b|sont\b))|outils?|(?:sais|peux)[- ]tu faire|tu (?:sais|peux) faire)\b/u;
+const VEUT_SAVOIR = /\b(?:dire|montrer|savoir|connaitre|lister|regarder|verifier|voir)\b/u;
+const AVIS = /\b(?:conseill\w*|proposes?|idees?|comment (?:on|je|tu|fai\w+|(?!dire)\w+(?:er|ir|re))|outils?|raccourcis?|expliqu\w*|possible|penses?|(?:sais|peux)[- ]tu faire|tu (?:sais|peux) faire|merci)\b/u;
 
+/**
+ * La phrase demande ce qu'il y a dans le logiciel : la réponse se lit là-bas, jamais de tête. **Par défaut, oui** :
+ * reconnaître les questions à leurs mots en oubliait toujours (« la caméra elle est où », « jette un œil »).
+ */
 export function questionAuLogiciel(texte: string): boolean {
   const phrase = plat(texte.replace(/«[^»]*»|"[^"]*"|“[^”]*”/gu, ' '));
-  return phrase.length <= 300 && QUESTION.test(phrase) && !AVIS.test(phrase) && (!DEMANDE_D_AGIR.test(phrase) || VEUT_SAVOIR.test(phrase));
+  if (phrase.length > 300 || AVIS.test(phrase)) return false;
+  return VEUT_SAVOIR.test(phrase) || !(GESTE.test(phrase) || DEMANDE_D_AGIR.test(phrase));
 }
 
 /**
  * « Qu'est-ce qu'il y a dans Dessin ? » : la lecture que Jarvis fait lui-même avant que le modèle parle. Seulement
  * un outil qui regarde, sans rien à remplir, dont le nom dit qu'il liste ou décrit tout ; dans le doute, `null`.
  */
-const TOUT_LE_CONTENU = /\b(?:qu'est[- ]ce qu\w*|qu'y|que|quoi)\b[^?]*\b(?:y a|a[- ]t[- ]il|contient|reste|vois|trouves)\b|\bce qu(?:'il (?:y a|reste)|e contient)\b|\b(?:c'est quoi|quels sont|montre\w*(?:[- ]moi)?|montrer|donne(?:[- ]moi)?|dis[- ]moi) (?:tous |toutes )?les (?:objets?|pieces?|documents?|notes?|elements?|calques?)\b|\b(?:y a quoi|contient quoi|reste quoi)\b|\b(?:liste|lister|enumere|combien)\b/u;
+const TOUT_LE_CONTENU = /\b(?:qu'est[- ]ce qu\w*|qu'y|que|quoi)\b[^?]*\b(?:y a|a[- ]t[- ]il|contient|reste|vois|trouves)\b|\bce qu(?:'(?:il|on) (?:y )?(?:a|reste)|e contient)\b|\b(?:t'as|tu as|on a|j'ai|ca donne|il ?ya|yaka) quoi\b|\bqui traine\b|\bc'est quoi tout ca\b|\bcontenu\b|\bles (?:objets?|pieces?|documents?) c'est (?:quoi|lesquel\w*)|\b(?:c'est quoi|quels sont|montre\w*(?:[- ]moi)?|montrer|donne(?:[- ]moi)?|dis[- ]moi) (?:tous |toutes )?les (?:objets?|pieces?|documents?|notes?|elements?|calques?)\b|\b(?:y a quoi|contient quoi|reste quoi)\b|\b(?:liste|lister|enumere|combien)\b/u;
 
 export function lectureDuContenu(outils: readonly { name: string; parameters: unknown }[], texte: string): string | null {
   if (!questionAuLogiciel(texte) || !TOUT_LE_CONTENU.test(plat(texte))) return null;
@@ -92,8 +103,9 @@ export function logicielsVises(texte: string, branches: readonly string[]): stri
   return branches.filter((id) => {
     const reste = debut.replace(new RegExp(motif(id), 'gu'), ' ');
     const nom = `${motif(id)}(?![a-z0-9])`;
-    const dedans = new RegExp(`\\bdans(?: le logiciel| mon| ma)? ${nom}|\\bcontient ${nom}|(?<![a-z0-9])${nom} contient\\b`, 'u').test(debut);
-    if (!(dedans || sEnSert(debut, id)) || PROGRAMME(id).test(debut) || RACONTE.test(debut) || DECOR(id).test(debut)) return false;
+    const dedans = new RegExp(`\\bdans(?: le logiciel| mon| ma)? ${nom}|\\b(?:contient|contenu (?:de |d')?|est-ce que ${motif(id)} a) ?${nom}|\\best-ce que ${motif(id)} a (?:encore|toujours|un)|(?<![a-z0-9])${nom} (?:il |elle )?(?:contient|y a|a (?:quoi|encore|toujours))\\b`, 'u').test(debut);
+    if (!(dedans || sEnSert(debut, id)) || PROGRAMME(id).test(debut) || DECOR(id).test(debut)) return false;
+    if ((RACONTE.test(debut) || RECIT.test(debut)) && !(dedans && DEMANDE_QUAND_MEME.test(reste))) return false;
     return dedans ? !PAS_POUR_LUI.test(reste) : !PARLE_DU_LOGICIEL.test(reste) && !PARLE_PEUT_ETRE.test(reste);
   });
 }
