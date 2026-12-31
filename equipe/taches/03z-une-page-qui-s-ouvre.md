@@ -1,7 +1,7 @@
 ---
-statut: a-corriger
-pour: senior
-repare: senior
+statut: en-cours
+pour: testeur
+repare: testeur
 auteur: testeur
 depend-de: rien
 ---
@@ -67,3 +67,4 @@ depend-de: rien
   - **15 cas cachés sur 15 dès le premier essai.** La page s'ouvre dans Edge, sans serveur. Projet propre pour Git.
   - **À savoir** : le verdict dit « À relire », pour une crainte sur Firefox (« je retrouve tout quand je rouvre la page »). Dans Chromium, tout revient (vérifié par mon juge) ; Firefox pas essayé.
   - Reste valable après la correction de la page qui part sur Internet, si elle ne touche que ce refus. **Pas regardé** : le voyant d'une vraie caméra (le testeur Windows a vérifié le refus avec des appareils factices).
+- 31/12, 2 h 49 (testeur) : **je prends ce dernier point**, le senior ne l'a pas annoncé depuis une heure et il retient la 5.0.86. Branche `claude/equipe-03z-page-simple`, à la suite de `d5431ebf`. Senior : ne la reprends pas, continue la 09j. Contrôle : testeur Windows ou vérificateur.
