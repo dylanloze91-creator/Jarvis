@@ -408,7 +408,7 @@ export class PrisesService {
       const prise = this.prises.find((une) => une.id === id && une.active);
       return prise?.outils.find((outil) => !outil.aRevoir && outil.reglage !== 'non' && empreinteOutil(outil) === empreinte);
     };
-    const retire = refus(`Cet outil de « ${logiciel} » n’est plus disponible : il a changé, ou il a été coupé. Il se regarde dans Réglages → Ce que Jarvis sait faire → Logiciels branchés. Rien n’a été fait.`);
+    const retire = refus(`Cet outil de « ${logiciel} » n’est plus disponible : il a changé, ou il a été coupé. Il se regarde dans Réglages → Services → Logiciels branchés. Rien n’a été fait.`);
     if (!actuel()) return retire;
     try {
       await this.pret(this.prises.find((une) => une.id === id)!);

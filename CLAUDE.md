@@ -544,6 +544,19 @@ une enceinte non modifiée garde exactement le même comportement ; `orchestra.c
 - un choix se fait par `choisirModele` (Réglages → Cerveau → « Les modèles de Jarvis ») : enregistré tout de suite, l'ancien est gardé et un clic y revient ;
 - l'examen (`main/modeles/examen.ts`) reprend des phrases des bancs existants, noté par des règles, jamais par un modèle. Il ne prend qu'un modèle installé, ne télécharge et ne choisit rien ; un jeu, une discussion ou une mission l'arrête, et une moitié d'examen n'est jamais notée.
 
+### La prise universelle : les logiciels branchés (carte 15g, branche `claude/equipe-15g-prise`, 31 décembre 2026)
+
+- aucune prise branchée : catalogue, équipes, tri et consignes sont ceux d'avant ; `parseSettings({})` ne gagne aucune clé ; l'état vit dans `userData/prises.json`, variables chiffrées, jamais relues par la fenêtre ;
+- un logiciel se branche dans les réglages, jamais par du code propre à lui ; règles pures dans `packages/core/src/prises/`, programme et protocole dans `apps/desktop/src/main/prises/` (`@modelcontextprotocol/sdk`, MIT, version exacte) ;
+- ses outils entrent par `ToolManager.brancher`, réservés aux équipes ; `forceConfirm` partout, sauf une lecture que l'utilisateur a autorisée et dont le **nom** ne dit que lire (`sorteOutil`) : ce que l'outil dit de lui (`readOnlyHint`, « safe ») ne compte jamais ;
+- rien n'est lancé sans l'accord sur la commande exacte ; ni console, ni lanceur qui télécharge ; version exacte, relue ; `npx` et `uvx` hors ligne (`ENVIRONNEMENT_HORS_LIGNE`), collecte coupée ; adresse sur ce PC seulement ;
+- un outil nouveau ou changé, ou une autre version du logiciel : plus proposé tant que l'utilisateur ne l'a pas regardé (`rapprocher`) ;
+- tout texte venu d'une prise est une donnée : ordres retirés (`lireResultat`), et dès qu'il y en a un, plus aucun outil de prise ne part pendant ce tour, réponse ratée comprise (`lus`) ; ces réponses ne vont ni aux autres équipes, ni à l'apprentissage (`sansReponsesDeLogiciels`), et ne passent pas la demande à une autre équipe ;
+- **l'imprimante reste à l'atelier** (`toucheImprimante`, `appelImprimante`) ;
+- une erreur rendue comme une réponse ordinaire est un échec (`ditUnEchec`) ; une action sans réponse n'est jamais dite faite, ni relancée ;
+- l'équipe « logiciels » n'est pas apprise par le trieur (`EQUIPES_DU_TRIEUR`) ; la phrase doit nommer le logiciel comme l'endroit où agir (`logicielsVises`), sinon chaque règle garde sa place ;
+- les essais passent par de fausses prises écrites à la main (`tests/fausses-prises/`), dont une piégée.
+
 ### Un jeu passe avant tout (carte 09f, branche `claude/equipe-09f-jeu`, 28 décembre 2026)
 
 - `settings.jeu` absent = allumé, sans défaut Zod ; Ollama seulement ; décoché = aucune écoute ;

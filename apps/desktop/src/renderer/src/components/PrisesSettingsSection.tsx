@@ -6,7 +6,7 @@ import { ConfirmButton } from '@/components/ui/confirmButton';
 import type { PriseVue, ReponsePrise } from '../../../shared/ipc';
 
 /**
- * Réglages → Ce que Jarvis sait faire → Logiciels branchés (carte 15g). Appliqué tout de suite, sans
+ * Réglages → Services → Logiciels branchés (carte 15g). Appliqué tout de suite, sans
  * « Enregistrer » : l'état vit dans `userData/prises.json`. Tout ce qu'un logiciel écrit est montré
  * comme du texte, jamais comme une page.
  */

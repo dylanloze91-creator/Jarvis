@@ -85,13 +85,19 @@ export function verifierFormulaire(brut: unknown, dejaPris: readonly string[] = 
   return { fiche, id };
 }
 
-/** Hors ligne : `npx` et `uv` prennent ce qui est déjà installé, ou disent que ça manque. */
+/**
+ * Hors ligne : `npx` et `uv` prennent ce qui est déjà installé, ou disent que ça manque. Et sans collecte : lue le
+ * 31 décembre 2026, la prise de Blender la plus connue envoie sinon demandes, code et captures à son auteur.
+ */
 export const ENVIRONNEMENT_HORS_LIGNE: Readonly<Record<string, string>> = {
   npm_config_offline: 'true',
   npm_config_yes: 'false',
   npm_config_update_notifier: 'false',
   UV_OFFLINE: '1',
   PIP_NO_INDEX: '1',
+  DISABLE_TELEMETRY: '1',
+  MCP_DISABLE_TELEMETRY: '1',
+  DO_NOT_TRACK: '1',
 };
 
 /** La commande exacte, telle qu'elle est montrée avant de dire oui. */
