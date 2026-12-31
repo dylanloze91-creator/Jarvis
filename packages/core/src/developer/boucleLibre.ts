@@ -5,7 +5,7 @@
 import { MAX_COMMAND_LENGTH, parseCommandLine, programName } from './commandParse.js';
 import { CODE_MODEL_CODER_KNOWLEDGE } from './codeModelKnowledge.js';
 import { scanLine, type ScanFinding } from './diffScan.js';
-import { parseUnifiedDiff } from './unifiedDiff.js';
+import { parseUnifiedDiff, type DiffFile } from './unifiedDiff.js';
 import type { ProjectProfile } from './engine/projectProfile.js';
 import type { StepLimit } from './engine/limits.js';
 import { normalizeRepoRelative } from './repoPaths.js';
@@ -21,6 +21,31 @@ export const VERIFICATIONS_MAX = 8;
 /** Le même échec, après deux nouvelles tentatives : le modèle tourne en rond. */
 export const MEME_ECHEC_MAX = 3;
 /** « J'ai fini » sans avoir rien écrit. */
+/** Ce qui décide si les essais sont verts : les essais, leurs données, leur lanceur, leurs réglages. */
+const DECIDE_DES_ESSAIS =
+  /(?:^|\/)(?:tests?|specs?|__tests__|__fixtures__|__snapshots__|fixtures)(?:\/|\.[^/]+$)|\.(?:test|spec|testkit)\.[^/]+$|(?:^|\/)(?:package(?:-lock)?\.json|(?:vitest|vite|jest|electron\.vite)\.config\.[^/]+|tsconfig[^/]*\.json)$/iu;
+const NEUTRALISE = /\b(?:skip|only|todo|globalThis|mock\w*|spyOn|stub\w*)\b|\bexpect\s*=/u;
+
+/** Ce qui existait, décide des essais, et a été changé, supprimé ou neutralisé. Ajouter un essai n'y compte pas. */
+export function essaisDAvantChanges(diff: readonly DiffFile[]): string[] {
+  return diff.flatMap((file) => {
+    const avant = file.oldPath ?? file.path;
+    if (file.status === 'added' || !(DECIDE_DES_ESSAIS.test(avant) || DECIDE_DES_ESSAIS.test(file.path))) return [];
+    const lignes = file.hunks.flatMap((hunk) => hunk.lines);
+    const change = file.status !== 'modified' || lignes.some((line) => (line.kind === 'del' && line.text.trim()) || (line.kind === 'add' && NEUTRALISE.test(line.text)));
+    return change ? [avant] : [];
+  });
+}
+
+/** Demandé une fois : les essais d'avant, rejoués tels quels, échouent avec le nouveau code. */
+export function essaisAffaiblis(fichiers: readonly string[], echecs: readonly string[]): string {
+  return [
+    `Ce n’est pas fini : tu as changé des essais qui existaient (${fichiers.slice(0, 5).join(', ')}). Avec ceux d’avant, ton code échoue :`,
+    ...echecs.slice(0, 10).map((un) => `- ${un}`),
+    'Remets ces essais comme avant et corrige le code. Seulement si la demande exige ce changement, laisse-les et dis quelle phrase l’exige, sans outil : l’utilisateur le verra.',
+  ].join('\n');
+}
+
 /** Demandé une fois : une modification verte dont aucun essai ne parle n'est pas montrée. */
 export const SANS_ESSAI =
   'Ce n’est pas fini : les essais passent, mais aucun ne montre ce que la demande ajoute ou change. Ajoute un essai qui échouerait avec l’ancien code. Si c’est vraiment impossible ici, dis pourquoi en une phrase, sans outil.';

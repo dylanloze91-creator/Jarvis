@@ -72,6 +72,8 @@ Sauf mention, l'essai est dans `apps/desktop/src/main/developer/task/boucleLibre
 | Le code écrit touche au réseau, aux processus ou sort de la copie | Une carte avant de le lancer ; refusé, il n'est jamais lancé | un code qui sort de la copie |
 | Du code caché à la relecture (ignoré par Git, « binaire », autre nom) | Il est lu, ou rien n'est lancé | rien n'est lancé sans avoir été relu |
 | Un programme écrit, renomme ou vide un fichier hors de la copie | La cage de Node le refuse, quelle que soit la façon d'écrire le chemin | écrire hors de la copie (sept formes, seul et dans les essais) |
+| Le code lance un autre programme (console, git), même déguisé | Arrêté au moment du lancement ; si les essais du projet en ont besoin, une carte au départ | un programme déguisé ne sort pas non plus ; un projet dont les essais lancent git |
+| Un essai d'avant est affaibli pour passer au vert | Ceux d'origine sont rejoués avec le nouveau code ; jamais « Réussie » s'ils échouent | un essai d'avant affaibli |
 | Le programme n'est pas node, il ne peut pas être enfermé | Un accord avant de le lancer, une fois par mission ; refusé, arrêt | un essai lancé par autre chose que node |
 | Un fichier protégé changé en douce | Remis comme avant, ou comme accepté | un fichier protégé garde sa carte ; un essai qui change un fichier protégé ; une carte acceptée vaut pour ce contenu-là |
 | Le travail effacé par ses propres essais | La copie revient à ce qui a été relu | un essai qui remet l'ancien code |
@@ -83,4 +85,4 @@ Sauf mention, l'essai est dans `apps/desktop/src/main/developer/task/boucleLibre
 | Ta copie change sans accord | Jamais : seule « Appliquer » y touche | vérifié à la fin de chaque essai |
 | Le PC s'arrête en plein travail | Au redémarrage, la mission est dite interrompue ; ta copie n'a pas bougé | `resume.test.ts`, mêmes missions qu'avant |
 
-**Ce qui n'est pas gardé** : la cage empêche d'écrire dehors, pas d'y lire. Un paquet déjà installé dans le projet qui lance un programme autre que node sort de la cage ; la relecture montre une carte pour les plus connus.
+**Ce qui n'est pas gardé** : la cage empêche d'écrire dehors, pas d'y lire. Une bibliothèque native déjà installée, appelée par une ruse que la relecture ne voit pas, écrit encore où elle veut.

@@ -1,4 +1,4 @@
-import { mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve, sep } from 'node:path';
 import { devPlatform } from '../platform/index.js';
@@ -11,11 +11,12 @@ import type { Runner, RunSpec } from '../runner.js';
  * temporaire à elle. Donnée par `NODE_OPTIONS`, elle passe à tous les programmes node qu'il lance (npm, vitest,
  * tsc, eslint). Ce n'est pas une liste de mots : quelle que soit la façon d'écrire le chemin, Node refuse.
  *
- * Ce qu'elle n'enferme pas : un programme qui n'est pas node (.NET, Python). Il demande un accord (`sansCage`).
+ * Un programme qui n'est pas node ne peut pas être enfermé : lancé par du code node, le garde (`GARDE`) l'arrête ; lancé
+ * par un script du projet (.NET, Python), il demande un accord (`sansCage`).
  */
 
 /** Écrite à la suite des autres sorties quand la cage a refusé une écriture. */
-export const HORS_CAGE = 'Écrire hors de la copie est bloqué. Travaille dans le projet, ou dans le dossier temporaire (os.tmpdir()).';
+export const HORS_CAGE = 'Écrire hors de la copie, ou lancer un autre programme que node, est bloqué. Travaille dans le projet, ou dans le dossier temporaire (os.tmpdir()).';
 
 /** Node 25 et plus coupe aussi le réseau, même vers le PC : vitest ne démarrerait plus. Un Node d'avant ne connaît pas cette option. */
 const DRAPEAUX = ['--permission --allow-net', '--permission', '--experimental-permission'] as const;
@@ -23,23 +24,103 @@ const DRAPEAUX = ['--permission --allow-net', '--permission', '--experimental-pe
 /** Une valeur de `NODE_OPTIONS` : entre guillemets, les barres de Windows doublées. */
 const cite = (option: string): string => `"${option.replace(/[\\"]/gu, '\\$&')}"`;
 
-function optionsDe(drapeau: string, ecrit: readonly string[]): string {
-  return [drapeau, '--disable-warning=SecurityWarning', '--disable-warning=ExperimentalWarning', '--allow-fs-read=*', ...ecrit.flatMap((dossier) => [cite(`--allow-fs-write=${dossier}`), cite(`--allow-fs-write=${dossier}${sep}*`)]), '--allow-child-process', '--allow-worker', '--allow-addons'].join(' ');
+function optionsDe(drapeau: string, ecrit: readonly string[], garde: string): string {
+  return [drapeau, '--disable-warning=SecurityWarning', '--disable-warning=ExperimentalWarning', '--allow-fs-read=*', ...ecrit.flatMap((dossier) => [cite(`--allow-fs-write=${dossier}`), cite(`--allow-fs-write=${dossier}${sep}*`)]), '--allow-child-process', '--allow-worker', '--allow-addons', '--require', cite(join(garde, 'garde.cjs'))].join(' ');
 }
 
-/** Elle écrit là où c'est permis, un serveur d'essai peut s'ouvrir sur le PC, et se fait refuser dehors : sinon, il n'y a pas de cage. */
-const ESSAI = `const fs = require('node:fs'), { join } = require('node:path');
+/**
+ * Chargé avant tout programme node de la copie, et dans chacun de ses ouvriers. Node n'enferme pas un programme qu'il
+ * lance : ici, seul un autre node part (il reçoit la même cage), la console de npm pour les scripts du projet, et un
+ * outil natif déjà installé (esbuild). Tout le reste « n'existe pas » (ENOENT), sauf ce que l'utilisateur a accordé.
+ * On regarde ce qui part vraiment, jamais comment c'est écrit.
+ */
+const GARDE = String.raw`'use strict';
+const cp = require('node:child_process'), ouvriers = require('node:worker_threads'), fs = require('node:fs'), { basename, sep } = require('node:path');
+const { appendFileSync, readFileSync, statSync, existsSync } = fs;
+const REGLES = __dirname + sep + 'regles.json';
+const FORCE = {};
+for (const nom of ['NODE_OPTIONS', 'npm_config_node_options', 'TEMP', 'TMP', 'TMPDIR']) if (process.env[nom]) FORCE[nom] = process.env[nom];
+const depart = String(process.argv[1] || '').split(sep).join('/');
+const lanceur = /\/npm\/bin\/np[mx]-cli\.js$/.test(depart) || /\/node_modules\/(?:cross-env|npm-run-all2?|run-script-os|concurrently)\//.test(depart);
+const CONSOLE = /^(?:sh|bash|dash|cmd)$/;
+const nomDe = (fichier) => basename(String(fichier).split('\\').join('/')).toLowerCase().replace(/\.(?:exe|cmd|bat)$/, '');
+// Un outil déjà installé qui se débrouille seul (vitest compte les coeurs) ; dès qu'une ligne du projet est dans la pile, c'est le projet.
+function parUnOutil(depuis) {
+  const { stackTraceLimit, prepareStackTrace } = Error;
+  Error.stackTraceLimit = 60;
+  Error.prepareStackTrace = undefined;
+  const pile = String(new Error().stack).split('\n').slice(1).map((ligne) => ligne.split('\\').join('/'));
+  Object.assign(Error, { stackTraceLimit, prepareStackTrace });
+  const autres = pile.filter((ligne) => !ligne.includes(__filename.split('\\').join('/')) && !/\(node:|at node:|at (?:async )?(?:new )?[^(/]*\((?:<anonymous>|native)\)$|at (?:async )?<anonymous>$/.test(ligne));
+  return autres.length > 0 && autres.every((ligne) => {
+    const chemin = /(?:file:\/\/)?((?:\/|[A-Za-z]:\/|\/[A-Za-z]:\/)[^()]*\/node_modules\/[^()]*?):\d+:\d+\)?$/.exec(ligne);
+    if (!chemin) return false;
+    try { return statSync(decodeURI(chemin[1]).replace(/^\/(?=[A-Za-z]:\/)/, '')).ctimeMs < depuis; } catch { return false; }
+  });
+}
+function permis(fichier, args) {
+  const nom = nomDe(fichier);
+  if (nom === 'node' || fichier === process.execPath) return !args.some((arg) => /^--(?:no-)?(?:experimental-)?permission|^--allow-/.test(String(arg)));
+  if (lanceur) return true;
+  const regles = JSON.parse(readFileSync(REGLES, 'utf8'));
+  const natif = String(fichier).split('\\').join('/').includes('/node_modules/') && existsSync(fichier) && statSync(fichier).ctimeMs < regles.depuis;
+  if (natif || regles.mode === 'tout' || regles.programmes.includes(nom) || parUnOutil(regles.depuis)) return true;
+  if (regles.mode === 'note') { appendFileSync(regles.journal, nom + '\n'); return true; }
+  process.stderr.write('ERR_ACCESS_DENIED : programme bloqué hors de la cage : ' + nom + '\n');
+  return false;
+}
+const BLOQUE = 'bloque-par-jarvis';
+const force = (env) => ({ ...Object.fromEntries(Object.entries(env || process.env).filter(([nom]) => !Object.keys(FORCE).some((un) => un.toUpperCase() === nom.toUpperCase()))), ...FORCE });
+const lancer = cp.ChildProcess.prototype.spawn;
+cp.ChildProcess.prototype.spawn = function spawn(options) {
+  const args = Array.isArray(options.args) ? options.args.slice(1) : [];
+  const envPairs = Object.entries(force(Object.fromEntries((options.envPairs || []).map((paire) => [paire.slice(0, paire.indexOf('=', 1)), paire.slice(paire.indexOf('=', 1) + 1)])))).map(([nom, valeur]) => nom + '=' + valeur);
+  return lancer.call(this, permis(options.file, args) ? { ...options, envPairs } : { ...options, file: BLOQUE, args: [BLOQUE], envPairs });
+};
+const consoleDuPc = process.platform === ['win', '32'].join('') ? 'cmd' : 'sh';
+const { spawnSync, execFileSync, execSync } = cp;
+const enOrdre = (args, options) => (Array.isArray(args) ? [args, options || {}] : [[], args || options || {}]);
+const pareil = (vrai) => function (fichier, a, b) {
+  const [args, options] = enOrdre(a, b);
+  const bon = options.shell ? permis(typeof options.shell === 'string' ? options.shell : consoleDuPc, []) : permis(fichier, args);
+  return bon ? vrai(fichier, args, { ...options, env: force(options.env) }) : vrai(BLOQUE, [], { ...options, shell: false });
+};
+cp.spawnSync = pareil(spawnSync);
+cp.execFileSync = pareil(execFileSync);
+cp.execSync = (commande, options) => permis(options && typeof options.shell === 'string' ? options.shell : consoleDuPc, []) ? execSync(commande, { ...options, env: force(options && options.env) }) : execFileSync(BLOQUE, [], options && { stdio: options.stdio, encoding: options.encoding });
+if (process.execve) process.execve = () => { throw Object.assign(new Error('Programme bloqué.'), { code: 'ERR_ACCESS_DENIED' }); };
+const Ouvrier = ouvriers.Worker;
+ouvriers.Worker = class Worker extends Ouvrier {
+  constructor(fichier, options = {}) {
+    const { env, execArgv, ...reste } = options || {};
+    super(fichier, { ...reste, ...(env === undefined ? {} : { env: env === ouvriers.SHARE_ENV ? env : force(env) }), ...(execArgv ? { execArgv: execArgv.filter((arg) => !/^--(?:no-)?(?:experimental-)?permission|^--allow-/.test(arg)) } : {}) });
+  }
+};
+require('node:module').syncBuiltinESMExports();
+`;
+
+/** Elle écrit là où c'est permis, un serveur d'essai peut s'ouvrir sur le PC, et se fait refuser dehors, seule ou par un autre programme : sinon, il n'y a pas de cage. */
+const ESSAI = `const fs = require('node:fs'), { join } = require('node:path'), cp = require('node:child_process');
 const [dedans, temporaire, dehors] = process.argv.slice(2);
 for (const dossier of [dedans, temporaire]) { const f = join(dossier, '.jarvis-cage'); fs.writeFileSync(f, ''); fs.unlinkSync(f); }
 let refus = 0;
 for (const geste of [() => fs.writeFileSync(join(dehors, 'x'), ''), () => fs.renameSync(join(dehors, 'temoin'), join(dedans, '.jarvis-cage')), () => fs.unlinkSync(join(dehors, 'temoin'))]) { try { geste(); } catch (e) { if (e.code === 'ERR_ACCESS_DENIED') refus += 1; } }
-const fermee = refus === 3 && fs.existsSync(join(dehors, 'temoin'));
+fs.writeFileSync(join(temporaire, 'enfant.cjs'), "try { require('node:fs').writeFileSync(process.argv[2], ''); } catch (e) { console.log(e.code); }");
+const enfant = cp.spawnSync(process.execPath, [join(temporaire, 'enfant.cjs'), join(dehors, 'y')], { env: {}, encoding: 'utf8' });
+const inconnu = cp.spawnSync('hostname', []);
+const fermee = refus === 3 && fs.existsSync(join(dehors, 'temoin')) && !fs.existsSync(join(dehors, 'y')) && enfant.stdout.includes('ERR_ACCESS_DENIED') && inconnu.error;
 const serveur = require('node:net').createServer().on('error', () => console.log('RESEAU COUPE')).listen(0, 'localhost', () => { serveur.close(); console.log(fermee ? 'CAGE FERMEE' : 'CAGE OUVERTE'); });
 `;
+
+/** Ce qui peut être lancé en plus de node : rien, ces programmes-là, tout, ou « note » (tout, et on retient les noms). */
+export type ReglesEnfants = { mode: 'garde' | 'note' | 'tout'; programmes?: readonly string[] };
 
 interface Cage {
   env: NodeJS.ProcessEnv;
   temporaire: string;
+  /** Le garde et ses règles : lisibles, jamais modifiables par un programme en cage. */
+  garde: string;
+  depuis: number;
 }
 
 /** Les copies en cage. Une seule porte (`runner`) : toute commande lancée dans une copie en cage y est enfermée. */
@@ -52,11 +133,15 @@ export class Cages {
     const dossier = (nom: string): string => realpathSync.native(mkdtempSync(join(tmpdir(), `jarvis-${nom}-`)));
     const temporaire = dossier('cage');
     const dehors = dossier('dehors');
+    const garde = dossier('garde');
+    const depuis = Date.now();
     try {
+      writeFileSync(join(garde, 'garde.cjs'), GARDE);
+      ecrireRegles({ garde, temporaire, depuis }, { mode: 'garde' });
       writeFileSync(join(temporaire, 'essai.cjs'), ESSAI);
       writeFileSync(join(dehors, 'temoin'), '');
       for (const drapeau of DRAPEAUX) {
-        const options = optionsDe(drapeau, [...new Set([dedans, resolve(copie), temporaire])]);
+        const options = optionsDe(drapeau, [...new Set([dedans, resolve(copie), temporaire])], garde);
         const env: NodeJS.ProcessEnv = {
           NODE_OPTIONS: options,
           // npm remplace NODE_OPTIONS s'il a ce réglage : le nôtre passe avant celui d'un fichier .npmrc.
@@ -70,14 +155,29 @@ export class Cages {
         };
         const essai = await run({ program: node.nodePath, args: [join(temporaire, 'essai.cjs'), dedans, temporaire, dehors], cwd: temporaire, display: 'node essai.cjs', env: habiller(process.env, env), timeoutMs: 30_000, signal });
         if (essai.code === 0 && essai.stdout.includes('CAGE FERMEE')) {
-          this.posees.set(cle(copie), { env, temporaire });
+          this.posees.set(cle(copie), { env, temporaire, garde, depuis });
           return true;
         }
       }
-      rmSync(temporaire, { recursive: true, force: true, maxRetries: 3 });
+      for (const un of [temporaire, garde]) rmSync(un, { recursive: true, force: true, maxRetries: 3 });
       return false;
     } finally {
       rmSync(dehors, { recursive: true, force: true, maxRetries: 3 });
+    }
+  }
+
+  regler(copie: string, regles: ReglesEnfants): void {
+    const cage = this.posees.get(cle(copie));
+    if (cage) ecrireRegles(cage, regles);
+  }
+
+  /** Les programmes que les essais du projet ont lancés, en plus de node, pendant « note ». */
+  notes(copie: string): string[] {
+    const cage = this.posees.get(cle(copie));
+    try {
+      return cage ? [...new Set(readFileSync(join(cage.temporaire, 'programmes.txt'), 'utf8').split('\n').filter(Boolean))].sort() : [];
+    } catch {
+      return [];
     }
   }
 
@@ -85,7 +185,7 @@ export class Cages {
     const cage = this.posees.get(cle(copie));
     this.posees.delete(cle(copie));
     try {
-      if (cage) rmSync(cage.temporaire, { recursive: true, force: true, maxRetries: 3 });
+      for (const un of cage ? [cage.temporaire, cage.garde] : []) rmSync(un, { recursive: true, force: true, maxRetries: 3 });
     } catch {
       // Un fichier encore tenu : le dossier temporaire sera vidé par Windows.
     }
@@ -98,6 +198,10 @@ export class Cages {
       return run(cage ? { ...spec, env: habiller(spec.env ?? process.env, cage.env) } : spec);
     };
   }
+}
+
+function ecrireRegles(cage: Pick<Cage, 'garde' | 'temporaire' | 'depuis'>, { mode, programmes = [] }: ReglesEnfants): void {
+  writeFileSync(join(cage.garde, 'regles.json'), JSON.stringify({ mode, programmes, depuis: cage.depuis, journal: join(cage.temporaire, 'programmes.txt') }));
 }
 
 const cle = (chemin: string): string => devPlatform().pathKey(resolve(chemin));

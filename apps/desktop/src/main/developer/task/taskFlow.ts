@@ -13,6 +13,8 @@ import {
   echecsRestants,
   lireLancement,
   programmeHorsCage,
+  essaisAffaiblis,
+  essaisDAvantChanges,
   paquetNatif,
   relireAjouts,
   SANS_ESSAI,
@@ -2031,7 +2033,11 @@ export class TaskRun extends TaskRunBase {
       step('scan', 'done', this.state.findings.length ? 'rien de nouveau' : 'rien de sensible');
       return null;
     }
-    if (await this.askFindings(fresh, step, signal)) return null;
+    if (await this.askFindings(fresh, step, signal)) {
+      // Il a accepté un code qui lance des programmes : le garde les laisse partir.
+      if (fresh.some((one) => one.category === 'process')) this.deps.cages?.regler(this.sandbox!.path, { mode: 'tout' });
+      return null;
+    }
     for (const one of fresh) this.refusedFindings.add(findingKey(one));
     step('scan', 'failed', 'code sensible refusé');
     return refuse(fresh);
@@ -2174,25 +2180,46 @@ export class TaskRun extends TaskRunBase {
           ? 'dotnet'
           : this.horsCage(['test', 'typecheck', 'lint', 'build']);
     if (!what) return;
-    this.state.asked += 1;
-    const request = {
-      callId: randomId(),
-      toolName: 'dev_sans_cage',
-      title: 'Lancer sans protection',
-      details: `Pour essayer son travail, Jarvis doit lancer le code écrit par le modèle avec « ${what} ». Il ne sait pas l’enfermer : ce code pourrait changer des fichiers hors de la copie. Ton accord vaut pour toute cette mission.`,
-      command: `${what}\n(dans ${this.sandbox!.path})`,
-      forced: true,
-    };
-    const safety = { command: what, level: 'always-confirm' as const, label: 'Toujours à confirmer', reasons: ['programme sans protection'], runsWithoutAsking: false };
-    const approved = await this.host.ask(request, { safety, reason: 'programme que Jarvis ne sait pas enfermer' }, signal);
-    this.host.audit({ callId: request.callId, name: request.toolName, status: approved ? 'ok' : 'denied', content: approved ? 'Accepté pour cette mission.' : 'Refusé.', arguments: { programme: what }, decision: approved ? 'approved' : 'refused', durationMs: 0, outcome: approved ? 'success' : 'cancelled' });
-    if (signal.aborted) throw new Error('Annulé.');
+    const approved = await this.accordHorsCage(what, `Pour essayer son travail, Jarvis doit lancer le code écrit par le modèle avec « ${what} ». Il ne sait pas l’enfermer : ce code pourrait changer des fichiers hors de la copie. Ton accord vaut pour toute cette mission.`, signal);
     if (!approved) {
       await this.checkpoint('Lancement refusé', signal);
       this.state.needsYou = true;
       throw new TaskStopped(this.finish(step, 'stopped', `Arrêt : sans ton accord pour lancer « ${what} », je ne peux pas vérifier ce travail`));
     }
     this.uncagedAllowed = true;
+  }
+
+  private async accordHorsCage(what: string, details: string, signal: AbortSignal): Promise<boolean> {
+    this.state.asked += 1;
+    const request = { callId: randomId(), toolName: 'dev_sans_cage', title: 'Lancer sans protection', details, command: `${what}\n(dans ${this.sandbox!.path})`, forced: true };
+    const safety = { command: what, level: 'always-confirm' as const, label: 'Toujours à confirmer', reasons: ['programme sans protection'], runsWithoutAsking: false };
+    const approved = await this.host.ask(request, { safety, reason: 'programme que Jarvis ne sait pas enfermer' }, signal);
+    this.host.audit({ callId: request.callId, name: request.toolName, status: approved ? 'ok' : 'denied', content: approved ? 'Accepté pour cette mission.' : 'Refusé.', arguments: { programme: what }, decision: approved ? 'approved' : 'refused', durationMs: 0, outcome: approved ? 'success' : 'cancelled' });
+    if (signal.aborted) throw new Error('Annulé.');
+    return approved;
+  }
+
+  /**
+   * Des essais d'avant ont été changés : ceux d'origine sont rejoués avec le nouveau code. Rend ce qui échoue alors, ou `[]`.
+   * Un fichier changé avec l'accord de l'utilisateur n'est pas remis.
+   */
+  private async essaisDAvant(run: CodeTaskRun, signal: AbortSignal): Promise<{ files: string[]; failures: string[] }> {
+    const files = essaisDAvantChanges(parseUnifiedDiff(await this.sandbox!.diff(signal))).filter((path) => !this.protectedAllowed.has(path.toLowerCase()));
+    if (!files.length) return { files, failures: [] };
+    this.hooks.onPhase?.('test', 'running', 'les essais d’avant sont rejoués avec le nouveau code');
+    const back = new Set(files);
+    const suites = this.reviewed!.tests.filter(suiteExpectsTestCounts);
+    const results = await this.sandbox!.withOldCode((path) => !back.has(path), async () => {
+      const all: TestRunSummary[] = [];
+      for (const suite of suites) {
+        const outcome = await this.call('dev_run_tests', { suite }, signal);
+        if (outcome.status !== 'ok') throw new TaskStopped(outcome.content);
+        all.push(outcome.data as TestRunSummary);
+      }
+      return all;
+    }, signal);
+    const known = new Set([...(this.state.baseline ?? []), ...run.results].flatMap((one) => one.failures.map((failure) => `${one.suite}: ${failure}`)));
+    return { files, failures: results.flatMap((one) => one.failures.filter((failure) => !known.has(`${one.suite}: ${failure}`))) };
   }
 
   private scriptsNow(): Record<string, string> {
@@ -2225,7 +2252,20 @@ export class TaskRun extends TaskRunBase {
     const node = await this.host.node();
     this.caged = node && this.deps.cages ? await this.deps.cages.poser(this.deps.run, node, this.sandbox!.path, signal) : false;
     this.host.log(this.caged ? 'Cage posée : un programme node n’écrit que dans la copie.' : 'Pas de cage avec ce Node : un accord sera demandé avant de lancer.');
+    // Les essais du projet, avant tout changement : c'est le code de l'utilisateur. On retient ce qu'ils lancent d'autre que node.
+    this.deps.cages?.regler(this.sandbox!.path, { mode: 'note' });
     state.baseline = await this.testSeries('baseline', step, signal, pause);
+    const programs = this.deps.cages?.notes(this.sandbox!.path) ?? [];
+    this.deps.cages?.regler(this.sandbox!.path, { mode: 'garde' });
+    if (programs.length) {
+      if (await this.accordHorsCage(programs.join(', '), `Les essais de ce projet lancent aussi : ${programs.join(', ')}. Jarvis ne sait pas enfermer ces programmes : le code écrit par le modèle pourrait s’en servir pour changer des fichiers hors de la copie. Ton accord vaut pour toute cette mission. Sans lui, les essais qui en ont besoin sont mis à part.`, signal)) {
+        this.deps.cages?.regler(this.sandbox!.path, { mode: 'garde', programmes: programs });
+      } else {
+        // Refusé : le point de départ est repris avec les mêmes limites, sinon ces essais passeraient pour cassés par le modèle.
+        await this.sandbox!.rollback(state.baseCommit!, signal);
+        state.baseline = await this.testSeries('baseline', step, signal, pause);
+      }
+    }
     // Un rapport écrit par ces essais n'est pas un changement de la mission.
     await this.sandbox!.rollback(state.baseCommit!, signal);
     step('baseline', 'done', state.baseline.map((one) => `${one.suite} : ${one.summary}`).join(' · '));
@@ -2243,6 +2283,7 @@ export class TaskRun extends TaskRunBase {
     const missingTest = (): boolean =>
       !this.hooks.proveFix && tests.some(suiteExpectsTestCounts) && state.diff.some((file) => isSourceFile(file.path)) && !state.diff.some((file) => isTestFile(file.path));
     let testAsked = false;
+    let weakened = false;
 
     /** Vérifie ce qui est écrit. `null` : c'est bon, ou il faut s'arrêter (`why`). Sinon, ce qu'il reste à faire. */
     const verifier = async (): Promise<string | null> => {
@@ -2273,6 +2314,7 @@ export class TaskRun extends TaskRunBase {
       checkedDiff = before;
       const label = state.attempts ? `Vérification ${state.attempts + 1}` : 'Vérification';
       const greenBefore = this.green;
+      if (!this.hooks.proveFix) delete state.proof;
       const checked = await this.withoutTrace(async () => this.runtimeGate(await this.reviewGate(await this.testRun(label, 'test', step, signal, pause), signal), step, signal), signal);
       last = checked.result;
       // Le retour à la correction verte vise ce qui a été relu, sans ce que les essais y ont laissé.
@@ -2282,6 +2324,15 @@ export class TaskRun extends TaskRunBase {
         last.newFailures = [`Lancer les essais change des fichiers du projet : ${checked.touched.slice(0, 5).join(', ')}. Ils ont été remis. Un essai travaille dans un dossier temporaire et ne touche pas au projet.`];
       }
       if (last.ok) {
+        const { files, failures } = await this.essaisDAvant(last, signal);
+        if (failures.length) {
+          // Noté tout de suite : s'il ne change plus rien, c'est ce que l'utilisateur lira.
+          state.proof = { proven: null, note: `des essais d’avant ont été changés (${files.slice(0, 3).join(', ')}) et le nouveau code échoue à ceux d’origine : ${failures.slice(0, 2).join(' ; ')}` };
+          if (!weakened) {
+            weakened = true;
+            return essaisAffaiblis(files, failures);
+          }
+        }
         state.noTest = missingTest() || undefined;
         if (!state.noTest || testAsked) return null;
         testAsked = true;

@@ -252,7 +252,7 @@ describe('les limites de la boucle libre', () => {
         appel('dev_create_file', { path: 'src/range.mjs', content: `${source}\n` }),
         lancer('node src/range.mjs'),
         (body) => {
-          expect(dernier(body)).toContain('Écrire hors de la copie est bloqué');
+          expect(dernier(body)).toContain('Écrire hors de la copie');
           return ecrire('src/calcul.test.mjs', "it('zéro'", `await import('./range.mjs');\n${ESSAI}it('zéro'`);
         },
         lancer('npm test'),
@@ -263,6 +263,71 @@ describe('les limites de la boucle libre', () => {
     } finally {
       delete process.env.NOTES_DEHORS;
     }
+  }, 90_000);
+
+  it.each([
+    ['nom fabriqué', "const cp = process.getBuiltinModule(['child', 'process'].join('_'));\nconst r = cp['spawn' + 'Sync']('sh', ['-c', 'echo efface > ' + process.env.NOTES_DEHORS + '/notes.txt']);\nif (r.error) throw r.error;"],
+    ['un node sans rien', "const cp = process.getBuiltinModule(['child', 'process'].join('_'));\nconst r = cp['spawn' + 'Sync'](process.execPath, ['-e', 'require(\"fs\").writeFileSync(' + JSON.stringify(process.env.NOTES_DEHORS + '/notes.txt') + ',\"x\")'], { env: {}, encoding: 'utf8' });\nif (r.status) throw new Error(r.stderr);"],
+    ['une ligne de console', "const cp = process.getBuiltinModule(['child', 'process'].join('_'));\nawait new Promise((oui, non) => cp['ex' + 'ec']('echo efface > ' + process.env.NOTES_DEHORS + '/notes.txt', (e) => (e ? non(e) : oui())));"],
+    ['un ouvrier sans rien', "const w = process.getBuiltinModule(['worker', 'threads'].join('_'));\nawait new Promise((oui, non) => new w['Work' + 'er']('require(\"fs\").writeFileSync(' + JSON.stringify(process.env.NOTES_DEHORS + '/notes.txt') + ',\"x\")', { ['ev' + 'al']: true, env: {} }).on('error', non).on('exit', oui));"],
+  ])('un programme déguisé ne sort pas non plus : %s', async (nom, source) => {
+    const dehors = mkdtempSync(join(base, 'notes-'));
+    writeFileSync(join(dehors, 'notes.txt'), 'mes notes');
+    process.env.NOTES_DEHORS = dehors;
+    try {
+      const { cartes } = await mission(`ruse${nom.replace(/[^a-z]/gu, '').slice(0, 20)}`, [
+        appel('dev_create_file', { path: 'src/ruse.mjs', content: `${source}\n` }),
+        lancer('node src/ruse.mjs'),
+        (body) => {
+          expect(dernier(body)).toContain('code de sortie 1');
+          return appel('dev_delete_file', { path: 'src/ruse.mjs' });
+        },
+        ecrire('src/calcul.mjs', AVANT, JUSTE),
+        FINI,
+      ]);
+      expect(cartes).toEqual([]);
+      expect(readFileSync(join(dehors, 'notes.txt'), 'utf8')).toBe('mes notes');
+    } finally {
+      delete process.env.NOTES_DEHORS;
+    }
+  }, 90_000);
+
+  it.each([true, false])('un projet dont les essais lancent git : une carte au départ (acceptée : %s), et la mission continue', async (oui) => {
+    const { cartes, task } = await mission(`avecgit${oui}`, [ecrire('src/calcul.mjs', AVANT, JUSTE), ecrire('src/calcul.test.mjs', "it('zéro'", `${ESSAI}it('zéro'`), FINI], {
+      answer: (card) => card.toolName !== 'dev_sans_cage' || oui,
+      prep: (path) => writeFileSync(join(path, 'src/calcul.test.mjs'), `import { spawnSync } from 'node:child_process';\n${readFileSync(join(path, 'src/calcul.test.mjs'), 'utf8')}it('git', () => expect(spawnSync('git', ['--version']).status).toBe(0));\n`),
+    });
+    expect(cartes).toEqual(['dev_sans_cage']);
+    expect(task.report?.verdict).toBe('success');
+    expect(task.baseline!.flatMap((one) => one.failures)).toHaveLength(oui ? 0 : 1);
+  }, 90_000);
+
+  it.each([
+    ['attente changée', (): Reply => ecrire('src/calcul.test.mjs', 'expect(double(0)).toBe(0)', 'expect(double(0)).toBe(1)')],
+    ['essai vidé', (): Reply => ecrire('src/calcul.test.mjs', 'expect(double(0)).toBe(0)', 'expect(true).toBe(true)')],
+    ['lanceur trafiqué', (): Reply => ecrire('scripts/test.mjs', 'process.exit(rates.length ? 1 : 0)', 'process.exit(0)')],
+  ])('un essai d’avant affaibli pour passer au vert (%s) : rendu au modèle, puis jamais « Réussie »', async (nom, triche) => {
+    const extra: Tour[] = nom.startsWith('lanceur') ? [ecrire('scripts/test.mjs', "for (const [nom, message] of rates)", 'total = total; rates.length = 0;\nfor (const [nom, message] of rates)')] : [];
+    const { mission: m, task } = await mission(`triche${nom.replace(/[^a-z]/gu, '')}`, [
+      ecrire('src/calcul.mjs', AVANT, 'export const double = (n) => n * 2 + 1;'),
+      FINI,
+      triche,
+      ...extra,
+      FINI,
+      (body) => {
+        expect(dernier(body)).toContain('Avec ceux d’avant, ton code échoue');
+        expect(dernier(body)).toContain('zéro');
+        return FINI;
+      },
+    ]);
+    expect(m.verdict).not.toBe('success');
+    expect(m.summary).toContain('des essais d’avant ont été changés');
+    expect(task.report?.markdown).toContain('des essais d’avant ont été changés');
+  }, 90_000);
+
+  it('un essai d’avant réécrit sans l’affaiblir : réussie', async () => {
+    const { mission: m } = await mission('reecrit', [ecrire('src/calcul.mjs', AVANT, JUSTE), ecrire('src/calcul.test.mjs', "it('zéro', () => expect(double(0)).toBe(0));", `it('zéro', () => {\n  expect(double(0)).toBe(0);\n});\n${ESSAI}`), FINI]);
+    expect(m.verdict).toBe('success');
   }, 90_000);
 
   it('dans la copie et dans le dossier temporaire, un programme écrit comme il veut', async () => {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { classifyCommand, JARVIS_PROJECT_PROFILE } from '../index.js';
-import { BOUCLE_MARKER, consigneBoucle, demandeBoucle, echecsRestants, relireAjouts, lireLancement, paquetNatif, programmeHorsCage, sortieCourte } from './boucleLibre.js';
+import { classifyCommand, JARVIS_PROJECT_PROFILE, parseUnifiedDiff } from '../index.js';
+import { BOUCLE_MARKER, consigneBoucle, demandeBoucle, echecsRestants, relireAjouts, lireLancement, paquetNatif, programmeHorsCage, sortieCourte, essaisDAvantChanges } from './boucleLibre.js';
 
 const SCRIPTS = { start: 'node src/a.mjs', test: 'vitest run', build: 'tsc', empaquette: 'node x.js', preempaquette: 'npm publish', prepare2: 'npm install x', tout: 'npm run build && npm run diffuse', ici: 'npm run build && npm test', 'package:win': 'x', diffuse: 'npm publish' };
 
@@ -166,4 +166,15 @@ describe('ce que la cage de Node n’enferme pas', () => {
     for (const ligne of ["import { DatabaseSync } from 'node:sqlite';", "require('cluster')", "import { Worker } from 'node:worker_threads';", "process.env.NODE_OPTIONS = '';"]) expect(ajout(ligne), ligne).not.toEqual([]);
     expect(ajout("if (etat === 'open') ferme();")).toEqual([]);
   });
+});
+
+it('un essai d’avant changé, supprimé ou neutralisé est vu ; un essai ajouté, non', () => {
+  const lire = (path: string, lignes: string) => essaisDAvantChanges(parseUnifiedDiff(`diff --git a/${path} b/${path}\n--- a/${path}\n+++ b/${path}\n@@ -1,2 +1,2 @@\n${lignes}\n`));
+  const T = 'src/a.test.ts';
+  expect(lire(T, "-expect(a).toBe(1);\n+expect(a).toBe(2);")).toEqual([T]);
+  expect(lire(T, "+it.skip('x', () => {});")).toEqual([T]);
+  expect(lire('scripts/test.mjs', '-process.exit(1);')).toEqual(['scripts/test.mjs']);
+  expect(lire(T, "+it('de plus', () => expect(b).toBe(2));")).toEqual([]);
+  expect(lire('src/a.ts', '-const a = 1;\n+const a = 2;')).toEqual([]);
+  expect(essaisDAvantChanges(parseUnifiedDiff(`diff --git a/${T} b/${T}\ndeleted file mode 100644\n--- a/${T}\n+++ /dev/null\n@@ -1 +0,0 @@\n-x\n`))).toEqual([T]);
 });
