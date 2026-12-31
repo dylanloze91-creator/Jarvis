@@ -23,9 +23,9 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Vérificateur
 
-- **État** : terminé, 30/12 22 h 30
-- **04l (se souvenir)** : à corriger. « Jarvis, j'avais rangé où mon passeport ? » laisse encore entrer une réponse inventée, et un fait qui commence par « quand… » n'est plus retrouvé.
-- **11a (parler de l'équipe)** : réparée, « ajoute ça aux tâches » n'ouvre plus le Développeur. À contrôler par le correcteur ou le testeur Windows.
+- **État** : terminé, 31/12, 3 h 21
+- **Page à ouvrir d'un double-clic** (03z) : bon sans Windows (`eb8c842e`). Une page qui part seule sur Internet est de nouveau refusée ; rien n'est sorti pendant mes essais.
+- **Reste** : le testeur Windows rejoue ce dernier refus, car celui qui l'a écrit ne peut pas être le seul à le juger.
 - **À demander à Dylan** : rien.
 
 ## Bureau
