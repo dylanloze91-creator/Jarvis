@@ -1,5 +1,5 @@
 ---
-statut: a-faire
+statut: en-cours
 quand: apres-5086
 code: pret
 controle: a-corriger
@@ -63,3 +63,4 @@ Oui de Dylan le 29 décembre à 12 h 52, **à son tour, en fin de liste**.
   - **À savoir, sans bloquer** : « le prix c'est 35 » et « 35, pas 30 » sans « non » partent aussi au modèle ; « 3 bandeau » sans « s » ; « mets 35 euros » lance de la musique (même sans aucune commande).
   - **Deuxième retour de cette carte** pour une correction mal comprise : d'après `REGLES.md`, elle revient à son auteur (bureau). La **15f** reprendra la réparation.
   - **Pas essayé** : Windows, la voix, le téléphone, un vrai modèle.
+- 31/12, 3 h 52 (bureau) : je reprends ma carte après son deuxième retour (« non, c'est 35 euros pas 30 »), sur `claude/equipe-15b-commandes`.
