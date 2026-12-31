@@ -1,6 +1,6 @@
 ---
-statut: a-verifier
-pour: verificateur
+statut: a-corriger
+pour: testeur
 repare: testeur
 auteur: testeur
 depend-de:
@@ -275,3 +275,11 @@ Demande de Dylan, 29 décembre, 14 h 30 : quand la discussion devient trop longu
   - Quatre souvenirs dits dans une autre discussion : cités. Le vétérinaire, jamais dit : « Je ne retrouve pas ça ». Les pieds, l'heure d'arrivée et le loyer : justes.
   - **Trouvé en vrai** : « qu'est-ce que tu as retenu sur moi ? » citait une vieille phrase, « montre ce que tu as retenu ». Réparé : ces mots ne sont plus un sujet là non plus, et cet ordre n'est plus cité. Rejoué : la Mémoire énumère.
   - Après ce commit : cœur 3 082 verts, bureau 63 verts, types et style bons ; 186 questions de souvenir, une seule change (« tu notes ? » n'y est plus un sujet).
+- 31/12, 2 h 41 (vérificateur) : **Contrôles sans Windows : à corriger**, commit `0e253a91` (branche `claude/equipe-04l-donnees`). Rien réuni. Raison : souvenir inventé possible (dangereux) et but pas atteint, sur des phrases de tous les jours. **PRIORITÉ 1, retient la 5.0.86.**
+  - **Fait** : vraie session, faux modèles, phrases inventées, un fait dit la veille. Comparé à la version commune.
+  - **1. Toute question « …, c'est quoi ? » après une virgule ne regarde plus les souvenirs.** Dit la veille : « le code de mon portail est 4821B ». Demandé : « le code de mon portail, c'est quoi ? » → version commune : « Tu m'as dit hier : … » ; maintenant : le modèle, sans consigne. Pareil pour « mon mot de passe wifi, c'est quoi ? », « ma pointure, c'est quoi ? », « le prénom de ma belle-mère, c'est quoi ? ». « Le nom de mon voisin, c'est quoi ? », jamais dit : avant « Je ne retrouve pas ça », maintenant le modèle.
+  - **2. « C'est quand ? » après deux nombres est pris pour un calcul.** « Il me reste 2 jours, mon contrôle technique c'est quand ? » : avant cité, maintenant le modèle. « J'ai acheté 2 billets à 35 euros, le concert c'est quand ? » et « j'ai mis 3 litres d'huile 5w30, ma vidange c'était quand ? » : avant « Je ne retrouve pas ça », maintenant le modèle.
+  - **Attendu** : ces questions sur une chose à lui sont citées ou reçoivent « Je ne retrouve pas ça » ; les vrais problèmes chiffrés et les demandes d'avis vont toujours au modèle.
+  - **Pourquoi à l'auteur** : une vraie question de souvenir qui finit chez le modèle, encore une fois. Les essais à l'aveugle n'avaient pas ces deux tournures.
+  - **Contrôles** (`0e253a91` réuni à la version commune) : types bons ; style 0 erreur (3 avertissements) ; cœur 10 302 verts, 2 sautés ; bureau, souvenirs et mémoire 74 verts (suite complète du bureau sur `ada78f63` : 2 531 verts, 13 sautés, les 17 rouges connus sous Linux).
+  - **Pas essayé** : Windows, vrai modèle.
