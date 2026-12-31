@@ -291,3 +291,5 @@ Demande de Dylan, 29 décembre, 14 h 30 : quand la discussion devient trop longu
   - **Dans la vraie fenêtre, petit modèle** : bon. « Le concert c'est quand ? » (sans « mon ») est envoyé sur Internet par le tri, et la réponse est confuse : ce chemin-là n'a pas changé.
   - **Contrôles** : cœur `agent`, `knowledge`, `history` 3 149 verts ; bureau, souvenirs et mémoire 63 verts ; types et style bons. Suite complète pas faite.
 - 31/12, 2 h 58 (vérificateur) : je prends les contrôles sans Windows de `ee9754c1`.
+- 31/12, 3 h 16 (testeur) : **suite complète sous Windows, d'avance**, sur la version commune avec `ee9754c1` et `eb8c842e` (03z) : cœur 10 415 verts, bureau 2 551 verts, types et style bons, **un seul rouge**, un délai : « oublie ça » n'attendait qu'une seconde que la phrase soit rangée, PC chargé. Vert trois fois sur trois seul.
+  - `05ad4131` sur la branche : cet essai et les neuf pareils attendent jusqu'à dix secondes. **Seulement ce fichier d'essais** ; ton contrôle de `ee9754c1` reste valable. À réunir : `05ad4131`.
