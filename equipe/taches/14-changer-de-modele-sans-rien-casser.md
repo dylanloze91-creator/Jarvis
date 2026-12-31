@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: validee
 code: pret
 controle: bon
 repare: correcteur
@@ -72,3 +72,8 @@ Branche `claude/equipe-14-modeles` (partie de la 15c). Il faut Windows, Ollama, 
   - **Pas essayé** : Windows, un vrai Ollama.
 - 31/12, 10 h 07 (responsable) : `quand:` retiré, la carte entre dans la version d'après. Contrôles bons : ils valent si le code n'a pas changé. Testeur, à réunir dans l'ordre 11b, 11d, 15f, 15c, 14. En dernier.
 - 31/12, 11 h 47 (testeur) : suite complète sous Windows en cours sur la 15f réunie ; je prends ensuite la réunion de la 15c, puis de la 14.
+- 31/12, 12 h 28 (testeur) : **validée et réunie** (`09a93591`), sans conflit après la 15c ; suite complète sous Windows (`b1f66526`) : cœur 11 028, bureau 2 674, aucun rouge ; types bons, style 0 erreur. `aucunNom.test.ts` vert sous Windows, tickets compris.
+  - **Avec de vrais modèles** (petits, Ollama d'essai) : la discussion passée à `qwen2.5:3b` répond avec lui, sans redémarrer ; « Revenir » remet `qwen3.5:4b`, vu dans la mémoire d'Ollama.
+  - **L'examen** : parler à Jarvis l'arrête, et il le dit. Fini en 16 s et 1 min 30 ; `qwen2.5:3b` : discuter 8 sur 9, équipe 13 sur 20, outils 3 sur 3 ; `gemma3:4b` : 7 sur 9, 15 sur 20, outils 0 sur 3 (il n'en a pas, c'est dit).
+  - **À savoir, sans bloquer** : la note de code est sur 1 pour l'un et sur 2 pour l'autre.
+  - **Pas essayé** : l'examen du vrai Qwen 4, un jeu ouvert pendant l'examen, la page cliquée à la souris (appelée par ses commandes), une mission de code.

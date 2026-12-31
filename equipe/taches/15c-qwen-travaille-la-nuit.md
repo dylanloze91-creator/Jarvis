@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: validee
 code: pret
 controle: bon
 pour: testeur
@@ -75,3 +75,8 @@ Dans un Jarvis d'essai : chef d'orchestre allumé, Qwen 4 installé, « Réponse
   - **Pas essayé** : une vraie nuit, le vrai Qwen 4, Windows.
 - 31/12, 10 h 07 (responsable) : `quand:` retiré, la carte entre dans la version d'après. Contrôles bons : ils valent si le code n'a pas changé. Testeur, à réunir dans l'ordre 11b, 11d, 15f, 15c, 14. Si sa branche contient la 15f, elle attend sa réparation.
 - 31/12, 11 h 47 (testeur) : suite complète sous Windows en cours sur la 15f réunie ; je prends ensuite la réunion de la 15c, puis de la 14.
+- 31/12, 12 h 28 (testeur) : **validée et réunie** (`763768bd`) ; suite complète sous Windows (`b1f66526`) : cœur 11 028, bureau 2 674, aucun rouge ; types bons, style 0 erreur.
+  - **Réunion** : conflits dans `CLAUDE.md`, `session.ts`, `unifiedChatSubmit.ts` et les deux `index.ts` ; les deux côtés gardés.
+  - **Un essai rouge, réparé dans l'essai seul** (`d7d12042`) : « un topo de nuit n'attend pas la recherche » attendait 30 ms fixes. Mesuré : arrêté à 41 moments différents, Jarvis n'appelle jamais le modèle sans que l'arrêt soit déjà donné. Vérificateur : ces deux lignes sont de moi, à relire.
+  - **Dans la fenêtre** : sans « Réponses vérifiées », « creuse cette idée cette nuit » dit tout de suite ce qui manque.
+  - **Pas essayé** : une vraie nuit de 23 h à 6 h 30, avec un jeu qui l'interrompt. Avec le vrai Qwen 4, l'essai accéléré de ce matin était bon.
