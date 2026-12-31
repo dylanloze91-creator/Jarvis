@@ -33,7 +33,7 @@ describe('vingt tickets inventés : aucun montant faux n’est rangé sans quest
     ['un total qui n’est sur aucune ligne', ticket(simple('55,00', { lignes: ['CAFE 2,50'] })), 'total', /je ne retrouve pas ce montant/],
     ['en dollars', ticket(simple('30,00', { devise: 'USD', lignes: ['TOTAL $30.00'] })), 'total', /pas en euros.*en euros \?/],
     ['en francs suisses, dit seulement sur une ligne', ticket(simple('30,00', { lignes: ['TOTAL CHF 30.00'] })), 'total', /pas en euros/],
-    ['avoir de 20 €', ticket(simple('-20,00')), 'total', /Je n’arrive pas à lire/],
+    ['avoir de 20 €', ticket(simple('-20,00')), 'total', /^On dirait un avoir ou un remboursement :.*Je le laisse de côté \?/],
     ['remise oubliée : le sous-total pris pour le total', ticket({ lignes: ['A 30,00', 'B 20,00', 'SOUS TOTAL 50,00', 'REMISE -5,00', 'TOTAL 45,00'], articles: ['30,00', '20,00'], total_ht: '', tva: [], total_ttc: '50,00' }), 'total', /50 €, mais sur une ligne qui n’est pas le total/],
     ['le hors taxes pris pour le total', ticket({ lignes: ['Total HT 100,00', 'TVA 20% 20,00', 'Total TTC 120,00'], articles: ['100,00'], total_ht: '', tva: [], total_ttc: '100,00' }), 'total', /qui n’est pas le total/],
     ['l’argent donné pris pour le total', ticket(simple('20,00', { lignes: ['TOTAL 2,19', 'ESPECES 20,00', 'RENDU 17,81'] })), 'total', /qui n’est pas le total/],
@@ -69,6 +69,53 @@ describe('vingt tickets inventés : aucun montant faux n’est rangé sans quest
     expect(lireDateEcrite('3 juin 2026')).toBe(jour(3, 6));
   });
   it('une réponse qui n’est pas le JSON demandé', () => expect(['', 'je ne vois rien', '{"total', '[]'].map(lireReponseTicket)).toEqual([null, null, null, null]));
+});
+
+/** Essai du 31 décembre avec le vrai modèle : il recopie bien les lignes avec leur signe, mais rend le total sans. */
+describe('un avoir n’est jamais proposé comme une dépense', () => {
+  const avoir = simple('24,90', { lignes: ['Retour lampe -24,90', 'TOTAL -24,90 €', 'Remboursé sur CB 24,90'] });
+  it.each<[string, Rendu & { titre?: string }]>([
+    ['le ticket de l’essai', avoir],
+    ['une seule des deux lectures voit le signe', avoir],
+    ['le signe après', simple('24,90', { lignes: ['LAMPE 24,90-', 'TOTAL 24,90-'] })],
+    ['le vrai signe moins', simple('24,90', { lignes: ['TOTAL − 24,90 €'] })],
+    ['le vrai signe moins, dans le total', simple('−24,90')],
+    ['sans ligne de total', simple('24,90', { lignes: ['Lampe -24,90'] })],
+    ['remboursé, sans signe', simple('24,90', { lignes: ['LAMPE 24,90', 'TOTAL 24,90', 'REMBOURSEMENT CB 24,90'] })],
+    ['retour, sans signe', simple('24,90', { lignes: ['RETOUR LAMPE 24,90', 'TOTAL 24,90'] })],
+    ['une facture d’avoir, tout en positif', { titre: 'FACTURE D’AVOIR N° 12' }],
+    ['le titre pris pour le magasin', { fournisseur: 'AVOIR' }],
+    ['le titre recopié dans les lignes', { lignes: ['Note de crédit n° 7', ...BASE.lignes] }],
+  ])('%s', (nom, rendu) => {
+    const b = nom.startsWith('une seule') ? ticket(rendu, simple('24,90')) : ticket(rendu);
+    expect(b).toMatchObject({ total: null, avoir: true });
+    expect(demande(b)).toMatchObject({ question: 'total' });
+    expect(demande(b).dite).toContain('pas une dépense');
+  });
+  it('un ticket ordinaire n’est pas un avoir', () => {
+    const ordinaires: (Rendu & { titre?: string })[] = [
+      {},
+      { titre: 'FACTURE N° 1042' },
+      { titre: 'Ticket de caisse', fournisseur: 'Crédit Mutuel' },
+      { lignes: ['Merci de votre visite', 'Retours sous 30 jours', ...BASE.lignes] },
+      { lignes: [...BASE.lignes, 'Consigne -0,30', 'Économie totale -3,00'] },
+      simple('45,00', { lignes: ['A 30,00', 'B 20,00', 'REMISE -5,00', 'TOTAL 45,00'] }),
+      simple('39,00', { lignes: ['BILLET ALLER RETOUR 39,00', 'Non remboursable 39,00', 'TOTAL 39,00'] }),
+      simple('39,00', { lignes: ['RETOUR GARE DE LYON 39,00', 'TOTAL 39,00'] }),
+      simple('15,10', { lignes: ['Lampe neuve 40,00', 'Retour lampe -24,90', 'TOTAL 15,10'] }),
+      simple('12,00', { lignes: ['A PAYER : 12,00', 'CB-12,00'] }),
+    ];
+    for (const one of ordinaires) expect(ticket(one).avoir, JSON.stringify(one)).toBe(false);
+  });
+  it('ses réponses : « oui » et « c’est un avoir » laissent de côté ; seul un montant redit le range', () => {
+    const b = ticket(avoir);
+    const repond = (text: string) => completerDepense(b, 'total', text, NOW);
+    for (const text of ['oui', 'Oui, c’est un avoir', 'laisse tomber', 'ok']) expect(repond(text), text).toBe('laisse');
+    for (const text of ['-24,90', 'le total c’est -24,90 €', '− 24,90']) expect(repond(text), text).toBe('encore');
+    for (const text of ['24,90', 'le total c’est 24,90']) expect(repond(text), text).toMatchObject({ total: 2490, avoir: false, pourquoi: null });
+    const si = repond('non, c’est une dépense') as BrouillonDepense;
+    expect(demande(si)).toEqual({ question: 'total', dite: 'D’accord, c’est une dépense. Quel est le total ?' });
+  });
 });
 
 describe('ses réponses', () => {

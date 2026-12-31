@@ -1,6 +1,6 @@
 # Banc des tickets (carte 15f)
 
-Vingt tickets et factures **inventés**, dessinés par `dessiner.mjs` : nets, froissés, sombres, de travers, flous, effacés, tachés. `verite.json` donne le vrai total de chacun.
+Vingt tickets et factures **inventés**, dessinés par `dessiner.mjs` : nets, froissés, sombres, de travers, flous, effacés, tachés. Et deux **avoirs** (21 et 22), l'un avec des montants en moins, l'autre avec seulement « Facture d'avoir » en titre : leur vrai total est `null`, Jarvis doit demander. `verite.json` donne le vrai total de chacun.
 
 Avec Ollama allumé et le modèle des yeux installé, depuis la racine, après `npm run build --workspace @jarvis/core` :
 

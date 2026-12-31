@@ -251,7 +251,7 @@ export class DepensesService {
   private async corrigee(id: string, change: Correction): Promise<{ avant: Depense; apres: Depense } | string> {
     const avant = (await this.charger()).depenses.find((one) => one.id === id && one.etat === 'rangee');
     if (!avant) return 'Je ne retrouve plus cette dépense : rien n’a changé.';
-    const lu = appliquerDit({ ...avant, totauxLus: [], pourquoi: null, tvaDouteuse: false, taxes: null, autreMonnaie: null }, change);
+    const lu = appliquerDit({ ...avant, totauxLus: [], pourquoi: null, tvaDouteuse: false, taxes: null, autreMonnaie: null, avoir: false }, change);
     if (change.tva && lu.tva === null) return 'Cette TVA est trop grande pour ce total : rien n’a changé.';
     return { avant, apres: changerDepense(avant, { fournisseur: lu.fournisseur!, date: lu.date!, total: lu.total!, tva: lu.tva, prouve: lu.prouve }, this.now()) };
   }

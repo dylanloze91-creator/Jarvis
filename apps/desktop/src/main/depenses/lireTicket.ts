@@ -40,7 +40,8 @@ export function creerLireTicket(options: { ollama: () => string; varier: (octets
       for (const quart of SENS) {
         avance(quart ? 'Je tourne la photo…' : 'Je lis le ticket…');
         const a = await lire(quart ? options.varier(octets, 1, quart) : octets);
-        if (a?.total == null) {
+        // Un avoir se lit très bien sans total : inutile de tourner la photo.
+        if (a?.total == null && !a?.avoir) {
           if (a && !garde) garde = { a, b: null };
           continue;
         }

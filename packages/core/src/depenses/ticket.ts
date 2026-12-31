@@ -19,6 +19,8 @@ export interface TicketLu {
   autres: ReadonlySet<number>;
   /** Une remise : les articles ne font plus le total. */
   remise: boolean;
+  /** Un avoir, un remboursement : l'argent revient, ce n'est pas une dépense. */
+  avoir: boolean;
   /** « USD », « CHF »… ; `null` : des euros, ou rien d'écrit. */
   autreMonnaie: string | null;
 }
@@ -27,7 +29,7 @@ export function consigneTicket(): string {
   return [
     'Tu recopies un ticket de caisse ou une facture en photo. Tu ne calcules rien, tu ne devines rien.',
     'Réponds en JSON seulement, avec ces clés, dans cet ordre :',
-    '{"lignes": ["chaque ligne où un montant est écrit, recopiée exactement, de haut en bas"], "fournisseur": "le nom du magasin ou de l\'entreprise qui vend, en haut", "date": "la date d\'achat ou de facture, JJ/MM/AAAA", "articles": ["le prix de chaque article acheté"], "total_ht": "le total hors taxes", "tva": ["le montant en euros de chaque ligne de TVA, jamais le pourcentage"], "total_ttc": "le total à payer, toutes taxes comprises", "devise": "EUR"}',
+    '{"lignes": ["chaque ligne où un montant est écrit, recopiée exactement, de haut en bas"], "fournisseur": "le nom du magasin ou de l\'entreprise qui vend, en haut", "date": "la date d\'achat ou de facture, JJ/MM/AAAA", "articles": ["le prix de chaque article acheté"], "total_ht": "le total hors taxes", "tva": ["le montant en euros de chaque ligne de TVA, jamais le pourcentage"], "total_ttc": "le total à payer, toutes taxes comprises", "devise": "EUR", "titre": "le titre du papier, tel qu\'il est écrit : ticket, facture, avoir…"}',
     'Règles : un montant s\'écrit comme sur le papier, avec ses centimes (« 12,50 »). Un chiffre illisible = « ? ». Ce qui n\'est pas écrit = "" ou [].',
     'Le total à payer n\'est ni l\'argent donné en espèces, ni la monnaie rendue, ni un sous-total avant remise.',
   ].join('\n');
@@ -42,10 +44,14 @@ export function lirePrixEcrit(valeur: unknown): number | null {
   const text = typeof valeur === 'number' && Number.isFinite(valeur) ? valeur.toFixed(2) : typeof valeur === 'string' ? valeur.trim() : '';
   const trouve = [...text.matchAll(PRIX)];
   // Un signe moins (avoir, remise) ou un « ? » : pas un montant sûr.
-  if (trouve.length !== 1 || /[-?]|\d.*[a-z].*\d/i.test(text)) return null;
+  if (trouve.length !== 1 || /[-−–?]|\d.*[a-z].*\d/i.test(text)) return null;
   const centimes = euros(trouve[0]![1]!, trouve[0]![2]!);
   return centimes > 0 && centimes < 100_000_000 ? centimes : null;
 }
+
+/** « -24,90 », « - 24,90 € », « 24,90- » : les montants écrits en moins. */
+const PRIX_EN_MOINS = new RegExp(`[-−–][\\s€]*(?:${PRIX.source})|(?:${PRIX.source})[-−–](?!\\s?\\d)`, 'g');
+const enMoins = (ligne: string): Set<number> => prixDesLignes([...ligne.matchAll(PRIX_EN_MOINS)].map(([bout]) => bout));
 
 function prixDesLignes(lignes: readonly string[]): Set<number> {
   const vus = new Set<number>();
@@ -88,6 +94,23 @@ const LIGNE_AUTRE = /espece|rendu|monnaie|sous.?total|(?<![a-z])ht(?![a-z])|hors
 const LIGNE_TOTAL = /total|a payer|ttc|montant du/;
 const LIGNE_REMISE = /remise|reduction|promo|bon d.achat|avantage|-\s?\d+[.,]\d{2}/;
 
+/** Le titre du papier, ou une ligne sans montant : « AVOIR », « Facture d'avoir n° 12 », « Note de crédit ». */
+const TITRE_AVOIR = /^\W*(?:(?:ticket|bon|facture|facturette|recu|note)s? )?(?:(?:d['’ ]|de |en )?avoir(?![a-z])|(?:de )?remboursement|(?:de )?credit(?! (?:agricole|mutuel|lyonnais|du ))(?=\W*(?:n|\d|$))|credit note|(?:de )?retour (?:article|marchandise|produit|client))/;
+/** « Remboursé sur CB 24,90 », « Retour lampe 24,90 » ; pas « non remboursable », ni un aller-retour. */
+const LIGNE_AVOIR = /(?<![a-z])(?:avoir|rembourse(?:ment|e|es)?|refund)(?![a-z])|^\W*retour (?!.*(?:trajet|train|billet|vol|km|gare|aller))/;
+
+/**
+ * Un avoir ? Le total est écrit en moins, le papier en porte le nom, ou la somme du total est celle d'un remboursement. Une
+ * erreur ici ne coûte qu'une question ; un avoir rangé comme une dépense fausse le mois deux fois.
+ */
+function estAvoir(lignes: readonly string[], titres: readonly unknown[], rendu: unknown, total: number | null): boolean {
+  if (typeof rendu === 'string' && enMoins(rendu).size) return true;
+  if ([...titres, ...lignes.filter((ligne) => !prixDesLignes([ligne]).size)].some((one) => typeof one === 'string' && TITRE_AVOIR.test(sansAccent(one)))) return true;
+  if (total === null) return false;
+  const avec = lignes.filter((ligne) => prixDesLignes([ligne]).has(total)).map((ligne) => ({ dit: sansAccent(ligne), moins: enMoins(ligne).has(total) }));
+  return avec.some(({ dit, moins }) => LIGNE_AVOIR.test(dit) || (moins && LIGNE_TOTAL.test(dit) && !LIGNE_AUTRE.test(dit))) || (avec.length > 0 && avec.every((one) => one.moins));
+}
+
 /** `null` : ce n'est pas le JSON demandé. */
 export function lireReponseTicket(brut: string): TicketLu | null {
   let lu: Record<string, unknown>;
@@ -106,10 +129,11 @@ export function lireReponseTicket(brut: string): TicketLu | null {
   const autres = lignes.filter((ligne) => LIGNE_AUTRE.test(sansAccent(ligne)));
   const ordinaires = prixDesLignes(lignes.filter((ligne) => !autres.includes(ligne)));
   const signe = /\$|£|\b(?:USD|GBP|CHF)\b/.exec(`${devise} ${lignes.join(' ')}`)?.[0] ?? null;
+  const total = lirePrixEcrit(lu.total_ttc);
   return {
     fournisseur: /[\p{L}\p{N}]{2}/u.test(nom) && !nom.includes('?') ? nom : null,
     date: lireDateEcrite(lu.date),
-    total: lirePrixEcrit(lu.total_ttc),
+    total,
     ht: lirePrixEcrit(lu.total_ht),
     // Une seule ligne illisible, et la somme serait fausse.
     tva: taxes.length && taxes.every((one) => one !== null) ? taxes.reduce<number>((somme, one) => somme + one!, 0) : null,
@@ -118,6 +142,7 @@ export function lireReponseTicket(brut: string): TicketLu | null {
     totaux: prixDesLignes(lignes.filter((ligne) => !autres.includes(ligne) && LIGNE_TOTAL.test(sansAccent(ligne)))),
     autres: new Set([...ecrits].filter((prix) => !ordinaires.has(prix))),
     remise: lignes.some((ligne) => LIGNE_REMISE.test(sansAccent(ligne))),
+    avoir: estAvoir(lignes, [lu.titre, lu.fournisseur], lu.total_ttc, total),
     autreMonnaie: signe ?? (devise && !/EUR|€/.test(devise) ? devise.slice(0, 5) : null),
   };
 }

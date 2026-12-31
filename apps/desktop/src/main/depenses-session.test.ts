@@ -104,6 +104,13 @@ describe('« range ce ticket »', () => {
     expect(jarvis.carnet()).toMatchObject([{ total: 4290, tva: 715, prouve: true }]);
   });
 
+  it('un avoir : demandé, jamais rangé comme une dépense ; la photo n’est pas tournée pour rien', async () => {
+    const avoir = { ...TICKET, lignes: ['Retour lampe -24,90', 'TOTAL -24,90 €', 'Remboursé sur CB 24,90'], articles: [], total_ht: '', tva: [], total_ttc: '-24,90' };
+    const jarvis = await start({ lectures: [avoir, { ...avoir, total_ttc: '24,90' }] });
+    expect((await jarvis.say('range ce ticket', photo(1))).reply).toBe('On dirait un avoir ou un remboursement de 24,90 € : de l’argent qui te revient, pas une dépense. Je ne sais pas encore ranger ça. Je le laisse de côté ? Si c’est quand même une dépense, dis-moi son total.');
+    expect((await jarvis.say('oui')).reply).toBe('D’accord, je n’ai rien rangé et je ne garde pas la photo.');
+    expect((await jarvis.say('combien j’ai dépensé ce mois-ci ?')).reply).toContain('encore rangé aucun ticket');
+  });
   it('le même ticket deux fois : la même photo est refusée, une autre photo est signalée', async () => {
     const jarvis = await start();
     await jarvis.say('range ce ticket', photo(1));

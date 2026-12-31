@@ -30,6 +30,8 @@ export interface BrouillonDepense {
   /** Hors taxes et TVA lus deux fois pareils : ils vérifient aussi un total donné par l'utilisateur. */
   taxes: { ht: number; tva: number } | null;
   autreMonnaie: string | null;
+  /** On dirait un avoir ou un remboursement : rien n'est rangé tant qu'il n'a pas dit que c'est une dépense. */
+  avoir: boolean;
 }
 
 const egaux = <T>(a: T | null, b: T | null): T | null => (a !== null && a === b ? a : null);
@@ -54,8 +56,11 @@ export function confronter(a: TicketLu, b: TicketLu | null, now: number): Brouil
   const parArticles = total !== null && somme !== null && !lus.some((one) => one.remise) ? somme === total || (ht !== null && somme === ht) : null;
   const autreMonnaie = a.autreMonnaie ?? b?.autreMonnaie ?? null;
 
+  const avoir = lus.some((one) => one.avoir);
+
   let pourquoi: string | null = null;
-  if (autreMonnaie) pourquoi = `Ce ticket n’est pas en euros (${autreMonnaie}).`;
+  if (avoir) pourquoi = `On dirait un avoir ou un remboursement${totauxLus.length === 1 ? ` de ${direEuros(totauxLus[0]!)}` : ''} : de l’argent qui te revient, pas une dépense. Je ne sais pas encore ranger ça.`;
+  else if (autreMonnaie) pourquoi = `Ce ticket n’est pas en euros (${autreMonnaie}).`;
   else if (!totauxLus.length) pourquoi = 'Je n’arrive pas à lire le total.';
   else if (total === null) pourquoi = totauxLus.length > 1 ? `Je lis ${totauxLus.map(direEuros).join(' ou ')} pour le total : je ne suis pas sûr.` : `Je crois lire ${direEuros(totauxLus[0]!)} pour le total, une fois sur deux seulement.`;
   else if (!ecrit(total)) pourquoi = `Je crois lire ${direEuros(total)} pour le total, mais je ne retrouve pas ce montant sur le ticket.`;
@@ -81,6 +86,7 @@ export function confronter(a: TicketLu, b: TicketLu | null, now: number): Brouil
     tvaDouteuse: tvaVue && !tvaBonne,
     taxes: ht !== null && tva !== null ? { ht, tva } : null,
     autreMonnaie,
+    avoir,
   };
 }
 
@@ -95,6 +101,7 @@ export function direDepense(one: { fournisseur: string | null; date: number | nu
 
 /** Une chose à la fois, la plus importante d'abord. `doublon` : une dépense déjà rangée qui lui ressemble. */
 export function questionDepense(b: BrouillonDepense, doublon: string | null): { question: QuestionDepense; dite: string } {
+  if (b.avoir) return { question: 'total', dite: `${b.pourquoi ?? ''} Je le laisse de côté ? Si c’est quand même une dépense, dis-moi son total${b.autreMonnaie ? ' en euros' : ''}.` };
   if (b.total === null) return { question: 'total', dite: `${b.pourquoi ?? 'Il me manque le total.'} Quel est le total${b.autreMonnaie ? ' en euros' : ''} ?` };
   const lu = direDepense(b);
   if (b.date === null) return { question: 'date', dite: `Je lis : ${lu}. La date n’est pas sûre : de quel jour est-il ?` };
@@ -115,6 +122,8 @@ const OUI = seul('(?:(?:merci|jarvis|s il te plait) )*(?:(?:oui|ouais|ok|okay|d 
 const NON = seul('(?:non|nan|c est (?:faux|pas ca|pas bon|pas (?:le|la) bonn?e? (?:montant|total|date|magasin|nom|prix))|(?:oui |non )?sauf .+|pas (?:bon|du tout)|ne (?:la |le )?range pas(?: ca)?)(?: (?:merci|jarvis|c est (?:faux|pas ca|pas bon)))*');
 const LAISSE = seul('(?:(?:non )?(?:laisse(?: tomber| ca)?|annule(?: (?:ca|tout))?|oublie(?: (?:ca|la|le))?|tant pis|pas la peine|abandonne|jette (?:ca|la|le)|ne (?:la |le )?garde(?: rien)?(?: pas)?))(?: (?:merci|jarvis))*');
 const INCONNU = seul('(?:(?:je|j) (?:ne )?(?:sais|en sais) (?:pas|rien)|aucune idee|(?:c est )?(?:inconnue?|illisible)|passe|on s en fiche|laisse vide)(?: (?:merci|jarvis))*');
+const UN_AVOIR = seul('(?:(?:oui|ouais|exact|si|bah|ben) )*c est (?:bien )?(?:un |une )?(?:avoir|remboursement|retour|note de credit)(?: (?:merci|jarvis))*');
+const UNE_DEPENSE = seul('(?:(?:non|nan|si|bah|ben) )*c est (?:bien |quand meme |vraiment )*(?:une depense|un achat|pas (?:un |une )?(?:avoir|remboursement|retour|note de credit))(?: (?:merci|jarvis))*');
 const SANS_TVA = seul('(?:(?:il n y a |y a |il y a )?(?:pas|aucune|sans) (?:de )?tva|zero|0|sans)');
 
 /** Une phrase qui commence ainsi parle d'autre chose : jamais un nom de magasin, ni un montant. */
@@ -226,6 +235,7 @@ export function appliquerDit(b: BrouillonDepense, change: Exclude<ReturnType<typ
   const neuf = { ...b, ...change };
   if (change.total !== undefined && change.total !== null) {
     neuf.pourquoi = null;
+    neuf.avoir = false;
     neuf.prouve = neuf.prouve && change.total === b.total;
     if (b.taxes && !b.autreMonnaie && proche(b.taxes.ht + b.taxes.tva, change.total)) {
       neuf.prouve = true;
@@ -246,6 +256,13 @@ export function completerDepense(b: BrouillonDepense, question: QuestionDepense,
   const dit = plainOf(text).replace(/^(?:(?:ok|hey|bon|euh) )*jarvis /, '');
   if (!dit) return null;
   if (LAISSE.test(dit)) return 'laisse';
+  if (b.avoir && question === 'total') {
+    if (OUI.test(dit) || UN_AVOIR.test(dit)) return 'laisse';
+    // « Non, c'est une dépense » : il reste à dire combien.
+    if (NON.test(dit) || UNE_DEPENSE.test(dit)) return { ...b, avoir: false, pourquoi: 'D’accord, c’est une dépense.' };
+  }
+  // « -24,90 » : un avoir ne devient pas une dépense parce que le signe s'est perdu.
+  if (/(?:^|\s)[-−–]\s?\d/u.test(text) && lireMontantDit(dit.replace(/^.*?(?=\d)/, '')) !== null) return 'encore';
   const ordre = estUnOrdre(text);
   const corrige = ordre ? null : lireCorrection(text, now, b.total);
   if (corrige) return corrige === 'faux' ? 'encore' : appliquerDit(b, corrige);
