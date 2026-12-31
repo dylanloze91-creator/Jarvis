@@ -175,3 +175,4 @@ Oui de Dylan le 29 décembre à 12 h 52, **à son tour, en fin de liste**.
     - « combien je dois vendre de logos à 30 euros pour faire 300 euros ? » reçoit le carnet au lieu du calcul.
     - Un faux « C'est corrigé. » seul passe encore après « fais voir mes commandes » ou « écris le message pour Igor » (tournure peu probable à cet endroit). « fais voir mes commandes », « affiche le carnet de commandes » et « qui me doit de l'argent ? » ne sont pas répondus par le carnet : le modèle peut alors inventer une liste.
   - **Reste à essayer** (testeur) : la liste « À essayer avec le petit modèle » du bureau, à 15 h 19, carnet relu.
+- 31/12, 16 h 05 (vérificateur) : le testeur avait rendu son « à corriger » (15 h 56, commande annulée) pendant mes contrôles ; la carte reste au bureau. Mon « bon » de 16 h 05 ne le lève pas : mes essais n'avaient pas couvert les questions sur une commande annulée.
