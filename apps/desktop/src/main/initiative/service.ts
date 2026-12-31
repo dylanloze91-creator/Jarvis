@@ -141,7 +141,12 @@ export interface FinishedTurn extends AnsweredTurn {
 
 const SORT_NAMES: Record<NewsSort, string> = { impression: 'la fin des impressions', travail: 'la fin des longs travaux', taches: 'ce qui traîne sur ta liste', bourse: 'le point de la semaine et les alertes de bourse' };
 const WHERE = 'dans Réglages → Parler → Initiative';
-const NOWHERE_TO_WRITE = 'Aucun téléphone ne reçoit mes notifications : je garde les nouvelles pour ton retour, et tes rappels ne sonneront que sur le PC.';
+const NOWHERE_TO_WRITE =
+  'Aucun téléphone ne reçoit mes notifications : je garde les nouvelles pour ton retour, et tes rappels ne sonneront que sur le PC. ' +
+  'Pour les recevoir : sur ton téléphone, ouvre la page de Jarvis, ⚙, « Ce téléphone », puis « Activer les notifications ». ' +
+  'Téléphone pas encore relié ? Sur le PC : Réglages → Téléphone.';
+const AWAY_HELLO = 'Mode dehors : je te préviens ici.';
+const AWAY_HELLO_TTL_SECONDS = 600;
 
 export class InitiativeService {
   private state: InitiativeState | null = null;
@@ -332,15 +337,17 @@ export class InitiativeService {
       return true;
     }
     const phoneAsks = asks && this.deps.phoneMayPrint();
-    const origin = phoneAsks ? await this.deps.phoneOrigin().catch(() => null) : null;
-    const token = origin ? this.tokens.issue() : null;
-    let sent = await this.deps
-      .ntfy({ title: 'Jarvis', text: phoneAsks ? `${neutral} ${NEXT_PRINT_QUESTION}` : neutral, ...(origin && token ? { answer: { origin, token } } : {}) })
-      .catch(() => false);
-    // Une seule notification : la page du téléphone ne sert que si ntfy manque ou n'a rien envoyé.
+    // Une seule notification. La page du téléphone d'abord : ntfy dit « reçu » même sans aucun abonné.
+    let sent = await this.deps.push({ title, body: phoneAsks ? asked : text, tag: id, ttlSeconds: PUSH_KEEP_SECONDS, url: '/#nouvelles' }).catch(() => false);
     if (!sent) {
-      this.tokens.clear();
-      sent = await this.deps.push({ title, body: phoneAsks ? asked : text, tag: id, ttlSeconds: PUSH_KEEP_SECONDS, url: '/#nouvelles' }).catch(() => false);
+      const origin = phoneAsks ? await this.deps.phoneOrigin().catch(() => null) : null;
+      const token = origin ? this.tokens.issue() : null;
+      sent = Boolean(
+        await this.deps
+          .ntfy({ title: 'Jarvis', text: phoneAsks ? `${neutral} ${NEXT_PRINT_QUESTION}` : neutral, ...(origin && token ? { answer: { origin, token } } : {}) })
+          .catch(() => false),
+      );
+      if (!sent) this.tokens.clear();
     }
     if (!sent) return false;
     if (phoneAsks) this.ask(id, asked, now);
@@ -458,10 +465,23 @@ export class InitiativeService {
     this.modeChanged();
     if (away) {
       if (!(await this.deps.phoneReachable())) return `C’est noté, tu es dehors. ${NOWHERE_TO_WRITE}`;
-      return same ? 'C’est déjà noté : tu es dehors.' : 'C’est noté, tu es dehors : mes nouvelles et tes rappels iront sur ton téléphone, rien sur les enceintes.';
+      return same ? 'C’est déjà noté : tu es dehors.' : `C’est noté, tu es dehors. ${await this.sayWhereItGoes()}`;
     }
     const point = await this.point(device, now);
     return [same ? 'C’est déjà noté : tu es à la maison.' : 'Bon retour ! Je repasse en mode maison.', ...(point ? [point] : [])].join(' ');
+  }
+
+  /** La notification d'essai du départ : la page du téléphone d'abord, comme les nouvelles. */
+  private async sayWhereItGoes(): Promise<string> {
+    const pushed = await this.deps
+      .push({ title: 'Jarvis', body: AWAY_HELLO, tag: 'mode-dehors', ttlSeconds: AWAY_HELLO_TTL_SECONDS, url: '/' })
+      .catch(() => false);
+    if (pushed) return 'Je viens de t’envoyer une notification d’essai sur ton téléphone : mes nouvelles et tes rappels iront là, rien sur les enceintes.';
+    // ntfy dit « reçu » même quand personne n'est abonné : on n'affirme pas que c'est arrivé.
+    if (await this.deps.ntfy({ title: 'Jarvis', text: AWAY_HELLO }).catch(() => false)) {
+      return 'J’ai envoyé une notification d’essai par ntfy, rien sur les enceintes. Si tu ne la vois pas, ouvre l’appli ntfy et abonne-toi à ton sujet.';
+    }
+    return 'La notification d’essai n’est pas partie : vérifie que le PC a Internet. Je réessaierai avec tes nouvelles, rien sur les enceintes.';
   }
 
   /** Une nouvelle gardée faute de téléphone n'a plus d'horloge : la sortie a changé, on revient voir. */

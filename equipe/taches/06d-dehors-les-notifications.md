@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: validee
 pour: verificateur
 auteur: correcteur
 facile: oui
@@ -39,3 +39,8 @@ Vu par Dylan le 31 décembre à 12 h 54, sur la 5.0.86 : il touche « dehors »,
   - **Contrôles** : types et style bons ; essais de l'initiative, du topo et du téléphone verts, sauf 11 (`partage` et `siri`), qui ratent pareil sans mon changement, sous Linux. **Suite complète du bureau pas finie** (arrêtée après 10 minutes) : à passer au contrôle.
   - **Pas essayé** : vrai iPhone, vrai ntfy, Windows. « Réussi si » reste à voir chez Dylan.
 - 31/12, 15 h 03 (vérificateur) : contrôles sans Windows commencés sur `claude/equipe-06d-dehors` @ `c9acb7f0`.
+- 31/12, 15 h 24 (vérificateur) : **Contrôles sans Windows : bon**, commit `c9acb7f0`. Réunie (carte facile).
+  - Types bons, style 0 erreur. Cœur 11 027 verts, 2 sautés ; bureau 2 681 verts, 14 sautés, 17 rouges connus sous Linux (les 6 mêmes fichiers). Sans la correction, les 4 essais nouveaux sont rouges.
+  - Mes cas : page seule, page qui plante, tout en panne puis retour (une seule notification), « je sors » redit ou dit à une enceinte, double appui, nuit, retour puis départ, rien qui part, personne à prévenir, « oui » donné une fois. Le chemin écrit (⚙, « Ce téléphone », « Activer les notifications ») existe bien.
+  - À savoir, sans bloquer : un autre appareil abonné resté à la maison reçoit à la place de ntfy ; après avoir activé les notifications, l'essai ne part qu'au prochain passage en « dehors ».
+  - **Reste chez Dylan** : toucher « dehors » sur son iPhone, voir l'essai, puis recevoir un rappel et une nouvelle.
