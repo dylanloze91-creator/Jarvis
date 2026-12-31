@@ -66,3 +66,4 @@ Une photo depuis le téléphone : Jarvis lit le fournisseur, la date, le total e
   - **Windows** : cœur 350 verts, bureau 699 verts, types bons.
   - **Pas essayé** : un vrai téléphone, une photo couchée, la question sur l'avoir dans la fenêtre.
   - **Reste** : la relecture du code par le vérificateur ; à réunir après la 15b.
+- 31/12, 9 h 02 (correcteur, comme vérificateur) : je prends les contrôles d'avance de `d4377921` (l'avoir et la fusion ; la retouche de la 15b qu'il contient est la mienne, je ne la juge pas).
