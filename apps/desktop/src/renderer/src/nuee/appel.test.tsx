@@ -12,7 +12,7 @@ const voix = (plus: object = {}) =>
   ({ state: 'listening', level: 0, liveTranscript: '', micError: null, voiceError: null, speakingText: null, inVoiceConversation: true, entend: false, appel: { depuis: 0, coupe: false }, raccrocher: rien, couperMicro: rien, ...plus }) as never;
 const ecran = (plus: { moment?: 'attend' | 'ecoute' | 'reflechit' | 'parle'; voice?: object; chat?: object; parole?: boolean; equipe?: string } = {}): string =>
   renderToStaticMarkup(
-    <Appel moment={plus.moment ?? 'attend'} voice={voix(plus.voice)} chat={{ items: [], busy: false, waiting: null, confirmation: null, respond: rien, ...plus.chat } as never} parole={plus.parole ?? true} equipe={plus.equipe ?? null} accordAilleurs={false} onVoirAccord={rien} onDiscussion={rien} />,
+    <Appel moment={plus.moment ?? 'attend'} voice={voix(plus.voice)} chat={{ items: [], busy: false, waiting: null, confirmation: null, respond: rien, ...plus.chat } as never} parole={plus.parole ?? true} equipe={plus.equipe ?? null} accordAilleurs={false} onVoirAccord={rien} onDiscussion={rien} onRaccrocher={rien} />,
   );
 
 describe('ce que l’appel montre (18b)', () => {

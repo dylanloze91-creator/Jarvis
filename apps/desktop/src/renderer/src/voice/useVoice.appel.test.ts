@@ -116,7 +116,7 @@ const { parseSettings } = await import('@jarvis/core');
 const { useVoice } = await import('./useVoice');
 
 const silence = (seconds: number) => new Float32Array(Math.round(seconds * RATE));
-const speech = (seconds: number) => silence(seconds).map((_, i) => (i % 3840 < 2880 ? 0.15 * Math.sin(i / 5) : 0));
+const speech = (seconds: number, fort = 0.15) => silence(seconds).map((_, i) => (i % 3840 < 2880 ? fort * Math.sin(i / 5) : 0));
 const settle = () => new Promise((resolve) => setImmediate(resolve));
 const envoye: [string, { followUp?: boolean } | undefined][] = [];
 let voix: ReturnType<typeof useVoice>;
@@ -208,10 +208,13 @@ describe('un appel avec Jarvis (18b)', () => {
   it('raccrocher coupe vraiment : plus rien ne part, la voix se tait, la réponse en route ne se dit pas', async () => {
     await geste(voix.appeler);
     await dire('raconte');
-    await geste(voix.raccrocher);
+    await geste(() => voix.raccrocher({ reponseEnRoute: true }));
     expect(voix.appel).toBeNull();
+    // Une mission proposée parle deux fois pour un même tour.
     await geste(() => voix.noteAssistantReply('Une longue histoire.'));
+    await geste(() => voix.noteAssistantReply('Et sa fin.'));
     expect(dit).toEqual([]);
+    await geste(voix.tourFini);
     await dire('et après');
     expect(envoye).toHaveLength(1);
     // Une réponse suivante, à une question tapée, se dit comme avant.
@@ -236,16 +239,71 @@ describe('un appel avec Jarvis (18b)', () => {
     expect(baux).toBe(1);
     await dire('me revoilà');
     expect(envoye).toHaveLength(2);
-    await geste(voix.raccrocher);
+    await geste(() => voix.raccrocher());
     expect(baux).toBe(0);
     expect(voix.state).toBe('idle');
     expect(bauxMax).toBe(1);
+  });
+
+  it('raccrocher pendant qu’il parle : la réponse à la question suivante se dit', async () => {
+    await geste(voix.appeler);
+    await dire('raconte');
+    await geste(() => voix.noteAssistantReply('Il était une fois…'));
+    await geste(() => voix.raccrocher());
+    await geste(() => voix.noteAssistantReply('Il est midi.'));
+    expect(dit.at(-1)).toBe('Il est midi.');
+    await geste(finDeLaVoix);
+    expect(voix.speakingText).toBeNull();
+    expect(voix.state).toBe('sleeping');
+  });
+
+  it('un rappel sonne au milieu, ou Jarvis lisait à l’ouverture : l’appel réécoute ensuite', async () => {
+    await geste(() => voix.speak('Une réponse à une question tapée.'));
+    await geste(voix.appeler);
+    expect(voix.speakingText).toBeNull();
+    await geste(finDeLaVoix);
+    await dire('première');
+    await geste(() => voix.noteAssistantReply('Oui.'));
+    await geste(finDeLaVoix);
+    await geste(() => voix.speak('Rappel : sortir le bac.'));
+    await geste(finDeLaVoix);
+    expect(voix.speakingText).toBeNull();
+    await dire('deuxième');
+    expect(envoye.map(([texte]) => texte)).toEqual(['première', 'deuxième']);
+  });
+
+  it('sur des haut-parleurs, il ne se coupe pas lui-même ; une voix par-dessus la sienne le coupe', async () => {
+    await geste(voix.appeler);
+    await dire('raconte');
+    await geste(() => voix.noteAssistantReply('Il était une fois un marchand de nuages très occupé.'));
+    const avant = coupees;
+    await entendre(speech(8, 0.05), silence(0.3), speech(6, 0.05));
+    expect(coupees).toBe(avant);
+    expect(envoye).toHaveLength(1);
+    transcript = 'attends, plus court';
+    await entendre(speech(2, 0.2), silence(2));
+    expect(coupees).toBeGreaterThan(avant);
+    expect(envoye.at(-1)?.[0]).toBe('attends, plus court');
+  });
+
+  it('un bruit fort l’a coupé et rien n’a été dit : le micro ne reste pas ouvert sans fin', async () => {
+    await geste(voix.appeler);
+    await dire('raconte');
+    await geste(() => voix.noteAssistantReply('Il était une fois un marchand de nuages.'));
+    await entendre(speech(2, 0.03));
+    transcript = 'il était une fois un marchand';
+    await entendre(speech(1.5, 0.3), silence(2));
+    expect(envoye).toHaveLength(1);
+    await entendre(silence(62));
+    expect(voix.inVoiceConversation).toBe(false);
   });
 
   it('« stop » le fait taire sans finir l’appel ; « merci c’est bon » rend l’écoute au mot de réveil', async () => {
     await geste(voix.appeler);
     await dire('raconte');
     await geste(() => voix.noteAssistantReply('Il était une fois…'));
+    // Plus fort que lui, après une seconde où le micro apprend ce qu'il reçoit de lui.
+    await entendre(silence(1.2));
     await dire('stop');
     expect(coupees).toBeGreaterThan(0);
     await dire('plutôt la météo');

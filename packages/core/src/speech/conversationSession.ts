@@ -203,6 +203,12 @@ export class ConversationSession {
     this.replyEndsAt = atMs;
   }
 
+  /** Il a parlé par-dessus la réponse : elle est finie, il n'y a plus rien à attendre (sinon le micro resterait ouvert sans fin). */
+  replyCut(atMs: number): void {
+    this.awaitingReply = false;
+    this.replyEndsAt = atMs;
+  }
+
   /** Transcription d'une commande (après réveil) ou d'un suivi. */
   deliver(transcript: string, wake: WakeWordTextMatchConfig): SpokenTurnDecision {
     if (this.phase !== 'command' && this.phase !== 'follow-up') return { kind: 'ignore' };

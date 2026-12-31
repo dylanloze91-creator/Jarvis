@@ -93,6 +93,8 @@ export const PHONE_NUEE_JS = String.raw`(function () {
   var agite = 0;
   var avant = 0;
   var demande = 0;
+  /* Sans rien de neuf, elle se fige au bout de vingt secondes : la batterie d'abord. */
+  var jusque = 0;
   function image() {
     var densite = Math.min(window.devicePixelRatio || 1, 2);
     var l = Math.round(toile.clientWidth * densite);
@@ -134,8 +136,13 @@ export const PHONE_NUEE_JS = String.raw`(function () {
     agite += (vise - agite) * Math.min(1, ecoule * 3);
     temps += ecoule * (travaille ? 2.2 : 1);
     image();
+    if (!travaille && !ecoute && (maintenant > jusque || vue.classList.contains('nuee-lit')) && agite < 0.02) {
+      window.cancelAnimationFrame(demande);
+      demande = 0;
+    }
   }
   function reveiller() {
+    jusque = window.performance.now() + 20000;
     /* Dès que les mots montent jusqu'à elle, elle s'efface. */
     var premier = messages.firstElementChild;
     var plein = messages.scrollHeight > messages.clientHeight + 4 || (premier && premier.offsetTop < toile.offsetTop + toile.clientHeight * 0.55);
@@ -149,6 +156,8 @@ export const PHONE_NUEE_JS = String.raw`(function () {
   if (window.MutationObserver) {
     new window.MutationObserver(reveiller).observe(messages, { childList: true, subtree: true, characterData: true });
     new window.MutationObserver(reveiller).observe(vue, { attributes: true, attributeFilter: ['hidden'] });
+    new window.MutationObserver(reveiller).observe(envoyer, { attributes: true, attributeFilter: ['class'] });
+    new window.MutationObserver(reveiller).observe(micro, { attributes: true, attributeFilter: ['class'] });
   }
   reveiller();
 })();

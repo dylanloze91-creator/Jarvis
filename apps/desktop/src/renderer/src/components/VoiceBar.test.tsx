@@ -37,6 +37,7 @@ function voice(overrides: Partial<UseVoiceResult>): UseVoiceResult {
     appel: null,
     appeler: () => undefined,
     raccrocher: () => undefined,
+    tourFini: () => undefined,
     couperMicro: () => undefined,
     listMicrophones: async () => [],
     retryMicrophone: () => undefined,

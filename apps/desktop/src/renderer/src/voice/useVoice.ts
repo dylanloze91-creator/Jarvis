@@ -26,6 +26,7 @@ import type { MicrophoneStatus } from './microphone';
 import { createSttRegistry, createTtsRegistry, createWakeWordEngine } from './registries';
 import { wavBlobFromBytes } from './piperWavPlayback';
 import { voixSortante } from './voixSortante';
+import { CouperLaParole, estSonEcho } from './couperLaParole';
 import { startWakeWhenWindowVisible } from './voiceStartup';
 import { wakeLearningSession } from './wakeLearning/session';
 import { describeWhisperProgress, getWhisperPipeline, subscribeWhisperProgress } from './whisper/pipelineLoader';
@@ -99,7 +100,9 @@ export interface UseVoiceResult {
   /** Ouvre un appel : il parle tout de suite, sans « Jarvis ». Même micro, même dictée, même voix qu'en temps normal. */
   appeler: () => void;
   /** Ferme l'appel : la voix se tait, et le micro se ferme s'il n'était ouvert que pour l'appel. */
-  raccrocher: () => void;
+  raccrocher: (options?: { reponseEnRoute?: boolean }) => void;
+  /** Le tour est fini : les réponses suivantes se disent de nouveau. */
+  tourFini: () => void;
   couperMicro: (coupe: boolean) => void;
 }
 
@@ -145,7 +148,13 @@ export function useVoice({
   const [mic, setMic] = useState<MicrophoneStatus>(() => microphone.getStatus());
   const [entend, setEntend] = useState(false);
   const [appel, setAppel] = useState<UseVoiceResult['appel']>(null);
+  /** Raccroché pendant qu'il cherchait : cette réponse-là s'écrit, elle ne se dit pas. */
   const tairLaSuite = useRef(false);
+  /** Ce qu'il dit en ce moment, et ce qu'il disait quand la phrase entendue a commencé. */
+  const litRef = useRef<string | null>(null);
+  litRef.current = speakingText;
+  const disaitRef = useRef<string | null>(null);
+  const parDessus = useRef(new CouperLaParole());
   const appelRef = useRef(appel);
   appelRef.current = appel;
   /** Le micro est voulu : écoute permanente, ou appel ; jamais pendant un appel au micro coupé. */
@@ -338,7 +347,10 @@ export function useVoice({
       const followUp = conversationRef.current.phase === 'follow-up';
       // Le son du réveil a été transcrit et « Jarvis » n'y est pas : peut-être un faux réveil.
       const unsure = followUp || (wakeWas !== null && !wakeWordHeard(text, wakeWas));
-      const decision = conversationRef.current.deliver(text, wakeMatch());
+      const disait = disaitRef.current;
+      disaitRef.current = null;
+      const heard = appelRef.current && estSonEcho(text, disait) ? '' : text;
+      const decision = conversationRef.current.deliver(heard, wakeMatch());
       const sent = decision.kind === 'send' ? decision.text : '';
       const timing = timingRef.current;
       timingRef.current = null;
@@ -541,9 +553,24 @@ export function useVoice({
           endOfSpeechRef.current = detector;
           const started = detector.commandStarted;
           detector.pushPcm(frame, sampleRate);
-          if (!started && detector.commandStarted) {
+          const lit = litRef.current;
+          if (appelRef.current && lit) {
+            // Il parle dans la pièce : seule une voix par-dessus la sienne compte.
+            const coupe = parDessus.current.entendre(rms, (frame.length / sampleRate) * 1000);
+            if (!detector.commandStarted || !coupe) return;
+          } else if (parDessus.current.actif) {
+            // Sa phrase est finie : ce que le micro a reçu de lui n'est pas un début de phrase.
+            parDessus.current.oublier();
+            endOfSpeechRef.current = null;
+            hotTailRef.current.clear();
+            return;
+          }
+          if ((appelRef.current && lit) || (!started && detector.commandStarted)) {
             const decision = session.noteHotSpeech(at, COMMAND_STARTED_SPEECH_MS);
             if (decision === 'capture') {
+              if (lit) session.replyCut(at);
+              disaitRef.current = lit;
+              parDessus.current.oublier();
               ttsGenerationRef.current += 1;
               stopPlayback();
               beginFollowUp(hotTailRef.current.drain(), sampleRate);
@@ -650,15 +677,21 @@ export function useVoice({
   const appeler = useCallback(() => {
     if (appelRef.current) return;
     tairLaSuite.current = false;
+    // Une lecture en cours s'arrête : il a demandé la parole.
+    ttsGenerationRef.current += 1;
+    stopPlayback();
     setAppel({ depuis: Date.now(), coupe: false });
+  }, [stopPlayback]);
+
+  const tourFini = useCallback(() => {
+    tairLaSuite.current = false;
   }, []);
 
-  const raccrocher = useCallback(() => {
+  const raccrocher = useCallback(({ reponseEnRoute = false }: { reponseEnRoute?: boolean } = {}) => {
     if (!appelRef.current) return;
     appelRef.current = null;
     setAppel(null);
-    // La réponse encore en route s'écrira ; elle ne se dira pas après l'appel.
-    tairLaSuite.current = conversationRef.current.awaitingReply;
+    tairLaSuite.current = reponseEnRoute;
     endConversation();
   }, [endConversation]);
 
@@ -722,26 +755,35 @@ export function useVoice({
       stopSpeaking();
 
       const provider = resolveTts();
+      const generation = ttsGenerationRef.current;
       setVoiceState('speaking');
       setSpeakingText(text);
+      const fini = (): void => {
+        if (generation !== ttsGenerationRef.current) return;
+        setSpeakingText(null);
+        // Une discussion est ouverte (un rappel a sonné au milieu) : le micro continue d'écouter.
+        if (!conversationRef.current.showListening) return backToSleepOrIdle();
+        conversationRef.current.replyFinished(audioMs());
+        setVoiceState('listening');
+      };
 
       const controller = provider.speak(
         text,
         {
-          onAudio: (clip) => playClip(clip.data, clip.mimeType, () => backToSleepOrIdle()),
+          onAudio: (clip) => playClip(clip.data, clip.mimeType, fini),
           onEnd: () => {
-            if (provider.managesOwnPlayback) backToSleepOrIdle();
+            if (provider.managesOwnPlayback) fini();
           },
           onError: (message) => {
             setVoiceError(message);
-            backToSleepOrIdle();
+            fini();
           },
         },
         { voice: current.voice.ttsVoice || undefined },
       );
       ttsControllerRef.current = controller;
     },
-    [backToSleepOrIdle, playClip, resolveTts, setVoiceError, setVoiceState, stopSpeaking],
+    [audioMs, backToSleepOrIdle, playClip, resolveTts, setVoiceError, setVoiceState, stopSpeaking],
   );
 
   const speakInConversation = useCallback(
@@ -787,7 +829,7 @@ export function useVoice({
   const noteAssistantReply = useCallback(
     (text: string) => {
       if (tairLaSuite.current) {
-        tairLaSuite.current = false;
+        conversationRef.current.replyFinished(audioMs());
         return;
       }
       const session = conversationRef.current;
@@ -876,6 +918,7 @@ export function useVoice({
     appel,
     appeler,
     raccrocher,
+    tourFini,
     couperMicro,
   };
 }

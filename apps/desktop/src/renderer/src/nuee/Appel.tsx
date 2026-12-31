@@ -38,10 +38,17 @@ export function ceQuIlFait(items: readonly ChatItem[], attente: string | null): 
   return outil?.progress ?? outil?.summary ?? attente ?? 'Un instant.';
 }
 
+/** Une mission proposée depuis sa dernière phrase, ou qui lui pose une question. */
+export function missionAttend(items: readonly ChatItem[]): boolean {
+  const derniere = items.findLast((item): item is Extract<ChatItem, { kind: 'chat_mission' }> => item.kind === 'chat_mission')?.envelope;
+  if (derniere?.kind === 'track') return derniere.data.waitingQuestions.length > 0;
+  return depuisSaPhrase(items).some((item) => item.kind === 'chat_mission' && item.envelope.kind === 'proposal');
+}
+
 const DIT: Record<Moment, string> = { attend: 'Il attend', ecoute: 'Il t’écoute', reflechit: 'Il réfléchit', parle: 'Il parle' };
 
 /** L'appel en plein écran (carte 18b) : la sphère, ce qui se dit, trois boutons. Une carte à valider passe devant. */
-export function Appel({ moment, voice, chat, parole, equipe, accordAilleurs, onVoirAccord, onDiscussion }: {
+export function Appel({ moment, voice, chat, parole, equipe, accordAilleurs, onVoirAccord, onDiscussion, onRaccrocher, enAttente = null }: {
   moment: Moment;
   voice: UseVoiceResult;
   chat: ReturnType<typeof useChat>;
@@ -52,6 +59,9 @@ export function Appel({ moment, voice, chat, parole, equipe, accordAilleurs, onV
   accordAilleurs: boolean;
   onVoirAccord: () => void;
   onDiscussion: () => void;
+  onRaccrocher: () => void;
+  /** Dite pendant qu'il travaillait : elle part dès qu'il a fini. */
+  enAttente?: string | null;
 }) {
   const appel = voice.appel!;
   const souci = voice.micError ?? voice.voiceError;
@@ -84,12 +94,15 @@ export function Appel({ moment, voice, chat, parole, equipe, accordAilleurs, onV
         <div className="nuee-appel-dit" aria-live="polite">
           <small>{appel.coupe && moment !== 'parle' ? 'Micro coupé' : DIT[moment]}</small>
           <p>{phrase}</p>
+          {enAttente ? <p className="nuee-appel-note">Juste après : « {enAttente} »</p> : null}
           {souci ? <p role="alert">{souci}</p> : null}
           {!parole && !souci ? <p className="nuee-appel-note">Sa voix est coupée (Réglages, Voix) : il répond par écrit.</p> : null}
         </div>
       )}
       {accordAilleurs && !chat.confirmation ? (
         <button type="button" className="nuee-appel-accord" onClick={onVoirAccord}>Le code attend ton accord : voir la carte</button>
+      ) : missionAttend(chat.items) && !chat.confirmation ? (
+        <button type="button" className="nuee-appel-accord" onClick={onDiscussion}>Une mission attend ta réponse : la voir</button>
       ) : null}
       <div className="nuee-appel-boutons no-drag">
         <button type="button" aria-pressed={appel.coupe} data-appel-micro onClick={() => voice.couperMicro(!appel.coupe)}>
@@ -98,7 +111,7 @@ export function Appel({ moment, voice, chat, parole, equipe, accordAilleurs, onV
         <button type="button" data-appel-discussion onClick={onDiscussion}>
           <MessageSquare /> Discussion
         </button>
-        <button type="button" className="nuee-raccrocher" data-appel-raccrocher onClick={voice.raccrocher}>
+        <button type="button" className="nuee-raccrocher" data-appel-raccrocher onClick={onRaccrocher}>
           <PhoneOff /> Raccrocher
         </button>
       </div>

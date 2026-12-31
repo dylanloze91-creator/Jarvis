@@ -53,6 +53,8 @@ export interface NueeShellProps {
   onNew: () => void;
   onAnalyzeMachine: () => void;
   onOpenDeveloper: (initialMessage?: string) => void;
+  /** Phrase dite pendant l'appel alors qu'il travaillait. */
+  enAttente?: string | null;
   onOpenQuestionnaire: () => void;
   onToggleStayVisible: () => void;
   onAssistantReply: (text: string) => void;
@@ -130,18 +132,29 @@ export function NueeShell(props: NueeShellProps) {
   const plein = enAppel && !reduit;
   useEffect(() => {
     if (!enAppel) setReduit(false);
+    // Un panneau resté ouvert dessous prendrait le premier Échap sans que rien ne se voie.
+    else setPropre(null);
   }, [enAppel]);
   // Échap : de l'appel à la discussion. Il ne raccroche pas, et ne cache pas la fenêtre.
   useEffect(() => {
     if (!plein) return;
     const touche = (event: KeyboardEvent): void => {
-      if (event.key !== 'Escape' || chat.confirmation) return;
+      if (event.key !== 'Escape') return;
       event.stopImmediatePropagation();
-      setReduit(true);
+      // Une carte attend : elle reste là, la fenêtre aussi.
+      if (!chat.confirmation) setReduit(true);
     };
     window.addEventListener('keydown', touche, true);
     return () => window.removeEventListener('keydown', touche, true);
   }, [plein, chat.confirmation !== null]);
+  const raccrocher = (): void => voice.raccrocher({ reponseEnRoute: chat.busy });
+  useEffect(() => {
+    if (!chat.busy) voice.tourFini();
+  }, [chat.busy]);
+  // Sa phrase a ouvert le côté développement : elle l'y attend, l'appel continue.
+  useEffect(() => {
+    if (enAppel && developpeur) setReduit(true);
+  }, [developpeur]);
   const equipe = plein ? equipeAuTravail(chat.items, chat.busy) : null;
   const couverte = !plein && volet !== null && volet !== 'machine' && !developpeur;
   const situation = useSituation(moment, machine.snapshot?.jeu === true, machine.snapshot?.cachee === true, couverte);
@@ -225,7 +238,7 @@ export function NueeShell(props: NueeShellProps) {
               <button type="button" className="nuee-appeler" data-nuee-reprendre onClick={() => setReduit(false)}>
                 <Phone /> <span>Voir l’appel</span>
               </button>
-              <button type="button" className="nuee-raccrocher" title="Raccrocher" aria-label="Raccrocher" onClick={voice.raccrocher}>
+              <button type="button" className="nuee-raccrocher" title="Raccrocher" aria-label="Raccrocher" onClick={raccrocher}>
                 <PhoneOff />
               </button>
             </>
@@ -340,6 +353,8 @@ export function NueeShell(props: NueeShellProps) {
           chat={chat}
           parole={settings?.voice.ttsEnabled === true}
           equipe={equipe}
+          onRaccrocher={raccrocher}
+          enAttente={props.enAttente ?? null}
           accordAilleurs={accordCode}
           onVoirAccord={() => {
             setReduit(true);

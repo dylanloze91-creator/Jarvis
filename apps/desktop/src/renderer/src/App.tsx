@@ -158,21 +158,33 @@ export default function App() {
   // Marque explicitement l'origine vocale : le modèle en est averti côté
   // prompt système (voir `withVoiceOriginNotice`), jamais dans le texte
   // affiché ou enregistré, qui reste la transcription telle quelle.
+  const [apres, setApres] = useState<string | null>(null);
   const onVoiceTranscript = useCallback(
     (text: string, meta?: { followUp?: boolean }) => {
       if (looksLikeQuestionnaireIntent(text)) {
         setOnboardingPhase('flow');
+        voiceRef.current?.noteAssistantReply('');
+        return;
+      }
+      // Pendant un appel, une phrase dite pendant qu'il travaille attend la fin de son tour au lieu de se perdre.
+      if (voiceRef.current?.appel && chat.busy) {
+        setApres((avant) => (avant ? `${avant} ${text}` : text));
         return;
       }
       deliverVoiceTranscript(text, (t) => chat.send(t, 'voice', { followUp: meta?.followUp === true }));
     },
-    [chat.send],
+    [chat.send, chat.busy],
   );
   const voice = useVoice({
     settings,
     voiceKeyConfigured: status?.voiceKeyConfigured ?? false,
     onTranscript: onVoiceTranscript,
   });
+  useEffect(() => {
+    if (!apres || chat.busy) return;
+    setApres(null);
+    if (voiceRef.current?.appel) deliverVoiceTranscript(apres, (t) => chat.send(t, 'voice'));
+  }, [apres, chat.busy, chat.send]);
   const nuee = apercuAppel(sceneFromLocation(), voice, chat);
   voiceRef.current = voice;
   // Lot 6 : pendant une dictée ou une lecture à voix haute, une nouvelle attend.
@@ -474,6 +486,7 @@ export default function App() {
         bootError={bootError}
         chat={nuee.chat}
         voice={nuee.voice}
+        enAttente={apres}
         update={update.state}
         onInstallUpdate={update.install}
         onSaved={enregistrer}
