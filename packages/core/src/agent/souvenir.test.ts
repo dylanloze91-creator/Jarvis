@@ -147,7 +147,11 @@ describe('une question sur l’utilisateur, quelle que soit sa tournure (essai e
     'on a visité 5 appartements en mars, on avait préféré lequel ?',
     'j’ai commandé 8 chaises, je les avais prises en quelle couleur ?',
   ])('reste un souvenir : « %s »', (said) => expect(givesItsData(said)).toBe(false));
-  it.each(['qu’est-ce que tu as retenu sur moi ?', 'tu as retenu quoi sur moi ?', 'qu’est-ce que tu as retenu ?', 'montre ce que tu as retenu', 'rappelle-moi ce que tu sais de moi', 'tu as noté quoi sur moi ?'])('la Mémoire énumère, rien à chercher (essai de tout ensemble du 31/12) : « %s »', (said) => expect(recallAsked(said, NOW)).toBeNull());
+  it.each(['qu’est-ce que tu as retenu sur moi ?', 'tu as retenu quoi sur moi ?', 'qu’est-ce que tu as retenu ?', 'montre ce que tu as retenu', 'rappelle-moi ce que tu sais de moi', 'tu as noté quoi sur moi ?'])('la Mémoire énumère, rien à chercher (essai de tout ensemble du 31/12) : « %s »', (said) => {
+    expect(recallAsked(said, NOW)).toBeNull();
+    expect(personalAsked(said, NOW)).toBeNull();
+  });
+  it('« montre ce que tu as retenu » est un ordre, jamais un souvenir à citer', () => expect(saysSomething('montre ce que tu as retenu')).toBe(false));
   it.each<[string, string[]]>([['tu te souviens de ma montre ?', ['montr']], ['c’était quoi déjà ma note de maths ?', ['note', 'maths']]])('« ma montre », « ma note » sont des sujets (contrôle du 31/12) : « %s »', (said, subjects) => expect(recallAsked(said, NOW)?.subjects).toEqual(subjects));
   it('« retenu sur ma fille » cherche la fille', () => expect(recallAsked('qu’est-ce que tu as retenu sur ma fille ?', NOW)?.subjects).toEqual(['fille']));
   it('« j’ai vu que… » ne passe pas devant Internet', () => expect(personalAsked('j’ai vu que le match est fini, quel score pour mon équipe ?', NOW)?.first).toBe(false));

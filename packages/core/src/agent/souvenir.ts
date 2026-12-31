@@ -229,7 +229,7 @@ export function personalAsked(text: string, now: Date): PersonalAsked | null {
   if (!first && !/\?\s*$/u.test(text) && !ASKS.test(plain)) return null;
   const verb = (first ? PAST_VERB.exec(plain)?.slice(1).find(Boolean) : ITS_VERB.exec(plain)?.[1])?.slice(0, 5);
   const dated = pastMoment(text, now) !== null;
-  const all = wordsOf(text).filter((word) => !dated || !MOMENT_WORDS.has(word));
+  const all = wordsOf(plain.replace(HE_KEEPS, ' ')).filter((word) => !dated || !MOMENT_WORDS.has(word));
   const nouns = all.filter((word) => !HELPERS.has(word) && word !== verb);
   const subjects = nouns.length ? nouns : all.filter((word) => word === verb);
   if (!subjects.length) return null;
@@ -328,7 +328,7 @@ export function sharedFactAsked(text: string): RecallAsked | null {
 
 const ASKING = new RegExp(`(?<![a-z])(?:${WHICH}|est[- ]ce)(?![a-z])`);
 /** « Explique-moi les trous noirs », « je cherche un hôtel » : une demande faite à Jarvis, pas un fait à lui resservir. */
-const ORDER = /^(?:(?:et|bon|dis|jarvis|sinon|au fait|alors|euh|ok|stp),? )*(?:(?!note)[a-z]{3,}[- ]moi (?!que |qu')|je cherche |oublie )/;
+const ORDER = /^(?:(?:et|bon|dis|jarvis|sinon|au fait|alors|euh|ok|stp),? )*(?:(?!note)[a-z]{3,}[- ]moi (?!que |qu')|montre (?:ce qu|tout ce)|je cherche |oublie )/;
 /** « …, c'est 4512, ok ? », « … et tu peux le retenir ? » : un fait, avec une petite question au bout. */
 const TAIL = /(?:, ?|\s+et |\s+)(?:ok|d'accord|hein|non|c'est bon|ca (?:te )?va|n'est[- ]ce pas|tu (?:le |la |les |t'en |te |en )?(?:notes?|gardes?|retiens|vois|savais|sais|connais|souviendras|rappelleras|souviens)|tu (?:peux|pourras|pourrais|veux) [a-z' -]{2,40}|t'en penses quoi|tu en penses quoi)$/;
 const TELLS = /(?:^|[ ,])(?:j'|je |c'est|s'appel|n'|est |sont |a |ont |va |part |habite|vient|aime|collectionne|preferes? )/;
