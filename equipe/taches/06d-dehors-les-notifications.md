@@ -7,7 +7,7 @@ depend-de: 06
 
 # 06d — Dehors, les notifications doivent vraiment arriver
 
-Vu par Dylan le 31 décembre à 12 h 54, sur la 5.0.86 : il touche le bouton « dehors », et il ne reçoit plus aucune notification.
+Vu par Dylan le 31 décembre à 12 h 54, sur la 5.0.86 : il touche « dehors », et Jarvis lui répond qu'il n'y aura plus de notifications. **Le message est voulu** : aucun téléphone n'est réglé pour les recevoir (`NOWHERE_TO_WRITE`). Ce qui est à réparer : il ne dit pas quoi faire (point 4), et le défaut trouvé en vérifiant, qui l'attend dès qu'il réglera ntfy (points 1 à 3).
 
 ## Ce qui est vu dans le code (pas encore reproduit chez lui)
 
@@ -28,3 +28,4 @@ Vu par Dylan le 31 décembre à 12 h 54, sur la 5.0.86 : il touche le bouton « 
 
 ## Journal
 - 31/12, 12 h 58 (responsable) : écrite. Demandé à Dylan ce que la bulle lui a répondu, pour savoir lequel des deux cas est le sien.
+- 31/12, 13 h (responsable) : Dylan précise que c'est ce que Jarvis **affiche**. C'est donc le cas « personne à prévenir », pas une notification perdue. La fenêtre du PC a la même réponse : même remède, avec le chemin exact à suivre.
