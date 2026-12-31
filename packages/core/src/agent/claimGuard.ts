@@ -38,9 +38,9 @@ import { musicLibraryRequest } from '../media/library.js';
 import { isCommandLineRequest } from '../media/playIntent.js';
 import { UNASKED_DETAIL } from './askedFor.js';
 import { programOrderDoneBy } from './directOrders.js';
-import { demandeUnGeste } from '../prises/intention.js';
+import { attendUnChangement, demandeUnGeste } from '../prises/intention.js';
 import { estOutilLogiciel } from '../prises/outils.js';
-import { PAS_ENCORE_REGARDE, questionSeule, QUESTION_SANS_REGARDER, RIEN_CHANGE } from '../prises/sansRegarder.js';
+import { PAS_ENCORE_REGARDE, questionSeule, QUESTION_SANS_REGARDER, RIEN_CHANGE, supposeUnContenu } from '../prises/sansRegarder.js';
 import { ENTETE_RESULTAT } from '../prises/resultat.js';
 import { asksForLater, powerAction } from './pcIntents.js';
 import { looksLikeFileGesture } from './teamIntents.js';
@@ -1224,8 +1224,17 @@ export class ClaimGuard {
   blindQuestion(question: string, choices: readonly string[]): { question: string; choices: string[] } {
     if (!this.unlooked()) return { question, choices: [...choices] };
     if (!questionSeule(question)) return { question: QUESTION_SANS_REGARDER, choices: [] };
-    return this.wantsGesture() ? { question, choices: [...choices] } : { question: `${PAS_ENCORE_REGARDE} ${question}`, choices: [] };
+    // « Cube bleu », « la lampe du plafond » : des choix qui supposent une scène ; « cube », « sphère » sont des formes.
+    const plain = choices.every((choice) => /^[\p{L}\d-]+$/u.test(choice.trim())) ? [...choices] : [];
+    return { question: this.mustSayNotLooked(question) ? `${PAS_ENCORE_REGARDE} ${question}` : question, choices: plain };
   }
+
+  private mustSayNotLooked(question: string): boolean {
+    return !this.wantsGesture() || supposeUnContenu(question, this.options.request);
+  }
+
+  /** La question courte sortie sans avoir regardé : la réponse de l'utilisateur complète sa demande. */
+  askedBlind: string | null = null;
 
   private wantsGesture(): boolean {
     return this.request.groups.size > 0 || demandeUnGeste(this.options.request);
@@ -1237,6 +1246,7 @@ export class ClaimGuard {
   startHop(hop: { team: OrchestraTeam; canRetry: boolean }): void {
     if (hop.team === 'logiciels') this.fromSoftware = true;
     this.handTo = null;
+    this.askedBlind = null;
     this.hop = { team: hop.team, canRetry: hop.canRetry && !this.retried && !this.options.told?.only };
     this.wantsRetry = false;
     this.emittedInHop = '';
@@ -1285,8 +1295,9 @@ export class ClaimGuard {
    * n'est **pas** jugée : trois fois de suite, une liste de tournures en a laissé passer d'ordinaires.
    */
   private unlooked(): boolean {
-    // Passée à la Conversation, la question reste une question sur ce logiciel, qu'elle ne voit pas.
-    if (this.hop.team !== 'logiciels' && !(this.fromSoftware && this.hop.team === 'conversation' && this.options.software === true)) return false;
+    // Passée à une autre équipe, la question reste une question sur ce logiciel, qu'elle ne voit pas : elle ne parle
+    // qu'avec ce qu'un de ses outils a rendu.
+    if (this.hop.team !== 'logiciels') return this.fromSoftware && this.options.software === true && !this.results.some(({ outcome }) => outcome.status === 'ok');
     // Une erreur écrite par le logiciel (« pas de lampe ») est aussi une réponse : le modèle a regardé.
     return !this.results.some(({ outcome }) => estOutilLogiciel(outcome.name) && (outcome.status === 'ok' || outcome.content.includes(ENTETE_RESULTAT)));
   }
@@ -1318,7 +1329,8 @@ export class ClaimGuard {
     const refused = this.results.some(({ outcome }) => outcome.decision === 'refused');
     const asks = software && !failed && questionSeule(text);
     const honest = software ? asks || (refused && /^d'accord, je n'ai rien fait : tu as refusé [^\n]{1,300}\. rien n'a été modifié\.$/u.test(text)) : !GIVES_A_VALUE.test(text) && (/\?\s*[»"”)*]*$/u.test(text) || (failed && (ADMITS.test(text) || /(?<!\p{L})je (?:ne|n')/u.test(text))));
-    if (asks && !this.wantsGesture()) {
+    if (asks && this.hop.team === 'logiciels') this.askedBlind = held.trim();
+    if (asks && this.mustSayNotLooked(held)) {
       const content = `${PAS_ENCORE_REGARDE} ${held.trim()}`;
       this.emitted += content;
       return [...this.asDelta(content), { ...event, message: { ...event.message, content } }];
@@ -1892,9 +1904,10 @@ export class ClaimGuard {
    * rouge » est peut-être faux. Jarvis ne juge pas la phrase, il ajoute ce qu'il sait : rien n'a changé.
    */
   private onlyLooked(reply: string): boolean {
-    if (this.hop.team !== 'logiciels' || this.unlooked() || this.actions().length > 0 || !demandeUnGeste(this.options.request)) return false;
+    if (this.hop.team !== 'logiciels' || this.unlooked() || this.actions().length > 0 || !attendUnChangement(this.options.request)) return false;
     if (/n'ai (?:donc |encore )?rien (?:changé|modifié|fait)|pas (?:encore )?fait/u.test(reply)) return false;
-    return !(/\?$/u.test(reply) && !/été|maintenant|désormais|c'est (?:fait|bon)/u.test(reply));
+// « Il y a deux cubes. Lequel veux-tu supprimer ? » attend une réponse ; « … Tu veux autre chose ? » non.
+    return !/(?:^|[.!:\n] ?)(?:lequel|laquelle|lesquels|lesquelles|quels?|quelles?)(?!\p{L})[^.!?]*\?$/u.test(reply);
   }
 
   /** Réponse vide : après une action ratée ou pas vérifiée, l'outil a la parole. */

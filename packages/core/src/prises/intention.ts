@@ -16,7 +16,7 @@ const motif = (id: string): string => id.split('').join('[ -]?');
 const nomme = (phrase: string, id: string): boolean => new RegExp(`(?<![a-z0-9])${motif(id)}(?![a-z0-9])`, 'u').test(phrase);
 
 /** Installer le logiciel, l'apprendre, s'en souvenir plus tard : jamais pour lui, même s'il est dit « dans … ». */
-const AUTOUR = String.raw`tutos?|tutoriels?|(?:un|des|les) cours(?! d')|formations?|coute\w*|apprendre|appren\w*|telecharg\w*|installation|install\w* ?(?:$|[.!?,]|sur|le logiciel|(?:un |le |des |l')?(?:plugins?|modules?|extensions?|add-?ons?))|mise a jour(?! d)|(?:mets?|mettre) a jour ?(?:$|[.!?,])|rappelle\w*(?!(?:-moi)? ?(?:ce qu|quoi|combien|quel))(?:-moi)?|rappel (?:de|pour|a)|retiens|souviens|(?:ma|mes) (?:listes?|notes?)|minuteur (?:de|pour)|raccourcis?|astuces?`;
+const AUTOUR = String.raw`tutos?|tutoriels?|(?:un|des|les) cours(?! d')|formations?|coute\w*|apprendre|appren\w*|telecharg\w*|installation|install\w* ?(?:$|[.!?,]|sur|le logiciel|(?:un |le |des |l')?(?:plugins?|modules?|extensions?|add-?ons?))|mise a jour(?! d)|(?:mets?|mettre) a jour ?(?:$|[.!?,])|rappelle\w*(?!(?:[ -]moi)? ?(?:ce qu|quoi|combien|quel|(?:la |le |les |l')(?:couleur|taille|nom|position|contenu|liste|hauteur|largeur|longueur)))(?:-moi)?|rappel (?:de|pour|a)|retiens|souviens|(?:ma|mes) (?:listes?|notes?)|minuteur (?:de|pour)|raccourcis?|astuces?`;
 const NOTE = String.raw`^(?:jarvis[ ,]+)?note[ sz]`;
 /** « C'est quoi Dessin ? », « tu connais Dessin ? » : parler du logiciel n'est pas s'en servir. */
 const PARLE_DU_LOGICIEL = new RegExp(`\\b(?:c'est quoi|qu'est-ce que|comment|pourquoi|compar\\w*|difference|connais|${AUTOUR})\\b|${NOTE}`, 'u');
@@ -36,7 +36,7 @@ const DECOR = (id: string): RegExp => new RegExp(`\\b(?:je|on|j')(?: |')?(?:suis
 /** « Je travaille dans Blender depuis deux ans » : il raconte. « Je voudrais que… » demande. */
 const RACONTE = /^(?:jarvis[ ,]+)?(?:hier|ce matin|mon |ma |mes |il (?!(?:y a|reste)(?![a-z]))|elle |ils |elles |on (?!peut|pourrait)|j'(?!aimerais|ai besoin)|je (?!veux|voudrais|souhait))/u;
 /** « Mon cube il est où dans Dessin ? », « il faut un cube dans Dessin » : le début raconte, la suite demande. */
-const DEMANDE_QUAND_MEME = /\b(?:quoi|comment|combien|quel\w*|lesquel\w*|contient|(?:est|sont) ou|il faut|on va|(?:vois|sais|trouve) pas)\b/u;
+const DEMANDE_QUAND_MEME = /[?]$|\b(?:me demande|quoi|comment|combien|quel\w*|lesquel\w*|contient|(?:est|sont) ou|il faut|on va|(?:vois|sais|trouve) pas)\b/u;
 /** « Dans le film ils ont tout fait avec Blender », « ce soir j'ai modélisé un truc dans Blender ». */
 const RECIT = /\b(?:ils? ont|elles ont|j'ai (?:modelis|fait|dessin|passe|travaill|cree)\w*)\b/u;
 const ORDRE = "(?:ajoute|cree|supprime|enleve|retire|efface|vire|mets|met|fais|renomme|deplace|bouge|tourne|agrandis|reduis|colore|peins|montre|liste|dis|regarde|ouvre)";
@@ -82,6 +82,14 @@ export function demandeUnGeste(texte: string): boolean {
   return phrase.split(/[.?!;,]+|\b(?:et|puis|ensuite)\b/u).map((bout) => bout.trim()).some((bout) => bout !== '' && !FAIS_LE_POINT.test(bout) && GESTE.test(bout));
 }
 
+/** Demander à voir : question, ou verbe qui ne fait que regarder. */
+const REGARDE = /[?]|\b(?:quoi|quel\w*|combien|ou|comment|pourquoi|qui|est-ce|qu'est|ce qu\w*|me demande|montre\w*|dis|liste|lis|lire|lister|regarde\w*|reverifie|verifi\w*|redis|inspecte|cherche|trouve|raconte|decris|resume|inventaire|contenu|compte|donne|rappelle|et (?:le|la|les|sa|son|ses))\b/u;
+/**
+ * Il a seulement regardé : faut-il dire que rien n'a changé ? Oui dès que la phrase ne demande pas à voir (« vide la
+ * scène », « double la taille ») : la phrase ajoutée est vraie de toute façon, aucune liste de verbes à tenir.
+ */
+export const attendUnChangement = (texte: string): boolean => demandeUnGeste(texte) || !REGARDE.test(plat(texte));
+
 /**
  * « Qu'est-ce qu'il y a dans Dessin ? » : la lecture que Jarvis fait lui-même avant que le modèle parle. Seulement
  * un outil qui regarde, sans rien à remplir, dont le nom dit qu'il liste ou décrit tout ; dans le doute, `null`.
@@ -118,7 +126,7 @@ export function logicielsVises(texte: string, branches: readonly string[]): stri
   return branches.filter((id) => {
     const reste = debut.replace(new RegExp(motif(id), 'gu'), ' ');
     const nom = `${motif(id)}(?![a-z0-9])`;
-    const dedans = new RegExp(`\\bdans(?: le logiciel| mon| ma)? ${nom}|\\b(?:scene|document|projet|fichier|objets?|pieces?|modele)s?(?: ouverte?)?(?: de| d')? ?${nom}|\\b(?:contient|contenu (?:de |d')?|est-ce que ${motif(id)} a) ?${nom}|\\best-ce que ${motif(id)} a (?:encore|toujours|un)|(?<![a-z0-9])${nom} (?:il |elle )?(?:contient|y a|a (?:quoi|combien|encore|toujours|des|une?))\\b|\\b(?:${OBJET}|inventaire|resume|etat|reste) (?:de |d')${nom}|^(?:jarvis[ ,]+)?(?:(?:et|alors|bon)[ ,]+)?${nom} ?[?]$`, 'u').test(debut);
+    const dedans = new RegExp(`\\bdans(?: le logiciel| mon| ma)? ${nom}|\\b(?:scene|document|projet|fichier|objets?|pieces?|modele)s?(?: ouverte?)?(?: de| d')? ?${nom}|\\b(?:contient|contenu (?:de |d')?|est-ce que ${motif(id)} a) ?${nom}|\\best-ce que ${motif(id)} a (?:encore|toujours|un)|(?<![a-z0-9])${nom} (?:il |elle )?(?:contient|y a|a (?:quoi|combien|encore|toujours|des|une?)|est (?:vide|plein))\\b|^(?:jarvis[ ,]+)?(?:regarde|verifie|reverifie|inspecte)\\w* (?:bien |encore )?${nom}|\\b(?:${OBJET}|inventaire|resume|etat|reste) (?:de |d')${nom}|^(?:jarvis[ ,]+)?(?:(?:et|alors|bon)[ ,]+)?${nom} ?[?]$`, 'u').test(debut);
     if (!(dedans || sEnSert(debut, id)) || PROGRAMME(id).test(debut) || DECOR(id).test(debut)) return false;
     if ((RACONTE.test(debut) || RECIT.test(debut)) && !(dedans && DEMANDE_QUAND_MEME.test(reste))) return false;
     return dedans ? !PAS_POUR_LUI.test(reste) : !PARLE_DU_LOGICIEL.test(reste) && !PARLE_PEUT_ETRE.test(reste);
@@ -126,55 +134,56 @@ export function logicielsVises(texte: string, branches: readonly string[]): stri
 }
 
 /**
- * « Mets-le en rouge », « et supprime la lampe », juste après un travail dans un logiciel branché. Seulement un
- * geste qu'on fait sur un objet : « éteins-les », « mets-le plus fort », « ajoute du lait » vont au tri, qui lit
- * les derniers échanges.
+ * Les suites sans nom, juste après un travail dans un logiciel branché : « et supprime le cube », « il en reste
+ * combien ? », « t'es sûr ? ». Deux conditions, et la seconde compte le plus :
+ *  - la phrase a un geste sur un objet, ou une chose de la scène, ou une vraie forme de suite ;
+ *  - **tous** ses mots sont de ceux qu'on dit d'une scène. Un seul mot d'ailleurs (« la boîte **mail** », « le plan
+ *    pour **demain** », « elle est où la **boulangerie** ») et elle va au tri, qui lit les derniers échanges. Une liste
+ *    de débuts de phrases, elle, prenait tout ce qui commençait pareil.
  */
-const COULEUR = '(?:rouge|bleu|vert|jaune|noir|blanc|orange|rose|violet|gris|marron|metal|bois|verre)\\w*';
-const SUITE = new RegExp(
-  "^(?:jarvis[ ,]+)?(?:(?:et|puis|maintenant|ensuite|non)[ ,]+)*(?:" +
-    [
-      "(?:renomm|supprim|effac|enlev|retir|deplac|tourn|agrandi|redui|color|pein|dupliqu|align|centr|pivot|etir)\\w*-(?:le|la|les)(?![a-z])",
-      `(?:mets|met|passe|fais|peins)-(?:le|la|les) (?:en |tout en )?${COULEUR}(?![a-z])`,
-      "(?:mets|met|fais)-(?:le|la|les) (?:un peu |beaucoup |deux fois )?(?:plus |moins )(?:grand|petit|gros|haut|large|long|epais|fin)\\w*",
-      "(?:ajout|cre|supprim|enlev|retir|effac|deplac|renomm|dupliqu|fai)\\w* (?:un|une|le|la|les|l'|deux|trois) ?(?:autre |petit |petite |grand |grande )?(?:cubes?|spheres?|cylindres?|cones?|tores?|objets?|lampes?|cameras?|plans?|plaques?|pieces?|boites?|trous?|percages?|materiaux?|esquisses?|calques?)(?![a-z])",
-    ].join('|') +
-    ')',
-  'u',
-);
-
-/** Une question courte qui ne tient que par ce qu'on vient de faire : « il en reste combien ? », « et les lampes ? », « t'es sûr ? ». */
-const QUESTION_DE_SUITE = new RegExp(
-  "^(?:jarvis[ ,]+)?(?:(?:et|puis|non|alors|bon|ok|super|parfait|merci|ah bon|donc)[ ,]+)*(?:" +
-    [
-      'maintenant ?[?]?$',
-      `(?:pas d'|pas de |(?:et |avec |sans |pour )?(?:ma |la |le |les |l'|des |une? |autres? )*)${OBJET}(?![a-z])`,
-      "(?:il |y )?en reste|il reste (?:quoi|combien(?! de temps))|(?:elles?|ils?) (?:est|sont|fait|font|mesure\\w*) (?:de quelle|quelle|comment|ou|encore|combien|la(?![a-z]))",
-      "c'est tout ?[?]?$|t'es sur|tu es sur|reverifie|regarde (?:encore|mieux|a nouveau)|redis|a part l|pareil (?:pour|avec)|encore une? ?[.!]?$|(?:vire|bouge)-(?:le|la|les)(?![a-z])",
-      "c'est quoi (?:la|le|sa|son) (?:taille|couleur|nom|position|hauteur|largeur|longueur|matiere)",
-    ].join('|') +
-    ')',
-  'u',
-);
-
-/**
- * Tous les mots qu'une telle question peut avoir. Un seul mot d'ailleurs (« la boîte **mail** », « le plan pour
- * **demain** », « elle est où la **boulangerie** ») et la phrase va au tri, qui lit les derniers échanges : une liste
- * de débuts de phrases, elle, prenait tout ce qui commençait pareil.
- */
+const COULEURS = 'rouge|bleue?|verte?|jaune|noire?|blanche?|blanc|orange|rose|violette?|gris|grise|marron|metal|bois|verre';
 const MOTS_DE_SUITE = new Set(
-  ('jarvis et puis non oui alors bon ok super parfait merci ah donc maintenant c est ce que qu quoi il elle ils elles on y a en reste restent la le les l un une des d de du deux trois quatre ' +
-    'autre autres pas avec sans pour ma mon mes ta ton tes sa son ses quel quelle quels quelles combien ou comment tout toute tous toutes t es tu sur vraiment bien encore plus moins je j vois ' +
-    'redis moi reverifie regarde mieux nouveau part pareil vire bouge fait font mesure mesurent sont etait grand grande gros grosse petit petite vide ici dedans toujours s appelle appellent nom taille ' +
-    'couleur position hauteur largeur longueur matiere dernier derniere premier premiere rouge bleu bleue vert verte jaune noir noire blanc blanche orange rose violet gris grise').split(' '),
+  ('jarvis et puis non oui alors bon ok super parfait merci ah donc maintenant ensuite c est ce que qu quoi il elle ils elles on y a en reste restent la le lui les l un une des d de du deux trois quatre cinq ' +
+    'autre autres pas avec sans pour ma mon mes ta ton tes sa son ses quel quelle quels quelles combien ou comment tout toute tous toutes t es tu sur vraiment bien encore plus moins peu beaucoup fois je j ai vois ' +
+    'redis moi reverifie regarde mieux nouveau part pareil fait font fais faire mesure mesurent sont etait grand grande gros grosse petit petite haut haute large long longue epais fin fine vide ici dedans toujours s ' +
+    'appelle appellent nom taille couleur position hauteur largeur longueur matiere dernier derniere premier premiere dessus dessous cote gauche droite centre milieu bas devant derriere entre metre metres cm mm m degres ' +
+    'mets met passe rends pose place').split(' '),
 );
-const UN_OBJET = new RegExp(`^${OBJET}$`, 'u');
+const MOT_DE_SCENE = new RegExp(`^(?:${OBJET}|plaques?|trous?|percages?|esquisses?|(?:${COULEURS})s?|\\d+(?:cm|mm|m)?|(?:ajout|cre|supprim|effac|enlev|retir|vir|renomm|deplac|boug|tourn|pivot|agrandi|redui|color|pein|dupliqu|align|centr|etir)[a-z]{0,4})$`, 'u');
 const mots = (phrase: string): string[] => phrase.match(/[a-z0-9]+/gu) ?? [];
 
-/** Passe avant les autres règles : « et maintenant ? » partait sinon sur Internet. */
-export function questionDeSuite(texte: string, history: readonly ChatMessage[], branches: readonly string[]): boolean {
+const LIAISON = '^(?:jarvis[ ,]+)?(?:(?:et|puis|maintenant|ensuite|non|alors|bon|ok|super|parfait|merci|ah bon|donc)[ ,]+)*';
+const CHOSE = `(?:${OBJET}|plaques?|trous?|percages?|esquisses?)`;
+/** Un geste sur un objet. « Éteins-les », « mets-le plus fort » n'en sont pas. */
+const GESTE_DE_SUITE = new RegExp(
+  `${LIAISON}(?:` +
+    [
+      '(?:renomm|supprim|effac|enlev|retir|vir|boug|deplac|tourn|agrandi|redui|color|pein|dupliqu|align|centr|pivot|etir)\\w*-(?:le|la|les)(?![a-z])',
+      `(?:mets|met|passe|rends|fais|peins|colore)-(?:le|la|les) (?:en |tout en )?(?:${COULEURS})(?![a-z])`,
+      `(?:mets|met|passe|rends|peins|colore) (?:le|la|les|l') ?${CHOSE} (?:en |tout en )?(?:${COULEURS})(?![a-z])`,
+      '(?:mets|met|fais|rends)-(?:le|la|les) (?:un peu |beaucoup |deux fois )?(?:plus |moins )(?:grand|petit|gros|haut|large|long|epais|fin)\\w*',
+      '(?:mets|met|pose|place)-(?:le|la|les) (?:un peu )?(?:a (?:gauche|droite|cote)|au (?:centre|milieu)|en (?:haut|bas)|devant|derriere|dessus|dessous)(?![a-z])',
+      '(?:ajoute|cree|fais|supprime|enleve)s?-en ',
+      `(?:ajout|cre|supprim|enlev|retir|effac|deplac|renomm|dupliqu|fai|tourn|agrandi|redui)\\w* (?:une?|le|la|les|l'|deux|trois) ?(?:autres? |petite? |grande? )?${CHOSE}(?![a-z])`,
+    ].join('|') +
+    ')',
+  'u',
+);
+/** Une question qui ne tient que par ce qu'on vient de faire. */
+const QUESTION_DE_SUITE = new RegExp(
+  `${LIAISON}(?:maintenant ?[?]?$|il en reste|en reste|il reste (?:quoi|combien)|(?:elles?|ils?) (?:est|sont|fait|font|mesure\\w*)(?![a-z])|c'est tout ?[?]?$|t'es sur|tu es sur|reverifie|regarde (?:encore|mieux|a nouveau)|redis|a part l|pareil (?:pour|avec)|encore une? ?[.!]?$|(?:on a|t'as|j'ai) quoi|et les autres|les autres)|\\b(?:${CHOSE}|taille|couleur|position|hauteur|largeur|longueur|matiere|mesure\\w*)\\b`,
+  'u',
+);
+/** « C'est quoi ta couleur ? », « quelle est ma taille ? », « mets les lampes en rouge » : lui, Jarvis ou la maison, pas la scène. */
+const DE_QUELQU_UN = /\b(?:mets|met|passe) (?:la|les) lampes?\b|\b(?:ma|mon|ta|ton) (?:taille|couleur|nom|hauteur)\b/u;
+/** Le nouveau nom est libre : « renomme le cube en Maison du lac ». */
+const NOUVEAU_NOM = /^(.*\brenomm\w*.*?) en .*$/u;
+
+/** Passe avant les autres règles : « et maintenant ? » partait sinon sur Internet, « mets le cube en rouge » sur Spotify. */
+export function suiteDuLogiciel(texte: string, history: readonly ChatMessage[], branches: readonly string[]): boolean {
+  if (!branches.length) return false;
   const phrase = plat(texte);
-  if (!branches.length || phrase.length > 120 || !QUESTION_DE_SUITE.test(phrase)) return false;
+  if (phrase.length > 120 || IMPRIME.test(phrase) || DE_QUELQU_UN.test(phrase) || !(GESTE_DE_SUITE.test(phrase) || QUESTION_DE_SUITE.test(phrase))) return false;
   const dernier = dernierOutil(history);
   if (!dernier) return false;
   // « C'est tout ? » : la suite d'une liste, pas d'un geste.
@@ -182,13 +191,7 @@ export function questionDeSuite(texte: string, history: readonly ChatMessage[], 
   // Les noms de la demande d'avant (« ajoute une bille », puis « elle est où la bille ? »).
   const avant = history.at(-1)?.role === 'user' ? history.slice(0, -1) : history;
   const deja = new Set(mots(plat(avant.findLast((message) => message.role === 'user')?.content.slice(0, 300) ?? '')).filter((mot) => mot.length > 3));
-  return mots(phrase).every((mot) => MOTS_DE_SUITE.has(mot) || UN_OBJET.test(mot) || deja.has(mot));
-}
-
-export function suiteDuLogiciel(texte: string, history: readonly ChatMessage[], branches: readonly string[]): boolean {
-  if (!branches.length) return false;
-  const phrase = plat(texte);
-  return phrase.length <= 120 && SUITE.test(phrase) && !PARLE_DU_LOGICIEL.test(phrase) && !PARLE_PEUT_ETRE.test(phrase) && !IMPRIME.test(phrase) && logicielDAvant(history) !== null;
+  return mots(phrase.replace(NOUVEAU_NOM, '$1')).every((mot) => MOTS_DE_SUITE.has(mot) || MOT_DE_SCENE.test(mot) || deja.has(mot));
 }
 
 /** Le logiciel dont on s'est servi au dernier échange. `history` peut finir par la phrase du tour. */

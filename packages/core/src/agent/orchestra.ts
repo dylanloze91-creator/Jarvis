@@ -17,7 +17,7 @@
  */
 import { directMissionRequest } from '../developer/chatMissions/detect.js';
 import { isCodeChangeRequest } from '../developer/engine/codeChangeRequest.js';
-import { logicielsVises, questionDeSuite, suiteDuLogiciel } from '../prises/intention.js';
+import { logicielsVises, suiteDuLogiciel } from '../prises/intention.js';
 import { EXPRESS_RULES, matchExpressRules } from './expressRules.js';
 import { isProcessListRequest, requestsBefore } from './forcedReads.js';
 import type { ChatMessage } from '../types.js';
@@ -300,7 +300,7 @@ export function expressTeam(input: ExpressInput): OrchestraTeam | null {
   const pick = (team: OrchestraTeam) => (input.available.has(team) ? team : null);
   if (extractYoutubeUrl(text)) return pick('web');
   // « Dans Blender, ajoute un cube » : le logiciel est nommé, et il est branché (carte 15g).
-  if (input.logiciels?.length && (logicielsVises(text, input.logiciels).length || questionDeSuite(text, input.history, input.logiciels))) {
+  if (input.logiciels?.length && (logicielsVises(text, input.logiciels).length || suiteDuLogiciel(text, input.history, input.logiciels))) {
     const software = pick('logiciels');
     if (software) return software;
   }
@@ -439,8 +439,7 @@ export function expressTeam(input: ExpressInput): OrchestraTeam | null {
   const rule = matchExpressRules(EXPRESS_RULES, text, input.available)?.team;
   // « Enlève le chien », juste après une image, quand personne d'autre ne l'a pris.
   const image = afterImage && imageRepaint(text) ? pick('images') : null;
-  // « Et mets-le en rouge », juste après un travail dans un logiciel branché.
-  return rule ?? image ?? (input.logiciels && suiteDuLogiciel(text, input.history, input.logiciels) ? pick('logiciels') : null);
+  return rule ?? image;
 }
 
 const MOOD =

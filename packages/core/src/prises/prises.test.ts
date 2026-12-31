@@ -22,7 +22,6 @@ import {
   lectureDuContenu,
   logicielsVises,
   questionAuLogiciel,
-  questionDeSuite,
   questionSeule,
   demandeUnGeste,
   nomsPourJarvis,
@@ -363,7 +362,7 @@ describe('ce qui se dit sans avoir regardé', () => {
 
   it('une suite courte n’a que des mots de la scène : un mot d’ailleurs l’envoie au tri', () => {
     const avant = (outil: string) => [createMessage('user', 'Dans Dessin, ajoute une bille'), createMessage('tool', 'ok', { toolName: outil, toolStatus: 'ok' }), createMessage('assistant', 'Voilà.')];
-    const suite = (phrase: string, outil = 'logiciel_agir_dessin__create_object') => questionDeSuite(phrase, avant(outil), ['dessin']);
+    const suite = (phrase: string, outil = 'logiciel_agir_dessin__create_object') => suiteDuLogiciel(phrase, avant(outil), ['dessin']);
     for (const phrase of ['Et les lampes ?', 'Il en reste combien ?', 'Elle est où la bille ?', 'Elle est où ?', 'T’es sûr ?', 'Et maintenant ?', 'Il reste quoi ?', 'Et le cube rouge ?', 'C’est quoi la taille du cube ?', 'Encore un']) expect(suite(phrase), phrase).toBe(true);
     for (const phrase of [
       'Le plan pour demain, c’est quoi ?', 'Une boîte mail gratuite, tu conseilles laquelle ?', 'La pièce de théâtre commence à quelle heure ?', 'Tu es sûr qu’il va pleuvoir ?', 'Elle est où la boulangerie ?', 'Les objets trouvés ouvrent quand ?', 'Regarde mieux mes mails', 'Il reste quoi sur ma liste de courses ?',
