@@ -94,3 +94,4 @@ Avant, Jarvis laissait un petit fichier et regardait trois fois par seconde si l
   - **Rouge dans VX, à repasser sur un PC au calme** : `apps/desktop/src/shared/effect-render.integration.test.ts`, que je n'ai pas touché. Le processeur était à 100 % : rendus trop longs. Avec plus de temps, 18 sur 19 passent ; reste « (p) », qui mesure la vitesse. Les autres essais du dossier `apps/desktop` n'ont montré aucun autre rouge.
   - **Vrai code des deux côtés, bout à bout** (sans fenêtre ni modèle, avant la correction) : 20 demandes, 20 réponses, aucune faite deux fois.
   - **Testé en vrai dans les fenêtres, avec un vrai modèle : PAS FAIT.** L'étape 3 attend ce contrôle.
+- 31/12, 17 h 34 (correcteur, comme vérificateur) : contrôles sans Windows de l'étape 2 commencés : Jarvis `6616b38f`, VX `d84e59f` (lu).
