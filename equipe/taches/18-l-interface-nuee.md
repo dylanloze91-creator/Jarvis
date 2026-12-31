@@ -1,6 +1,6 @@
 ---
 statut: a-verifier
-pour: testeur
+pour: testeur windows
 auteur: bureau
 depend-de: 17
 ---
@@ -50,3 +50,4 @@ La petite fenêtre d'abord, puis la grande, puis le Développeur. Une image avan
   - **Pas essayé ici** : Electron et Windows (boutons de la barre, 125 et 150 % : seulement simulés), un vrai micro, un vrai jeu, une enceinte, la vraie carte graphique.
   - **Testeur, la carte graphique** : Qwen 4 chargé, « Machine » → « La sphère » dit les millisecondes et la part de la carte ; « L'arrêter », puis comparer avec `nvidia-smi`. Trop cher : baisser `points` ou `densiteEcranMax` dans `nuee/reglages.ts`.
   - **Point connu** : une carte de code très longue défile dans son cadre à 720 × 520 ; la commande et les boutons restent en vue.
+- 31/12, 13 h 40 (testeur Windows) : je prends ma part (liste des fonctions, les deux aspects, Windows sans modèle), `claude/equipe-18-nuee` @ `b58a049c`. Ensuite au testeur pour la carte graphique.
