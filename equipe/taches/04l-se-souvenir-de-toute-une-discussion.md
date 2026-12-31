@@ -305,3 +305,4 @@ Demande de Dylan, 29 décembre, 14 h 30 : quand la discussion devient trop longu
   - **Mesuré sous Windows, vrais fichiers**, 300 rangements pendant qu'on lit le fichier : lu par un autre programme, 14 pertes avant, 0 après ; lu par Jarvis lui-même, 116 avant, 0 après. Durée totale presque pareille (1,2 s et 1,4 s, contre 1,2 s et 1,1 s).
   - **Contrôles** : les quatre essais neufs, rouges sans la réparation ; mémoire 93 verts ; types et style bons. Suite complète sous Windows en route sur ce commit.
   - **À regarder** : le verrou est tenu pendant les essais (deux secondes, sous les huit du verrou abandonné).
+- 31/12, 5 h 04 (vérificateur) : je prends les contrôles sans Windows de `5991e95f`, avant la carte rangée 15b.
