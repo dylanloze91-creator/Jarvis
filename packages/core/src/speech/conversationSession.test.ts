@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  CALL_SILENCE_MS,
   ConversationSession,
   FOLLOW_UP_WINDOW_MS,
   LISTEN_MAX_MS,
@@ -242,5 +243,29 @@ describe('classifySpokenTurn', () => {
     expect(isConversationStop("Merci, c'est bon")).toBe(true);
     expect(classifySpokenTurn('Jarvis, stop', 'command', wake)).toEqual({ kind: 'stop' });
     expect(classifySpokenTurn('pause', 'follow-up', wake)).toEqual({ kind: 'send', text: 'pause' });
+  });
+});
+
+describe('un appel (carte 18b)', () => {
+  const wake = { word: 'jarvis', variants: [] };
+  it('il parle tout de suite, et une minute sans un mot ramène en veille', () => {
+    const session = new ConversationSession({ followUpMs: CALL_SILENCE_MS });
+    session.openHot(1_000);
+    expect(session.noteHotSpeech(1_500, 400)).toBe('capture');
+    expect(session.deliver('quelle heure est-il', wake)).toEqual({ kind: 'send', text: 'quelle heure est-il' });
+    session.replyFinished(5_000);
+    expect(session.pollHot(5_000 + CALL_SILENCE_MS - 1)).toBe('stay');
+    expect(session.pollHot(5_000 + CALL_SILENCE_MS)).toBe('standby');
+  });
+
+  it('une réponse coupée par un bruit n’attend plus rien : jamais un micro ouvert sans fin', () => {
+    const session = new ConversationSession({ followUpMs: 8_000 });
+    session.openHot(0);
+    session.noteHotSpeech(100, 400);
+    session.deliver('raconte', wake);
+    session.noteHotSpeech(3_000, 400);
+    session.replyCut(3_000);
+    expect(session.deliver('', wake).kind).toBe('ignore');
+    expect(session.pollHot(11_000)).toBe('standby');
   });
 });
