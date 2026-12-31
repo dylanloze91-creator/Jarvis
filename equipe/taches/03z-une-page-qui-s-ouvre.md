@@ -57,3 +57,4 @@ depend-de: rien
   - **Contrôles** : cœur, développeur, 1 528 verts ; bureau, projets, missions et fichiers figés, 82 verts (tout le développeur, 276 verts, avant les corrections de la relecture) ; types et style bons. Suite complète pas faite.
   - **À faire sous Windows** (testeur) : refaire la mission « page » avec Qwen 4, double-cliquer, et regarder qu'aucun voyant de caméra ne s'allume. **Testé en vrai, par la fenêtre : PAS FAIT.**
   - **Reste, sans bloquer** : un projet rangé sur un dossier partagé du réseau serait refusé par ce contrôle ; `prompt()` à l'ouverture aussi.
+- 31/12, 1 h 41 (testeur Windows, comme vérificateur) : je prends les contrôles de `d5431ebf`, avec la vraie fenêtre de contrôle sous Windows, caméra et micro factices.
