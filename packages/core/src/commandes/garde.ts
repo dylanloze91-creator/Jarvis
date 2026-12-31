@@ -100,6 +100,30 @@ export function reditAutrement(reponse: string, commandes: readonly ContenuComma
 /** « Tu peux proposer 25 € pièce », « beaucoup prennent 40 € » : un conseil, pas ce qui est au carnet. */
 const sansConseil = (reponse: string): string => reponse.split(/(?<=[.!?\n])\s*/u).filter((phrase) => !/(?<!\p{L})(?:tu (?:peux|pourrais)|propose|demande-lui|beaucoup|en général|souvent|en moyenne)(?!\p{L})/iu.test(phrase)).join(' ');
 
+const EN_COURS = /(?<!\p{L})(?:(?:te|vous|me|nous) (?:doit|doivent|devait)|en cours|à (?:livrer|préparer|encaisser)|reste(?:nt)? à|toujours (?:active|valable|prévue|bonne|d['’]actualité))(?!\p{L})/iu;
+const PAS_ANNULEE = /(?<!\p{L})(?:n['’](?:est|a|ont|était|avait)|ne|pas|jamais|non)(?!\p{L})[^.!?]{0,25}annul/iu;
+const ANNULEE = /(?<!\p{L})(?:commande|vente|elle|c)(?!\p{L})[^.!?]{0,40}annulée?s?(?!\p{L})/iu;
+
+/** Une commande annulée dite due, en cours ou « pas annulée » ; une autre, dite annulée. */
+function autreEtat(reponse: string, commandes: CommandesIci['commandes']): boolean {
+  const nommees = commandes.filter((one) => nommeClient(reponse, one));
+  const dont = nommees.length ? nommees : commandes;
+  const phrases = reponse.split(/(?<=[.!?\n])\s*/u).filter((phrase) => !/\?\s*$/u.test(phrase));
+  const annulees = dont.filter((one) => one.etat === 'annulee');
+  // Un client qui a aussi une commande en cours : la réponse peut parler de celle-là.
+  const seules = annulees.filter((une) => !dont.some((autre) => autre.etat !== 'annulee' && (autre.client === une.client || !nommees.length)));
+  if (seules.length && phrases.some((phrase) => PAS_ANNULEE.test(phrase))) return true;
+  if (seules.length && !/annul/iu.test(reponse) && phrases.some((phrase) => EN_COURS.test(phrase) && !NIE.test(phrase))) return true;
+  return !annulees.length && dont.length > 0 && phrases.some((phrase) => ANNULEE.test(phrase) && !NIE.test(phrase) && !OFFRE.test(phrase));
+}
+
+/** « La commande de Bruno est annulée, … » quand elle l'est : vrai, ce n'est pas un changement annoncé. */
+function sansAnnulationVraie(reponse: string, commandes: CommandesIci['commandes']): string {
+  const nommees = commandes.filter((one) => nommeClient(reponse, one));
+  const dont = nommees.length ? nommees : commandes;
+  return dont.length && dont.every((one) => one.etat === 'annulee') ? reponse.replace(/[^.!?,;\n]*annulée?s?(?!\p{L})[^.!?,;\n]*[.!?,;\n]*\s*/giu, '') : reponse;
+}
+
 /** Une question, ou un texte à écrire (« un message pour Igor ») : la réponse peut parler de la commande librement. */
 export function demandeUneReponse(dit: string): boolean {
   const lu = readRequest(dit);
@@ -113,7 +137,7 @@ export const demandeUnTexte = (dit: string): boolean =>
 
 /** « C'est corrigé ? », « tu as bien changé le prix ? » : le carnet répond, pas un modèle. */
 export const demandeSiCestFait = (dit: string): boolean =>
-  /^(?:(?:alors|et|donc|du coup|bon|jarvis|euh) )*(?:c est|ca y est c est|tu (?:l |les )?as|est ce que (?:c est|tu (?:l |les )?as)) (?:bien |bon |vraiment |deja |enfin )*(?:corrigee?s?|notee?s?|changee?s?|modifiee?s?|enregistree?s?|mise? a jour|pris en compte|rectifiee?s?|fait)(?: (?:le prix|la quantite|le nombre|la date|le jour|la commande(?: (?:de|d) [a-z ]{2,30})?|la vente|dans (?:le|ton|mon) carnet|cette fois|alors|jarvis))*$/.test(plainOf(dit).trim());
+  /^(?:(?:alors|et|donc|du coup|bon|jarvis|euh) )*(?:c est|ca y est c est|tu (?:l |les )?as|est ce que (?:c est|tu (?:l |les )?as)) (?:bien |bon |vraiment |deja |enfin )*(?:corrigee?s?|notee?s?|changee?s?|modifiee?s?|enregistree?s?|mise? a jour|pris en compte|rectifiee?s?|fait)(?: (?:le prix|pour (?:le prix|la quantite|le nombre|la date|le jour|la commande)|la quantite|le nombre|la date|le jour|la commande(?: (?:de|d) [a-z ]{2,30})?|la vente|dans (?:le|ton|mon) carnet|cette fois|alors|jarvis))*$/.test(plainOf(dit).trim());
 
 /** « Tu es sûr ? », juste après une commande. */
 export const demandeSiCestSur = (dit: string): boolean => /\?/.test(dit) && /^(?:(?:alors|et|donc|bon|jarvis|euh) )*(?:(?:tu es|t es|c est) (?:bien |vraiment )?(?:sure?|certaine?|bon)|sur|vraiment)$/.test(plainOf(dit).trim());
@@ -191,13 +215,15 @@ export function reponseFausse(reponse: string, ici: CommandesIci, agi = false): 
   const { suite, calme } = lien(ici);
   if (autrement && (parle || (suite && (article || client || duCarnet || annonceUnChangement(reponse))) || (calme && (article || duCarnet)) || (article && montant && autreNombre(reponse, commandes) && autrePrix(reponse, commandes)))) return true;
   const autreChose = AUTRE_SUJET.test(simple(dit)) || AILLEURS.test(simple(dit));
-  if (!autreChose && commandes.length > 0 && annonces(reponse, CHANGE_NET)) return true;
+  if (commandes.length > 0 && (client || parle || (!autreChose && (suite || calme))) && autreEtat(reponse, commandes)) return true;
+  const annonce = sansAnnulationVraie(reponse, commandes);
+  if (!autreChose && commandes.length > 0 && annonces(annonce, CHANGE_NET)) return true;
   // « C'est noté » tout seul, juste après : il peut parler d'autre chose ; avec un prix, un jour ou l'article, non.
   const precise = montant || article || client || duCarnet || new RegExp(` (?:${JOURS.join('|')}) `).test(simple(reponse));
   if (!(suite || parle || (calme && precise) || (ici.inachevee && ici.present))) return !autreChose && article && autrement && annonces(reponse, ANNONCE_NOTE);
   // « Oui, c'est noté » répond juste à une question, ou à « merci », tant qu'aucun chiffre ne change.
   const juste = !ici.inachevee && (demandeUneReponse(dit) || isThanks(dit));
-  return annonces(reponse, ANNONCE_CHANGE) || (!juste && annonces(reponse, ANNONCE_NOTE));
+  return annonces(annonce, ANNONCE_CHANGE) || (!juste && annonces(annonce, ANNONCE_NOTE));
 }
 
 /** Ce qui est écrit, à la place de ce qui a été inventé. */
@@ -228,7 +254,7 @@ export async function* sansFausseCorrection(run: AsyncGenerator<AgentEvent>, rec
   let tenir = sur;
   let agi = false;
   let remplace = false;
-  const douteuse = (phrase: string): boolean => annonceUnChangement(phrase) || DU_CARNET.test(phrase) || ici.commandes.some((one) => nommeCommande(phrase, one));
+  const douteuse = (phrase: string): boolean => annonceUnChangement(phrase) || DU_CARNET.test(phrase) || /annul/iu.test(phrase) || EN_COURS.test(phrase) || ici.commandes.some((one) => nommeCommande(phrase, one));
   const sortir = (texte: string): AgentEvent[] => {
     sorti += texte;
     return texte ? [{ type: 'assistant_delta', delta: texte }] : [];
