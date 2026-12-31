@@ -2,7 +2,7 @@
 statut: a-faire
 quand: apres-5086
 code: pret
-controle: a-refaire
+controle: a-corriger
 pour: bureau
 auteur: bureau
 repare: correcteur
@@ -55,3 +55,11 @@ Oui de Dylan le 29 décembre à 12 h 52, **à son tour, en fin de liste**.
   - **Reste, à savoir** : « deux bandeaux 30 et 35 euros » (sans « à ») note l'article « bandeaux 30 » et demande « 35 € en tout, ou chacun ? ». « trois, pas deux » sans « non » part à la discussion, comme avant.
   - **Branche à la suite** : la **15f** doit reprendre `e2e25481`. Elle a déjà la ligne de `unifiedChatSubmit.ts` avec les dépenses en plus : au conflit, garder la sienne.
 - 31/12, 3 h 21 (vérificateur) : je prends le nouveau contrôle d’avance de `e2e25481`.
+- 31/12, 3 h 38 (vérificateur) : **Contrôles d'avance : à corriger**, commit `e2e25481`. Une chose, déjà là avant la réparation (`299f6776`) et que mon premier contrôle avait manquée.
+  - **Le raté** : après « j'ai vendu un bandeau 30 euros à Paul », **« non, c'est 35 euros pas 30 » ne corrige rien** ; pareil avec « c'est 35 euros pas 30 », « non, 35 euros pas 30 », « non, pas 30 euros, 35 euros », « en fait c'est 35 euros et pas 30 ». La phrase part au modèle, qui n'a pas la commande en main : avec un faux modèle qui répond « C'est corrigé », la réponse passe telle quelle et le carnet reste à 30 €. Les mêmes phrases sans « euros » (« non, c'est 35 pas 30 ») sont bien corrigées.
+  - **Attendu** : le prix corrigé, ou une question. C'est une phrase ordinaire, et la carte demande « corriger en une phrase ».
+  - **Bon** : « non, 35 » et ses voisines demandent « le prix, ou le nombre ? » ; les réponses « le prix », « le nombre », « 35 euros », « en tout » sont justes ; « vingt et un », « soixante et onze » bons ; « et mets de la musique » répond « Une chose à la fois » ; les demandes de code avec « commande » ouvrent toujours le Développeur.
+  - **Contrôles** : types bons ; style 0 erreur ; cœur 9 917 verts, 2 sautés ; bureau 2 466 verts, 13 sautés, les 17 rouges connus sous Linux. Environ 80 phrases inventées, dans la vraie session.
+  - **À savoir, sans bloquer** : « le prix c'est 35 » et « 35, pas 30 » sans « non » partent aussi au modèle ; « 3 bandeau » sans « s » ; « mets 35 euros » lance de la musique (même sans aucune commande).
+  - **Deuxième retour de cette carte** pour une correction mal comprise : d'après `REGLES.md`, elle revient à son auteur (bureau). La **15f** reprendra la réparation.
+  - **Pas essayé** : Windows, la voix, le téléphone, un vrai modèle.

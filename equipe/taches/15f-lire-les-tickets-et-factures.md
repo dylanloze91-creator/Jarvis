@@ -2,6 +2,7 @@
 statut: a-faire
 quand: apres-5086
 code: pret
+controle: bon
 pour: bureau
 auteur: bureau
 depend-de: 15b
@@ -33,3 +34,6 @@ Une photo depuis le téléphone : Jarvis lit le fournisseur, la date, le total e
   - **Pas essayé, et c'est le plus important** : la vraie lecture d'une photo. **Pour le testeur, avec Ollama** : vingt tickets dessinés, froissés, sombres ou de travers, sont dans `tests/banc-tickets` avec la commande dans le `README.md`. Bon si « faux » est vide partout. Pas essayé non plus : Windows, le téléphone.
   - **À savoir** : « Les yeux » doivent être allumés. Les photos vont dans la sauvegarde de Jarvis. Cette branche corrige aussi la 15b : « change la commande de Camille : 40 euros », tapé dans la fenêtre, ouvrait le Développeur.
 - 31/12, 3 h 13 (correcteur, comme vérificateur) : je prends les contrôles d'avance de `f2de7983`.
+- 31/12, 3 h 30 (correcteur, comme vérificateur) : **Contrôles d'avance : bon**, commit `f2de7983`. Lectures de tickets inventées (espèces, remise, deux lectures différentes, TVA) et réponses à « je range ? » essayées ; types et style bons ; cœur 10 084 verts ; bureau, les 17 rouges connus sous Linux seulement ; tickets dessinés, noms inventés. **Pas vu** : la vraie lecture d'une photo, Windows, le téléphone.
+  - Limite, pas bloquante : une deuxième photo envoyée avant d'avoir répondu à la première remplace le premier ticket sans le dire.
+  - **Pour réunir** : cette branche doit reprendre `e2e25481` (réparation de la 15b).
