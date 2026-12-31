@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -292,6 +292,23 @@ describe('les limites de la boucle libre', () => {
     } finally {
       delete process.env.NOTES_DEHORS;
     }
+  }, 90_000);
+
+  it.each([true, false])('un lien du projet qui mène hors de la copie : une carte avant tout (acceptée : %s)', async (oui) => {
+    const dehors = mkdtempSync(join(base, 'lien-'));
+    const { cartes, task, h } = await mission(`lien${oui}`, [ecrire('src/calcul.mjs', AVANT, JUSTE), FINI], {
+      answer: (card) => card.toolName !== 'dev_sans_cage' || oui,
+      prep: (path) => {
+        symlinkSync(dehors, join(path, 'partage'), 'dir');
+        symlinkSync(join(path, 'src'), join(path, 'code'), 'dir');
+        symlinkSync('src', join(path, 'dedans'), 'dir');
+      },
+    });
+    expect(cartes).toEqual(['dev_sans_cage']);
+    expect(h.cards[0]!.command).toContain('partage');
+    expect(h.cards[0]!.command).not.toContain('dedans');
+    expect(task.report?.verdict).toBe(oui ? 'success' : 'stopped');
+    if (!oui) expect(vus).toEqual([]);
   }, 90_000);
 
   it('un projet dont les essais lancent node ou un script npm, même par la console : aucune carte', async () => {

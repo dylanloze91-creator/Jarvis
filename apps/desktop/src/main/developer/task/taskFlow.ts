@@ -135,6 +135,7 @@ import { dirname, join, posix } from 'node:path';
 import type { CodeTaskRun, CodeTaskState } from '../../../shared/developerIpc.js';
 import { BOUCLE_MODEL_TOOLS, PROJECT_MODEL_TOOLS, TASK_MODEL_TOOLS } from '../tools/taskTools.js';
 import { headContext } from '../../headContext.js';
+import { liensQuiSortent } from './cage.js';
 import { SandboxNotRestored } from './sandbox.js';
 import { buildTaskReport } from './report.js';
 import type { StyleCheck } from './style.js';
@@ -2253,6 +2254,11 @@ export class TaskRun extends TaskRunBase {
     const node = await this.host.node();
     this.caged = node && this.deps.cages ? await this.deps.cages.poser(this.deps.run, node, this.sandbox!.path, signal) : false;
     this.host.log(this.caged ? 'Cage posée : un programme node n’écrit que dans la copie.' : 'Pas de cage avec ce Node : un accord sera demandé avant de lancer.');
+    const links = liensQuiSortent(this.sandbox!.path);
+    if (links.length && !(await this.accordHorsCage(links.slice(0, 10).join('\n'), `Ce projet contient ${links.length > 1 ? 'des liens qui mènent' : 'un lien qui mène'} hors de la copie : ${links.slice(0, 5).join(', ')}. Le code écrit par le modèle pourrait changer des fichiers en passant par là. Ton accord vaut pour toute cette mission.`, signal))) {
+      state.needsYou = true;
+      throw new TaskStopped(this.finish(step, 'stopped', 'Arrêt : ce projet contient un lien qui mène hors de la copie, et tu n’as pas donné ton accord. Rien n’a été écrit'));
+    }
     // Les essais du projet, avant tout changement : c'est le code de l'utilisateur. On retient ce qu'ils lancent d'autre que node.
     this.deps.cages?.regler(this.sandbox!.path, { mode: 'note' });
     state.baseline = await this.testSeries('baseline', step, signal, pause);

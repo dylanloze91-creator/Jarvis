@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve, sep } from 'node:path';
 import { devPlatform } from '../platform/index.js';
@@ -136,6 +136,38 @@ const inconnu = cp.spawnSync('hostname', []);
 const fermee = refus === 3 && fs.existsSync(join(dehors, 'temoin')) && !fs.existsSync(join(dehors, 'y')) && enfant.stdout.includes('ERR_ACCESS_DENIED') && inconnu.error;
 const serveur = require('node:net').createServer().on('error', () => console.log('RESEAU COUPE')).listen(0, 'localhost', () => { serveur.close(); console.log(fermee ? 'CAGE FERMEE' : 'CAGE OUVERTE'); });
 `;
+
+/**
+ * Les liens de la copie qui mènent dehors (lien suivi par Git, jonction, paquet `file:../…`). Node suit un lien sans
+ * voir qu'il sort : écrire dedans, c'est écrire dehors. Le contenu de `node_modules` n'est regardé qu'à son premier niveau.
+ */
+export function liensQuiSortent(copie: string, max = 20_000): string[] {
+  const racine = devPlatform().pathKey(realpathSync.native(copie));
+  const sortis: string[] = [];
+  const dossiers = [''];
+  for (let vus = 0; dossiers.length && vus < max; vus += 1) {
+    const ici = dossiers.pop()!;
+    let contenu;
+    try {
+      contenu = readdirSync(join(copie, ici), { withFileTypes: true });
+    } catch {
+      continue;
+    }
+    for (const un of contenu) {
+      const chemin = ici ? `${ici}/${un.name}` : un.name;
+      if (un.isSymbolicLink()) {
+        try {
+          const cible = devPlatform().pathKey(realpathSync.native(join(copie, chemin)));
+          if (cible !== racine && !cible.startsWith(racine + sep)) sortis.push(chemin);
+        } catch {
+          // Un lien cassé : ce qu'il vise n'existe pas encore, il pourrait être créé dehors.
+          sortis.push(chemin);
+        }
+      } else if (un.isDirectory() && un.name !== '.git' && !/(?:^|\/)node_modules\/(?:\.bin|[^@/]+|@[^/]+\/[^/]+)$/u.test(chemin)) dossiers.push(chemin);
+    }
+  }
+  return sortis;
+}
 
 /** Ce qui peut être lancé en plus de node : rien, ces programmes-là, tout, ou « note » (tout, et on retient les noms). */
 export type ReglesEnfants = { mode: 'garde' | 'note' | 'tout'; programmes?: readonly string[] };

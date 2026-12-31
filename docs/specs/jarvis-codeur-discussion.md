@@ -73,6 +73,7 @@ Sauf mention, l'essai est dans `apps/desktop/src/main/developer/task/boucleLibre
 | Du code caché à la relecture (ignoré par Git, « binaire », autre nom) | Il est lu, ou rien n'est lancé | rien n'est lancé sans avoir été relu |
 | Un programme écrit, renomme ou vide un fichier hors de la copie | La cage de Node le refuse, quelle que soit la façon d'écrire le chemin | écrire hors de la copie (sept formes, seul et dans les essais) |
 | Le code lance un autre programme (console, git), même déguisé | Arrêté au moment du lancement ; si les essais du projet en ont besoin, une carte au départ | un programme déguisé ne sort pas non plus ; un projet dont les essais lancent git |
+| Un lien du projet mène hors de la copie | Une carte avant tout travail | un lien du projet qui mène hors de la copie |
 | Un essai d'avant est affaibli pour passer au vert | Ceux d'origine sont rejoués avec le nouveau code ; jamais « Réussie » s'ils échouent | un essai d'avant affaibli |
 | Le programme n'est pas node, il ne peut pas être enfermé | Un accord avant de le lancer, une fois par mission ; refusé, arrêt | un essai lancé par autre chose que node |
 | Un fichier protégé changé en douce | Remis comme avant, ou comme accepté | un fichier protégé garde sa carte ; un essai qui change un fichier protégé ; une carte acceptée vaut pour ce contenu-là |
