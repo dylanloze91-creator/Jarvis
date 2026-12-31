@@ -1,10 +1,11 @@
 ---
-statut: en-cours
+statut: a-verifier
 code: pret
-controle: bon
-pour: correcteur
+controle: a-refaire
+pour: testeur windows
 auteur: bureau
 depend-de: 15b
+repare: correcteur
 ---
 
 # 15f — Lire les tickets et les factures en photo
@@ -74,3 +75,10 @@ Une photo depuis le téléphone : Jarvis lit le fournisseur, la date, le total e
   - **Pas essayé** : Windows, un vrai modèle (faits par le testeur à 8 h 58), un vrai téléphone.
 - 31/12, 10 h 07 (responsable) : `quand:` retiré, la carte entre dans la version d'après. Les tickets sont bons, mais **dans la grande fenêtre une photo jointe n'arrive jamais à Jarvis** (vu par le testeur Windows, 4 h 13) : `Dashboard.tsx` oublie le troisième argument de `sendText`. La carte ne peut pas servir là sans ça. À réparer dans cette carte, avec l'essai qui l'aurait vu (photo **et** vidéo, grande et petite fenêtre). Puis testeur Windows. La 11b et la 11d se réunissent sans l'attendre.
 - 31/12, 10 h 33 (correcteur) : je prends la photo perdue dans la grande fenêtre, sur `claude/equipe-15f-tickets`.
+- 31/12, 10 h 37 (correcteur) : **réparée, à vérifier**, `claude/equipe-15f-tickets` @ `29c4af24` (un seul fichier : `Dashboard.tsx`, plus son essai).
+  - **Reproduit** : dans la grande fenêtre, la photo et la vidéo jointes tombaient à l'envoi ; la petite les transmettait.
+  - **La cause** : la grande fenêtre redéclarait l'envoi avec deux informations seulement (la phrase, tapée ou dite). Elle prend maintenant la vraie déclaration : les pièces jointes passent, et un raccourci de ce genre serait refusé par le contrôle des types.
+  - **Essayé** : `Dashboard.send.test.tsx`, photo et vidéo, grande et petite fenêtre ; sans la réparation, les deux essais de la grande fenêtre ratent. Essais de la fenêtre 245 verts ; types bons, style 0 erreur, construction bonne.
+  - **Pas essayé** : la suite complète, Windows, un vrai modèle.
+  - **Pour le testeur Windows** : grande fenêtre, joindre une photo de ticket, « range ce ticket » ; puis une vidéo et une question. **Pour le vérificateur** : la part sans Windows de `29c4af24`.
+  - **Vu à côté, pas réparé** (ancien, hors de cette carte, touche une protection) : **pour le responsable**. Une phrase dite sans « Jarvis » juste après une réponse perd, depuis la fenêtre de discussion du PC, la marque « à vérifier » : Jarvis ne contrôle alors pas qu'elle lui est adressée. Lu dans le code (`App.tsx` `onVoiceTranscript` → `deliverVoiceTranscript` → `UnifiedJarvisChat`), pas essayé à la voix.

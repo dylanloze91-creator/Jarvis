@@ -52,9 +52,10 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Correcteur
 
-- **État** : terminé, 31/12 9 h 39
+- **État** : terminé, 31/12 10 h 37
 - **Contrôles d'avance bons** (sans Windows) : le tri des ratés (11b, `2cb3d2cf`), les tickets avec les avoirs (15f, `d4377921`) et « la nuit » (15c, `ec18f81d`).
-- **Prêtes à réunir, dans cet ordre** : 11b, 11d, 15f, 15c, une fois leur attente levée par le responsable.
+- **Réparée, à vérifier** : la photo jointe perdue dans la grande fenêtre (15f, `29c4af24`), vidéo comprise ; 11b et 11d prêtes à réunir sans l’attendre, puis 15c.
+- **Pour le responsable** : depuis la fenêtre du PC, une phrase dite sans « Jarvis » n’est plus contrôlée « est-ce à lui qu’on parle ? » (ancien, pas réparé, détail sur la carte 15f).
 - **À demander à Dylan** : rien
 
 ## Testeur Windows
