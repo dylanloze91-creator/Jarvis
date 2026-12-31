@@ -32,3 +32,10 @@ Demande de Dylan, 30 décembre : les bases d'abord, stables ensemble ; les déta
 - **04l, souvenirs cités** (senior, 30/12) : « on s'est mariés quand ? », « il a coûté combien le canapé ? », « je suis garé où ? » ne retrouvent pas un fait dit avec d'autres mots ; après « non, c'est faux, c'est… », l'ancienne phrase est citée aussi, après la nouvelle.
 - **04l, tournures sans « mon » ni « j'ai »** (testeur, 31/12) : « elle répète où la chorale ? », « on signe quand chez le notaire ? », « le portail il fait quelle largeur ? », « ils sont où les passeports ? » ne sont pas cherchées dans les discussions ; « il s'appelle comment mon jardinier ? » cite « j'aime bien le jardin ».
 - **Carte graphique inventée** (testeur, 31/12) : « quelle carte graphique j'ai dans mon pc ? » : le petit modèle invente (« NVIDIA intégrée à ton i7 ») ou dit qu'il n'y a pas accès. Déjà vrai avant la 04l.
+- **Essai de tout ensemble de la 5.0.86** (testeur, 31/12), défauts anciens ou légers, rien de réparé :
+  - « quels programmes sont ouverts ? » abandonne à 15 s quand le PC est chargé : demander le temps de calcul de chaque programme protégé coûte cher à Windows. Jarvis dit qu'il n'a pas pu.
+  - Atelier : « fais-le deux fois plus haut » passe de 20 à 25 mm, et la réponse montre bien 25 ; juste après « ça te va ? », « fais-le deux fois plus haut » vaut « oui » et ne change rien.
+  - « et le testeur il fait quoi ? », juste après « où en est l'équipe ? » : le petit modèle raconte n'importe quoi.
+  - « réfléchis bien : … j'arrive à quelle heure ? » ne va pas à Qwen 4 (le mot « heure »), et le petit modèle se trompe dans le calcul.
+  - « écris-moi un mail court… » : le petit modèle écrit mal, une fois sur cinq un texte sans queue ni tête.
+  - Téléphone : « crée un fichier tel.txt avec salut dedans » crée « salut.txt », et le dit.

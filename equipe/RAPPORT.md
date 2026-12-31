@@ -13,12 +13,12 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Testeur
 
-- **État** : terminé, 31/12 0 h 59. La 3080 est libre.
-- **Version commune, vérifiée sur Windows** : 12 805 essais bons, aucun raté, mémoire des discussions comprise.
-- **Mémoire des discussions** : réunie. 19 souvenirs sur 20 dans une discussion de 300 échanges, aucun faux souvenir.
-- **Qwen 4** : ses dix missions sont faites. La dernière, une page pour partager les frais, est allée de la demande au résultat par la fenêtre seule : 12 sur 15, puis 15 sur 15.
-- **Page blanche et deuxième modification refusée** : réparées et essayées en vrai, mais renvoyées : la page vérifiée en cachette pouvait allumer la caméra. Chez le senior ; je revérifie sous Windows ensuite.
-- **À demander à Dylan** : rien.
+- **État** : au travail, 31/12 1 h 31. Essai de tout ensemble de la 5.0.86, avec le petit modèle et Qwen 4 sur la 3080 (oui de Dylan).
+- **5.0.86 : pas encore publiable.** L'essai a trouvé un vrai recul : « je mesure 1 m 80, c'est quoi en pieds ? » recevait « je ne retrouve pas ça ». Réparé, le vérificateur doit le contrôler (04l). Il manque aussi la 03z, puis la suite complète.
+- **Bon, dans la vraie fenêtre** : mémoire des discussions, parler de l'équipe, listes, rappels, réveil, minuteur, notes, atelier sans imprimer, musique refusée comme prévu dans un essai, Qwen 4 sur un long texte et une énigme.
+- **Bon, par le téléphone** (la vraie porte du téléphone, sans vrai téléphone) : code faux refusé, listes, rappels, et ce qui y est dit est retrouvé sur le PC.
+- **Reste à faire** : une mission de code avec la 03z réparée. Six petits défauts anciens notés dans PEAUFINAGE.
+- **À demander à Dylan** : rien. Il autorise la publication si toutes les conditions sont remplies, puis la mise à jour de son Jarvis et son lancement (31/12, dans ma session).
 
 ## Vérificateur
 
