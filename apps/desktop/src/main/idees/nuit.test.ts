@@ -344,7 +344,7 @@ describe('ce qu’il demande', () => {
     expect(await h.dit('creuse cette idée cette nuit')).toContain('Réponses vérifiées');
     h.world.internet = true;
     h.world.tete = false;
-    expect(await h.dit('creuse cette idée cette nuit')).toContain('Qwen 4');
+    expect(await h.dit('creuse cette idée cette nuit')).toContain('il me faut ma tête');
     expect(await h.dit('tu creuses quoi cette nuit ?')).toContain('Rien');
   });
   it('à l’enceinte : une phrase, jamais la page', async () => {

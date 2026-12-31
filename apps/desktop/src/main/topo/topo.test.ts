@@ -349,7 +349,7 @@ describe('le topo de l’équipe (carte 11c)', () => {
     const none = setup();
     none.world.model = null;
     await none.until(at(10, 1));
-    expect(none.sent[0]!.message).toMatch(/Qwen 4 n’a pas pu/);
+    expect(none.sent[0]!.message).toMatch(/je n’ai pas pu le préparer/);
   });
 
   it('dix bons de suite : il part sans relecture ; un topo parti faux, ou un nouveau modèle, la ramène', async () => {

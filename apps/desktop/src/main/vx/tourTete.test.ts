@@ -26,7 +26,7 @@ describe('un seul se sert de Qwen 4 à la fois', () => {
     let passe = false;
     const attente = jarvis.prendre().then((rendre) => ((passe = true), rendre));
     await jusqua(() => jarvis.attente() !== null);
-    expect(jarvis.attente()).toBe('VX se sert de Qwen 4 : j’attends mon tour');
+    expect(jarvis.attente()).toBe('VX se sert de mon grand modèle : j’attends mon tour');
     expect(passe).toBe(false);
     rendreVx();
     (await attente)();
@@ -71,7 +71,7 @@ describe('un seul se sert de Qwen 4 à la fois', () => {
 
   it('dix minutes au plus, puis c’est dit ; jamais devant', async () => {
     const rendre = await tour('vx').prendre();
-    await expect(tour('jarvis', { attenteMaxMs: 40 }).prendre()).rejects.toThrow('VX se sert encore de Qwen 4');
+    await expect(tour('jarvis', { attenteMaxMs: 40 }).prendre()).rejects.toThrow('VX se sert encore de mon grand modèle');
     expect(JSON.parse(await readFile(chemin(), 'utf8'))).toMatchObject({ qui: 'vx' });
     rendre();
   });

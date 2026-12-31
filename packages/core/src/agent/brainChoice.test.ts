@@ -4,7 +4,7 @@ import { createMessage } from '../types.js';
 import type { AgentEvent } from './agent.js';
 import { speakerWarmupRequests } from '../speaker/warmup.js';
 import { ollamaLoadOptions } from '../vitesse/options.js';
-import { ANCIENNES_ANNONCES, MODELE_TETE, modeleTete, REPARTITION_PROPOSEE } from '../modeles/index.js';
+import { MODELE_TETE, modeleTete, REPARTITION_PROPOSEE } from '../modeles/index.js';
 import { modelsToCheck } from '../health/models.js';
 import {
   activeOrchestra,

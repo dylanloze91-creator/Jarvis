@@ -58,7 +58,7 @@ import {
 import { teamViewToolNames } from './teamFacades.js';
 import { modelNumCtx } from '../vitesse/contexteTete.js';
 import { OLLAMA_RECOMMENDED_NUM_CTX } from '../providers/ollama.js';
-import { applyBrainChoice, teteAssignment, type BrainChoice } from './brainChoice.js';
+import { applyBrainChoice, teteAssignment } from './brainChoice.js';
 
 export * from './orchestraTeams.js';
 export * from './brainChoice.js';
