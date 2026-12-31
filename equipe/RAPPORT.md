@@ -23,9 +23,10 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Vérificateur
 
-- **État** : terminé, 31/12, 3 h 21
-- **Page à ouvrir d'un double-clic** (03z) : bon sans Windows (`eb8c842e`). Une page qui part seule sur Internet est de nouveau refusée ; rien n'est sorti pendant mes essais.
-- **Reste** : le testeur Windows rejoue ce dernier refus, car celui qui l'a écrit ne peut pas être le seul à le juger.
+- **État** : terminé, 31/12, 3 h 54
+- **« Où j'en étais ? »** (15a) : bon d'avance après réparation (`d2ae2976`). Elle peut taire un souci noté sans ponctuation après « réglé » ; détail sur la carte.
+- **Commandes à la voix** (15b) : à corriger. « Non, c'est 35 euros pas 30 » ne changeait rien ; le bureau l'a reprise.
+- **Page à ouvrir d'un double-clic** (03z) : bon sans Windows (`eb8c842e`).
 - **À demander à Dylan** : rien.
 
 ## Bureau
