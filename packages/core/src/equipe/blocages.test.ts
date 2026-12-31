@@ -126,4 +126,28 @@ describe('ce qui se dit, et qui se relance', () => {
     expect(lu('- 30/12, 9 h (testeur) : **à corriger**\n- 30/12, 9 h 10 (vérificateur) : à corriger\n- 30/12, 9 h 20 (testeur) : précision.')).toBe(1);
     expect(lu('- 30/12, 9 h (senior) : raté compris, corrigé.')).toBeUndefined();
   });
+  it('les renvois écrits comme le testeur les écrit comptent aussi', () => {
+    const lu = (verdict: string) =>
+      readTeamCard('21-x.md', `---\nstatut: a-corriger\npour: senior\n---\n# 21 — X\n${[9, 11, 13].map((h) => `- 30/12, ${h} h (senior) : **fait, à vérifier**.\n- 30/12, ${h} h 30 (testeur) : ${verdict}`).join('\n')}`)!.sentBack ?? 0;
+    for (const verdict of [
+      '**essai en vrai : à corriger, un seul point**.',
+      '**essai en vrai de `abc1234` : la méthode marche, un point à corriger**.',
+      'relecture de `abc1234`, à corriger.',
+      '`abc1234`, sous Windows : **à corriger**, un point.',
+      '**contrôle de l’étape 1 : pas validée, à corriger (senior)**.',
+      '**Contrôles d’avance : à corriger**, commit `abc1234`.',
+      'mes deux ratés rejoués : **toujours à corriger**, pour le premier.',
+    ])
+      expect([verdict, lu(verdict)]).toEqual([verdict, 3]);
+    for (const autre of [
+      '**validée**, avec un défaut à corriger dans la 21a.',
+      '**vérifiée, bonne**. La suivante, elle, est à corriger.',
+      'rien à contrôler ici : le code est dans les 10b (validée), 10c (à corriger) et 10d.',
+      '**à vérifier**. La cause : les cartes à corriger n’étaient pas nommées.',
+      'je prends les deux cartes à corriger (21 puis 22).',
+      'bon pour ce qui se vérifie ici. La carte reste « à corriger » pour la mission.',
+      'bon sans Windows : rien à corriger.',
+    ])
+      expect([autre, lu(autre)]).toEqual([autre, 0]);
+  });
 });
