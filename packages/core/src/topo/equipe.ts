@@ -76,6 +76,12 @@ function lastNews(text: string, about?: RegExp): (WrittenAt & { by: string }) | 
 /** Une ligne qui renvoie la carte : elle commence par le verdict. « Corrigé » ou « raté compris » n'en sont pas. */
 const SENT_BACK = /^[\s:*—–-]*(?:contrôles sans windows[^:\n]{0,80}:[\s*]*)?(?:à corriger|a corriger|pas bon(?:ne)?|renvoyée?|pas validée?)(?!\p{L})/iu;
 
+/**
+ * Le testeur annonce son verdict après dire ce qu'il a essayé : « essai en vrai : à corriger », « relecture de …, à
+ * corriger ». Il ne compte que s'il ferme sa phrase ; « les cartes à corriger », « avec un défaut à corriger dans » non.
+ */
+const SENT_BACK_AFTER = /^(?![\s:*—–-]*(?:je\s|j['’]|validée|vérifiée|bon|part\s|rendue|corrigée|à vérifier))[^\n]{0,140}?(?:[:,][\s*]*(?:toujours )?|pas validée,\s*|(?<!\p{L})(?:un|deux|trois)(?: seul)? points? )à corriger(?=\s*(?:$|\*\*|[.,;:(]))/iu;
+
 /** « Part Windows bonne, le raté est corrigé » est un avis, pas une remise. */
 const HANDED = /^(?![\s:*—–-]*(?:part |bon(?:ne)?s?(?!\p{L})|validée?|contrôl|vérifiée?|relue?))[^\n]{0,120}?(?<!\p{L})(?:rendue?s?|à vérifier|corrigée?s?)(?!\p{L})/iu;
 
@@ -86,7 +92,7 @@ function roundsBack(text: string): number {
   let refused: string | null = null;
   for (const found of text.matchAll(JOURNAL)) {
     const by = found[5]!.split(',')[0]!.trim();
-    if (!SENT_BACK.test(found[6]!)) refused = by === refused ? refused : null;
+    if (!SENT_BACK.test(found[6]!) && !SENT_BACK_AFTER.test(found[6]!)) refused = by === refused ? refused : null;
     else {
       if (refused === null) rounds += 1;
       refused = by;

@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { Chef, placeDevant } from '../src/chef.js';
 import { blocages, devantQui } from '../src/etat/blocages.js';
-import { calculer, instant, lireCarte, lireRapport } from '../src/etat/lecture.js';
+import { calculer, genre, instant, lireCarte, lireRapport } from '../src/etat/lecture.js';
 import { situation } from '../src/etat/situation.js';
 import { aCote, longueur, planPour } from '../src/plan.js';
 
@@ -81,4 +81,22 @@ test('il atteint la place devant chacun, sans traverser un meuble, et le regarde
     assert.ok(Math.hypot(g.position.x - maison.x, g.position.z - maison.z) < 1e-6);
     assert.deepEqual(bouge, [false, true]);
   }
+});
+
+test('les renvois écrits comme le testeur les écrit comptent aussi', () => {
+  const genres = (lignes) => lignes.map((l) => genre(l));
+  assert.deepEqual(genres([
+    '**essai en vrai : à corriger, un seul point**.',
+    '**essai en vrai de `abc1234` : la méthode marche, un point à corriger**.',
+    'relecture de `abc1234`, à corriger.',
+    '`abc1234`, sous Windows : **à corriger**, un point.',
+    '**contrôle de l’étape 1 : pas validée, à corriger (senior)**.',
+    '**Contrôles d’avance : à corriger**, commit `abc1234`.',
+  ]), Array(6).fill('renvoyee'));
+  for (const autre of [
+    'rien à contrôler ici : le code est dans les 10b (validée), 10c (à corriger) et 10d.',
+    'la cause : les cartes à corriger n’étaient pas nommées.',
+    'je prends les deux cartes à corriger (21 puis 22).',
+    'bon sans Windows : rien à corriger.',
+  ]) assert.notEqual(genre(autre), 'renvoyee', autre);
 });
