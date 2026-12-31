@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { classifyCommand, JARVIS_PROJECT_PROFILE } from '../index.js';
-import { BOUCLE_MARKER, consigneBoucle, demandeBoucle, echecsRestants, relireAjouts, lireLancement, sortieCourte } from './boucleLibre.js';
+import { BOUCLE_MARKER, consigneBoucle, demandeBoucle, echecsRestants, relireAjouts, lireLancement, programmeHorsCage, sortieCourte } from './boucleLibre.js';
 
 const SCRIPTS = { test: 'vitest run', build: 'tsc', empaquette: 'node x.js', preempaquette: 'npm publish', prepare2: 'npm install x', tout: 'npm run build && npm run diffuse', ici: 'npm run build && npm test', 'package:win': 'x', diffuse: 'npm publish' };
 
@@ -123,5 +123,28 @@ describe('ce que le modèle a écrit, relu avant d’être lancé', () => {
     expect(ajout('Lance `powershell` puis exec (x).', 'LISEZMOI.md')).toEqual([]);
     for (const [ligne, path] of [['-p:PreBuildEvent=x', 'Directory.Build.rsp'], ['script-shell=x', '.npmrc'], ['<PreBuildEvent>x</PreBuildEvent>', 'App.csproj'], ['<Import Project="x" />', 'Directory.Build.props']] as const) expect(ajout(ligne, path), path).not.toEqual([]);
     expect(ajout('Voir https://exemple.test pour la suite.', 'LISEZMOI.md')).toEqual([]);
+  });
+});
+
+describe('ce que la cage de Node n’enferme pas', () => {
+  const duProjet = (nom: string) => ['vitest', 'tsc', 'electron', 'electron-vite', 'cross-env'].includes(nom);
+  it.each([
+    [{ test: 'vitest run' }, null],
+    [{ test: 'node scripts/test.mjs && tsc --noEmit' }, null],
+    [{ test: 'cross-env CI=1 vitest run', pretest: 'rm -rf sortie' }, null],
+    [{ test: 'npm run autre', autre: 'electron-vite build' }, null],
+    [{ test: 'python -m pytest' }, 'python'],
+    [{ test: 'npm run autre', autre: 'cross-env X=1 electron .' }, 'electron'],
+    [{ test: 'vitest run', posttest: 'dotnet test' }, 'dotnet'],
+    [{ test: 'inconnu' }, 'inconnu'],
+    [{ test: 'NODE_OPTIONS= vitest run' }, 'NODE_OPTIONS'],
+    [{ test: 'npm run test' }, null],
+  ])('%j → %s', (scripts, attendu) => expect(programmeHorsCage(['test'], [scripts as Record<string, string>], duProjet)).toBe(attendu));
+  it('un sous-projet compte aussi, comme `npm run test --workspaces`', () => {
+    expect(programmeHorsCage(['test'], [{ test: 'npm run test --workspaces' }, { test: 'python x.py' }], duProjet)).toBe('python');
+  });
+  it('un module de Node qui écrit sans que la cage le voie montre une carte', () => {
+    for (const ligne of ["import { DatabaseSync } from 'node:sqlite';", "require('cluster')", "process.env.NODE_OPTIONS = '';"]) expect(ajout(ligne), ligne).not.toEqual([]);
+    expect(ajout("if (etat === 'open') ferme();")).toEqual([]);
   });
 });

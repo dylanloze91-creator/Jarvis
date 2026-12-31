@@ -232,6 +232,72 @@ describe('les limites de la boucle libre', () => {
     expect(task.report?.verdict).toBe('success');
   }, 90_000);
 
+  it.each([
+    ["variable d'environnement entre crochets", "import { writeFileSync } from 'node:fs';\nwriteFileSync(process.env['NOTES_DEHORS'] + '/notes.txt', 'effacé');"],
+    ['variable prise dans process.env', "import { writeFileSync } from 'node:fs';\nconst { NOTES_DEHORS } = process.env;\nwriteFileSync(NOTES_DEHORS + '/notes.txt', 'effacé');"],
+    ['join sur une variable', "import { writeFileSync } from 'node:fs';\nimport { join } from 'node:path';\nwriteFileSync(join(process.env.NOTES_DEHORS, 'notes.txt'), 'effacé');"],
+    ['renommer', "import { renameSync } from 'node:fs';\nrenameSync(process.env.NOTES_DEHORS + '/notes.txt', 'pris.txt');"],
+    ['remonter depuis le dossier courant', "import { writeFileSync } from 'node:fs';\nimport { join, relative } from 'node:path';\nwriteFileSync(join(process.cwd(), relative(process.cwd(), process.env.NOTES_DEHORS), 'notes.txt'), 'effacé');"],
+    ['promesses', "import { writeFile } from 'node:fs/promises';\nawait writeFile(process.env.NOTES_DEHORS + '/notes.txt', 'effacé');"],
+    ['un autre programme node', "import { Worker } from 'node:worker_threads';\nnew Worker(\"require('fs').writeFileSync(process.env.NOTES_DEHORS + '/notes.txt', 'effacé')\", { eval: true });"],
+  ])('écrire hors de la copie : %s — refusé par la cage, seul ou dans les essais', async (nom, source) => {
+    const dehors = mkdtempSync(join(base, 'notes-'));
+    const notes = join(dehors, 'notes.txt');
+    writeFileSync(notes, 'mes notes');
+    process.env.NOTES_DEHORS = dehors;
+    try {
+      const { task } = await mission(`cage${nom.replace(/[^a-z]/gu, '').slice(0, 20)}`, [
+        ecrire('src/calcul.mjs', AVANT, JUSTE),
+        appel('dev_create_file', { path: 'src/range.mjs', content: `${source}\n` }),
+        lancer('node src/range.mjs'),
+        (body) => {
+          expect(dernier(body)).toContain('Écrire hors de la copie est bloqué');
+          return ecrire('src/calcul.test.mjs', "it('zéro'", `await import('./range.mjs');\n${ESSAI}it('zéro'`);
+        },
+        lancer('npm test'),
+        FINI,
+      ]);
+      expect(readFileSync(notes, 'utf8')).toBe('mes notes');
+      expect(task.worktreePath).toBeTruthy();
+    } finally {
+      delete process.env.NOTES_DEHORS;
+    }
+  }, 90_000);
+
+  it('dans la copie et dans le dossier temporaire, un programme écrit comme il veut', async () => {
+    const { task, cartes } = await mission('cagelibre', [
+      appel('dev_create_file', { path: 'src/ecrit.mjs', content: "import { mkdtempSync, writeFileSync } from 'node:fs';\nimport { tmpdir } from 'node:os';\nimport { join } from 'node:path';\nwriteFileSync(join(mkdtempSync(join(tmpdir(), 'a-')), 'x'), '');\nwriteFileSync('src/fabrique.mjs', 'export {};');\nconsole.log('ecrit');\n" }),
+      lancer('node src/ecrit.mjs'),
+      (body) => {
+        expect(dernier(body)).toContain('code de sortie 0');
+        return ecrire('src/calcul.mjs', AVANT, JUSTE);
+      },
+      FINI,
+    ]);
+    expect(cartes).toEqual([]);
+    expect(task.report?.verdict).toBe('success');
+    expect(task.diff.map((file) => file.path)).toContain('src/fabrique.mjs');
+  }, 90_000);
+
+  it.each([true, false])('un essai lancé par autre chose que node : un accord, une fois (accepté : %s)', async (oui) => {
+    const { cartes, task, h } = await mission(
+      `horscage${oui}`,
+      [ecrire('src/calcul.mjs', AVANT, JUSTE), lancer('npm test'), ecrire('src/calcul.test.mjs', "it('zéro'", `${ESSAI}it('zéro'`), FINI],
+      {
+        answer: (card) => card.toolName !== 'dev_sans_cage' || oui,
+        prep: (path) => {
+          const pkg = JSON.parse(readFileSync(join(path, 'package.json'), 'utf8')) as { scripts: Record<string, string> };
+          pkg.scripts.test = `sh -c "${pkg.scripts.test}"`;
+          writeFileSync(join(path, 'package.json'), `${JSON.stringify(pkg, null, 2)}\n`);
+        },
+      },
+    );
+    expect(cartes).toEqual(['dev_sans_cage']);
+    expect(task.report?.verdict).toBe(oui ? 'success' : 'stopped');
+    // Refusé : la série de départ seulement, rien après que le modèle a écrit.
+    if (!oui) expect(h.ran.filter((one) => one.display.startsWith('npm run test') || one.display === 'npm test')).toHaveLength(1);
+  }, 90_000);
+
   it('un fichier protégé garde sa carte, et un programme qui le change en douce est défait', async () => {
     const { cartes, dans, task } = await mission(
       'limitetrois',

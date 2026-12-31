@@ -5,6 +5,7 @@ import { COMMANDES_PERMISES, DOTNET_ENV, defineTool, lireLancement, sortieCourte
 import { devPlatform } from '../platform/index.js';
 import { displayCommand, type Runner, type RunSpec } from '../runner.js';
 import { suiteEnv, type NodeTools } from '../task/suites.js';
+import { HORS_CAGE } from '../task/cage.js';
 import type { Sandbox } from '../task/sandbox.js';
 import { fail, guarded } from './common.js';
 import { resolveInRepo } from './jail.js';
@@ -99,7 +100,8 @@ export function createLancerTools(deps: LancerDeps): RegisteredTool[] {
           const sortie = sortieCourte([fait.stdout, fait.stderr].filter((texte) => texte.trim()).join('\n--- erreurs ---\n')) || '(rien n’est sorti)';
           const fin = fait.timedOut ? `arrêtée au bout de ${LANCER_MS / 60_000} minutes, elle ne finissait pas` : `code de sortie ${fait.code}${fait.code === 0 ? '' : ' : elle a échoué'}`;
           // Une commande qui échoue a répondu : le modèle doit lire sa sortie, ce n'est pas un raté de l'outil.
-          return toolSuccess(`${commande}\n${fin}\n${sortie}`);
+          const bloque = /ERR_ACCESS_DENIED/u.test(`${fait.stdout}${fait.stderr}`) ? `\n${HORS_CAGE}` : '';
+          return toolSuccess(`${commande}\n${fin}\n${sortie}${bloque}`);
         }),
     }),
     defineTool({

@@ -32,6 +32,7 @@ import { previewWrite } from './preview.js';
 import type { Sandbox } from './sandbox.js';
 import type { StyleCheck } from './style.js';
 import type { NodeTools } from './suites.js';
+import type { Cages } from './cage.js';
 
 export type StepFn = (id: string, status: DevStepStatus, detail?: string) => void;
 export type AddStepFn = (id: string, label: string, beforeId?: string) => void;
@@ -155,6 +156,8 @@ export interface TaskDeps {
   graceMs?: number;
   modelRuns?(): Promise<readonly ModelRunRecord[]>;
   recordModelRun?: (record: Omit<ModelRunRecord, 'at'>) => Promise<void>;
+  /** Carte 12 — les cages posées sur `run`. */
+  cages?: Cages;
 }
 
 const FILE_TOOLS = new Set([

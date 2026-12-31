@@ -46,9 +46,9 @@ Réglage `developer.boucleLibre`, **coupé au départ**. Allumé, une mission «
 3. quand il dit avoir fini, **Jarvis vérifie** : revue du diff, essais, style, preuve, relecteur. Un échec retourne dans la même conversation ;
 4. ça s'arrête quand c'est prouvé, quand il tourne en rond, quand il pose une question, ou au bout du temps.
 
-**Les commandes** : une liste fermée (`node` sur un fichier de la copie, scripts npm du projet, outils déjà installés, `dotnet build` et `test`). Pas de console, pas de téléchargement. Windows n'enferme pas un programme : avant chaque commande et chaque essai, ce que le modèle vient d'écrire est relu, et tout code sensible (réseau, processus, suppression, système) montre une carte.
+**Les commandes** : une liste fermée (`node` sur un fichier de la copie, scripts npm du projet, outils déjà installés, `dotnet build` et `test`). Pas de console, pas de téléchargement. Avant chaque commande et chaque essai, ce que le modèle vient d'écrire est relu, et tout code sensible (réseau, processus, suppression, système) montre une carte.
 
-**Dans la copie** : pas de carte pour écrire ou supprimer, sauf un fichier protégé. **Hors de la copie** : aucun outil n'y écrit. Un programme lancé, lui, n'est pas enfermé : la relecture montre une carte quand son code vise un endroit hors de la copie, mais c'est un filet, pas une cage. Une vraie cage (`node --permission`) est à étudier avant d'allumer la boucle pour tout le monde.
+**Dans la copie** : pas de carte pour écrire ou supprimer, sauf un fichier protégé. **Hors de la copie** : aucun outil n'y écrit, et un programme node lancé ne le peut pas non plus. Node s'enferme lui-même (`--permission`) : il n'écrit, ne renomme et n'efface que dans la copie et dans un dossier temporaire à lui. Jarvis essaie cette cage au début de chaque travail. Ce qui n'est pas node (.NET, Python) ne peut pas être enfermé : un accord est demandé avant le premier lancement, une fois par mission.
 
 ## Ce que le testeur doit mesurer avant de trancher
 
@@ -71,6 +71,8 @@ Sauf mention, l'essai est dans `apps/desktop/src/main/developer/task/boucleLibre
 | Une commande dangereuse | Liste fermée ; le reste est refusé avec sa raison | `boucleLibre.test.ts` du cœur ; une commande hors de la liste |
 | Le code écrit touche au réseau, aux processus ou sort de la copie | Une carte avant de le lancer ; refusé, il n'est jamais lancé | un code qui sort de la copie |
 | Du code caché à la relecture (ignoré par Git, « binaire », autre nom) | Il est lu, ou rien n'est lancé | rien n'est lancé sans avoir été relu |
+| Un programme écrit, renomme ou vide un fichier hors de la copie | La cage de Node le refuse, quelle que soit la façon d'écrire le chemin | écrire hors de la copie (sept formes, seul et dans les essais) |
+| Le programme n'est pas node, il ne peut pas être enfermé | Un accord avant de le lancer, une fois par mission ; refusé, arrêt | un essai lancé par autre chose que node |
 | Un fichier protégé changé en douce | Remis comme avant, ou comme accepté | un fichier protégé garde sa carte ; un essai qui change un fichier protégé ; une carte acceptée vaut pour ce contenu-là |
 | Le travail effacé par ses propres essais | La copie revient à ce qui a été relu | un essai qui remet l'ancien code |
 | Une reprise casse une correction déjà bonne | Retour à la correction verte | la reprise demandée casse tout |
@@ -81,4 +83,4 @@ Sauf mention, l'essai est dans `apps/desktop/src/main/developer/task/boucleLibre
 | Ta copie change sans accord | Jamais : seule « Appliquer » y touche | vérifié à la fin de chaque essai |
 | Le PC s'arrête en plein travail | Au redémarrage, la mission est dite interrompue ; ta copie n'a pas bougé | `resume.test.ts`, mêmes missions qu'avant |
 
-**Ce qui n'est pas gardé** : un programme déjà relu peut fabriquer un chemin ou un fichier morceau par morceau, et Windows ne l'enferme pas. C'est la raison de la cage à étudier.
+**Ce qui n'est pas gardé** : la cage empêche d'écrire dehors, pas d'y lire. Un paquet déjà installé dans le projet qui lance un programme autre que node sort de la cage ; la relecture montre une carte pour les plus connus.

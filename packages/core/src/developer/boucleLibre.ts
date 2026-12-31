@@ -102,6 +102,50 @@ function scriptInterdit(script: string, scripts: Readonly<Record<string, string>
   });
 }
 
+/** Des gestes de la console, écrits dans le script du projet : ils ne lancent pas le code du modèle. */
+const GESTES = new Set(['echo', 'cd', 'set', 'exit', 'true', 'rm', 'del', 'rd', 'mkdir', 'cp', 'copy', 'mv', 'move', 'type', 'cat']);
+/** Dans `node_modules/.bin`, mais ils ouvrent un autre programme que node. */
+const OUVRE_AUTRE_CHOSE = /^(?:electron(?!-vite$|-builder$).*|bun|bunx|deno|tauri|nw)$/u;
+
+/**
+ * La cage n'enferme que node. Le premier programme de ces scripts npm qui n'en est pas un (`python`, `dotnet`,
+ * `electron`…), ou `null`. `paquets` : les scripts du projet et de ses sous-projets ; `duProjet` : un outil
+ * installé dans `node_modules/.bin`, donc lancé par node.
+ */
+export function programmeHorsCage(noms: readonly string[], paquets: readonly Readonly<Record<string, string>>[], duProjet: (nom: string) => boolean): string | null {
+  const vus = new Set<string>();
+  const dansUnSegment = (mots: readonly string[]): string | null => {
+    let reste = [...mots];
+    while (reste.length && (/^cross-env(?:-shell)?$/u.test(reste[0]!) || /^\w+=/u.test(reste[0]!))) reste = reste.slice(1);
+    const programme = programName(reste[0] ?? '').toLowerCase().replace(/\.(?:cmd|exe)$/u, '');
+    if (!programme || programme === 'node' || GESTES.has(programme)) return null;
+    const suite = reste.slice(1).filter((mot) => !mot.startsWith('-'));
+    if (/^(?:npm|pnpm|yarn)$/u.test(programme)) return dansUnScript(suite[0] === 'run' || suite[0] === 'run-script' ? (suite[1] ?? '') : (suite[0] ?? ''));
+    if (programme === 'npx') return dansUnSegment(suite);
+    return OUVRE_AUTRE_CHOSE.test(programme) || !duProjet(programme) ? programme : null;
+  };
+  const dansUnScript = (nom: string): string | null => {
+    if (!nom || vus.has(nom)) return null;
+    vus.add(nom);
+    for (const un of [`pre${nom}`, nom, `post${nom}`]) {
+      for (const scripts of paquets) {
+        if (!Object.hasOwn(scripts, un)) continue;
+        if (/NODE_OPTIONS/iu.test(scripts[un]!)) return 'NODE_OPTIONS';
+        for (const segment of scripts[un]!.split(/&&|\|\||[;|&]/u)) {
+          const trouve = dansUnSegment(segment.trim().split(/\s+/u));
+          if (trouve) return trouve;
+        }
+      }
+    }
+    return null;
+  };
+  for (const nom of noms) {
+    const trouve = dansUnScript(nom);
+    if (trouve) return trouve;
+  }
+  return null;
+}
+
 /** MSBuild lance ce qu'on lui dit par ses propriétés, ses cibles et ses fichiers de réponses : liste fermée. */
 function optionDotnetRefusee(args: readonly string[]): string | null {
   for (let i = 0; i < args.length; i += 1) {
@@ -189,8 +233,8 @@ export function sortieCourte(texte: string, max = 8_000): string {
 
 /**
  * Windows n'enferme pas un programme lancé : une ligne ajoutée qui vise un endroit hors de la copie est montrée
- * avant tout lancement, comme le réseau ou les processus. C'est un filet, pas une cage : un chemin fabriqué
- * morceau par morceau peut passer.
+ * avant tout lancement, comme le réseau ou les processus. Ce n'est qu'un filet : c'est la cage de Node qui empêche
+ * d'écrire dehors (`task/cage.ts`), et un accord pour ce qui n'est pas node.
  */
 const HORS_COPIE =
   /\bhomedir\s*\(|process\.env\.(?:APPDATA|LOCALAPPDATA|USERPROFILE|HOME|PROGRAMDATA|SYSTEMROOT|WINDIR)\b|Environment\.(?:GetFolderPath|ExpandEnvironmentVariables)|["'`](?:[A-Za-z]:[\\/]|\/(?:etc|home|root|usr|var|Users)\/|~[\\/])/u;
@@ -212,6 +256,8 @@ function viseDehors(path: string, text: string): boolean {
 const REGLAGE_DE_LANCEUR = /(?:^|\/)\.npmrc$|\.rsp$/iu;
 const PROJET_MSBUILD = /\.(?:[cfv][sb]proj|props|targets)$/iu;
 const MSBUILD_LANCE = /<\s*(?:PreBuildEvent|PostBuildEvent|UsingTask|Import)\b/iu;
+/** Ils écrivent ou lancent sans passer par ce que la cage de Node surveille (essayé avec Node 22). */
+const HORS_DE_LA_CAGE = /\b(?:from|require|import|getBuiltinModule)\b\s*\(?\s*["'`](?:node:)?(?:sqlite|cluster|inspector(?:\/promises)?|repl|shelljs|zx|open|better-sqlite3)["'`]|\bNODE_OPTIONS\b/u;
 /** Un `.md` n'est que du texte, tant que personne ne le charge comme du code. */
 const TEXTE = /\.(?:md|markdown)$/iu;
 const CHARGE_UN_TEXTE = /\b(?:require|import)\s*\(\s*["'`][^"'`]+\.(?:md|markdown)["'`]/iu;
@@ -237,6 +283,7 @@ export function relireAjouts(diff: string): ScanFinding[] {
           if (text.trim().startsWith('//')) return lu;
           if (PROJET_MSBUILD.test(file.path) && MSBUILD_LANCE.test(text)) lu.push(trouve('process', 'lance une commande ou charge du code à la compilation'));
           if (CHARGE_UN_TEXTE.test(text)) lu.push(trouve('dynamic', 'charge un fichier de texte comme du code'));
+          if (HORS_DE_LA_CAGE.test(text)) lu.push(trouve('process', 'peut agir hors de la copie sans être arrêté'));
           if (viseDehors(file.path, text)) lu.push(trouve('system', 'vise un endroit hors de la copie'));
           return lu;
         }),

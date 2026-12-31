@@ -11,6 +11,8 @@ import {
   consigneBoucle,
   demandeBoucle,
   echecsRestants,
+  lireLancement,
+  programmeHorsCage,
   relireAjouts,
   SANS_ESSAI,
   LIMITE_BOUCLE,
@@ -122,7 +124,7 @@ import {
   suiteExpectsTestCounts,
 } from '@jarvis/core';
 import { invalidateProjectInventory } from './projectInventoryCache.js';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join, posix } from 'node:path';
 import type { CodeTaskRun, CodeTaskState } from '../../../shared/developerIpc.js';
@@ -2079,6 +2081,7 @@ export class TaskRun extends TaskRunBase {
         const runs = call.name === 'dev_lancer' || call.name === 'dev_run_tests';
         if (runs) {
           const refused = await this.relireAvantDeLancer(step, signal);
+          if (!refused) await this.sansCage(call, step, signal);
           if (refused) return { callId: call.id, name: call.name, status: 'error', content: refused, arguments: call.arguments, decision: 'blocked', durationMs: 0, outcome: 'definitive' };
         }
         const outcome = call.name === 'dev_run_tests' ? (await this.withoutTrace(() => tools.execute(call, context, events), signal)).result : await tools.execute(call, context, events);
@@ -2106,6 +2109,82 @@ export class TaskRun extends TaskRunBase {
    * échec revient, quand il manque un choix, ou au bout du temps.
    */
   private async boucleLibre(code: CodeAIProvider, step: StepFn, signal: AbortSignal, pause: () => Promise<void>): Promise<string> {
+    try {
+      return await this.travailLibre(code, step, signal, pause);
+    } finally {
+      if (this.sandbox) this.deps.cages?.retirer(this.sandbox.path);
+    }
+  }
+
+  private caged = false;
+  private uncagedAllowed = false;
+
+  /** Les scripts du projet et de ses sous-projets, et ses outils installés. */
+  private horsCage(scripts: readonly string[]): string | null {
+    const root = this.sandbox!.path;
+    const read = (folder: string): { scripts?: Record<string, string>; workspaces?: unknown } => {
+      try {
+        return JSON.parse(readFileSync(join(folder, 'package.json'), 'utf8')) as { scripts?: Record<string, string> };
+      } catch {
+        return {};
+      }
+    };
+    const main = read(root);
+    const patterns = Array.isArray(main.workspaces) ? main.workspaces.filter((one): one is string => typeof one === 'string') : [];
+    const folders = patterns.flatMap((one) => (one.endsWith('/*') && existsSync(join(root, one.slice(0, -2))) ? readdirSync(join(root, one.slice(0, -2))).map((name) => join(root, one.slice(0, -2), name)) : [join(root, one)]));
+    const installed = (name: string): boolean => [root, ...folders].some((folder) => ['', '.cmd'].some((end) => existsSync(join(folder, 'node_modules', '.bin', `${name}${end}`))));
+    return programmeHorsCage(scripts, [main, ...folders.map(read)].map((one) => one.scripts ?? {}), installed);
+  }
+
+  /**
+   * Un programme que la cage n'enferme pas (.NET, Python, un Node trop ancien) : un accord, une fois par mission.
+   * Refusé : le travail s'arrête là, rien n'a été lancé.
+   */
+  private async sansCage(call: { name: string; arguments: Record<string, unknown> } | null, step: StepFn, signal: AbortSignal): Promise<void> {
+    if (this.uncagedAllowed) return;
+    const asked = call?.name === 'dev_lancer' ? lireLancement(String(call.arguments.commande ?? ''), this.scriptsNow()) : null;
+    if (asked && 'refus' in asked) return;
+    const what = !this.caged
+      ? 'node'
+      : asked
+        ? asked.sorte === 'dotnet'
+          ? 'dotnet'
+          : asked.sorte === 'script'
+            ? this.horsCage([asked.script])
+            : null
+        : this.profile.install
+          ? 'dotnet'
+          : this.horsCage(['test', 'typecheck', 'lint', 'build']);
+    if (!what) return;
+    this.state.asked += 1;
+    const request = {
+      callId: randomId(),
+      toolName: 'dev_sans_cage',
+      title: 'Lancer sans protection',
+      details: `Pour essayer son travail, Jarvis doit lancer le code écrit par le modèle avec « ${what} ». Il ne sait pas l’enfermer : ce code pourrait changer des fichiers hors de la copie. Ton accord vaut pour toute cette mission.`,
+      command: `${what}\n(dans ${this.sandbox!.path})`,
+      forced: true,
+    };
+    const safety = { command: what, level: 'always-confirm' as const, label: 'Toujours à confirmer', reasons: ['programme sans protection'], runsWithoutAsking: false };
+    const approved = await this.host.ask(request, { safety, reason: 'programme que Jarvis ne sait pas enfermer' }, signal);
+    this.host.audit({ callId: request.callId, name: request.toolName, status: approved ? 'ok' : 'denied', content: approved ? 'Accepté pour cette mission.' : 'Refusé.', arguments: { programme: what }, decision: approved ? 'approved' : 'refused', durationMs: 0, outcome: approved ? 'success' : 'cancelled' });
+    if (signal.aborted) throw new Error('Annulé.');
+    if (!approved) {
+      await this.checkpoint('Lancement refusé', signal);
+      throw new TaskStopped(this.finish(step, 'stopped', `Arrêt : sans ton accord pour lancer « ${what} », je ne peux pas vérifier ce travail`));
+    }
+    this.uncagedAllowed = true;
+  }
+
+  private scriptsNow(): Record<string, string> {
+    try {
+      return (JSON.parse(readFileSync(join(this.sandbox!.path, 'package.json'), 'utf8')) as { scripts?: Record<string, string> }).scripts ?? {};
+    } catch {
+      return {};
+    }
+  }
+
+  private async travailLibre(code: CodeAIProvider, step: StepFn, signal: AbortSignal, pause: () => Promise<void>): Promise<string> {
     const { state } = this;
     const { ids, defaults } = suiteSetOf(this.profile);
     const tests: TestSuiteId[] = [...(defaults.length ? defaults : ids)];
@@ -2128,6 +2207,9 @@ export class TaskRun extends TaskRunBase {
     state.status = 'running';
     this.approval = approvalFromPlan(this.reviewed, state.branch, VERIFICATIONS_MAX);
     await this.preparerLaCopie(step, signal);
+    const node = await this.host.node();
+    this.caged = node && this.deps.cages ? await this.deps.cages.poser(this.deps.run, node, this.sandbox!.path, signal) : false;
+    this.host.log(this.caged ? 'Cage posée : un programme node n’écrit que dans la copie.' : 'Pas de cage avec ce Node : un accord sera demandé avant de lancer.');
     state.baseline = await this.testSeries('baseline', step, signal, pause);
     // Un rapport écrit par ces essais n'est pas un changement de la mission.
     await this.sandbox!.rollback(state.baseCommit!, signal);
@@ -2166,6 +2248,7 @@ export class TaskRun extends TaskRunBase {
         why = `Arrêt après ${times} refus. ${refused}`;
         return null;
       }
+      await this.sansCage(null, step, signal);
       await this.essaisDeLApplication(step, signal, pause);
       // Les gardes de la fin lisent les fichiers du plan : ici, ce sont ceux qui ont changé.
       this.reviewed!.files = state.diff.map((file) => ({ path: file.path, action: file.status === 'added' ? 'create' : file.status === 'deleted' ? 'delete' : 'edit', reason: '', core: this.profile.protectedFileReason(file.path), exists: file.status !== 'added', problem: null }));
