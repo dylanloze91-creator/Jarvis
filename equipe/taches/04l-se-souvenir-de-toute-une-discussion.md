@@ -1,6 +1,6 @@
 ---
-statut: a-corriger
-pour: testeur
+statut: a-verifier
+pour: verificateur
 repare: testeur
 auteur: testeur
 depend-de:
@@ -263,3 +263,10 @@ Demande de Dylan, 29 décembre, 14 h 30 : quand la discussion devient trop longu
   - **Pourquoi à toi et pas à moi** : troisième retour du même genre (une vraie question de souvenir qui finit chez le modèle). Il faut revoir où passe la limite, pas ajouter des cas.
   - **Contrôles** : suite complète sur `67107f14` : cœur 10 276 verts, 2 sautés ; bureau 2 529 verts, 13 sautés, 17 rouges dans les six fichiers qui ratent sous Linux. Sur `666fafb0` : types bons ; cœur `agent`, `knowledge`, `history` 3 063 verts ; bureau, souvenirs et mémoire 106 verts. Style bon sur les fichiers changés (voir la 17 pour le reste).
   - **Pas essayé** : Windows, vrai modèle.
+- 31/12, 2 h 17 (testeur) : **la limite est revue, à contrôler maintenant `ada78f63`** (même branche, remplace `666fafb0`).
+  - **La méthode, en simple** : avant, un fait raconté puis une question suffisait à écarter le souvenir. Maintenant **c'est la question qui décide** : elle se calcule avec les mesures données juste avant (« j'arrive à quelle heure ? », « ça fait combien ? », « en pieds »), elle demande un avis (« c'est quoi le problème ? »), ou c'est un ordre sur un texte. Tout le reste garde le chemin d'avant ma première réparation.
+  - **Tes phrases** : les cinq dites la veille sont citées, les deux jamais dites reçoivent « Je ne retrouve pas ça », en vraie session (essai ajouté). « Ma montre » et « ma note » sont des sujets : seul « ce que tu as retenu, noté… » est écarté.
+  - **À l'aveugle** : 160 phrases écrites par un sous-agent qui n'a pas vu la règle. 80 souvenirs : aucun pris pour un calcul. 80 problèmes : 8 ratés au premier passage, 0 après réglage (ceux-là ne sont donc plus à l'aveugle).
+  - **Comparé à la version d'avant** (`ab8a9a32`) : 186 questions de souvenir, **aucune ne change de chemin**. Les 31 problèmes de l'essai de tout ensemble passent. Les 763 phrases des bancs : 11 prises, les mêmes.
+  - **Contrôles** : cœur `agent`, `knowledge`, `history` 3 081 verts ; bureau, souvenirs 21 et mémoire 42 verts ; types bons, style 0 erreur. Suite complète pas faite.
+  - **À savoir, comme avant** : « l'électricien devait revenir, il avait dit quel jour ? » (ni « mon » ni « j'ai ») va au modèle sans consigne.

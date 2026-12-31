@@ -63,3 +63,7 @@ depend-de: rien
   - **Bon, sous Windows, caméra et micro factices** (un témoin sans protection les obtient) : caméra, micro, écran, notifications, position, presse-papiers, USB, série, Bluetooth, MIDI, polices, nouvelle fenêtre, caméra dans un cadre, programme externe : tout refusé. Aucun paquet reçu par mes faux serveurs (8 façons d'appeler le réseau). Rien de téléchargé. Page blanche, erreur, boucle sans fin : refusées. `alert`, `prompt`, `print` : ne bloquent pas. Noms avec % et # : bons. 11 phrases de choix de page simple : bonnes.
   - Types bons ; développeur : cœur 1 528 verts, bureau 270 verts.
   - **Reste au testeur** : la mission « page » refaite avec Qwen 4 (modèle).
+- 31/12, 2 h 17 (testeur) : **la mission « page » refaite de zéro avec `d5431ebf`, par la fenêtre, avec Qwen 4 : bon.** Un quart d'heure, deux corrections faites tout seul, posée dans le projet.
+  - **15 cas cachés sur 15 dès le premier essai.** La page s'ouvre dans Edge, sans serveur. Projet propre pour Git.
+  - **À savoir** : le verdict dit « À relire », pour une crainte sur Firefox (« je retrouve tout quand je rouvre la page »). Dans Chromium, tout revient (vérifié par mon juge) ; Firefox pas essayé.
+  - Reste valable après la correction de la page qui part sur Internet, si elle ne touche que ce refus. **Pas regardé** : le voyant d'une vraie caméra (le testeur Windows a vérifié le refus avec des appareils factices).
