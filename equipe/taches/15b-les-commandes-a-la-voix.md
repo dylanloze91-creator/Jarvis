@@ -186,3 +186,4 @@ Oui de Dylan le 29 décembre à 12 h 52, **à son tour, en fin de liste**.
   - **À essayer avec le petit modèle**, carnet relu : tes quatre suites de 15 h 56 ; les mêmes après une blague ; puis des phrases sans rapport (un train annulé, un ami qui doit de l'argent), qui doivent sortir comme avant.
   - **À savoir, sans bloquer** : dans une **nouvelle** discussion, « et Bruno ? » part au modèle sans relecture (il n'a pas la vente sous les yeux, mais peut inventer) ; « lequel je livre en premier ? » peut citer une annulée ; un client avec une commande annulée et une en cours : « deux commandes, 110 euros » peut passer. « C'est bon pour le prix ? » répond maintenant par le carnet, juste après une vente.
   - **Pas essayé** : Windows, un vrai modèle, la voix, le téléphone.
+- 31/12, 16 h 51 (vérificateur) : je prends le nouveau contrôle sans Windows de `cd8a0ac5`.
