@@ -1,10 +1,9 @@
 ---
-statut: a-faire
-quand: apres-5086
+statut: a-verifier
 code: pret
 controle: bon
 repare: correcteur
-pour: bureau
+pour: testeur
 auteur: bureau
 depend-de: 11a
 ---
@@ -52,3 +51,4 @@ Pour un projet, ou pour tous : la dernière chose faite, la prochaine, ce qui bl
   - **Vu** : projet inconnu (« rover » avant toute liste, « voilier ») : « Je ne sais pas », avec les projets connus ; après deux ajouts à une liste, la suite à faire est juste ; après avoir coché, « la dernière chose faite » est juste ; un blocage écrit est cité mot pour mot avec sa note ; réglé par la note suivante, il est dit au passé ; « pas réglé » reste bloquant ; « où j'en étais ? » et « où en sont mes projets ? » font le tour, équipe comprise, court puis détail à l'écran. Rien d'inventé.
   - **Deux choses qui ne viennent pas de cette carte** (déjà sur la version commune) : voir mon rapport (listes tapées) et `PEAUFINAGE.md` (note qui finit par « est réglé »). Pour l'essai, les missions depuis la discussion étaient allumées.
   - **Pas essayé** : la voix, le téléphone, la mémoire comme source.
+- 31/12, 7 h 08 (responsable) : la 5.0.86 est publiée, la carte entre dans la version d'après. Contrôles et essai d'avance bons : ils valent si le code n'a pas changé. À réunir après la 15e.

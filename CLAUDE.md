@@ -2,7 +2,7 @@
 
 État réel de cet arbre, version courte. **Le détail de chaque version est dans `docs/historique/CLAUDE-complet-2026-12-28.md`** (300 000 caractères : ne le lis jamais en entier, cherche le titre de la section puis lis ce morceau). Avant de toucher à un domaine, lis sa section là-bas ; les règles « à ne pas casser » sont toutes gardées ici.
 
-- **Version** : `apps/desktop/package.json` → `"version": "5.0.86"`, jamais de suffixe `-beta`. Publiée : 5.0.85 (29 décembre 2026, commit `212cab38`). La 5.0.86 est en préparation ; elle attend le « publie » de l'utilisateur.
+- **Version** : `apps/desktop/package.json` → `"version": "5.0.86"`, jamais de suffixe `-beta`. Publiée : 5.0.86 (31 décembre 2026, commit `56e648a9`). La suivante attend un nouveau « publie » de l'utilisateur.
 - **Équipe** : si tu es lancé comme développeur senior, développeur du bureau, vérificateur ou testeur manager, ta fiche est dans `equipe/`.
 
 ## Qu’est-ce que c’est
@@ -60,7 +60,7 @@ Scripts utiles (racine) :
 
 Le script `setup:voice` remplit `apps/desktop/voice-assets/` (runtime ONNX, Whisper, openWakeWord, modèle Vosk français ; non commité, voir `.gitignore`). Premier `dev` / `build` : besoin de réseau.
 
-L’installateur publié est `Jarvis-Setup-5.0.85.exe` (release GitHub `v5.0.85`, 29 décembre).
+L’installateur publié est `Jarvis-Setup-5.0.86.exe` (release GitHub `v5.0.86`, 31 décembre).
 
 Données utilisateur (Electron `userData`, typiquement `%APPDATA%\Jarvis`) :
 
@@ -182,7 +182,7 @@ Spotify est volontairement `safe` (voix : une confirmation à chaque « pause »
 
 ## Updater / GitHub
 
-Dernière publication : **5.0.85** (`https://github.com/dylanloze91-creator/Jarvis/releases/tag/v5.0.85`) — exe, `.blockmap` et `latest.yml` publiés : l’updater intégré la propose.
+Dernière publication : **5.0.86** (`https://github.com/dylanloze91-creator/Jarvis/releases/tag/v5.0.86`) — exe, `.blockmap` et `latest.yml` publiés : l’updater intégré la propose.
 
 - `apps/desktop/electron-builder.yml` : `publish.provider: github`, owner `dylanloze91-creator`, repo `Jarvis`, `releaseType: release`, artifact `Jarvis-Setup-${version}.exe`
 - `apps/desktop/src/main/updater.ts` : contrôle 15 s après le démarrage puis toutes les 4 h ; téléchargement auto ; **installation seulement si l’utilisateur clique**

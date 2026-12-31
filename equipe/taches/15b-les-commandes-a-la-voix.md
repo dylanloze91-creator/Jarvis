@@ -1,9 +1,8 @@
 ---
-statut: a-faire
-quand: apres-5086
+statut: a-corriger
 code: pret
 controle: a-corriger
-pour: bureau
+pour: correcteur
 auteur: bureau
 repare: bureau
 depend-de: 
@@ -89,3 +88,4 @@ Oui de Dylan le 29 décembre à 12 h 52, **à son tour, en fin de liste**.
   - **Bon sous Windows** : types et construction ; cœur (commandes, listes) 383 verts ; bureau 64 verts. Dans un Jarvis d'essai, noms inventés, faux Ollama : une trentaine de phrases, totaux justes à chaque fois, questions posées quand c'est flou, correction, annulation et « remets la commande », export en tableau (accents bons), commandes gardées après redémarrage, aucun appel à un modèle sur les phrases de commandes.
   - **À savoir, sans bloquer** : « j'ai combien de commandes à livrer ? » part dans la discussion, où un modèle pourrait inventer ; « … à la boulangerie » ne garde pas le client.
   - **Pas essayé** : la voix, le téléphone, un vrai modèle.
+- 31/12, 7 h 08 (responsable) : la 5.0.86 est publiée, la carte entre dans la version d'après. À corriger : le dernier retour du testeur Windows, avant la 15f.

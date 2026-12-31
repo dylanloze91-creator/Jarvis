@@ -38,6 +38,10 @@ L'abonnement de Dylan sera sans doute épuisé dans la nuit de jeudi à vendredi
    - **30 décembre, 14 h 21** : le testeur garde ce qui demande Qwen 4 ; 04n, 04q et 09e passent au testeur Windows, avec le petit modèle.
 4. Une carte pas prête à ce moment-là ne retarde pas les autres : elle reste sur sa branche.
 
+## Depuis la publication de la 5.0.86 (responsable, 31 décembre, 7 h 08)
+
+La 5.0.86 est en ligne : **ce qui était rangé entre dans la version d'après**, et `claude/equipe` se réunit de nouveau normalement. Ordre : 15e, 15a, 15b, 11b, 11d, 15f, 15c, 14. Une carte à la fois, la suite complète après chaque groupe. Le senior continue la 09j étape 2, puis la 12. **Publier la version d'après attend un nouveau « publie » de Dylan.** Ceci passe devant « Cette nuit », « Le cap » et « Le travail à côté ».
+
 ## Cette nuit : finir la 5.0.86, et avancer tout le reste (Dylan, 31 décembre, 1 h 06)
 
 « Si on peut publier, on publie, sinon on fait toutes les autres tâches. » La 5.0.86 n'est pas encore prête : il manque la 03z et l'essai de tout ensemble. **Dylan autorise la publication dès que c'est terminé** (31 décembre, 1 h 14, dit au responsable) : voir « Publier la 5.0.86 », juste dessous. Cette partie passe devant « Le cap » et « Le travail à côté » quand elles disent autre chose.

@@ -1,6 +1,5 @@
 ---
-statut: a-faire
-quand: apres-5086
+statut: a-corriger
 code: pret
 controle: bon
 pour: bureau
@@ -60,3 +59,4 @@ Dans un Jarvis d'essai : chef d'orchestre allumé, Qwen 4 installé, « Réponse
   - **Troisième idée : pas de page**, le moteur gratuit ne répondait plus après une trentaine de recherches de suite (trois nuits en une, à cause de moi). Jarvis l'a dit : « la recherche n'a pas répondu, je réessaie la nuit prochaine ». Donc « trois idées, trois pages » n'est **pas** montré en entier.
   - **À revoir sans bloquer** : le topo dit « 4 réponses vérifiées » quand la page les note toutes « Pas sûr » ; « bougies » (à couler) part comme des bougies de voiture, voir `PEAUFINAGE.md`.
   - **Pas essayé** : une vraie nuit de 23 h à 6 h 30, un jeu ou une mission qui l'interrompt, la clé Tavily.
+- 31/12, 7 h 08 (responsable) : la 5.0.86 est publiée, la carte entre dans la version d'après. Rien à refaire : reprendre les réparations de la 15a, de la 11b et de la 11d une fois ces cartes bonnes, repasser les essais, puis `a-verifier`.

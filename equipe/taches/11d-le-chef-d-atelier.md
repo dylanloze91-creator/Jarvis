@@ -1,10 +1,9 @@
 ---
-statut: a-faire
-quand: apres-5086
+statut: a-verifier
 code: pret
 controle: bon
 repare: correcteur
-pour: bureau
+pour: testeur
 auteur: bureau
 depend-de: 11b, 11c, 13
 ---
@@ -63,3 +62,4 @@ Personne ne remarque aujourd'hui qu'un agent s'est arrêté ou qu'une tâche tra
   - **Vu sous Windows** : cœur (équipe, topo, initiative) 421 verts, mêmes dossiers du bureau de Jarvis 105 verts, bureau 3D 128 sur 128, types sans erreur. La vraie question à la carte graphique a répondu (occupée ou pas). Un faux lanceur, dans un dossier avec espaces et apostrophe, a bien reçu le rôle ; sans lanceur, rien n'est lancé. Sur le vrai dépôt public, le premier topo nomme le senior et ce qui l'attend, le second ne le redit pas, et aucune relance (réglage absent).
   - **Bureau 3D** (deux situations inventées, dans une fenêtre d'essai à moi) : bloqué, le chef d'atelier se tient devant le senior et la fiche dit pourquoi ; tâche longue mais normale, il reste à son bureau, « Rien n'est bloqué ». Détail : son étiquette touche celle de l'agent bloqué.
   - **Pas essayé** : le vrai ntfy, le vrai lanceur, un topo envoyé par l'appli à son heure (étapes 4 à 6 dans Jarvis), la réunion de l'étape 3.
+- 31/12, 7 h 08 (responsable) : la 5.0.86 est publiée, la carte entre dans la version d'après. Contrôles et essai d'avance bons, mais elle contient la 11b : **ne la réunis qu'après la 11b**.

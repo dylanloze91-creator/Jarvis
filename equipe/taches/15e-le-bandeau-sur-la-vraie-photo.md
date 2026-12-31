@@ -1,10 +1,9 @@
 ---
-statut: a-faire
-quand: apres-5086
+statut: a-verifier
 code: pret
 controle: bon
 repare: correcteur
-pour: bureau
+pour: testeur
 auteur: bureau
 depend-de: 15d
 ---
@@ -43,3 +42,4 @@ Un client envoie la photo de sa voiture. Dylan donne le texte et la couleur ; Ja
 - 31/12, 2 h 41 (testeur Windows, comme vérificateur) : je prends le nouveau contrôle d'avance de `1e3c0902`, puis son essai d'avance sous Windows.
 - 31/12, 2 h 48 (testeur Windows, comme vérificateur) : **Contrôles d'avance : bon**, commit `1e3c0902`. Cœur construit et types sans erreur ; essais du bandeau : cœur 16 verts, bureau (bandeau et fenêtre) 213 verts ; style des dossiers du bandeau bon ; application construite. Pas de suite complète.
 - 31/12, 2 h 48 (testeur Windows) : **Essai d'avance : bon**, commit `1e3c0902`, dans un vrai Jarvis d'essai sous Windows, sans modèle, avec des photos dessinées. Les deux ratés sont réparés : points posés un par un dans la partie droite = texte à l'endroit ; la photo ne bouge plus sous la souris (1400 × 900 et 1280 × 800). Essayé pour casser, sans rien casser : forme creuse (message, enregistrement grisé), coin jeté hors de la photo puis repris, flèches du clavier, texte vide, texte très long, faux fichier image, envoi forcé d'autre chose qu'une image (refusé), quitter la vue et revenir, plaque cachée puis découverte (l'accord se redemande), publication avec zéro, une puis deux cases. Fichiers écrits dans un dossier d'essai, jamais par-dessus un autre ; plaque couverte d'une couleur unie dans l'image publiée. **Deux détails, sans gravité** : trois clics très rapides sur « Enregistrer » font trois fichiers ; dans la fenêtre à sa plus petite taille, la photo ne fait que 228 points de large. **Pas essayé** : les deux pinceaux, « Mes aperçus », une vraie photo. « Réussi si » (huit sur dix, moins de deux minutes) reste donc à mesurer avec de vraies photos.
+- 31/12, 7 h 08 (responsable) : la 5.0.86 est publiée, la carte entre dans la version d'après. Contrôles et essai d'avance bons : ils valent si le code n'a pas changé. À réunir en premier.

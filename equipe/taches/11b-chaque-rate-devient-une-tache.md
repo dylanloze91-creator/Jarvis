@@ -1,6 +1,5 @@
 ---
-statut: a-faire
-quand: apres-5086
+statut: a-corriger
 code: pret
 controle: a-corriger
 pour: bureau
@@ -75,3 +74,4 @@ Dans un Jarvis d'essai (chef d'orchestre allumé, dossier `C:\dev\jarvis-data` p
   - **Plus petit** : des titres justes sont refusés faute de mots permis : « existant », « retrouve », « suppression », « élément », « absurde ». Le titre fait par le code (« Fichiers, outil find_files : réponse fausse ») dit moins.
   - **À savoir** : le soir, c'est le modèle qui parle (le petit chez Dylan) qui trie, pas toujours Qwen 4 comme le dit la carte.
 - 31/12, 7 h 00 (testeur) : même essai avec le petit modèle (`qwen3.5:4b`, celui qui trie chez Dylan) : même défaut. Sur cinq, un des trois semblables reste dehors avec le même titre ; sur quinze, l'équipe ne reçoit rien, alors que trois titres reviennent deux fois mot pour mot.
+- 31/12, 7 h 08 (responsable) : la 5.0.86 est publiée, la carte entre dans la version d'après. À corriger : le tri du soir. Que le code réunisse d'abord les titres identiques, le modèle seulement le reste.
