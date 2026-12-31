@@ -2,7 +2,7 @@
 statut: a-faire
 quand: apres-5086
 code: pret
-controle: bon
+controle: a-corriger
 pour: bureau
 auteur: bureau
 depend-de: 11a
@@ -67,3 +67,10 @@ Dans un Jarvis d'essai (chef d'orchestre allumé, dossier `C:\dev\jarvis-data` p
   - **Pour casser** : sept phrases ordinaires ou pièges, rien de noté ; trois autres plaintes, toutes notées ; la même plainte répétée ne fait pas de doublon. Le fichier de l'équipe ne contient aucun mot des phrases.
   - **Deux détails sans gravité** : le fichier de l'équipe et la liste de `rates.mjs` ne retirent un raté corrigé qu'au changement suivant ; l'étiquette « Imager direct » (voir `PEAUFINAGE.md`, déjà là avant cette carte).
   - **Pas essayé** : la voix, le mot du matin, le tri du soir par Qwen 4 (étape 7, testeur) ; pour l'étape 8 et le fichier de l'équipe, les deux ratés ont été réunis à la main.
+- 31/12, 6 h 53 (testeur) : **Essai d'avance avec le vrai Qwen 4 (étape 7) : à corriger**, `5008aeb3`, rien réuni. La consigne et le rangement de la branche, le vrai Qwen 4 (Strata), des ratés inventés ; pas l'attente de six minutes dans la fenêtre.
+  - **Bon** : cinq ratés dont trois semblables : réunis, titre clair (« Lance un morceau au lieu de la playlist demandée »), 3 à 5 s. Aucun mot des phrases, aucun des noms glissés exprès, ne sort vers l'équipe.
+  - **À corriger : quinze ratés, quatre sortes qui reviennent, l'équipe n'en reçoit qu'une.** Les mêmes quinze dans l'ordre inverse : aucune. Attendu (« Réussi si ») : les semblables font une seule tâche.
+  - **La cause** : Qwen 4 reconnaît bien les pareils, il leur donne **le même titre mot pour mot** (trois « Oublie la suite de la demande », trois « Ne trouve pas un fichier existant », deux « Donne une mauvaise date »), mais laisse `avec: null`. `rangerRates` ne regarde que `avec`.
+  - **Une piste** : dans une même réponse, deux titres identiques (avant de les refuser) vont ensemble ; pareil avec le titre d'un groupe déjà connu.
+  - **Plus petit** : des titres justes sont refusés faute de mots permis : « existant », « retrouve », « suppression », « élément », « absurde ». Le titre fait par le code (« Fichiers, outil find_files : réponse fausse ») dit moins.
+  - **À savoir** : le soir, c'est le modèle qui parle (le petit chez Dylan) qui trie, pas toujours Qwen 4 comme le dit la carte.
