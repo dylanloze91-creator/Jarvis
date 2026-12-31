@@ -18,9 +18,10 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Testeur
 
-- **État** : terminé, 31/12 12 h 28.
+- **État** : terminé, 31/12 12 h 31.
 - **Version d'après** : les huit cartes (15e, 15a, 15b, 11b, 11d, 15f, 15c, 14) sont réunies ; suite complète sous Windows (`b1f66526`) : cœur 11 028, bureau 2 674, aucun rouge ; types bons, style 0 erreur.
-- **Avant un « publie »** : contrôler la 15b réparée, et refaire un essai de tout ensemble dans la fenêtre avec le vrai Qwen 4.
+- **15b renvoyée au bureau** : dans trois suites, Jarvis dit encore « c'est corrigé » sans rien changer dans la commande. La réparation n'est pas réunie.
+- **Avant un « publie »** : la 15b bonne, puis un essai de tout ensemble dans la fenêtre avec le vrai Qwen 4.
 - **Vérificateur** : relire deux essais que j'ai rendus plus patients (`673c804a`, `d7d12042`), aucun code de Jarvis touché.
 - **5.0.86 publiée** le 31/12 à 6 h 10, commit `56e648a9`, étiquette `v5.0.86` (oui de Dylan dans ma session). En ligne : installateur, blockmap et `latest.yml` ; l'installateur retéléchargé a la bonne empreinte.
   - **Son Jarvis est à jour et lancé** (6 h 18) : 5.0.86, ses 41 réglages identiques, ses 197 discussions intactes, ses 14 fiches de mémoire. Au démarrage, la mémoire a retiré 6 passages de discussions déjà supprimées : voulu (04l). Sauvegarde d'avant gardée sur le PC. Pas essayé en lui parlant : c'est le sien.
