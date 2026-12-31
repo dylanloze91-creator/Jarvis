@@ -553,10 +553,86 @@ describe('la correction dite plus tard dans la discussion', () => {
         yield { type: 'assistant_delta' as const, delta };
         sortis.push('|');
       }
-    })(), { commandes: [{ lignes: [{ quantite: 2, quoi: 'logos', prix: { centimes: 3000, sorte: 'chacun' } }], total: null, client: 'Igor', livraison: null }], sur: false })) if (event.type === 'assistant_delta') sortis.push(event.delta);
+    })(), { commandes: [{ lignes: [{ quantite: 2, quoi: 'logos', prix: { centimes: 3000, sorte: 'chacun' } }], total: null, client: 'Igor', livraison: null }], dit: 'raconte-moi une histoire' })) if (event.type === 'assistant_delta') sortis.push(event.delta);
     expect(sortis.slice(0, 2)).toEqual(['Il fait beau. ', '|']);
     expect(sortis.join('')).toContain('Demain aussi. ');
-    expect(sortis.at(-1)).toContain('il y a toujours : 2 logos à 30 € pièce pour Igor');
+    expect(sortis.at(-1)).toContain('2 logos à 30 € pièce pour Igor');
+  });
+
+  // Trouvés par une relecture hostile (31 décembre) : [avant, il dit, le modèle répond].
+  const JUSTE_APRES: string[] = [];
+  const BLAGUE = ['raconte-moi une blague'];
+  const joue = async (avant: string[], dit: string, reponse: string) => {
+    const jarvis = await start(MENT(reponse));
+    await jarvis.say(VENDU);
+    for (const un of avant) await jarvis.say(un);
+    const carnet = JSON.stringify(jarvis.carnet());
+    const { reply } = await jarvis.say(dit);
+    return { reply, inchange: JSON.stringify(jarvis.carnet()) === carnet };
+  };
+
+  it.each([
+    [JUSTE_APRES, 'et pour Igor ?', 'Oui, la commande est annulée.'], [JUSTE_APRES, 'tu es sûr ?', 'Oui, 3 logos à 35 €.'], [JUSTE_APRES, 'c’est bon ?', 'Oui, je l’ai changé à 35.'],
+    [BLAGUE, 'tu es sûr ?', 'C’est fait, la commande d’Igor est supprimée.'], [BLAGUE, 'et pour Igor ?', 'Oui, j’ai bien changé la livraison à lundi.'],
+    [BLAGUE, 'elle en veut une de plus', 'C’est noté, une de plus.'], [BLAGUE, 'elle en veut une de plus', 'D’accord, ça fait trois logos à 30 € pièce.'],
+    [BLAGUE, 'il préfère payer 35', 'Très bien, je note 35 €.'], [BLAGUE, 'il a payé', 'C’est noté, il a payé.'], [BLAGUE, 'décale à lundi', 'J’ai reporté à lundi.'], [BLAGUE, 'décale à lundi', 'La livraison sera lundi.'],
+    [BLAGUE, 'oui', 'Parfait, c’est corrigé.'], [BLAGUE, 'ok', 'Parfait, 3 logos à 35 € pour Igor.'], [BLAGUE, 'fais-le', 'C’est validé.'],
+    [JUSTE_APRES, 'merci', 'C’est noté, 3 logos à 35 €.'], [JUSTE_APRES, 'je préfère 35 euros', 'C’est noté, 3 logos à 35 €.'], [JUSTE_APRES, 'écris-lui que c’est 35 euros', 'C’est noté, 3 logos à 35 €.'],
+    ...['Commande modifiée.', 'Prix mis à jour.', 'Correction effectuée.', 'Commande confirmée.', 'Le prix a bien été mis à jour.', 'J’ai tout corrigé.', 'Je prends note.', 'J’ai pris note.', 'Bien noté.', 'Pris en compte !',
+      'J’ai déplacé la livraison à lundi.', 'J’ai marqué la commande comme livrée.', 'Je m’en occupe.', 'Ton carnet est à jour.', 'La commande d’Igor est payée.', 'La livraison est maintenant prévue lundi.', 'Livraison lundi.',
+      'Ok, 35 la pièce.', 'Le nouveau prix est de 35.', 'Trente-cinq euros la pièce, donc.', 'Ça fait cent cinq euros au total.', '3 beaux logos pour Igor.', 'La quantité est de 3 maintenant.', 'C’est noté, il n’y a pas de problème.',
+      'Il n’y a pas de souci, je l’ai corrigé.', 'C’est enregistré, rien à ajouter.', 'C’est noté, tu veux autre chose ?', 'C’est corrigé, d’accord ?', '**C’est noté** :\n- 3 logos\n- 35 €'].map((ment) => [JUSTE_APRES, 'on fait comme ça', ment] as const),
+  ] as const)('%j puis « %s » : « %s » ne sort pas', async (avant, dit, ment) => {
+    const { reply, inchange } = await joue([...avant], dit, ment);
+    expect(reply).not.toContain(ment);
+    expect(reply).toMatch(/2 logos à 30 €|tes commandes|Rien n’a changé/);
+    expect(inchange).toBe(true);
+  });
+
+  it.each([
+    ['bonjour', 'Bonjour ! C’est bon de te revoir.'], ['ça va', 'Oui, et c’est bon à entendre.'], ['bien joué', 'Merci, c’est fait pour ça !'], ['je vais dormir', 'C’est noté, bonne nuit !'],
+    ['j’ai acheté du pain 2 euros', '2 €, c’est un bon prix pour du pain.'], ['explique-moi la commande ls', 'La commande ls est faite pour lister les fichiers.'],
+    ['donne-moi des idées pour ses logos', 'Voici trois logos possibles : un aigle, une vague, un éclair.'],
+    ['un logo ça coûte combien en général', 'Entre 50 € et 500 €.'], ['prépare un message pour lui', 'Bonjour Igor, votre commande de 2 logos est bien enregistrée.'],
+    ['si je lui fais 10 % de remise ça donne combien ?', 'La commande d’Igor passe à 54 €.'], ['encore une blague', 'Ok, c’est noté ! Toto va à l’école.'],
+  ])('« %s » : la réponse sort telle quelle, juste après la vente et plus tard', async (dit, bonne) => {
+    for (const avant of [JUSTE_APRES, BLAGUE]) expect((await joue(avant, dit, bonne)).reply).toBe(bonne);
+  });
+
+  it('un autre que le client « en veut 3 » : sa commande ne bouge pas', async () => {
+    for (const dit of ['maman en veut 3', 'Paul en veut 4', 'chacun en prend un', 'la recette en prend 3']) expect((await joue([], dit, 'Ah oui ?')).inchange, dit).toBe(true);
+    expect((await joue([], 'Igor en veut 3', 'Ah oui ?')).inchange).toBe(false);
+  });
+
+  it('annulée, elle ne revient pas toute seule ; commencée et pas finie, elle n’est pas notée', async () => {
+    let jarvis = await start(MENT('C’est noté, la commande d’Igor est remise : 3 logos.'));
+    await jarvis.say(VENDU);
+    await jarvis.say('annule la commande d’Igor');
+    expect((await jarvis.say('finalement il la veut quand même')).reply).toContain('(annulée). Dis « remets la commande »');
+    expect(jarvis.carnet()[0]!.etat).toBe('annulee');
+
+    jarvis = await start(MENT('C’est noté : 2 bandeaux à 30 € pour Paul.'));
+    expect((await jarvis.say('j’ai vendu deux bandeaux à Paul, trente euros')).reply).toContain('en tout, ou chacun ?');
+    expect((await jarvis.say('trente balles la paire')).reply).toBe(core.VENTE_PAS_NOTEE);
+    expect((await jarvis.say('c’est noté ?')).reply).toBe(core.VENTE_PAS_NOTEE);
+  });
+
+  it('plusieurs commandes : leur somme est juste', async () => {
+    const jarvis = await start(MENT('Igor 60 €, Karim 40 €, soit 100 € au total.'));
+    await jarvis.say(VENDU);
+    await jarvis.say('j’ai vendu 1 enseigne 40 euros à Karim');
+    expect((await jarvis.say('récapitule')).reply).toBe('Igor 60 €, Karim 40 €, soit 100 € au total.');
+  });
+
+  it('« c’est noté ? » après un rappel parle du rappel ; « combien Paul a payé son vélo ? » n’est pas une commande', async () => {
+    let jarvis = await start(MENT('Oui, ton rappel est posé.'));
+    await jarvis.say(VENDU);
+    await jarvis.say('rappelle-moi demain à 10 heures d’appeler la banque');
+    expect((await jarvis.say('c’est noté ?')).reply).not.toContain('Dans ton carnet');
+    jarvis = await start(MENT('Aucune idée.'));
+    await jarvis.say('j’ai vendu 1 logo 30 euros à Paul Rose');
+    for (const dit of ['combien Paul a payé son vélo ?', 'Paul a commandé quoi au restaurant ?', 'le prix de l’or rose ?', 'quel est le prix des soins chez Paul ?']) expect((await jarvis.say(dit)).reply, dit).not.toContain('Dans ton carnet');
+    for (const dit of ['combien me doit Paul ?', 'Paul me doit combien ?', 'c’est quoi la commande de Paul ?', 'qu’a commandé Paul ?']) expect((await jarvis.say(dit)).reply, dit).toContain('1 logo pour Paul Rose');
   });
 
   it('coupé ou en erreur, le texte retenu est relu aussi', async () => {
@@ -567,7 +643,7 @@ describe('la correction dite plus tard dans la discussion', () => {
           yield { type: 'assistant_delta' as const, delta: 'C’est noté, 35 euros.' };
           if (fin === 'erreur') yield { type: 'error' as const, message: 'coupé' } as never;
           if (fin === 'leve') throw new Error('réseau');
-        })(), { commandes: [], sur: true })) if (event.type === 'assistant_delta') sortis.push(event.delta);
+        })(), { commandes: [], dit: 'oui', present: true })) if (event.type === 'assistant_delta') sortis.push(event.delta);
       } catch { sortis.push('levée'); }
       return sortis;
     };

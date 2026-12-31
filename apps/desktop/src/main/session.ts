@@ -8,6 +8,7 @@ import {
   enCoursNote,
   direCeQuiTourne,
   sansFausseCorrection,
+  suiteDeCommande,
   phraseSansDemande,
   peutDireFini,
   ditFini,
@@ -1760,9 +1761,9 @@ export class ChatSession {
       // mots : mêmes minuteurs à la fin d'un tour sur une phrase qui ne demandait rien = c'est dit.
       // Carte 15b — une vente est dans cette discussion et aucune règle n'a pris la phrase : la réponse du modèle est relue face
       // au carnet, quelle que soit la phrase.
-      // Sauf s'il l'est pour de bon : ce qu'il dit de lui, gardé par la mémoire.
+      // Sauf si la mémoire vient de le garder pour de bon.
       const { commandes } = this.deps;
-      const commandesIci = route.reply === undefined && !learned && classifyUtterance(input.text) !== 'preference' ? commandes?.concerne(input.text, conversation.id) : null;
+      const commandesIci = route.reply === undefined && !learned && (classifyUtterance(input.text) !== 'preference' || suiteDeCommande(input.text)) ? commandes?.concerne(input.text, conversation.id) : null;
       if (commandesIci) run = sansFausseCorrection(run, commandesIci);
       if (route.reply === undefined && !route.order && route.team === 'conversation') commandes?.bavardage(conversation.id, input.text);
       const timersBefore = running.minuteurs?.length ?? 0;

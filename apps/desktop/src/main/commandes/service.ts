@@ -28,7 +28,9 @@ import {
   demandeUnTexte,
   demandeSiCestFait,
   lireEnVeut,
-  nommeClient,
+  demandeSaCommande,
+  demandeSiCestSur,
+  VENTE_PAS_NOTEE,
   nommeCommande,
   type CommandesIci,
   ditFaux,
@@ -67,7 +69,6 @@ const QUESTION_MS = 5 * 60_000;
 const CORRECTION_MS = 10 * 60_000;
 const DITES = 5;
 /** Ce qu'on demande d'un client et que le carnet sait. */
-const DU_CLIENT = /(?<!\p{L})(?:doi(?:t|vent)|command\p{L}*|livr\p{L}*|achet\p{L}*|pay\p{L}*|régl\p{L}*|(?:son|le) prix|pris)(?!\p{L})/iu;
 const EUROS = /(?<!\p{L})euros?(?!\p{L})|€/iu;
 export const DOSSIER_EXPORT = 'Commandes de Jarvis';
 
@@ -132,6 +133,9 @@ export class CommandesService {
    */
   private readonly depuis = new Map<string, { etat: 'calme' | 'parole'; suspens: boolean; /** Le dernier refus dit par la relecture. */ le?: number }>();
 
+  /** Les ventes commencées et jamais finies, par discussion : quand. */
+  private readonly inachevees = new Map<string, number>();
+
   constructor(private readonly deps: CommandesDeps) {}
 
   private now(): number {
@@ -149,9 +153,9 @@ export class CommandesService {
   }
 
   /** Les commandes dites dans cette discussion, la dernière dont on a parlé d'abord. */
-  private deLaDiscussion(conversation: string | null): Commande[] {
+  private deLaDiscussion(conversation: string | null, annulees = false): Commande[] {
     if (!conversation || !this.carnet) return [];
-    return this.carnet.commandes.filter((one) => one.discussion?.id === conversation && one.etat !== 'annulee').reverse().sort((a, b) => b.discussion!.le - a.discussion!.le);
+    return this.carnet.commandes.filter((one) => one.discussion?.id === conversation && (annulees || one.etat !== 'annulee')).reverse().sort((a, b) => b.discussion!.le - a.discussion!.le);
   }
 
   /** « Merci » à part, rien n'a été dit depuis la commande, il y a peu. */
@@ -160,19 +164,24 @@ export class CommandesService {
   }
 
   /**
-   * La phrase part à un modèle, et une vente est dans la discussion : sa réponse sera relue, quoi qu'il ait dit
-   * (`garde.ts`). `sur` : la phrase parle vraiment d'une commande. `null` : aucune vente ici, « merci », ou un texte à écrire.
+   * La phrase part à un modèle, et une vente est dans la discussion : sa réponse sera relue face au carnet, quoi qu'il ait
+   * dit (`garde.ts`). `null` : aucune vente ici.
    */
   concerne(dit: string, conversation: string): CommandesIci | null {
-    const ici = this.deLaDiscussion(conversation);
-    if (!ici.length || isThanks(dit) || demandeUnTexte(dit)) return null;
-    const refuse = (): void => void this.depuis.set(conversation, { etat: 'calme', suspens: false, le: this.now() });
-    const commun = { dit, now: this.now(), refuse };
-    if (demandeUneReponse(dit)) return { ...commun, commandes: ici, sur: false, question: true };
+    const ici = this.deLaDiscussion(conversation, true);
+    const inachevee = this.estInachevee(conversation);
+    if (!ici.length && !inachevee) return null;
     const visees = ici.filter((one) => viseCommande(dit, one));
-    if (visees.length) return { ...commun, commandes: visees, sur: true };
-    // « Non, 45 euros » : il revient sur un prix.
-    return { ...commun, commandes: ici, sur: this.calme(conversation, ici) || ditFaux(dit) || (EUROS.test(dit) && revientDessus(dit)) };
+    return {
+      commandes: visees.length ? visees : ici, dit, now: this.now(), inachevee,
+      calme: this.calme(conversation, ici), present: inachevee || this.depuis.has(conversation),
+      refuse: () => void (ici.length && this.depuis.set(conversation, { etat: 'calme', suspens: false, le: this.now() })),
+    };
+  }
+
+  /** Une vente commencée il y a peu, dont la question est restée sans réponse : rien n'est au carnet. */
+  private estInachevee(conversation: string | null): boolean {
+    return conversation !== null && this.now() - (this.inachevees.get(conversation) ?? -Infinity) < CORRECTION_MS;
   }
 
   /** Un autre tour commence dans cette discussion. */
@@ -229,14 +238,16 @@ export class CommandesService {
 
   /** Une question à laquelle le carnet répond mieux qu'un modèle. */
   private demandeLeCarnet(dit: string, conversation: string | null): PhraseCommande | null {
-    const ici = this.deLaDiscussion(conversation);
+    const ici = this.deLaDiscussion(conversation, true);
+    const parole = conversation ? this.depuis.get(conversation)?.suspens === false : false;
+    if (demandeSiCestFait(dit) && this.estInachevee(conversation)) return { sorte: 'carnet', ids: [], paye: false };
     // « C'est noté ? » : rien d'autre n'a été fait depuis la commande, ou il la nomme.
-    if (ici.length && demandeSiCestFait(dit)) {
+    if (ici.length && (demandeSiCestFait(dit) || (demandeSiCestSur(dit) && this.calme(conversation!, ici)))) {
       const nommees = ici.filter((one) => nommeCommande(dit, one));
-      if (nommees.length || (conversation && this.depuis.has(conversation))) return { sorte: 'carnet', ids: (nommees.length ? nommees : ici.slice(0, 1)).map((one) => one.id), paye: false };
+      if (nommees.length || parole) return { sorte: 'carnet', ids: (nommees.length ? nommees : ici.slice(0, 1)).map((one) => one.id), paye: false };
     }
-    if (!demandeUneReponse(dit) || demandeUnTexte(dit) || dit.trim().split(/\s+/u).length > 12 || !DU_CLIENT.test(dit)) return null;
-    const siennes = (this.carnet?.commandes ?? []).filter((one) => one.etat !== 'annulee' && nommeClient(dit, one));
+    if (!demandeUneReponse(dit) || demandeUnTexte(dit)) return null;
+    const siennes = (this.carnet?.commandes ?? []).filter((one) => one.etat !== 'annulee' && demandeSaCommande(dit, one));
     return siennes.length ? { sorte: 'carnet', ids: siennes.map((one) => one.id), paye: /(?<!\p{L})(?:doi(?:t|vent)|dû|pay\p{L}*|régl\p{L}*)(?!\p{L})/iu.test(dit) } : null;
   }
 
@@ -323,6 +334,7 @@ export class CommandesService {
     const suivant = this.file.then(async () => {
       try {
         if (phrase.sorte === 'encore') return avant?.vente ? `Je n’ai pas compris ta réponse. ${await this.vente(avant.vente.brouillon, appareil, conversation)}` : null;
+        if (phrase.sorte === 'suite' && phrase.brouillon === 'laisse') this.inachevees.delete(conversation);
         if (phrase.sorte === 'suite') return phrase.brouillon === 'laisse' ? 'D’accord, je n’ai rien noté. Redis-la-moi en entier si tu veux que je la note.' : await this.vente(phrase.brouillon, appareil, conversation);
         if (phrase.sorte === 'aucune') {
           this.depuis.delete(conversation);
@@ -348,9 +360,10 @@ export class CommandesService {
   }
 
   private async direLeCarnet({ ids, paye }: { ids: string[]; paye: boolean }, conversation: string): Promise<string> {
+    if (!ids.length) return VENTE_PAS_NOTEE;
     const siennes = (await this.charger()).commandes.filter((one) => ids.includes(one.id));
     this.depuis.set(conversation, { etat: 'calme', suspens: false, le: this.now() });
-    const dites = siennes.slice(-DITES).map((one) => `${direCommande(one, this.now())}${one.etat === 'livree' ? ' (livrée)' : ''}`).join(' ; ');
+    const dites = siennes.slice(-DITES).map((one) => `${direCommande(one, this.now())}${one.etat === 'livree' ? ' (livrée)' : one.etat === 'annulee' ? ' (annulée)' : ''}`).join(' ; ');
     return `Dans ton carnet, il y a : ${dites}.${paye ? ' Je ne note pas les paiements : je ne sais pas ce qui est déjà réglé.' : ''}`;
   }
 
@@ -399,6 +412,7 @@ export class CommandesService {
   private async vente(brouillon: Brouillon, appareil: string, conversation: string): Promise<string> {
     const manque = questionVente(brouillon, new Date(this.now()));
     if (manque) {
+      this.inachevees.set(conversation, this.now());
       this.suites.set(appareil, { conversation, jusqua: this.now() + QUESTION_MS, vente: { brouillon, question: manque.question } });
       return manque.dite;
     }
@@ -414,6 +428,7 @@ export class CommandesService {
   }
 
   private juste(appareil: string, conversation: string, derniere: string): void {
+    this.inachevees.delete(conversation);
     this.suites.set(appareil, { conversation, jusqua: this.now() + CORRECTION_MS, derniere });
     this.depuis.set(conversation, { etat: 'calme', suspens: false });
   }
