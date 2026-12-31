@@ -783,6 +783,10 @@ export interface MachineSnapshot {
   ramUsedBytes: number | null;
   ramTotalBytes: number | null;
   version: string | null;
+  /** Un jeu est ouvert : rien ne s'anime (carte 18). Absent de l'aperçu hors Electron. */
+  jeu?: boolean;
+  /** La fenêtre est masquée ou réduite : rien ne se dessine. La page, elle, se croit toujours visible (écoute du réveil). */
+  cachee?: boolean;
 }
 
 export interface RuntimeStatus {

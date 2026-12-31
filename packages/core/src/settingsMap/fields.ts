@@ -120,6 +120,7 @@ export const SETTINGS_FIELD_MAP: Record<string, SettingsFieldLocation> = {
   'homeLocation.latitude': { category: 'moi', subcategory: 'home-location', highlight: 'homeLocation' },
   'homeLocation.longitude': { category: 'moi', subcategory: 'home-location', highlight: 'homeLocation' },
   stayVisibleOnBlur: { category: 'application', subcategory: 'window', highlight: 'stayVisibleOnBlur' },
+  aspect: { category: 'application', subcategory: 'window', highlight: 'aspect' },
   launchAtLogin: { category: 'application', subcategory: 'window', highlight: 'launchAtLogin' },
   videoAnalysis: { category: 'moi', subcategory: 'knowledge', highlight: 'videoAnalysis' },
   ollamaNumCtx: { category: 'brain', subcategory: 'ollama', highlight: 'ollamaNumCtx' },

@@ -18,6 +18,8 @@ import { windowSpeechText, looksLikeQuestionnaireIntent, type Conversation, type
 import { AuditPanel } from '@/components/AuditPanel';
 import { Dashboard } from '@/dashboard/Dashboard';
 import { useWideLayout } from '@/dashboard/useWideLayout';
+import type { View } from '@/dashboard/useAccueil';
+import { NueeShell } from '@/nuee/NueeShell';
 import { HistoryPanel } from '@/components/HistoryPanel';
 import { HealthBanner } from '@/components/HealthBanner';
 import { SettingsPanel, openSettingsAt, openSettingsOnTab } from '@/components/SettingsPanel';
@@ -52,7 +54,6 @@ import { MachineSetupFlow } from '@/components/MachineSetupFlow';
 import { MachineSetupScreen, previewMachineDecision } from '@/components/MachineSetupScreen';
 import type { RuntimeStatus, ToolInfo } from '../../shared/ipc';
 
-type View = 'chat' | 'bandeau' | 'developer' | 'imager' | 'quotidien' | 'history' | 'settings' | 'audit' | 'setup-guide';
 const HEADER_HEIGHT = 52;
 const VIEW_KICKER_HEIGHT = 46;
 const MIN_COMPACT_HEIGHT = 400;
@@ -401,6 +402,82 @@ export default function App() {
     );
   }
 
+  // Le questionnaire, posé par-dessus la petite fenêtre et la Nuée.
+  const questionnaire = onboardingPhase ? (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
+      <div className="flex max-h-[min(90vh,640px)] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#070b14] shadow-2xl">
+        {onboardingPhase === 'flow' ? (
+          <OnboardingFlow
+            initialAnswers={onboardingAnswers}
+            onDismiss={() => {
+              void window.jarvis.questionnaire.set({ dismissed: true });
+              setOnboardingPhase(null);
+            }}
+            onDone={(answers) => {
+              setOnboardingAnswers(answers);
+              setOnboardingPhase('summary');
+            }}
+          />
+        ) : settings ? (
+          <OnboardingSummary
+            answers={onboardingAnswers}
+            settings={settings}
+            onBack={() => setOnboardingPhase('flow')}
+            onCancel={() => setOnboardingPhase(null)}
+            onConfirm={() => {
+              void window.jarvis.questionnaire
+                .set({ answers: onboardingAnswers, dismissed: false })
+                .then(() => window.jarvis.questionnaire.apply())
+                .then((result) => {
+                  setSettings(result.settings);
+                  setStatus(result.status);
+                  if (result.state.windowPreference === 'dashboard') {
+                    void window.jarvis.window.setChrome('dashboard');
+                  }
+                  setOnboardingPhase(null);
+                });
+            }}
+          />
+        ) : null}
+      </div>
+    </div>
+  ) : null;
+
+  // Carte 18 : le réglage « Aspect ». Absent ou « avant » : les fenêtres d'avant, à l'identique.
+  if (settings?.aspect === 'nuee') {
+    const enregistrer = (payload: { settings: Settings; status: RuntimeStatus }): void => {
+      setSettings(payload.settings);
+      setStatus(payload.status);
+    };
+    return (
+      <NueeShell
+        grand={wide}
+        view={view}
+        setView={setView}
+        settings={settings}
+        status={status}
+        booting={booting}
+        bootError={bootError}
+        chat={chat}
+        voice={voice}
+        update={update.state}
+        onInstallUpdate={update.install}
+        onSaved={enregistrer}
+        onOpenConversation={openConversation}
+        onNew={startNew}
+        onAnalyzeMachine={() => setShowSetup(true)}
+        onOpenDeveloper={openDeveloper}
+        onOpenQuestionnaire={() => setOnboardingPhase('flow')}
+        onToggleStayVisible={toggleStayVisible}
+        onAssistantReply={handleAssistantFinal}
+        pendingDevVoice={pendingDevVoice}
+        onPendingDevVoiceConsumed={() => setPendingDevVoice(null)}
+      >
+        {questionnaire}
+      </NueeShell>
+    );
+  }
+
   if (wide) {
     return (
       <Dashboard
@@ -643,45 +720,7 @@ export default function App() {
         )}
       </div>
 
-      {onboardingPhase ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
-          <div className="flex max-h-[min(90vh,640px)] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#070b14] shadow-2xl">
-            {onboardingPhase === 'flow' ? (
-              <OnboardingFlow
-                initialAnswers={onboardingAnswers}
-                onDismiss={() => {
-                  void window.jarvis.questionnaire.set({ dismissed: true });
-                  setOnboardingPhase(null);
-                }}
-                onDone={(answers) => {
-                  setOnboardingAnswers(answers);
-                  setOnboardingPhase('summary');
-                }}
-              />
-            ) : settings ? (
-              <OnboardingSummary
-                answers={onboardingAnswers}
-                settings={settings}
-                onBack={() => setOnboardingPhase('flow')}
-                onCancel={() => setOnboardingPhase(null)}
-                onConfirm={() => {
-                  void window.jarvis.questionnaire
-                    .set({ answers: onboardingAnswers, dismissed: false })
-                    .then(() => window.jarvis.questionnaire.apply())
-                    .then((result) => {
-                      setSettings(result.settings);
-                      setStatus(result.status);
-                      if (result.state.windowPreference === 'dashboard') {
-                        void window.jarvis.window.setChrome('dashboard');
-                      }
-                      setOnboardingPhase(null);
-                    });
-                }}
-              />
-            ) : null}
-          </div>
-        </div>
-      ) : null}
+      {questionnaire}
     </div>
   );
 }

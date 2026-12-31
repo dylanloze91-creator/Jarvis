@@ -54,6 +54,8 @@ export function installPreviewBridge(): void {
   let settings: Settings = {
     ...defaultSettings,
     stayVisibleOnBlur: true,
+    // `?aspect=nuee` : l'aspect de la carte 18.
+    ...(new URLSearchParams(window.location.search).get('aspect') === 'nuee' ? { aspect: 'nuee' as const } : {}),
   };
   const listeners = new Set<(event: ChatEvent) => void>();
   let phone: PhoneStatus = {

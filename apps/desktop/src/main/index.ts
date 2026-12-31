@@ -2350,7 +2350,11 @@ function registerIpc(): void {
   ipcMain.handle(IpcChannel.windowSetChrome, (_event, mode: 'compact' | 'dashboard') => {
     if (mode === 'compact' || mode === 'dashboard') overlay?.setChrome(mode);
   });
-  ipcMain.handle(IpcChannel.systemSnapshot, () => readMachineSnapshot(app.getVersion()));
+  ipcMain.handle(IpcChannel.systemSnapshot, () => ({
+    ...readMachineSnapshot(app.getVersion()),
+    jeu: gameWatch.holds(),
+    cachee: !overlay || !overlay.browserWindow.isVisible() || overlay.browserWindow.isMinimized(),
+  }));
   ipcMain.handle(IpcChannel.systemCopyText, (_event, text: unknown) => {
     if (!isCopyableText(text)) return false;
     clipboard.writeText(text);
