@@ -44,3 +44,4 @@ La suite de la 18, après elle. Modèle : les quatre images `appel-*.jpg` et le 
   - **À dire à Dylan** : fenêtre cachée, l'appel continue ; après une minute sans un mot, le micro attend encore « Jarvis » jusqu'à « Raccrocher », même écoute permanente coupée.
   - **Laissé tel quel** : répondre par-dessus sa question en reprenant ses mots est pris pour l'écho des haut-parleurs. À juger en vrai.
   - **Pas essayé** : un vrai micro, un vrai modèle, Windows. La liste « Testeur » plus haut reste entière ; ajoute « stop » pendant un long travail.
+- 31/12, 16 h 03 (vérificateur) : je prends le nouveau contrôle sans Windows de `dc1dfaea`.
