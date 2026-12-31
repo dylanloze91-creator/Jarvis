@@ -506,7 +506,7 @@ une enceinte non modifiée garde exactement le même comportement ; `orchestra.c
 - son personnage ne se déplace que pour un blocage de la liste, jamais pour faire joli.
 
 ### « Où j'en étais ? » (carte 15a, branche `claude/equipe-15a-ou-j-en-etais`, 30 décembre 2026)
-
+- un souci noté comme réglé (« le problème est réglé », « j’ai réglé le problème ») n’est pas dit bloquant ; au moindre mot de doute, il le reste.
 - avec le chef d'orchestre seulement, sans modèle ni réglage ; lecture seule (`packages/core/src/projets/`, `main/projets/service.ts`) : listes, notes, mémoire, et les cartes de l'équipe pour Jarvis et VX ;
 - chaque ligne recopie une source et dit d'où elle vient et de quand ; rien trouvé = « je ne sais pas », jamais un modèle derrière ; une source illisible est dite ;
 - une note « bloqué » n'est dite au présent que si rien n'a été noté ni coché depuis ; un souvenir est toujours dit « je ne sais pas si c'est encore vrai » ; ni fiche remplacée, ni doute ;
