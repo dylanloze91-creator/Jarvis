@@ -2,6 +2,7 @@
 statut: a-faire
 quand: apres-5086
 code: pret
+controle: a-corriger
 pour: bureau
 auteur: bureau
 depend-de: 11a
@@ -32,3 +33,8 @@ Pour un projet, ou pour tous : la dernière chose faite, la prochaine, ce qui bl
   - **Pas essayé** : Windows, la vraie fenêtre, la voix, le téléphone. Sans modèle à charger : c'est un essai pour le testeur Windows.
   - **À savoir** : `quand:` avec n'importe quelle valeur compte maintenant comme « plus tard » dans la lecture des cartes. Pas construit, à peaufiner un jour : « et VX ? » juste après, deux projets dans la même question, un nom de projet mal entendu.
 - 31/12, 2 h 39 (correcteur, comme vérificateur) : je prends les contrôles d'avance de `6407512b`.
+- 31/12, 2 h 58 (correcteur, comme vérificateur) : **Contrôles d'avance : à corriger**, commit `6407512b`. Essayé avec des données inventées ; pas sous Windows ni à la voix.
+  - **Un souci réglé est dit encore bloquant.** Note « le problème de moteur est réglé » ou « problème avec la roue résolu hier » : la réponse dit « Ce qui bloque… ». C'est le « Réussi si » de la carte (rien de périmé présenté comme actuel).
+  - Petite limite, pas bloquante : « j'en suis où dans la recette ? » au milieu d'une discussion répond « je n'ai rien sur recette » au lieu de suivre la discussion.
+  - Bon : types et style bons ; cœur 10 052 verts ; bureau, les 17 rouges connus sous Linux seulement. À noter pour la réunion : conflit avec la version commune dans `unifiedChatSubmit.ts` et son essai.
+- 31/12, 2 h 58 (correcteur) : je prends la réparation, sur la branche de la carte.
