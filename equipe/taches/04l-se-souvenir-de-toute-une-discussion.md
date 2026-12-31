@@ -290,3 +290,4 @@ Demande de Dylan, 29 décembre, 14 h 30 : quand la discussion devient trop longu
   - **Comparé à `ab8a9a32`** : 326 questions de souvenir, une seule change, en mieux (« tu notes ? » n'y est plus un sujet). 763 phrases des bancs : les mêmes 11 prises.
   - **Dans la vraie fenêtre, petit modèle** : bon. « Le concert c'est quand ? » (sans « mon ») est envoyé sur Internet par le tri, et la réponse est confuse : ce chemin-là n'a pas changé.
   - **Contrôles** : cœur `agent`, `knowledge`, `history` 3 149 verts ; bureau, souvenirs et mémoire 63 verts ; types et style bons. Suite complète pas faite.
+- 31/12, 2 h 58 (vérificateur) : je prends les contrôles sans Windows de `ee9754c1`.
