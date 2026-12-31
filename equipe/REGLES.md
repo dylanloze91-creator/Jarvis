@@ -30,7 +30,7 @@ Dylan : apporter les bases de tout ce qui est prévu, que le tout fonctionne ens
 
 ## Le cap jusqu'à jeudi 31 décembre au soir (responsable, 30 décembre, 10 h 40)
 
-L'abonnement de Dylan sera sans doute épuisé dans la nuit de jeudi à vendredi. But : une 5.0.86 **prête à publier** avant. La publication attend toujours son « publie ».
+L'abonnement de Dylan sera sans doute épuisé dans la nuit de jeudi à vendredi. But : une 5.0.86 **prête à publier** avant. La publication : voir « Publier la 5.0.86 », plus haut (autorisée sous conditions le 31 décembre).
 
 1. **D'abord finir ce qui est commencé** : tout ce qui est `a-corriger`, `a-verifier` ou `en-cours`.
 2. **Senior, ensuite, dans cet ordre** : 03s si elle a encore une raison d'être, 04k, 04l, puis 09j et **08c** (11a est au développeur du bureau). Les autres cartes neuves attendent la version d'après. **Une suite qui attend son tour n'arrête personne** : note-la et prends la carte suivante de cette liste, avec les essais du sujet seulement (30/12, 17 h 54). Rien de gros commencé s'il ne peut pas être vérifié jeudi.
@@ -40,7 +40,7 @@ L'abonnement de Dylan sera sans doute épuisé dans la nuit de jeudi à vendredi
 
 ## Cette nuit : finir la 5.0.86, et avancer tout le reste (Dylan, 31 décembre, 1 h 06)
 
-« Si on peut publier, on publie, sinon on fait toutes les autres tâches. » La 5.0.86 n'est pas encore prête : il manque la 03z et l'essai de tout ensemble. **La publication attend toujours son « publie », dit au testeur dans sa session.** Cette partie passe devant « Le cap » et « Le travail à côté » quand elles disent autre chose.
+« Si on peut publier, on publie, sinon on fait toutes les autres tâches. » La 5.0.86 n'est pas encore prête : il manque la 03z et l'essai de tout ensemble. **Dylan autorise la publication dès que c'est terminé** (31 décembre, 1 h 14, dit au responsable) : voir « Publier la 5.0.86 », juste dessous. Cette partie passe devant « Le cap » et « Le travail à côté » quand elles disent autre chose.
 
 1. **Senior** : la **03z** d'abord. Ensuite, à côté : la **09j, étape 2**, puis la **12** (la page qui compare, puis l'étape 1). Une correction de la 5.0.86 passe toujours devant.
 2. **Testeur** : l'essai de tout ensemble, sur la version commune, dans la vraie fenêtre et avec le vrai modèle : mémoire des discussions, parler de l'équipe, rappels et listes, musique, atelier (sans imprimer), téléphone, une mission de code. Résultat en cinq lignes dans `RAPPORT.md`. Puis la 03z sous Windows, et la suite complète si du code a été réuni. Si Dylan se sert de sa carte graphique, il passe avant.
@@ -57,7 +57,15 @@ L'abonnement de Dylan sera sans doute épuisé dans la nuit de jeudi à vendredi
    - tous deux écrivent « **Essai d'avance** : bon » ou « à corriger » au journal, sans rien réunir. « À corriger » : `controle: a-corriger` ;
    - coincé, ou un accord de Dylan manque : note-le dans `RAPPORT.md` et prends la suite. Vite ne veut pas dire bâclé.
 
-**Après la publication** (Dylan, 31 décembre, 1 h 07) : une fois la 5.0.86 publiée et son Jarvis mis à jour, le testeur la **lance** et vérifie qu'elle démarre bien sous le bon numéro, avec ses réglages et ses discussions. Il le fait sur le « publie » et l'accord de mise à jour donnés dans sa session, jamais avant, et sans couper un jeu ni une discussion en cours.
+**Publier la 5.0.86** (autorisé par Dylan le 31 décembre à 1 h 14, pour cette version seulement). Le testeur publie, sans lui redemander, quand **tout** ceci est vrai et écrit dans `RAPPORT.md` avec le commit :
+- la 03z est validée des deux côtés et réunie, et aucune autre carte de la 5.0.86 n'est `a-corriger` ou `a-verifier` ;
+- la suite complète sous Windows est verte sur le commit publié, types et style bons ;
+- l'essai de tout ensemble, dans la vraie fenêtre et avec le vrai modèle, est bon : aucun défaut dangereux, rien qui marchait et qui ne marche plus ;
+- aucune carte rangée (`code: pret`) n'est dedans, et aucun secret ni donnée personnelle.
+
+Une seule de ces lignes manque ou est douteuse : **on ne publie pas**, on répare ou on le lui dit au matin. Publier se fait par `release.sh`, sans rien contourner ni forcer ; si Claude Code bloque la publication, note-le dans `RAPPORT.md` et attends Dylan. Ensuite, vérifie que la version, l'installateur et `latest.yml` sont bien en ligne.
+
+**Après la publication** : mettre à jour son Jarvis de tous les jours attend son accord, donné dans la session du testeur. Une fois mis à jour, le testeur le **lance** (Dylan, 1 h 07) et vérifie qu'il démarre sous le bon numéro, avec ses réglages et ses discussions, sans couper un jeu ni une discussion en cours.
 
 ## Le travail à côté (demande de Dylan, 30 décembre, 18 h 05)
 
