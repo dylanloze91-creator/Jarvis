@@ -2,7 +2,8 @@
 statut: a-faire
 quand: apres-5086
 code: pret
-controle: a-corriger
+controle: a-refaire
+repare: correcteur
 pour: bureau
 depend-de: 11b, 11d
 ---
@@ -51,3 +52,9 @@ Branche `claude/equipe-14-modeles` (partie de la 15c). Il faut Windows, Ollama, 
   - **Bon sous Windows** (faux Ollama, aucun vrai modèle) : construction et types ; autres essais du dossier des modèles 46 verts ; bureau (modèles, Strata, VX, topo, idées, contexte) 241 verts, 1 sauté. Page des modèles : changer la tête, la discussion et le code, la réponse vient bien du modèle choisi sans redémarrer ; « Revenir » remet l'ancien ; même modèle pour les deux : 8 192 et la page le dit ; tête d'origine 131 072. Examen : progression, « Arrêter », arrêt quand on parle, comparaison des deux, aucun téléchargement demandé.
   - **Pas essayé** : un vrai Ollama, les vraies notes d'examen, le jeu ouvert pendant l'examen, la mission de code, la voix.
 - 31/12, 5 h 33 (correcteur) : je prends la réparation de l'essai rouge sous Windows (`aucunNom.test.ts`), sur `claude/equipe-14-modeles`.
+- 31/12, 5 h 51 (correcteur) : **réparé sur `claude/equipe-14-modeles`, `f5853cd1`. À contrôler** (pas par le correcteur).
+  - **Reproduit puis vérifié** : un essai avec des fins de ligne Windows était rouge avant, vert après. Seul l'essai `aucunNom.test.ts` change, pas Jarvis.
+  - **Cause** : le découpage en lignes gardait le retour chariot, et les commentaires `//` n'étaient plus retirés.
+  - **Autres cas du même genre** : toute la branche recopiée avec des fins de ligne Windows, sous Linux. Cœur 10 291 verts, 2 sautés ; bureau, les dossiers touchés par la 14 (modèles, idées, topo, VX, Strata, contexte) 239 verts. La suite complète du bureau n'a pas été finie ainsi (trop longue).
+  - Types bons, style 0 erreur. Pas essayé : un vrai Windows.
+  - **Branches à la suite** : aucune pour l'instant (la 15g n'est pas commencée ; elle partira de `f5853cd1`). Les reprises de la 15a et de la 11d, notées plus haut, restent à faire avant de réunir.

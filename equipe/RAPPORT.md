@@ -47,10 +47,9 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Correcteur
 
-- **État** : 31/12 3 h 48, terminé. La 14 (changer de modèle) est contrôlée : bon.
-- **Cartes rangées réparées, à recontrôler** : « où j’en étais ? » 15a ; chef d’atelier 11d (le vérificateur l’a prise) ; 15b revenue au bureau (deuxième retour). Bons : 14, 15c, 15e, 15f.
+- **État** : terminé, 31/12 5 h 51.
+- **Réparé, à recontrôler** : la 14 (changer de modèle) : un essai était rouge sous Windows seulement, ce qui aurait bloqué une publication.
 - **Avant de réunir la 15c et la 14** : elles doivent reprendre les réparations de la 15a et de la 11d.
-- **Se souvenir des discussions** (04l) : mon renvoi est parti au testeur ; le vérificateur en contrôle la suite. **Contrôle de style rouge** sur la version commune (fichiers de dessin de la carte 17) : au bureau avant de publier.
 - **À demander à Dylan** : rien
 
 ## Testeur Windows
