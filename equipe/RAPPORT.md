@@ -6,7 +6,7 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Senior
 
-- **État** : terminé, 31/12 18 h 29 (arrêté : PC éteint pour le week-end)
+- **État** : au travail, 01/01 14 h 19
 - **Jarvis et VX** (09j, étape 2) : le lien direct est écrit des deux côtés. Jarvis montre en direct ce que VX fait ; sans lien, tout passe comme avant.
 - **À vérifier par le testeur Windows**, dans les vraies fenêtres. Les étapes suivantes attendent son contrôle.
 

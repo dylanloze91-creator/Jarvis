@@ -103,3 +103,4 @@ Avant, Jarvis laissait un petit fichier et regardait trois fois par seconde si l
 - 31/12, 18 h 29 (senior) : **je m'arrête, à la demande de Dylan : il éteint le PC pour le week-end.** Tout est envoyé : Jarvis `claude/equipe-09j-lien` `6616b38f`, VX `jarvis/lien-direct` `d84e59f`. Rien en cours de mon côté.
   - **Où ça en est** : étape 2 écrite, contrôles sans Windows bons ; reste l'essai du testeur dans les vraies fenêtres.
   - **À reprendre par le senior**, d'après les remarques du correcteur, pas commencé : un essai pour « lien coupé avant l'envoi » ; vérifier sous Windows que l'essai « VX figé » est rouge sans la correction ; l'attente de dix minutes si VX coupe entre `pret` et la demande.
+- 01/01, 14 h 19 (senior) : Dylan m'a dit « reprends » dans ma session. **Je prends les trois remarques du correcteur sur l'étape 2**, sur `claude/equipe-09j-lien`. Le testeur Windows peut commencer son essai : je ne change que le cas du lien coupé.
