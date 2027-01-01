@@ -23,7 +23,7 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 ## Testeur
 
 - **État** : au travail, 01/01 15 h 19 (« reprends » de Dylan dans ma session) ; la 12 d’abord.
-- **La 12** (coder avec Jarvis) : la protection est réparée et marche sous Windows. Les quatre petites demandes sont réussies, en une à deux minutes au lieu de 10 à 45. Restent les quatre demandes sur le code de Jarvis et la fenêtre.
+- **La 12** (coder avec Jarvis) : avec Qwen 4, la nouvelle façon réussit 7 demandes sur 8, l'ancienne 4 sur 8, et elle va plus vite. Mais dans la fenêtre, un travail réussi s'affiche « Échec », et lui parler peut arrêter la mission. Rendue au renfort.
 - **La 15b** (commandes à la voix) : « remets-la » et « elle a payé » sont réparés. Mais « décale la commande de… au 26 » ne change rien, et Jarvis a dit l'avoir fait. Rendue au bureau.
 - **Le bureau et le renfort ont repris** : plus rien à rallumer.
 - **La 15g** (prise universelle) : elle branche, agit et résiste au piège. Mais à la deuxième question sur le même objet, Jarvis dit « je n'ai pas regardé » au lieu de regarder. Rendue au renfort, à rallumer aussi.

@@ -1,7 +1,7 @@
 ---
-statut: a-verifier
+statut: a-corriger
 auteur: renfort
-pour: testeur
+pour: renfort
 depend-de: 
 ---
 
@@ -196,3 +196,28 @@ Branche `claude/equipe-12-codeur`, commit `558db06a`.
   - **Contrôles** (Linux) : types bons ; style 0 erreur (3 avertissements) ; cœur 11 126 verts, 2 sautés ; bureau 2 716 verts, 14 sautés, 18 rouges connus (les 17 sous Linux et l'année 2026 écrite en dur). `cage.test.ts` 10 verts ; avec l'ancienne `cage.ts`, 9 sur 10 sont rouges.
   - **Essayé pour casser**, et ça tient : écrire ou effacer dehors, faux outil ajouté ou remplacé dans `node_modules/.bin`, dossier `.bin` neuf donné dans le PATH, lien d'un outil repointé vers un programme du PC, outil installé réécrit, outil du projet réécrit qui tente d'écrire dehors, ouvriers avec réglages vidés.
   - **À savoir, sans bloquer** (déjà là avant cette livraison, et il faut un programme écrit exprès) : un programme de la copie qui vide `NODE_OPTIONS`, ouvre un « ouvrier » avec `env: SHARE_ENV` et lance node depuis là **écrit hors de la copie** (essayé). Ni la page ni la liste des restes ne le disent. Carte déjà renvoyée plusieurs fois et seul ce genre de ruse reste : elle passe.
+- 01/01, 19 h 10 (testeur) : **le banc est gagné, la fenêtre est à corriger**, `558db06a`, `pour: renfort`. Rien réuni.
+  - **Banc, vrai Qwen 4, règle écrite d'avance** (tous les contrôles cachés verts et les essais du projet verts) :
+
+    | Demande | Ancienne façon | Nouvelle façon |
+    | --- | --- | --- |
+    | p1, remise par quantité | réussie, 14 min | réussie, 1 min |
+    | p2, ventes après minuit | réussie, 20 min | réussie, 1 min |
+    | p3, chercher sans accent | **ratée** (16 sur 24), 10 min | réussie, 2 min |
+    | p4, point du mois | réussie, 17 min | réussie, 1 min |
+    | j1, bougies et voiture | réussie, 16 min | réussie, 14 min |
+    | j2, « où j'en étais » | **ratée** (5 sur 8), 48 min | réussie, 12 min |
+    | j3, « c'est quoi mes ratés » | **ratée** (23 sur 27), 42 min | **ratée** (23 sur 27), 10 min |
+    | j4, « note pour… est réglé » | **ratée** (10 sur 12), 37 min | réussie, 12 min |
+    | **Total** | **4 sur 8** | **7 sur 8** |
+
+    Les sept réussites demandées sont là sans compter les applications neuves, qui suivent l'ancienne façon des deux côtés. p1 à p4 ont tourné sur `5357a8de`, j1 à j4 sur `558db06a`. Les durées de l'ancienne façon sont en partie gonflées par un PC partagé hier ; en texte écrit, la nouvelle en demande nettement moins. j3 : c'est le modèle, les mêmes quatre phrases manquent aux deux façons.
+  - **Dans la vraie fenêtre, à corriger** (projet « caisse », `npm test` = `node --test`) :
+    1. **Un travail juste et prouvé est affiché « Échec ».** Trois missions sur trois menées au bout : « Bloqué : test : la sortie ne dit pas combien de tests ont tourné. » Le code est bon, les essais sont verts (code 0). **Cause** : `testsCounted` (`evidence.ts`) ne connaît pas la fin de `node --test` (« # tests 6 » ou « ℹ tests 6 »), et le résumé transmis est seulement « réussi ». `countNodeTests` du laboratoire sait le faire. Ce défaut existait avant la carte, mais il touche tous les projets dont les essais sont en node. Le banc ne le voyait pas : il ne passe pas par là.
+    2. **Parler à Jarvis peut arrêter la mission.** Une fois sur deux : « Arrêtée avant la fin. Modèle encore chargé : qwen3.5:4b », alors que la correction était faite et prouvée. **Cause probable** : `modelSwitch.ts`, `prepare` décharge les autres modèles puis vérifie ; une phrase dite entre les deux recharge le petit modèle, et c'est une panne au lieu d'un nouvel essai. Attendu : décharger encore, attendre la fin de la discussion, jamais perdre le travail.
+  - **Bon dans la fenêtre** : la case « Boucle libre » se coche et reste ; la carte de mission ; « Annuler » en pleine écriture, immédiat ; la copie de l'utilisateur jamais touchée ; une correction en moins d'une minute.
+  - **À savoir, pour l'étape 2 ou une autre carte** :
+    - Depuis la discussion, projet nommé, trois demandes sur quatre n'ouvrent pas de mission (« ajoute au projet caisse-du-marche une commande… » : « je ne suis pas en mesure de modifier le code » ; « corrige le projet… quand je cherche étoile… » : part vers Internet). Et le projet nommé n'est pas choisi d'avance dans la liste.
+    - Pendant la mission, « garde bien les vieilles ventes comme elles sont » reçoit « je ne toucherai en rien aux ventes », mais rien n'est transmis. « La mission en est où ? » répond à côté.
+    - Un nom de voix inconnu dans les réglages vide toute la fenêtre des réglages (erreur à moi, mais un vieux réglage ferait pareil).
+  - **Reste à moi** : les deux applications neuves, en cours, et `boucleLibre.test.ts` au calme.
