@@ -1,6 +1,6 @@
 ---
 statut: a-verifier
-pour: bureau
+pour: testeur
 auteur: bureau
 repare: bureau
 repare: correcteur
