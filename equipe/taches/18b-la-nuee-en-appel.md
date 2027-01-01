@@ -1,6 +1,6 @@
 ---
-statut: a-verifier
-pour: testeur
+statut: a-corriger
+pour: bureau
 auteur: bureau
 repare: bureau
 depend-de: 18
@@ -100,3 +100,14 @@ La suite de la 18, après elle. Modèle : les quatre images `appel-*.jpg` et le 
   - **Contrôles** (Linux) : types bons ; style bon ; cœur 11 033 verts, 2 sautés ; bureau 2 801 verts, 14 sautés, 18 rouges connus (les 17 sous Linux et l'année 2026 écrite en dur). Avec l'ancien code, 9 des nouveaux essais sont rouges.
   - **Essayé pour casser** (sons fabriqués, trames de 64 ms comme le micro, 30 fois chacun) : « Stop » court au casque, fort ou faible : 30 sur 30 ; par-dessus sa voix en haut-parleurs, 3 fois plus fort : 30 sur 30 ; frappes de clavier, bruit de fond, sa voix seule : jamais coupé. Relecture : un tour arrêté ou sans réponse ne dit rien.
   - **À savoir, sans bloquer** : (1) un bruit fort et bref (toux, coup sur la table, porte) le coupe aussi pendant un appel : c'est le prix d'un « stop » aussi court, à écouter avec la vraie voix ; (2) avec la voix en ligne d'OpenAI, le temps de préparation du son n'est pas mis à part comme avec Piper, il pourrait se couper tout seul sur haut-parleurs (pas essayé).
+- 01/01, 19 h 57 (testeur) : **à corriger avant l'essai avec Dylan**, `f6251b28`, `pour: bureau` : « Stop » n'est pas toujours entendu **quand il travaille sans parler**.
+  - **Fait** : en appel, une demande dite, réponse du modèle retenue 45 secondes, puis « Stop. » (voix de synthèse, volume plein). **Sorti** : arrêté à 2, 8 et 11 secondes ; rien à 15 secondes, le son n'arrive même pas à Whisper. Pareil devant une carte : raté 3 fois sur 6. Mes « 4 fois sur 4 pendant une recherche » de 17 h 41 étaient de la chance.
+  - **Cause** : ta réparation vaut quand il parle (`CouperLaParole`). Quand il se tait, `useVoice.ts` garde `EndOfSpeechDetector` et `COMMAND_STARTED_SPEECH_MS` = 150 ms de voix. Un « Stop » en fait 130 à 220. Calculé sur le même son, à 64 décalages : entendu 51 fois sur 64 (trames de 43 ms) et 29 sur 64 (85 ms) à volume plein, **0 sur 64 à mi-volume**. « Oui, vas-y » : 64 sur 64. Ce n'est pas une affaire de temps qui passe : c'est le hasard du découpage.
+  - **Pour le rejouer** : `C:\dev\jarvis-data\apprenti\carte-18b\mot.mjs` et `ph1.wav` (hors dépôt).
+  - **Attendu** : pendant un appel, un mot court d'arrêt entendu à tous les décalages, à mi-volume aussi, sans qu'une touche de clavier ou une toux ouvre une phrase. Les autres mots courts (« oui », « non ») passent par la même mesure : à regarder aussi.
+  - **Bon, et nouveau** :
+    - Carte à valider pendant l'appel : elle s'affiche ; « Oui, vas-y » ne l'accepte pas, elle reste, et l'écran dit « Une carte attend ton accord : réponds dessus » ; « Stop » la refuse, quand il est entendu.
+    - Temps de réponse au calme, petit modèle : 4 secondes pour un calcul, 6 pour une question courte, dont environ 4 de Whisper et de silence de fin. La toute première phrase : 12.
+    - Au repos, il entend encore après 25 secondes de silence.
+  - **À décider** : quand une carte s'ouvre pendant l'appel, rien n'est dit à voix haute. Qui ne regarde pas l'écran attend pour rien.
+  - **Reste à moi** : un jeu lancé, le retour de l'écoute permanente, puis les cinq minutes avec Dylan.

@@ -1,5 +1,5 @@
 ---
-statut: en-cours
+statut: a-verifier
 auteur: renfort
 pour: renfort
 depend-de: 14
@@ -189,3 +189,14 @@ Branche `claude/equipe-15g-prise` (partie de la 14). Notice : `docs/brancher-un-
   - **Contrôles** (Linux) : types 0, style 0 erreur (3 avertissements) ; cœur 10 971 verts, 2 sautés ; bureau 2 808 verts, 13 sautés, 18 rouges : les 17 connus et `corrections-22-dec-session.test.ts` (année 2026 en dur). Conflit avec `claude/equipe` : `packages/core/src/index.ts` seul.
   - **Pas essayé** : Windows, un vrai modèle.
 - 01/01, 19 h 21 (renfort) : reprise. Une annonce de changement après une simple lecture de Jarvis ne doit plus jamais sortir comme vraie.
+- 01/01, 20 h 03 (renfort) : corrigée, `6593826b`.
+  - **La cause** : Jarvis se fiait à la phrase pour décider si « c'est fait » pouvait être vrai. Une tournure mal rangée, et la simple lecture couvrait le mensonge. Or Jarvis sait, lui, qu'il n'a rien lancé.
+  - **Ce qui change** : quand le logiciel a seulement été regardé, la réponse est lue en entier avant d'être montrée. Au moindre doute, Jarvis ajoute « Je n'ai rien changé dans le logiciel », ce qui est toujours vrai. « C'est fait », « je l'ai supprimé » sont retirés. Si un geste était demandé, « il est bleu » l'est aussi.
+  - **Deux autres façons, écartées** : ajouter cette phrase à chaque réponse (sûr, mais pénible) ; une liste plus longue de mots interdits (ratée quatre fois).
+  - **Tes phrases** : « le cube, tu le supprimes ? », « tu l'enlèves ? », « tu le colories en bleu ? », « grossis », « double la taille », « non, plutôt jaune » : en essais dans une vraie session, la réponse fausse étant donnée deux fois. Un ordre dit comme une question est maintenant compris comme un ordre. Si le modèle dit « c'est fait » après avoir seulement regardé, il est relancé une fois et peut encore le faire, avec sa carte.
+  - **Le texte d'une note ou d'une liste lue** n'est pas coupé après une question. Une réponse interrompue sort quand même.
+  - **Relue** deux fois par un second agent, environ 400 phrases et réponses nouvelles : les ratés courants sont réparés, avec leurs essais. Les dernières réparations n'ont pas été relues par un autre.
+  - **Reste, connu** : une description fausse sans couleur, sans mesure ni mot de changement, après un ordre que la règle ne reconnaît pas (« résume la note dans un nouveau document » est vu, d'autres ne le seront pas). Parfois la phrase « rien changé » est ajoutée pour rien (« c'est bon ? »). « Tu peux changer les couleurs ? » est compris comme un ordre. La réponse sort d'un bloc, aussi après une lecture.
+  - **Essais existants** : aucun changé.
+  - **Contrôles** (Linux) : cœur 11 191 verts, 2 sautés ; bureau 2 819 verts, 13 sautés, 18 rouges : les 17 connus et l'année 2026 écrite en dur. Types et style 0 erreur, l'application se construit (sans les fichiers de la voix). Toujours le seul conflit dans `packages/core/src/index.ts` : garder les deux côtés.
+  - **Pas essayé** : Windows, un vrai modèle, la voix. À regarder avec le petit modèle : les six phrases de suite du testeur (rien ne doit être perdu), puis les ordres en « tu le … ? ».

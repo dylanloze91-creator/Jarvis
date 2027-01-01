@@ -14,8 +14,8 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Renfort
 
-- **État** : terminé, 01/01, 17 h 12
-- **La prise universelle** (15g) : corrigée, à revérifier. Quand on lui pose deux questions de suite sur un logiciel branché, Jarvis va maintenant regarder lui-même au lieu de dire « je n'ai pas regardé ».
+- **État** : au travail, 01/01, 20 h 03
+- **La prise universelle** (15g) : corrigée, à revérifier. Quand Jarvis a seulement regardé dans un logiciel branché, il ne peut plus dire « c'est fait » : il dit qu'il n'a rien changé.
 - **Jarvis qui code en discutant** (12) : corrigée, à revérifier sous Windows. La protection ne cache plus à un projet ses propres outils, donc ses essais peuvent démarrer.
 - **Pour le responsable** : un ancien essai (`corrections-22-dec-session.test.ts`) a l'année 2026 écrite dedans. Il est rouge pour tout le monde depuis le 1er janvier et bloquerait une publication. À donner à quelqu'un, c'est une ligne.
 - **À demander à Dylan** : rien
@@ -27,7 +27,7 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 - **La 15b** (commandes à la voix) : « remets-la » et « elle a payé » sont réparés. Mais « décale la commande de… au 26 » ne change rien, et Jarvis a dit l'avoir fait. Rendue au bureau.
 - **Pour le responsable** : vieux défaut, dans la version publiée : « fais-moi une application », demandé dans la discussion puis « Nouveau projet », répond toujours « Projet introuvable ». Écrit sur la 12, pour le renfort.
 - **La 15g** (prise universelle) : elle branche, agit et résiste au piège. Mais à la deuxième question sur le même objet, Jarvis dit « je n'ai pas regardé » au lieu de regarder. Rendue au renfort, à rallumer aussi.
-- **La 18b** (l'appel) : « Stop » est réparé, et les anciennes réponses ne sont plus relues. Il reste à l'essayer avec ta voix, cinq minutes, quand tu veux : dis-le dans ma session.
+- **La 18b** (l'appel) : « Stop » marche quand Jarvis parle, mais pas toujours quand il travaille en silence. Rendue au bureau. L'essai de cinq minutes avec ta voix attend cette réparation : rien à faire pour toi.
 - **Version d'après** : les huit cartes et la **Nuée (18)** sont réunies ; suite complète sous Windows : cœur 11 028, bureau 2 695, aucun rouge. Rien réuni par moi depuis.
 - **Avant un « publie »** : la 15b bonne, puis un essai de tout ensemble dans la fenêtre avec le vrai Qwen 4.
 - **Vérificateur** : relire deux essais que j'ai rendus plus patients (`673c804a`, `d7d12042`), aucun code de Jarvis touché.
