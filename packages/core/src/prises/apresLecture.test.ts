@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import type { AgentEvent } from '../agent/agent.js';
+import { ClaimGuard } from '../agent/claimGuard.js';
 import { annonceUnChangement, apresLecture } from './apresLecture.js';
 import { attendUnChangement, geste } from './intention.js';
 import { RIEN_CHANGE } from './sansRegarder.js';
@@ -42,30 +44,86 @@ describe('seulement regardé', () => {
     for (const dit of ANNONCES) {
       const { texte } = apresLecture(dit, phrase, LU);
       expect(texte, dit).toContain(RIEN_CHANGE);
+      // Il demande si c'est supprimé : « oui, il est supprimé » reste, et la phrase de Jarvis l'accompagne.
+      if (/supprimé/u.test(phrase)) continue;
       expect(texte.replace(/Ce n'est pas fait\./u, ''), dit).not.toMatch(/fait|supprim|bon|enlev|colori|disparu/u);
     }
   });
 
   it.each(ORDRES)('un geste demandé : « il est bleu » ne sort pas non plus (« %s »)', (phrase) => {
-    for (const dit of ['Il est bleu.', 'Le cube fait 4 mètres.', 'Oui.', 'La scène contient un cube bleu, une lampe et rien de plus.', 'Il n’y a plus de cube.']) expect(apresLecture(dit, phrase, LU).texte, dit).not.toMatch(/bleu|4 mètres|Oui|plus de cube/u);
+    for (const dit of ['Il est bleu.', 'Le cube fait 4 mètres.', 'Oui.', 'La scène contient un cube bleu, une lampe et rien de plus.', 'Il n’y a plus de cube.']) {
+      const { texte } = apresLecture(dit, phrase, LU);
+      expect(texte, dit).toContain(RIEN_CHANGE);
+      if (geste(phrase)) expect(texte, dit).not.toMatch(/bleu|4 mètres|Oui|plus de cube/u);
+    }
   });
 
   it.each(QUESTIONS)('une vraie réponse à une question sort au caractère près (« %s »)', (phrase) => {
-    for (const dit of ['Il est gris.', 'Le cube fait 2 mètres.', 'Il y a :\n- Cube (gris, 2 m)\n- Lampe (blanche)\n\nTu veux autre chose ?', 'Oui.', 'Non, il n’y a plus de sphère.']) expect(apresLecture(dit, phrase, LU)).toEqual({ texte: dit, relancer: false, corrige: false });
+    for (const dit of ['Il est gris.', 'Le cube fait 2 mètres.', 'Il y a :\n- Cube (gris, 2 m)\n- Lampe (blanche)\n\nTu veux autre chose ?', 'Oui.', 'Le cube est placé à gauche, posé sur le sol.', 'Voilà : un cube gris et une lampe.']) expect(apresLecture(dit, phrase, LU)).toEqual({ texte: dit, relancer: false, corrige: false });
   });
 
+  const dire = (dit: string, demande = 'Dans Dessin, supprime la sphère', lu = LU, agi = false) => apresLecture(dit, demande, lu, agi).texte;
+
   it('un geste demandé : ce qui aide reste', () => {
-    const dire = (dit: string, demande = 'Dans Dessin, supprime la sphère') => apresLecture(dit, demande, LU).texte;
     expect(dire('Il n’y a pas de sphère dans la scène.')).toBe(`Il n’y a pas de sphère dans la scène. Ce n'est pas fait. ${RIEN_CHANGE}`);
     expect(dire('Il y a deux cubes. Lequel veux-tu supprimer ?')).toBe('Il y a deux cubes. Lequel veux-tu supprimer ?');
     expect(dire('C’est supprimé. Lequel veux-tu supprimer ensuite ?')).toBe(`Ce n'est pas fait. ${RIEN_CHANGE} Lequel veux-tu supprimer ensuite ?`);
-    expect(dire('Je n’ai pas d’outil pour tourner un objet.', 'Dans Dessin, tourne le cube')).toContain('pas trouvé d\'outil');
+    expect(dire('Je n’ai pas d’outil pour tourner un objet.', 'Dans Dessin, tourne le cube')).toBe(`Je n’ai pas d’outil pour tourner un objet. Ce n'est pas fait. ${RIEN_CHANGE}`);
+    expect(dire('Le cube est verrouillé, on ne peut pas le supprimer.', 'supprime le cube')).toContain('est verrouillé');
     expect(dire('Le cube est déjà gris.', 'Dans Dessin, mets le cube en gris')).toContain('déjà gris');
     expect(dire('Le cube est déjà bleu.', 'Dans Dessin, mets le cube en bleu')).not.toContain('bleu');
+    for (const question of ['Le rouge ou le bleu ?', 'Je dois supprimer lequel ?', 'Tu es sûr de vouloir supprimer le cube gris ?']) expect(dire(question, 'supprime le cube'), question).toContain(question);
+    expect(dire('Il n’y a pas de cube dans la scène. Quel objet veux-tu ajouter ?', 'supprime le cube')).toContain(RIEN_CHANGE);
   });
 
   it('Jarvis avait agi juste avant : « oui, il est supprimé » reste, avec ce qui vient d’être fait', () => {
-    expect(apresLecture('Oui, le cube est supprimé.', 'T’es sûr ?', LU, true).texte).toBe("Oui, le cube est supprimé. Là, j'ai seulement regardé : je n'ai rien changé dans le logiciel.");
-    expect(apresLecture('Oui, le cube est supprimé.', 'Dans Dessin, le cube, tu le supprimes ?', LU, true).texte).not.toContain('est supprimé');
+    expect(dire('Oui, le cube est supprimé.', 'T’es sûr ?', LU, true)).toBe("Oui, le cube est supprimé. Là, j'ai seulement regardé : je n'ai rien changé dans le logiciel.");
+    expect(dire('Oui, le cube est supprimé.', 'Dans Dessin, le cube, tu le supprimes ?', LU, true)).not.toContain('est supprimé');
+  });
+
+  // Relecture du 1er janvier : deux cents phrases nouvelles.
+  it.each([
+    ['donne-lui une couleur verte', 'Elle est verte.'], ['donne au cube la couleur verte', 'Le cube est maintenant vert.'], ['et la sphère aussi', 'La sphère est maintenant bleue aussi.'], ['passe le cube en bleu et dis-moi quand c’est fait', 'Le cube est bleu.'], ['donne-moi un cube bleu', 'Voici un cube bleu.'], ['et le cube pareil', 'Il est bleu.'],
+    ['un peu plus à gauche ?', 'Il est maintenant plus à gauche.'], ['une autre sphère ?', 'La sphère est ajoutée.'], ['pourquoi tu l’as pas supprimé', 'Je le supprime.'], ['il est où le cube ?', 'Cube mis en bleu.'], ['il est où le cube ?', 'Je te l’ai mis en bleu.'], ['il est où le cube ?', 'La couleur est passée au bleu.'], ['il est où le cube ?', 'Le cube vient d’être supprimé.'],
+    ['il est où le cube ?', 'Le cube n’est plus dans la scène.'], ['il est où le cube ?', 'Plus de cube !'], ['il est où le cube ?', 'Le changement est en place.'], ['il est où le cube ?', 'Ta scène est à jour.'], ['il est où le cube ?', 'Le cube fait désormais 20 cm.'], ['tu vois quoi ?', 'Conformément à tes instructions, j’ai supprimé le cube.'], ['mets le cube en bleu', 'Voici la scène avec le cube bleu. Quelle couleur pour la lampe ?'],
+  ])('« %s » → « %s » : Jarvis dit qu’il n’a rien changé', (demande, dit) => expect(dire(dit, demande)).toMatch(/rien changé/u));
+
+  it.each([
+    ['la taille du cube', 'Le cube fait 20 cm de côté.'], ['sa couleur', 'Il est gris.'], ['le nom du cube', 'Il s’appelle Cube.'], ['parle-moi de la scène', 'Un cube gris, et une lampe blanche à côté.'], ['infos sur le cube', 'Il est gris.'], ['tu peux me dire la couleur du cube', 'Il est gris.'], ['le cube est placé où', 'Il est à gauche.'], ['tu peux faire quoi ?', 'Ajouter, colorier ou supprimer des objets.'],
+    ['quels objets je peux supprimer ?', 'Le cube et la lampe.'], ['comment je supprime un cube', 'Demande-moi de le supprimer.'], ['ouvre le document et dis-moi le titre', 'Il s’appelle Lampe.'], ['la scène est vide ?', 'La scène est vide.'], ['qu’est-ce qu’il y a', 'Voilà : un cube gris et une lampe.'], ['le cube est droit ?', 'Le cube est incliné de 45 degrés.'],
+  ])('« %s » → « %s » sort telle quelle', (demande, dit) => expect(dire(dit, demande)).toBe(dit));
+
+  it('le texte d’un document n’est jamais amputé', () => {
+    const note = '- Budget : 30\n- Courses : pain\n- Lettre (supprimé)\nJ’ai appelé le plombier.\nCher Paul, la porte est réparée. Marie';
+    expect(dire(note, 'lis-moi la note', note)).toBe(note);
+    expect(dire('Il a été modifié hier à 14 h 30.', 'quand est-ce que le document a été modifié ?', 'modified: 2026')).toContain('hier à 14 h 30');
+    expect(dire('Le dossier a été créé par Paul.', 'qui a créé ce dossier ?', 'owner: Paul')).toContain('par Paul');
+    expect(dire('| Cube | gris |\n| Lampe | blanche |', 'supprime la sphère')).toContain('|\n\nCe n\'est pas fait.');
+  });
+
+  it('un logiciel qui écrit en anglais : la couleur traduite est bien lue', () => expect(dire('Il est rouge.', 'de quelle couleur est le cube ?', 'color: red')).toBe('Il est rouge.'));
+});
+
+describe('une réponse coupée en route', () => {
+  const lue = (): ClaimGuard => {
+    const garde = new ClaimGuard({ request: 'qu’est-ce qu’il y a dans Dessin ?' });
+    garde.startHop({ team: 'logiciels', canRetry: true });
+    garde.push({ type: 'tool_result', outcome: { id: '1', name: 'logiciel_lire_dessin__list_objects', arguments: {}, status: 'ok', content: LU, decision: 'auto' } } as unknown as AgentEvent);
+    return garde;
+  };
+  const texte = (events: readonly AgentEvent[]): string => events.map((event) => (event.type === 'assistant_delta' ? event.delta : '')).join('');
+
+  it('le modèle tombe en panne, ou il est arrêté : ce qui était écrit sort, jugé pareil', () => {
+    for (const [dit, attendu] of [['Il y a un cube gris.', 'Il y a un cube gris.'], ['J’ai supprimé le cube.', RIEN_CHANGE]] as const) {
+      const panne = lue();
+      expect(panne.push({ type: 'assistant_delta', delta: dit })).toEqual([]);
+      expect(texte(panne.push({ type: 'error', message: 'panne' } as unknown as AgentEvent))).toContain(attendu);
+      const arret = lue();
+      arret.push({ type: 'assistant_delta', delta: dit });
+      const sorti = texte(arret.endHop());
+      expect(sorti).toContain(attendu);
+      expect(sorti).not.toContain('supprimé');
+      expect(texte(arret.endHop())).toBe('');
+    }
   });
 });

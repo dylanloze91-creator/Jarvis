@@ -72,6 +72,7 @@ export function questionAuLogiciel(texte: string): boolean {
   return VEUT_SAVOIR.test(phrase) || !(GESTE.test(phrase) || DEMANDE_D_AGIR.test(phrase));
 }
 
+const COULEURS = 'rouge|bleue?|verte?|jaune|noire?|blanche?|blanc|orange|rose|violette?|gris|grise|marron|metal|bois|verre';
 const VERBE_DE_GESTE = '(?:ajout|cre|supprim|enlev|retir|effac|vir|mett|renomm|deplac|boug|tourn|agrandi|redui|color|pein|dupliqu|copi|align|centr|modifi|chang|remplac)';
 /** « Fais-moi la liste » : le verbe est celui d'un geste, pas la demande. */
 const FAIS_LE_POINT = /^(?:jarvis[ ,]+)?fais(?:[ -]moi)? (?:une? |la |le |l')?(?:resume|liste|inventaire|point|topo|description|voir)/u;
@@ -91,7 +92,7 @@ const MODAL = /^(?:peu[xt]|pouvez|pourrai[st]|pourriez|pourra[s]?|veu[xt]|voulez
 const CLITIQUES = "(?:(?:ne|me|te|se|nous|le|la|les|lui|leur|y|en|moi) |[nmtsl]')*";
 /** « Le cube, tu le supprimes ? », « on l'enlève ? », « ça te dérange de le virer ? » : un ordre dit comme une question. */
 function ordreEnQuestion(phrase: string): boolean {
-  for (const [, verbe, suite] of phrase.matchAll(new RegExp(`\\b(?:tu |on |vous |t'|je (?=v)|il (?=fau))${CLITIQUES}([a-z]+)(?:[ -](?:tu|vous|on))?([^.?!;]*)`, 'gu'))) {
+  for (const [, verbe, suite] of phrase.matchAll(new RegExp(`\\b(?:tu |on |vous |t'|je (?=v)|(?=fau(?:t|drait)\\b))${CLITIQUES}([a-z]+)(?:[ -](?:tu|vous|on))?(?=([^.?!;]*))`, 'gu'))) {
     if (!verbe) continue;
     if (MODAL.test(verbe)) {
       const action = new RegExp(`^(?: (?:pas|bien|aussi|vite|encore|maintenant|a|juste|plutot))* ${CLITIQUES}([a-z]+(?:er|ir|re|oir))\\b`, 'u').exec(suite ?? '')?.[1];
@@ -113,21 +114,27 @@ function ordreEnQuestion(phrase: string): boolean {
 /** « Tu peux me dire si le cube est supprimé ? » : poli, et seulement une question. */
 const PEUX_TU_ME_DIRE = new RegExp(`\\b(?:peux|pourrais|veux|voudrais|aimerais)(?:[ -]tu)? ${CLITIQUES}(?:dire|montrer|donner|lister|rappeler|voir|verifier|regarder|lire|confirmer|decrire|resumer|compter|savoir|connaitre)\\b[^.?!]*[?]?$`, 'u');
 
+/** « Comment je supprime un cube », « quels objets je peux supprimer », « le cube est placé où », « ouvre le document et dis-moi le titre ». */
+const RENSEIGNE = new RegExp(`^(?:jarvis[ ,]+)?(?:et |euh )*(?:dans [a-z0-9 -]{1,40}?,? )?(?:(?:comment|quels?|quelles?|quand|combien|ou|qui) (?!.*[.?!;,] ?[a-z])(?!.*\\btu )|ouvre (?!.*\\b(?:${VERBE_DE_GESTE.slice(3, -1)})).*\\b(?:dis|montre|lis)\\b)|^[^.?!;]* (?:est|sont) [a-z]+ ou[ ?]*$|\\b(?:peux|sais) faire quoi\\b`, 'u');
+/** Des ordres que `GESTE` ne connaît pas, en tête de phrase ou après une virgule. */
+const GESTE_DIT_AUTREMENT = new RegExp(`(?:^|[,.;:?!] ?|\\b(?:et|puis|dans [a-z0-9-]+) )(?:euh |jarvis |bon |non )*(?:donne[ -](?:lui|leur)|donne (?:au|a la|a l'|aux)|passe(?:[ -]l[ea]s?)? (?:.{0,30} )?(?:en|a) |remets|refais|corrige|degage|grossis|double|triple|vide|recolorie|rallonge|raccourcis|eleve|baisse|monte|decale)(?![a-z])`, 'u');
+
 /** La phrase demande-t-elle un geste, même dit comme une question ? Une vraie question qui porte un mot de geste (« où est placé le cube ? ») n'en est pas un. */
 export function geste(texte: string): boolean {
   const phrase = plat(texte.replace(/«[^»]*»|"[^"]*"|“[^”]*”/gu, ' '));
-  if (PEUX_TU_ME_DIRE.test(phrase)) return false;
-  if (ordreEnQuestion(phrase)) return true;
+  if (PEUX_TU_ME_DIRE.test(phrase) || RENSEIGNE.test(phrase)) return false;
+  if (ordreEnQuestion(phrase) || GESTE_DIT_AUTREMENT.test(phrase)) return true;
   return demandeUnGeste(texte) && (!/[?]$/u.test(phrase) || DEMANDE_D_AGIR.test(phrase));
 }
 
 /** « Dans Dessin, les objets » : rien qu'un nom, c'est qu'il veut voir. */
+const VEUT_LE_DETAIL = new RegExp(`^(?:jarvis[ ,]+)?(?:et |euh )*(?:dans [a-z0-9-]+,? )?(?:(?:la |le |sa |son |ses |les |des |l')?(?:taille|couleur|nom|position|hauteur|largeur|longueur|dimensions?|infos?|informations?|details?|contenu|liste)s?|parle[ -]moi|(?:tu )?(?:peux|pourrais)[ -]?(?:tu )?me dire)(?![a-z])(?!.*\\b(?:en |a \\d|${COULEURS}|doubl|plus (?:grand|petit|haut|large|long)))`, 'u');
 const VEUT_LA_LISTE = /(?:^|[,:] ?)(?:et )?(?:tous |toutes )?(?:les|la liste|le contenu|l'inventaire)(?: des| de la| du| de)?(?: [a-z]+){0,3}[ .!]*$/u;
 /**
  * Il a seulement regardé : attendait-il un changement ? Oui dès que la phrase ne demande pas à voir (« vide la scène »,
  * « double la taille ») : aucune liste de verbes à tenir.
  */
-export const attendUnChangement = (texte: string): boolean => geste(texte) || !(REGARDE.test(plat(texte)) || VEUT_LA_LISTE.test(plat(texte)));
+export const attendUnChangement = (texte: string): boolean => geste(texte) || !(REGARDE.test(plat(texte)) || VEUT_LA_LISTE.test(plat(texte)) || VEUT_LE_DETAIL.test(plat(texte)));
 
 /**
  * « Qu'est-ce qu'il y a dans Dessin ? » : la lecture que Jarvis fait lui-même avant que le modèle parle. Seulement
@@ -212,7 +219,6 @@ export function logicielsVises(texte: string, branches: readonly string[]): stri
  *    pour **demain** », « elle est où la **boulangerie** ») et elle va au tri, qui lit les derniers échanges. Une liste
  *    de débuts de phrases, elle, prenait tout ce qui commençait pareil.
  */
-const COULEURS = 'rouge|bleue?|verte?|jaune|noire?|blanche?|blanc|orange|rose|violette?|gris|grise|marron|metal|bois|verre';
 const MOTS_DE_SUITE = new Set(
   ('jarvis et puis non oui alors bon ok super parfait merci ah donc maintenant ensuite c est ce que qu quoi il elle ils elles on y a en reste restent la le lui les l un une des d de du deux trois quatre cinq ' +
     'autre autres pas avec sans pour ma mon mes ta ton tes sa son ses quel quelle quels quelles combien ou comment tout toute tous toutes t es tu sur vraiment bien encore plus moins peu beaucoup fois je j ai vois ' +

@@ -1252,6 +1252,7 @@ export class ClaimGuard {
     this.hop = { team: hop.team, canRetry: hop.canRetry && !this.retried && !this.options.told?.only };
     this.wantsRetry = false;
     this.emittedInHop = '';
+    this.heldUnread = '';
     this.resetMessage();
   }
 
@@ -1282,6 +1283,7 @@ export class ClaimGuard {
         return [event];
       case 'error': {
         // Le message d'erreur dit déjà ce qui se passe ; une affirmation en attente ne part pas.
+        if (this.heldUnread && this.onlyLooked()) return [...this.releaseLooked(), event];
         const rest = this.claim ? '' : this.flush() + (this.unseen?.drain() ?? '');
         return [...this.asDelta(rest), event];
       }
@@ -1315,7 +1317,9 @@ export class ClaimGuard {
 
   /** La réponse écrite après une simple lecture, jugée entière (`apresLecture`). */
   private finishLooked(event: Extract<AgentEvent, { type: 'assistant_message' }>): AgentEvent[] {
-    const held = this.heldUnread || (this.emittedInHop.trim() ? '' : event.message.content);
+    // La phrase de Jarvis sur sa propre lecture est déjà sortie.
+    if (this.toolSpoke && !this.heldUnread) return [event];
+    const held = this.heldUnread || event.message.content;
     this.heldUnread = '';
     if ((event.message.toolCalls?.length ?? 0) > 0) {
       // « Je le supprime. » avant l'outil : le modèle reparle après.
@@ -1332,6 +1336,15 @@ export class ClaimGuard {
     if (shown.corrige) this.options.onCorrection?.({ how: 'phrase', team: this.hop.team, said: held.trim().slice(0, 300) });
     const before = this.asDelta(this.read(shown.texte));
     return [...before, ...this.finishMessage({ ...event, message: { ...event.message, content: shown.texte } })];
+  }
+
+  /** Arrêté ou en panne au milieu de sa réponse : ce qu'il avait écrit sort, jugé pareil. */
+  private releaseLooked(): AgentEvent[] {
+    const read = this.results.map(({ outcome }) => outcome.content).join('\n');
+    const { texte } = apresLecture(this.heldUnread, this.options.request, read, this.options.recent?.acted === true);
+    this.heldUnread = '';
+    this.resetMessage();
+    return this.asDelta(texte);
   }
 
   private unread(): boolean {
@@ -1385,6 +1398,7 @@ export class ClaimGuard {
 
   /** L'équipe s'est arrêtée sans finir son message (tour arrêté) : le texte ordinaire retenu part quand même. */
   endHop(): AgentEvent[] {
+    if (this.heldUnread && !this.wantsRetry && this.onlyLooked()) return this.releaseLooked();
     const rest = this.claim || this.wantsRetry ? '' : this.flush() + (this.unseen?.drain() ?? '');
     this.resetMessage();
     return this.asDelta(rest);
