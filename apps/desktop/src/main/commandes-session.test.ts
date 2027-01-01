@@ -1123,7 +1123,7 @@ describe('la correction dite plus tard dans la discussion', () => {
     await jarvis.say('j’ai vendu 5 stickers 4 euros pièce à Ondine Vasse, à livrer le 20 janvier');
     await jarvis.dire('Ondine prend 12 bandeaux au lieu de 2');
     expect(jarvis.carnet().map((one) => one.lignes[0]!.quantite)).toEqual([12, 5]);
-    expect((await jarvis.dire('décale la commande d’Ondine au 26 janvier')).reply).toMatch(/Laquelle : .*bandeaux.*stickers|Laquelle : .*stickers.*bandeaux/);
+    expect((await jarvis.dire('décale la commande d’Ondine au 26 janvier')).reply).toMatch(/^Tu en as 2 : .*Laquelle \?/);
     await jarvis.say('les stickers');
     expect(jarvis.carnet().map((one) => new Date(one.livraison!.at).getDate())).toEqual([15, 26]);
   });
@@ -1154,6 +1154,71 @@ describe('la correction dite plus tard dans la discussion', () => {
     const tour = await (await neuve()).dire(dit);
     expect(tour.reply).toContain('60 € en tout');
     expect(tour.reply).toContain('Je ne note pas les paiements');
+  });
+
+  // Relecture hostile du 1er janvier : ce qui a l'air d'une correction et n'en est pas une, et les tournures oubliées.
+  const DEUX_ARTICLES = 'commande d’Ulysse : 2 bandeaux à 30 euros pièce et 5 stickers à 4 euros pièce, à livrer le 15 janvier';
+  const BANDEAUX = 'j’ai vendu 2 bandeaux 30 euros pièce à Ulysse, à livrer le 15 janvier';
+  const LOGO = 'j’ai vendu un logo 80 euros à Ulysse, à livrer le 15 janvier';
+  const MADAME = 'Mme Dupont m’a commandé 2 bandeaux à 30 euros pièce, à livrer le 15 janvier';
+  const dites = (jarvis: { carnet(): ReturnType<Awaited<ReturnType<typeof start>>['carnet']> }) => jarvis.carnet().map((one) => `${one.client}, ${one.lignes.map((ligne) => `${ligne.quantite} ${ligne.quoi} ${(ligne.prix?.centimes ?? 0) / 100}`).join(' + ')}, ${one.livraison ? new Date(one.livraison.at).getDate() : '-'}, ${one.etat}`);
+
+  it.each([
+    [BANDEAUX, 'la livraison d’Ulysse c’est 5 euros'], [BANDEAUX, 'mets 5 euros de livraison pour Ulysse'], [BANDEAUX, 'dis à Paul que la commande d’Ulysse est pour samedi'],
+    [BANDEAUX, 'dis à Ulysse que sa commande c’est 35 euros'], [BANDEAUX, 'livre la commande d’Ulysse à Lyon'], [BANDEAUX, 'livre la commande d’Ulysse à Paul samedi'],
+    [BANDEAUX, 'Ulysse prend 2 bandeaux rouges au lieu des noirs'], [BANDEAUX, 'mets un rappel pour la commande d’Ulysse samedi à 10 heures'], [BANDEAUX, 'préviens-moi samedi pour la commande d’Ulysse'],
+    [BANDEAUX, 'la commande d’Ulysse c’est 2 heures de travail'], [BANDEAUX, 'la commande d’Ulysse est pour une Clio'], [BANDEAUX, 'baisse le prix d’Ulysse de 5 euros'],
+    [LOGO, 'avance sur le logo d’Ulysse samedi'], [LOGO, 'fais-moi un logo pour Ulysse'], [LOGO, 'supprime le logo d’Ulysse'], [LOGO, 'mets le logo d’Ulysse à 5 cm'],
+    [DEUX_ARTICLES, 'annule les stickers d’Ulysse'], [DEUX_ARTICLES, 'j’ai livré les stickers d’Ulysse'], [DEUX_ARTICLES, 'Ulysse annule les stickers'],
+  ])('« %s » puis « %s » : le carnet ne change pas', async (vente, dit) => {
+    const jarvis = await neuve(vente);
+    const avant = dites(jarvis);
+    const { reply } = await jarvis.dire(dit);
+    expect(dites(jarvis), reply).toEqual(avant);
+    expect(reply).not.toMatch(/26 janvier|12 bandeaux/);
+  });
+
+  it.each([
+    [DEUX_ARTICLES, 'les bandeaux d’Ulysse c’est 35 euros pièce', ['Ulysse, 2 bandeaux 35 + 5 stickers 4, 15, prise']],
+    [BANDEAUX, 'nouvelle commande Ulysse : 3 bandeaux à 25 euros pièce', ['Ulysse, 2 bandeaux 30, 15, prise', 'Ulysse, 3 bandeaux 25, -, prise']],
+    [BANDEAUX, 'Ulysse m’a commandé 3 bandeaux au lieu de 2', ['Ulysse, 3 bandeaux 30, 15, prise']],
+    [BANDEAUX, 'Ulysse en a commandé 3 pas 2', ['Ulysse, 3 bandeaux 30, 15, prise']],
+    [BANDEAUX, 'décale la commande d’Ulysse au 26', ['Ulysse, 2 bandeaux 30, 26, prise']],
+    [BANDEAUX, 'change la date de la commande d’Ulysse au 25', ['Ulysse, 2 bandeaux 30, 25, prise']],
+    [BANDEAUX, 'Ulysse m’a dit qu’il annulait sa commande', ['Ulysse, 2 bandeaux 30, 15, annulee']],
+    [BANDEAUX, 'Ulysse a récupéré ses bandeaux', ['Ulysse, 2 bandeaux 30, 15, livree']],
+    [BANDEAUX, 'Ulysse est venu chercher sa commande', ['Ulysse, 2 bandeaux 30, 15, livree']],
+    [BANDEAUX, 'j’ai livré la commande d’Ulysse hier', ['Ulysse, 2 bandeaux 30, 15, livree']],
+    [MADAME, 'décale la commande de madame Dupont à samedi', ['Mme Dupont, 2 bandeaux 30, 2, prise']],
+    ['j’ai vendu 2 bandeaux 30 euros pièce à Jo, à livrer le 15 janvier', 'la commande de Jo passe à 3 bandeaux', ['Jo, 3 bandeaux 30, 15, prise']],
+    ['j’ai vendu un bandeau 30 euros à la voisine, à livrer le 15 janvier', 'décale la commande de ma voisine au 20 janvier', ['la voisine, 1 bandeau 30, 20, prise']],
+  ] as const)('« %s » puis « %s » : juste, sans modèle', async (vente, dit, attendu) => {
+    const jarvis = await neuve(vente);
+    const tour = await jarvis.dire(dit);
+    expect(dites(jarvis), tour.reply).toEqual(attendu);
+    expect(tour.who).toEqual([]);
+  });
+
+  it.each(['Ulysse n’en veut plus que 1', 'Ulysse vient d’appeler, il en veut 3', 'Ulysse paye 25 euros au lieu de 30', 'j’ai fait un prix à Ulysse, 25 euros pièce', 'baisse le prix d’Ulysse à 25', 'finalement c’est samedi pour Ulysse', 'Ulysse peut pas le 15, il préfère le 20', 'Ulysse vient d’annuler', 'Ulysse ne veut plus les bandeaux', 'mets 5 bandeaux pour Ulysse'])('« %s » : demandé', async (dit) => {
+    const jarvis = await neuve(BANDEAUX);
+    const tour = await jarvis.dire(dit);
+    expect(tour.reply).toContain('Tu parles de cette commande : 2 bandeaux');
+    expect(tour.who).toEqual([]);
+    const avant = dites(jarvis);
+    await jarvis.say('oui');
+    await jarvis.say('chacun');
+    expect(dites(jarvis)).not.toEqual(avant);
+  });
+
+  it('déjà livrée, elle ne change pas sans un oui ; « laquelle ? » retient la question', async () => {
+    const jarvis = await neuve(BANDEAUX);
+    await jarvis.dire('la commande d’Ulysse est livrée');
+    expect((await jarvis.dire('la commande d’Ulysse c’est 10 bandeaux')).reply).toContain('Tu parles de cette commande déjà livrée');
+    await jarvis.say('non');
+    expect(dites(jarvis)).toEqual(['Ulysse, 2 bandeaux 30, 15, livree']);
+    await jarvis.say('j’ai vendu 5 stickers 4 euros pièce à Ulysse, à livrer le 20 janvier');
+    expect((await jarvis.dire('annule la commande d’Ulysse')).reply).toContain('Laquelle ?');
+    expect((await jarvis.say('les stickers')).reply).toContain('C’est annulé : 5 stickers');
   });
 
   it('coupé ou en erreur, le texte retenu est relu aussi', async () => {

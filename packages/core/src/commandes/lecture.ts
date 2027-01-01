@@ -78,7 +78,7 @@ interface Ancien extends Morceau {
 const JOURS_MOIS = /^(?:lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|janvier|fevrier|mars|avril|mai|juin|juillet|aout|septembre|octobre|novembre|decembre|noel|demain|jarvis|euros?)\b/;
 const NOM_ORIGINAL = String.raw`(?:(?:M|Mme|Mr|[Mm]onsieur|[Mm]adame)\.?\s+)?\p{Lu}[\p{L}'’-]*(?:\s+(?:(?:de|du|le|la)\s+)?\p{Lu}[\p{L}'’-]*){0,2}`;
 /** « à Camille », « pour M. Dupont », « de la part de Karim ». */
-const CLIENT = new RegExp(String.raw`(?<![\p{L}])(?:[àÀA]|a|[Pp]our|[Dd]e la part de|[Aa]u nom de|client(?:e)?)\s+(?:client(?:e)?\s+)?(${NOM_ORIGINAL})`, 'gu');
+const CLIENT = new RegExp(String.raw`(?<![\p{L}])(?:[àÀA]|a|[Pp]our|[Dd]e la part de|[Aa]u nom de|client(?:e)?)\s+(?:client(?:e)?\s+)?(${NOM_ORIGINAL}|(?:la|le|ma|mon) (?:voisine?|collègue|amie?)(?!\p{L}))`, 'gu');
 
 /** « Commande de Marc » : « de » ne dit un client que là ; « un logo d'Audi » est un article. */
 const CLIENT_EN_TETE = new RegExp(String.raw`^\s*(?:de|d['’]|pour|à)\s*(${NOM_ORIGINAL})`, 'u');
@@ -107,7 +107,7 @@ const SOUHAIT_PAR = new RegExp(String.raw`^\s*(?:[Jj]arvis[\s,]+)?(?:(?:[Bb]on|[
 const PAS_UNE_COMMANDE = /(?:^| )(?:actions?|bitcoins?|cryptos?|voitures?|motos?|maisons?|appart(?:ement)?s?|terrains?|pizzas?|burgers?|sushis?|cafes?|bieres?|verres?|repas|sandwichs?|menus?|cadeaux?|rendez vous|billets?|etf|peu|places? de concert|ame)(?= |$)/;
 
 /** Rien de tout ça n'est dans le nom d'un article : si c'est là, un bout de la phrase a été mal lu. */
-const MAL_LU = /(?:^| )(?:pas|ou|non|commandes?|ventes?|plutot|finalement|euros?|centimes?|livre[rsz]?|livraison|acompte|avance|remise|reduction|port|frais|paye[es]?|payer|entre|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|janvier|fevrier|mars|avril|mai|juin|juillet|aout|septembre|octobre|novembre|decembre|semaine|jours?|mois|demain|hier|chacune?|chaque|seule?s?|lots? de|et|je|tu|il|elle|on|que|qui|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|vingt|trente|quarante|cinquante|soixante|cent)(?= |$)/;
+const MAL_LU = /(?:^| )(?:lieu|pas|ou|non|commandes?|ventes?|plutot|finalement|euros?|centimes?|livre[rsz]?|livraison|acompte|avance|remise|reduction|port|frais|paye[es]?|payer|entre|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|janvier|fevrier|mars|avril|mai|juin|juillet|aout|septembre|octobre|novembre|decembre|semaine|jours?|mois|demain|hier|chacune?|chaque|seule?s?|lots? de|et|je|tu|il|elle|on|que|qui|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|vingt|trente|quarante|cinquante|soixante|cent)(?= |$)/;
 /** « Deux bandeaux, un rouge et un noir » : le détail des deux, pas deux de plus. */
 const DETAIL = /^(?:rouge|noir|blanc|bleu|vert|jaune|gris|dore|argente|rose|orange|violet|grand|petit|autre|gros|mat|brillant|pour)e?s?(?: |$)/;
 /** Ce qui reste d'une phrase entièrement comprise. */
@@ -233,7 +233,7 @@ function lireClient(phrase: Phrase, plain: string, depuis = 0): { nom: string; m
     if (finPlain < 0) finPlain = plain.length;
     // Déjà pris par un prix ou une date.
     if (debutPlain < depuis || plain.slice(debutPlain, finPlain).includes('#')) continue;
-    return { nom: nom.replace(/\s+/g, ' ').replace(/^M (?=\p{Lu})/u, 'M. ').trim(), morceau: { debut: debutPlain, fin: finPlain } };
+    return { nom: nom.replace(/\s+/g, ' ').replace(/^M (?=\p{Lu})/u, 'M. ').replace(/^mon /, 'le ').replace(/^ma /, 'la ').trim(), morceau: { debut: debutPlain, fin: finPlain } };
   }
   return null;
 }
@@ -539,7 +539,7 @@ const CIBLE = `${LA_COMMANDE}(?: (?:de|d|du|des|pour|a|avec)(?: (?:la|le|les|l))
 const ANNULER = seul(`(?:annules?|annuler|supprime|supprimer|efface|effacer|enleve|enlever|retire|retirer) ${CIBLE}`);
 const REPRENDRE = seul(`(?:remets|remettes|remettre|reactive|reactiver|reprends|reprendre|retablis|retablir|restaure) ${CIBLE}`);
 const LIVREE = seul(`(?:j ai (?:livre|rendu|pose|remis) ${CIBLE}|(?:marque|note) ${CIBLE.replace('cible', 'cible3')} (?:comme )?livree|${CIBLE.replace('cible', 'cible2')} (?:est |a ete )(?:livree|rendue|posee|remise))`);
-const CORRIGER = new RegExp(`^(?:corrige|corriger|change|changer|modifie|modifier|rectifie|passe|mets|decale|decaler|repousse|avance) (?:(?:la date|le jour|le prix|la livraison) (?:de|d) )?${LA_COMMANDE}(?: (?:de|d|du|des|pour)(?: (?:la|le|les|l))? (?<cible>[^:]{1,60}?))?(?= (?:vvv|c est|c etait|a|pour|en|au) )(?: (?:vvv|c est|c etait|en|au))* ?`, 'u');
+const CORRIGER = new RegExp(`^(?:corrige|corriger|change|changer|modifie|modifier|rectifie|passe|mets|decale|decaler|repousse|avance) (?:(?:la date|le jour|le prix|la livraison) (?:de|d) )?${LA_COMMANDE}(?: (?:de|d|du|des|pour)(?: (?:la|le|les|l))? (?<cible>[^:]{1,60}?))?(?= (?:vvv|c est|c etait|a|pour|en|au|le) )(?: (?:vvv|c est|c etait|en|au))* ?`, 'u');
 /** Juste après l'avoir notée. */
 const REPRISE = /^(?:(?:ah |euh |oups |mince |attends |pardon |mais |bah |ben )*(?:non|nan|en fait|en realite|pardon|plutot|finalement|c etait|correction|(?:je me suis|tu t es) trompee?|erreur|oups|c est faux|c est pas (?:ca|le bon prix)|si)(?: |$))(?:(?:vvv|non|en fait|plutot|pardon|c est|c etait|ce n est|ce n etait|j (?:ai|avais) dit|je t ai dit|je voulais dire|je (?:l|les) ai(?= vendu)|(?:il|elle) (?:m|l) a paye|a livrer|(?:la )?livraison|pour(?! (?:cent|le|la|les) )|il y en a|j en ai vendu) )*/;
 const QUAND_MOIS = `(?:ce mois ci|ce mois|du mois|le mois dernier|du mois dernier|aujourd hui|cette semaine|(?:en|de|du mois de|d) (?<mois>${MOIS_DITS.join('|')}))`;
@@ -875,6 +875,13 @@ export function lirePaiement(text: string): { noms: string[] } | null {
   return { noms: [...qui, ...suite.split(' ').filter((mot) => mot && !MOTS_PAIEMENT.test(mot) && lireNombre(mot) === null)] };
 }
 
+/** Les mots qui nomment ce client, sans « la », « Mme ». Un nom de deux lettres (« Jo ») compte s'il n'y en a pas d'autre. */
+export function motsDuClient(client: string): string[] {
+  const mots = plainDe(client).split(' ').filter((mot) => mot.length > 1 && !/^(?:les?|la|mme|mr|des?|du|monsieur|madame|une?|cliente?|et|au|en|el|ou)$/.test(mot));
+  const longs = mots.filter((mot) => mot.length > 2);
+  return longs.length ? longs : mots;
+}
+
 const motsDe = (contenu: ContenuCommande): { client: string[]; articles: string[] } => ({
   client: contenu.client ? plainDe(contenu.client).split(' ') : [],
   articles: contenu.lignes.flatMap((one) => plainDe(one.quoi).split(' ').map((mot) => mot.replace(/[sx]$/, ''))),
@@ -935,7 +942,7 @@ export const demandeMiseAJour = (text: string): boolean => /^(?:(?:jarvis|et|bon
 /** Le client ou un article de cette commande est nommé. */
 export function nommeCommande(text: string, contenu: ContenuCommande): boolean {
   const mots = ` ${trimRequest(toPhrase(marquer(text))).text} `;
-  const client = contenu.client ? plainDe(contenu.client).split(' ').filter((mot) => mot.length > 2 && !/^(?:les?|la|mme|des|monsieur|madame)$/.test(mot)) : [];
+  const client = contenu.client ? motsDuClient(contenu.client) : [];
   return client.some((mot) => mots.includes(` ${mot} `)) || contenu.lignes.some((one) => new RegExp(` ${cleArticle(one.quoi)}[sx]? `).test(mots));
 }
 
@@ -993,7 +1000,9 @@ const nomme = (text: string, simple: string): string => {
  * Ce que dit cette phrase des commandes ; `null` : elle n'en parle pas. `juste` : une commande vient d'être notée ici, une
  * correction (« non, quarante euros ») parle d'elle. Son contenu, s'il est donné, dit de quels articles.
  */
-export function lireCommande(text: string, now: Date, juste: boolean | ContenuCommande = false): OrdreCommande | null {
+export function lireCommande(dite: string, now: Date, juste: boolean | ContenuCommande = false): OrdreCommande | null {
+  // « Nouvelle commande Ulysse : 3 bandeaux », « commande Ulysse, 3 bandeaux » : le « pour » manque.
+  const text = dite.replace(/^((?:jarvis,? )?(?:une )?(?:nouvelle |autre )(?:commande|vente)|(?:jarvis,? )?(?:commande|vente)(?= \p{L}+(?: \p{L}+)?\s?[:,] ))\s+(?=\p{L}[^\n]*[:,\s](?:\d|une? |deux |trois |quatre |cinq |six |dix ))(?!(?:de|d|pour|à|a|au|du|des)[\s'’])/iu, '$1 pour ');
   if (!text.trim() || text.length > 1_000 || text.trimStart().startsWith('/')) return null;
   const phrase = toPhrase(marquer(text));
   const { text: dit, offset, asked } = trimRequest(phrase);
@@ -1016,9 +1025,11 @@ export function lireCommande(text: string, now: Date, juste: boolean | ContenuCo
     if (trouve && !(question && sorte === 'livree')) return { sorte, ...derniere, cible: nomme(text, trouve.groups?.cible ?? trouve.groups?.cible2 ?? trouve.groups?.cible3 ?? '') };
   }
   if (question) return null;
-  const corrige = CORRIGER.exec(dit);
+  // « Au 26 » est un jour, comme « au 26 janvier ».
+  const auJour = (plain: string): string => plain.replace(new RegExp(`(?<= )au(?= ${QUANTIEME}(?: (?:${MOIS_DITS.join('|')}|${COUPE}|finalement|plutot))?$)`), 'le');
+  const corrige = CORRIGER.exec(auJour(dit));
   if (corrige) {
-    const change = lireChangement(phrase, offset + corrige[0].length, now);
+    const change = lireChangement({ ...phrase, plain: auJour(phrase.plain) }, offset + corrige[0].length, now);
     return change ? { sorte: 'corriger', ...derniere, cible: nomme(text, corrige.groups?.cible ?? ''), change } : null;
   }
   if (juste) {
