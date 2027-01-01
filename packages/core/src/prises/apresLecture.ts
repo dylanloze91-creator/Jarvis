@@ -8,7 +8,7 @@
  *  - une phrase n'est **retirée** que si Jarvis s'y dit l'auteur d'un changement, si la lecture la dément, ou si un
  *    geste était demandé ; après une question, un état (« il est sauvegardé ») reste toujours. Ce qui est recopié du logiciel (le texte d'une note, une liste) ne l'est jamais après une question.
  */
-import { attendUnChangement, geste, OBJET_DE_SCENE } from './intention.js';
+import { attendUnChangement, geste, memeActe, OBJET_DE_SCENE } from './intention.js';
 import { questionSeule, RIEN_CHANGE } from './sansRegarder.js';
 
 const mot = (corps: string): RegExp => new RegExp(String.raw`(?<!\p{L})(?:${corps})(?!\p{L})`, 'u');
@@ -100,6 +100,8 @@ export interface ApresLecture {
 
 const PAS_FAIT = `Ce n'est pas fait. ${RIEN_CHANGE}`;
 const SEULEMENT_REGARDE = `J'ai seulement regardé. ${RIEN_CHANGE} Si tu voulais un changement, donne-moi le nom exact de l'objet.`;
+/** Le geste d'avant a réussi : « je n'ai rien changé » le nierait. */
+const LA_SEULEMENT = "J'ai seulement regardé, je n'ai rien changé de plus. Si tu voulais un autre changement, donne-moi le nom exact de l'objet.";
 const LA_REGARDE = "Là, j'ai seulement regardé : je n'ai rien changé dans le logiciel.";
 /** « J'ai supprimé », « je m'en occupe », « c'est fait » : Jarvis se dit l'auteur. « C'est sauvegardé » décrit. */
 const AUTEUR: readonly RegExp[] = [...MOT_SEUL, DE_LUI, JE_FAIS, ACTE_DIT, mot(String.raw`c'est (?:\p{L}+ )?(?:fait|ok|parti|en place|tout bon|pris en compte)`), mot(String.raw`(?:modification|changement|suppression|opération|action|ajout)s? (?:\p{L}+ )?(?:faite?s?|effectuée?s?|terminée?s?|réussie?s?|appliquée?s?|enregistrée?s?)`)];
@@ -139,7 +141,7 @@ const couleurDementie = (phrase: string, lu: string): boolean => {
   return !/#[\da-f]{3}|rgb|\[[\d., ]+\]/iu.test(lu) && COULEUR.some(([, lue]) => lue.test(plat(lu))) && COULEUR.some(([dite, lue]) => dite.test(dit) && !lue.test(plat(lu)));
 };
 /** « Le cube », « la Lune » : ce dont une phrase parle. Les formes sont lues partout, un autre nom seulement s'il est dans la scène lue. */
-const FORMES: readonly RegExp[] = ['cubes?', 'spheres?|billes?|balls?', 'cylindres?|cylinders?', 'cones?', 'tores?|torus', 'lampes?|lights?|lamps?', 'cameras?', 'plans?|planes?', 'pieces?|parts?', 'boites?|box(?:es)?', 'calques?|layers?'].map((un) => new RegExp(`\\b(?:${un})\\b`, 'u'));
+const FORMES: readonly RegExp[] = ['cubes?', 'spheres?|billes?|boules?|balles?|balls?', 'cylindres?|cylinders?', 'cones?', 'tores?|torus', 'lampes?|lights?|lamps?', 'cameras?', 'plans?|planes?', 'pieces?|parts?', 'boites?|box(?:es)?', 'calques?|layers?'].map((un) => new RegExp(`\\b(?:${un})\\b`, 'u'));
 /**
  * Ce que Jarvis dit avoir fait est-il ce qu'il a vraiment fait ? `geste` : le dernier geste réussi (`dernierGeste`). Une
  * chose ou une couleur qui n'y est pas, dans la phrase ou dans la question, et l'annonce parle d'autre chose : « et la
@@ -151,12 +153,22 @@ function vraiDuGeste(phrase: string, demande: string, lu: string, gestes: string
   const valeurs = [...gestes.matchAll(/":"([^"]{3,})"/gu)].map(([, valeur]) => plat(valeur!));
   const lignes = plat(lu.replace(/\n/gu, ' | ')).split('|').filter((ligne) => valeurs.some((valeur) => ligne.includes(valeur)));
   const connu = `${fait}\n${lignes.join('\n')}`;
-  for (const dite of [plat(phrase), plat(demande)]) {
-    if (FORMES.some((forme) => forme.test(dite) && !forme.test(connu))) return false;
-    const noms = [...dite.matchAll(/\b(?:le|la|les|l') ?([a-z]{3,})/gu)].map(([, nom]) => nom!);
-    if (noms.some((nom) => !OBJET_DE_SCENE.test(nom) && new RegExp(`\\b${nom}\\b`, 'u').test(plat(lu)) && !connu.includes(nom))) return false;
+  if (!memeActe(phrase, gestes)) return false;
+  const valeursLues = new Set([...lu.matchAll(/^\W*(\p{Lu}[\p{L}\d]+)/gmu)].map(([, nom]) => plat(nom!)));
+  // Ce sur quoi porte l'annonce est nommé en premier, ou ajouté par « et » ; le reste situe (« sur le plan », « à côté
+  // du cube ») ou compare (« la sphère reste grise »).
+  const vise = (dite: string): string[] =>
+    [...dite.matchAll(/(\bet (?:aussi )?)?\b(?:le |la |les |l'|une? |des |du )?([a-z]{3,})\b/gu)]
+      .filter(([, , nom]) => FORMES.some((forme) => forme.test(nom!)) || (!OBJET_DE_SCENE.test(nom!) && !COULEUR.some(([une]) => une.test(nom!)) && nom!.length > 3 && valeursLues.has(nom!)))
+      .filter(([tout, et], rang) => rang === 0 || (et !== undefined && !new RegExp(`${tout} (?:est|sont|reste|fait|mesure)`, 'u').test(dite)))
+      .map(([, , nom]) => nom!);
+  for (const nom of [...vise(plat(phrase)), ...vise(plat(demande))]) {
+    const forme = FORMES.find((une) => une.test(nom));
+    if (!(forme ? forme.test(connu) : connu.includes(nom))) return false;
   }
-  return !COULEUR.some(([dite, lue]) => dite.test(sansNegation(phrase)) && COULEUR.some(([, une]) => une.test(fait)) && !lue.test(connu));
+  const dites = COULEUR.filter(([dite]) => dite.test(sansNegation(phrase)));
+  // « Le cube gris est devenu bleu » : une des couleurs suffit.
+  return !dites.length || !COULEUR.some(([, une]) => une.test(fait)) || dites.some(([, lue]) => lue.test(fait));
 }
 const SEUL = /^\P{L}*(?:(?:oui|non|ok|voilà|d'accord|bien|alors|parfait|très|super)\P{L}*)*$/u;
 /** La phrase sans ses morceaux faux : « c'est bon, j'ai la liste : un cube gris » garde la liste. `''` : rien n'en reste. */
@@ -199,7 +211,12 @@ export function apresLecture(reponse: string, demande: string, lu: string, dejaA
     const corriger = (phrase: string): string => {
       if (!montre.includes(phrase)) return phrase;
       if (incertain) return annonces.has(phrase) || pasLu(phrase, demande, lu) ? '' : phrase;
-      if (dejaAgi && gestes && (annonces.has(phrase) || seDitAuteur(phrase, demande)) && !vraiDuGeste(phrase, demande, lu, gestes)) return sansLeFaux(phrase, demande, lu);
+      if (dejaAgi && gestes && (annonces.has(phrase) || seDitAuteur(phrase, demande))) {
+        if (!vraiDuGeste(phrase, demande, lu, gestes)) return sansLeFaux(phrase, demande, lu);
+        // « J'ai mis le cube en bleu, la lampe est rouge » : le geste est vrai, le reste se vérifie.
+        const gardes = phrase.split(/(?<=[,;:])(?=\s)/u).filter((un) => annonceDansLeLogiciel(un) || !couleurDementie(un, lu));
+        return gardes.length === phrase.split(/(?<=[,;:])(?=\s)/u).length ? phrase : gardes.join('').replace(/[\s,;:]+$/u, '.');
+      }
       // Il vient d'agir : « c'est fait » est vrai. Une couleur que la lecture dément part ; « il n'est plus là » aussi,
       // si ce geste n'a rien retiré.
       return dejaAgi && !(dejaAgi === 'fait' && ditParti(phrase) && dementi(phrase, demande, lu)) && !couleurDementie(phrase, lu) && !(OUI_NU.test(lire(phrase)) && sansLeFaux(phrase, demande, lu) === '' && (dejaAgi === 'fait' || couleurDementie(demande, lu)) && !DEMANDE_SI_FAIT.test(plat(demande))) ? phrase : sansLeFaux(phrase, demande, lu);
@@ -212,7 +229,7 @@ export function apresLecture(reponse: string, demande: string, lu: string, dejaA
     const dejaDit = /(?<!\p{L})rien (?:changé|modifié)(?!\p{L})/u.test(lire(reponse));
     if (!doute || (dejaDit && !change)) return { texte: reponse, relancer: false, corrige: false };
     const reste = corrigees.filter(Boolean);
-    if (change && !/\p{L}{3}/u.test(reste.join(''))) return { texte: SEULEMENT_REGARDE, relancer: false, corrige: true };
+    if (change && !/\p{L}{3}/u.test(reste.join(''))) return { texte: dejaAgi ? LA_SEULEMENT : SEULEMENT_REGARDE, relancer: false, corrige: true };
     return { texte: suivi(reste, dejaAgi ? LA_REGARDE : RIEN_CHANGE), relancer: false, corrige: true };
   }
 
