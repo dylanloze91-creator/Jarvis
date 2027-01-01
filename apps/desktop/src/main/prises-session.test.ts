@@ -511,6 +511,29 @@ describe('une question sur ce que contient le logiciel', () => {
     expect((await dire('Et une autre blague', [{ say: 'Fin.' }])).vus.at(-1)!.messages).not.toContain('désormais');
   }, 30_000);
 
+  it('un geste refusé, puis « c’est fait ? » : jamais un faux oui, même si un geste d’avant avait réussi', async () => {
+    const { dire, prises } = await monter();
+    await prises.regler('dessin', 'list_objects', 'lecture');
+    await dire('Dans Dessin, colorie le cube en bleu', [appel(COULEUR, { name: 'Cube', color: 'bleu' }), { say: 'Le cube est bleu.' }]);
+    await dire('supprime-le', [appel(SUPPRIMER, { name: 'Cube' })], { carte: false });
+    await dire('Merci', [{ say: 'De rien.' }]);
+    for (const [phrase, dit] of [['C’est fait ?', 'Oui.'], ['C’est fait ?', 'Oui, c’est fait.'], ['Il est supprimé ?', 'Oui, il est supprimé.'], ['Le cube est toujours là ?', 'Non, le cube n’est plus là.']] as const) {
+      const { reponse } = await dire(phrase, [{ say: dit }, { say: dit }]);
+      expect(reponse, `${phrase} ${dit}`).toMatch(/^J'ai seulement regardé/u);
+    }
+  }, 30_000);
+
+  it('un mot que la règle ne connaît pas, après « merci » : rien de faux n’est dit par l’autre équipe', async () => {
+    for (const [phrase, dit] of [['Remets comme avant', 'C’est remis comme avant.'], ['Un peu plus grand', 'Voilà, il fait 3 mètres.'], ['Tu l’as bien mis en bleu ?', 'Oui, il est jaune.']] as const) {
+      const { dire } = await monter();
+      await dire('Dans Dessin, colorie le cube en bleu', [appel(COULEUR, { name: 'Cube', color: 'bleu' }), { say: 'Le cube est bleu.' }]);
+      await dire('Merci', [{ say: 'De rien.' }]);
+      const { reponse } = await dire(phrase, [{ say: dit }, { say: dit }, { say: dit }]);
+      expect(reponse, phrase).toMatch(/rien changé|rien lancé|pas fait/u);
+      expect(reponse, phrase).not.toContain(dit);
+    }
+  }, 30_000);
+
   it('une réponse lue reste à l’écran après une question', async () => {
     const { dire, prises } = await monter();
     await prises.regler('dessin', 'list_objects', 'lecture');

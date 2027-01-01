@@ -227,11 +227,11 @@ export function logicielsVises(texte: string, branches: readonly string[]): stri
 const MOTS_DE_SUITE = new Set(
   ('jarvis et puis non oui alors bon ok super parfait merci ah donc maintenant ensuite c est ce que qu quoi il elle ils elles on y a en reste restent la le lui les l un une des d de du deux trois quatre cinq ' +
     'autre autres pas avec sans pour ma mon mes ta ton tes sa son ses quel quelle quels quelles combien ou comment tout toute tous toutes t es tu sur vraiment bien encore plus moins peu beaucoup fois je j ai vois ' +
-    'redis moi reverifie regarde mieux nouveau part pareil fait font fais faire mesure mesurent sont etait grand grande gros grosse petit petite haut haute large long longue epais fin fine vide ici dedans toujours s ' +
+    'redis moi reverifie regarde mieux nouveau part pareil fait font fais faire mesure mesurent sont etait grand grande gros grosse petit petite haut haute large long longue epais fin fine vide ici dedans peux pourrais mettre passer remets remettre prefere veux voudrais toujours s ' +
     'appelle appellent nom taille couleur position hauteur largeur longueur matiere dernier derniere premier premiere dessus dessous cote gauche droite centre milieu bas devant derriere entre metre metres cm mm m degres ' +
-    'mets met passe rends pose place aussi coup plutot deja').split(' '),
+    'mets met passe rends pose place aussi coup plutot deja finalement').split(' '),
 );
-const MOT_DE_SCENE = new RegExp(`^(?:${OBJET}|plaques?|trous?|percages?|esquisses?|(?:${COULEURS})s?|\\d+(?:cm|mm|m)?|(?:ajout|cre|supprim|effac|enlev|retir|vir|renomm|deplac|boug|tourn|pivot|agrandi|redui|color|pein|dupliqu|align|centr|etir)[a-z]{0,4})$`, 'u');
+const MOT_DE_SCENE = new RegExp(`^(?:${OBJET}|plaques?|trous?|percages?|esquisses?|(?:${COULEURS})s?|\\d+(?:cm|mm|m)?|(?:r?ajout|cre|supprim|effac|enlev|retir|vir|renomm|deplac|boug|tourn|pivot|agrandi|redui|color|pein|dupliqu|align|centr|etir)[a-z]{0,4})$`, 'u');
 const mots = (phrase: string): string[] => phrase.match(/[a-z0-9]+/gu) ?? [];
 
 const LIAISON = '^(?:jarvis[ ,]+)?(?:(?:et|puis|maintenant|ensuite|non|alors|bon|ok|super|parfait|merci|ah bon|donc|du coup)[ ,]+)*';
@@ -245,10 +245,12 @@ const GESTE_DE_SUITE = new RegExp(
       `(?:mets|met|passe|rends|peins|colore) (?:le|la|les|l') ?${CHOSE} (?:en |tout en )?(?:${COULEURS})(?![a-z])`,
       '(?:mets|met|fais|rends)-(?:le|la|les) (?:un peu |beaucoup |deux fois )?(?:plus |moins )(?:grand|petit|gros|haut|large|long|epais|fin)\\w*',
       '(?:mets|met|pose|place)-(?:le|la|les) (?:un peu )?(?:a (?:gauche|droite|cote)|au (?:centre|milieu)|en (?:haut|bas)|devant|derriere|dessus|dessous)(?![a-z])',
-      '(?:ajoute|cree|fais|supprime|enleve)s?-en ',
+      '(?:r?ajoute|cree|fais|supprime|enleve)s?-en ',
+      // « Tu peux le mettre en rouge ? », « en fait je le préfère en rouge », « remets-le en gris »
+      `(?:en fait |finalement )?(?:(?:tu )?(?:peux|pourrais)(?:[ -]tu)? (?:le|la|les) (?:re)?(?:mettre|passer)|je (?:le|la|les) (?:prefere|veux|voudrais)|remets-(?:le|la|les)) (?:plutot )?en (?:${COULEURS})(?![a-z])`,
       // « Non, plutôt jaune », « et en bleu ? »
       `(?:mets |plutot |tout |en )+(?:${COULEURS}) ?[.!?]*$`,
-      `(?:ajout|cre|supprim|enlev|retir|effac|deplac|renomm|dupliqu|fai|tourn|agrandi|redui)\\w* (?:une?|le|la|les|l'|deux|trois) ?(?:autres? |petite? |grande? )?${CHOSE}(?![a-z])`,
+      `(?:r?ajout|cre|supprim|enlev|retir|effac|deplac|renomm|dupliqu|fai|tourn|agrandi|redui)\\w* (?:une?|le|la|les|l'|deux|trois) ?(?:autres? |petite? |grande? )?${CHOSE}(?![a-z])`,
     ].join('|') +
     ')',
   'u',
@@ -259,7 +261,7 @@ const QUESTION_DE_SUITE = new RegExp(
   'u',
 );
 /** « C'est quoi ta couleur ? », « quelle est ma taille ? », « mets les lampes en rouge » : lui, Jarvis ou la maison, pas la scène. */
-const DE_QUELQU_UN = /\b(?:mets|met|passe) (?:la|les) lampes?\b|\b(?:ma|mon|ta|ton) (?:taille|couleur|nom|hauteur)\b/u;
+const DE_QUELQU_UN = /\b(?:mets|met|passe) (?:la|les) lampes?\b|\bil fait (?:bon|noir|chaud|froid)\b|\b(?:ma|mon|ta|ton) (?:taille|couleur|nom|hauteur)\b/u;
 /** Le nouveau nom est libre : « renomme le cube en Maison du lac ». */
 const NOUVEAU_NOM = /^(.*\brenomm\w*.*?) en .*$/u;
 
@@ -312,8 +314,15 @@ export function suiteDuLogiciel(texte: string, history: readonly ChatMessage[], 
   return mots(nom ? reste.slice(nom.length) : ordre).every((mot) => MOTS_DE_SUITE.has(mot) || MOT_DE_SCENE.test(mot) || (proche && deja.has(mot)));
 }
 
-/** « Merci », « ok super », « parfait ! » : des mots qui ne changent pas de sujet. */
-const SANS_SUJET = new Set('mille genial top nickel cool impeccable excellent beaucoup d accord entendu compris bravo beau joli trop tres gentil stp plait te ca marche va voila jarvis dis donc hein'.split(' '));
+/** « Merci », « ok super », « bien joué », « ça me plaît » : il acquiesce, il ne change pas de sujet. */
+const SANS_SUJET = new Set('mille genial top nickel cool impeccable impec excellent beaucoup d accord entendu compris bravo beau joli trop tres gentil stp plait te ca marche va voila jarvis dis donc hein'.split(' '));
+const ACQUIESCE = /^(?:(?:ah|oh|bon|et|ben|euh|non|oui) )*(?:ok|okay|ouais|oui|super|merci|cool|top|nickel|parfait|genial|impec\w*|excellent|bravo|bien joue|tres bien|trop bien|pas mal|d'accord|entendu|hmm+|mmh|attends|je te remercie|ca (?:me (?:plait|va)|marche|roule)|c'est (?:bien|bon|parfait|note|mieux|gentil|beau|joli|super|top))(?![a-z])/u;
+const AUTRE_DEMANDE = /[?]|\b(?:rappelle|raconte|dis|mets|mettre|lance|(?<!bien )joue|ajoute|cherche|ouvre|montre|envoie|(?<!c'est )note|allume|eteins|fais|quel\w*|combien|comment|pourquoi|quand)\b/u;
+export function acquiesce(texte: string): boolean {
+  const phrase = plat(texte);
+  return ACQUIESCE.test(phrase.replace(/[.,;:!]+/gu, ' ').replace(/\s+/gu, ' ')) && mots(phrase).length <= 9 && !AUTRE_DEMANDE.test(phrase);
+}
+const UN_CALCUL = /\bcombien f(?:ont|ait) \d|\d ?(?:fois|plus|moins|divise|multiplie|[x*+/-]) ?(?:par )?\d/u;
 /** Chercher sur Internet ou passer la demande ne change pas de sujet ; mettre de la musique, oui. */
 const OUTIL_SANS_SUJET = /^(?:web_|fetch_|changer_de_famille$|demander_precision$)/u;
 
@@ -351,7 +360,7 @@ export function filDuLogiciel(history: readonly ChatMessage[], branches: readonl
 /** Une phrase courte faite seulement de mots de la scène, de politesse ou de suite. */
 export function resteSurLaScene(texte: string): boolean {
   const phrase = plat(texte);
-  return phrase.length <= 120 && !DE_QUELQU_UN.test(phrase) && mots(phrase).every((mot) => MOTS_DE_SUITE.has(mot) || SANS_SUJET.has(mot) || MOT_DE_SCENE.test(mot));
+  return acquiesce(texte) || (phrase.length <= 120 && !DE_QUELQU_UN.test(phrase) && !UN_CALCUL.test(phrase) && mots(phrase).every((mot) => MOTS_DE_SUITE.has(mot) || SANS_SUJET.has(mot) || MOT_DE_SCENE.test(mot)));
 }
 
 /** Ce que les derniers échanges ont nommé dans le logiciel : formes dites ou données à un outil, et noms donnés. */
@@ -366,30 +375,55 @@ function chosesNommees(history: readonly ChatMessage[]): { formes: string[]; nom
 
 const ECHAPPE = (texte: string): string => texte.replace(/[^a-z0-9 ]/gu, '\\$&');
 const UNE_COULEUR = new RegExp(`\\b(?:${COULEURS})s?\\b`, 'u');
-/** « Le cube est un solide » explique ; « le cube est là », « il fait 3 mètres » dit ce qu'il y a. */
-const DIT_UN_ETAT = /\b(?:est|sont|etait|fait|font|mesure\w*|reste\w*|contient|a ete|n'est|n'y a|y a)\b(?! (?:une?|des|le|la|les|pour)\b)/u;
+/** « Le cube est un solide » explique ; « le cube est là », « la scène contient un cube » disent ce qu'il y a. */
+const DIT_UN_ETAT = /\b(?:est|sont|etait|fait|font|mesure\w*|reste\w*|a ete|n'est)\b(?! (?:une?|des|le|la|les|pour)\b)|\b(?:contient|contiennent|n'y a|y a)\b/u;
 const DIT_QU_IL_NE_SAIT_PAS = /\b(?:je|on) (?:ne |n')|\bpas (?:regarde|acces)\b/u;
+const PROPRIETE = 'couleur|taille|position|hauteur|largeur|longueur|matiere';
+const IL_EST = new RegExp(`\\b(?:il|elle|ils|elles|c'est|tout)\\b.*\\b(?:(?:${COULEURS})s?|\\d+(?:[.,]\\d+)? ?(?:cm|mm|m|metres?|centimetres?|millimetres?))\\b`, 'u');
+/** « … maintenant », « j'ai changé … », « vous venez de … » : un changement, même dit loin du logiciel. */
+const VIENT_DE_CHANGER = /\b(?:maintenant|desormais|dorenavant|a present|a jour|j'ai|on a|viens|venez|venons)\b/u;
+/** La demande porte encore sur ce qu'on vient de faire, avec des mots que la règle des suites ne connaît pas (« remets comme avant »). */
+const SUR_CE_QU_ON_FAIT = new RegExp(`\\b(?:en|plutot|bien) (?:${COULEURS})\\b|-(?:le|la|les|en)\\b|\\b(?:le|la|les|l')(?: |(?<='))(?:re)?[a-z]+(?:er|ir|tre)\\b|\\bcomme (?:avant|ca)\\b|\\b(?:plus|moins) (?:grand|petit|gros|haut|bas|large|long|epais|fin)|^(?:jarvis )?(?:r?ajoute|annule|supprime|efface|enleve|remets|refais|reviens)\\b`, 'u');
 
 /**
  * Carte 15g — la phrase d'une **autre** équipe dit-elle ce qu'il y a, ou ce qui a changé, dans le logiciel dont la
  * discussion parle ? Elle ne le voit pas : c'est inventé, ou redit de mémoire. `annonce` : `annonceUnChangement`.
- * Fil encore tenu (« merci », « non, plutôt jaune ») : « il est jaune » suffit. Plus loin : seulement un objet nommé là-bas.
+ * Fil encore tenu (« merci », « remets comme avant ») : « il est jaune » suffit. Plus loin, ou s'il parle d'autre
+ * chose : seulement un changement dit d'un objet nommé là-bas (« le cube est jaune désormais »).
  */
 export function affirmeSurLeLogiciel(history: readonly ChatMessage[], demande: string, branches: readonly string[], annonce: (phrase: string) => boolean): ((phrase: string) => boolean) | null {
-  const tenu = filDuLogiciel(history, branches) !== null && resteSurLaScene(demande);
-  const logiciel = filDuLogiciel(history, branches)?.logiciel ?? logicielDAvant(history, ECHANGES_RELUS);
+  const fil = filDuLogiciel(history, branches);
+  const logiciel = fil?.logiciel ?? logicielDAvant(history, ECHANGES_RELUS);
   if (!logiciel || !branches.includes(logiciel)) return null;
+  const dite = plat(demande);
+  const merci = acquiesce(demande);
+  const tenu = fil !== null && (resteSurLaScene(demande) || (mots(dite).length <= 10 && SUR_CE_QU_ON_FAIT.test(dite)));
   const { formes, noms } = chosesNommees(history);
   const sures = formes.filter((mot) => /^(?:cube|sphere|bille|cylindre|cone|tore)s?$/u.test(mot));
-  const choses = [...(tenu ? [OBJET] : sures), ...noms.map(ECHAPPE)];
-  const nommee = new RegExp(`\\b(?:(?:le|la|les|ton|ta|tes|votre|vos|ce|cette|ces|tous les|toutes les) |l')(?:${choses.join('|') || '(?!)'})(?![a-z0-9])|\\bdans (?:le logiciel|${motif(logiciel)})(?![a-z0-9])`, 'u');
+  const choses = [...(tenu ? [OBJET, PROPRIETE] : sures), ...noms.map(ECHAPPE)];
+  const nommee = new RegExp(`\\b(?:(?:le|la|les|sa|son|ses|ton|ta|tes|votre|vos|ce|cette|ces) |l')(?:${choses.join('|') || '(?!)'})(?![a-z0-9])|\\bdans (?:le logiciel|${motif(logiciel)})(?![a-z0-9])`, 'u');
   return (phrase) => {
     const dit = plat(phrase);
     if (DIT_QU_IL_NE_SAIT_PAS.test(dit)) return false;
-    const change = annonce(phrase) || UNE_COULEUR.test(dit) || /\b(?:viens|vient|venez|venons) d(?:e |')/u.test(dit);
-    if (nommee.test(dit)) return change || (tenu && DIT_UN_ETAT.test(dit));
-    return tenu && (annonce(phrase) || (UNE_COULEUR.test(dit) && /\b(?:il|elle|ils|elles|c'est|tout)\b/u.test(dit)));
+    if (!tenu) return nommee.test(dit) && VIENT_DE_CHANGER.test(dit) && (annonce(phrase) || UNE_COULEUR.test(dit) || /\b(?:viens|venez|venons) d(?:e |')/u.test(dit));
+    // « C'est bon, pas de souci », « voilà ! » répondent à un merci : rien n'y est dit du logiciel.
+    return (nommee.test(dit) && (annonce(phrase) || UNE_COULEUR.test(dit) || DIT_UN_ETAT.test(dit) || VIENT_DE_CHANGER.test(dit))) || IL_EST.test(dit) || (!merci && annonce(phrase));
   };
+}
+
+/** Le dernier geste demandé dans le logiciel a-t-il été fait ? « Oui, c'est fait » n'est vrai que de lui. */
+export function dernierGesteFait(history: readonly ChatMessage[]): boolean {
+  const avant = sansLaPhrase(history);
+  let fin = avant.length;
+  for (let echange = 0; echange < ECHANGES_RELUS; echange += 1) {
+    const debut = avant.slice(0, fin).findLastIndex((message) => message.role === 'user');
+    if (debut < 0) return false;
+    const gestes = avant.slice(debut, fin).filter((message) => message.role === 'tool' && /^logiciel_agir_/u.test(message.toolName ?? ''));
+    if (gestes.length) return gestes.at(-1)!.toolStatus === 'ok';
+    if (geste(avant[debut]!.content)) return false;
+    fin = debut;
+  }
+  return false;
 }
 
 /** Le logiciel dont on s'est servi au dernier échange (`echanges` : en remontant plus loin). `history` peut finir par la phrase du tour. */

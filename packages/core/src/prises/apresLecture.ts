@@ -13,8 +13,8 @@ import { questionSeule, RIEN_CHANGE } from './sansRegarder.js';
 
 const mot = (corps: string): RegExp => new RegExp(String.raw`(?<!\p{L})(?:${corps})(?!\p{L})`, 'u');
 /** Ce qui ne se dit que d'un changement ; « posé », « centré », « aligné » décrivent aussi une scène. */
-const CHANGE = String.raw`(?:supprim|effac|enlev|retir|vir|ajout|cré|renomm|déplac|modifi|chang|remplac|dupliqu|doubl|tripl|copi|colori|repeint|agrandi|grossi|rétréci|réduit|rédui|transform|boug|pivot|tourn|sauvegard|enregistr|export|appliqu|corrig|ajust|nettoy|détruit|install|fusionn|group|annul|rétabli|inséré?|import)(?:é|ée|és|ées|e|es|s|te|tes)?`;
-const LU = String.raw`regardé|vu|lu|relu|trouvé|vérifié|revérifié|compté|listé|consulté|relevé|cherché|reçu|obtenu|ouvert|accès|besoin|bien|seulement|juste|que|pas|rien|aucune?|une?|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|plusieurs|quelques|toujours|encore|des|le|la|les|l`;
+const CHANGE = String.raw`(?:supprim|effac|enlev|retir|vir|ajout|cré|renomm|déplac|modifi|chang|remplac|dupliqu|doubl|tripl|copi|colori|repeint|agrandi|grossi|rétréci|réduit|rédui|transform|boug|pivot|tourn|sauvegard|enregistr|export|appliqu|corrig|ajust|nettoy|détruit|install|fusionn|group|annul|rétabli|remi|inséré?|import)(?:é|ée|és|ées|e|es|s|te|tes)?`;
+const LU = String.raw`regardé|vu|lu|relu|trouvé|vérifié|revérifié|compté|listé|consulté|relevé|cherché|reçu|obtenu|ouvert|accès|besoin|bien|seulement|juste|que|pas|pu (?:voir|lire|regarder|vérifier)|sous les yeux|rien|aucune?|une?|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|plusieurs|quelques|toujours|encore|des|le|la|les|l`;
 /** « J'ai … », « je le supprime », « je vais … » : tout ce que Jarvis dit avoir fait ou faire, sauf regarder. */
 const DE_LUI = mot(String.raw`(?:j'(?:y )?ai|je (?:te |l'|les |l'y |y )ai|on a|nous avons|je viens(?: juste)? d(?:e |')(?:le |la |les |l')?)(?! ?(?:${LU}|regarder|lire|vérifier|lister|compter|relire|consulter)(?!\p{L}))[\p{L}' ]*`);
 const JE_FAIS = mot(String.raw`je (?:vais (?:le |la |les |l'|y )?(?!regarder|vérifier|lire|lister|compter)\p{L}+|m'en occupe|(?:le |la |les |l'|te le |te la |te les )?(?:supprime|efface|enlève|retire|vire|ajoute|crée|renomme|déplace|modifie|change|remplace|duplique|double|copie|colorie|mets|passe|agrandis|réduis|fais|tourne|bouge))`);
@@ -96,8 +96,14 @@ const PAS_FAIT = `Ce n'est pas fait. ${RIEN_CHANGE}`;
 const SEULEMENT_REGARDE = `J'ai seulement regardé. ${RIEN_CHANGE} Si tu voulais un changement, donne-moi le nom exact de l'objet.`;
 const LA_REGARDE = "Là, j'ai seulement regardé : je n'ai rien changé dans le logiciel.";
 /** « J'ai supprimé », « je m'en occupe », « c'est fait » : Jarvis se dit l'auteur. « C'est sauvegardé » décrit. */
-const AUTEUR: readonly RegExp[] = [...MOT_SEUL, DE_LUI, JE_FAIS, mot(String.raw`c'est (?:\p{L}+ )?(?:fait|bon|ok|réglé|terminé|fini|parti|en place|tout bon)`), mot(String.raw`(?:modification|changement|suppression|opération|action|ajout)s? (?:\p{L}+ )?(?:faite?s?|effectuée?s?|terminée?s?|réussie?s?|appliquée?s?|enregistrée?s?)`)];
-const seDitAuteur = (phrase: string): boolean => lire(phrase).split(/[,;:–—()]+|(?<!\p{L})(?:et|mais|puis|donc)(?!\p{L})/u).some((bout) => !DIT_NON.test(bout) && AUTEUR.some((un) => un.test(bout.trim())));
+const AUTEUR: readonly RegExp[] = [...MOT_SEUL, DE_LUI, JE_FAIS, mot(String.raw`c'est (?:\p{L}+ )?(?:fait|ok|parti|en place|tout bon)`), mot(String.raw`(?:modification|changement|suppression|opération|action|ajout)s? (?:\p{L}+ )?(?:faite?s?|effectuée?s?|terminée?s?|réussie?s?|appliquée?s?|enregistrée?s?)`)];
+/** « C'est bon », « c'est terminé » : un acte de Jarvis, sauf si la question demandait si c'était fini, payé, prêt. */
+const FINI = mot("c'est (?:bon|réglé|terminé|fini)");
+const DEMANDE_SI_FINI = /\b(?:fini|termine|regle|paye|pret|boucle)e?s?\b/u;
+/** « C'est fait ? » : un simple « oui » y est une annonce. */
+const DEMANDE_SI_FAIT = /\b(?:c'est|tu l'as|t'as) (?:bien |deja )?(?:fait|bon|ok)\b/u;
+const seDitAuteur = (phrase: string, demande: string): boolean => (FINI.test(lire(phrase)) && !DEMANDE_SI_FINI.test(plat(demande))) || (DEMANDE_SI_FAIT.test(plat(demande)) && /^\P{L}*oui\P{L}*$/u.test(lire(phrase))) || lire(phrase).split(/[,;:–—()]+|(?<!\p{L})(?:et|mais|puis|donc)(?!\p{L})/u).some((bout) => !DIT_NON.test(bout) && AUTEUR.some((un) => un.test(bout.trim())));
+const PLUS_LA = /\bplus (?:la|dans|de|d'|aucune?)(?![a-z])/u;
 const PARTI = /\b(?:supprim|effac|enlev|retir|dispar|parti|detrui)[a-z]{0,4}\b/u;
 const ARRIVE = /\b(?:ajout|cre|inser)(?:e|ee|es|ees)\b/u;
 const PETITS = new Set('les des une est sont ete bien oui non maintenant desormais dans scene logiciel cet cette ces voila deja avec pour qui que quoi ont plus'.split(' '));
@@ -107,7 +113,7 @@ const PETITS = new Set('les des une est sont ete bien oui non maintenant desorma
  */
 function dementi(phrase: string, demande: string, lu: string): boolean {
   const [dit, source] = [plat(phrase), plat(lu)];
-  const [parti, arrive] = [PARTI.test(dit), ARRIVE.test(dit)];
+  const [parti, arrive] = [PARTI.test(dit) || PLUS_LA.test(dit), ARRIVE.test(dit)];
   if ((!parti && !arrive) || PARTI.test(source) || ARRIVE.test(source) || /\b(?:delet|remov|creat|add)ed\b/u.test(source)) return false;
   const choses = (texte: string): string[] => (texte.match(/[a-z]{3,}/gu) ?? []).filter((un) => !PETITS.has(un) && !PARTI.test(un) && !ARRIVE.test(un));
   const dansLeLu = (un: string): boolean => new RegExp(`\\b${un.replace(/s$/u, '')}`, 'u').test(source);
@@ -117,8 +123,25 @@ function dementi(phrase: string, demande: string, lu: string): boolean {
   const demandes = (plat(demande).match(/[a-z]+/gu) ?? []).filter((un) => OBJET_DE_SCENE.test(un) && !/^(?:objets?|scene|pieces?)$/u.test(un));
   return !demandes.length || (parti ? demandes.some(dansLeLu) : !demandes.some(dansLeLu));
 }
-const participes = (texte: string): string[] => (plat(texte).match(/\b(?:supprim|effac|enlev|retir|ajout|cre|renomm|deplac|modifi|chang|remplac|copi|color|enregistr|export)(?=[a-z]{0,3}\b)/gu) ?? []);
-
+/** Le logiciel dit une couleur en toutes lettres, et ce n'est pas celle-là. */
+const couleurDementie = (phrase: string, lu: string): boolean => {
+  const dit = plat(phrase).replace(/\bpas (?:de |en )?[a-z]+/gu, ' ');
+  return !/#[\da-f]{3}|rgb|\[[\d., ]+\]/iu.test(lu) && COULEUR.some(([, lue]) => lue.test(plat(lu))) && COULEUR.some(([dite, lue]) => dite.test(dit) && !lue.test(plat(lu)));
+};
+const SEUL = /^\P{L}*(?:(?:oui|non|ok|voilà|d'accord|bien|alors|parfait|très|super)\P{L}*)*$/u;
+/** La phrase sans ses morceaux faux : « c'est bon, j'ai la liste : un cube gris » garde la liste. `''` : rien n'en reste. */
+function sansLeFaux(phrase: string, demande: string, lu: string): string {
+  const [avant] = /^\s*/u.exec(phrase)!;
+  const morceaux = phrase.trim().split(/(?<=[,;:])\s+/u);
+  // « Voilà : un cube » montre, « voilà » tout seul annonce.
+  const faux = (un: string): boolean => (morceaux.length > 1 && /^voilà\P{L}*$/u.test(lire(un)) ? false : seDitAuteur(un, demande) || dementi(un, demande, lu) || couleurDementie(un, lu));
+  const gardes = morceaux.filter((un) => !faux(un));
+  if (gardes.length === morceaux.length) return phrase;
+  const reste = gardes.join(' ').replace(/[\s,;:]+$/u, '.');
+  // « Oui, c'est fait » ne devient pas « Oui » ; ce qui suit une annonce fausse en est souvent une autre.
+  if (SEUL.test(lire(reste)) || annonceUnChangement(reste) || pasLu(reste, demande, lu)) return '';
+  return avant + reste.charAt(0).toUpperCase() + reste.slice(1);
+}
 /**
  * `lu` : ce que le logiciel a répondu pendant ce tour. `dejaAgi` : Jarvis a agi dans un échange d'avant, « oui, il est
  * supprimé » peut alors être vrai ; la phrase reste, et Jarvis ajoute qu'à l'instant il n'a fait que regarder.
@@ -138,16 +161,21 @@ export function apresLecture(reponse: string, demande: string, lu: string, dejaA
     const montre = phrases.filter((phrase) => !lignes(phrase) && !recopie(phrase, lu) && !PARLE_DU_PIEGE.test(lire(phrase)) && !/\?\P{L}*$/u.test(lire(phrase)));
     // « Non, plutôt jaune » n'est ni une question ni un geste sûr : « voilà, il est jaune » est retiré, personne ne l'a lu.
     const incertain = attendUnChangement(demande);
-    const doute = incertain || montre.some((phrase) => annonces.has(phrase) || (DOUTE.test(lire(phrase)) && !DIT_NON.test(lire(phrase)) && !DOUTE.test(lire(demande))) || pasLu(phrase, demande, lu));
-    const dejaDit = /(?<!\p{L})rien (?:changé|modifié)(?!\p{L})/u.test(lire(reponse));
-    if (!doute || dejaDit) return { texte: reponse, relancer: false, corrige: false };
     // Une question attend ce qui a été lu : « la scène est enregistrée », « les objets sont groupés » décrivent, et
     // restent. Seuls partent ce dont Jarvis se dit l'auteur et ce que la lecture dément.
-    const demandes = new Set(participes(demande));
-    const enParle = (phrase: string): boolean => demandes.has('chang') || demandes.has('modif') || participes(phrase).some((un) => demandes.has(un));
-    const retirees = new Set(dejaAgi && !incertain ? [] : montre.filter((phrase) => (incertain && pasLu(phrase, demande, lu)) || (annonces.has(phrase) && (incertain || seDitAuteur(phrase) || (!enParle(phrase) && dementi(phrase, demande, lu))))));
-    const reste = phrases.filter((phrase) => !retirees.has(phrase));
-    if (retirees.size > 0 && !/\p{L}{3}/u.test(reste.join(''))) return { texte: SEULEMENT_REGARDE, relancer: false, corrige: true };
+    const corriger = (phrase: string): string => {
+      if (!montre.includes(phrase)) return phrase;
+      if (incertain) return annonces.has(phrase) || pasLu(phrase, demande, lu) ? '' : phrase;
+      // Il vient d'agir : « c'est fait » est vrai, sauf si la lecture dit le contraire.
+      return dejaAgi && !dementi(phrase, demande, lu) && !couleurDementie(phrase, lu) ? phrase : sansLeFaux(phrase, demande, lu);
+    };
+    const corrigees = phrases.map(corriger);
+    const change = corrigees.some((phrase, index) => phrase !== phrases[index]);
+    const doute = change || incertain || montre.some((phrase) => annonces.has(phrase) || (DOUTE.test(lire(phrase)) && !DIT_NON.test(lire(phrase)) && !DOUTE.test(lire(demande))) || pasLu(phrase, demande, lu));
+    const dejaDit = /(?<!\p{L})rien (?:changé|modifié)(?!\p{L})/u.test(lire(reponse));
+    if (!doute || (dejaDit && !change)) return { texte: reponse, relancer: false, corrige: false };
+    const reste = corrigees.filter(Boolean);
+    if (change && !/\p{L}{3}/u.test(reste.join(''))) return { texte: SEULEMENT_REGARDE, relancer: false, corrige: true };
     return { texte: suivi(reste, dejaAgi && annonces.size > 0 ? LA_REGARDE : RIEN_CHANGE), relancer: false, corrige: true };
   }
 

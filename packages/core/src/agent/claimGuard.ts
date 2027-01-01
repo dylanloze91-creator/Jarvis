@@ -39,11 +39,11 @@ import { isCommandLineRequest } from '../media/playIntent.js';
 import { UNASKED_DETAIL } from './askedFor.js';
 import { programOrderDoneBy } from './directOrders.js';
 import { annonceUnChangement, apresLecture } from '../prises/apresLecture.js';
-import { geste } from '../prises/intention.js';
+import { acquiesce, geste } from '../prises/intention.js';
 import { estOutilLogiciel } from '../prises/outils.js';
 import { PAS_ENCORE_REGARDE, questionSeule, QUESTION_SANS_REGARDER, RIEN_CHANGE, supposeUnContenu } from '../prises/sansRegarder.js';
 import { ENTETE_RESULTAT } from '../prises/resultat.js';
-import { isPlainChat, isThanks } from '../vitesse/contexteTete.js';
+import { isPlainChat } from '../vitesse/contexteTete.js';
 import { asksForLater, powerAction } from './pcIntents.js';
 import { looksLikeFileGesture } from './teamIntents.js';
 import { asksForExactData, asksForExample, DATA_RETRY_NOTE, exactDataIn, SeenData, sentenceEnd, UnseenDataFilter, unseenReply, type ExactDatum } from './unseenData.js';
@@ -1107,6 +1107,8 @@ export interface ClaimGuardOptions {
   /** Carte 15g — la phrase porte sur un logiciel branché (`logicielsVises`). */
   software?: boolean;
   /** Carte 15g — la phrase dit-elle ce qu'il y a dans le logiciel dont la discussion parle (`affirmeSurLeLogiciel`) ? */
+  /** Carte 15g — le dernier geste demandé dans le logiciel a été fait (`dernierGesteFait`). */
+  softwareDone?: boolean;
   softwareClaim?: ((sentence: string) => boolean) | null;
   onCorrection?: (correction: ClaimCorrection) => void;
 }
@@ -1334,7 +1336,7 @@ export class ClaimGuard {
     }
     if (!held.trim()) return this.finishMessage(event);
     const read = this.results.map(({ outcome }) => outcome.content).join('\n');
-    const shown = apresLecture(held, this.options.request, read, this.options.recent?.acted === true);
+    const shown = apresLecture(held, this.options.request, read, this.options.softwareDone === true);
     if (shown.relancer && this.hop.canRetry && !this.emittedInHop.trim()) {
       this.written = held;
       return this.retry(CLAIM_RETRY_NOTE);
@@ -1347,7 +1349,7 @@ export class ClaimGuard {
   /** Arrêté ou en panne au milieu de sa réponse : ce qu'il avait écrit sort, jugé pareil. */
   private releaseLooked(): AgentEvent[] {
     const read = this.results.map(({ outcome }) => outcome.content).join('\n');
-    const { texte } = apresLecture(this.heldUnread, this.options.request, read, this.options.recent?.acted === true);
+    const { texte } = apresLecture(this.heldUnread, this.options.request, read, this.options.softwareDone === true);
     this.heldUnread = '';
     this.resetMessage();
     return this.asDelta(texte);
@@ -1573,7 +1575,7 @@ export class ClaimGuard {
       const sentence = at < 0 ? this.sceneText : this.sceneText.slice(0, at);
       this.sceneText = this.sceneText.slice(sentence.length);
       if (this.options.softwareClaim!(sentence) && !this.actions().some(({ outcome }) => outcome.status === 'ok')) this.replaced = this.claimedSoftware = true;
-      else out += sentence;
+      else out += this.claimedSoftware && !`${this.written}${out}`.trim() ? sentence.trimStart() : sentence;
     }
     return out;
   }
@@ -1751,7 +1753,7 @@ export class ClaimGuard {
     if (this.claimedSoftware && calls === 0) {
       this.options.onCorrection?.({ how: 'phrase', team: this.hop.team, said: event.message.content.trim().slice(0, 300) });
       // « De rien ! Le cube est bleu. » : « De rien ! » suffit. Une question ou un ordre, eux, attendent une réponse.
-      const thanked = isThanks(this.options.request) || isPlainChat(this.options.request);
+      const thanked = acquiesce(this.options.request) || isPlainChat(this.options.request);
       if (!thanked || !/\p{L}{2}/u.test(this.emitted + this.lead + this.pending)) {
         before += this.claim ? '' : this.flush();
         this.claim = null;

@@ -77,7 +77,7 @@ describe('seulement regardé', () => {
   });
 
   it('Jarvis avait agi juste avant : « oui, il est supprimé » reste, avec ce qui vient d’être fait', () => {
-    expect(dire('Oui, le cube est supprimé.', 'T’es sûr ?', LU, true)).toBe("Oui, le cube est supprimé. Là, j'ai seulement regardé : je n'ai rien changé dans le logiciel.");
+    expect(dire('Oui, le cube est supprimé.', 'T’es sûr ?', 'Lampe (light, blanc, 1 m)', true)).toBe("Oui, le cube est supprimé. Là, j'ai seulement regardé : je n'ai rien changé dans le logiciel.");
     expect(dire('Oui, le cube est supprimé.', 'Dans Dessin, le cube, tu le supprimes ?', LU, true)).not.toContain('est supprimé');
   });
 
@@ -103,6 +103,17 @@ describe('seulement regardé', () => {
   ])('à une question, ce qui a été lu reste : « %s » → « %s »', (demande, dit) => expect(dire(dit, demande)).toBe(`${dit} ${RIEN_CHANGE}`));
 
   it.each([['Dans Dessin, on a combien d’objets ?', 'On a trois objets.'], ['Qu’est-ce qu’il y a dans Dessin ?', 'Document sauvegardé.'], ['Dans Dessin, le cube est aligné avec quoi ?', 'Il est aligné et fusionné avec la lampe.'], ['Et le cube ?', 'J’ai quatre cubes dans la liste.']])('« %s » → « %s » : rien à ajouter', (demande, dit) => expect(dire(dit, demande)).toBe(dit));
+
+  it.each([
+    ['Il est supprimé ?', 'Oui, il est supprimé.'], ['Dans Dessin, le cube est bien supprimé ?', 'Oui, le cube est bien supprimé.'], ['Le cube est toujours là ?', 'Non, le cube n’est plus là.'], ['Le cube est bien rouge ?', 'Oui, il est bien rouge.'], ['C’est fait ?', 'Oui.'], ['C’est fait ?', 'Oui, c’est fait.'],
+  ])('la lecture dit le contraire, ou rien n’a été fait : « %s » → « %s » ne sort pas', (demande, dit) => expect(dire(dit, demande)).toMatch(/^J'ai seulement regardé/u));
+
+  it.each([
+    ['C’est bon, j’ai la liste : un cube gris.', 'J’ai la liste : un cube gris.'], ['Je vais te résumer ça : un cube gris de 2 mètres.', 'Un cube gris de 2 mètres.'], ['Je fais le point : un cube et une lampe.', 'Un cube et une lampe.'],
+  ])('l’amorce part, la lecture reste : « %s »', (dit, reste) => expect(dire(dit, 'Qu’est-ce qu’il y a dans Dessin ?')).toBe(`${reste} ${RIEN_CHANGE}`));
+
+  it.each(['J’ai pu voir un cube gris.', 'J’ai sous les yeux un cube gris.'])('« %s » reste', (dit) => expect(dire(dit, 'Qu’est-ce qu’il y a dans Dessin ?')).toBe(dit));
+  it.each([['L’export est fini dans Dessin ?', 'Oui, c’est terminé.'], ['Dans Dessin, où est la sphère ?', 'La sphère a été supprimée, il ne reste que le cube.']])('« %s » → « %s » reste', (demande, dit) => expect(dire(dit, demande)).toBe(`${dit} ${RIEN_CHANGE}`));
 
   it('ce que la lecture dément est retiré, même après une question', () => {
     expect(dire('Le cube a été supprimé.', 'Dans Dessin, où est le cube ?')).not.toContain('supprimé');
