@@ -49,8 +49,10 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Vérificateur
 
-- **État** : terminé, 01/01, 17 h 32
+- **État** : terminé, 01/01, 18 h 20
 - **La prise universelle** (15g) : rendue au renfort. À une demande comme « le cube, tu le supprimes ? », Jarvis peut dire « c'est fait » sans rien avoir fait.
+- **Coder en discutant** (12) : contrôle bon. Reste une ruse rare : un programme écrit exprès pourrait encore écrire hors de sa copie.
+- **L'appel avec Jarvis** (18b) : contrôle bon. Un « stop » court le coupe ; une toux ou un coup sur la table aussi.
 - **À demander à Dylan** : rien
 
 ## Bureau
