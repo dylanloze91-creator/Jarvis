@@ -234,3 +234,4 @@ Oui de Dylan le 29 décembre à 12 h 52, **à son tour, en fin de liste**.
   - **À essayer avec le petit modèle** (je n'en ai pas ici), dans une discussion neuve, carnet relu : tes cinq phrases de 17 h 23 ; puis un rappel, un message et une image qui parlent de sa commande ; puis « Ondine arrive le 25 », « j'ai mangé avec Ondine vendredi », qui doivent sortir comme avant.
   - **À savoir, sans bloquer** : « ajoute 2 bandeaux à sa commande », « 5 euros de moins » ne se calculent pas : Jarvis dit que rien n'a changé, et il faut redire le nombre ou le prix. Retirer un seul article d'une commande qui en a deux, pareil.
   - **Pas essayé** : Windows, un vrai modèle, la voix, le téléphone.
+- 01/01, 19 h 03 (vérificateur) : contrôles sans Windows commencés, `claude/equipe-15b-commandes` @ `b7e3c79c`.
