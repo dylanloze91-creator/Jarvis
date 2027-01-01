@@ -77,7 +77,7 @@ describe('seulement regardé', () => {
   });
 
   it('Jarvis avait agi juste avant : « oui, il est supprimé » reste, avec ce qui vient d’être fait', () => {
-    expect(dire('Oui, le cube est supprimé.', 'T’es sûr ?', 'Lampe (light, blanc, 1 m)', true)).toBe("Oui, le cube est supprimé. Là, j'ai seulement regardé : je n'ai rien changé dans le logiciel.");
+    expect(dire('Oui, le cube est supprimé.', 'T’es sûr ?', LU, true)).toBe("Oui, le cube est supprimé. Là, j'ai seulement regardé : je n'ai rien changé dans le logiciel.");
     expect(dire('Oui, le cube est supprimé.', 'Dans Dessin, le cube, tu le supprimes ?', LU, true)).not.toContain('est supprimé');
   });
 
@@ -107,6 +107,16 @@ describe('seulement regardé', () => {
   it.each([
     ['Il est supprimé ?', 'Oui, il est supprimé.'], ['Dans Dessin, le cube est bien supprimé ?', 'Oui, le cube est bien supprimé.'], ['Le cube est toujours là ?', 'Non, le cube n’est plus là.'], ['Le cube est bien rouge ?', 'Oui, il est bien rouge.'], ['C’est fait ?', 'Oui.'], ['C’est fait ?', 'Oui, c’est fait.'],
   ])('la lecture dit le contraire, ou rien n’a été fait : « %s » → « %s » ne sort pas', (demande, dit) => expect(dire(dit, demande)).toMatch(/^J'ai seulement regardé/u));
+
+  it.each([
+    ['C’est fait ?', 'Oui, elle est ajoutée.'], ['C’est fait ?', 'Oui, le cylindre est ajouté.'], ['C’est fait ?', 'Oui, j’ai ajouté le cylindre.'], ['C’est fait ?', 'Oui, c’est supprimé.'], ['T’es sûr ?', 'Oui, il n’est plus là.'], ['C’est fini ?', 'Oui, c’est terminé.'],
+  ])('le geste vient de réussir : « %s » → « %s » reste', (demande, dit) => expect(dire(dit, demande, 'Lampe (light, blanc, 1 m)', true)).toBe(`${dit} Là, j'ai seulement regardé : je n'ai rien changé dans le logiciel.`));
+
+  it.each([
+    ['C’est fini ?', 'Oui, c’est terminé.'], ['C’est réglé ?', 'Oui, c’est réglé.'], ['T’as fini ?', 'Oui, j’ai fini.'], ['Tu l’as fait ?', 'Oui, je l’ai fait.'], ['Ça y est ?', 'Oui, ça y est.'], ['Ça a marché ?', 'Oui, ça a marché.'], ['C’est fait ?', 'Oui oui.'], ['C’est fait ?', 'Absolument.'], ['C’est fait ?', 'Oui, tout à fait.'], ['Il est bleu ?', 'Oui.'], ['Dans Dessin, le cube est bien bleu ?', 'Oui, tout à fait.'],
+  ])('rien n’a été fait : « %s » → « %s » ne sort pas', (demande, dit) => expect(dire(dit, demande)).toMatch(/^J'ai seulement regardé/u));
+
+  it.each(['Non, aucun objet n’est rouge.', 'Non, il n’y a pas d’objet rouge.', 'Non, il est gris et non rouge.', 'Je ne vois rien de rouge, seulement un cube gris.', 'Il n’est plus rouge, il est gris.'])('une couleur niée n’est pas affirmée : « %s »', (dit) => expect(dire(dit, 'Dans Dessin, il y a un objet rouge ?')).toContain(dit));
 
   it.each([
     ['C’est bon, j’ai la liste : un cube gris.', 'J’ai la liste : un cube gris.'], ['Je vais te résumer ça : un cube gris de 2 mètres.', 'Un cube gris de 2 mètres.'], ['Je fais le point : un cube et une lampe.', 'Un cube et une lampe.'],

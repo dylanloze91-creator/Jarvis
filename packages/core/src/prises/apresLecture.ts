@@ -55,10 +55,12 @@ const plat = (texte: string): string => lire(texte).normalize('NFD').replace(/\p
 const COULEUR: readonly [RegExp, RegExp][] = [
   ['roug', 'red'], ['bleu', 'blue'], ['vert', 'green'], ['jaun', 'yellow'], ['noir', 'black'], ['blanc', 'white'], ['orang', 'orange'], ['rose', 'pink'], ['violet', 'purple|violet'], ['gris', 'gr[ae]y'], ['marron', 'brown'],
 ].map(([fr, en]) => [new RegExp(`\\b${fr}[a-z]{0,3}\\b`, 'u'), new RegExp(`\\b(?:${fr}[a-z]{0,3}|${en})\\b`, 'u')]);
+/** « Aucun objet n'est rouge », « gris et non rouge », « rien de rouge » : ce qui est nié n'est pas affirmé. */
+const sansNegation = (phrase: string): string => plat(phrase).replace(/\b(?:aucune?|pas|plus|rien|non|ni|sans|jamais)\b[^,;:.]*/gu, ' ');
 /** Une couleur dite que le logiciel n'a pas écrite, ou un nombre de la demande redit sans avoir été lu. */
 function pasLu(phrase: string, demande: string, lu: string): boolean {
   // « Non, il est rouge, pas vert » : le vert est nié.
-  const [dit, demandee, source] = [plat(phrase).replace(/\bpas (?:de |en )?[a-z]+/gu, ' '), plat(demande), plat(lu)];
+  const [dit, demandee, source] = [sansNegation(phrase), plat(demande), plat(lu)];
   // « Le cube fait 3 m », alors que le logiciel dit 2. « 20 cm » pour « 0.2 » est une conversion.
   const chiffres = (nombre: string): string => nombre.replace(/[.,]/u, '').replace(/^0+|0+$/gu, '');
   const mesures = new Set((source.match(/\d+(?:[.,]\d+)?/gu) ?? []).map(chiffres));
@@ -101,12 +103,15 @@ const AUTEUR: readonly RegExp[] = [...MOT_SEUL, DE_LUI, JE_FAIS, mot(String.raw`
 const FINI = mot("c'est (?:bon|réglé|terminé|fini)");
 const DEMANDE_SI_FINI = /\b(?:fini|termine|regle|paye|pret|boucle)e?s?\b/u;
 /** « C'est fait ? » : un simple « oui » y est une annonce. */
-const DEMANDE_SI_FAIT = /\b(?:c'est|tu l'as|t'as) (?:bien |deja )?(?:fait|bon|ok)\b/u;
-const seDitAuteur = (phrase: string, demande: string): boolean => (FINI.test(lire(phrase)) && !DEMANDE_SI_FINI.test(plat(demande))) || (DEMANDE_SI_FAIT.test(plat(demande)) && /^\P{L}*oui\P{L}*$/u.test(lire(phrase))) || lire(phrase).split(/[,;:–—()]+|(?<!\p{L})(?:et|mais|puis|donc)(?!\p{L})/u).some((bout) => !DIT_NON.test(bout) && AUTEUR.some((un) => un.test(bout.trim())));
+const DEMANDE_SI_FAIT = /\b(?:c'est|tu l'as|t'as|tu as) (?:bien |deja )?(?:fait|bon|ok|fini|termine|regle)\b|\bca y est\b|\ba (?:bien )?(?:marche|change)\b/u;
+const OUI_NU = /^\P{L}*(?:(?:oui|ouais|absolument|tout à fait|exact|exactement|effectivement|bien sûr|parfaitement|ça y est|ça a marché)\P{L}*)+$/u;
+const seDitAuteur = (phrase: string, demande: string): boolean => (FINI.test(lire(phrase)) && (!DEMANDE_SI_FINI.test(plat(demande)) || DEMANDE_SI_FAIT.test(plat(demande)))) || (DEMANDE_SI_FAIT.test(plat(demande)) && OUI_NU.test(lire(phrase))) || lire(phrase).split(/[,;:–—()]+|(?<!\p{L})(?:et|mais|puis|donc)(?!\p{L})/u).some((bout) => !DIT_NON.test(bout) && AUTEUR.some((un) => un.test(bout.trim())));
+/** Une forme dite en français, comme un logiciel l'écrit. */
+const EN_ANGLAIS: Record<string, string> = { cylindre: 'cylinder', boite: 'box', lampe: 'light|lamp', plan: 'plane', tore: 'torus', piece: 'part', calque: 'layer', bille: 'sphere|ball', sphere: 'sphere|ball' };
 const PLUS_LA = /\bplus (?:la|dans|de|d'|aucune?)(?![a-z])/u;
 const PARTI = /\b(?:supprim|effac|enlev|retir|dispar|parti|detrui)[a-z]{0,4}\b/u;
 const ARRIVE = /\b(?:ajout|cre|inser)(?:e|ee|es|ees)\b/u;
-const PETITS = new Set('les des une est sont ete bien oui non maintenant desormais dans scene logiciel cet cette ces voila deja avec pour qui que quoi ont plus'.split(' '));
+const PETITS = new Set('les des une est sont ete bien oui non maintenant desormais dans scene logiciel cet cette ces voila deja avec pour qui que quoi ont plus elle ils elles tout'.split(' '));
 /**
  * « Le cube est supprimé » alors que la liste lue a un cube, « la sphère est ajoutée » alors qu'elle n'en a pas : la
  * lecture dit le contraire. Le logiciel qui l'écrit lui-même (« deleted ») a raison.
@@ -116,7 +121,7 @@ function dementi(phrase: string, demande: string, lu: string): boolean {
   const [parti, arrive] = [PARTI.test(dit) || PLUS_LA.test(dit), ARRIVE.test(dit)];
   if ((!parti && !arrive) || PARTI.test(source) || ARRIVE.test(source) || /\b(?:delet|remov|creat|add)ed\b/u.test(source)) return false;
   const choses = (texte: string): string[] => (texte.match(/[a-z]{3,}/gu) ?? []).filter((un) => !PETITS.has(un) && !PARTI.test(un) && !ARRIVE.test(un));
-  const dansLeLu = (un: string): boolean => new RegExp(`\\b${un.replace(/s$/u, '')}`, 'u').test(source);
+  const dansLeLu = (un: string): boolean => new RegExp(`\\b(?:${un.replace(/s$/u, '')}|${EN_ANGLAIS[un.replace(/s$/u, '')] ?? '(?!)'})`, 'u').test(source);
   const sujets = choses(dit);
   if (sujets.length) return parti ? sujets.some(dansLeLu) : !sujets.some(dansLeLu);
   // « C'est supprimé », « elle a disparu » : l'objet est dans la demande. Aucun objet nommé : rien ne l'appuie.
@@ -125,16 +130,18 @@ function dementi(phrase: string, demande: string, lu: string): boolean {
 }
 /** Le logiciel dit une couleur en toutes lettres, et ce n'est pas celle-là. */
 const couleurDementie = (phrase: string, lu: string): boolean => {
-  const dit = plat(phrase).replace(/\bpas (?:de |en )?[a-z]+/gu, ' ');
+  const dit = sansNegation(phrase);
   return !/#[\da-f]{3}|rgb|\[[\d., ]+\]/iu.test(lu) && COULEUR.some(([, lue]) => lue.test(plat(lu))) && COULEUR.some(([dite, lue]) => dite.test(dit) && !lue.test(plat(lu)));
 };
 const SEUL = /^\P{L}*(?:(?:oui|non|ok|voilà|d'accord|bien|alors|parfait|très|super)\P{L}*)*$/u;
 /** La phrase sans ses morceaux faux : « c'est bon, j'ai la liste : un cube gris » garde la liste. `''` : rien n'en reste. */
 function sansLeFaux(phrase: string, demande: string, lu: string): string {
   const [avant] = /^\s*/u.exec(phrase)!;
+  const ouiFaux = (un: string): boolean => OUI_NU.test(lire(un)) && /\?\P{L}*$/u.test(demande) && couleurDementie(demande, lu);
   const morceaux = phrase.trim().split(/(?<=[,;:])\s+/u);
   // « Voilà : un cube » montre, « voilà » tout seul annonce.
-  const faux = (un: string): boolean => (morceaux.length > 1 && /^voilà\P{L}*$/u.test(lire(un)) ? false : seDitAuteur(un, demande) || dementi(un, demande, lu) || couleurDementie(un, lu));
+  const faux = (un: string): boolean => (morceaux.length > 1 && /^voilà\P{L}*$/u.test(lire(un)) ? false : seDitAuteur(un, demande) || ouiFaux(un) || dementi(un, demande, lu) || couleurDementie(un, lu));
+  // « Il est bleu ? » — « oui », alors que la lecture dit gris.
   const gardes = morceaux.filter((un) => !faux(un));
   if (gardes.length === morceaux.length) return phrase;
   const reste = gardes.join(' ').replace(/[\s,;:]+$/u, '.');
@@ -166,8 +173,8 @@ export function apresLecture(reponse: string, demande: string, lu: string, dejaA
     const corriger = (phrase: string): string => {
       if (!montre.includes(phrase)) return phrase;
       if (incertain) return annonces.has(phrase) || pasLu(phrase, demande, lu) ? '' : phrase;
-      // Il vient d'agir : « c'est fait » est vrai, sauf si la lecture dit le contraire.
-      return dejaAgi && !dementi(phrase, demande, lu) && !couleurDementie(phrase, lu) ? phrase : sansLeFaux(phrase, demande, lu);
+      // Il vient d'agir : « c'est fait », « il est supprimé » sont vrais. Seule une couleur que la lecture dément part.
+      return dejaAgi && !couleurDementie(phrase, lu) && !(OUI_NU.test(lire(phrase)) && couleurDementie(demande, lu)) ? phrase : sansLeFaux(phrase, demande, lu);
     };
     const corrigees = phrases.map(corriger);
     const change = corrigees.some((phrase, index) => phrase !== phrases[index]);
@@ -176,7 +183,7 @@ export function apresLecture(reponse: string, demande: string, lu: string, dejaA
     if (!doute || (dejaDit && !change)) return { texte: reponse, relancer: false, corrige: false };
     const reste = corrigees.filter(Boolean);
     if (change && !/\p{L}{3}/u.test(reste.join(''))) return { texte: SEULEMENT_REGARDE, relancer: false, corrige: true };
-    return { texte: suivi(reste, dejaAgi && annonces.size > 0 ? LA_REGARDE : RIEN_CHANGE), relancer: false, corrige: true };
+    return { texte: suivi(reste, dejaAgi ? LA_REGARDE : RIEN_CHANGE), relancer: false, corrige: true };
   }
 
   const montrable = (phrase: string): boolean => {
