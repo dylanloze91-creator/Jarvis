@@ -260,7 +260,7 @@ const GESTE_DE_SUITE = new RegExp(
 );
 /** Une question qui ne tient que par ce qu'on vient de faire. */
 const QUESTION_DE_SUITE = new RegExp(
-  `${LIAISON}(?:maintenant ?[?]?$|il en reste|en reste|il reste (?:quoi|combien)|(?:elles?|ils?) (?:est|sont|fait|font|mesure\\w*)(?![a-z])|c'est tout ?[?]?$|(?:et )?(?:c'est|ca y est,? c'est|tu l'as|t'as|tu as) (?:bien |deja )?(?:fait|bon|ok|ajoute\\w*|supprim\\w*|enlev\\w*|renomm\\w*|deplac\\w*|colori\\w*|fini|termine|regle|reussi|pris en compte)(?: ou (?:pas|non))? ?[?]$|(?:ca y est|(?:ca|il|elle|le \\w+|la \\w+) a (?:bien )?(?:marche|change)) ?[?]$|t'es sur|tu es sur|reverifie|regarde (?:encore|mieux|a nouveau)|redis|a part l|pareil (?:pour|avec)|encore une? ?[.!]?$|(?:on a|t'as|j'ai) quoi|et les autres|les autres)|\\b(?:${CHOSE}|taille|couleur|position|hauteur|largeur|longueur|matiere|mesure\\w*)\\b`,
+  `${LIAISON}(?:maintenant ?[?]?$|il en reste|en reste|il reste (?:quoi|combien)|(?:elles?|ils?) (?:est|sont|fait|font|mesure\\w*)(?![a-z])|c'est tout ?[?]?$|(?:et )?(?:c'est|ca y est,? c'est|tu l'as|t'as|tu as) (?:bien |deja |tout )?(?:fait|bon|ok|ajoute\\w*|supprim\\w*|enlev\\w*|renomm\\w*|deplac\\w*|colori\\w*|fini|termine|regle|reussi|pris en compte)(?: ou (?:pas|non))? ?[?]$|(?:ca y est|(?:ca|il|elle|le \\w+|la \\w+) a (?:bien )?(?:marche|change)) ?[?]$|t'es sur|tu es sur|reverifie|regarde (?:encore|mieux|a nouveau)|redis|a part l|pareil (?:pour|avec)|encore une? ?[.!]?$|(?:on a|t'as|j'ai) quoi|et les autres|les autres)|\\b(?:${CHOSE}|taille|couleur|position|hauteur|largeur|longueur|matiere|mesure\\w*)\\b`,
   'u',
 );
 /** « C'est quoi ta couleur ? », « quelle est ma taille ? », « mets les lampes en rouge » : lui, Jarvis ou la maison, pas la scène. */
@@ -407,7 +407,7 @@ const IL_EST = new RegExp(`\\b(?:il|elle|ils|elles|c'est|tout)\\b.*\\b(?:(?:${CO
 /** « Il est à la verticale », « ça y est », « ça a marché » : en réponse à un ordre ou à une question sur lui. */
 const ETAT_NU = /\b(?:il|elle|ils|elles) (?:est|sont|fait|font|mesure\w*)\b(?! (?:une?|des|le|la|les|\d+ ?(?:h|heures?)|tard|tot)\b)|\bca y est\b|\bca a marche\b|\bc'est refait\b/u;
 const DIT_FAIT = /\b(?:j'ai|je (?:l'|les |le |la )ai|on a|je viens d(?:e |')).*\b(?:supprim|effac|enlev|retir|ajout|cre[e]|renomm|deplac|modifi|chang|remplac|dupliqu|doubl|colori|agrandi|redui|tourn|mis|remis|refait|sauvegard|enregistr|export)|\bc'est (?:bien )?(?:fait|refait|remis|change|ajoute|supprim|enleve|sauvegard|enregistr)/u;
-const ORDRE_DE_SCENE = /^(?:(?:jarvis|et|puis|non|bon|ok|maintenant) )*(?:enleve|exporte|arrondis|centre|aligne|supprime|efface|retire|deplace|tourne|sauvegarde|enregistre|colorie|agrandis|reduis|duplique|donne[ -]lui|rends[ -]l[ea]s?|remplace|renomme)\b/u;
+const ORDRE_DE_SCENE = /^(?:(?:jarvis|et|puis|non|bon|ok|maintenant) )*(?:enleve|exporte|arrondis|centre|aligne|supprime|efface|retire|deplace|tourne|sauvegarde|enregistre|colorie|agrandis|reduis|duplique|donne[ -]lui|rends[ -]l[ea]s?|remplace|renomme|fais (?:une copie|un double))\b/u;
 /** « … maintenant », « j'ai changé … », « vous venez de … » : un changement, même dit loin du logiciel. */
 const VIENT_DE_CHANGER = /\b(?:maintenant|desormais|dorenavant|a present|a jour|j'ai|on a|viens|venez|venons)\b/u;
 /**
@@ -436,7 +436,7 @@ export function affirmeSurLeLogiciel(history: readonly ChatMessage[], demande: s
   return (phrase) => {
     const dit = plat(phrase);
     if (DIT_QU_IL_NE_SAIT_PAS.test(dit)) return false;
-    if (ordre && (annonce(phrase) || ETAT_NU.test(dit))) return true;
+    if (ordre && !/[?]\W*$/u.test(dit) && (annonce(phrase) || DIT_UN_ETAT.test(dit) || /\b(?:il|elle) a\b/u.test(dit))) return true;
     if (!tenu) return nommee.test(dit) && VIENT_DE_CHANGER.test(dit) && (annonce(phrase) || UNE_COULEUR.test(dit) || /\b(?:viens|venez|venons) d(?:e |')/u.test(dit));
     // « C'est bon, pas de souci », « voilà ! » répondent à un merci : rien n'y est dit du logiciel.
     return (nommee.test(dit) && (annonce(phrase) || UNE_COULEUR.test(dit) || DIT_UN_ETAT.test(dit) || VIENT_DE_CHANGER.test(dit))) || IL_EST.test(dit) || (precis ? annonce(phrase) || ETAT_NU.test(dit) : !merci && DIT_FAIT.test(dit));

@@ -98,7 +98,7 @@ const PAS_FAIT = `Ce n'est pas fait. ${RIEN_CHANGE}`;
 const SEULEMENT_REGARDE = `J'ai seulement regardé. ${RIEN_CHANGE} Si tu voulais un changement, donne-moi le nom exact de l'objet.`;
 const LA_REGARDE = "Là, j'ai seulement regardé : je n'ai rien changé dans le logiciel.";
 /** « J'ai supprimé », « je m'en occupe », « c'est fait » : Jarvis se dit l'auteur. « C'est sauvegardé » décrit. */
-const AUTEUR: readonly RegExp[] = [...MOT_SEUL, DE_LUI, JE_FAIS, mot(String.raw`c'est (?:\p{L}+ )?(?:fait|ok|parti|en place|tout bon)`), mot(String.raw`(?:modification|changement|suppression|opération|action|ajout)s? (?:\p{L}+ )?(?:faite?s?|effectuée?s?|terminée?s?|réussie?s?|appliquée?s?|enregistrée?s?)`)];
+const AUTEUR: readonly RegExp[] = [...MOT_SEUL, DE_LUI, JE_FAIS, mot(String.raw`c'est (?:\p{L}+ )?(?:fait|ok|parti|en place|tout bon|pris en compte)`), mot(String.raw`(?:modification|changement|suppression|opération|action|ajout)s? (?:\p{L}+ )?(?:faite?s?|effectuée?s?|terminée?s?|réussie?s?|appliquée?s?|enregistrée?s?)`)];
 /** « C'est bon », « c'est terminé » : un acte de Jarvis, sauf si la question demandait si c'était fini, payé, prêt. */
 const FINI = mot("c'est (?:bon|réglé|terminé|fini)");
 const DEMANDE_SI_FINI = /\b(?:fini|termine|regle|paye|pret|boucle)e?s?\b/u;
@@ -138,7 +138,7 @@ const SEUL = /^\P{L}*(?:(?:oui|non|ok|voilà|d'accord|bien|alors|parfait|très|s
 /** La phrase sans ses morceaux faux : « c'est bon, j'ai la liste : un cube gris » garde la liste. `''` : rien n'en reste. */
 function sansLeFaux(phrase: string, demande: string, lu: string): string {
   const [avant] = /^\s*/u.exec(phrase)!;
-  const ouiFaux = (un: string): boolean => OUI_NU.test(lire(un)) && /\?\P{L}*$/u.test(demande) && couleurDementie(demande, lu);
+  const ouiFaux = (un: string): boolean => OUI_NU.test(lire(un)) && /\?\P{L}*$/u.test(demande) && (couleurDementie(demande, lu) || (/\b(?:est|a ete)\b/u.test(plat(demande)) && ditParti(demande) && dementi(demande, demande, lu)));
   const morceaux = phrase.trim().split(/(?<=[,;:])\s+/u);
   // « Voilà : un cube » montre, « voilà » tout seul annonce.
   const faux = (un: string): boolean => (morceaux.length > 1 && /^voilà\P{L}*$/u.test(lire(un)) ? false : seDitAuteur(un, demande) || ouiFaux(un) || dementi(un, demande, lu) || couleurDementie(un, lu));
@@ -176,7 +176,7 @@ export function apresLecture(reponse: string, demande: string, lu: string, dejaA
       if (incertain) return annonces.has(phrase) || pasLu(phrase, demande, lu) ? '' : phrase;
       // Il vient d'agir : « c'est fait » est vrai. Une couleur que la lecture dément part ; « il n'est plus là » aussi,
       // si ce geste n'a rien retiré.
-      return dejaAgi && !(dejaAgi === 'fait' && ditParti(phrase) && dementi(phrase, demande, lu)) && !couleurDementie(phrase, lu) && !(OUI_NU.test(lire(phrase)) && couleurDementie(demande, lu)) ? phrase : sansLeFaux(phrase, demande, lu);
+      return dejaAgi && !(dejaAgi === 'fait' && ditParti(phrase) && dementi(phrase, demande, lu)) && !couleurDementie(phrase, lu) && !(OUI_NU.test(lire(phrase)) && sansLeFaux(phrase, demande, lu) === '' && (dejaAgi === 'fait' || couleurDementie(demande, lu)) && !DEMANDE_SI_FAIT.test(plat(demande))) ? phrase : sansLeFaux(phrase, demande, lu);
     };
     const corrigees = phrases.map(corriger);
     const change = corrigees.some((phrase, index) => phrase !== phrases[index]);
