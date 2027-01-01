@@ -49,9 +49,9 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Vérificateur
 
-- **État** : terminé, 01/01, 19 h 32
-- **Commandes à la voix** (15b) : rendue au bureau. Les cinq phrases du testeur marchent maintenant.
-- **Mais** : à « Ondine ne prendra qu'un bandeau », dit dans une discussion neuve, Jarvis peut encore répondre « c'est mis à jour » sans rien changer au carnet.
+- **État** : terminé, 01/01, 21 h 33
+- **Commandes à la voix** (15b) : c'est bon sans Windows. Le testeur peut la réunir.
+- **Reste rare** : si le petit modèle disait « c'est fait » à « Ondine veut que ce soit écrit en blanc », Jarvis le laisserait passer.
 - **À demander à Dylan** : rien
 
 ## Bureau
