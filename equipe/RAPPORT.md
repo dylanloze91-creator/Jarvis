@@ -56,10 +56,10 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Bureau
 
-- **État** : au travail, 01/01 20 h 40
-- **Les commandes à la voix** (15b) : réparées, à vérifier avec le petit modèle. Si Jarvis ne sait pas changer une commande, il le dit, ou il ajoute « Dans ton carnet, rien n'a changé. »
-- **Ce que ça ne sait pas faire** : noter une couleur ou une taille, ou calculer « la moitié ». Il faut redonner le nombre.
-- **L'appel en plein écran** (18b) : je reprends, « Stop » n'est pas toujours entendu quand Jarvis travaille en silence.
+- **État** : terminé, 01/01 21 h 09
+- **L'appel en plein écran** (18b) : réparé, à vérifier. Un « Stop » court est maintenant entendu aussi quand Jarvis travaille en silence, même à voix basse. Reste la vraie voix de Dylan.
+- **Les commandes à la voix** (15b) : réparées, en contrôle. Si Jarvis ne sait pas changer une commande, il le dit, ou il ajoute « Dans ton carnet, rien n'a changé. »
+- **Pour le responsable** : pendant un appel, une carte à valider s'affiche sans que Jarvis le dise à voix haute. Faut-il qu'il le dise ?
 - **À demander à Dylan** : rien
 
 ## Correcteur

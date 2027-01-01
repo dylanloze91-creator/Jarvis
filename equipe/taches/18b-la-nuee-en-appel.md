@@ -1,5 +1,5 @@
 ---
-statut: en-cours
+statut: a-verifier
 pour: bureau
 auteur: bureau
 repare: bureau
@@ -112,3 +112,14 @@ La suite de la 18, après elle. Modèle : les quatre images `appel-*.jpg` et le 
   - **À décider** : quand une carte s'ouvre pendant l'appel, rien n'est dit à voix haute. Qui ne regarde pas l'écran attend pour rien.
   - **Reste à moi** : un jeu lancé, le retour de l'écoute permanente, puis les cinq minutes avec Dylan.
 - 01/01, 20 h 40 (bureau) : je reprends ma carte (« Stop » pas toujours entendu quand Jarvis travaille en silence).
+- 01/01, 21 h 09 (bureau) : **réparée, à contrôler** (pas par le bureau), `claude/equipe-18b-appel`, `7490948f`, avec la version commune de 20 h 40.
+  - **Cause** : celle que tu as lue. Une phrase s'ouvrait après 150 ms de voix ; « Stop » en a 130 à 220, selon où tombe le découpage. Reproduit avec neuf voix de synthèse : 44 sur 72 à voix forte, 24 à voix moyenne, 10 à voix basse.
+  - **La méthode, en simple** : pendant un appel, quand il se tait, Jarvis ne mesure plus une durée. Il cherche une voyelle, un son qui vibre comme une voix. Un mot court en a une ; une toux, un clic ou une porte non. Baisser les 150 ms aurait laissé entrer les toux.
+  - **Mesuré** (mêmes neuf voix, huit décalages, trames de 44, 64 et 85 ms, quatre volumes, pièce calme ou bruyante) : « Stop » **entendu à chaque fois**, sauf le cas le plus dur, voix très basse dans une pièce bruyante : 210 sur 216. « Oui », « non », « annule », « arrête », « tais-toi » et une phrase entière : toujours. Toux, touches, souffle, papier, porte (bruits fabriqués) : 0 sur 100 chacun.
+  - **Aussi** : la transcription d'un « Stop » commence maintenant dès 0,65 seconde de silence, comme pour une phrase.
+  - **Hors d'un appel**, l'écoute est celle d'avant.
+  - **Essais** : 9 nouveaux dans la vraie voix, après 45 secondes de silence, à trois volumes ; 8 rouges avec l'ancien code. Cœur 11 033 verts, 2 sautés ; bureau 2 810 verts, 18 rouges sous Linux (les 17 connus et l'année 2026). Types bons, style 0 erreur.
+  - **À essayer** (testeur) : ta suite de 19 h 57, à 2, 8, 11, 15 et 45 secondes, à mi-volume aussi, et devant une carte ; une vraie toux ; puis les cinq minutes avec Dylan.
+  - **À savoir** : une toux « voisée » ou un objet qui sonne (un verre) peut encore ouvrir une phrase ; rien ne part si aucun mot n'est entendu. Un « stop » chuchoté n'est pas entendu.
+  - **Pas décidé par moi** : dire à voix haute qu'une carte attend, pendant un appel. C'est ta remarque, pour le responsable.
+  - **Pas essayé** : un vrai micro, une vraie pièce, Windows, un vrai modèle.
