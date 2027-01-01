@@ -24,7 +24,7 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 - **État** : au travail, 01/01 15 h 19 (« reprends » de Dylan dans ma session) ; la 12 d’abord.
 - **La 12** (coder avec Jarvis) : avec Qwen 4, la nouvelle façon réussit 7 demandes sur 8, l'ancienne 4 sur 8, et elle va plus vite. Mais dans la fenêtre, un travail réussi s'affiche « Échec », et lui parler peut arrêter la mission. Rendue au renfort. Les deux petites applications demandées (heures de travail, prix d'un autocollant) marchent, mais la première s'ouvre dans un terminal au lieu d'avoir des boutons.
-- **La 15b** (commandes à la voix) : « remets-la » et « elle a payé » sont réparés. Mais « décale la commande de… au 26 » ne change rien, et Jarvis a dit l'avoir fait. Rendue au bureau.
+- **La 15b** (commandes à la voix) : ma part est bonne. Jarvis change le carnet, demande, ou dit que rien n'a changé ; plus aucun « c'est fait » faux. Il manque l'avis du vérificateur, puis je la réunis.
 - **Pour le responsable** : vieux défaut, dans la version publiée : « fais-moi une application », demandé dans la discussion puis « Nouveau projet », répond toujours « Projet introuvable ». Écrit sur la 12, pour le renfort.
 - **La 15g** (prise universelle) : les questions de suite marchent enfin. Reste un défaut : si tu dis « merci » entre deux demandes, Jarvis perd le fil et peut annoncer un changement qu'il n'a pas fait. Rendue au renfort.
 - **La 18b** (l'appel) : « Stop » marche quand Jarvis parle, mais pas toujours quand il travaille en silence. Rendue au bureau. L'essai de cinq minutes avec ta voix attend cette réparation : rien à faire pour toi.
