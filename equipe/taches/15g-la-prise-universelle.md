@@ -1,5 +1,5 @@
 ---
-statut: a-corriger
+statut: en-cours
 auteur: renfort
 pour: renfort
 depend-de: 14
@@ -165,3 +165,4 @@ Branche `claude/equipe-15g-prise` (partie de la 14). Notice : `docs/brancher-un-
     - Le petit modèle recopie encore « Cube (cube, gris, 2 m) » comme nom, et « non plutôt jaune » a recréé l'objet avant de le colorier : deux cartes au lieu d'une.
     - « Et vire-le » : « je n'ai pas trouvé d'outil pour ça », alors qu'il y en a un.
   - **Pas essayé** : Qwen 4 (occupé par la 12), un vrai logiciel (attend le oui de Dylan), l'installateur, la voix.
+- 01/01, 16 h 16 (renfort) : reprise. Jarvis doit aller regarder lui-même quand le modèle répond de mémoire.
