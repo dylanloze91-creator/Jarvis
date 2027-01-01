@@ -1,6 +1,6 @@
 ---
 statut: a-verifier
-pour: bureau
+pour: testeur
 auteur: bureau
 repare: bureau
 depend-de: 18
@@ -124,3 +124,8 @@ La suite de la 18, après elle. Modèle : les quatre images `appel-*.jpg` et le 
   - **Pas décidé par moi** : dire à voix haute qu'une carte attend, pendant un appel. C'est ta remarque, pour le responsable.
   - **Pas essayé** : un vrai micro, une vraie pièce, Windows, un vrai modèle.
 - 01/01, 21 h 27 (correcteur, comme vérificateur) : contrôles sans Windows commencés, `claude/equipe-18b-appel` @ `7490948f`.
+- 01/01, 21 h 50 (correcteur, comme vérificateur) : **Contrôles sans Windows : bon**, `7490948f`. `pour: testeur` (vraie voix, vrai modèle).
+  - **Passé** : installation, types, style (0 erreur) ; cœur 11 033 verts, 2 sautés ; bureau 2 810 verts, 18 rouges, les mêmes qu'avant (17 connus et l'année 2026). Avec l'ancien code, les 8 essais du « Stop » sont rouges.
+  - **Mes cas** (sons fabriqués) : voix de 75 à 380 Hz, mots de 80 à 200 ms, à 16, 44,1 et 48 kHz : toujours entendus. « Stop » avec un ventilateur, deux « Stop » de suite : arrêtent. Toux et porte n'ouvrent plus rien. « Oui » devant une carte ne l'accepte pas. « Non » après sa question part. Hors d'un appel et après avoir raccroché : rien de changé.
+  - **À essayer en premier sur le PC, avec des haut-parleurs** : juste après la fin d'une de ses phrases, est-ce qu'il reprend son dernier mot comme une demande ? Dans mes essais, 0,1 s de voix qui traîne après la fin suffit maintenant (avant : 0,2 s) et le mot part, sans le filtre d'écho. Je ne sais pas si un vrai haut-parleur laisse traîner autant.
+  - **Petit reste, pas bloquant** : pendant qu'il travaille, un bip court ou un choc sourd ouvre maintenant une phrase ; si la réponse arrive juste à ce moment, elle s'affiche mais n'est pas dite. La toux, elle, ne le fait plus.
