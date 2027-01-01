@@ -1,5 +1,5 @@
 ---
-statut: en-cours
+statut: a-verifier
 pour: bureau
 auteur: bureau
 repare: bureau
@@ -201,3 +201,14 @@ Oui de Dylan le 29 décembre à 12 h 52, **à son tour, en fin de liste**.
   - **Les deux phrases du vérificateur**, une fois chacune : « tu peux me dire si elle est bien annulée ? » est juste, avec une histoire inventée autour ; « peux-tu vérifier qu'elle est annulée ? » répond « je ne peux rien vérifier ». Elles devraient suivre le même chemin que « elle est annulée ? ».
   - **Pas essayé** : Qwen 4 (occupé par la 12), la voix, le téléphone.
 - 01/01, 16 h 16 (bureau) : je reprends ma carte (reprendre une commande annulée plus tard, « Lina a payé »), sur `claude/equipe-15b-commandes`.
+- 01/01, 17 h 04 (bureau) : **réparée, à contrôler** (pas par le bureau), `claude/equipe-15b-commandes`, `e62b4b2b`, avec la version commune de 16 h 15.
+  - **Cause** : « la commande dont on parle » ne servait qu'aux corrections de prix, de nombre et de jour. « Remets-la », « sa commande elle en est où ? » et « Lina a payé » n'étaient lus par aucune règle : le petit modèle répondait, et la relecture ne connaissait ni « rappelée », ni « jamais créée », ni « paiement retenu ».
+  - **La méthode, en simple** : un geste dit avec « la » (remets-la, annule-la) vise la commande dont on parle. On en parle encore : c'est fait. On a parlé d'autre chose : Jarvis montre la commande et demande. Autre chose a été fait entre-temps (musique, réunion, rappel) : ce « la » n'est pas pour la commande, la phrase suit son chemin. Un paiement reçoit toujours la même réponse : le carnet ne les note pas.
+  - **Ta suite « Mauvais 1 »** : « et Gaël, sa commande elle en est où ? » répond « Elle est annulée : … », puis « remets-la » la remet, avec son rappel. Sans la question du milieu, « remets-la » après une blague demande « Tu parles de cette commande annulée : … ? », et « oui » la remet.
+  - **Ta suite « Mauvais 2 »** : « Lina a payé », « Lina m'a fait le virement », « la commande de Lina est payée » : « Je ne note pas les paiements, donc rien n'a changé », puis ce qui est au carnet. Aussi le lendemain, dans une autre discussion.
+  - **Les deux phrases du vérificateur** (« tu peux me dire si… », « peux-tu vérifier que… ») suivent le chemin de « elle est annulée ? ». « Tu peux annuler la commande de Gaël ? » est maintenant un ordre, fait.
+  - **Relecture hostile** (une aide, environ 1 100 suites) : deux points graves de ma première version, réparés : « annule celle de Gaël » après une réunion avec lui annulait la vente ; « tu peux me rappeler que je dois livrer Gaël » récitait le carnet au lieu de poser le rappel. Les autres sont repris, sauf ceux de « À savoir ».
+  - **Essais** : 97 nouveaux dans la vraie session (308 en tout). Cœur 11 047 verts, 2 sautés ; bureau 21 rouges sous Linux, **les mêmes 21 sur la version commune sans mon code** (les 17 connus, la recherche qui attend « 2026 », réparée sur la 09j, et trois qui échouent aussi sans moi dans cette session) ; types bons, style 0 erreur.
+  - **À essayer avec le petit modèle**, carnet relu : tes deux suites ; puis « annule-la », une recherche ou la météo, « remets-la » ; puis « remets-la » et « annule-la » après une musique, un minuteur et un rappel (le carnet ne bouge pas).
+  - **À savoir, sans bloquer** : après un redémarrage de Jarvis, « remets-la » tout seul part au modèle (relu) ; « remets la commande » marche. « Finalement il la prend » ne la remet pas, et Jarvis dit comment le dire.
+  - **Pas essayé** : Windows, un vrai modèle, la voix, le téléphone.

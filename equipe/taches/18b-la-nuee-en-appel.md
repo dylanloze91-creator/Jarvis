@@ -1,5 +1,5 @@
 ---
-statut: a-corriger
+statut: en-cours
 pour: bureau
 auteur: bureau
 depend-de: 18
@@ -77,3 +77,4 @@ La suite de la 18, après elle. Modèle : les quatre images `appel-*.jpg` et le 
   - **Temps de réponse** : 5 à 9 secondes après la fin de la phrase, dont environ 4 pour Whisper, le PC étant chargé par Qwen 4. À remesurer au calme, avec et sans appel. La toute première phrase a attendu 22 secondes de plus, le temps que Whisper se prépare : l'écran le dit.
   - **À savoir** : ce qui est dit pendant « Transcription… » (environ 4 secondes) est perdu sans un mot.
   - **Pas essayé** : une carte à valider pendant l'appel (le Jarvis d'essai refuse la commande avant la carte), un jeu lancé, l'écoute permanente, et la vraie voix de Dylan au casque puis sur haut-parleurs. Je le lui demanderai quand « Stop » sera réparé.
+- 01/01, 17 h 04 (bureau) : je reprends « Stop » court manqué et l'ancienne réponse relue, sur `claude/equipe-18b-appel`.
