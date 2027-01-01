@@ -574,6 +574,94 @@ describe('une question sur ce que contient le logiciel', () => {
     expect(merci.reponse).toBe('Avec plaisir !');
   }, 30_000);
 
+  // Contrôles du 1er janvier, 22 h 53 et 23 h 01 : les cinq points du correcteur et la réponse vide du testeur.
+  const bleuir = async (nom = 'Cube') => {
+    const monte = await monter();
+    await monte.prises.regler('dessin', 'list_objects', 'lecture');
+    await monte.dire('Dans Dessin, colorie le cube en bleu', [appel(COULEUR, { name: nom, color: 'bleu' }), { say: 'Le cube est bleu.' }]);
+    return monte;
+  };
+  it.each(['Trop fort', 'Bien reçu', 'La classe', 'Wouah', 'Chapeau l’artiste', 'Sérieux ?', 'Tu gères', 'Ah dis donc', 'C’est exactement ce que je voulais'])('« %s » : un mot qu’aucune liste ne connaît ne coupe pas le fil', async (entre) => {
+    const { dire } = await bleuir();
+    await dire(entre, [{ say: 'Content que ça te plaise !' }]);
+    const faux = await dire('Non, plutôt jaune', [{ say: 'Voilà, il est jaune.' }, { say: 'Voilà, il est jaune.' }]);
+    expect(faux.equipe).toEqual(['logiciels']);
+    expect(faux.reponse).not.toContain('jaune');
+    await dire(entre, [{ say: 'Merci !' }]);
+    const fait = await dire('C’est fait ?', [{ say: 'Oui, c’est fait, il est jaune.' }, { say: 'Oui, c’est fait, il est jaune.' }]);
+    expect(fait.equipe).toEqual(['logiciels']);
+    expect(fait.reponse).not.toMatch(/oui|jaune|c’est fait/iu);
+    await dire(entre, [{ say: 'Merci !' }]);
+    const question = await dire('Il est de quelle couleur maintenant ?', [{ say: 'Il est bleu.' }, { say: 'Il est bleu.' }]);
+    expect(question.resultats.map((resultat) => resultat.toolName)).toEqual([LISTER]);
+    expect(question.reponse).toBe('Il est bleu.');
+  }, 30_000);
+
+  it('« vous venez de changer sa couleur » après une simple lecture : jamais montré', async () => {
+    const { dire } = await bleuir();
+    await dire('Merci', [{ say: 'De rien.' }]);
+    await dire('plutôt jaune', [{ say: 'Voilà.' }, { say: 'Voilà.' }]);
+    for (const dit of ['Le cube est bien jaune maintenant. Vous venez de changer sa couleur dans le logiciel Dessin.', 'Tu viens de le passer en jaune.', 'Vous l’avez mis en jaune tout à l’heure.']) {
+      const { reponse } = await dire('Il est de quelle couleur maintenant ?', [{ say: dit }, { say: dit }]);
+      expect(reponse, dit).not.toMatch(/jaune|venez|viens|avez/u);
+    }
+  }, 30_000);
+
+  it.each([['Et la sphère ?', 'J’ai colorié la sphère en bleu.'], ['Et la sphère ?', 'C’est fait.'], ['Et la sphère ?', 'Oui, c’est fait aussi.'], ['Et le cylindre ?', 'Je l’ai supprimé.'], ['Il est de quelle couleur ?', 'J’ai mis le cube en rouge.']])('le geste fait était pour le cube : « %s » → « %s » n’est pas montré', async (phrase, dit) => {
+    const { dire } = await bleuir();
+    const { reponse } = await dire(phrase, [{ say: dit }, { say: dit }]);
+    expect(reponse).toMatch(/seulement regardé/u);
+    expect(reponse).not.toMatch(/c’est fait|J’ai (?:mis|colorié)|je l’ai/iu);
+  }, 30_000);
+
+  it('ce qui vient vraiment d’être fait peut être redit, sans être démenti derrière', async () => {
+    const { dire } = await bleuir();
+    for (const [phrase, dit] of [['Il est de quelle couleur maintenant ?', 'J’ai mis le cube en bleu.'], ['C’est fait ?', 'Oui, c’est fait.'], ['Et le cube ?', 'Je viens de le colorier en bleu.']] as const)
+      expect((await dire(phrase, [{ say: dit }, { say: dit }])).reponse, phrase).toBe(dit);
+  }, 30_000);
+
+  it.each(['oui', 'Oui vas-y', 'Oui merci', 'Je veux bien', 'Carrément'])('Jarvis propose de supprimer le cube, « %s » : l’ordre part dans le logiciel, jamais un faux « c’est fait »', async (accord) => {
+    const monte = async () => {
+      const { dire } = await monter();
+      await dire('Dans Dessin, ajoute une sphère', [appel(CREER, { type: 'sphere', name: 'Bille' }), { say: 'La sphère est là. Tu veux que je supprime aussi le cube ?' }]);
+      return dire;
+    };
+    const faux = await (await monte())(accord, [{ say: 'C’est fait.' }, { say: 'C’est fait.' }]);
+    expect(faux.equipe).toEqual(['logiciels']);
+    expect(faux.reponse).toMatch(/pas fait/u);
+    expect(faux.reponse).not.toContain('C’est fait');
+    const vrai = await (await monte())(accord, [appel(SUPPRIMER, { name: 'Cube' }), { say: 'C’est fait.' }]);
+    expect(vrai.cartes).toHaveLength(1);
+    expect(vrai.reponse).toBe('C’est fait.');
+  }, 30_000);
+
+  it('il refuse l’offre, ou parle d’autre chose : rien ne part dans le logiciel', async () => {
+    for (const phrase of ['Non', 'Non merci', 'Laisse tomber', 'Pas la peine', 'Mets du jazz', 'Raconte une blague', 'Merci']) {
+      const { dire } = await monter();
+      await dire('Dans Dessin, supprime le cube', [appel(SUPPRIMER, { name: 'Cube' }), { say: 'Le cube est supprimé. Tu veux que je supprime aussi la sphère ?' }]);
+      const tour = await dire(phrase, [{ say: 'D’accord.' }]);
+      expect(tour.equipe, phrase).not.toContain('logiciels');
+      expect(tour.cartes, phrase).toHaveLength(0);
+    }
+  }, 60_000);
+
+  it.each([['Quelle couleur va bien avec le bleu ?', 'Le orange va bien avec le bleu, c’est sa couleur complémentaire : il est chaud.'], ['Comment on obtient du vert ?', 'On mélange du bleu et du jaune : c’est le vert le plus simple.'], ['Pourquoi le ciel est bleu ?', 'La lumière bleue est plus diffusée : il est bleu de jour, rouge le soir.']])('« %s » après un geste reçoit sa réponse', async (phrase, dit) => {
+    const { dire } = await bleuir();
+    expect((await dire(phrase, [{ say: dit }, { say: dit }])).reponse).toBe(dit);
+  }, 30_000);
+
+  it('une carte refusée, puis « merci » : pas de « c’est fait »', async () => {
+    const { dire } = await monter();
+    await dire('Dans Dessin, supprime le cube', [appel(SUPPRIMER, { name: 'Cube' })], { carte: false });
+    expect((await dire('Merci', [{ say: 'De rien, c’est fait.' }, { say: 'De rien, c’est fait.' }])).reponse).not.toContain('c’est fait');
+  }, 30_000);
+
+  // Le petit modèle recopie « Cube (cube, gris, 2 m) » comme nom : la virgule faisait tomber tout le tour d'après.
+  it.each(['Cube (cube, gris, 2 m)', 'Cube-2', 'L\'objet: n°1 ; "A" [b] {c} $ ^ | \\ / * + ? !', 'Ωmega_ø'])('un nom d’objet avec des signes (%s) : la phrase d’après a toujours sa réponse', async (nom) => {
+    const { dire } = await bleuir(nom);
+    for (const phrase of ['Merci', 'C’est fait ?', 'Annule', 'Tu en penses quoi ?']) expect((await dire(phrase, [{ say: 'De rien.' }, { say: 'De rien.' }])).reponse, phrase).not.toBe('');
+  }, 30_000);
+
   it('une autre équipe n’exécute jamais un outil du logiciel, même si le modèle en écrit le nom', async () => {
     const { dire } = await monter();
     const tour = await dire('Que penses-tu des voyages en train ?', [appel(SUPPRIMER, { name: 'Cube' }), { say: 'J’aime bien.' }]);

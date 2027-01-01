@@ -360,7 +360,9 @@ export interface FilDuLogiciel {
 
 /**
  * Parle-t-on encore du logiciel ? On remonte les échanges : celui où il a servi, ou qui s'adressait à lui, tient le fil.
- * Un « merci », un « ok » ou une question de suite restée sans réponse ne le coupent pas ; toute autre phrase, si.
+ * Il tient par défaut : seul le coupe ce qui change clairement de sujet (`changeDeSujet`). À l'inverse, une liste des
+ * mots qui ne le coupent pas (« merci », « ok »…) oubliait toujours « trop fort » ou « wouah », et l'équipe d'à côté
+ * répondait « voilà, il est jaune ». Tenu pour rien, le fil ne coûte qu'un regard dans le logiciel.
  */
 export function filDuLogiciel(history: readonly ChatMessage[], branches: readonly string[]): FilDuLogiciel | null {
   const avant = sansLaPhrase(history);
@@ -375,10 +377,25 @@ export function filDuLogiciel(history: readonly ChatMessage[], branches: readonl
     const [vise] = logicielsVises(messages[0]!.content, branches);
     if (vise) return { logiciel: vise, outil: null, echanges: avant.slice(debut) };
     if (messages.some((message) => message.role === 'tool' && !OUTIL_SANS_SUJET.test(message.toolName ?? ''))) return null;
-    if (!resteSurLaScene(messages[0]!.content)) return null;
+    if (changeDeSujet(messages[0]!.content)) return null;
     fin = debut;
   }
   return null;
+}
+
+/** Ce qu'on demande, quel que soit le reste : une autre demande, un calcul, une phrase longue sur autre chose. */
+const DEMANDE_AILLEURS = /\b(?:rappelle|raconte|dis(?! donc)|mets|mettre|lance|(?<!bien )joue|ajoute|cherche|ouvre|montre|envoie|(?<!c'est )note|allume|eteins|fais|combien|comment|quand)\b|\bquel\w*(?!.*!)|^(?:et )?(?:une?|des|du) /u;
+/** Une exclamation est courte, et nomme parfois quelque chose (« la classe », « chapeau l'artiste »). */
+const MOTS_D_UNE_REACTION = 4;
+/** La phrase emmène-t-elle la discussion ailleurs que dans le logiciel ? Un mot inconnu n'est pas une autre demande. */
+export function changeDeSujet(texte: string): boolean {
+  if (resteSurLaScene(texte)) return false;
+  const phrase = plat(texte);
+  if (DEMANDE_AILLEURS.test(phrase) || UN_CALCUL.test(phrase) || DE_QUELQU_UN.test(phrase) || PARLE_D_AUTRE_CHOSE.test(phrase)) return true;
+  const longueur = mots(phrase).length;
+  // « Sérieux ? », « ah bon ? » s'étonnent ; une vraie question est plus longue.
+  if (/[?]/u.test(phrase) && longueur > 3) return true;
+  return autreSujet(texte) && !(longueur <= MOTS_D_UNE_REACTION && !/\b(?:mon|ma|mes)\b/u.test(phrase));
 }
 
 /** Une phrase courte faite seulement de mots de la scène, de politesse ou de suite. */
@@ -397,10 +414,22 @@ function chosesNommees(history: readonly ChatMessage[]): { formes: string[]; nom
   return { formes: [...new Set([...dits, ...donnes].filter((mot) => forme.test(mot)))], noms: [...new Set(donnes.filter((nom) => nom.length > 2 && !forme.test(nom)))] };
 }
 
-const ECHAPPE = (texte: string): string => texte.replace(/[^a-z0-9 ]/gu, '\\$&');
+/** Seuls les signes que l'expression comprend : en mode `u`, `\\,` ou `\\-` est une erreur, et tout le tour tombait. */
+const ECHAPPE = (texte: string): string => texte.replace(/[\\^$.*+?()[\]{}|/]/gu, '\\$&');
 const UNE_COULEUR = new RegExp(`\\b(?:${COULEURS})s?\\b`, 'u');
 /** « Le cube est un solide » explique ; « le cube est là », « la scène contient un cube » disent ce qu'il y a. */
 const DIT_UN_ETAT = /\b(?:est|sont|etait|fait|font|mesure\w*|reste\w*|a ete|n'est)\b(?! (?:une?|des|le|la|les|pour)\b)|\b(?:contient|contiennent|n'y a|y a)\b/u;
+/** Ce qui renvoie à ce dont on parlait : les pronoms, eux, sont une liste finie. */
+const RENVOIE = /\b(?:il|elle|ils|elles|ca|celui|celle|ceux|celles|son|sa|ses|lui|leur|maintenant|dedans|ici)\b|\b(?:je|tu|on|vous|nous|t') ?(?:le|la|les|l') ?|-(?:le|la|les)\b|\bc'(?:est|etait)\b(?! (?:quoi|quel))/u;
+/**
+ * « Quelle couleur va bien avec le bleu ? », « comment on obtient du vert ? » : une question entière qui ne renvoie à
+ * rien de ce qu'on faisait. Sa réponse n'est pas jugée sur ses couleurs.
+ */
+function questionGenerale(texte: string, noms: readonly string[]): boolean {
+  const phrase = plat(texte);
+  if (!/[?]\W*$|^(?:et )?(?:quel|comment|pourquoi|qui|quand|combien|est-ce)/u.test(phrase) || mots(phrase).length < 4) return false;
+  return !RENVOIE.test(phrase) && !mots(phrase).some((mot) => OBJET_DE_SCENE.test(mot) || noms.some((nom) => mots(nom).includes(mot)));
+}
 const DIT_QU_IL_NE_SAIT_PAS = /\b(?:je|on) (?:ne |n')|\bpas (?:regarde|acces)\b/u;
 const PROPRIETE = 'couleur|taille|position|hauteur|largeur|longueur|matiere';
 const IL_EST = new RegExp(`\\b(?:il|elle|ils|elles|c'est|tout)\\b.*\\b(?:(?:${COULEURS})s?|\\d+(?:[.,]\\d+)? ?(?:cm|mm|m|metres?|centimetres?|millimetres?))\\b`, 'u');
@@ -424,7 +453,7 @@ export function affirmeSurLeLogiciel(history: readonly ChatMessage[], demande: s
   const merci = acquiesce(demande) || isPlainChat(demande);
   const { formes, noms } = chosesNommees(history);
   // Sans autre sujet dans la demande, la réponse parle encore de ce qu'on faisait : aucune liste de tournures à tenir.
-  const tenu = fil !== null && mots(dite).length <= 14 && !UN_CALCUL.test(dite) && !autreSujet(demande, noms);
+  const tenu = fil !== null && mots(dite).length <= 14 && !UN_CALCUL.test(dite) && !autreSujet(demande, noms) && !questionGenerale(demande, noms);
   const sures = formes.filter((mot) => /^(?:cube|sphere|bille|cylindre|cone|tore)s?$/u.test(mot));
   const choses = [...(tenu ? [OBJET, PROPRIETE] : sures), ...noms.map(ECHAPPE)];
   const nommee = new RegExp(`\\b(?:(?:le|la|les|sa|son|ses|ton|ta|tes|votre|vos|ce|cette|ces) |l')(?:${choses.join('|') || '(?!)'})(?![a-z0-9])|\\bdans (?:le logiciel|${motif(logiciel)})(?![a-z0-9])`, 'u');
@@ -433,14 +462,29 @@ export function affirmeSurLeLogiciel(history: readonly ChatMessage[], demande: s
   const precis = !merci && (resteSurLaScene(demande) || demandeUnGeste(demande) || UNE_COULEUR.test(dite));
   // « Exporte le fichier », « enlève les ombres » : un ordre pour la scène, même si l'objet n'est pas de la liste.
   const ordre = fil !== null && ORDRE_DE_SCENE.test(dite);
+  // « Non, plutôt jaune », « merci » après une carte refusée : « c'est fait » n'est vrai que si le dernier geste l'est.
+  const fait = dernierGesteFait(history) !== false;
   return (phrase) => {
     const dit = plat(phrase);
     if (DIT_QU_IL_NE_SAIT_PAS.test(dit)) return false;
     if (ordre && !/[?]\W*$/u.test(dit) && (annonce(phrase) || DIT_UN_ETAT.test(dit) || /\b(?:il|elle) a\b/u.test(dit))) return true;
     if (!tenu) return nommee.test(dit) && VIENT_DE_CHANGER.test(dit) && (annonce(phrase) || UNE_COULEUR.test(dit) || /\b(?:viens|venez|venons) d(?:e |')/u.test(dit));
     // « C'est bon, pas de souci », « voilà ! » répondent à un merci : rien n'y est dit du logiciel.
-    return (nommee.test(dit) && (annonce(phrase) || UNE_COULEUR.test(dit) || DIT_UN_ETAT.test(dit) || VIENT_DE_CHANGER.test(dit))) || IL_EST.test(dit) || (precis ? annonce(phrase) || ETAT_NU.test(dit) : !merci && DIT_FAIT.test(dit));
+    return (nommee.test(dit) && (annonce(phrase) || UNE_COULEUR.test(dit) || DIT_UN_ETAT.test(dit) || VIENT_DE_CHANGER.test(dit))) || IL_EST.test(dit) || (precis ? annonce(phrase) || ETAT_NU.test(dit) : (!merci || !fait) && DIT_FAIT.test(dit));
   };
+}
+
+/** Le dernier geste réussi, tel qu'il est parti : la demande et ce que l'outil a reçu. Ce que Jarvis dit avoir fait lui est comparé. */
+export function dernierGeste(history: readonly ChatMessage[]): string {
+  const avant = sansLaPhrase(history);
+  const fait = avant.findLastIndex((message) => message.role === 'tool' && message.toolStatus === 'ok' && /^logiciel_agir_/u.test(message.toolName ?? ''));
+  if (fait < 0) return '';
+  const debut = avant.slice(0, fait).findLastIndex((message) => message.role === 'user');
+  // Deux gestes dans le même échange (« crée une sphère et mets-la en rouge ») comptent tous les deux.
+  const echange = avant.slice(Math.max(debut, 0), fait + 1);
+  const reussis = new Set(echange.filter((message) => message.toolStatus === 'ok').map((message) => message.toolCallId));
+  const appels = echange.flatMap((message) => message.toolCalls ?? []).filter((appel) => reussis.has(appel.id) && appel.name.startsWith('logiciel_agir_'));
+  return [echange[0]?.content ?? '', ...appels.map((appel) => `${appel.name.slice(appel.name.indexOf('__') + 2).replace(/_/gu, ' ')} ${JSON.stringify(appel.arguments ?? {})}`)].join('\n');
 }
 
 /** Le dernier geste demandé dans le logiciel a-t-il été fait ? « Oui, c'est fait » n'est vrai que de lui. */
@@ -457,6 +501,28 @@ export function dernierGesteFait(history: readonly ChatMessage[]): false | 'fait
     fin = debut;
   }
   return false;
+}
+
+/** « Non », « laisse », « pas la peine », « merci » tout court : l'offre n'est pas prise. */
+const REFUSE = /^(?:(?:ah|bah|euh|bon|ok|jarvis) )*(?:non|nan|nope|pas|laisse|rien|stop|annule|attends?|arrete|oublie|plus tard|surtout pas|jamais|inutile|tant pis|(?:c'est|ca) (?:bon|va|ira)|(?:je )?(?:ne )?(?:sais|veux|crois|pense) pas|peut[- ]etre|merci)\b/u;
+/**
+ * Carte 15g — « Tu veux que je supprime aussi la sphère ? » — « oui » : l'ordre complet, pour que ce soit l'équipe
+ * Logiciels qui le fasse, avec sa carte. Un « oui » seul allait à la Conversation, qui répondait « c'est fait ».
+ * C'est la question de Jarvis qui est lue ; de la réponse, seulement qu'elle ne refuse pas et ne parle pas d'autre chose.
+ */
+export function offreAcceptee(texte: string, history: readonly ChatMessage[], branches: readonly string[]): string | null {
+  const avant = sansLaPhrase(history);
+  const fil = filDuLogiciel(avant, branches);
+  const dit = avant.at(-1);
+  if (!fil || dit?.role !== 'assistant') return null;
+  const reponse = plat(texte);
+  if (mots(reponse).length > 6 || /[?]/u.test(reponse) || REFUSE.test(reponse) || changeDeSujet(texte) || autreSujet(texte) || GESTE_DE_SUITE.test(reponse)) return null;
+  const question = /[^.!?\n]*\?[\s»"*_)]*$/u.exec(dit.content)?.[0].replace(/[*_]/gu, '').trim();
+  const offre = question && /(?<!\p{L})(?:que j(?:e |['’])|^(?:et )?j(?:e |['’]))(?<acte>[^?]+)/iu.exec(question)?.groups?.acte?.trim();
+  // « Je supprime lequel ? » attend un nom, pas un oui.
+  if (!offre || / ou |(?<!\p{L})(?:quel|lequel|laquelle|lesquel|quoi|combien)/iu.test(question!)) return null;
+  const ordre = `Je veux que tu ${offre}`;
+  return geste(ordre) && !autreSujet(ordre, chosesNommees(avant).noms) ? `${ordre} dans ${fil.logiciel}` : null;
 }
 
 /** Le logiciel dont on s'est servi au dernier échange (`echanges` : en remontant plus loin). `history` peut finir par la phrase du tour. */

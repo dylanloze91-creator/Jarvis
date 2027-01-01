@@ -1109,6 +1109,8 @@ export interface ClaimGuardOptions {
   /** Carte 15g — la phrase dit-elle ce qu'il y a dans le logiciel dont la discussion parle (`affirmeSurLeLogiciel`) ? */
   /** Carte 15g — le dernier geste demandé dans le logiciel a été fait (`dernierGesteFait`). */
   softwareDone?: false | 'fait' | 'retire';
+  /** Carte 15g — ce geste, tel qu'il est parti (`dernierGeste`). */
+  softwareGesture?: string;
   softwareClaim?: ((sentence: string) => boolean) | null;
   onCorrection?: (correction: ClaimCorrection) => void;
 }
@@ -1336,7 +1338,7 @@ export class ClaimGuard {
     }
     if (!held.trim()) return this.finishMessage(event);
     const read = this.results.map(({ outcome }) => outcome.content).join('\n');
-    const shown = apresLecture(held, this.options.request, read, this.options.softwareDone);
+    const shown = apresLecture(held, this.options.request, read, this.options.softwareDone, this.options.softwareGesture);
     if (shown.relancer && this.hop.canRetry && !this.emittedInHop.trim()) {
       this.written = held;
       return this.retry(CLAIM_RETRY_NOTE);
@@ -1355,7 +1357,7 @@ export class ClaimGuard {
   /** Arrêté ou en panne au milieu de sa réponse : ce qu'il avait écrit sort, jugé pareil. */
   private releaseLooked(): AgentEvent[] {
     const read = this.results.map(({ outcome }) => outcome.content).join('\n');
-    const { texte } = apresLecture(this.heldUnread, this.options.request, read, this.options.softwareDone);
+    const { texte } = apresLecture(this.heldUnread, this.options.request, read, this.options.softwareDone, this.options.softwareGesture);
     this.heldUnread = '';
     this.resetMessage();
     return this.asDelta(texte);

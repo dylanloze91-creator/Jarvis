@@ -173,7 +173,9 @@ import {
   lectureDuContenu,
   affirmeSurLeLogiciel,
   annonceDansLeLogiciel,
+  dernierGeste,
   dernierGesteFait,
+  offreAcceptee,
   filDuLogiciel,
   suiteDuLogiciel,
   lectureDOffice,
@@ -1785,6 +1787,7 @@ export class ChatSession {
             ...(logicielsVises(asks(), this.software()).length > 0 ? { software: true } : {}),
             // Et tant que la discussion en parle, une autre équipe ne dit pas ce qu'il y a dedans.
             softwareDone: dernierGesteFait(messages),
+            softwareGesture: dernierGeste(messages),
             softwareClaim: this.software().length > 0 ? affirmeSurLeLogiciel(messages, asks(), this.software(), annonceDansLeLogiciel) : null,
             // Carte 04m : la lecture d'office est coupée quand on se reprend ; une météo ou un cours ne sort alors jamais sans relevé.
             ...(repaired && planCurrentInfoTurn(input.text, new Date(), settings.homeLocation ?? null).action !== 'none' ? { mustRead: true } : {}),
@@ -2158,9 +2161,11 @@ export class ChatSession {
     }
     emit({ type: 'done', conversationId: updated.id, messages: updated.messages });
     void discussion?.note(updated.id, 'reponse', device);
-    } catch {
+    } catch (error) {
       this.release(controller);
       if (superseded()) return;
+      // Sans la cause, ce tour vide restait inexpliqué (carte 15g). Jamais la phrase : ni le message d'erreur, qui peut la citer.
+      console.error('[jarvis] tour interrompu avant la réponse :', error instanceof Error ? `${error.name} ${(error.stack ?? '').split('\n').filter((ligne) => /^\s+at /u.test(ligne)).slice(0, 4).map((ligne) => ligne.trim()).join(' < ')}` : typeof error);
       emit({
         type: 'error',
         message: "Le message n'a pas pu être envoyé. Réessaie dans un instant.",
@@ -2915,6 +2920,8 @@ export class ChatSession {
     if (this.deps.atelier && pourAtelier(text, conversation.messages)) return null;
     // Carte 15g — « non, plutôt jaune » dans un logiciel branché : collé à la demande d'avant, l'ordre devenait une
     // question, ou recréait l'objet. L'équipe Logiciels reçoit la phrase telle quelle, avec la discussion sous les yeux.
+    const offre = offreAcceptee(text, conversation.messages, this.software());
+    if (offre) return { request: offre, team: 'logiciels', by: 'logiciel' };
     if (suiteDuLogiciel(text, conversation.messages, this.software())) return null;
     return readFollowUp(text, {
       history: conversation.messages.filter((message) => !message.news),
