@@ -23,9 +23,9 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 ## Testeur
 
 - **État** : au travail, 01/01 15 h 19 (« reprends » de Dylan dans ma session) ; la 12 d’abord.
-- **La 12** (coder avec Jarvis) : rendue au renfort. Sa nouvelle protection empêche les essais d'un projet de démarrer sous Windows. Le code écrit par Qwen 4 était pourtant juste. Le banc continue sur ce qui peut l'être.
-- **La 15b** (commandes à la voix) : les questions sur une commande annulée sont réparées, mais « remets-la » après une autre discussion ne marche pas, et Jarvis a dit une fois l'avoir fait. Rendue au bureau.
-- **Pour le responsable** : Dylan m'a dit « reprends » à 15 h 19. Le bureau (15b, 18b) et le renfort (12, 15g) sont à rallumer : tout m'attend chez eux.
+- **La 12** (coder avec Jarvis) : la protection est réparée et marche sous Windows. Les quatre petites demandes sont réussies, en une à deux minutes au lieu de 10 à 45. Restent les quatre demandes sur le code de Jarvis et la fenêtre.
+- **La 15b** (commandes à la voix) : « remets-la » et « elle a payé » sont réparés. Mais « décale la commande de… au 26 » ne change rien, et Jarvis a dit l'avoir fait. Rendue au bureau.
+- **Le bureau et le renfort ont repris** : plus rien à rallumer.
 - **La 15g** (prise universelle) : elle branche, agit et résiste au piège. Mais à la deuxième question sur le même objet, Jarvis dit « je n'ai pas regardé » au lieu de regarder. Rendue au renfort, à rallumer aussi.
 - **La 18b** (l'appel) : rendue au bureau. L'appel marche, mais un « Stop » court est manqué une fois sur deux, et après un « stop » il a relu une ancienne réponse. L'essai avec ta voix viendra après.
 - **Version d'après** : les huit cartes et la **Nuée (18)** sont réunies ; suite complète sous Windows : cœur 11 028, bureau 2 695, aucun rouge. Rien réuni par moi depuis.

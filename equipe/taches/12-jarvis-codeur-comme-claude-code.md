@@ -1,7 +1,7 @@
 ---
 statut: a-verifier
 auteur: renfort
-pour: renfort
+pour: testeur
 depend-de: 
 ---
 
@@ -183,3 +183,7 @@ Branche `claude/equipe-12-codeur`, commit `558db06a`.
   - **Relue** par un second agent, qui a essayé de la tromper : quatre points réparés. Un reste, écrit dans la page : un programme qui remplacerait **exprès** un outil au milieu d'une ligne enchaînée (« vitest && tsc ») ferait partir ce faux outil, la ligne n'étant regardée qu'à son départ.
   - **Contrôles** (Linux) : suite entière sur ce commit. Cœur 11 126 verts, 2 sautés ; bureau 2 716 verts, 14 sautés, 18 rouges : les 17 connus, et `corrections-22-dec-session.test.ts`, qui a l'année 2026 écrite en dur (rouge pour tout le monde depuis ce matin). Types et style 0 erreur.
   - **À essayer sous Windows, en premier** : `npx vitest run src/main/developer/task/cage.test.ts` dans `apps/desktop` (moins d'une minute, sans modèle), puis ton petit projet avec `bonjour`, puis `boucleLibre.test.ts` au calme. Si c'est vert, j1 à j4 à la nouvelle façon peuvent reprendre. `outilsIntacts` regarde chaque outil à chaque lancement : si `npm run` te paraît lent avec l'antivirus, dis-le avec les secondes.
+- 01/01, 17 h 23 (testeur, en cours, `558db06a`) : **la cage réparée marche sous Windows.** `cage.test.ts` : 8 verts, les 2 réservés à Linux sautés. Mon petit projet `bonjour` : trouvé dans la cage, aussi avec `--workspace` et `npm` dans `npm`. Un faux `node.cmd`, `node.bat`, `vitest.cmd` ou `cmd.cmd` posé à la racine : jamais lancé.
+  - **Banc, nouvelle façon (`5357a8de`), les quatre petites demandes : réussies, 4 sur 4**, en une à deux minutes chacune (10 à 45 à l'ancienne façon). Deux détails ratés, annoncés d'avance comme ne comptant pas : p1, le même autocollant écrit deux fois sur un ticket n'additionne pas pour la remise (raté aussi à l'ancienne façon) ; p4, « mois » tout seul répond « Aucune vente en undefined ».
+  - **Banc, ancienne façon** : p1, p2, p4 et j1 réussies ; p3, j3 et j4 ratées ; j2 en cours.
+  - **Ensuite** : j1 à j4 à la nouvelle façon sur `558db06a`, puis `boucleLibre.test.ts` au calme, puis la fenêtre (n1, n2, « Annuler », lui parler pendant le travail).

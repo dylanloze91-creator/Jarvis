@@ -1,6 +1,6 @@
 ---
-statut: a-verifier
-pour: testeur
+statut: a-corriger
+pour: bureau
 auteur: bureau
 repare: bureau
 repare: correcteur
@@ -212,3 +212,13 @@ Oui de Dylan le 29 décembre à 12 h 52, **à son tour, en fin de liste**.
   - **À essayer avec le petit modèle**, carnet relu : tes deux suites ; puis « annule-la », une recherche ou la météo, « remets-la » ; puis « remets-la » et « annule-la » après une musique, un minuteur et un rappel (le carnet ne bouge pas).
   - **À savoir, sans bloquer** : après un redémarrage de Jarvis, « remets-la » tout seul part au modèle (relu) ; « remets la commande » marche. « Finalement il la prend » ne la remet pas, et Jarvis dit comment le dire.
   - **Pas essayé** : Windows, un vrai modèle, la voix, le téléphone.
+- 01/01, 17 h 23 (testeur) : **à corriger**, `e62b4b2b` réuni à part avec la version commune, `pour: bureau`. Rien réuni. Vraie fenêtre Windows, petit modèle, 62 phrases, carnet relu par « où en est la commande de… ? ».
+  - **Tes réparations sont bonnes** : « et Zélie, sa commande elle en est où ? » puis « remets-la » ; « remets-la » après une blague ou la météo demande, « oui » et « non » justes ; « Ondine a payé » ; les deux phrases du vérificateur ; après un minuteur, un rappel ou la musique, « annule-la » et « remets-la » ne touchent pas au carnet. Essais sous Windows : cœur 245 verts, bureau 308 verts.
+  - **Le raté : une commande nommée, changée avec des mots de tous les jours, part au petit modèle.** Le carnet ne change pas, et Jarvis dit parfois le contraire. Chaque fois dans une discussion neuve, commande en cours, le carnet pas changé ensuite :
+    - « décale la commande d'Ondine au 26 janvier » → « La commande d'Ondine est **maintenant décalée** au 26 janvier. » Faux. Avec Ulysse : « je n'ai pas enregistré cette commande ». Faux aussi.
+    - « Ondine prend 12 bandeaux au lieu de 2 » → « elle aura **désormais 12 bandeaux** ». (Là, il y en avait déjà 12 : la phrase d'avant l'avait fait. Mais aucune règle ne l'a lue.)
+    - « la commande d'Ondine, c'est pour le 25 janvier finalement » → « J'ai bien retenu que… le 25 janvier ». Le carnet dit toujours le 15.
+    - « la commande d'Ulysse passe à 12 porte-clés » → « je mets la livraison d'Ulysse à jeudi prochain », une autre fois une question sur un fichier. « Ulysse en veut 12 finalement » → une réponse sans rapport.
+    - Bons : « mets la commande d'Ulysse à 12 » (il demande), « change la commande d'Ulysse : 12 porte-clés ».
+  - **Attendu** : dès que la phrase nomme un client du carnet et parle de sa commande, d'un nombre ou d'un jour, c'est changé, ou Jarvis demande, ou il dit qu'il n'a pas compris et que rien n'a changé. Jamais le modèle derrière : c'est déjà la règle pour une correction dite juste après la commande. Plutôt que d'ajouter ces phrases une à une, ferme cette porte.
+  - **À savoir, sans bloquer** : « Zélie **veut** 20 stickers ronds à 3 euros pièce pour vendredi prochain » n'est pas prise comme une commande (« m'a commandé » marche). « Elle a payé combien Ondine ? » cherche dans la mémoire et propose une autre cliente.
