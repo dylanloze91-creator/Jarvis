@@ -16,7 +16,7 @@ import { plainOf, toPhrase } from '../pensebete/phrase.js';
 
 const JOURS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
 const NOTE = String.raw`(?:not|reten|retien|enregistr|mémoris|inscri|pris (?:bonne )?note|prends (?:bonne )?note)`;
-const CHANGE = String.raw`(?:corrig|modifi|chang|rectifi|ajust|ajout|rajout|actualis|remplac|annul|supprim|effac|précisé|passée?s? à |enlev|retir|remis|rétabli|réactiv|restaur|rappelée?s?(?!\p{L})|(?<=est |a été |maintenant )reprise|mis(?:e|es)? |mets |déplac|décal|repouss|report|avanc|marqu|valid|confirm|effectu|réglé|livré|payé|pris(?:e|es)? en compte|prends en compte|(?:en )?tiens compte|occupe|fait(?:e|es|s)?(?=[\s.,!:]|$)(?! (?:pour|partie|que|de|avec)(?!\p{L})))`;
+const CHANGE = String.raw`(?:corrig|modifi|chang|rectifi|ajust|ajout|rajout|actualis|remplac|annul|supprim|effac|précisé|passée?s? à |enlev|retir|remis|remets(?! à)|rétabli|réactiv|restaur|rouvert|réouvert|relancée|revenue|rappelée?s?(?!\p{L})|(?<=est |a été |maintenant )reprise|mis(?:e|es)? |mets |déplac|décal|repouss|report|avanc|marqu|valid|confirm|effectu|réglé|livré|payé|pris(?:e|es)? en compte|prends en compte|(?:en )?tiens compte|occupe|fait(?:e|es|s)?(?=[\s.,!:]|$)(?! (?:pour|partie|que|de|avec)(?!\p{L})))`;
 const PETITS = String.raw`(?:(?:bien|donc|aussi|tout|déjà|maintenant|désormais|tout de suite|y|en|le|la|les|l['’]|m['’]en) ?)*`;
 const annonceDe = (mots: string): RegExp => new RegExp(
   String.raw`(?<!\p{L})(?:(?:je l['’]ai|je les ai|je (?:lui|leur) (?:en )?ai|j['’]ai|j['’]en|je viens de|je vais|je l['’]|j['’]|je m['’]en|je) ?${PETITS}${mots}|(?:c['’]est|est|sont|sera|a été|ont été|a bien été|voilà,?) ${PETITS}${mots}|(?:commande|vente|prix|livraison|quantité|date|devis|total|correction|modification|changement)s? ${PETITS}${mots})|^\P{L}*(?:(?:oui|ok|bon|parfait|d['’]accord|très bien|voilà|super|et)\P{L}+)*(?:bien )?${mots}`,
@@ -100,9 +100,9 @@ export function reditAutrement(reponse: string, commandes: readonly ContenuComma
 /** « Tu peux proposer 25 € pièce », « beaucoup prennent 40 € » : un conseil, pas ce qui est au carnet. */
 const sansConseil = (reponse: string): string => reponse.split(/(?<=[.!?\n])\s*/u).filter((phrase) => !/(?<!\p{L})(?:tu (?:peux|pourrais)|propose|demande-lui|beaucoup|en général|souvent|en moyenne)(?!\p{L})/iu.test(phrase)).join(' ');
 
-const EN_COURS = /(?<!\p{L})(?:(?:te|vous|me|nous) (?:doit|doivent|devait)|en (?:cours|attente)|à (?:livrer|préparer|encaisser)|(?:doit|dois|devez) livrer|reste(?:nt)? à|(?:est|encore|toujours) (?:active|valable|maintenue|prévue|d['’]actualité))(?!\p{L})/iu;
+const EN_COURS = /(?<!\p{L})(?:(?:te|vous|me|nous) (?:doit|doivent|devait)|en (?:cours|attente)|à (?:livrer|préparer|encaisser)|(?:doit|dois|devez) livrer|reste(?:nt)? à|(?:(?:est|encore|toujours) (?:active|valable|maintenue|prévue|d['’]actualité)|de nouveau (?:active|valable|en cours|là)))(?!\p{L})/iu;
 /** « Oui, elle est à livrer », « ta commande est toujours en cours » : quand tout est annulé, c'est faux sans rien nommer. */
-const EN_COURS_NETTE = /(?<!\p{L})(?:commande|vente|elle)(?!\p{L})[^.!?\n]{0,25}(?:en cours|à (?:livrer|préparer)|(?:est|encore|toujours) (?:active|valable|maintenue))(?!\p{L})/iu;
+const EN_COURS_NETTE = /(?<!\p{L})(?:commande|vente|elle)(?!\p{L})[^.!?\n]{0,25}(?:en cours|à (?:livrer|préparer)|(?:est|encore|toujours|de nouveau) (?:active|valable|maintenue))(?!\p{L})/iu;
 const PAS_LIVREE = /(?<!\p{L})(?:en cours|à (?:livrer|préparer)|pas (?:encore )?(?:été )?livrée?s?)(?!\p{L})/iu;
 const PAS_ANNULEE = /(?<!\p{L})(?:n['’](?:est|a|ont|était|avait)|ne|pas|jamais|non)(?!\p{L})[^.!?]{0,25}annul/iu;
 const ANNULEE = /(?<!\p{L})(?:commande|vente|celle)(?!\p{L})[^.!?]{0,40}annulée?s?(?!\p{L})|(?<!\p{L})(?:elle|c['’]) ?est (?:bien |déjà )?annulée?(?!\p{L})/iu;
@@ -130,13 +130,12 @@ function autreEtat(reponse: string, commandes: CommandesIci['commandes'], toutes
 }
 
 /** « Une vente n'a jamais été créée dans ton carnet », « je ne trouve pas sa commande » : il y en a une. « Aucune en cours » peut être vrai. */
-const NIEE = /(?<!\p{L})(?:commandes?|ventes?|carnet)(?!\p{L})/iu;
-const JAMAIS = /(?<!\p{L})(?:jamais (?:été |eu |vu |noté)|n['’]existe|n['’]a (?:jamais|pas été) (?:été )?(?:créé|not|enregistr)|(?:re)?trouve (?:pas|aucune?)|vois (?:pas|aucune?)|n['’]ai (?:pas|aucune?) (?:de |trace|retrouvé|trouvé|commande|vente))/iu;
-const dejaLa = (reponse: string): boolean => reponse.split(/(?<=[.!?\n])\s*/u).some((phrase) => NIEE.test(phrase) && JAMAIS.test(phrase) && !/annul|livr|en cours|pa[iy]/iu.test(phrase));
+const JAMAIS = /(?<!\p{L})(?:(?:commande|vente)s?(?!\p{L})[^.!?]{0,40}(?<!\p{L})(?:jamais (?:été )?(?:créé|noté|enregistré|existé|eu lieu)|n['’]existe|n['’]a pas été (?:créé|noté|enregistré)|n['’](?:est|apparaît) pas dans (?:ton|le|mon|ce) carnet)|(?:aucune?|pas (?:trouvé )?(?:de|la|sa|cette)|trouve pas (?:de|la|sa|cette)|vois pas (?:de|la|sa|cette)) (?:commandes?|ventes?)(?!\p{L}))/iu;
+const dejaLa = (reponse: string): boolean => reponse.split(/(?<=[.!?\n])\s*/u).some((phrase) => JAMAIS.test(phrase) && !/annul|livr|en cours|en attente|pa[iy]|autre|nouvelle/iu.test(phrase));
 
-/** « C'est noté comme payé », « 40 € impayés », « ce paiement est retenu » : le carnet ne sait rien des paiements. */
-const PAIEMENT_DIT = /(?<!\p{L})(?:not|enregistr|marqu|retenu|inscri)\p{L}* (?:comme )?(?:étant |déjà |bien )*(?:payé|réglé)|(?<!\p{L})impayée?s?(?!\p{L})|(?<!\p{L})(?:paiement|règlement)(?!\p{L})[^.!?]{0,40}(?<!\p{L})(?:not|reten|enregistr|pris en compte|valid|confirm|reçu)/iu;
-const paiementInvente = (reponse: string): boolean => reponse.split(/(?<=[.!?\n])\s*/u).some((phrase) => PAIEMENT_DIT.test(phrase) && !/\?\s*$/u.test(phrase) && !/(?<!\p{L})(?:ne (?:note|suis|gère|garde)|n['’]enregistre)(?!\p{L})/iu.test(phrase));
+/** « C'est noté comme payé », « reste 40 € impayés », « ce paiement est retenu » : le carnet ne sait rien des paiements. */
+const PAIEMENT_DIT = /(?<!\p{L})(?:not|enregistr|marqu|reten|mémoire)\p{L}*(?!\p{L})[^.!?\n]{0,30}(?<!\p{L})(?:payée?s?|réglée?s?)(?!\p{L})|(?<!\p{L})(?:reste|montant|solde)(?!\p{L})[^.!?\n]{0,40}impayé|(?<!\p{L})(?:paiement|règlement)(?!\p{L})[^.!?\n]{0,20}(?<!\p{L})(?:est|a été) (?:bien |donc |maintenant )*(?:noté|retenu|enregistré|pris en compte|validé|confirmé)/iu;
+const paiementInvente = (reponse: string): boolean => reponse.split(/(?<=[.!?\n])\s*/u).some((phrase) => PAIEMENT_DIT.test(phrase) && !/\?\s*$/u.test(phrase) && !/(?<!\p{L})(?:ne (?:note|suis|gère|garde)|n['’]enregistre|que le (?:paiement|règlement)|tant que|quand|dès que)(?!\p{L})/iu.test(phrase));
 
 /** « La commande de Bruno est annulée, … » quand elle l'est : vrai, ce n'est pas un changement annoncé. */
 function sansAnnulationVraie(reponse: string, commandes: CommandesIci['commandes']): string {
@@ -168,7 +167,7 @@ export const demandeSiCestFait = (dit: string): boolean =>
 export const demandeSiCestSur = (dit: string): boolean => /\?/.test(dit) && /^(?:(?:alors|et|donc|bon|jarvis|euh) )*(?:(?:tu es|t es|c est) (?:bien |vraiment )?(?:sure?|certaine?|bon)|sur|vraiment)$/.test(plainOf(dit).trim());
 
 /** « C'est corrigé », « j'ai annulé », « la commande est à jour » : sans outil qui a agi, c'est faux, quoi qu'il ait dit. */
-const CHANGE_NET = new RegExp(String.raw`^\P{L}*(?:(?:oui|ok|bon|parfait|d['’]accord|très bien|voilà|super|top)\P{L}+)*(?:(?:et |voilà )?(?:c['’]est|je l['’]ai|je les ai|j['’]ai) ${PETITS}(?:corrig|modifi|rectifi|annul|supprim|effac|décal|repouss|report|rétabli|réactiv|remise|mis à jour|passée?s? à )|(?:la|sa|cette|votre) (?:commande|vente|livraison)[^.!?]{0,30} est ${PETITS}(?:corrig|modifi|annul|supprim|effac|décal|report|repouss|livré|payé|réglé|confirm|marqu|à jour|au nom|remis|rétabli|réactiv|restaur|rappelée|de retour))`, 'iu');
+const CHANGE_NET = new RegExp(String.raw`^\P{L}*(?:(?:oui|ok|bon|parfait|d['’]accord|très bien|voilà|super|top)\P{L}+)*(?:(?:et |voilà )?(?:c['’]est|je l['’]ai|je les ai|j['’]ai) ${PETITS}(?:corrig|modifi|rectifi|annul|supprim|effac|décal|repouss|report|rétabli|réactiv|remise?(?!\p{L}| à | en )|mis à jour|passée?s? à )|je (?:la |l['’])(?:remets|rétablis|réactive)(?! (?:à|sur) )|(?:la|sa|cette|votre) (?:commande|vente|livraison)[^.!?]{0,30} est ${PETITS}(?:corrig|modifi|annul|supprim|effac|décal|report|repouss|livré|payé|réglé|confirm|marqu|à jour|au nom|remis|rétabli|réactiv|restaur|rappelée|de retour))`, 'iu');
 
 const AILLEURS = /(?<= )(?:volume|le son|lumieres?|lampes?|musique|chanson|morceau|minuteurs?|reveils?|rappels?|rappelle|alarmes?|listes?|courses|images?|meteo|mails?|pain|colis|internet)(?= )/;
 const AUTRE_SUJET = /^ (?:(?:jarvis|et|bon|alors|dis) )*(?:cherche|trouve|lis|raconte|explique|parle|donne moi|montre|lance|joue|ouvre|ferme|allume|eteins|bonjour|salut|coucou|bonsoir|bonne|ca va|comment|bravo|bien joue|super|genial|excellent|je vais|je sors|je pars|j ai|encore une|t es|tu es|sinon|qui|pourquoi|c est quoi)(?= )|(?<= )(?:ma commande|mon (?:paquet|train|vol|match)|mes commandes|(?:mon|ma|mes) (?:freres?|soeurs?|pere|mere|fils|filles?|potes?|copains?|copines?|femme|mari|cousine?s?|parents|enfants?)|maman|papa|j attends|amazon|le (?:train|match|film)|rendez vous|en general|en moyenne|idees?|achetee?|commande une?|colis)(?= )/;

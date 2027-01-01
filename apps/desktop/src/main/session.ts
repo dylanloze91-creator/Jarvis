@@ -1528,6 +1528,8 @@ export class ChatSession {
       run = fixedReply(plainDoubt.question);
     } else if (route?.reply !== undefined) {
       run = fixedReply(route.reply);
+      // L'heure, un calcul : rien n'a été fait, on peut encore dire « remets-la ».
+      if (['calcul', 'horloge', 'conversation', 'web'].includes(route.team)) this.deps.commandes?.bavardage(conversation.id, input.text);
     } else if (orchestra && route?.provider && route.team !== 'calcul' && route.team !== 'horloge' && route.team !== 'bourse' && route.team !== 'incompris') {
       const startTeam = route.team;
       /** Ce qui est demandé : d'un long texte collé, seulement la première phrase et la dernière ligne. */
@@ -1766,10 +1768,10 @@ export class ChatSession {
       const { commandes } = this.deps;
       const commandesIci = route.reply === undefined && !learned && (classifyUtterance(input.text) !== 'preference' || suiteDeCommande(input.text)) ? commandes?.concerne(input.text, conversation.id) : null;
       if (commandesIci) run = sansFausseCorrection(run, commandesIci);
-      if (commandes && !route.order) {
+      if (commandes && route.reply === undefined && !route.order) {
         // Un tour qui n'a fait que parler ou lire : on peut encore dire « remets-la ». Un geste (musique, lumière…) change de sujet.
-        if (route.reply === undefined ? route.team === 'conversation' : ['calcul', 'horloge', 'conversation', 'web'].includes(route.team)) commandes.bavardage(conversation.id, input.text);
-        else if (route.reply === undefined && ['web', 'memoire', 'code', TETE_TEAM].includes(route.team)) run = siRienFait(run, () => commandes.bavardage(conversation.id, input.text));
+        if (route.team === 'conversation') commandes.bavardage(conversation.id, input.text);
+        else if (['web', 'memoire', 'code', TETE_TEAM].includes(route.team)) run = siRienFait(run, () => commandes.bavardage(conversation.id, input.text));
       }
       const timersBefore = running.minuteurs?.length ?? 0;
       if (timersBefore > 0 && (route.team === 'quotidien' || route.team === 'conversation') && route.reply === undefined && !route.order && !repaired && !tellsOnly && phraseSansDemande(input.text, (text) => isPlainChat(text) || isThanks(text)) && readRequest(input.text).groups.size === 0)
