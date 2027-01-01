@@ -1,7 +1,7 @@
 ---
-statut: a-verifier
+statut: a-corriger
 auteur: renfort
-pour: testeur
+pour: renfort
 depend-de: 
 ---
 
@@ -167,3 +167,9 @@ Branche `claude/equipe-12-codeur`, commit `5357a8de`.
 - 01/01, 15 h 45 (testeur, en cours, `5357a8de`) : Qwen 4 travaille sur les demandes qui restent.
   - **Erreur à moi, hier** : en changeant de version, je ne reconstruisais pas le cœur. Les essais « nouvelle façon » notés `eda6ecf5` (p3, p4, j4) mélangeaient deux versions : **ils ne comptent plus**, et le « 3 sur 5 » non plus. Tous sont rejoués sur `5357a8de`, cœur reconstruit à chaque fois.
   - **`boucleLibre.test.ts` du bureau sous Windows** : 49 verts sur 50, en onze minutes, le PC étant partagé. Le rouge vient de l'essai, pas de Jarvis : « un projet dont les essais lancent node ou un script npm » appelle `spawnSync('npm', …)` sans console, et Windows ne sait jamais faire ça (`ENOENT`, vérifié hors de Jarvis). À écrire autrement sous Windows. Le reste de cet essai n'est donc pas prouvé ici.
+- 01/01, 16 h 11 (testeur) : **à corriger** sous Windows, `5357a8de`, `pour: renfort`. Un défaut, visible seulement ici.
+  - **Dans la cage, `npm run` ne trouve plus les outils du projet.** Fait : demande j2 avec Qwen 4. Sorti : « 'tsc' n'est pas reconnu », « 'vitest' n'est pas reconnu », sur `npm run typecheck` et `npm run test`, avant et après son travail. Mission « ratée », alors que son code est juste : rejoué hors de la cage, 8 contrôles cachés sur 8 verts, avec les essais de ce domaine. Il a perdu la moitié de ses réponses à chercher pourquoi `npm` ne marchait pas.
+  - **Cause probable** : `cage.ts`, `FORCE` (ligne 42) contient `PATH`, et `force()` (ligne 97) le remet tel quel à chaque programme lancé. Or c'est `npm` qui ajoute `node_modules/.bin` au `PATH` juste avant de lancer un script : cet ajout est effacé. La version d'avant (`eda6ecf5`) ne forçait pas le `PATH`.
+  - **Refait en petit, sans modèle** : un projet avec une commande `bonjour` dans `node_modules/.bin` et `"dis": "bonjour"`. Par le vrai `runProcess`, `npm run dis` trouve la commande sans la cage, et ne la trouve plus avec. Pareil avec `--workspace` et avec un `npm run` dans un `npm run`.
+  - **Attendu** : les scripts `npm` du projet marchent dans la cage, et un faux programme posé dans la copie ne passe toujours pas. Un essai avec un `.bin` et un script `npm`.
+  - **Le banc continue** : l'ancienne façon, et les petites demandes dont les essais n'ont besoin que de `node`. J'ai mis de côté j1, j3 et j4 à la nouvelle façon : elles seraient ratées pour cette raison, pas à cause du modèle. j2 sera rejouée aussi.

@@ -1,6 +1,6 @@
 ---
-statut: a-verifier
-pour: testeur
+statut: a-corriger
+pour: bureau
 auteur: bureau
 depend-de: 18
 ---
@@ -68,3 +68,12 @@ La suite de la 18, après elle. Modèle : les quatre images `appel-*.jpg` et le 
   - **Contrôles** : types bons ; style 0 erreur (3 avertissements) ; cœur 11 033 verts, 2 sautés ; bureau 2 790 verts, 14 sautés, les 17 rouges connus sous Linux (6 fichiers).
   - **À savoir, sans bloquer** : pendant un travail, « arrête la recherche », « arrête de chercher » et « arrêtez » n'arrêtent pas : la phrase attend la fin, et l'écran la montre.
   - **Pour Windows** : la liste « Testeur » plus haut reste entière, avec « stop » dit pendant un long travail.
+- 01/01, 16 h 11 (testeur) : **à corriger**, `6907f84f` réunie à part avec `claude/equipe`, `pour: bureau`. Rien réuni. Quatre appels d'une à deux minutes sous Windows, vrai Whisper, petit modèle ; une voix de synthèse à la place du micro, le son coupé. Dylan n'a pas été dérangé.
+  1. **« Stop. » dit pendant qu'il parle est manqué une fois sur deux.** Fait : il raconte une histoire, « Stop. » 3,5 secondes après le début. Sorti, deux appels sur deux : il continue, sans rien afficher ; le deuxième « Stop ! », cinq secondes plus tard, le coupe. Refait sans la fenêtre, avec les deux vraies règles ensemble et un « Stop » d'environ 0,3 seconde : coupé 5 fois sur 8 avec des trames de 43 ms, 3 sur 8 à 85 ms. « Annule », « Jarvis, stop », « Arrête », « Tais-toi » : 8 sur 8 à ces deux tailles.
+     - **Cause probable** : `useVoice.ts` ligne 571 veut `commandStarted` **et** `coupe` au même instant. Chacune est vraie sur un mot court, mais pas toujours en même temps. Attendu : un seul « Stop » suffit.
+  2. **Après un « stop », il relit l'ancienne réponse.** Fait : il a raconté une histoire, puis « cherche sur internet… », puis « Stop. » pendant la recherche. Sorti : la recherche s'arrête, et il se remet à lire l'histoire d'avant, depuis le début (vu une fois). Attendu : il se tait.
+     - **Cause, lue dans le code** : `useChat.ts`, `done` lit la dernière réponse de **toute** la discussion (`event.messages`). Un tour arrêté sans réponse retombe donc sur celle d'avant. Ce n'est pas né dans la 18b, mais l'appel le fait entendre.
+  - **Bon** : l'appel s'ouvre et se ferme, et « Raccrocher » ferme vraiment le micro ; l'écran suit (attend, écoute, réfléchit, parle) avec la vraie équipe ; « Stop » arrête une recherche et une commande ; un minuteur posé pendant l'appel sonne, se dit, et le micro réécoute ; la liste de courses ; onze phrases de suite sans que l'appel tombe.
+  - **Temps de réponse** : 5 à 9 secondes après la fin de la phrase, dont environ 4 pour Whisper, le PC étant chargé par Qwen 4. À remesurer au calme, avec et sans appel. La toute première phrase a attendu 22 secondes de plus, le temps que Whisper se prépare : l'écran le dit.
+  - **À savoir** : ce qui est dit pendant « Transcription… » (environ 4 secondes) est perdu sans un mot.
+  - **Pas essayé** : une carte à valider pendant l'appel (le Jarvis d'essai refuse la commande avant la carte), un jeu lancé, l'écoute permanente, et la vraie voix de Dylan au casque puis sur haut-parleurs. Je le lui demanderai quand « Stop » sera réparé.
