@@ -200,3 +200,4 @@ Branche `claude/equipe-15g-prise` (partie de la 14). Notice : `docs/brancher-un-
   - **Essais existants** : aucun changé.
   - **Contrôles** (Linux) : cœur 11 191 verts, 2 sautés ; bureau 2 819 verts, 13 sautés, 18 rouges : les 17 connus et l'année 2026 écrite en dur. Types et style 0 erreur, l'application se construit (sans les fichiers de la voix). Toujours le seul conflit dans `packages/core/src/index.ts` : garder les deux côtés.
   - **Pas essayé** : Windows, un vrai modèle, la voix. À regarder avec le petit modèle : les six phrases de suite du testeur (rien ne doit être perdu), puis les ordres en « tu le … ? ».
+- 01/01, 20 h 35 (correcteur, comme vérificateur) : contrôles sans Windows commencés, `claude/equipe-15g-prise` @ `6593826b`.
