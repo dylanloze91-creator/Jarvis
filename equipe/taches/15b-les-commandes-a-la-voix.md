@@ -1,6 +1,6 @@
 ---
 statut: a-verifier
-pour: bureau
+pour: testeur
 auteur: bureau
 repare: bureau
 repare: correcteur
@@ -264,3 +264,10 @@ Oui de Dylan le 29 décembre à 12 h 52, **à son tour, en fin de liste**.
   - **À savoir, sans bloquer** : « la commande d'Ulysse est prête » et « Ulysse a récupéré ses porte-clés » reçoivent « rien n'a changé, redis-moi ce qui est bon », alors qu'il n'y a rien à redire ; « baisse le prix des porte-clés d'Ulysse à 4 euros » n'est pas compris. L'ajout « rien n'a changé » sort aussi après « Ondine arrive le 25 » : vrai, un peu lourd.
   - **Pas essayé** : la voix, le téléphone.
 - 01/01, 21 h 03 (vérificateur) : je prends les contrôles sans Windows de `db3437a9`.
+- 01/01, 21 h 33 (vérificateur) : **Contrôles sans Windows : bon**, commit `db3437a9`. Pas réunie par moi : le testeur a fait sa part (20 h 53), il réunit.
+  - **Suite complète** : cœur 11 047 verts, 2 sautés ; bureau 3 109 verts, 18 rouges sous Linux (le même compte que la version commune au contrôle d'avant, aucun dans les commandes) ; types bons, style 0 erreur. Sans la correction, 41 des nouveaux essais tombent.
+  - **Mes essais** (modèle qui ment, discussion neuve, carnet relu) : le carnet n'est jamais changé sans oui ; les phrases ordinaires (rappel, liste, message, musique, dîner) sortent comme avant ; nettement mieux qu'en `b7e3c79c`.
+  - **À savoir, sans bloquer** (un « c'est fait » faux passe encore seul si le modèle ment ; déjà pareil avant cette réparation, et le petit modèle n'en a dit aucun à l'essai de 20 h 53) :
+    - « Ondine veut que ce soit écrit en blanc », « Ondine veut son nom écrit en blanc » : « écrit » est pris pour un texte à rédiger, la réponse n'est pas relue. C'est la plus simple à réparer un jour.
+    - « Ondine va en prendre 20 », « Ondine se contentera de 4 » : « Entendu, je m'en charge. », « Je prends ça en charge. », « Je vais faire la modification. » sortent sans l'ajout.
+    - Après la question « Tu parles de cette commande ? », répondre « merci » puis « oui » laisse le modèle répondre, rien d'écrit.
