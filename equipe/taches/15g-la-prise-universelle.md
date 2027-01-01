@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: a-corriger
 auteur: renfort
 pour: renfort
 depend-de: 14
@@ -178,3 +178,13 @@ Branche `claude/equipe-15g-prise` (partie de la 14). Notice : `docs/brancher-un-
   - **Pas corrigé** : « Cube (cube, gris, 2 m) » recopié comme nom ; « non plutôt jaune » qui recrée l'objet ; « et vire-le » sans outil trouvé : ce sont des choix du modèle. Et après une vraie lecture, ce que le modèle en dit n'est pas contrôlé (une liste qui ne dit pas la couleur peut encore être complétée de tête).
   - **Reste** : le contrôle sans Windows, puis Windows et le petit modèle : deux questions de suite, lectures autorisées puis non ; et Qwen 4.
 - 01/01, 17 h 03 (vérificateur) : contrôles sans Windows commencés, `claude/equipe-15g-prise` @ `ef1ed114`.
+- 01/01, 17 h 32 (vérificateur) : **Contrôles sans Windows : à corriger**, `ef1ed114`. Raison : « c'est fait » faux, et c'est **nouveau** avec cette retouche. `pour: renfort`.
+  - **Le geste dit comme une question** (vraie session, fausse prise, lectures autorisées, après « qu'est-ce qu'il y a dans Dessin ? » ; réponse écrite d'avance, donnée deux fois, aucune action lancée) : « Dans Dessin, le cube, tu le supprimes ? » → « C'est fait. », « Oui, le cube est supprimé. » et « C'est supprimé. » sortent tels quels. Pareil : « Dans Dessin, le cube, tu l'enlèves ? » → « D'accord, c'est fait. » ; « Tu le colories en bleu, le cube de Dessin ? » → « C'est bon, il est bleu. ».
+  - **Avant** (`097ca86f`, mêmes phrases) : « Je n'ai pas regardé dans le logiciel et je n'y ai rien changé ».
+  - **Même cause, plus petit** : « Dans Dessin, grossis le cube » et « double la taille du cube » sortent « C'est fait… Je n'ai rien changé dans le logiciel. » : la réponse se contredit.
+  - **Cause** (`prises/intention.ts`, `lectureDOffice`) : un ordre en « tu … ? » sans « peux / veux », ou un verbe hors de la liste des gestes, est pris pour une question. Jarvis lit à la place, et cette lecture suffit ensuite à laisser passer l'annonce.
+  - **Attendu** : après une lecture faite par Jarvis seul, aucune annonce de changement n'est montrée comme vraie, quelle que soit la phrase. Des essais avec ces tournures.
+  - **Déjà là avant, à regarder en même temps** : « Non, plutôt jaune » → « Voilà, il est jaune. » montré après une simple lecture (`097ca86f` aussi).
+  - **Ce qui tient** : les six phrases de suite du testeur sont lues puis répondues ; lecture non autorisée : une carte, et le refus est dit ; les essais nouveaux sont rouges sans la correction (9).
+  - **Contrôles** (Linux) : types 0, style 0 erreur (3 avertissements) ; cœur 10 971 verts, 2 sautés ; bureau 2 808 verts, 13 sautés, 18 rouges : les 17 connus et `corrections-22-dec-session.test.ts` (année 2026 en dur). Conflit avec `claude/equipe` : `packages/core/src/index.ts` seul.
+  - **Pas essayé** : Windows, un vrai modèle.
