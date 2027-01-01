@@ -10,7 +10,7 @@
 import { looksLikePenseBeteIntent } from '../pensebete/intent.js';
 import { toPhrase, trimRequest } from '../pensebete/phrase.js';
 import type { ContenuCommande } from './commandes.js';
-import { demandeUnTexte, VEUT } from './garde.js';
+import { ASPECT, demandeUnTexte, EN_AUTRE, PART, VEUT } from './garde.js';
 import { cleArticle, effacer, lireAncien, lireChangement, marquer, MOIS_DITS, motsDuClient, PRODUIT, QUANTIEME, SEMAINE, type Changement } from './lecture.js';
 import { lireMontants, lireNombre, NOMBRE } from './montant.js';
 
@@ -20,7 +20,7 @@ export type OrdreDuClient = { sorte: 'corriger'; change: Changement; sur: boolea
 /** Les mots du geste : ils disent qu'on change, pas quoi. */
 const GESTE = /^(?:decale[rz]?|repousse[rz]?|reporte[rz]?|avance[rz]?|deplace[rz]?|change[rz]?|modifie[rz]?|corrige[rz]?|rectifie[rz]?|remplace[rz]?|passe(?:nt|r|ra|z)?|mets|met|mettre|prend|prends|prendra|prennent|veut|veulent|voudrait|voulait|aimerait|prefere|preferait|demande|garde|gardera|souhaite|souhaiterait|paye|payera|paiera|baisse[rz]?|augmente[rz]?|monte[rz]?|livre[rz]?|livree?s?)$/;
 /** Ceux qui ne disent rien de plus. */
-const PETITS = /^(?:finalement|plutot|maintenant|desormais|dorenavant|du|coup|en|fait|au|final|note|notes|noter|retiens|que|qu|n|ne|elle|il|elles|ils|sa|son|ses|cette|date|jour|doit|devra|faut|faudra|faudrait|dois|etre|sera|seront|est|sont|prevue?s?|se|s|y|mais|alors|jarvis|non|oui|nouveau|nouvelle|vers|jusqu|besoin|a|chez|m|ce|tiens|peut|pourra|peux|lui|seule?|seulement|juste)$/;
+const PETITS = /^(?:finalement|plutot|maintenant|desormais|dorenavant|du|coup|en|fait|au|final|note|notes|noter|retiens|que|qu|n|ne|elle|il|elles|ils|sa|son|ses|cette|date|jour|doit|devra|faut|faudra|faudrait|dois|etre|sera|seront|est|sont|prevue?s?|se|s|y|mais|alors|jarvis|non|oui|nouveau|nouvelle|vers|jusqu|besoin|a|chez|m|ce|tiens|peut|pourra|peux|lui|seule?|seulement)$/;
 const DIRE = /(?:^| )(?:vient (?:juste )?(?:de|d) (?:me |m )?(?:dire|demander|rappeler|ecrire|prevenir|appeler|telephoner)|a (?:appele|rappele|telephone)|(?:m|nous) a (?:bien |juste )?(?:dit|demande|ecrit|appele|rappele|prevenu|confirme)|a change d avis|(?:pour|et) me (?:dire|demander))(?: qu?e?(?= ))?(?= |$)/;
 /** Il revient sur ce qui est noté. */
 const REVIENT = /(?:^| )(?:finalement|en fait|du coup|plutot|au lieu|desormais|maintenant|a la place|au final|a change d avis|dorenavant)(?= |$)/;
@@ -29,12 +29,11 @@ const PAS_UNE_VALEUR = /(?:^| )(?:plus(?! que )|moins|aussi|encore|ajoute[rz]?|r
 /** Un autre ordre, qui parle de la commande en passant. */
 const AUTRE_ORDRE = /^(?:re)?fai[st](?= )|(?:^| )(?:(?:dis|redis|dire|dites|demande[rz]?) (?:a|au|aux|lui|leur)|previen[st]|prevenir|programme[rz]?|alarmes?|minuterie|rappelle[rz]?|rappeler|appelle[rz]?|appeler|envoie|envoyer|ecri[st]|ecrire|redige[rz]?|cherche[rz]?|trouve[rz]?|ouvre|ouvrir|lance[rz]?|joue[rz]?|imprime[rz]?|dessine[rz]?|modelise[rz]?|genere[rz]?|cree[rz]?|calcule[rz]?|explique[rz]?|raconte[rz]?|resume[rz]?|traduis|aide[rz]?|montre[rz]?|affiche[rz]?|lis|lire|conseille[rz]?|propose[rz]?|musique|chanson|minuteur|reveil|rappels?|agenda|calendrier|rendez vous|rdv|reunion|liste|courses|mails?|sms|messages?|photo|image|devis|facture|etiquette|colis|lumieres?|volume|combien|pourquoi|comment|quand|qui)(?= |$)/;
 const SIGNAL = /(?:^| )(?:ajoute[rz]?|rajoute[rz]?|enleve[rz]?|retire[rz]?|supprime[rz]?|double[rz]?|augmente[rz]?|baisse[rz]?|annule[rzes]*|au lieu|finalement|en fait|plutot|en plus|de plus|de moins|a la place|ne (?:veut|prend)|n en (?:veut|prend)|decale[rz]?|repousse[rz]?|reporte[rz]?|avance[rz]?|deplace[rz]?|change[rz]?|modifie[rz]?|corrige[rz]?|rectifie[rz]?|remplace[rz]?|passe(?:nt|r|ra|z)?|mets|mettre|prend|prendra|veut|voudrait|prefere|livree?s?|paye|baisse[rz]?|oublie|laisse tomber)(?= |$)/;
-/** « En rouge », « plus grand », « la taille » : une façon de faire l'article, que le carnet ne range pas à part. */
-const ASPECT = /(?:^| )(?:en (?:rouge|bleu|noir|blanc|vert|jaune|orange|rose|violet|gris|marron|beige|dore|argente?|or|argent|chrome|carbone|couleurs?|mat|brillant|satine|transparent|holographique|reflechissant|vinyle|plus|tout|petit|grand|taille|format|lettres?|[a-z]+ (?:mat|brillant|clair|fonce))s?|plus (?:petit|grand|large|long|court|fin|epais|clair|fonce)e?s?|(?:la|les|une|d|l) (?:autre )?(?:couleur|taille|police|finition|ecriture)s?|(?:le|du) (?:mat|brillant|texte))(?= |$)/;
-/** Une part de ce qui est noté : « la moitié », « le reste ». Le carnet ne la calcule pas. */
-const PART = /(?:^| )(?:la moitie|le double|le triple|le tiers|le reste|la totalite|rien(?: du tout)?|le meme|la meme|les memes|pareil)(?= |$)/;
-/** « Ondine en veut à Paul », « en prend soin » : rien de sa commande. */
-const EN_AUTRE = /(?:^| )(?:(?:m|t|s|lui|nous|vous) en (?:veut|voulait|voudra)|en (?:veut|voulait|voudra) a(?! l unite)|en prend(?:ra)? (?:soin|note|conscience|plein|pour son))(?= |$)/;
+/** Ce qui peut entourer « en rouge » ou « la moitié » sans parler d'autre chose que de l'article. */
+const AUTOUR = /^(?:un|peu|bien|pas|tout|toute|tous|toutes|et|ou|les|la|le|leur|plus|du|de|changer|avoir|autant|trop|assez|cette|fois|quand|meme)$/;
+/** « Je garde la commande », « garde-moi 3 bandeaux » : c'est lui qui garde, pas le client. */
+const LUI_GARDE = /(?:^|(?:^| )(?:je|on|tu|nous|jarvis|et|alors|bon) )(?:(?:la|le|les|l|m|me|te|lui|en) )*garde[rz]?(?= |$)/;
+const PAS_UN_CHOIX = /^(?:tu (?:crois|penses|sais)|est ce|d apres toi|a ton avis|retiens|souviens)(?= )|(?:^| )(?:conseils?|avis|savoir|idees?|photos?|combien|comment)(?= |$)/;
 const DATE_DITE = new RegExp(`(?:^| )(?:${SEMAINE.join('|')}|demain|aujourd hui|semaines?|(?:${QUANTIEME}) (?:${MOIS_DITS.join('|')})|(?:le|au) (?:${QUANTIEME}))(?= |$)`);
 const UN_NOMBRE = new RegExp(`(?:^| )(?!une? )${NOMBRE}(?= |$)`);
 
@@ -75,6 +74,10 @@ function mettreAPart(plain: string, client: string, contenu: ContenuCommande): N
   return null;
 }
 
+/** « La femme de Paul veut… », « comme Paul » : le client n'est pas celui qui veut. */
+const PAS_LE_SUJET = /(?:^| )(?:de|d|du|en|comme|avec|et|chez|pour|memes? [a-z]+ qu?e?) (?:(?:la|le|l|m|mme|monsieur|madame) )*$/;
+const avantLeNom = (plain: string, client: string): string => plain.slice(0, Math.max(0, plain.search(new RegExp(`(?<=^| )(?:${motsDuClient(client).join('|')})(?= |$)`))));
+
 const FIN_GESTE = '(?: (?:finalement|du coup|vvv|maintenant|tout|du carnet|de|ce matin|hier(?: (?:matin|soir))?|aujourd hui|cet apres midi|ce soir|a l instant|tout a l heure|enfin|comme prevu))*$';
 const ANNULER_CLIENT = new RegExp(`^(?:(?:bon|finalement|en fait|du coup|et|vvv|non|a change d avis|elle|il|on|alors|que|qu) )*(?:(?:l )?annule[rz]?|annulait|a (?:tout )?annule|annule tout|vient d annuler|(?:est |a ete )annulee?|veut (?:tout )?annuler|(?:ne |n en |n )(?:la |le |les )?veut plus(?: du tout)?|supprime[rz]?|enleve[rz]?|oublie|laisse(?: tout)? tomber)${FIN_GESTE}`);
 const LIVREE_CLIENT = new RegExp(`^(?:(?:bon|ca y est|c est bon|et|vvv|alors|voila|finalement|elle|il) )*(?:(?:je (?:l |les )?ai|j ai|on a|on l a) (?:bien |enfin |deja )*(?:livree?s?|deposee?s?|remise?s?|rendue?s?|donnee?s?)|(?:est |sont |a (?:bien )?ete |c est )(?:bien |enfin )?(?:livree?s?|recuperee?s?|remise?s?)|a (?:bien |enfin )?(?:recu|recupere)|est (?:venue?|passee?) (?:chercher|recuperer|prendre))${FIN_GESTE}`);
@@ -99,9 +102,11 @@ export function lireOrdreDuClient(text: string, now: Date, contenu: ContenuComma
   if ((/\?\s*$/u.test(text) && !asked) || dit.split(' ').length > 30 || /^demande (?:a|au|lui) /.test(dit)) return null;
   const fin = offset + dit.length;
   // « Au 26 janvier » se lit comme « le 26 janvier » ; même longueur, les places ne bougent pas.
-  const entiere = phrase.plain.slice(0, fin).replace(new RegExp(`(?<= )au(?= (?:${QUANTIEME})(?: (?:${MOIS_DITS.join('|')}|vvv)| finalement|$))`, 'g'), 'le');
+  const entiere = phrase.plain.slice(0, fin).replace(new RegExp(`(?<= )au(?= (?:${QUANTIEME})(?: (?:${MOIS_DITS.join('|')}|vvv)| finalement|$))`, 'g'), 'le')
+    // « Un seul bandeau » : le nombre contre l'article, même longueur.
+    .replace(/(?<= |^)(une?) (seule?)(?= )/g, '$2 $1');
   // « Nouvelle commande Ulysse », « avance sur le logo » : rien de celle qui est notée.
-  if (/(?:^| )(?:(?:nouvelle|nouveau|autre) (?:commande|vente)|avance[rz]? sur)(?= |$)/.test(entiere)) return null;
+  if (/(?:^| )(?:(?:nouvelle|nouveau|autre) (?:commande|vente)|avance[rz]? sur)(?= |$)/.test(entiere) || LUI_GARDE.test(entiere.slice(offset).trim())) return null;
   const nommee = mettreAPart(entiere, contenu.client, contenu);
   if (!nommee) return null;
   const { par, quoi: article, plain: sansElle } = nommee;
@@ -138,7 +143,7 @@ export function lireOrdreDuClient(text: string, now: Date, contenu: ContenuComma
     for (const { quoi } of change.lignes ?? []) {
       const memes = contenu.lignes.filter((one) => cleArticle(one.quoi) === cleArticle(quoi));
       // « Ulysse veut trois pizzas » n'est pas sa commande ; « 2 heures de travail », « 5 cm » non plus.
-      if (!memes.length && !PRODUIT.test(toPhrase(quoi).plain)) return explicite ? { sorte: 'pas-compris' } : null;
+      if (!memes.length && !PRODUIT.test(toPhrase(quoi).plain)) return explicite || contenu.lignes.some((one) => new RegExp(`(?:^| )${cleArticle(one.quoi)}[sx]?(?= |$)`).test(nu)) ? { sorte: 'pas-compris' } : null;
       // Des ronds et des carrés : lesquels ?
       if (memes.length > 1 || (!memes.length && !explicite)) return { sorte: 'pas-compris' };
     }
@@ -159,7 +164,9 @@ export function lireOrdreDuClient(text: string, now: Date, contenu: ContenuComma
   const chiffre = UN_NOMBRE.test(nu) || DATE_DITE.test(nu) || lireMontants(nu).length > 0 || / (?:de|en) (?:plus|moins)(?= |$)/.test(nu);
   const nomme = contenu.lignes.some((one) => new RegExp(`(?:^| )${cleArticle(one.quoi)}[sx]?(?= |$)`).test(nu));
   // « Ondine veut les bandeaux en rouge », « n'en prend que la moitié » : la réponse ne dépend pas de ce qu'un modèle en dirait.
-  const veut = VEUT.test(nu) && !EN_AUTRE.test(nu) && (nomme || / en (?:veut|veulent|voudr|voul|pren|aimer|gard|souhait|demand)/.test(` ${nu}`) || ASPECT.test(nu) || PART.test(nu));
+  const reste = nu.replace(ASPECT, ' ').replace(PART, ' ').split(' ').filter((mot) => mot && !PETITS.test(mot) && !GESTE.test(mot) && !AUTOUR.test(mot) && !VEUT.test(mot));
+  const veut = VEUT.test(nu) && !EN_AUTRE.test(nu) && !PAS_UN_CHOIX.test(dit) && !PAS_LE_SUJET.test(avantLeNom(entiere.slice(offset), contenu.client)) &&
+    (nomme || / en (?:veut|veulent|voudr|voul|pren|repren|aimer|gard|souhait)/.test(` ${nu}`) || ((ASPECT.test(nu) || PART.test(nu)) && !reste.length));
   return veut || (explicite && (SIGNAL.test(nu) || chiffre)) || (nomme && chiffre && SIGNAL.test(nu)) ? { sorte: 'pas-compris' } : null;
 
   function lireNeuve(): Changement | null {

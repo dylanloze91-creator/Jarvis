@@ -1162,21 +1162,48 @@ describe('la correction dite plus tard dans la discussion', () => {
     expect(etat(jarvis)[0]).toBe(nombre);
   });
 
-  it.each(['j’ai fini la commande d’Ondine', 'pour Ondine ce sera en rouge finalement', 'Ondine a changé d’avis', 'Ondine veut savoir si ses bandeaux sont prêts', 'Ondine m’a dit que finalement ce serait pour son frère', 'la commande d’Ondine est urgente', 'Ondine paiera en deux fois'])('« %s » : laissée au modèle, qui ne peut pas dire « c’est fait »', async (dit) => {
+  const SUR_ELLE = ['j’ai fini la commande d’Ondine', 'pour Ondine ce sera en rouge finalement', 'Ondine a changé d’avis', 'Ondine veut savoir si ses bandeaux sont prêts', 'Ondine m’a dit que finalement ce serait pour son frère', 'la commande d’Ondine est urgente', 'Ondine paiera en deux fois', 'Ondine réduit à 5', 'Ondine en reprend 5', 'Ondine s’est trompée de quantité'];
+  it.each(SUR_ELLE)('« %s » : laissée au modèle ; un « c’est fait » est remplacé, ou suivi de la vérité', async (dit) => {
     for (const fait of FAITS) {
-      // La mémoire peut avoir gardé la phrase : « c'est noté » seul est alors vrai.
       const jarvis = await neuve(DIX, fait);
       const tour = await jarvis.dire(dit);
-      if (fait !== 'C’est noté !') expect(tour.reply, fait).not.toBe(fait);
+      // La mémoire peut avoir gardé la phrase : « c'est noté » seul est alors vrai.
+      if (fait !== 'C’est noté !') expect(tour.reply, fait).toMatch(/rien n’a changé|^Rien n’a changé|Dans ton carnet, il y a/i);
       expect(etat(jarvis)).toEqual([10, 3000, 15, 'prise']);
     }
-    for (const juste of ['D’accord.', 'J’ai compris.', 'Je te conseille de la rappeler.', 'N’oublie pas sa commande pour le 15 janvier.', 'J’espère que sa commande lui plaira.', 'Veux-tu que je l’annule ?', 'Je n’ai rien changé au carnet.', 'C’est une belle commande !', 'Sa commande est prévue pour le 15 janvier.'])
+    for (const juste of ['D’accord.', 'J’ai compris.', 'Je te conseille de la rappeler.', 'N’oublie pas sa commande pour le 15 janvier.', 'J’espère que sa commande lui plaira.', 'Veux-tu que je l’annule ?', 'Je n’ai rien changé au carnet.', 'C’est une belle commande !', 'Sa commande est prévue pour le 15 janvier.', 'Sa commande contient 10 bandeaux à 30 € pièce.', 'Je comprends, une commande urgente demande de l’attention.'])
       expect((await (await neuve(DIX, juste)).dire(dit)).reply, juste).toBe(juste);
   });
 
-  it.each(['Ondine préfère le thé', 'Ondine m’en veut', 'Ondine veut apprendre la guitare', 'Ondine garde son chat', 'Ondine prend soin de ses chats', 'Ondine voulait te dire bonjour', 'Ondine veut du pain', 'Ondine a eu un bébé'])('« %s » n’a rien à voir avec sa commande', async (dit) => {
-    for (const juste of ['Super, ça a dû être un bon moment !', 'Je suis ravi pour elle.', 'Bravo, c’est du beau travail !']) expect((await (await neuve(DIX, juste)).dire(dit)).reply).toBe(juste);
-    expect((await (await neuve(DIX, 'D’accord, la commande est mise à jour.')).dire(dit)).reply).not.toContain('mise à jour');
+  it('une réponse de bon sens n’est jamais remplacée : au pire, la vérité est ajoutée', async () => {
+    for (const dit of ['je stresse pour la commande d’Ondine', 'Ondine est contente de sa commande', 'j’ai fini la commande d’Ondine'])
+      for (const bonne of ['Respire, je suis là. La commande sera prête à temps.', 'Elle sera ravie de sa commande.', 'Bravo ! Maintenant, il ne reste plus qu’à livrer la commande.', 'Commande clôturée.', 'Je m’en suis occupé.'])
+        expect((await (await neuve(DIX, bonne)).dire(dit)).reply).toMatch(new RegExp(`^${bonne.replace(/\./gu, '\\.')}(?: Dans ton carnet, rien n’a changé\\.)?$`, 'u'));
+  });
+
+  it.each(['Ondine préfère le thé', 'Ondine m’en veut', 'Ondine veut apprendre la guitare', 'Ondine garde son chat', 'Ondine prend soin de ses chats', 'Ondine voulait te dire bonjour', 'Ondine veut du pain', 'Ondine a eu un bébé', 'Ondine veut le même métier que moi', 'Ondine voudrait une maison plus grande', 'Ondine garde la moitié de la maison', 'Ondine préfère les voitures en rouge', 'Ondine en demande trop', 'Ondine prend le plus grand soin de son camion', 'finalement Ondine est sympa', 'tu crois qu’Ondine préfère le mat ou le brillant', 'la femme d’Ondine veut un bandeau rouge', 'Léa veut le même bandeau qu’Ondine'])('« %s » ne change rien et sort comme avant', async (dit) => {
+    for (const juste of ['Super, ça a dû être un bon moment !', 'Je suis ravi pour elle.', 'J’ai adoré cette idée !']) expect((await (await neuve(DIX, juste)).dire(dit)).reply).toBe(juste);
+    expect((await (await neuve(DIX, 'D’accord, la commande est mise à jour.')).dire(dit)).reply).toMatch(/rien n’a changé/i);
+  });
+
+  it.each(['garde 3 bandeaux pour la commande d’Ondine', 'je garde juste 3 bandeaux pour la commande d’Ondine', 'garde la commande d’Ondine pour lundi', 'la commande d’Ondine, je la garde jusqu’au 20 janvier', 'la commande d’Ondine est juste pour lundi'])('« %s » : c’est lui qui garde, le carnet ne change pas', async (dit) => {
+    const jarvis = await neuve(DIX, 'D’accord.');
+    await jarvis.dire(dit);
+    expect(etat(jarvis)).toEqual([10, 3000, 15, 'prise']);
+  });
+
+  it.each(['finalement en rouge', 'elle les veut en rouge', 'elle paiera en deux fois'])('« %s », juste après la vente : la vérité suit', async (dit) => {
+    for (const fait of ['C’est fait.', 'Je m’en suis occupé.', 'Les bandeaux seront rouges.']) {
+      const jarvis = await neuve(DIX, fait);
+      expect((await jarvis.say(dit)).reply, fait).toMatch(/rien n’a changé/i);
+    }
+  });
+
+  it('un très long texte ne bloque pas', async () => {
+    const jarvis = await neuve(DIX, 'D’accord.');
+    const debut = performance.now();
+    expect(core.toucheSaCommande(`Ondine veut ${'la '.repeat(7000)}rouge`, jarvis.carnet())).toBeNull();
+    expect(performance.now() - debut).toBeLessThan(200);
   });
 
   it('« Zélie veut 20 stickers à 3 euros pièce » : relue, puis notée ; des pizzas, non', async () => {

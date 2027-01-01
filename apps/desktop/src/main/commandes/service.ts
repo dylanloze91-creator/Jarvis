@@ -215,7 +215,7 @@ export class CommandesService {
 
   /** La phrase nomme un client du carnet et touche à sa commande. */
   touche(dit: string): boolean {
-    return toucheSaCommande(dit, this.carnet?.commandes ?? []);
+    return toucheSaCommande(dit, this.carnet?.commandes ?? []) !== null;
   }
 
   /** Une vente commencée il y a peu, dont la question est restée sans réponse : rien n'est au carnet. */
