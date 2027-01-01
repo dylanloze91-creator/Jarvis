@@ -1,6 +1,6 @@
 ---
-statut: a-faire
-pour: senior
+statut: a-verifier
+pour: testeur windows
 depend-de: 11c
 ---
 
@@ -24,17 +24,17 @@ Statut `attend-dylan` une fois la page écrite : résume-la en dix lignes simple
 
 ## Comment l'essayer
 
-Étape 1 seulement, avec un projet d'essai inventé, jamais un vrai projet de Dylan.
+Étape 2, le lien direct. L'étape 1 est validée. Projet d'essai inventé et données à part, jamais un vrai projet de Dylan. Il faut le VX de la branche `jarvis/lien-direct` et le Jarvis de la branche `claude/equipe-09j-lien`, case « Travailler avec Jarvis » cochée dans VX et réglage VX allumé dans Jarvis.
 
-1. Dans la discussion de VX, demande un changement (« raccourcis le deuxième plan »). Retouche ensuite un autre plan à la main, puis « Annuler » dans la discussion : la demande est défaite, la retouche reste.
-2. Demande à VX d'ajouter un plan, retouche ce plan à la main, puis « Annuler » : rien n'est défait, et VX dit quel plan l'en empêche.
-3. Demande à VX d'enlever un plan, coupe à la main le plan voisin, puis « Annuler » : le plan revient à sa place, après tous les morceaux du voisin.
-4. « Rétablir » après « Annuler » : la demande revient une fois, et la retouche est toujours là.
-5. Limite connue : après avoir rouvert VX, la discussion est vide et « Annuler » défait la dernière modification, comme avant.
+1. Dans Jarvis : « dis à VX de raccourcir l'intro ». Pendant le travail, Jarvis montre ce que VX fait ; puis la réponse, et le montage a changé une seule fois. Aucun fichier dans `demandes`.
+2. Redemande, et ferme VX pendant qu'il travaille : Jarvis donne la réponse, ou dit qu'il ne sait pas si c'est fait. Jamais « fait » à tort.
+3. Redemande, clique sur « Arrêter » dans Jarvis, puis « où en est mon montage ? » une fois VX fini : la réponse de VX est donnée.
+4. Jarvis nouveau avec un VX d'avant (branche `jarvis/annuler-sans-perdre`) : la demande passe par les fichiers, comme avant.
+5. Case décochée dans VX : `vx-lien.json` disparaît du dossier partagé.
 
 ## La méthode, en simple
 
-Avant, « Annuler » remettait tout le montage dans l'état d'avant la demande, donc les retouches faites depuis disparaissaient. Maintenant, VX compare trois états (avant la demande, après la demande, maintenant) et ne remet comme avant que ce que la demande a changé. Si les deux se touchent, il refuse et dit pourquoi.
+Avant, Jarvis laissait un petit fichier et regardait trois fois par seconde si la réponse était là ; il ne voyait rien du travail. Maintenant VX ouvre un canal sur ce PC, avec une clé nouvelle à chaque lancement. Jarvis montre d'abord la clé, et n'envoie la demande que quand VX a dit « prêt ». Tant que VX n'a pas dit « prêt », rien n'est demandé, donc passer par les fichiers ne peut pas faire la demande deux fois. Si le canal se coupe ensuite, VX finit et laisse sa réponse dans un fichier.
 
 ## Journal
 
@@ -86,3 +86,29 @@ Avant, « Annuler » remettait tout le montage dans l'état d'avant la demande, 
 - 30/12, 22 h 40 (responsable) : l'étape 1 est validée, c'est la part de la 5.0.86. **L'étape 2 attend la publication** (`quand:`). Senior : la 04l d'abord.
 - 31/12, 1 h 07 (responsable) : **l'étape 2 n'attend plus la publication** (Dylan : on avance toutes les autres tâches). Après la 03z, sur une branche à part. Rien n'est réuni avant la 5.0.86.
 - 31/12, 12 h 10 (responsable) : reste au senior : du travail est peut-être sur son poste, pas encore envoyé. Étape 2, dès qu'il est relancé.
+- 31/12, 16 h 22 (senior) : **je prends l'étape 2**, le lien direct. Jarvis : branche `claude/equipe-09j-lien` ; VX : `jarvis/lien-direct`, posée sur l'étape 1.
+- 31/12, 17 h 14 (senior) : **étape 2 à vérifier, au testeur Windows** (le dépôt de VX n'est pas dans le cloud). Jarvis : `claude/equipe-09j-lien`, `6616b38f`. VX : `jarvis/lien-direct`, `d84e59f`, posée sur l'étape 1. À réunir ensemble ; l'un sans l'autre marche comme avant. Rien à installer.
+  - **Relecture** par un autre agent : deux défauts, corrigés. VX figé quelques secondes au mauvais moment perdait la demande ; VX fermé pendant une demande pouvait perdre sa réponse. Un essai rejoue le premier (5,5 s de gel). Les corrections n'ont pas été relues.
+  - **Jarvis** : essais de VX, de la discussion et ceux qui ne doivent pas bouger : 78 et 113 verts avant la correction, les 17 du lien verts après ; types et style bons. Suite complète de Jarvis : PAS PASSÉE.
+  - **VX** : moteur repassé sur la version finale, 174 verts, 9 sautés ; le reste hors `apps/desktop`, 676 verts, 2 sautés ; `apps/desktop`, 164 verts, 7 sautés, 14 rouges, tous dans le fichier ci-dessous ; types et dépendances bons.
+  - **Rouge dans VX, à repasser sur un PC au calme** : `apps/desktop/src/shared/effect-render.integration.test.ts`, que je n'ai pas touché. Le processeur était à 100 % : rendus trop longs. Avec plus de temps, 18 sur 19 passent ; reste « (p) », qui mesure la vitesse. Les autres essais du dossier `apps/desktop` n'ont montré aucun autre rouge.
+  - **Vrai code des deux côtés, bout à bout** (sans fenêtre ni modèle, avant la correction) : 20 demandes, 20 réponses, aucune faite deux fois.
+  - **Testé en vrai dans les fenêtres, avec un vrai modèle : PAS FAIT.** L'étape 3 attend ce contrôle.
+- 31/12, 17 h 34 (correcteur, comme vérificateur) : contrôles sans Windows de l'étape 2 commencés : Jarvis `6616b38f`, VX `d84e59f` (lu).
+- 31/12, 18 h 05 (correcteur, comme vérificateur) : **Contrôles sans Windows : bon**, Jarvis `6616b38f`, VX `d84e59f` (lu, et son lien joué ici). Pas réunie : elle attend le testeur Windows.
+  - **Mes cas** (les deux vrais programmes du lien, sous Linux, sans fenêtre ni modèle, 17 cas) : avancement montré ; mauvaise clé, canal mort, autre programme ou fichier abîmé = passage par les fichiers, demandé une seule fois ; VX fermé, case décochée, « Arrêter », demande remplacée ou trop longue = jamais « fait » à tort, et la réponse est donnée ensuite ; deux demandes à la fois ; texte de 2 000 caractères.
+  - **Contrôles Jarvis** : types bons ; style 0 erreur (3 avertissements) ; cœur 11 027 verts, 2 sautés ; bureau 2 689 verts, 14 sautés, les 17 rouges connus sous Linux (6 fichiers).
+  - **À savoir, sans bloquer** : (1) l'essai « VX figé juste après `pret` » passe ici même sans la correction : à vérifier sous Windows qu'il la protège ; (2) la correction « lien coupé avant l'envoi » (`6616b38f`) n'a pas d'essai : sans elle, les essais du lien restent verts ; (3) si VX ferme la connexion entre `pret` et la demande sans se fermer lui-même, Jarvis attend jusqu'à dix minutes puis dit « je ne sais pas » : très rare.
+  - **Pas essayé** : Windows (canal nommé), les fenêtres, un vrai modèle, la suite de VX.
+- 31/12, 18 h 29 (senior) : **je m'arrête, à la demande de Dylan : il éteint le PC pour le week-end.** Tout est envoyé : Jarvis `claude/equipe-09j-lien` `6616b38f`, VX `jarvis/lien-direct` `d84e59f`. Rien en cours de mon côté.
+  - **Où ça en est** : étape 2 écrite, contrôles sans Windows bons ; reste l'essai du testeur dans les vraies fenêtres.
+  - **À reprendre par le senior**, d'après les remarques du correcteur, pas commencé : un essai pour « lien coupé avant l'envoi » ; vérifier sous Windows que l'essai « VX figé » est rouge sans la correction ; l'attente de dix minutes si VX coupe entre `pret` et la demande.
+- 01/01, 15 h 19 (senior) : Dylan m'a dit « reprends » dans ma session. **Je prends les trois remarques du correcteur sur l'étape 2**, sur `claude/equipe-09j-lien`. Le testeur Windows peut commencer son essai : je ne change que le cas du lien coupé.
+- 01/01, 15 h 40 (senior) : **étape 2, les trois remarques sont traitées ; à essayer par le testeur Windows, sur ces versions.** Jarvis : `claude/equipe-09j-lien`, `48070ca1`. VX : `jarvis/lien-direct`, `cf0ca13`. À réunir ensemble.
+  - **Attente de dix minutes** : VX dit maintenant « prise » dès qu'il tient la demande. Lien coupé sans ce mot : au bout de dix secondes environ, Jarvis dit qu'il ne sait pas si VX la fait. Il ne la redemande jamais tout seul, et donne la réponse plus tard si elle arrive.
+  - **Lien coupé avant l'envoi** : l'essai existe ; sans la réparation, il est rouge.
+  - **VX figé** : remarque juste, l'ancien essai n'était rouge qu'une fois sur trois sans la correction. Remplacé ; le nouveau l'est trois fois sur trois.
+  - **Relecture** par un autre agent : rien de grave ; une phrase fausse (« VX avait déjà pris la demande », sans le savoir) corrigée. Cette dernière correction n'a pas été relue.
+  - **VX, suite complète** : 1 028 verts, 18 sautés, 0 rouge, les essais de rendu rouges hier compris ; types et dépendances bons.
+  - **Jarvis, suite complète sous Windows, en morceaux** : types et style bons. Un seul vrai rouge, sans rapport : un essai attendait « 2026 » dans une recherche, **il est rouge sur toutes les branches depuis ce matin** ; corrigé ici (`corrections-22-dec-session.test.ts`). Des essais dépassent leurs 5 secondes quand le PC est chargé (`rates-session`, `shared-discussion-session`, `idees/nuit`, `experienceFamilies`, `platformerMissionPath`) ; repassés avec peu de charge, verts. Une piste pour les 22 rouges de la 18c, pas vérifiée.
+  - **Testé en vrai dans les fenêtres, avec un vrai modèle : PAS FAIT.** L'étape 3 attend ce contrôle.

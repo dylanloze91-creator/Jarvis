@@ -2,6 +2,14 @@
 
 Décidées avec Dylan, le patron, le 28 décembre 2026. Elles valent pour les trois agents et leurs aides. Dylan n'est pas développeur : ce qu'il doit lire est court, en français simple.
 
+## Reprise du 1er janvier (Dylan, 16 h 13) : à lire en premier
+
+Dylan est rentré plus tôt et a dit de reprendre les tâches qui restent. L'arrêt du week-end est fini, les quatre tâches du cloud sont rallumées.
+
+- **Seulement les tâches qui restent**, la liste est toujours fermée : 12, 15b, 15g, 18b, 18c, 09j.
+- **Rien n'est réuni ni publié** sans l'essai sur le PC.
+- **Ordre** : bureau : 15b, puis ce qui lui revient ; renfort : 15g, puis ce qui lui revient ; testeur : ce qui est réparé d'abord ; testeur Windows : 09j étape 2, puis la fin de la 18c : la suppression est essayée et bonne (oui écrit de Dylan), restent les 22 essais rouges à relancer sur un PC calme, en cherchant la cause, avant de réunir. Puis tout ensemble.
+
 ## Qui fait quoi
 
 | Poste | Qui | Ce qu'il fait |
