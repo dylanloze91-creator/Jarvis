@@ -38,7 +38,8 @@ import { musicLibraryRequest } from '../media/library.js';
 import { isCommandLineRequest } from '../media/playIntent.js';
 import { UNASKED_DETAIL } from './askedFor.js';
 import { programOrderDoneBy } from './directOrders.js';
-import { attendUnChangement, demandeUnGeste } from '../prises/intention.js';
+import { annonceUnChangement, apresLecture } from '../prises/apresLecture.js';
+import { geste } from '../prises/intention.js';
 import { estOutilLogiciel } from '../prises/outils.js';
 import { PAS_ENCORE_REGARDE, questionSeule, QUESTION_SANS_REGARDER, RIEN_CHANGE, supposeUnContenu } from '../prises/sansRegarder.js';
 import { ENTETE_RESULTAT } from '../prises/resultat.js';
@@ -1222,6 +1223,7 @@ export class ClaimGuard {
    * `push`. Telle quelle si ce n'est qu'une question ; sinon, celle de Jarvis.
    */
   blindQuestion(question: string, choices: readonly string[]): { question: string; choices: string[] } {
+    if (this.onlyLooked() && annonceUnChangement(question)) return { question: `${RIEN_CHANGE} Qu'est-ce que tu veux y faire, avec le nom exact de l'objet ?`, choices: [] };
     if (!this.unlooked()) return { question, choices: [...choices] };
     if (!questionSeule(question)) return { question: QUESTION_SANS_REGARDER, choices: [] };
     // « Cube bleu », « la lampe du plafond » : des choix qui supposent une scène ; « cube », « sphère » sont des formes.
@@ -1237,7 +1239,7 @@ export class ClaimGuard {
   askedBlind: string | null = null;
 
   private wantsGesture(): boolean {
-    return this.request.groups.size > 0 || demandeUnGeste(this.options.request);
+    return this.request.groups.size > 0 || geste(this.options.request);
   }
 
   /** L'équipe Logiciels a eu la demande pendant ce tour. */
@@ -1262,7 +1264,7 @@ export class ClaimGuard {
           this.toolSpoke = true;
           return [event];
         }
-        if (this.unread()) {
+        if (this.unread() || this.onlyLooked()) {
           this.heldUnread += event.delta;
           return [];
         }
@@ -1270,7 +1272,8 @@ export class ClaimGuard {
       case 'assistant_message':
         // La phrase de Jarvis après sa propre lecture (refusée, ratée) est déjà sortie, et elle est vraie.
         if (this.toolSpoke && this.unlooked()) return [event];
-        return this.unread() ? this.finishUnread(event) : this.finishMessage(event);
+        if (this.unread()) return this.finishUnread(event);
+        return this.onlyLooked() ? this.finishLooked(event) : this.finishMessage(event);
       case 'tool_result':
         // Un geste que la phrase ne demandait pas, arrêté avant l'outil (`askedFor.ts`) : pas un essai de la demande.
         if (!NET_TOOL.test(event.outcome.name) && event.outcome.technicalDetail !== UNASKED_DETAIL) this.results.push({ outcome: event.outcome, round: this.round });
@@ -1300,6 +1303,35 @@ export class ClaimGuard {
     if (this.hop.team !== 'logiciels') return this.fromSoftware && this.options.software === true && !this.results.some(({ outcome }) => outcome.status === 'ok');
     // Une erreur écrite par le logiciel (« pas de lampe ») est aussi une réponse : le modèle a regardé.
     return !this.results.some(({ outcome }) => estOutilLogiciel(outcome.name) && (outcome.status === 'ok' || outcome.content.includes(ENTETE_RESULTAT)));
+  }
+
+  /**
+   * Carte 15g — le logiciel a été regardé pendant ce tour, par le modèle ou par Jarvis, et rien n'y a été lancé : aucun
+   * changement ne peut être vrai. Dès qu'un outil qui agit est parti, les règles communes reprennent.
+   */
+  private onlyLooked(): boolean {
+    return this.hop.team === 'logiciels' && !this.unlooked() && this.actions().length === 0;
+  }
+
+  /** La réponse écrite après une simple lecture, jugée entière (`apresLecture`). */
+  private finishLooked(event: Extract<AgentEvent, { type: 'assistant_message' }>): AgentEvent[] {
+    const held = this.heldUnread || (this.emittedInHop.trim() ? '' : event.message.content);
+    this.heldUnread = '';
+    if ((event.message.toolCalls?.length ?? 0) > 0) {
+      // « Je le supprime. » avant l'outil : le modèle reparle après.
+      this.round += 1;
+      return [{ ...event, message: { ...event.message, content: '' } }];
+    }
+    if (!held.trim()) return this.finishMessage(event);
+    const read = this.results.map(({ outcome }) => outcome.content).join('\n');
+    const shown = apresLecture(held, this.options.request, read, this.options.recent?.acted === true);
+    if (shown.relancer && this.hop.canRetry && !this.emittedInHop.trim()) {
+      this.written = held;
+      return this.retry(CLAIM_RETRY_NOTE);
+    }
+    if (shown.corrige) this.options.onCorrection?.({ how: 'phrase', team: this.hop.team, said: held.trim().slice(0, 300) });
+    const before = this.asDelta(this.read(shown.texte));
+    return [...before, ...this.finishMessage({ ...event, message: { ...event.message, content: shown.texte } })];
   }
 
   private unread(): boolean {
@@ -1879,10 +1911,6 @@ export class ClaimGuard {
     // Une lecture ratée ne se dit que si la réponse devait venir d'elle (« mes mails ») : après une
     // recherche ratée, une équipe de texte peut répondre d'elle-même.
     const failed = this.unresolved() ?? (this.request.liveData ? this.failedRead() : null);
-    if (!failed && !this.honestSaid && this.onlyLooked(plain(written ?? this.emitted).trim())) {
-      this.corrected('ajout');
-      return this.say(RIEN_CHANGE);
-    }
     if (!failed || this.honestSaid) return '';
     if (failed.decision === 'blocked' && failed.outcome !== 'missing_dependency') return '';
     const reply = plain(written ?? this.emitted);
@@ -1897,17 +1925,6 @@ export class ClaimGuard {
     if (reply.includes(plain(firstSentences(failed.content)).slice(0, 60))) return '';
     this.corrected('ajout');
     return this.say(failureSentence(failed));
-  }
-
-  /**
-   * Carte 15g — un geste était demandé dans le logiciel, et il a seulement été regardé : « le cube est maintenant
-   * rouge » est peut-être faux. Jarvis ne juge pas la phrase, il ajoute ce qu'il sait : rien n'a changé.
-   */
-  private onlyLooked(reply: string): boolean {
-    if (this.hop.team !== 'logiciels' || this.unlooked() || this.actions().length > 0 || !attendUnChangement(this.options.request)) return false;
-    if (/n'ai (?:donc |encore )?rien (?:changé|modifié|fait)|pas (?:encore )?fait/u.test(reply)) return false;
-// « Il y a deux cubes. Lequel veux-tu supprimer ? » attend une réponse ; « … Tu veux autre chose ? » non.
-    return !/(?:^|[.!:\n] ?)(?:lequel|laquelle|lesquels|lesquelles|quels?|quelles?)(?!\p{L})[^.!?]*\?$/u.test(reply);
   }
 
   /** Réponse vide : après une action ratée ou pas vérifiée, l'outil a la parole. */

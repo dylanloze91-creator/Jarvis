@@ -84,11 +84,50 @@ export function demandeUnGeste(texte: string): boolean {
 
 /** Demander à voir : question, ou verbe qui ne fait que regarder. */
 const REGARDE = /[?]|\b(?:quoi|quel\w*|combien|ou|comment|pourquoi|qui|est-ce|qu'est|ce qu\w*|me demande|montre\w*|dis|liste|lis|lire|lister|regarde\w*|reverifie|verifi\w*|redis|inspecte|cherche|trouve|raconte|decris|resume|inventaire|contenu|compte|donne|rappelle|et (?:le|la|les|sa|son|ses))\b|\b(?:veux|voudrais|aimerais) (?:connaitre |savoir )?(?:la |le |les |l')?(?:taille|couleur|position|hauteur|largeur|longueur|matiere|noms?|liste|dimensions?) (?:de|du|des)\b(?!.*(?: a \d| en (?!centi|milli|metre|cm|mm)|plus (?:grand|petit|haut|large|long)|\bdoubl))/u;
+/** Après « tu », « on », « je voudrais que tu » : ce qui ne fait que regarder, savoir ou parler. Tout autre verbe est un geste. */
+const VERBE_QUI_REGARDE =
+  /^(?:voi[st]|voyez|voir|vu|as?|avez|avoir|ai[st]|avai[st]|es|est|etes|etais|etait|sai[st]|savez|savoir|connai[st]|connaitre|trouv\w*|pens\w*|croi[st]|di[st]|dire|dises|dirait|montr\w*|donn\w*|rappel\w*|regard\w*|li[st]|lire|lises|list\w*|compt\w*|verifi\w*|reverifi\w*|confirm\w*|decri\w*|resum\w*|parl\w*|souvien\w*|cherch\w*|mesur\w*|expliqu\w*|precis\w*|indiqu\w*|renseign\w*|enumer\w*|detaill\w*|raconte\w*|redi[st]|redire|jet\w*|appelles|reconnai\w*|comprend\w*|remarqu\w*|entend\w*|prefer\w*|vien[st]|faisais|\w+(?:rai[st]|riez)|quoi|qu\w*|combien|comment|ou)$/u;
+const MODAL = /^(?:peu[xt]|pouvez|pourrai[st]|pourriez|pourra[s]?|veu[xt]|voulez|voudrai[st]|voudriez|doi[st]|devrai[st]|devez|va[s]?|allez|arrives?|faut|faudrait|aimerais|souhaite\w*)$/u;
+const CLITIQUES = "(?:(?:ne|me|te|se|nous|le|la|les|lui|leur|y|en|moi) |[nmtsl]')*";
+/** « Le cube, tu le supprimes ? », « on l'enlève ? », « ça te dérange de le virer ? » : un ordre dit comme une question. */
+function ordreEnQuestion(phrase: string): boolean {
+  for (const [, verbe, suite] of phrase.matchAll(new RegExp(`\\b(?:tu |on |vous |t'|je (?=v)|il (?=fau))${CLITIQUES}([a-z]+)(?:[ -](?:tu|vous|on))?([^.?!;]*)`, 'gu'))) {
+    if (!verbe) continue;
+    if (MODAL.test(verbe)) {
+      const action = new RegExp(`^(?: (?:pas|bien|aussi|vite|encore|maintenant|a|juste|plutot))* ${CLITIQUES}([a-z]+(?:er|ir|re|oir))\\b`, 'u').exec(suite ?? '')?.[1];
+      if (action && !VERBE_QUI_REGARDE.test(action)) return true;
+    } else if (/^fai[st]$/u.test(verbe)) {
+      if (!/^ (?:une? |la |le |l')?(?:resume|liste|inventaire|point|topo|description|quoi)\b/u.test(suite ?? '')) return true;
+    } else if (!VERBE_QUI_REGARDE.test(verbe)) return true;
+  }
+  const verbe = new RegExp(`\\b(?:peux|pourrais|veux|voudrais|sais)[ -]tu ${CLITIQUES}([a-z]+)|\\b(?:derange|gene|embete|possible|moyen|envie|besoin) (?:de |d')${CLITIQUES}([a-z]+)|\\bet si (?:on|tu) ${CLITIQUES}([a-z]+)`, 'u').exec(phrase);
+  const action = verbe?.[1] ?? verbe?.[2] ?? verbe?.[3];
+  if (action && !VERBE_QUI_REGARDE.test(action)) return true;
+  // « Supprimes-tu le cube ? »
+  const inverse = /(?:^|[ ,])([a-z]+)-tu\b/u.exec(phrase)?.[1];
+  if (inverse && !MODAL.test(inverse) && !VERBE_QUI_REGARDE.test(inverse)) return true;
+  // « Le cube en bleu ? », « on peut avoir le cube en bleu ? »
+  return new RegExp(`\\ben (?:${COULEURS})\\b`, 'u').test(phrase) && !/\b(?:est|sont|etait|y a|as|a|reste|contient|vois|deja|bien|vraiment|encore)\b/u.test(phrase.replace(/c'est possible|est-ce qu/gu, ' '));
+}
+
+/** « Tu peux me dire si le cube est supprimé ? » : poli, et seulement une question. */
+const PEUX_TU_ME_DIRE = new RegExp(`\\b(?:peux|pourrais|veux|voudrais|aimerais)(?:[ -]tu)? ${CLITIQUES}(?:dire|montrer|donner|lister|rappeler|voir|verifier|regarder|lire|confirmer|decrire|resumer|compter|savoir|connaitre)\\b[^.?!]*[?]?$`, 'u');
+
+/** La phrase demande-t-elle un geste, même dit comme une question ? Une vraie question qui porte un mot de geste (« où est placé le cube ? ») n'en est pas un. */
+export function geste(texte: string): boolean {
+  const phrase = plat(texte.replace(/«[^»]*»|"[^"]*"|“[^”]*”/gu, ' '));
+  if (PEUX_TU_ME_DIRE.test(phrase)) return false;
+  if (ordreEnQuestion(phrase)) return true;
+  return demandeUnGeste(texte) && (!/[?]$/u.test(phrase) || DEMANDE_D_AGIR.test(phrase));
+}
+
+/** « Dans Dessin, les objets » : rien qu'un nom, c'est qu'il veut voir. */
+const VEUT_LA_LISTE = /(?:^|[,:] ?)(?:et )?(?:tous |toutes )?(?:les|la liste|le contenu|l'inventaire)(?: des| de la| du| de)?(?: [a-z]+){0,3}[ .!]*$/u;
 /**
- * Il a seulement regardé : faut-il dire que rien n'a changé ? Oui dès que la phrase ne demande pas à voir (« vide la
- * scène », « double la taille ») : la phrase ajoutée est vraie de toute façon, aucune liste de verbes à tenir.
+ * Il a seulement regardé : attendait-il un changement ? Oui dès que la phrase ne demande pas à voir (« vide la scène »,
+ * « double la taille ») : aucune liste de verbes à tenir.
  */
-export const attendUnChangement = (texte: string): boolean => demandeUnGeste(texte) || !REGARDE.test(plat(texte));
+export const attendUnChangement = (texte: string): boolean => geste(texte) || !(REGARDE.test(plat(texte)) || VEUT_LA_LISTE.test(plat(texte)));
 
 /**
  * « Qu'est-ce qu'il y a dans Dessin ? » : la lecture que Jarvis fait lui-même avant que le modèle parle. Seulement
@@ -119,9 +158,9 @@ function listeTout(nom: string): number {
  * documents : le modèle inventerait le reste, et ce tour passerait pour un tour où on a regardé.
  */
 export function lectureDOffice(outils: readonly { name: string; parameters: unknown }[], texte: string, history: readonly ChatMessage[]): { tool: string; arguments: Record<string, unknown> } | null {
-  // « Où est placé le cube ? » : le mot d'un geste, mais une question. « Tu peux le supprimer ? » en demande un.
+  // « Où est placé le cube ? » : le mot d'un geste, mais une question. « Tu le supprimes ? » en demande un.
   const phrase = plat(texte);
-  if (demandeUnGeste(texte) && (!/[?]$/u.test(phrase) || DEMANDE_D_AGIR.test(phrase))) return null;
+  if (geste(texte)) return null;
   if (new Set(outils.map((outil) => priseDeLOutil(outil.name)).filter(Boolean)).size !== 1) return null;
   const montreTout = (nom: string): boolean =>
     nom.startsWith('logiciel_lire_') && listeTout(nom) >= 2 && !motsDuNom(nom.slice(nom.indexOf('__') + 2)).some((mot) => /^(?:search|find|chercher|trouver|documents?)$/u.test(mot));

@@ -395,6 +395,32 @@ describe('une question sur ce que contient le logiciel', () => {
     expect(tour.vus.at(-1)!.messages.split('Cube (cube, gris, 2 m)').length).toBe(3);
   }, 30_000);
 
+  // Contrôle du 1er janvier, 17 h 32 : un ordre dit comme une question était pris pour une question. Jarvis lisait, et
+  // cette lecture laissait passer l'annonce.
+  it.each([
+    ['Dans Dessin, le cube, tu le supprimes ?', 'C’est fait.'], ['Dans Dessin, le cube, tu le supprimes ?', 'Oui, le cube est supprimé.'], ['Dans Dessin, le cube, tu le supprimes ?', 'C’est supprimé.'], ['Dans Dessin, le cube, tu l’enlèves ?', 'D’accord, c’est fait.'],
+    ['Tu le colories en bleu, le cube de Dessin ?', 'C’est bon, il est bleu.'], ['Dans Dessin, grossis le cube', 'C’est fait, le cube est plus gros.'], ['Dans Dessin, double la taille du cube', 'C’est fait.'], ['Non, plutôt jaune dans Dessin', 'Voilà, il est jaune.'],
+    // Une tournure que la règle des gestes ne connaît pas : la lecture a lieu, l'annonce ne sort pas quand même.
+    ['Dans Dessin, le cube, ouste ?', 'C’est supprimé.'], ['Dans Dessin, quel cube de trop ?', 'J’ai enlevé le cube.'],
+  ])('« %s » → « %s » deux fois, rien de lancé : jamais montré', async (phrase, dit) => {
+    for (const script of [[{ say: dit }, { say: dit }], [appel(LISTER), { say: dit }, { say: dit }]]) {
+      const { dire, prises } = await monter();
+      await prises.regler('dessin', 'list_objects', 'lecture');
+      await dire('Qu’est-ce qu’il y a dans Dessin ?', [{ say: 'Il y a un cube gris.' }]);
+      const { reponse } = await dire(phrase, script);
+      expect(reponse).toMatch(/rien changé|rien lancé/u);
+      expect(reponse.replace(/Ce n'est pas fait/u, '')).not.toMatch(/fait|supprimé|enlevé|bleu|jaune|gros/u);
+    }
+  }, 30_000);
+
+  it('il a regardé puis dit « c’est fait » : relancé une fois, et s’il le fait, c’est montré', async () => {
+    const { dire, prises } = await monter();
+    await prises.regler('dessin', 'list_objects', 'lecture');
+    const tour = await dire('Dans Dessin, le cube, tu le supprimes ?', [appel(LISTER), { say: 'C’est fait.' }, appel(SUPPRIMER, { name: 'Cube' }), { say: 'Le cube est supprimé.' }]);
+    expect(tour.cartes).toHaveLength(1);
+    expect(tour.reponse).toBe('Le cube est supprimé.');
+  }, 30_000);
+
   it('réponse de mémoire à un geste : Jarvis ne regarde pas à la place, et ne dit pas que c’est fait', async () => {
     const { dire, prises } = await monter();
     await prises.regler('dessin', 'list_objects', 'lecture');
