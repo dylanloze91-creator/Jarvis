@@ -10,7 +10,7 @@
 import { looksLikePenseBeteIntent } from '../pensebete/intent.js';
 import { toPhrase, trimRequest } from '../pensebete/phrase.js';
 import type { ContenuCommande } from './commandes.js';
-import { demandeUnTexte } from './garde.js';
+import { demandeUnTexte, VEUT } from './garde.js';
 import { cleArticle, effacer, lireAncien, lireChangement, marquer, MOIS_DITS, motsDuClient, PRODUIT, QUANTIEME, SEMAINE, type Changement } from './lecture.js';
 import { lireMontants, lireNombre, NOMBRE } from './montant.js';
 
@@ -18,9 +18,9 @@ import { lireMontants, lireNombre, NOMBRE } from './montant.js';
 export type OrdreDuClient = { sorte: 'corriger'; change: Changement; sur: boolean } | { sorte: 'pas-compris' } | { sorte: 'annuler' | 'livree'; sur: boolean };
 
 /** Les mots du geste : ils disent qu'on change, pas quoi. */
-const GESTE = /^(?:decale[rz]?|repousse[rz]?|reporte[rz]?|avance[rz]?|deplace[rz]?|change[rz]?|modifie[rz]?|corrige[rz]?|rectifie[rz]?|remplace[rz]?|passe(?:nt|r|ra|z)?|mets|met|mettre|prend|prends|prendra|prennent|veut|veulent|voudrait|voulait|aimerait|prefere|preferait|demande|paye|payera|paiera|baisse[rz]?|augmente[rz]?|monte[rz]?|livre[rz]?|livree?s?)$/;
+const GESTE = /^(?:decale[rz]?|repousse[rz]?|reporte[rz]?|avance[rz]?|deplace[rz]?|change[rz]?|modifie[rz]?|corrige[rz]?|rectifie[rz]?|remplace[rz]?|passe(?:nt|r|ra|z)?|mets|met|mettre|prend|prends|prendra|prennent|veut|veulent|voudrait|voulait|aimerait|prefere|preferait|demande|garde|gardera|souhaite|souhaiterait|paye|payera|paiera|baisse[rz]?|augmente[rz]?|monte[rz]?|livre[rz]?|livree?s?)$/;
 /** Ceux qui ne disent rien de plus. */
-const PETITS = /^(?:finalement|plutot|maintenant|desormais|dorenavant|du|coup|en|fait|au|final|note|notes|noter|retiens|que|qu|n|ne|elle|il|elles|ils|sa|son|ses|cette|date|jour|doit|devra|faut|faudra|faudrait|dois|etre|sera|seront|est|sont|prevue?s?|se|s|y|mais|alors|jarvis|non|oui|nouveau|nouvelle|vers|jusqu|besoin|a|chez|m|ce|tiens|peut|pourra|peux|lui)$/;
+const PETITS = /^(?:finalement|plutot|maintenant|desormais|dorenavant|du|coup|en|fait|au|final|note|notes|noter|retiens|que|qu|n|ne|elle|il|elles|ils|sa|son|ses|cette|date|jour|doit|devra|faut|faudra|faudrait|dois|etre|sera|seront|est|sont|prevue?s?|se|s|y|mais|alors|jarvis|non|oui|nouveau|nouvelle|vers|jusqu|besoin|a|chez|m|ce|tiens|peut|pourra|peux|lui|seule?|seulement|juste)$/;
 const DIRE = /(?:^| )(?:vient (?:juste )?(?:de|d) (?:me |m )?(?:dire|demander|rappeler|ecrire|prevenir|appeler|telephoner)|a (?:appele|rappele|telephone)|(?:m|nous) a (?:bien |juste )?(?:dit|demande|ecrit|appele|rappele|prevenu|confirme)|a change d avis|(?:pour|et) me (?:dire|demander))(?: qu?e?(?= ))?(?= |$)/;
 /** Il revient sur ce qui est noté. */
 const REVIENT = /(?:^| )(?:finalement|en fait|du coup|plutot|au lieu|desormais|maintenant|a la place|au final|a change d avis|dorenavant)(?= |$)/;
@@ -29,6 +29,12 @@ const PAS_UNE_VALEUR = /(?:^| )(?:plus(?! que )|moins|aussi|encore|ajoute[rz]?|r
 /** Un autre ordre, qui parle de la commande en passant. */
 const AUTRE_ORDRE = /^(?:re)?fai[st](?= )|(?:^| )(?:(?:dis|redis|dire|dites|demande[rz]?) (?:a|au|aux|lui|leur)|previen[st]|prevenir|programme[rz]?|alarmes?|minuterie|rappelle[rz]?|rappeler|appelle[rz]?|appeler|envoie|envoyer|ecri[st]|ecrire|redige[rz]?|cherche[rz]?|trouve[rz]?|ouvre|ouvrir|lance[rz]?|joue[rz]?|imprime[rz]?|dessine[rz]?|modelise[rz]?|genere[rz]?|cree[rz]?|calcule[rz]?|explique[rz]?|raconte[rz]?|resume[rz]?|traduis|aide[rz]?|montre[rz]?|affiche[rz]?|lis|lire|conseille[rz]?|propose[rz]?|musique|chanson|minuteur|reveil|rappels?|agenda|calendrier|rendez vous|rdv|reunion|liste|courses|mails?|sms|messages?|photo|image|devis|facture|etiquette|colis|lumieres?|volume|combien|pourquoi|comment|quand|qui)(?= |$)/;
 const SIGNAL = /(?:^| )(?:ajoute[rz]?|rajoute[rz]?|enleve[rz]?|retire[rz]?|supprime[rz]?|double[rz]?|augmente[rz]?|baisse[rz]?|annule[rzes]*|au lieu|finalement|en fait|plutot|en plus|de plus|de moins|a la place|ne (?:veut|prend)|n en (?:veut|prend)|decale[rz]?|repousse[rz]?|reporte[rz]?|avance[rz]?|deplace[rz]?|change[rz]?|modifie[rz]?|corrige[rz]?|rectifie[rz]?|remplace[rz]?|passe(?:nt|r|ra|z)?|mets|mettre|prend|prendra|veut|voudrait|prefere|livree?s?|paye|baisse[rz]?|oublie|laisse tomber)(?= |$)/;
+/** « En rouge », « plus grand », « la taille » : une façon de faire l'article, que le carnet ne range pas à part. */
+const ASPECT = /(?:^| )(?:en (?:rouge|bleu|noir|blanc|vert|jaune|orange|rose|violet|gris|marron|beige|dore|argente?|or|argent|chrome|carbone|couleurs?|mat|brillant|satine|transparent|holographique|reflechissant|vinyle|plus|tout|petit|grand|taille|format|lettres?|[a-z]+ (?:mat|brillant|clair|fonce))s?|plus (?:petit|grand|large|long|court|fin|epais|clair|fonce)e?s?|(?:la|les|une|d|l) (?:autre )?(?:couleur|taille|police|finition|ecriture)s?|(?:le|du) (?:mat|brillant|texte))(?= |$)/;
+/** Une part de ce qui est noté : « la moitié », « le reste ». Le carnet ne la calcule pas. */
+const PART = /(?:^| )(?:la moitie|le double|le triple|le tiers|le reste|la totalite|rien(?: du tout)?|le meme|la meme|les memes|pareil)(?= |$)/;
+/** « Ondine en veut à Paul », « en prend soin » : rien de sa commande. */
+const EN_AUTRE = /(?:^| )(?:(?:m|t|s|lui|nous|vous) en (?:veut|voulait|voudra)|en (?:veut|voulait|voudra) a(?! l unite)|en prend(?:ra)? (?:soin|note|conscience|plein|pour son))(?= |$)/;
 const DATE_DITE = new RegExp(`(?:^| )(?:${SEMAINE.join('|')}|demain|aujourd hui|semaines?|(?:${QUANTIEME}) (?:${MOIS_DITS.join('|')})|(?:le|au) (?:${QUANTIEME}))(?= |$)`);
 const UN_NOMBRE = new RegExp(`(?:^| )(?!une? )${NOMBRE}(?= |$)`);
 
@@ -152,7 +158,9 @@ export function lireOrdreDuClient(text: string, now: Date, contenu: ContenuComma
   // Il change la commande, mais pas avec des mots compris : c'est dit, jamais laissé à un modèle.
   const chiffre = UN_NOMBRE.test(nu) || DATE_DITE.test(nu) || lireMontants(nu).length > 0 || / (?:de|en) (?:plus|moins)(?= |$)/.test(nu);
   const nomme = contenu.lignes.some((one) => new RegExp(`(?:^| )${cleArticle(one.quoi)}[sx]?(?= |$)`).test(nu));
-  return (explicite && (SIGNAL.test(nu) || chiffre)) || (nomme && chiffre && SIGNAL.test(nu)) ? { sorte: 'pas-compris' } : null;
+  // « Ondine veut les bandeaux en rouge », « n'en prend que la moitié » : la réponse ne dépend pas de ce qu'un modèle en dirait.
+  const veut = VEUT.test(nu) && !EN_AUTRE.test(nu) && (nomme || / en (?:veut|veulent|voudr|voul|pren|aimer|gard|souhait|demand)/.test(` ${nu}`) || ASPECT.test(nu) || PART.test(nu));
+  return veut || (explicite && (SIGNAL.test(nu) || chiffre)) || (nomme && chiffre && SIGNAL.test(nu)) ? { sorte: 'pas-compris' } : null;
 
   function lireNeuve(): Changement | null {
     let geste = explicite;
@@ -171,7 +179,7 @@ export function lireOrdreDuClient(text: string, now: Date, contenu: ContenuComma
     const pieces = /(?:^| |#)en (?:veut|veulent|voudrait|voulait|prend|prendra|prennent|aimerait|faut|faudrait|a commande|a pris)(?= )/.test(sansElle);
     const champ = retirer(/(?<=[ #])(?:(?:le|la|au|les) )?(?:prix|montant|tarif|nombre|quantite)(?: (?:de|d|du)(?=[ #]))?(?=[ #])/)?.[0];
     const nie = /(?:^| |#)(?:ne|n) /.test(plain);
-    if (nie && !/(?:^| )que /.test(plain) && !lireAncien({ ...phrase, plain }, offset)) return null;
+    if (nie && !/(?:^| |#)(?:que|qu) /.test(plain) && !lireAncien({ ...phrase, plain }, offset)) return null;
     // Les mots du geste, sauf « au lieu de » et « plutôt que », qui disent ce qui est remplacé.
     plain = plain.replace(/[^ #]+/g, (mot, place: number, tout: string) => {
       const suite = tout.slice(place).replace(/[ #]+/g, ' ');

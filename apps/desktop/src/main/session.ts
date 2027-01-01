@@ -566,7 +566,7 @@ interface SessionDeps {
   /** Carte 09e — « Jarvis, idée… » : gardée mot pour mot, par règles, avec le chef d'orchestre. Absent : comme avant. */
   idees?: { answer(said: string, confirmee?: boolean): Promise<string | null> };
   /** Carte 15b — « j'ai vendu deux bandeaux… » : noté par règles, sans modèle. Le tour est privé. Absent : rien ne change. */
-  commandes?: Pick<CommandesService, 'regarde' | 'oublie' | 'repond' | 'prepare' | 'concerne' | 'autreTour' | 'bavardage'>;
+  commandes?: Pick<CommandesService, 'regarde' | 'oublie' | 'repond' | 'prepare' | 'concerne' | 'touche' | 'autreTour' | 'bavardage'>;
   /** Carte 15f — « range ce ticket », avec une photo : lu par les yeux, contrôlé par du code, rangé après son oui. Privé. Absent : rien ne change. */
   depenses?: Pick<DepensesService, 'regarde' | 'oublie' | 'jette' | 'repond' | 'photo'>;
   /**
@@ -1766,8 +1766,9 @@ export class ChatSession {
       // au carnet, quelle que soit la phrase.
       // Sauf si la mémoire vient de le garder pour de bon.
       const { commandes } = this.deps;
-      const commandesIci = route.reply === undefined && !learned && (classifyUtterance(input.text) !== 'preference' || suiteDeCommande(input.text)) ? commandes?.concerne(input.text, conversation.id) : null;
-      if (commandesIci) run = sansFausseCorrection(run, commandesIci);
+      const touche = commandes?.touche(input.text) === true;
+      const commandesIci = route.reply === undefined && (!learned || touche) && (classifyUtterance(input.text) !== 'preference' || suiteDeCommande(input.text) || touche) ? commandes?.concerne(input.text, conversation.id) : null;
+      if (commandesIci) run = sansFausseCorrection(run, { ...commandesIci, retenu: learned });
       if (commandes && route.reply === undefined && !route.order) {
         // Un tour qui n'a fait que parler ou lire : on peut encore dire « remets-la ». Un geste (musique, lumière…) change de sujet.
         if (route.team === 'conversation') commandes.bavardage(conversation.id, input.text);

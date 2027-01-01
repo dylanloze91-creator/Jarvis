@@ -41,6 +41,7 @@ import {
   lireGeste,
   lireOrdreDuClient,
   nommeClient,
+  toucheSaCommande,
   lirePaiement,
   questionNue,
   demandeSiCestSur,
@@ -210,6 +211,11 @@ export class CommandesService {
       calme, present: inachevee || this.depuis.has(conversation),
       refuse: () => void (dites && this.depuis.set(conversation, { etat: 'calme', suspens: false, le: this.now() })),
     };
+  }
+
+  /** La phrase nomme un client du carnet et touche à sa commande. */
+  touche(dit: string): boolean {
+    return toucheSaCommande(dit, this.carnet?.commandes ?? []);
   }
 
   /** Une vente commencée il y a peu, dont la question est restée sans réponse : rien n'est au carnet. */

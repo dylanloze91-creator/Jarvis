@@ -1140,6 +1140,45 @@ describe('la correction dite plus tard dans la discussion', () => {
     expect((await jarvis.dire('je suis content de la commande d’Ondine')).reply).not.toMatch(/26 janvier|12 bandeaux/);
   });
 
+  // Renvoi du 1er janvier, 19 h 32 : le modèle dit « c'est fait » sans redire le nom. Aucune de ces réponses ne sort, quels que soient ses mots.
+  const DIX = 'j’ai vendu 10 bandeaux 30 euros pièce à Ondine Vasse, à livrer le 15 janvier';
+  const FAITS = ['D’accord, la commande est mise à jour.', 'Très bien, j’ai réduit la quantité à 5.', 'Très bien, il n’y aura donc qu’un seul bandeau dans la commande.', 'C’est noté !', 'Parfait, je passe la commande en rouge.', 'Ok, j’ai tout arrangé.', 'Les bandeaux seront rouges.', 'C’est dans le carnet.', 'Elle recevra donc 5 pièces.', 'Je m’occupe de la commande tout de suite.', 'La nouvelle quantité est 5.', 'Je viens de la modifier.'];
+
+  it.each(['Ondine n’en prend finalement que la moitié', 'Ondine veut les bandeaux en rouge', 'Ondine préfère en noir finalement', 'Ondine veut changer la couleur', 'Ondine aimerait des bandeaux plus larges', 'Ondine ne veut pas de bandeaux mats', 'Ondine en voulait pas autant'])('« %s » : Jarvis dit lui-même que rien n’a changé', async (dit) => {
+    const jarvis = await neuve(DIX);
+    const tour = await jarvis.dire(dit);
+    expect(tour.reply).toContain('rien n’a changé. Dans ton carnet, il y a : 10 bandeaux');
+    expect(tour.who).toEqual([]);
+    expect(etat(jarvis)).toEqual([10, 3000, 15, 'prise']);
+  });
+
+  it.each([['Ondine ne prendra qu’un bandeau', 1], ['Ondine ne prendra que 4 bandeaux', 4], ['Ondine garde 3 bandeaux', 3]] as const)('« %s » : compris, demandé, puis écrit', async (dit, nombre) => {
+    const jarvis = await neuve(DIX);
+    const tour = await jarvis.dire(dit);
+    expect(tour.reply).toContain('Tu parles de cette commande : 10 bandeaux');
+    expect(tour.who).toEqual([]);
+    await jarvis.say('oui');
+    await jarvis.say('chacun');
+    expect(etat(jarvis)[0]).toBe(nombre);
+  });
+
+  it.each(['j’ai fini la commande d’Ondine', 'pour Ondine ce sera en rouge finalement', 'Ondine a changé d’avis', 'Ondine veut savoir si ses bandeaux sont prêts', 'Ondine m’a dit que finalement ce serait pour son frère', 'la commande d’Ondine est urgente', 'Ondine paiera en deux fois'])('« %s » : laissée au modèle, qui ne peut pas dire « c’est fait »', async (dit) => {
+    for (const fait of FAITS) {
+      // La mémoire peut avoir gardé la phrase : « c'est noté » seul est alors vrai.
+      const jarvis = await neuve(DIX, fait);
+      const tour = await jarvis.dire(dit);
+      if (fait !== 'C’est noté !') expect(tour.reply, fait).not.toBe(fait);
+      expect(etat(jarvis)).toEqual([10, 3000, 15, 'prise']);
+    }
+    for (const juste of ['D’accord.', 'J’ai compris.', 'Je te conseille de la rappeler.', 'N’oublie pas sa commande pour le 15 janvier.', 'J’espère que sa commande lui plaira.', 'Veux-tu que je l’annule ?', 'Je n’ai rien changé au carnet.', 'C’est une belle commande !', 'Sa commande est prévue pour le 15 janvier.'])
+      expect((await (await neuve(DIX, juste)).dire(dit)).reply, juste).toBe(juste);
+  });
+
+  it.each(['Ondine préfère le thé', 'Ondine m’en veut', 'Ondine veut apprendre la guitare', 'Ondine garde son chat', 'Ondine prend soin de ses chats', 'Ondine voulait te dire bonjour', 'Ondine veut du pain', 'Ondine a eu un bébé'])('« %s » n’a rien à voir avec sa commande', async (dit) => {
+    for (const juste of ['Super, ça a dû être un bon moment !', 'Je suis ravi pour elle.', 'Bravo, c’est du beau travail !']) expect((await (await neuve(DIX, juste)).dire(dit)).reply).toBe(juste);
+    expect((await (await neuve(DIX, 'D’accord, la commande est mise à jour.')).dire(dit)).reply).not.toContain('mise à jour');
+  });
+
   it('« Zélie veut 20 stickers à 3 euros pièce » : relue, puis notée ; des pizzas, non', async () => {
     const jarvis = await neuve(ONDINE, 'D’accord.');
     expect((await jarvis.dire('Zélie veut 20 stickers ronds à 3 euros pièce pour vendredi prochain')).reply).toContain('J’ai compris : 20 stickers ronds à 3 € pièce pour Zélie');

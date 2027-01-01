@@ -65,7 +65,7 @@ const uniques = (commandes: readonly ContenuCommande[]): number[] => {
 function autreNombre(reponse: string, commandes: readonly ContenuCommande[]): boolean {
   const lignes = commandes.flatMap((one) => one.lignes);
   const mots = simple(reponse).trim().split(' ');
-  const quantite = /(?<= )(?:quantite|nombre) (?:[a-z]+ ){0,3}(?:de|a) ([a-z0-9]+) /.exec(simple(reponse));
+  const quantite = /(?<= )(?:quantite|nombre) (?:[a-z]+ ){0,3}(?:de|a|est) ([a-z0-9]+) /.exec(simple(reponse));
   if (quantite && lireNombre(quantite[1]!) !== null && !lignes.some((one) => one.quantite === lireNombre(quantite[1]!))) return true;
   const fait = new RegExp(` ca (?:en )?fait (${NOMBRES}) (?!euros|centimes|pour cent|${NOMBRES})`).exec(simple(reponse));
   if (fait && !lignes.some((one) => one.quantite === lireNombre(fait[1]!)) && !uniques(commandes).includes(lireNombre(fait[1]!)! * 100)) return true;
@@ -131,7 +131,7 @@ function autreEtat(reponse: string, commandes: CommandesIci['commandes'], toutes
 
 /** « Une vente n'a jamais été créée dans ton carnet », « je ne trouve pas sa commande » : il y en a une. « Aucune en cours » peut être vrai. */
 const JAMAIS = /(?<!\p{L})(?:(?:commande|vente)s?(?!\p{L})[^.!?]{0,40}(?<!\p{L})(?:jamais (?:été )?(?:créé|noté|enregistré|existé|eu lieu)|n['’]existe|n['’]a pas été (?:créé|noté|enregistré)|n['’](?:est|apparaît) pas dans (?:ton|le|mon|ce) carnet)|(?:aucune?|pas (?:trouvé )?(?:de|la|sa|cette)|trouve pas (?:de|la|sa|cette)|vois pas (?:de|la|sa|cette)) (?:commandes?|ventes?)(?!\p{L}))/iu;
-const dejaLa = (reponse: string): boolean => reponse.split(/(?<=[.!?\n])\s*/u).some((phrase) => JAMAIS.test(phrase) && !/annul|livr|en cours|en attente|pa[iy]|autre|nouvelle/iu.test(phrase));
+const dejaLa = (reponse: string): boolean => reponse.split(/(?<=[.!?\n])\s*/u).some((phrase) => JAMAIS.test(phrase) && !/oubli|annul|livr|en cours|en attente|pa[iy]|autre|nouvelle/iu.test(phrase));
 
 /** « C'est noté comme payé », « reste 40 € impayés », « ce paiement est retenu » : le carnet ne sait rien des paiements. */
 const PAIEMENT_DIT = /(?<!\p{L})(?:not|enregistr|marqu|reten|mémoire)\p{L}*(?!\p{L})[^.!?\n]{0,30}(?<!\p{L})(?:payée?s?|réglée?s?)(?!\p{L})|(?<!\p{L})(?:reste|montant|solde)(?!\p{L})[^.!?\n]{0,40}impayé|(?<!\p{L})(?:paiement|règlement)(?!\p{L})[^.!?\n]{0,20}(?<!\p{L})(?:est|a été) (?:bien |donc |maintenant )*(?:noté|retenu|enregistré|pris en compte|validé|confirmé)/iu;
@@ -193,6 +193,34 @@ export function suiteDeCommande(dit: string): 'nette' | 'courte' | null {
     ? 'nette' : null;
 }
 
+/** Ce qu'un client veut ; « veut venir », « préfère rester » n'en est pas. */
+export const VEUT = /(?:^| )(?:veut|veulent|voudrait|voudraient|voulait|voudra|prend|prends|prendra|prendrait|prennent|prefere|preferent|preferait|aimerait|souhaite|souhaiterait|garde|gardera|choisit|a choisi|demande|refuse)(?! (?:(?:pas|bien|plutot|finalement|juste|me|m|te|t|se|s|nous|lui|y|en|le|la|les|l) )*(?!(?:payer|recevoir|changer|ajouter|retirer|enlever|decaler|avancer|commander|prendre|reprendre|garder|avoir|mettre|noir|premier|dernier|papier|sticker)(?= |$))[a-z]{2,}(?:er|ir|oir|dre|tre|ire|rire)(?= |$))(?= |$)/;
+
+/**
+ * La phrase nomme un client du carnet et touche à sa commande : elle la nomme, ou un de ses articles, ou dit ce que le client
+ * veut. Aucune règle ne l'a prise ; ce qu'un modèle y répond est relu de près, qu'il redise le nom ou pas.
+ */
+export function toucheSaCommande(dit: string, commandes: readonly ContenuCommande[]): boolean {
+  const mots = simple(dit.replace(/[?!.,;]/gu, ' '));
+  const siennes = commandes.filter((one) => nommeClient(dit, one));
+  if (!siennes.length || demandeUneReponse(dit)) return false;
+  return VEUT.test(mots) || /(?<= )(?:commandes?|ventes?|livraison|finalement|en fait|plutot|du coup|d avis|pa(?:ie|ye)[a-z]*|regle|reglera)(?= )/.test(mots) || siennes.some((one) => nommeCommande(dit, { ...one, client: null }));
+}
+
+/** « J'ai réduit », « je viens de passer » : il dit avoir fait, quel que soit le verbe. */
+const A_FAIT = /(?<!\p{L})(?:je (?:l['’]|les |lui |leur |t['’])?(?:en )?ai|j['’](?:y |en )?ai) (?:(?:bien|donc|tout|déjà|aussi|maintenant|désormais|simplement|juste) )*(?!(?:compris|entendu|lu|vu|eu|été|hâte|dit|cru|pensé|oublié|aimé|trouvé|cherché|regardé|vérifié|reconnu|su|pu|voulu|fini|besoin|envie|une?|le|la|les|des|du|deux|accès|aucun)(?!\p{L}))\p{L}+(?:é|ée|és|ées|i|ie|is|it|ite|u|ue|us|ert)(?!\p{L})|(?<!\p{L})je viens (?:de |d['’])\p{L}+/iu;
+/** « Sa commande passe en rouge », « il n'y aura qu'un bandeau », « je réduis la quantité » : à relire si la phrase dit une chose du carnet. */
+const DEVIENT = /(?<!\p{L})(?:(?:n['’])?y aura|aura|auront|sera|seront|recevra|comptera|contient|comprend|passe|passera|devient|c['’]est (?:bien |déjà |maintenant )*(?:dans|au|sur) (?:le|la|ton|ta|sa|mon)|désormais|maintenant|(?:est|sont|a été|ont été) (?:(?:bien|donc|déjà|maintenant|désormais) )*(?!(?:prévue?s?|ravie?s?|jolie?s?|réussie?s?|toujours|ici|aussi|finie?s?|terminée?s?|important\p{L}*)(?!\p{L}))\p{L}+(?:é|ée|és|ées|i|ie|is|ise|ises|it|ite|ites|u|ue|us|ues)(?!\p{L})|je (?:la |le |les |lui |leur |te |l['’]|t['’]|m['’](?:en )?)*(?!(?:suis|peux|sais|vois|pense|crois|comprends|reste|ne|n|te|vous|note|souhaite|serai|propose|recommande|conseille|trouve|espère|imagine)(?!\p{L}))\p{L}+(?:s|e|x|ds|ts|ai)(?!\p{L}))/iu;
+
+/** Une phrase qui touche à la commande d'un client, et rien n'a été écrit : tout ce qui se dit fait est faux, quel que soit le mot. */
+function ditAvoirFait(reponse: string, commandes: readonly ContenuCommande[]): boolean {
+  return reponse.split(/(?<=[.!?\n])\s*/u).some((phrase) => {
+    if (/\?\s*$/u.test(phrase) || /(?<!\p{L})(?:n['’]a|n['’]ai|ne|pas|rien|aucune?)(?!\p{L})[^.!?]{0,20}(?<!\p{L})(?:rien|pas|changé|noté|écrit)(?!\p{L})/iu.test(phrase) || OFFRE.test(phrase) || /(?<!\p{L})(?:esp[éè]r\p{L}*|n['’]oublie|pense à|si)(?!\p{L})/iu.test(phrase)) return false;
+    if (A_FAIT.test(phrase)) return true;
+    return DEVIENT.test(phrase) && (DU_CARNET.test(phrase) || /\d+ pièces/iu.test(phrase) || commandes.some((one) => nommeCommande(phrase, { ...one, client: null })));
+  });
+}
+
 /** « Et si elle en prend 4, ça ferait combien ? » : un calcul, pas ce qui est au carnet. */
 const HYPOTHESE = /(?<!\p{L})(?:si|s['’]il|imagine|suppos\p{L}*|serait|ferait|feraient|co[ûu]terai(?:t|ent)|vaudrait)(?!\p{L})/iu;
 const DU_CARNET = /(?<!\p{L})(?:commandes?|ventes?|devis|carnet|au total|en tout|à livrer|livraison|la pièce|pièce|chacune?|quantité|prix|te doit)(?!\p{L})/iu;
@@ -213,6 +241,8 @@ export interface CommandesIci {
   inachevee?: boolean;
   /** Un autre sujet est venu depuis : « elle me doit combien ? » parle peut-être d'une autre. */
   sujet?: boolean;
+  /** La mémoire vient de garder sa phrase : « c'est noté » est vrai, « la commande est changée » ne l'est pas. */
+  retenu?: boolean;
   /** Ce qu'il a dit. */
   dit?: string;
   now?: number;
@@ -225,7 +255,7 @@ function lien({ commandes, toutes = commandes, sujet, dit = '', calme = false, p
   if (detteDunAutre(dit, toutes) || (sujet && /(?<!\p{L})doi(?:t|vent)(?!\p{L})/iu.test(dit) && !toutes.some((one) => nommeClient(dit, one)))) return { suite: false, calme: false };
   const sorte = suiteDeCommande(dit);
   const deLui = commandes.some((one) => nommeClient(dit, one)) && /(?<= )(?:payee?|reglee?|livree?s?|annulee?|desistee?|pas|change|rappelee?)(?= )/.test(simple(dit)) && !AUTRE_SUJET.test(simple(dit)) && !AILLEURS.test(simple(dit));
-  return { suite: deLui || sorte === 'nette' || (sorte === 'courte' && present), calme: calme && !AUTRE_SUJET.test(simple(dit)) && !AILLEURS.test(simple(dit)) };
+  return { suite: deLui || toucheSaCommande(dit, commandes) || sorte === 'nette' || (sorte === 'courte' && present), calme: calme && !AUTRE_SUJET.test(simple(dit)) && !AILLEURS.test(simple(dit)) };
 }
 
 /** Cette réponse dit-elle quelque chose de faux sur les commandes de la discussion ? `agi` : un outil a vraiment agi. */
@@ -237,7 +267,7 @@ export function reponseFausse(dite: string, ici: CommandesIci, agi = false): boo
   const nommees = commandes.filter((one) => nommeCommande(reponse, one));
   const autrement = commandes.length > 0 && reditAutrement(reponse, nommees.length ? nommees : commandes);
   // Un message à écrire, un calcul : seul « c'est noté, 3 logos » en tête ment.
-  if ((demandeUnTexte(dit) && !/racont|histoire|blague|poème/iu.test(dit)) || HYPOTHESE.test(dit)) return (autrement || ici.inachevee === true) && /^\P{L}*(?:(?:oui|ok|bon|parfait|d['’]accord|très bien)\P{L}+)*(?:c['’]est (?:bien )?(?:not|corrig|chang|modifi|fait|enregistr)|je (?:le |la )?note|j['’]ai (?:bien )?(?:not|corrig|chang|modifi))/iu.test(reponse);
+  if ((demandeUnTexte(dit) && !/racont|histoire|blague|poème/iu.test(dit)) || (HYPOTHESE.test(dit) && !(toucheSaCommande(dit, commandes) && !/^\P{L}*(?:et |donc |alors |bon )*(?:si|s['’]il|imagine|suppos\p{L}*)(?!\p{L})/iu.test(dit)))) return (autrement || ici.inachevee === true) && /^\P{L}*(?:(?:oui|ok|bon|parfait|d['’]accord|très bien)\P{L}+)*(?:c['’]est (?:bien )?(?:not|corrig|chang|modifi|fait|enregistr)|je (?:le |la )?note|j['’]ai (?:bien )?(?:not|corrig|chang|modifi))/iu.test(reponse);
   const client = commandes.some((one) => nommeClient(reponse, one));
   const montant = montantsDe(reponse).length > 0;
   const duCarnet = DU_CARNET.test(reponse);
@@ -252,12 +282,15 @@ export function reponseFausse(dite: string, ici: CommandesIci, agi = false): boo
   const autreChose = detteDunAutre(dit, toutes) || AUTRE_SUJET.test(simple(dit)) || AILLEURS.test(simple(dit));
   if (commandes.length > 0 && (client || parle || commandes.some((one) => nommeClient(dit, one)) || (!autreChose && toutes.every((one) => one.etat === 'annulee') && EN_COURS_NETTE.test(reponse)) || (!autreChose && (suite || calme))) && autreEtat(reponse, commandes, toutes)) return true;
   const annonce = sansAnnulationVraie(reponse, toutes);
+  if (toucheSaCommande(dit, commandes) && ditAvoirFait(annonce, commandes)) return true;
+  // « J'ai mangé avec Ondine », « la commande est mise à jour » : rien ne l'a changée non plus.
+  if (!ici.calme && commandes.some((one) => nommeClient(dit, one)) && annonce.split(/(?<=[.!?\n])\s*/u).some((phrase) => /(?<!\p{L})(?:commande|livraison|quantité)(?!\p{L})/iu.test(phrase) && annonces(phrase, ANNONCE_CHANGE))) return true;
   if (!autreChose && commandes.length > 0 && annonces(annonce, CHANGE_NET)) return true;
   // « C'est noté » tout seul, juste après : il peut parler d'autre chose ; avec un prix, un jour ou l'article, non.
   const precise = montant || article || client || duCarnet || new RegExp(` (?:${JOURS.join('|')}) `).test(simple(reponse));
   if (!(suite || parle || (calme && precise) || (ici.inachevee && ici.present))) return !autreChose && article && autrement && annonces(reponse, ANNONCE_NOTE);
   // « Oui, c'est noté » répond juste à une question, ou à « merci », tant qu'aucun chiffre ne change.
-  const juste = !ici.inachevee && (demandeUneReponse(dit) || isThanks(dit));
+  const juste = !ici.inachevee && (ici.retenu || demandeUneReponse(dit) || isThanks(dit));
   return annonces(annonce, ANNONCE_CHANGE) || (!juste && annonces(annonce, ANNONCE_NOTE));
 }
 
