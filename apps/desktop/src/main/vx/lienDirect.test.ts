@@ -15,7 +15,7 @@ afterEach(() => {
 });
 
 let numero = 0;
-async function monter({ cle = CLE, muet = false, canal: impose = '' } = {}) {
+async function monter({ cle = CLE, muet = false, canal: impose = '', casse = false, sansPriseMs = 60_000 } = {}) {
   const dossier = mkdtempSync(join(tmpdir(), 'jarvis-lien-'));
   finir.push(() => rmSync(dossier, { recursive: true, force: true }));
   const nom = `vx-jarvis-essai-${process.pid}-${(numero += 1)}`;
@@ -35,7 +35,8 @@ async function monter({ cle = CLE, muet = false, canal: impose = '' } = {}) {
         const lu = JSON.parse(ligne) as Record<string, unknown>;
         recus.push(lu);
         if (muet || recus.length > 1) continue;
-        if (lu.cle === CLE) dire({ pret: true });
+        // `casse` : une ligne illisible collée à `pret` fait couper le lien par Jarvis avant qu'il ait demandé.
+        if (lu.cle === CLE) prise.write(`{"pret":true}\n${casse ? '{\n' : ''}`);
         else prise.destroy();
       }
     });
@@ -49,7 +50,7 @@ async function monter({ cle = CLE, muet = false, canal: impose = '' } = {}) {
   const carte = (plus: object = {}) => writeFileSync(join(dossier, FICHIER_LIEN), JSON.stringify({ version: 1, pid: PID, canal: impose || canal, cle, ...plus }));
   carte();
   const vivants = new Set([PID]);
-  const vx = new LiaisonVx({ dossier: () => dossier, active: () => true, vivant: (pid) => vivants.has(pid), toutesLesMs: 20, etatToutesLesMs: 20 });
+  const vx = new LiaisonVx({ dossier: () => dossier, active: () => true, vivant: (pid) => vivants.has(pid), toutesLesMs: 20, etatToutesLesMs: 20, sansPriseMs });
   const arret = new AbortController();
   let remplace = false;
   const avancement: string[] = [];
@@ -123,6 +124,37 @@ describe('une demande à VX par le lien direct', () => {
     m.couper();
     await new Promise((resolve) => setTimeout(resolve, 100));
     expect(existsSync(join(m.dossier, 'demandes'))).toBe(false);
+    m.repondreParFichier(id, 'Intro raccourcie.');
+    expect(await attente).toMatchObject({ etat: 'fait' });
+  });
+
+  it('coupé après `pret`, avant l’envoi : la demande passe par le fichier', async () => {
+    const m = await monter({ casse: true });
+    const attente = m.demander();
+    m.repondreParFichier(await m.parFichier(), 'Intro raccourcie.');
+    expect(await attente).toMatchObject({ etat: 'fait' });
+    expect(m.recus.some((un) => 'texte' in un)).toBe(false);
+  });
+
+  it('coupé sans que VX ait dit « prise » : Jarvis dit vite qu’il ne sait pas, ne redemande pas, et lit la réponse plus tard', async () => {
+    const m = await monter({ sansPriseMs: 60 });
+    const attente = m.demander();
+    const { id } = await m.demande();
+    m.couper();
+    expect(await attente).toMatchObject({ etat: 'rate', texte: expect.stringContaining('Je ne sais pas s’il la fait') });
+    expect(existsSync(join(m.dossier, 'demandes'))).toBe(false);
+    m.repondreParFichier(id, 'Intro raccourcie.');
+    expect(await m.vx.question('etat', true)).toContain('Pour ta demande d’avant : C’est fait dans VX : Intro raccourcie.');
+  });
+
+  it('coupé après « prise » : Jarvis attend la réponse de VX', async () => {
+    const m = await monter({ sansPriseMs: 60 });
+    const attente = m.demander();
+    const { id } = await m.demande();
+    m.dire({ prise: true });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    m.couper();
+    await new Promise((resolve) => setTimeout(resolve, 300));
     m.repondreParFichier(id, 'Intro raccourcie.');
     expect(await attente).toMatchObject({ etat: 'fait' });
   });

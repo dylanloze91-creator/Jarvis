@@ -59,11 +59,12 @@ Une connexion par demande, un message JSON par ligne, dans cet ordre :
 1. Jarvis : `{version: 1, cle}`. Mauvaise clé : VX ferme sans un mot.
 2. VX : `{pret: true}`. Sans lui au bout de 2 secondes, Jarvis coupe et passe par les fichiers : rien n'a encore été demandé.
 3. Jarvis : `{version: 1, id, texte, jusqua}`, la demande des fichiers avec son identifiant.
-4. VX, autant de fois qu'il faut : `{avancement}`, ce qu'il fait ; vide : il réfléchit.
-5. VX : `{version: 1, etat, texte}`, la réponse des fichiers.
-6. Jarvis : `{recue: true}`. Sans cet accusé, VX laisse la réponse dans `reponses\<id>.json`.
+4. VX : `{prise: true}`, tout de suite : il tient la demande.
+5. VX, autant de fois qu'il faut : `{avancement}`, ce qu'il fait ; vide : il réfléchit.
+6. VX : `{version: 1, etat, texte}`, la réponse des fichiers.
+7. Jarvis : `{recue: true}`. Sans cet accusé, VX laisse la réponse dans `reponses\<id>.json`.
 
-- **Jamais deux fois** : une demande partie par le lien n'est jamais redéposée en fichier. Lien coupé ensuite : VX continue, et Jarvis lit la réponse dans le fichier.
+- **Jamais deux fois** : une demande partie par le lien n'est jamais redéposée en fichier. Lien coupé ensuite : VX continue, et Jarvis lit la réponse dans le fichier. Coupé sans `prise` : au bout de dix secondes, Jarvis dit qu'il ne sait pas si VX la fait, et ne redemande rien.
 - `vx-lien.json` ne compte que s'il vient du même programme que `vx-etat.json`, et Jarvis n'ouvre qu'un canal de ce PC.
 - L'avancement se montre dans la fenêtre du PC et n'est gardé nulle part.
 

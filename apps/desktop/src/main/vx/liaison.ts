@@ -17,6 +17,8 @@ export const FICHIER_MONTAGE_AUTO = 'vx-montage.json';
 export const DEMANDE_MAX_MS = 10 * 60_000;
 /** VX rouvre un fichier pendant qu'on le lit : un seul raté ne veut pas dire « fermé ». */
 const ABSENCES = 3;
+/** Lien coupé sans que VX ait dit tenir la demande : le temps d'une réponse déjà en route, pas dix minutes. */
+const SANS_PRISE_MS = 10_000;
 
 export interface LiaisonVxDeps {
   dossier: () => string;
@@ -28,6 +30,7 @@ export interface LiaisonVxDeps {
   toutesLesMs?: number;
   etatToutesLesMs?: number;
   demandeMaxMs?: number;
+  sansPriseMs?: number;
 }
 
 export interface AttenteVx {
@@ -114,7 +117,11 @@ export class LiaisonVx {
       return directe ?? (await this.reponse(id));
     };
     let coupe = !lien;
-    void lien?.fini.then(() => (coupe = true));
+    let coupeA = 0;
+    void lien?.fini.then(() => {
+      coupe = true;
+      coupeA = Date.now();
+    });
 
     let absences = 0;
     let etatLu = depose;
@@ -134,6 +141,11 @@ export class LiaisonVx {
         if (await retirer()) return rate('VX n’a pas pris la demande : je l’ai retirée, rien n’a changé.');
         this.enSuspens.add(id);
         return rate('VX a pris la demande, mais il n’a pas encore répondu. Je ne sais pas si c’est fait : regarde dans VX.');
+      }
+      if (lien && coupeA && !lien.prise() && Date.now() - coupeA >= (this.deps.sansPriseMs ?? SANS_PRISE_MS)) {
+        // Jamais redemandée toute seule : VX la fait peut-être.
+        this.enSuspens.add(id);
+        return rate('Le lien avec VX s’est coupé juste après ta demande. Je ne sais pas s’il la fait : regarde ton montage avant de me la redemander.');
       }
       if (Date.now() - etatLu >= (this.deps.etatToutesLesMs ?? 2000)) {
         etatLu = Date.now();

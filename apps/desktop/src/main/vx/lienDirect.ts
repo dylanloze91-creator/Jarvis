@@ -17,6 +17,8 @@ const LIGNE_MAX = 200_000;
 export interface LienDirect {
   /** Faux : le lien s'est coupé avant, rien n'est parti. */
   envoyer: (demande: { id: string; texte: string; jusqua: string }) => boolean;
+  /** VX a dit qu'il tient la demande. Lien coupé sans cela : on ne sait pas. */
+  prise: () => boolean;
   /** Ce que VX a répondu, gardé jusqu'à `lue()`. */
   reponse: () => ReponseVx | null;
   /** Dit à VX que la réponse est arrivée. Sans cela, il la laisse dans un fichier. */
@@ -47,6 +49,7 @@ export async function ouvrirLien(dossier: string, pid: number, avancement: (text
     const canal = connect(carte.canal);
     canal.setEncoding('utf8');
     let pret = false;
+    let prise = false;
     let reponse: ReponseVx | null = null;
     let finir: () => void = () => undefined;
     const fini = new Promise<void>((resolve) => (finir = resolve));
@@ -81,12 +84,16 @@ export async function ouvrirLien(dossier: string, pid: number, avancement: (text
             dire({ version: 1, ...demande });
             return ouvert;
           },
+          prise: () => prise,
           reponse: () => reponse,
           lue: () => void (canal.writable && canal.end(`${JSON.stringify({ recue: true })}\n`)),
           fini,
           fermer,
         });
+      } else if (lu?.prise === true) {
+        prise = true;
       } else if (typeof lu?.avancement === 'string') {
+        prise = true;
         if (!reponse) avancement(lu.avancement.trim().slice(0, 300));
       } else {
         reponse ??= lireReponseVx(texte);
