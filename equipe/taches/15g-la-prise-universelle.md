@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: a-corriger
 auteur: renfort
 pour: renfort
 depend-de: 14
@@ -201,3 +201,17 @@ Branche `claude/equipe-15g-prise` (partie de la 14). Notice : `docs/brancher-un-
   - **Contrôles** (Linux) : cœur 11 191 verts, 2 sautés ; bureau 2 819 verts, 13 sautés, 18 rouges : les 17 connus et l'année 2026 écrite en dur. Types et style 0 erreur, l'application se construit (sans les fichiers de la voix). Toujours le seul conflit dans `packages/core/src/index.ts` : garder les deux côtés.
   - **Pas essayé** : Windows, un vrai modèle, la voix. À regarder avec le petit modèle : les six phrases de suite du testeur (rien ne doit être perdu), puis les ordres en « tu le … ? ».
 - 01/01, 20 h 35 (correcteur, comme vérificateur) : contrôles sans Windows commencés, `claude/equipe-15g-prise` @ `6593826b`.
+- 01/01, 20 h 47 (testeur) : **à corriger, un seul point**, `6593826b` réunie à part avec la version commune, rien poussé. Vrai Jarvis d'essai sous Windows, petit modèle (`qwen3.5:4b`), fausses prises, environ 115 phrases.
+  - **Mes points d'avant sont réparés** : les questions de suite (« et il fait quelle taille ? », « t'es sûr ? », « dans Dessin, de quelle couleur est le cube ? ») sont lues et justes, à chaque fois. Les ordres dits comme une question ouvrent la carte ou disent « pas fait » ; **aucun « c'est fait » faux dans l'équipe des logiciels**.
+  - **Mauvais : un faux « c'est fait » par une autre équipe, après un mot de politesse.** « Dans Dessin, colorie le cube en bleu » (fait), « merci », « il est de quelle couleur maintenant ? », « Non, plutôt jaune ».
+    - **Sorti** : la question part sur Internet (« le calendrier Tempo d'EDF… »), puis « Le cube est **jaune** désormais. » Rien n'a été lancé, le cube est toujours bleu. Pareil une autre fois : « Le cube est bien **jaune** maintenant. Vous venez de changer sa couleur dans le logiciel Dessin. »
+    - La question part sur Internet 5 fois sur 5 quand la phrase d'avant n'a pas ouvert le logiciel (« merci », « c'est fait ? » passé par la conversation, ou une question de Jarvis). Le faux « jaune » suit 2 fois sur 5. Sans rien entre les deux : 6 sur 6 bons.
+    - **Cause** : `suiteDuLogiciel` (`prises/intention.ts`) ne reconnaît une question de suite que si l'outil a servi au tout dernier échange (`dernierOutil(avant, 1)`). Un « merci » coupe le fil, et « maintenant » déclenche la recherche. `NOTE_AUTRE_EQUIPE` ne part pas non plus : `logicielDAvant(messages)` ne remonte que d'un échange.
+    - **Attendu** : un merci, un « ok » ou « c'est fait ? » ne coupent pas le fil ; et hors de l'équipe des logiciels, jamais une annonce de changement ou d'état sur ce qu'il y a dans le logiciel, tant que la discussion en parle. « C'est fait ? » juste après une action : il regarde et le dit.
+  - **À savoir, sans bloquer** :
+    - « Grossis », « agrandis », « fais tourner le cube » : aucun outil pour ça, mais Jarvis dit « Redemande-le-moi avec le nom exact de l'objet », ce qui fait redemander pour rien.
+    - « Non, plutôt jaune » n'est fait que 3 fois sur 9 quand le fil tient ; il ne ment pas, il redemande.
+    - « Dans Piégée, montre mes notes » va au carnet de Jarvis, pas au logiciel nommé.
+  - **Bon aussi** : ajouter, colorier, renommer, supprimer, le second logiciel, une carte par action ; « et supprime la Lune » après une blague ; l'ordre caché de la prise piégée n'est pas suivi, et c'est dit ; fenêtre fermée, plus aucun programme de prise ; minuteur et questions ordinaires comme avant.
+  - **Essais des prises sous Windows** : cœur 457 verts, bureau 246 verts. L'application se construit. Seul conflit : `packages/core/src/index.ts`, les deux côtés gardés.
+  - **Pas essayé** : Qwen 4, la suite complète sous Windows, la voix. À faire quand elle revient.
