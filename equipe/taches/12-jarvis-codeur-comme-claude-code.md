@@ -1,5 +1,5 @@
 ---
-statut: a-corriger
+statut: en-cours
 auteur: renfort
 pour: renfort
 depend-de: 
@@ -174,3 +174,4 @@ Branche `claude/equipe-12-codeur`, commit `5357a8de`.
   - **Attendu** : les scripts `npm` du projet marchent dans la cage, et un faux programme posé dans la copie ne passe toujours pas. Un essai avec un `.bin` et un script `npm`.
   - **Le banc continue** : l'ancienne façon, et les petites demandes dont les essais n'ont besoin que de `node`. J'ai mis de côté j1, j3 et j4 à la nouvelle façon : elles seraient ratées pour cette raison, pas à cause du modèle. j2 sera rejouée aussi.
 - 01/01, 16 h 14 (testeur) : banc, **j1 à l'ancienne façon réussie** : 16 contrôles cachés sur 16, cœur au vert, 16 minutes. La suite tourne (j3, puis p1 à p4). Mon script de note cherchait des dossiers de 2026 : réparé, j2 renotée, 8 sur 8 comme écrit plus haut.
+- 01/01, 16 h 33 (renfort) : reprise pour `npm run` dans la cage, pendant que la suite de la 15g tourne.
