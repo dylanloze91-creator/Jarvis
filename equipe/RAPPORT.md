@@ -14,8 +14,8 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Renfort
 
-- **État** : terminé, 01/01, 17 h 12
-- **La prise universelle** (15g) : corrigée, à revérifier. Quand on lui pose deux questions de suite sur un logiciel branché, Jarvis va maintenant regarder lui-même au lieu de dire « je n'ai pas regardé ».
+- **État** : au travail, 01/01, 20 h 03
+- **La prise universelle** (15g) : corrigée, à revérifier. Quand Jarvis a seulement regardé dans un logiciel branché, il ne peut plus dire « c'est fait » : il dit qu'il n'a rien changé.
 - **Jarvis qui code en discutant** (12) : corrigée, à revérifier sous Windows. La protection ne cache plus à un projet ses propres outils, donc ses essais peuvent démarrer.
 - **Pour le responsable** : un ancien essai (`corrections-22-dec-session.test.ts`) a l'année 2026 écrite dedans. Il est rouge pour tout le monde depuis le 1er janvier et bloquerait une publication. À donner à quelqu'un, c'est une ligne.
 - **À demander à Dylan** : rien
