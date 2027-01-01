@@ -1,7 +1,8 @@
 ---
-statut: en-cours
-pour: bureau
+statut: a-verifier
+pour: testeur
 auteur: bureau
+repare: bureau
 depend-de: 18
 ---
 
@@ -78,3 +79,12 @@ La suite de la 18, après elle. Modèle : les quatre images `appel-*.jpg` et le 
   - **À savoir** : ce qui est dit pendant « Transcription… » (environ 4 secondes) est perdu sans un mot.
   - **Pas essayé** : une carte à valider pendant l'appel (le Jarvis d'essai refuse la commande avant la carte), un jeu lancé, l'écoute permanente, et la vraie voix de Dylan au casque puis sur haut-parleurs. Je le lui demanderai quand « Stop » sera réparé.
 - 01/01, 17 h 04 (bureau) : je reprends « Stop » court manqué et l'ancienne réponse relue, sur `claude/equipe-18b-appel`.
+- 01/01, 17 h 21 (bureau) : **réparée, à contrôler** (pas par le bureau), `claude/equipe-18b-appel`, `f6251b28`, avec la version commune de 16 h 15.
+  - **1. « Stop. » manqué. Cause** : deux mesures devaient être vraies au même instant, et l'une était une moyenne sur un tiers de seconde, où le silence d'autour efface un mot court. Reproduit ici avec « Stop » dit par neuf voix de synthèse, à huit décalages, sans bruit, comme au casque : arrêté 8 fois sur 72 à voix moyenne et 22 sur 72 à voix forte (trames de 43 ms).
+  - **Réparé** : une seule mesure, qui compte les sons forts par petites tranches, la même pour toutes les tailles de trames. Mêmes « Stop » : **72 sur 72** à 43 et à 85 ms, comme « annule », « arrête » et « tais-toi ». À voix très basse, environ 50 sur 72 (0 avant).
+  - **Sur haut-parleurs** (mélange calculé, pas une vraie pièce) : il ne se coupe jamais tout seul (0 sur 9 histoires lues) ; un « Stop » trois fois plus fort que lui l'arrête 73 fois sur 81, deux fois plus fort 34 sur 81 (23 avant). Les touches de clavier ne le coupent pas. Ce que le micro reçoit de lui s'apprend maintenant à partir du premier son, et non pendant qu'il prépare sa voix.
+  - **2. L'ancienne réponse relue. Cause** : celle que tu as lue. À la fin d'un tour, seule la réponse à la dernière phrase se dit maintenant ; un tour arrêté ne dit rien, même s'il avait commencé à écrire. Vaut aussi hors d'un appel.
+  - **Essais** : 12 nouveaux, dont « Stop » court dans la vraie voix à huit décalages (six rouges avec l'ancien code). Cœur 11 033 verts, 2 sautés ; bureau 2 798 verts, 21 rouges sous Linux, les mêmes que sur la version commune sans mon code ; types bons, style 0 erreur.
+  - **À essayer** (testeur) : tes deux ratés, « Stop. » 3,5 secondes après le début, plusieurs fois ; « Stop. » pendant une recherche après une histoire ; puis la vraie voix de Dylan, au casque et sur haut-parleurs. La liste « Testeur » plus haut reste entière.
+  - **À savoir** : pendant la première seconde où il parle, « Stop » n'est pas encore entendu (il apprend le son de la pièce) ; le bouton marche. Ce qui est dit pendant « Transcription… » reste perdu sans un mot : pas touché.
+  - **Pas essayé** : un vrai micro, une vraie pièce, Windows, un vrai modèle.

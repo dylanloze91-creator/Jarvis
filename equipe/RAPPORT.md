@@ -57,9 +57,9 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Bureau
 
-- **État** : terminé, 31/12 17 h 00
-- **L'appel en plein écran** (18b) : réparé, à vérifier. « Stop » dit pendant qu'il travaille arrête vraiment le travail. Il reste à l'écouter en vrai, au casque et sur haut-parleurs.
-- **Les commandes à la voix** (15b) : réparées, à vérifier avec le petit modèle. Une commande annulée n'est plus dite due ni en cours, et « quelles commandes j'ai en cours ? » se lit dans le carnet.
+- **État** : terminé, 01/01 17 h 21
+- **Les commandes à la voix** (15b) : réparées, à vérifier avec le petit modèle. « Remets-la » marche plus tard dans la discussion, ou Jarvis demande si c'est bien cette commande. « Lina a payé » reçoit toujours la même réponse : le carnet ne note pas les paiements.
+- **L'appel en plein écran** (18b) : réparé, à vérifier. Un seul « Stop » court suffit dans mes essais avec des voix de synthèse, et Jarvis ne relit plus une ancienne réponse. Reste la vraie voix, au casque et sur haut-parleurs.
 - **À demander à Dylan** : rien
 
 ## Correcteur
