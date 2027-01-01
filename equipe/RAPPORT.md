@@ -64,11 +64,10 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Correcteur
 
-- **État** : terminé, 01/01, 17 h 04
-- **La prise universelle** (15g) : bonne sans Windows. Sans avoir ouvert le logiciel, Jarvis ne dit plus ce qu'il contient. Reste à l'essayer avec un vrai modèle, au retour du PC.
-- **Contrôles** : 09j étape 2, dernière version, bonne sans Windows ; à essayer au testeur Windows avec VX ouvert. 18c bonne aussi.
-- **Pour le responsable** : depuis la fenêtre, une phrase sans « Jarvis » n'est plus contrôlée (15f) ; dans la carte d'autorisation du Développeur, Entrée autorise (ancien, 18c).
-- **À demander à Dylan** : une fois la 06d publiée, toucher « dehors » et regarder si la notification arrive sur son iPhone.
+- **État** : terminé, 01/01, 21 h 50
+- **« Stop » pendant un appel** (18b) : réparation bonne sans Windows, chez le testeur. À essayer d'abord avec des haut-parleurs : qu'il ne reprenne pas la fin de sa propre phrase.
+- **Code comme Claude Code** (12) : bon sans Windows, chez le testeur.
+- **La prise universelle** (15g) : renvoyée. Des réponses justes (« oui, il est sauvegardé ») étaient effacées ; le renfort l'a reprise.
 
 ## Testeur Windows
 
