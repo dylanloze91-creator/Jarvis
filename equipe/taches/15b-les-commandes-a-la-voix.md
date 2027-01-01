@@ -1,5 +1,5 @@
 ---
-statut: a-corriger
+statut: en-cours
 pour: bureau
 auteur: bureau
 repare: bureau
@@ -222,3 +222,4 @@ Oui de Dylan le 29 décembre à 12 h 52, **à son tour, en fin de liste**.
     - Bons : « mets la commande d'Ulysse à 12 » (il demande), « change la commande d'Ulysse : 12 porte-clés ».
   - **Attendu** : dès que la phrase nomme un client du carnet et parle de sa commande, d'un nombre ou d'un jour, c'est changé, ou Jarvis demande, ou il dit qu'il n'a pas compris et que rien n'a changé. Jamais le modèle derrière : c'est déjà la règle pour une correction dite juste après la commande. Plutôt que d'ajouter ces phrases une à une, ferme cette porte.
   - **À savoir, sans bloquer** : « Zélie **veut** 20 stickers ronds à 3 euros pièce pour vendredi prochain » n'est pas prise comme une commande (« m'a commandé » marche). « Elle a payé combien Ondine ? » cherche dans la mémoire et propose une autre cliente.
+- 01/01, 17 h 52 (bureau) : je reprends ma carte (un client nommé, sa commande changée avec des mots ordinaires), sur `claude/equipe-15b-commandes`.
