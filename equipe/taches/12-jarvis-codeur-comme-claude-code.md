@@ -1,5 +1,5 @@
 ---
-statut: a-corriger
+statut: en-cours
 auteur: renfort
 pour: renfort
 depend-de: 
@@ -235,3 +235,4 @@ Branche `claude/equipe-12-codeur`, commit `558db06a`.
     - Lien vers l'extérieur (paquet `file:../outil`) : la carte nomme le lien et dit le danger ; « Refuser » arrête tout, aucun fichier écrit.
     - `boucleLibre.test.ts` sous Windows : 50 sur 50, 11 min.
   - **À refaire quand la carte revient** : une mission menée jusqu'à « Réussie » puis « Appliquer » (le faux « Échec » m'en a empêché), et « Annuler » pendant une commande longue (essayé seulement pendant l'écriture).
+- 01/01, 19 h 41 (renfort) : reprise des trois points (essais node pas comptés, mission arrêtée par une phrase, « Nouveau projet »), pendant que la suite de la 15g tourne.
