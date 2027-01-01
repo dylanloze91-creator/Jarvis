@@ -38,6 +38,8 @@ import {
   schemaPropre,
   sorteOutil,
   suiteDuLogiciel,
+  affirmeSurLeLogiciel,
+  annonceUnChangement,
   texteDuResultat,
   toucheImprimante,
   verifierArguments,
@@ -266,6 +268,7 @@ describe('à qui parle la phrase', () => {
     'je travaille dans Blender depuis deux ans',
     'mon fils apprend à dessiner dans Blender',
     'imprime la pièce qui est dans FreeCAD',
+    'ajoute finir la scène de Blender à mes notes',
     'dessine-moi une boîte de 80 par 50',
     'mets la lumière en rouge',
     'éteins la lumière, je suis sur Blender',
@@ -277,8 +280,37 @@ describe('à qui parle la phrase', () => {
     const history = [createMessage('user', 'dans Blender, ajoute un cube'), createMessage('tool', 'ok', { toolName: 'logiciel_agir_blender__create_object', toolStatus: 'ok' }), createMessage('assistant', 'Le cube est là.')];
     for (const dit of ['mets-le en rouge', 'et supprime la lampe', 'renomme-le en socle', 'maintenant ajoute une sphère', 'fais-le plus grand', 'et déplace-la à gauche']) expect(suiteDuLogiciel(dit, history, BRANCHES), dit).toBe(true);
     for (const dit of ['ajoute du lait', 'ajoute des œufs aux courses', 'éteins-les', 'baisse-le', 'mets-le plus fort', 'mets-la en pause', 'envoie-le', 'combien de temps il reste', 'crée un dossier sur le bureau', 'merci', 'et demain ?', 'imprime-le', 'quelle heure est-il ?']) expect(suiteDuLogiciel(dit, history, BRANCHES), dit).toBe(false);
-    expect(suiteDuLogiciel('mets-le en rouge', [...history, createMessage('user', 'merci'), createMessage('assistant', 'De rien.')], BRANCHES)).toBe(false);
+    // Retour du testeur, 1er janvier : un « merci » ne coupe plus le fil ; une autre demande, si.
+    const apres = (...phrases: string[]) => [...history, ...phrases.flatMap((phrase) => [createMessage('user', phrase), createMessage('assistant', 'D’accord.')])];
+    for (const entre of ['merci', 'ok super', 'Parfait, merci beaucoup !', 'C’est fait ?', 'Et il fait quelle taille ?', 'Top', 'Merci Jarvis'])
+      for (const dit of ['mets-le en rouge', 'Il est de quelle couleur maintenant ?', 'Non, plutôt jaune', 'C’est fait ?', 'et supprime le cube']) expect(suiteDuLogiciel(dit, apres(entre), BRANCHES), `${entre} / ${dit}`).toBe(true);
+    for (const entre of ['raconte-moi une blague', 'il fait quel temps demain ?', 'mets du jazz', 'merci, et rappelle-moi le dentiste', 'ajoute du lait'])
+      for (const dit of ['Il est de quelle couleur maintenant ?', 'Non, plutôt jaune', 'C’est fait ?', 'mets-le en rouge']) expect(suiteDuLogiciel(dit, apres(entre), BRANCHES), `${entre} / ${dit}`).toBe(false);
+    // Rien n'était parti (une question de Jarvis, un outil qui manque) : la phrase parlait quand même du logiciel.
+    const sansOutil = [createMessage('user', 'dans Blender, grossis le cube'), createMessage('assistant', 'Pas d’outil.'), createMessage('user', 'ok merci'), createMessage('assistant', 'De rien.')];
+    expect(suiteDuLogiciel('il fait quelle taille maintenant ?', sansOutil, BRANCHES)).toBe(true);
+    // Il a mis de la musique entre-temps : « plus fort », « une autre » parlent d'elle.
+    const musique = [...history, createMessage('user', 'encore une'), createMessage('tool', 'ok', { toolName: 'spotify_next', toolStatus: 'ok' }), createMessage('assistant', 'Morceau suivant.')];
+    expect(suiteDuLogiciel('et maintenant ?', musique, BRANCHES)).toBe(false);
+    for (const dit of ['merci', 'ok', 'super', 'c’est bon', 'jaune d’œuf ou blanc ?', 'c’est fait pour quoi ?']) expect(suiteDuLogiciel(dit, history, BRANCHES), dit).toBe(false);
     expect(suiteDuLogiciel('mets-le en rouge', history, [])).toBe(false);
+  });
+
+  it('« dans Piégée, montre mes notes » : le logiciel est nommé d’abord, ce ne sont pas celles de Jarvis', () => {
+    expect(logicielsVises('Dans Piégée, montre mes notes', ['piegee'])).toEqual(['piegee']);
+    expect(logicielsVises('Montre mes notes', ['piegee'])).toEqual([]);
+  });
+
+  it('une autre équipe ne dit pas ce qu’il y a dans le logiciel', () => {
+    const history = [createMessage('user', 'Dans Blender, colorie le cube en bleu'), createMessage('assistant', '', { toolCalls: [{ id: '1', name: 'logiciel_agir_blender__set_material', arguments: { name: 'Cube', color: 'bleu' } }] }), createMessage('tool', 'ok', { toolCallId: '1', toolName: 'logiciel_agir_blender__set_material', toolStatus: 'ok' }), createMessage('assistant', 'Le cube est bleu.')];
+    const juge = (demande: string, plus: ReturnType<typeof createMessage>[] = []) => affirmeSurLeLogiciel([...history, ...plus, createMessage('user', demande)], demande, BRANCHES, annonceUnChangement)!;
+    for (const dit of ['Le cube est **jaune** désormais.', 'Le cube est bien jaune maintenant.', 'Vous venez de changer sa couleur dans le logiciel Blender.', 'C’est fait, il est jaune.', 'Il est jaune.', 'Le cube est toujours là.', 'J’ai changé la couleur.']) expect(juge('merci')(dit), dit).toBe(true);
+    for (const dit of ['De rien !', 'Avec plaisir, dis-moi si tu veux autre chose.', 'Je n’ai pas regardé le cube.', 'Un cube est un solide à six faces.', 'Tu veux autre chose ?', 'Je reste à ta disposition.', 'C’est noté.']) expect(juge('merci')(dit), dit).toBe(false);
+    const blague = [createMessage('user', 'raconte-moi une blague'), createMessage('assistant', 'Un bateau.')];
+    expect(juge('et pourquoi un bateau ?', blague)('Le cube est jaune maintenant.')).toBe(true);
+    for (const dit of ['C’est fait.', 'Le bateau est rouge.', 'Il est vert de peur.', 'La pièce de théâtre est à 20 h.', 'Le cube est un solide.']) expect(juge('et pourquoi un bateau ?', blague)(dit), dit).toBe(false);
+    expect(affirmeSurLeLogiciel([createMessage('user', 'bonjour')], 'bonjour', BRANCHES, annonceUnChangement)).toBeNull();
+    expect(affirmeSurLeLogiciel(history, 'merci', [], annonceUnChangement)).toBeNull();
   });
 
   it('les outils du logiciel nommé seulement, et pas plus de dix', () => {

@@ -43,6 +43,7 @@ import { geste } from '../prises/intention.js';
 import { estOutilLogiciel } from '../prises/outils.js';
 import { PAS_ENCORE_REGARDE, questionSeule, QUESTION_SANS_REGARDER, RIEN_CHANGE, supposeUnContenu } from '../prises/sansRegarder.js';
 import { ENTETE_RESULTAT } from '../prises/resultat.js';
+import { isPlainChat, isThanks } from '../vitesse/contexteTete.js';
 import { asksForLater, powerAction } from './pcIntents.js';
 import { looksLikeFileGesture } from './teamIntents.js';
 import { asksForExactData, asksForExample, DATA_RETRY_NOTE, exactDataIn, SeenData, sentenceEnd, UnseenDataFilter, unseenReply, type ExactDatum } from './unseenData.js';
@@ -913,7 +914,7 @@ const GIVES_A_VALUE = /\d|°|(?<!\p{L})(?:degrés?|euros?|dollars?|pour cent|poi
 const CANNOT = /(?<!\p{L})ne (?:sai[st]|peu[xt]|permet) pas(?!\p{L})|(?<!\p{L})n'(?:ai|a) (?:pas|aucun) (?:cet |d'|l'|cette )?(?:outil|commande|moyen)/u;
 /** Carte 15g — ce qu'il y a dans un logiciel ne se devine pas. */
 export const NOT_LOOKED_REPLY = "Je n'ai pas regardé dans le logiciel et je n'y ai rien changé : je préfère ne pas inventer. Redemande-le-moi autrement et je regarderai.";
-export const NOT_DONE_IN_SOFTWARE = "Ce n'est pas fait : je n'ai rien lancé dans le logiciel. Redemande-le-moi avec le nom exact de l'objet.";
+export const NOT_DONE_IN_SOFTWARE = "Ce n'est pas fait : je n'ai rien lancé dans le logiciel. Il n'a peut-être pas d'outil pour ça. Sinon, redemande-le-moi avec le nom exact de l'objet.";
 /** Le modèle dit qu'il ne peut pas : Jarvis le dit avec ses mots, le reste de la phrase pouvait être inventé. */
 export const NO_TOOL_IN_SOFTWARE = "Je n'ai pas regardé dans le logiciel et je n'y ai rien changé : je n'ai pas trouvé d'outil pour ça parmi ceux qu'il me propose.";
 export const NOT_LOOKED_AFTER_FAILURE = "Je n'ai pas réussi à regarder dans le logiciel, et je préfère ne pas inventer ce qu'il contient.";
@@ -1105,6 +1106,8 @@ export interface ClaimGuardOptions {
   handable?: readonly OrchestraTeam[];
   /** Carte 15g — la phrase porte sur un logiciel branché (`logicielsVises`). */
   software?: boolean;
+  /** Carte 15g — la phrase dit-elle ce qu'il y a dans le logiciel dont la discussion parle (`affirmeSurLeLogiciel`) ? */
+  softwareClaim?: ((sentence: string) => boolean) | null;
   onCorrection?: (correction: ClaimCorrection) => void;
 }
 
@@ -1172,6 +1175,9 @@ export class ClaimGuard {
   private claim: ClaimKind | null = null;
   /** Il raconte : la phrase en cours, tant qu'elle n'est pas finie, et si l'une d'elles a été retirée. */
   private telling = '';
+  /** Carte 15g — la phrase en cours d'une autre équipe, et si l'une d'elles parlait du logiciel sans l'avoir vu. */
+  private sceneText = '';
+  private claimedSoftware = false;
   private dropped = false;
   /** Numéros, adresses, chemins : relus avant tout le reste. `null` : rien à relire (code, texte à rédiger, exemple). */
   private unseen: UnseenDataFilter | null = null;
@@ -1553,7 +1559,27 @@ export class ClaimGuard {
   /** Rend le texte qui peut partir tout de suite. */
   private read(said: string, ended = false): string {
     const known = this.unseen ? this.unseen.push(said, ended) : said;
-    return this.take(this.options.told ? this.withoutPromises(known, ended) : known);
+    const kept = this.options.told ? this.withoutPromises(known, ended) : known;
+    return this.take(this.judgesSoftware() ? this.withoutSoftwareClaims(kept, ended) : kept);
+  }
+
+  /** Une autre équipe que Logiciels : ce qu'elle affirme de lui est retiré, phrase par phrase, sauf si elle vient d'agir. */
+  private withoutSoftwareClaims(delta: string, ended: boolean): string {
+    this.sceneText += delta;
+    let out = '';
+    while (this.sceneText) {
+      const at = sentenceEnd(this.sceneText, /^\s*/u.exec(this.sceneText)![0].length);
+      if (at < 0 && !ended) break;
+      const sentence = at < 0 ? this.sceneText : this.sceneText.slice(0, at);
+      this.sceneText = this.sceneText.slice(sentence.length);
+      if (this.options.softwareClaim!(sentence) && !this.actions().some(({ outcome }) => outcome.status === 'ok')) this.replaced = this.claimedSoftware = true;
+      else out += sentence;
+    }
+    return out;
+  }
+
+  private judgesSoftware(): boolean {
+    return Boolean(this.options.softwareClaim) && this.hop.team !== 'logiciels';
   }
 
   private take(delta: string): string {
@@ -1721,7 +1747,20 @@ export class ClaimGuard {
   private finishMessage(event: Extract<AgentEvent, { type: 'assistant_message' }>): AgentEvent[] {
     const calls = event.message.toolCalls?.length ?? 0;
     this.round += 1;
-    let before = this.options.told || this.unseen ? this.read('', true) : '';
+    let before = this.options.told || this.unseen || this.judgesSoftware() ? this.read('', true) : '';
+    if (this.claimedSoftware && calls === 0) {
+      this.options.onCorrection?.({ how: 'phrase', team: this.hop.team, said: event.message.content.trim().slice(0, 300) });
+      // « De rien ! Le cube est bleu. » : « De rien ! » suffit. Une question ou un ordre, eux, attendent une réponse.
+      const thanked = isThanks(this.options.request) || isPlainChat(this.options.request);
+      if (!thanked || !/\p{L}{2}/u.test(this.emitted + this.lead + this.pending)) {
+        before += this.claim ? '' : this.flush();
+        this.claim = null;
+        before += this.say(this.wantsGesture() ? NOT_DONE_IN_SOFTWARE : NOT_LOOKED_REPLY);
+        const content = this.emitted;
+        this.resetMessage();
+        return [...this.asDelta(before), { ...event, message: { ...event.message, content } }];
+      }
+    }
     const invented = this.unseen?.found;
     if (invented) {
       if (calls === 0 && this.hop.canRetry && this.results.length === 0 && !this.emittedInHop.trim()) {
@@ -1976,6 +2015,8 @@ export class ClaimGuard {
               ]),
           });
     this.telling = '';
+    this.sceneText = '';
+    this.claimedSoftware = false;
     this.dropped = false;
     this.repeating = true;
   }

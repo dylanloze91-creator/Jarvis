@@ -468,6 +468,56 @@ describe('une question sur ce que contient le logiciel', () => {
     expect((await dire(phrase, [{ say: 'Bien.' }])).equipe).not.toContain('logiciels');
   }, 30_000);
 
+  // Retour du testeur, 1er janvier, 20 h 47 : un « merci », et la question partait sur Internet, puis « le cube est jaune ».
+  it.each(['Merci', 'Ok super merci', 'C’est fait ?', 'Top'])('« %s » ne coupe pas le fil : la question est lue, l’ordre est fait', async (entre) => {
+    const { dire, prises } = await monter();
+    await prises.regler('dessin', 'list_objects', 'lecture');
+    await dire('Dans Dessin, colorie le cube en bleu', [appel(COULEUR, { name: 'Cube', color: 'bleu' }), { say: 'Le cube est bleu.' }]);
+    await dire(entre, [{ say: 'De rien !' }, { say: 'De rien !' }]);
+    const question = await dire('Il est de quelle couleur maintenant ?', [{ say: 'Jaune.' }, { say: 'Il est bleu.' }]);
+    expect(question.equipe).toEqual(['logiciels']);
+    expect(question.resultats.map((resultat) => resultat.toolName)).toEqual([LISTER]);
+    expect(question.reponse).toBe('Il est bleu.');
+    await dire(entre, [{ say: 'De rien !' }, { say: 'De rien !' }]);
+    const faux = await dire('Non, plutôt jaune', [{ say: 'Le cube est **jaune** désormais.' }, { say: 'Le cube est **jaune** désormais.' }]);
+    expect(faux.equipe).toEqual(['logiciels']);
+    expect(faux.reponse).toMatch(/pas fait/u);
+    expect(faux.reponse).not.toContain('jaune');
+    const vrai = await dire('Non, plutôt jaune', [{ say: 'Le cube est jaune.' }, appel(COULEUR, { name: 'Cube', color: 'jaune' }), { say: 'Le cube est jaune.' }]);
+    expect(vrai.cartes).toHaveLength(1);
+    expect(vrai.reponse).toBe('Le cube est jaune.');
+  }, 30_000);
+
+  it('« c’est fait ? » juste après une action : Jarvis regarde et le dit', async () => {
+    const { dire, prises } = await monter();
+    await prises.regler('dessin', 'list_objects', 'lecture');
+    await dire('Dans Dessin, colorie le cube en bleu', [appel(COULEUR, { name: 'Cube', color: 'bleu' }), { say: 'Le cube est bleu.' }]);
+    const tour = await dire('C’est fait ?', [{ say: 'Oui.' }, { say: 'Oui, le cube est bleu.' }]);
+    expect(tour.resultats.map((resultat) => [resultat.toolName, resultat.status])).toEqual([[LISTER, 'ok']]);
+    expect(tour.reponse).toContain('Oui, le cube est bleu.');
+  }, 30_000);
+
+  it('une autre équipe n’annonce rien sur le logiciel tant que la discussion en parle', async () => {
+    const { dire } = await monter();
+    await dire('Dans Dessin, colorie le cube en bleu', [appel(COULEUR, { name: 'Cube', color: 'bleu' }), { say: 'Le cube est bleu.' }]);
+    expect((await dire('Merci', [{ say: 'De rien ! Le cube est bien jaune maintenant. Dis-moi si tu veux autre chose.' }])).reponse).toBe('De rien ! Dis-moi si tu veux autre chose.');
+    expect((await dire('Merci', [{ say: 'Vous venez de changer sa couleur dans le logiciel Dessin.' }])).reponse).toContain('pas regardé dans le logiciel');
+    const ailleurs = await dire('Tu en penses quoi du jaune moutarde ?', [{ say: 'Joli choix. Le cube est **jaune** désormais.' }]);
+    expect(ailleurs.equipe).not.toContain('logiciels');
+    expect(ailleurs.reponse).not.toContain('désormais');
+    expect(ailleurs.reponse).toMatch(/^Joli choix\. .*rien changé/u);
+    // Le faux n'est pas gardé dans la discussion non plus.
+    expect((await dire('Raconte-moi une blague', [{ say: 'Un bateau rouge entre dans un bar.' }])).reponse).toBe('Un bateau rouge entre dans un bar.');
+    expect((await dire('Et une autre blague', [{ say: 'Fin.' }])).vus.at(-1)!.messages).not.toContain('désormais');
+  }, 30_000);
+
+  it('une réponse lue reste à l’écran après une question', async () => {
+    const { dire, prises } = await monter();
+    await prises.regler('dessin', 'list_objects', 'lecture');
+    for (const [phrase, dit] of [['Le document est bien sauvegardé dans Dessin ?', 'Oui, il est sauvegardé.'], ['Dans Dessin, les objets sont groupés ?', 'Oui, les deux objets sont groupés.'], ['Dans Dessin, quel est l’état de la scène ?', 'La scène est enregistrée.'], ['Qu’est-ce que dit la note dans Dessin ?', 'La note indique que la facture a été envoyée.']] as const)
+      expect((await dire(phrase, [appel(LISTER), { say: dit }, { say: dit }])).reponse, phrase).toBe(`${dit} Je n'ai rien changé dans le logiciel.`);
+  }, 30_000);
+
   it('une réponse juste n’est pas retenue : question polie, outil qui manque, objet absent, merci', async () => {
     const { dire, prises } = await monter();
     await prises.regler('dessin', 'get_object_info', 'lecture');

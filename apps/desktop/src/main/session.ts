@@ -168,7 +168,10 @@ import {
   musicDoubt,
   musicSoundOrder,
   lectureDuContenu,
-  logicielDAvant,
+  affirmeSurLeLogiciel,
+  annonceUnChangement,
+  filDuLogiciel,
+  suiteDuLogiciel,
   lectureDOffice,
   logicielsVises,
   MUST_LOOK_RETRY_NOTE,
@@ -1585,7 +1588,7 @@ export class ChatSession {
         const blocExemples = this.deps.exemplesStyle?.(asks(), team, nomsOutils) ?? '';
         const exemples = blocExemples ? `\n\n${blocExemples}` : '';
         const note = first ? route.note : hopNote(hop, startTeam);
-        const softwareNote = team !== 'logiciels' && this.software().length > 0 && (nommeUnLogiciel(asks(), this.software()) || logicielDAvant(messages) !== null) ? `\n\n${NOTE_AUTRE_EQUIPE}` : '';
+        const softwareNote = team !== 'logiciels' && this.software().length > 0 && (nommeUnLogiciel(asks(), this.software()) || filDuLogiciel(messages, this.software()) !== null) ? `\n\n${NOTE_AUTRE_EQUIPE}` : '';
         const net = softwareNote + (setup.safetyNetNote ? `\n\n${setup.safetyNetNote}` : '');
         toldToModel = [turn.systemPrompt, recap, character, note].filter(Boolean).join('\n');
         const clockNote = clockLinePrompt(new Date());
@@ -1740,6 +1743,8 @@ export class ChatSession {
             handable: teamsNow,
             // Carte 15g : la phrase porte sur ce logiciel, quelle que soit l'équipe qui finit par répondre.
             ...(logicielsVises(asks(), this.software()).length > 0 ? { software: true } : {}),
+            // Et tant que la discussion en parle, une autre équipe ne dit pas ce qu'il y a dedans.
+            softwareClaim: this.software().length > 0 ? affirmeSurLeLogiciel(messages, asks(), this.software(), annonceUnChangement) : null,
             // Carte 04m : la lecture d'office est coupée quand on se reprend ; une météo ou un cours ne sort alors jamais sans relevé.
             ...(repaired && planCurrentInfoTurn(input.text, new Date(), settings.homeLocation ?? null).action !== 'none' ? { mustRead: true } : {}),
           },
@@ -2757,6 +2762,9 @@ export class ChatSession {
     if (!activeOrchestra(settings)) return null;
     // La pièce 3D à l'écran a ses propres suites (« plus haut », « non, 80 de large »).
     if (this.deps.atelier && pourAtelier(text, conversation.messages)) return null;
+    // Carte 15g — « non, plutôt jaune » dans un logiciel branché : collé à la demande d'avant, l'ordre devenait une
+    // question, ou recréait l'objet. L'équipe Logiciels reçoit la phrase telle quelle, avec la discussion sous les yeux.
+    if (suiteDuLogiciel(text, conversation.messages, this.software())) return null;
     return readFollowUp(text, {
       history: conversation.messages.filter((message) => !message.news),
       lastTeam: this.memory.lastTeam.get(conversation.id) ?? null,

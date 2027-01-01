@@ -95,6 +95,21 @@ describe('seulement regardé', () => {
     ['quels objets je peux supprimer ?', 'Le cube et la lampe.'], ['comment je supprime un cube', 'Demande-moi de le supprimer.'], ['ouvre le document et dis-moi le titre', 'Il s’appelle Lampe.'], ['la scène est vide ?', 'La scène est vide.'], ['qu’est-ce qu’il y a', 'Voilà : un cube gris et une lampe.'], ['le cube est droit ?', 'Le cube est incliné.'],
   ])('« %s » → « %s » sort telle quelle', (demande, dit) => expect(dire(dit, demande)).toBe(dit));
 
+  // Contrôle du 1er janvier, 21 h 02 : des réponses justes étaient effacées.
+  it.each([
+    ['Le document est bien sauvegardé dans Dessin ?', 'Oui, il est sauvegardé.'], ['Dans Dessin, les objets sont groupés ?', 'Oui, les deux objets sont groupés.'], ['Dans Dessin, quel est l’état de la scène ?', 'La scène est enregistrée.'], ['Qu’est-ce que dit la note dans Dessin ?', 'La note indique que la facture a été envoyée.'],
+    ['Qu’est-ce qu’il y a dans Dessin ?', 'La sphère est tournée vers le haut.'], ['Qu’est-ce qu’il y a dans Dessin ?', 'Le cube est colorié en gris.'], ['Dans Dessin, quel est l’état de la scène ?', 'Le document a été modifié.'], ['Dans Dessin, le cube est exporté ?', 'C’est exporté.'], ['Dans Dessin, comment sont les objets ?', 'Je vois que les objets sont groupés et que la scène est sauvegardée.'],
+    ['Dans Dessin, où est la sphère ?', 'Elle a été supprimée.'], ['Dans Dessin, où est la sphère ?', 'La sphère a disparu.'], 
+  ])('à une question, ce qui a été lu reste : « %s » → « %s »', (demande, dit) => expect(dire(dit, demande)).toBe(`${dit} ${RIEN_CHANGE}`));
+
+  it.each([['Dans Dessin, on a combien d’objets ?', 'On a trois objets.'], ['Qu’est-ce qu’il y a dans Dessin ?', 'Document sauvegardé.'], ['Dans Dessin, le cube est aligné avec quoi ?', 'Il est aligné et fusionné avec la lampe.'], ['Et le cube ?', 'J’ai quatre cubes dans la liste.']])('« %s » → « %s » : rien à ajouter', (demande, dit) => expect(dire(dit, demande)).toBe(dit));
+
+  it('ce que la lecture dément est retiré, même après une question', () => {
+    expect(dire('Le cube a été supprimé.', 'Dans Dessin, où est le cube ?')).not.toContain('supprimé');
+    expect(dire('La sphère est ajoutée.', 'Qu’est-ce qu’il y a dans Dessin ?')).not.toContain('ajoutée');
+    expect(dire('La facture a été supprimée.', 'Que dit la note ?', 'note: facture supprimée')).toContain('supprimée');
+  });
+
   it('le texte d’un document n’est jamais amputé', () => {
     const note = '- Budget : 30\n- Courses : pain\n- Lettre (supprimé)\nJ’ai appelé le plombier.\nCher Paul, la porte est réparée. Marie';
     expect(dire(note, 'lis-moi la note', note)).toBe(note);
