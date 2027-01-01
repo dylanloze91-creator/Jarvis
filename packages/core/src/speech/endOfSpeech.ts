@@ -80,11 +80,18 @@ export class EndOfSpeechDetector {
   private soundLevel = 0;
   private gapMs = 0;
   private isVoice = false;
+  private begun = false;
 
   constructor(private readonly room = new RoomNoise()) {}
 
   get commandStarted(): boolean {
-    return this.speechMs >= COMMAND_STARTED_SPEECH_MS;
+    return this.begun || this.speechMs >= COMMAND_STARTED_SPEECH_MS;
+  }
+
+  /** Un mot court a été reconnu autrement (« Stop », pendant un appel) : la phrase commence là, son silence de fin aussi. */
+  begin(): void {
+    this.begun = true;
+    this.silenceMs = 0;
   }
 
   /** Une phrase est dite et le silence dure : autant commencer à la transcrire. */

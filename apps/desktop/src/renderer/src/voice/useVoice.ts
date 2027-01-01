@@ -26,7 +26,7 @@ import type { MicrophoneStatus } from './microphone';
 import { createSttRegistry, createTtsRegistry, createWakeWordEngine } from './registries';
 import { wavBlobFromBytes } from './piperWavPlayback';
 import { voixSortante } from './voixSortante';
-import { CouperLaParole, estSonEcho } from './couperLaParole';
+import { CouperLaParole, EntendreUnMot, estSonEcho } from './couperLaParole';
 import { startWakeWhenWindowVisible } from './voiceStartup';
 import { wakeLearningSession } from './wakeLearning/session';
 import { describeWhisperProgress, getWhisperPipeline, subscribeWhisperProgress } from './whisper/pipelineLoader';
@@ -161,6 +161,7 @@ export function useVoice({
   litRef.current = speakingText;
   const disaitRef = useRef<string | null>(null);
   const parDessus = useRef(new CouperLaParole());
+  const unMot = useRef<EntendreUnMot | null>(null);
   const appelRef = useRef(appel);
   appelRef.current = appel;
   /** Le micro est voulu : écoute permanente, ou appel ; jamais pendant un appel au micro coupé. */
@@ -331,6 +332,7 @@ export function useVoice({
     clearMaxDurationTimer();
     sttControllerRef.current = null;
     endOfSpeechRef.current = new EndOfSpeechDetector(roomRef.current);
+    unMot.current = null;
     preparedRef.current = false;
     hotTailRef.current.clear();
     setVoiceState('listening');
@@ -572,15 +574,20 @@ export function useVoice({
             // Sa phrase est finie : ce que le micro a reçu de lui n'est pas un début de phrase.
             parDessus.current.oublier();
             endOfSpeechRef.current = null;
+            unMot.current = null;
             hotTailRef.current.clear();
             return;
           }
-          if ((appelRef.current && lit) || (!started && detector.commandStarted)) {
+          // Il se tait, en appel : un mot court compte (« Stop » n'a pas 150 ms de voix), une toux ou un clic non.
+          const mot = appelRef.current !== null && !lit && (unMot.current ??= new EntendreUnMot(roomRef.current)).entendre(frame, sampleRate);
+          if (appelRef.current ? lit || mot : !started && detector.commandStarted) {
             const decision = session.noteHotSpeech(at, COMMAND_STARTED_SPEECH_MS);
             if (decision === 'capture') {
               if (lit) session.replyCut(at);
               disaitRef.current = lit;
               parDessus.current.oublier();
+              unMot.current = null;
+              detector.begin();
               ttsGenerationRef.current += 1;
               stopPlayback();
               beginFollowUp(hotTailRef.current.drain(), sampleRate);
@@ -588,7 +595,7 @@ export function useVoice({
             }
           }
           // 5.0.62 : plus personne ne lui parle depuis la fin de la réponse → veille.
-          if (!detector.commandStarted && session.pollHot(at) === 'standby') {
+          if ((appelRef.current || !detector.commandStarted) && session.pollHot(at) === 'standby') {
             microphoneLog(`fin de la discussion : ${Math.round(session.followUpMs / 1000)} s sans parole après la réponse`);
             returnToStandby();
           }

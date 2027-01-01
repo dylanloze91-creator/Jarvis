@@ -369,6 +369,38 @@ describe('un appel avec Jarvis (18b)', () => {
     }
   });
 
+  // Renvoi du 1er janvier, 19 h 57 : « Stop. » pendant qu'il travaille en silence était pris ou perdu selon le découpage, jamais à mi-volume.
+  /** Une voyelle : la hauteur d'une voix (120 Hz), et son timbre par-dessus. */
+  const voyelle = (seconds: number, fort: number) => silence(seconds).map((_, i) => { const t = (2 * Math.PI * 120 * i) / RATE; return fort * (Math.sin(t) + 0.7 * Math.sin(4 * t) + 0.5 * Math.sin(5 * t)) / 1.5; });
+  /** Un bruit sans hauteur, toujours le même : toux, souffle, clic. */
+  const bruit = (seconds: number, fort: number) => { let x = 7; return silence(seconds).map(() => { x = (x * 48_271) % 2_147_483_647; return fort * ((x / 2_147_483_647) * 2 - 1); }); };
+  const stopReel = (decalage: number, fort: number) => colle([silence(0.5 + decalage), bruit(0.07, fort / 6), silence(0.06), voyelle(0.11, fort), silence(0.05), bruit(0.015, fort / 3), silence(2.5)]);
+  it.each([0, 8, 16, 24, 32, 40, 48, 56])('« Stop » court pendant qu’il travaille sans parler, à voix pleine ou basse (décalé de %i ms)', async (ms) => {
+    for (const fort of [0.3, 0.1, 0.05]) {
+      ouvrir(true);
+      await geste(voix.appeler);
+      await dire('cherche-moi tout sur les bandeaux');
+      discussion.busy = true;
+      rendre();
+      await entendre(silence(45));
+      transcript = 'Stop.';
+      await entendre(stopReel(ms / 1000, fort));
+      expect(annules, `force ${fort}`).toBe(1);
+    }
+  });
+
+  it('pendant qu’il travaille, ni une toux, ni des touches, ni une porte n’ouvrent une phrase ; l’appel redort après une minute', async () => {
+    await geste(voix.appeler);
+    await dire('cherche-moi tout sur les bandeaux');
+    await geste(() => voix.noteAssistantReply(''));
+    transcript = 'Sous-titres réalisés par la communauté';
+    const porte = silence(0.3).map((_, i) => 0.5 * Math.exp((-i / RATE) * 18) * Math.sin((2 * Math.PI * 60 * i) / RATE));
+    await entendre(colle([silence(1), bruit(0.25, 0.4), silence(0.2), bruit(0.2, 0.3), silence(1), ...Array.from({ length: 30 }, () => [bruit(0.02, 0.3), silence(0.12)]).flat(), porte, silence(3)]));
+    expect(envoye).toHaveLength(1);
+    await entendre(silence(62));
+    expect(voix.inVoiceConversation).toBe(false);
+  });
+
   it('« stop » sans travail en cours, ou hors d’un appel, n’annule rien ; « merci c’est bon » laisse finir', async () => {
     await geste(voix.appeler);
     await dire('stop');
