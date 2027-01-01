@@ -1,7 +1,7 @@
 ---
 statut: a-verifier
 auteur: renfort
-pour: renfort
+pour: testeur
 depend-de: 
 ---
 
@@ -256,3 +256,9 @@ Branche `claude/equipe-12-codeur`, commit `573e7c8d`.
   - **À savoir, sans bloquer** (déjà dans la 5.0.86) :
     - **Reste à réparer, carte à part** : en mode direct, la carte de `package.json` et de `package-lock.json` ne montre toujours pas ce qui change. Revu deux fois : « −1 +1 lignes », puis « Réécrire package-lock.json (2 lignes) », que j'ai refusé ; la mission a fini sans. Cause écrite plus haut (`taskFlow.ts`, `decide`, `if (core)` : `host.ask` sans `diff`).
     - Le mode d'emploi d'une application neuve reste celui du gabarit (`--name …`) : il ne dit pas `npm start`.
+- 01/01, 21 h 27 (correcteur, comme vérificateur) : **Contrôles sans Windows : bon**, `573e7c8d`. Le testeur a fini sa part : il peut réunir. Rien réuni par moi.
+  - **Mes cas** : vrai `node --test` (Node 22), 13 projets inventés, les deux formats : essais verts et rouges comptés juste ; fichier vide, simples vérifications, tout sauté, bloc vide : zéro essai, donc pas de « Réussie ». « Annule » pendant le changement de modèle, avant puis après la conception : mission annulée, la suivante part.
+  - **Les essais voient les défauts** : avec le code de `558db06a`, 7 des nouveaux essais sont rouges (2 du compte, 5 de l'attente et de « Nouveau projet »).
+  - **Contrôles** (Linux) : types bons, style 0 erreur (3 avertissements) ; cœur 11 128 verts, 2 sautés ; bureau 2 721 verts, 14 sautés, 18 rouges : les 17 connus et l'année 2026 écrite en dur.
+  - **À savoir, sans bloquer** : (1) un essai dont le nom ressemble à un fichier (« lit.ts ») n'est pas compté ; (2) si on parle à Jarvis sans arrêt, la mission abandonne après douze essais, en le disant.
+  - **Pas essayé** : Windows, un vrai modèle.
