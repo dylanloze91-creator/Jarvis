@@ -33,7 +33,7 @@ const SIGNAL = /(?:^| )(?:ajoute[rz]?|rajoute[rz]?|enleve[rz]?|retire[rz]?|suppr
 const AUTOUR = /^(?:un|peu|bien|pas|tout|toute|tous|toutes|et|ou|les|la|le|leur|plus|du|de|changer|avoir|autant|trop|assez|cette|fois|quand|meme)$/;
 /** « Je garde la commande », « garde-moi 3 bandeaux » : c'est lui qui garde, pas le client. */
 const LUI_GARDE = /(?:^|(?:^| )(?:je|on|tu|nous|jarvis|et|alors|bon) )(?:(?:la|le|les|l|m|me|te|lui|en) )*garde[rz]?(?= |$)/;
-const PAS_UN_CHOIX = /^(?:tu (?:crois|penses|sais)|est ce|d apres toi|a ton avis|retiens|souviens)(?= )|(?:^| )(?:conseils?|avis|savoir|idees?|photos?|combien|comment)(?= |$)/;
+const PAS_UN_CHOIX = /^(?:tu (?:crois|penses|sais)|est ce|d apres toi|a ton avis|retiens|souviens|note)(?= )|(?:^| )(?:conseils?|avis|savoir|idees?|photos?|combien|comment)(?= |$)/;
 const DATE_DITE = new RegExp(`(?:^| )(?:${SEMAINE.join('|')}|demain|aujourd hui|semaines?|(?:${QUANTIEME}) (?:${MOIS_DITS.join('|')})|(?:le|au) (?:${QUANTIEME}))(?= |$)`);
 const UN_NOMBRE = new RegExp(`(?:^| )(?!une? )${NOMBRE}(?= |$)`);
 
@@ -158,7 +158,7 @@ export function lireOrdreDuClient(text: string, now: Date, contenu: ContenuComma
       change.article = article!;
     }
     const connu = change.lignes !== undefined || change.quantite !== undefined;
-    return { sorte: 'corriger', change, sur: explicite || (connu && (ancien || (change.lignes !== undefined && REVIENT.test(nu)))) };
+    return { sorte: 'corriger', change, sur: !/(?:^| )gard(?:e|era)(?= |$)/.test(nu) && (explicite || (connu && (ancien || (change.lignes !== undefined && REVIENT.test(nu))))) };
   }
   // Il change la commande, mais pas avec des mots compris : c'est dit, jamais laissé à un modèle.
   const chiffre = UN_NOMBRE.test(nu) || DATE_DITE.test(nu) || lireMontants(nu).length > 0 || / (?:de|en) (?:plus|moins)(?= |$)/.test(nu);

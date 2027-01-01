@@ -1115,6 +1115,7 @@ describe('la correction dite plus tard dans la discussion', () => {
     const jarvis = await neuve();
     expect((await jarvis.dire('rappelle-moi de préparer la commande d’Ondine le 12 janvier à 10 heures')).of('route').at(-1)).toMatchObject({ team: 'quotidien' });
     await jarvis.dire('ajoute finir la commande d’Ondine à ma liste de choses à faire');
+    expect((await jarvis.dire('note que Ondine préfère le rouge')).reply).not.toContain('Je n’ai pas compris ce qui change');
     expect(etat(jarvis)).toEqual([2, 3000, 15, 'prise']);
   });
 
@@ -1186,7 +1187,7 @@ describe('la correction dite plus tard dans la discussion', () => {
     expect((await (await neuve(DIX, 'D’accord, la commande est mise à jour.')).dire(dit)).reply).toMatch(/rien n’a changé/i);
   });
 
-  it.each(['garde 3 bandeaux pour la commande d’Ondine', 'je garde juste 3 bandeaux pour la commande d’Ondine', 'garde la commande d’Ondine pour lundi', 'la commande d’Ondine, je la garde jusqu’au 20 janvier', 'la commande d’Ondine est juste pour lundi'])('« %s » : c’est lui qui garde, le carnet ne change pas', async (dit) => {
+  it.each(['garde 3 bandeaux pour la commande d’Ondine', 'je garde juste 3 bandeaux pour la commande d’Ondine', 'garde la commande d’Ondine pour lundi', 'la commande d’Ondine, je la garde jusqu’au 20 janvier', 'la commande d’Ondine est juste pour lundi', 'Ondine garde sa commande jusqu’à lundi', 'finalement Ondine garde 2 bandeaux chez elle'])('« %s » : gardés de côté, le carnet ne change pas', async (dit) => {
     const jarvis = await neuve(DIX, 'D’accord.');
     await jarvis.dire(dit);
     expect(etat(jarvis)).toEqual([10, 3000, 15, 'prise']);
@@ -1197,6 +1198,11 @@ describe('la correction dite plus tard dans la discussion', () => {
       const jarvis = await neuve(DIX, fait);
       expect((await jarvis.say(dit)).reply, fait).toMatch(/rien n’a changé/i);
     }
+  });
+
+  it('juste après la vente, ce qui ne parle pas d’elle sort tel quel', async () => {
+    for (const [dit, juste] of [['en fait je suis fatigué', 'Je te comprends, ça passera.'], ['finalement je vais courir', 'C’est une bonne idée alors.'], ['ma voiture est en rouge', 'Le rouge sera joli.'], ['du coup Ondine ne vient pas', 'Bon, tant pis, ce sera pour une autre fois.'], ['les bandeaux d’Ondine sont beaux', 'Ajoute une petite carte, ça fait toujours plaisir.']] as const)
+      expect((await (await neuve(DIX, juste)).say(dit)).reply, dit).toBe(juste);
   });
 
   it('un très long texte ne bloque pas', async () => {

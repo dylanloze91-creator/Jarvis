@@ -28,11 +28,14 @@ const NIE = /(?<!\p{L})(?:ne|n['’])[^.!?]{0,30}(?:pas|rien|aucun)(?!\p{L})|(?<
 /** « Dis-moi le prix et je le note », « si tu veux, je le change » : une offre. */
 const OFFRE = /(?<!\p{L})(?:dis-(?:le-)?moi|donne-moi|redis|précise|si tu|si vous|dès que|quand tu|tu veux|veux-tu|souhaites-tu|je peux)(?!\p{L})/iu;
 
+/** « Ajoute une petite carte » : un conseil, à faire par lui. */
+const A_LUI_DE_FAIRE = /^\P{L}*(?:ajoute|rajoute|note|change|corrige|modifie|retire|enlève|mets|décale|repousse|avance|livre|confirme|valide|marque|remplace|remets|annule)(?!\p{L})/iu;
+
 /** Morceau par morceau : « c'est noté, il n'y a pas de souci », « c'est corrigé, autre chose ? » annoncent bien. */
 function annonces(reponse: string, lesquelles: RegExp): boolean {
   return reponse.split(/(?<=[.!?\n])\s*/u).some((phrase) => {
     const morceaux = phrase.split(/[,;:]\s+/u);
-    return morceaux.some((morceau, place) => !/\?\s*$/u.test(morceau) && lesquelles.test(morceau) && !NIE.test(morceau) && !morceaux.slice(0, place + 1).some((un) => OFFRE.test(un)));
+    return morceaux.some((morceau, place) => !/\?\s*$/u.test(morceau) && !A_LUI_DE_FAIRE.test(morceau) && lesquelles.test(morceau) && !NIE.test(morceau) && !morceaux.slice(0, place + 1).some((un) => OFFRE.test(un)));
   });
 }
 
@@ -98,7 +101,7 @@ export function reditAutrement(reponse: string, commandes: readonly ContenuComma
 }
 
 /** « Tu peux proposer 25 € pièce », « beaucoup prennent 40 € » : un conseil, pas ce qui est au carnet. */
-const sansConseil = (reponse: string): string => reponse.split(/(?<=[.!?\n])\s*/u).filter((phrase) => !/(?<!\p{L})(?:tu (?:peux|pourrais)|propose|demande-lui|beaucoup|en général|souvent|en moyenne)(?!\p{L})/iu.test(phrase)).join(' ');
+const sansConseil = (reponse: string): string => reponse.split(/(?<=[.!?\n])\s*/u).filter((phrase) => !/(?<!\p{L})(?:tu (?:peux|pourrais)|propose|demande-lui|beaucoup|en général|souvent|en moyenne|environ|d['’]habitude|prix correct)(?!\p{L})/iu.test(phrase)).join(' ');
 
 const EN_COURS = /(?<!\p{L})(?:(?:te|vous|me|nous) (?:doit|doivent|devait)|en (?:cours|attente)|à (?:livrer|préparer|encaisser)|(?:doit|dois|devez) livrer|reste(?:nt)? à|(?:(?:est|encore|toujours) (?:active|valable|maintenue|prévue|d['’]actualité)|de nouveau (?:active|valable|en cours|là)))(?!\p{L})/iu;
 /** « Oui, elle est à livrer », « ta commande est toujours en cours » : quand tout est annulé, c'est faux sans rien nommer. */
@@ -203,7 +206,7 @@ export const PART = /(?:^| )(?:la moitie|le double|le triple|le tiers|le reste|l
 /** « Ondine en veut à Paul », « en prend soin » : rien de sa commande. */
 export const EN_AUTRE = /(?:^| )(?:(?:m|t|s|lui|nous|vous) en (?:veut|voulait|voudra)|en (?:veut|voulait|voudra) a(?! l unite)|en prend(?:ra)? (?:soin|note|conscience|plein|pour son)|prend(?:ra)? (?:le plus grand |grand )?soin)(?= |$)/;
 /** Il change quelque chose, peut-être : « réduit à 5 », « s'est trompée », « hésite ». */
-const BOUGE = /(?<= )(?:finalement|en fait|plutot|du coup|d avis|pa(?:ie|ye)[a-z]*|reglera|reduit|reduira|en (?:re)?(?:prend|prendra|veut|voudrait|commandera|rajoute|ajoute|enleve|retire)|en a (?:trop|assez)|trompee?|hesite|reflechi|a choisi)(?= )/;
+const BOUGE = /(?<= )(?:finalement|en fait|plutot|du coup|d avis|pa(?:ie|ye)[a-z]*|reglera|reduit|reduira|en (?:re)?(?:prend|prendra|veut|voudrait|commandera|rajoute|ajoute|enleve|retire)|en a (?:trop|assez)|trompee?|hesite|reflechi|a choisi|redemande|se desiste|opte|annulerait|repasse a|double|exige|repousse|revient sur|insiste|decide de prendre)(?= )/;
 
 /**
  * La phrase nomme un client du carnet et touche à sa commande : `nette`, elle la nomme, ou un de ses articles, ou dit comment le
@@ -220,8 +223,8 @@ export function toucheSaCommande(dit: string, commandes: readonly ContenuCommand
 
 /** La phrase, d'un bout à l'autre, sans les politesses : « c'est fait », « terminée », « j'ai tout arrangé », « elle passe en priorité ». */
 const SEMBLE_FAIT = [
-  /(?<!\p{L})(?:je (?:l['’]|les |lui |leur |te |t['’]|m['’]en |m['’]y |me )*(?:ai|suis)|j['’](?:y |en )?ai) (?:(?:bien|donc|tout|déjà|aussi|maintenant|désormais|simplement|juste|mise?) )*(?!(?:compris|entendu|lu|vu|eu|été|hâte|dit|cru|pensé|oublié|aimé|adoré|appris|connu|trouvé|cherché|regardé|vérifié|reconnu|su|pu|voulu|ravi|désolée?|là|sûre?|content|besoin|envie|accès)(?!\p{L}))\p{L}+(?:é|ée|és|ées|i|ie|is|it|ite|u|ue|us|ert)(?!\p{L})|(?<!\p{L})je viens (?:de |d['’])\p{L}+/iu,
-  /(?<!\p{L})(?:y aura|aura|auront|sera|seront|recevra|comptera|passe|passera|devient|désormais|dorénavant|c['’]est (?:bien |déjà |maintenant )*(?:dans|au|sur|parti|bon|fait)|à jour|donc|alors|je (?:la |le |les |lui |leur |te |l['’]|t['’]|m['’](?:en )?)*(?:note|retire|réduis|change|corrige|modifie|mets|passe|enlève|ajoute|occupe|décale|annule|prends|prépare|garde|range|inscris|marque|fais|avance|supprime|valide|confirme|ajuste|remplace))(?!\p{L})/iu,
+  /(?<!\p{L})(?:je (?:l['’]|les |lui |leur |te |t['’]|m['’]en |m['’]y |me |te l['’]|te les )*(?:ai|suis)|j['’](?:y |en )?ai) (?:(?:bien|donc|tout|déjà|aussi|maintenant|désormais|simplement|juste|mise?) )*(?!(?:compris|entendu|lu|vu|eu|été|hâte|dit|cru|pensé|oublié|aimé|adoré|appris|connu|trouvé|cherché|regardé|vérifié|reconnu|su|pu|voulu|ri|souri|mangé|ravi|désolée?|là|sûre?|content|besoin|envie|accès)(?!\p{L}))\p{L}+(?:é|ée|és|ées|i|ie|is|it|ite|u|ue|us|ert)(?!\p{L})|(?<!\p{L})je viens (?:de |d['’])\p{L}+/iu,
+  /(?<!\p{L})(?:y aura|aura|auront|sera|seront|recevra|comptera|passe(?:nt|ra|ront)?|devien(?:t|nent)|désormais|dorénavant|en ordre|pris ça en compte|c['’]est (?:bien |déjà |maintenant )*(?:dans|au|sur|parti|bon|fait)|à jour|donc|alors|je (?:la |le |les |lui |leur |te |l['’]|t['’]|m['’](?:en )?)*(?:note|retire|réduis|change|corrige|modifie|mets|passe|enlève|ajoute|occupe|décale|annule|prends|prépare|garde|range|inscris|marque|fais|avance|supprime|valide|confirme|ajuste|remplace))(?!\p{L})/iu,
   /(?<!\p{L}|(?:tu (?:l['’])?|elle |il |on |vous |t['’])(?:as?|avez) (?:bien |déjà )?)(?!(?:adoré|aimé|pensé|oublié|trouvé|cherché|regardé|vérifié|idée|année|journée|soirée|quantité|qualité|côté|été|santé|vérité|beauté|clé|marché|café|prévue?s?|ravie?s?|désolée?|pressée?s?|liberté|difficulté|priorité|volonté|réalité|moitié|préférée?s?|fiancée?|bébé|réussie?s?|méritée?s?|soignée?s?|entrée|durée)(?!\p{L}))\p{L}{3,}ée?s?(?!\p{L})/iu,
 ];
 const RIEN_FAIT = /(?<!\p{L})(?:rien|aucun\p{L}*|ne|n['’]\p{L}+)(?!\p{L})[^.!?]{0,30}(?<!\p{L})(?:rien|pas|changé|noté|écrit|plus|aucun\p{L}*)(?!\p{L})/iu;
@@ -232,23 +235,27 @@ export const CARNET_PAS_TOUCHE = 'Dans ton carnet, rien n’a changé.';
  * passer (« commande clôturée »), et resserrer le tri remplace des réponses justes. Alors, dans le doute, on ne remplace pas :
  * on ajoute ce qui est vrai.
  */
-export function aPreciser(reponse: string, ici: CommandesIci): boolean {
+export function aPreciser(reponse: string, ici: CommandesIci, lu = false): boolean {
   const { commandes, dit = '' } = ici;
   if (!commandes.length || demandeUneReponse(dit) || AILLEURS.test(simple(dit))) return false;
   const mots = simple(dit.slice(0, 400));
   // « Finalement en rouge », « elle les veut en noir », juste après la vente : elle, sans la nommer.
-  const suite = ici.calme === true && !AUTRE_SUJET.test(mots) && (ASPECT.test(mots) || PART.test(mots) || BOUGE.test(mots));
+  const suite = ici.calme === true && !AUTRE_SUJET.test(mots) && !/(?<= )(?:je|j|mon|ma|mes|on|nous|tu)(?= )/.test(mots) && (ASPECT.test(mots) || PART.test(mots) || BOUGE.test(mots));
   if (!suite && !commandes.some((one) => nommeClient(dit, one))) return false;
   const touche = toucheSaCommande(dit, commandes) ?? (suite ? 'peut-etre' : null);
   const nombres = new Set(commandes.flatMap((one) => [...one.lignes.flatMap((ligne) => [ligne.quantite, (ligne.prix?.centimes ?? 0) / 100]), ...uniques([one]).map((centimes) => centimes / 100), ...(one.livraison ? [new Date(one.livraison.at).getDate()] : [])]));
-  return sansConseil(reponse).split(/(?<=[.!?\n])\s*/u).filter((phrase) => !/\?\s*$/u.test(phrase) && !OFFRE.test(phrase) && !/(?<!\p{L})(?:esp[éè]r\p{L}*|n['’]oublie|pense à|si|il faut|tu (?:peux|devrais|pourrais))(?!\p{L})/iu.test(phrase)).some((phrase) => {
-    const morceaux = phrase.split(/[,;:]\s+/u).filter((morceau) => !RIEN_FAIT.test(morceau));
+  return sansConseil(reponse).split(/(?<=[.!?\n])\s*/u).filter((phrase) => !/\?\s*$/u.test(phrase) ).some((phrase) => {
+    const morceaux = phrase.split(/[,;:]\s+/u).filter((morceau) => !RIEN_FAIT.test(morceau) && !OFFRE.test(morceau) && !/(?<!\p{L})(?:esp[éè]r\p{L}*|n['’]oublie|pense à|si|il faut|tu (?:peux|devrais|pourrais))(?!\p{L})/iu.test(morceau));
     const dite = morceaux.join(', ');
     if (!dite) return false;
     if (!ici.retenu && annonceUnChangement(dite)) return true;
+    if (lu) return false;
     const autre = [...dite.matchAll(/\d+(?:[.,]\d+)?/gu)].some(([nombre]) => !nombres.has(Number(nombre.replace(',', '.'))));
-    const semble = autre || SEMBLE_FAIT.some((forme) => forme.test(dite));
-    return touche === 'nette' ? semble : semble && (touche === 'peut-etre' || DU_CARNET.test(dite)) && (autre || DU_CARNET.test(dite) || morceaux.some((morceau) => morceau.split(' ').length <= 8 && SEMBLE_FAIT.some((forme) => forme.test(morceau))) || commandes.some((one) => nommeCommande(dite, { ...one, client: null })));
+    const parle = DU_CARNET.test(dite) || ASPECT.test(simple(dite)) || commandes.some((one) => nommeCommande(dite, { ...one, client: null }));
+    // « Ce sera pour une autre fois », « c'est une bonne nouvelle alors » : il faut qu'il soit question de la commande.
+    const fait = (texte: string): boolean => SEMBLE_FAIT.some((forme, place) => forme.test(texte) && (place !== 1 || touche === 'nette' || parle));
+    const semble = autre || fait(dite);
+    return touche === 'nette' ? semble : semble && (touche === 'peut-etre' || DU_CARNET.test(dite)) && (autre || parle || morceaux.some((morceau) => morceau.split(' ').length <= 8 && fait(morceau)));
   });
 }
 
@@ -352,8 +359,8 @@ export async function* sansFausseCorrection(run: AsyncGenerator<AgentEvent>, rec
   let tenir = sur;
   let agi = false;
   let remplace = false;
-  /** Un outil a servi : la réponse parle de ce qu'il a rendu. */
-  let outil = false;
+  /** Il a lu : la réponse parle de ce qu'il a trouvé, seul un changement annoncé compte. */
+  let lu = false;
   const douteuse = (phrase: string): boolean => annonceUnChangement(phrase) || DU_CARNET.test(phrase) || /annul/iu.test(phrase) || EN_COURS.test(phrase) || ici.commandes.some((one) => nommeCommande(phrase, one));
   const sortir = (texte: string): AgentEvent[] => {
     sorti += texte;
@@ -405,7 +412,7 @@ export async function* sansFausseCorrection(run: AsyncGenerator<AgentEvent>, rec
       }
       yield* rendre();
       if (event.type === 'assistant_message') {
-        if (!remplace && !outil && !event.message.toolCalls?.length && aPreciser(event.message.content || sorti, ici)) {
+        if (!remplace && !agi && !event.message.toolCalls?.length && aPreciser(event.message.content || sorti, ici, lu)) {
           const content = `${(event.message.content || sorti).trimEnd()} ${CARNET_PAS_TOUCHE}`;
           yield { type: 'assistant_delta', delta: ` ${CARNET_PAS_TOUCHE}` };
           ici.refuse?.();
@@ -416,10 +423,13 @@ export async function* sansFausseCorrection(run: AsyncGenerator<AgentEvent>, rec
         sorti = '';
         tenir = !agi && sur;
       }
-      if (event.type === 'tool_result') outil = true;
+
       if (event.type === 'tool_result' && event.outcome.status === 'ok') {
         // Il a cherché ou agi : la réponse parle de ce qu'il a trouvé ou fait.
-        if (isReadOnlyTool(event.outcome.name)) ici = { ...ici, calme: false };
+        if (isReadOnlyTool(event.outcome.name)) {
+          lu = true;
+          ici = { ...ici, calme: false };
+        }
         else agi = true;
         tenir = !agi && relie.suite;
       }
