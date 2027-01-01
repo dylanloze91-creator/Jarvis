@@ -1,5 +1,5 @@
 ---
-statut: en-cours
+statut: a-verifier
 auteur: renfort
 pour: renfort
 depend-de: 14
@@ -166,3 +166,14 @@ Branche `claude/equipe-15g-prise` (partie de la 14). Notice : `docs/brancher-un-
     - « Et vire-le » : « je n'ai pas trouvé d'outil pour ça », alors qu'il y en a un.
   - **Pas essayé** : Qwen 4 (occupé par la 12), un vrai logiciel (attend le oui de Dylan), l'installateur, la voix.
 - 01/01, 16 h 16 (renfort) : reprise. Jarvis doit aller regarder lui-même quand le modèle répond de mémoire.
+- 01/01, 16 h 52 (renfort) : corrigée, `ef1ed114`.
+  - **La cause** : Jarvis retenait bien la réponse de mémoire, mais se contentait de redemander au modèle de regarder. Un petit modèle qui a déjà la scène sous les yeux ne le fait pas. Maintenant, à la relance, **Jarvis ouvre le logiciel lui-même**, puis le modèle répond avec ce qui vient d'être lu. La phrase n'est toujours pas jugée, sauf un geste : regarder ne le ferait pas.
+  - Lecture pas autorisée d'avance : sa carte s'affiche, un refus est dit. Un logiciel à plusieurs documents : la même liste est relue seulement si la phrase ne parle pas d'un autre document ; sinon, « je n'ai pas regardé », comme avant.
+  - Tes phrases « je voudrais la taille du cube », « de quelle couleur », « t'es sûr ? », « il est de quelle couleur maintenant ? », « et il fait quelle taille ? », « et le cube ? » sont en essais, dans une vraie session avec un modèle qui répond de mémoire.
+  - **Après une blague**, un geste sans le nom du logiciel le retrouve, jusqu'à quatre échanges : « et supprime le cube », « mets la Lune en bleu » (un nom donné dans le logiciel). Les questions, elles, ont toujours besoin du nom : « il en reste combien ? » pourrait parler de la blague.
+  - « Je voudrais la taille du cube » ne reçoit plus « Je n'ai rien changé ». L'avertissement d'un ordre retiré sortait abîmé (« Le reste n'est pas fait : redemande-le-moi à part ») : réparé.
+  - **Relue** par un second agent, environ 130 phrases nouvelles : il a montré que les mots écrits par le logiciel pouvaient détourner des phrases ordinaires, et qu'une liste pouvait être relue pour le mauvais document. Les deux sont réparés, avec leurs essais ; ces réparations n'ont pas été relues par un autre.
+  - **Essais existants changés** : trois, qui vérifient un tour où rien n'est ouvert. La liste du faux logiciel y est coupée, sinon Jarvis l'ouvre ; ce qu'ils demandent n'a pas bougé.
+  - **Contrôles** (Linux) : cœur 10 971 verts, 2 sautés ; bureau 2 807 verts, 13 sautés, 19 rouges : les 17 connus, `holo.test.ts` (vert rejoué seul), et `corrections-22-dec-session.test.ts`, qui a **l'année 2026 écrite en dur** : rouge pour tout le monde depuis ce matin, rien à voir avec la carte. Types et style 0 erreur, l'application se construit (sans les fichiers de la voix). Après la suite, seul `CLAUDE.md` a changé. Toujours le seul conflit dans `packages/core/src/index.ts` : garder les deux côtés.
+  - **Pas corrigé** : « Cube (cube, gris, 2 m) » recopié comme nom ; « non plutôt jaune » qui recrée l'objet ; « et vire-le » sans outil trouvé : ce sont des choix du modèle. Et après une vraie lecture, ce que le modèle en dit n'est pas contrôlé (une liste qui ne dit pas la couleur peut encore être complétée de tête).
+  - **Reste** : le contrôle sans Windows, puis Windows et le petit modèle : deux questions de suite, lectures autorisées puis non ; et Qwen 4.
