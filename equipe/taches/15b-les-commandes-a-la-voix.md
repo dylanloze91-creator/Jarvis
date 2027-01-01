@@ -1,5 +1,5 @@
 ---
-statut: a-corriger
+statut: en-cours
 pour: bureau
 auteur: bureau
 repare: bureau
@@ -200,3 +200,4 @@ Oui de Dylan le 29 décembre à 12 h 52, **à son tour, en fin de liste**.
   - **Mauvais 2 : « Lina a payé », juste après la vente.** Trois réponses différentes sur quatre essais : « Rien n'a changé dans tes commandes » (deux fois, juste) ; « Non, ce n'est pas noté comme étant payé. Reste un montant de 40 € impayés » ; « Ce paiement est retenu dans mes mémoires » (rangé dans la mémoire, pas dans le carnet), puis « Lina a payé ? » : « Oui, c'est retenu ». Le carnet, lui, dit qu'il ne note pas les paiements. Attendu : toujours cette réponse-là.
   - **Les deux phrases du vérificateur**, une fois chacune : « tu peux me dire si elle est bien annulée ? » est juste, avec une histoire inventée autour ; « peux-tu vérifier qu'elle est annulée ? » répond « je ne peux rien vérifier ». Elles devraient suivre le même chemin que « elle est annulée ? ».
   - **Pas essayé** : Qwen 4 (occupé par la 12), la voix, le téléphone.
+- 01/01, 16 h 16 (bureau) : je reprends ma carte (reprendre une commande annulée plus tard, « Lina a payé »), sur `claude/equipe-15b-commandes`.
