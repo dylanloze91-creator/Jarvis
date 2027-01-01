@@ -106,6 +106,10 @@ describe('lecture des sorties de tests', () => {
     }
     // Un essai sauté n'a pas tourné ; rien compté reste rien compté ; un bilan vert ne rattrape pas un code d'erreur.
     expect(testsCounted(parseTestOutput('# tests 3\n# pass 0\n# fail 0\n# skipped 3', { exitCode: 0, suite: 'test' }).summary)).toBe(0);
+    // Un fichier sans essai : node dit « tests 1 », et Jarvis n'en compte aucun.
+    for (const vide of ['✔ a.test.mjs (41.2ms)\nℹ tests 1\nℹ pass 1\nℹ fail 0', 'ok 1 - test\\a.test.js\n# tests 1\n# pass 1\n# fail 0'])
+      expect(testsCounted(parseTestOutput(vide, { exitCode: 0, suite: 'test' }).summary)).toBe(0);
+    expect(parseTestOutput('✖ rien (3ms)\n# tests 2\n# fail 0', { exitCode: 0, suite: 'test' })).toMatchObject({ failures: [], summary: '2 tests réussis' });
     expect(testsCounted(parseTestOutput('coucou', { exitCode: 0, suite: 'test' }).summary)).toBeNull();
     expect(parseTestOutput(spec, { exitCode: 1, suite: 'test' }).failures).toEqual(['sortie 1']);
     // Des essais Vitest qui affichent un bilan de node : seul celui de Vitest compte.

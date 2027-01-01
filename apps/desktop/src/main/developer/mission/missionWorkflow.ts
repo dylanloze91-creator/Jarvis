@@ -1754,7 +1754,15 @@ export class MissionWorkflow {
     mission.status = 'task';
     await this.persist();
     const coder = this.modelFor('CODER');
-    await this.switchModel(coder);
+    try {
+      await this.switchModel(coder);
+    } catch (error) {
+      // Hors de toute étape : sans ceci, la mission restait « en cours » pour toujours et bloquait les suivantes.
+      if (this.stopping()) return this.host.emit();
+      this.fail(`Le codeur n’a pas démarré : ${error instanceof Error ? error.message : String(error)}`);
+      await this.persist();
+      return this.host.emit();
+    }
     await this.writeCode(mission.request, {
       model: coder,
       hooks: this.loopHooks(root, coder, this.enrichedPlanContext(context)),
@@ -2127,6 +2135,8 @@ export class MissionWorkflow {
         await this.switchModel(coder);
         modelReady = true;
       } catch (error) {
+        // Annulée pendant l'attente : ce n'est pas une panne (`track` ferme la mission).
+        if (this.stopping()) return this.host.emit();
         modelError = error instanceof Error ? error.message : String(error);
         this.deps.onMissionChatLine?.(`Préparation du modèle ${coder} : échec. ${modelError}`);
         if (attempt === 0) {

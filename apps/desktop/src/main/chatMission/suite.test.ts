@@ -210,4 +210,23 @@ describe('« Nouveau projet » choisi sur la carte de la discussion', () => {
     expect(mission.steps.find((step) => step.id === 'create')).toMatchObject({ status: 'done' });
     expect(existsSync(join(projectsRoot, mission.projectId))).toBe(true);
   }, 120_000);
+
+  it('le modèle qui code ne peut pas se charger après la conception : la mission finit, avec la raison, et n’en bloque pas une autre', async () => {
+    mkdirSync(join(base, 'bloque', 'home'), { recursive: true });
+    const h = createHarness({ base: join(base, 'bloque'), repo, fake, developer: { codeModel: CODE } });
+    await h.instance.validate(repo);
+    const modeles = (h.instance as unknown as { missions: { modelSwitch: { switchTo: (input: unknown) => Promise<void> } } }).missions.modelSwitch;
+    const vrai = modeles.switchTo.bind(modeles);
+    const panne = vi.spyOn(modeles, 'switchTo').mockImplementation(async (input) => {
+      const concu = h.instance.state().mission?.steps.some((step) => step.id === 'design' && step.status === 'done');
+      if (concu) throw new Error('Modèle encore chargé : autre');
+      return vrai(input);
+    });
+    const { mission } = await h.instance.startMission('modify', 'Ajoute la constante zeta dans src/zeta.ts', true, 'jarvis');
+    expect(panne).toHaveBeenCalled();
+    expect(mission).toMatchObject({ status: 'failed' });
+    expect(mission?.summary).toContain('Modèle encore chargé : autre');
+    panne.mockRestore();
+    expect((await h.instance.startMission('modify', 'Ajoute la constante eta dans src/eta.ts', true, 'jarvis')).mission?.id).not.toBe(mission?.id);
+  }, 120_000);
 });

@@ -50,7 +50,7 @@ export function createModelSwitch(): {
     settle?: () => Promise<void>;
     signal?: AbortSignal;
     /** Pour les essais. */
-    wait?: (ms: number) => Promise<void>;
+    wait?: (ms: number, signal?: AbortSignal) => Promise<void>;
   }): Promise<void>;
 } {
   let tail: Promise<void> = Promise.resolve();
@@ -114,7 +114,7 @@ async function prepare(
     timeoutMs: number,
     op: (signal: AbortSignal) => Promise<T>,
   ) => Promise<T>,
-  around: { settle?: () => Promise<void>; signal?: AbortSignal; wait?: (ms: number) => Promise<void> } = {},
+  around: { settle?: () => Promise<void>; signal?: AbortSignal; wait?: (ms: number, signal?: AbortSignal) => Promise<void> } = {},
 ): Promise<void> {
   const started = Date.now();
   log(`Préparation du modèle ${model}`);
@@ -146,14 +146,24 @@ async function prepare(
     log(`${left.message} : rechargé entre-temps, nouvel essai`);
     await around.settle?.();
     stopIfAborted();
-    await (around.wait ?? pauseFor)(betweenTries(attempt));
+    await (around.wait ?? pauseFor)(betweenTries(attempt), around.signal);
   }
   log(
     `Modèle prêt ${model} (${Date.now() - started} ms). Les autres modèles chargés ont été libérés.`,
   );
 }
 
-const pauseFor = (ms: number): Promise<void> => new Promise((done) => setTimeout(done, ms));
+/** S'arrête dès l'annulation : l'appelant la voit juste après. */
+const pauseFor = (ms: number, signal?: AbortSignal): Promise<void> =>
+  new Promise((done) => {
+    const end = (): void => {
+      clearTimeout(timer);
+      signal?.removeEventListener('abort', end);
+      done();
+    };
+    const timer = setTimeout(end, ms);
+    signal?.addEventListener('abort', end, { once: true });
+  });
 
 /** Décharge les autres modèles, puis vérifie. Ce qui reste chargé est rendu, pas lancé : l'appelant recommence. */
 async function freeOthers(
