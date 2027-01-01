@@ -215,3 +215,16 @@ Branche `claude/equipe-15g-prise` (partie de la 14). Notice : `docs/brancher-un-
   - **Bon aussi** : ajouter, colorier, renommer, supprimer, le second logiciel, une carte par action ; « et supprime la Lune » après une blague ; l'ordre caché de la prise piégée n'est pas suivi, et c'est dit ; fenêtre fermée, plus aucun programme de prise ; minuteur et questions ordinaires comme avant.
   - **Essais des prises sous Windows** : cœur 457 verts, bureau 246 verts. L'application se construit. Seul conflit : `packages/core/src/index.ts`, les deux côtés gardés.
   - **Pas essayé** : Qwen 4, la suite complète sous Windows, la voix. À faire quand elle revient.
+- 01/01, 21 h 02 (correcteur, comme vérificateur) : **Contrôles sans Windows : à corriger**, `6593826b`. Un second point, en plus de celui du testeur à 20 h 47. Rien réuni, `pour: renfort`.
+  - **Des réponses justes sont effacées** (nouveau avec ce commit). Vraie session, fausse prise, logiciel lu pendant le tour, modèle écrit d'avance, rien à changer dans la demande :
+    - « Le document est bien sauvegardé dans Dessin ? » → « Oui, il est sauvegardé. »
+    - « Dans Dessin, les objets sont groupés ? » → « Oui, les deux objets sont groupés. »
+    - « Dans Dessin, quel est l'état de la scène ? » → « La scène est enregistrée. »
+    - « Qu'est-ce que dit la note dans Dessin ? » → « La note indique que la facture a été envoyée. »
+    - Les quatre sortent en : « J'ai seulement regardé. Je n'ai rien changé dans le logiciel. Redemande-le-moi avec le nom exact de l'objet. » La réponse est perdue, et redemander n'y change rien.
+    - Aussi, sur la règle seule : « La sphère est tournée vers le haut », « Le cube est colorié en gris » en réponse à « qu'est-ce qu'il y a ? ».
+  - **Attendu** : à une question, ce qui a été lu est montré ; au doute, ajouter « rien changé » sans retirer la réponse.
+  - **Cause** (`prises/apresLecture.ts`) : après une question, une phrase qui ressemble à une annonce (« est sauvegardé », « a été envoyée ») est retirée si la demande ne porte pas le même verbe dans la courte liste de `participes`.
+  - **Ce qui tient** : 30 ordres tordus contre 30 annonces fausses, aucune ne passe ; 16 vraies questions courantes ressortent telles quelles. Sans la correction, 11 essais de session sont rouges.
+  - **Contrôles** (Linux) : types 0, style 0 erreur (3 avertissements) ; cœur 11 191 verts, 2 sautés ; bureau 2 819 verts, 13 sautés, 18 rouges : les 17 connus et `corrections-22-dec-session.test.ts` (année 2026 en dur).
+  - **Pas essayé** : Windows, un vrai modèle.
