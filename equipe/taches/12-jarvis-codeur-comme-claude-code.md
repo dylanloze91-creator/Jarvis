@@ -187,3 +187,4 @@ Branche `claude/equipe-12-codeur`, commit `558db06a`.
   - **Banc, nouvelle façon (`5357a8de`), les quatre petites demandes : réussies, 4 sur 4**, en une à deux minutes chacune (10 à 45 à l'ancienne façon). Deux détails ratés, annoncés d'avance comme ne comptant pas : p1, le même autocollant écrit deux fois sur un ticket n'additionne pas pour la remise (raté aussi à l'ancienne façon) ; p4, « mois » tout seul répond « Aucune vente en undefined ».
   - **Banc, ancienne façon** : p1, p2, p4 et j1 réussies ; p3, j3 et j4 ratées ; j2 en cours.
   - **Ensuite** : j1 à j4 à la nouvelle façon sur `558db06a`, puis `boucleLibre.test.ts` au calme, puis la fenêtre (n1, n2, « Annuler », lui parler pendant le travail).
+- 01/01, 17 h 32 (vérificateur) : contrôles sans Windows commencés, `claude/equipe-12-codeur` @ `558db06a`.

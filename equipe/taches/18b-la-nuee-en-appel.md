@@ -88,3 +88,4 @@ La suite de la 18, après elle. Modèle : les quatre images `appel-*.jpg` et le 
   - **À essayer** (testeur) : tes deux ratés, « Stop. » 3,5 secondes après le début, plusieurs fois ; « Stop. » pendant une recherche après une histoire ; puis la vraie voix de Dylan, au casque et sur haut-parleurs. La liste « Testeur » plus haut reste entière.
   - **À savoir** : pendant la première seconde où il parle, « Stop » n'est pas encore entendu (il apprend le son de la pièce) ; le bouton marche. Ce qui est dit pendant « Transcription… » reste perdu sans un mot : pas touché.
   - **Pas essayé** : un vrai micro, une vraie pièce, Windows, un vrai modèle.
+- 01/01, 17 h 32 (vérificateur) : contrôles sans Windows commencés, `claude/equipe-18b-appel` @ `f6251b28`.
