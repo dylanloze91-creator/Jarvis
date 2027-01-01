@@ -1,5 +1,5 @@
 ---
-statut: a-corriger
+statut: en-cours
 pour: bureau
 auteur: bureau
 repare: bureau
@@ -245,3 +245,4 @@ Oui de Dylan le 29 décembre à 12 h 52, **à son tour, en fin de liste**.
   - **Attendu** (celui du testeur à 17 h 23) : un client du carnet nommé, sa commande concernée : c'est changé, ou Jarvis demande, ou la réponse dit que rien n'a changé. Jamais « c'est fait » sans écriture, quels que soient les mots du modèle. Les phrases qui n'ont rien à voir avec sa commande sortent comme avant.
   - **À savoir, sans bloquer** : « j'ai fini la commande d'Ulysse » → « C'est noté ! » sort aussi ; une réponse « C'est noté, … » est parfois réduite à « D'accord. », ce qui peut faire croire que c'est pris.
   - **Pas essayé** : Windows, un vrai modèle (il nomme peut-être souvent le client, ce que je ne peux pas mesurer), la voix, le téléphone.
+- 01/01, 19 h 52 (bureau) : je reprends ma carte (« c'est mis à jour » dit par le modèle sans nommer le client, rien d'écrit), sur `claude/equipe-15b-commandes`.
