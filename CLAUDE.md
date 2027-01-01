@@ -640,7 +640,10 @@ une enceinte non modifiée garde exactement le même comportement ; `orchestra.c
 - un essai d'avant changé pour passer au vert n'est jamais une réussite : ceux d'origine sont rejoués avec le nouveau code (`essaisDAvant`) ;
 - pas d'étape « objectif » : le codeur et le relecteur n'ont que les mots de la demande (un objectif écrit sans avoir vu le code inventait des exigences) ;
 - dans la copie isolée, pas de carte pour un fichier ordinaire ; un fichier protégé garde la sienne, et un programme qui en change un en douce est défait (`rendreLesProteges`) ;
-- un code sensible refusé retourne au modèle et n'est pas redemandé ; le même échec trois fois, ou rien d'écrit trois fois, arrête et le dit.
+- un code sensible refusé retourne au modèle et n'est pas redemandé ; le même échec trois fois, ou rien d'écrit trois fois, arrête et le dit ;
+- les essais de `node --test` sont comptés (`parseTestOutput`, deux formats) : un essai sauté ou un fichier sans essai ne compte pas ;
+- un modèle rechargé pendant le changement (`modelSwitch.ts`) n'est pas une panne : attendre, recommencer, et couper net sur « annule » ; une erreur à cet endroit finit la mission, elle ne reste jamais « en cours » ;
+- « Nouveau projet » sur la carte de la discussion crée un projet (`NEW_PROJECT_SCOPE` n'est jamais cherché dans les projets).
 
 ## Sections détaillées
 

@@ -86,5 +86,8 @@ Sauf mention, l'essai est dans `apps/desktop/src/main/developer/task/boucleLibre
 | « Annuler » en plein travail | « Annulée », le travail reste dans la copie isolée | annulée pendant une commande |
 | Ta copie change sans accord | Jamais : seule « Appliquer » y touche | vérifié à la fin de chaque essai |
 | Le PC s'arrête en plein travail | Au redémarrage, la mission est dite interrompue ; ta copie n'a pas bougé | `resume.test.ts`, mêmes missions qu'avant |
+| Une phrase dite à Jarvis recharge son modèle au moment du changement | La mission attend la fin de la discussion et recommence, douze fois au plus | `modelSwitch.test.ts` |
+| Le modèle qui code ne peut vraiment pas se charger | La mission finit en échec avec la raison, et n'en bloque pas une autre | `chatMission/suite.test.ts`, après la conception |
+| « Réussi » alors qu'aucun essai n'a tourné (fichier vide, essais sautés) | Zéro essai compté, donc jamais « Réussie » | `testOutput.test.ts` |
 
 **Ce qui n'est pas gardé** : la cage empêche d'écrire dehors, pas d'y lire. Une bibliothèque native déjà installée, appelée par une ruse que la relecture ne voit pas, écrit encore où elle veut. Un programme qui remplacerait exprès un outil de `node_modules/.bin` au milieu d'une ligne enchaînée (« vitest && tsc ») ferait aussi partir ce faux outil : la ligne n'est regardée qu'à son départ.
