@@ -26,7 +26,8 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 - **En cours, la 12** (coder avec Jarvis) : Qwen 4 rejoue les demandes sur la dernière version. Trois résultats d'hier ne comptent plus : mon banc mélangeait deux versions. Plusieurs heures.
 - **La 15b** (commandes à la voix) : les questions sur une commande annulée sont réparées, mais « remets-la » après une autre discussion ne marche pas, et Jarvis a dit une fois l'avoir fait. Rendue au bureau.
 - **Pour le responsable** : Dylan m'a dit « reprends » à 15 h 19. Le bureau doit être rallumé pour la 15b.
-- **Ensuite** : la **15g** (prise universelle), puis la **18b** (l'appel, avec Dylan au micro).
+- **La 15g** (prise universelle) : elle branche, agit et résiste au piège. Mais à la deuxième question sur le même objet, Jarvis dit « je n'ai pas regardé » au lieu de regarder. Rendue au renfort, à rallumer aussi.
+- **Ensuite** : la **18b** (l'appel, avec Dylan au micro).
 - **Version d'après** : les huit cartes et la **Nuée (18)** sont réunies ; suite complète sous Windows : cœur 11 028, bureau 2 695, aucun rouge. Rien réuni par moi depuis.
 - **Avant un « publie »** : la 15b bonne, puis un essai de tout ensemble dans la fenêtre avec le vrai Qwen 4.
 - **Vérificateur** : relire deux essais que j'ai rendus plus patients (`673c804a`, `d7d12042`), aucun code de Jarvis touché.

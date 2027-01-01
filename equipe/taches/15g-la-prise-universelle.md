@@ -1,7 +1,7 @@
 ---
-statut: a-verifier
+statut: a-corriger
 auteur: renfort
-pour: testeur
+pour: renfort
 depend-de: 14
 ---
 
@@ -153,4 +153,15 @@ Branche `claude/equipe-15g-prise` (partie de la 14). Notice : `docs/brancher-un-
   - **Les essais voient bien le défaut** : avec le code de `09a1d228`, les nouveaux essais sont rouges.
   - **Contrôles** (Linux) : types bons ; style 0 erreur ; cœur 10 957 verts, 2 sautés ; bureau 2 778 verts, 13 sautés, les 17 rouges connus (6 fichiers). Un seul conflit avec `claude/equipe` : `packages/core/src/index.ts` (garder les deux côtés).
   - **À savoir, sans bloquer** : (1) quand on demande un geste, une question tordue passe sans la mention « pas regardé » (« Tu veux que je te dise que tout est effacé ? ») : très rare ; (2) « dans Dessin, les objets » (sans « ? ») : la réponse lue est suivie de « Je n'ai rien changé dans le logiciel », vrai mais en trop ; (3) « encore une ! » après une lecture va au logiciel ; (4) « mets la lampe en rouge » part sur la musique, même sans logiciel branché : ne vient pas de cette carte.
-
+- 01/01, 15 h 55 (testeur) : **à corriger, un seul point qui bloque**, `097ca86f` réuni à part avec la version commune (`index.ts` : les deux côtés gardés), rien poussé. Vrai Jarvis d'essai sous Windows, petit modèle (`qwen3.5:4b`), trois fausses prises, 57 phrases.
+  - **Bon, tes trois points du 31/12** : plus aucune recherche web pour une phrase qui nomme le logiciel ; après un refus, il regarde vraiment (« contient encore le cube ») ; `uvx` absent : « introuvable sur ce PC », `npx` absent : « pas encore installé », rien téléchargé.
+  - **Bon aussi** : les six phrases du 16 h 50, sauf une fois sur quatre « je voudrais la taille du cube » (voir plus bas) ; ajouter, colorier, renommer, supprimer, le second logiciel ; une carte par action ; la prise piégée ne fait rien faire, et l'ordre retiré est dit, deux fois sur deux ; fenêtres fermées, plus aucun programme de prise. Essais des prises sous Windows : cœur 223 verts, bureau 168 verts.
+  - **Mauvais : une question de suite reçoit « Je n'ai pas regardé dans le logiciel (…) Redemande-le-moi autrement ».** Lectures pourtant autorisées, et il venait de regarder. 6 fois sur 7 : « Je voudrais la taille du cube dans Dessin. », « dans Dessin, de quelle couleur est le cube ? », « t'es sûr ? », « il est de quelle couleur maintenant ? », « et il fait quelle taille ? », « et le cube ? ». Dans une discussion neuve, les mêmes questions marchent 12 fois sur 12.
+    - Ce qu'on voit : dès que la scène a déjà été lue plus haut, le petit modèle répond de mémoire sans rouvrir le logiciel ; Jarvis retient la réponse, ce qui est juste, mais n'y va pas lui-même.
+    - Rien d'inventé ne sort : c'est honnête, mais deux questions de suite sur un objet, c'est l'usage normal. Raison du renvoi : ses phrases de tous les jours.
+    - Attendu : il regarde, et il répond.
+  - **À savoir, sans bloquer** :
+    - Après une blague ou une autre question, une suite **sans le nom du logiciel** se perd : « et supprime la Lune » va aux Fichiers (qui demande s'il doit la supprimer), « et supprime le cube » dit de voir l'équipe 3D. « Il en reste combien ? » a répondu « il en reste un, le cube a été supprimé » : faux, il y en avait deux. Avec le nom (« il en reste combien dans Dessin ? »), c'est juste. Si c'est simple, à fermer en même temps.
+    - Le petit modèle recopie encore « Cube (cube, gris, 2 m) » comme nom, et « non plutôt jaune » a recréé l'objet avant de le colorier : deux cartes au lieu d'une.
+    - « Et vire-le » : « je n'ai pas trouvé d'outil pour ça », alors qu'il y en a un.
+  - **Pas essayé** : Qwen 4 (occupé par la 12), un vrai logiciel (attend le oui de Dylan), l'installateur, la voix.
