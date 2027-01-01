@@ -35,8 +35,8 @@ function optionsDe(drapeau: string, ecrit: readonly string[], garde: string): st
  * On regarde ce qui part vraiment, jamais comment c'est écrit.
  */
 const GARDE = String.raw`'use strict';
-const cp = require('node:child_process'), ouvriers = require('node:worker_threads'), fs = require('node:fs'), { basename, delimiter, join, sep } = require('node:path');
-const { appendFileSync, readFileSync, readdirSync, statSync, existsSync } = fs;
+const cp = require('node:child_process'), ouvriers = require('node:worker_threads'), fs = require('node:fs'), { basename, delimiter, isAbsolute, join, sep } = require('node:path');
+const { appendFileSync, readFileSync, readdirSync, statSync, lstatSync, existsSync } = fs;
 const REGLES = __dirname + sep + 'regles.json';
 const FORCE = {};
 for (const nom of ['NODE_OPTIONS', 'npm_config_node_options', 'TEMP', 'TMP', 'TMPDIR', 'PATH', 'NoDefaultCurrentDirectoryInExePath']) if (process.env[nom]) FORCE[nom] = process.env[nom];
@@ -100,12 +100,26 @@ function permis(fichier, args) {
 const BLOQUE = 'bloque-par-jarvis';
 // npm ajoute les outils du projet (node_modules/.bin) au PATH avant chaque script. Ils sont gardés, devant comme npm les
 // met, si rien n'y a bougé depuis la cage : un faux « vitest » posé là partirait à la place du vrai. Rien d'autre du PATH demandé ne passe.
-const estOutils = (dossier) => /\/node_modules\/\.bin\/?$/.test(barres(dossier));
+// Regardé quand node lance une console : ce que la ligne « a && b » lance ensuite n'est pas regardé une seconde fois.
+const estOutils = (dossier) => isAbsolute(dossier) && /\/node_modules\/\.bin\/?$/.test(barres(dossier));
+// Sous Linux et macOS, un lanceur est un lien. Vers un fichier du projet (un paquet à lui), la source a le droit de changer
+// tant que c'est node qui la lance : elle est alors en cage.
+function lanceurSur(chemin, depuis) {
+  const lien = lstatSync(chemin);
+  if (lien.ctimeMs >= depuis) return false;
+  if (!lien.isSymbolicLink()) return true;
+  let cible;
+  try { cible = fs.realpathSync(chemin); } catch { return true; }
+  if (statSync(cible).ctimeMs < depuis) return true;
+  return !barres(cible).includes('/node_modules/') && /^#!\/usr\/bin\/env node\r?\n/.test(readFileSync(cible, 'utf8'));
+}
 const dit = new Set();
 function outilsIntacts(dossier) {
-  let noms;
-  try { noms = readdirSync(dossier); } catch { return false; }
-  const change = ancien(dossier) ? noms.find((nom) => !ancien(join(dossier, nom)) && existsSync(join(dossier, nom))) : '(un ajout ou un retrait)';
+  let change;
+  try {
+    const { depuis } = lireRegles();
+    change = statSync(dossier).ctimeMs < depuis ? readdirSync(dossier).find((nom) => !lanceurSur(join(dossier, nom), depuis)) : '(un ajout ou un retrait)';
+  } catch { return false; }
   if (change === undefined) return true;
   if (!dit.has(dossier)) process.stderr.write('ERR_ACCESS_DENIED : node_modules/.bin a changé pendant le travail, ses outils ne sont plus lancés : ' + change + '\n');
   dit.add(dossier);
@@ -213,6 +227,8 @@ export class Cages {
     const temporaire = dossier('cage');
     const dehors = dossier('dehors');
     const garde = dossier('garde');
+    // Ce qui vient d'être installé doit être plus vieux que la cage, même sur un disque qui arrondit l'heure.
+    await new Promise((suite) => setTimeout(suite, 20));
     const depuis = Date.now();
     try {
       writeFileSync(join(garde, 'garde.cjs'), GARDE);

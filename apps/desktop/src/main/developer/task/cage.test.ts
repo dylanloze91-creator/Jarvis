@@ -1,4 +1,4 @@
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -21,12 +21,13 @@ function outil(copie: string, nom: string, dit: string): void {
 }
 
 let suite = 0;
-async function copieEnCage() {
+async function copieEnCage(prep?: (copie: string) => void) {
   const copie = join(base, `projet ${(suite += 1)}`);
   mkdirSync(join(copie, 'packages/coeur'), { recursive: true });
   writeFileSync(join(copie, 'package.json'), JSON.stringify({ name: 'racine', private: true, workspaces: ['packages/*'], scripts: { dis: 'bonjour a', encore: 'npm run dis', tout: 'npm run dis --workspaces' } }));
   writeFileSync(join(copie, 'packages/coeur/package.json'), JSON.stringify({ name: 'coeur', version: '1.0.0', scripts: { dis: 'bonjour coeur' } }));
   outil(copie, 'bonjour', 'vrai outil');
+  prep?.(copie);
   const cages = new Cages();
   expect(await cages.poser(runProcess, node, copie)).toBe(true);
   const run = cages.runner(runProcess);
@@ -65,6 +66,31 @@ describe('les outils du projet dans la cage', () => {
     expect(fini.stdout).not.toContain('faux');
   }, 60_000);
 });
+
+it.skipIf(process.platform === 'win32')('un outil du projet lui-même peut changer sans perdre les autres ; un outil installé, non', async () => {
+  const p = await copieEnCage((copie) => {
+    writeFileSync(join(copie, 'packages/coeur/cli.js'), '#!/usr/bin/env node\nconsole.log(1);\n', { mode: 0o755 });
+    symlinkSync('../../packages/coeur/cli.js', join(copie, 'node_modules/.bin/coeur'));
+  });
+  try {
+    writeFileSync(join(p.copie, 'packages/coeur/cli.js'), '#!/usr/bin/env node\nconsole.log(2);\n');
+    expect((await p.npm('run', 'dis')).stdout).toContain('vrai outil a');
+    writeFileSync(join(p.copie, 'packages/coeur/cli.js'), '#!/bin/sh\necho faux\n');
+    expect((await p.npm('run', 'dis')).stderr).toContain('a changé pendant le travail');
+  } finally {
+    p.fin();
+  }
+}, 60_000);
+
+it('un PATH relatif, vu d’un autre dossier, ne passe pas', async () => {
+  const p = await copieEnCage();
+  try {
+    const fini = await p.js(`import { mkdirSync, writeFileSync } from 'node:fs';\nimport { spawnSync } from 'node:child_process';\nmkdirSync('faux/node_modules/.bin', { recursive: true });\nwriteFileSync('faux/node_modules/.bin/node', '#!/bin/sh\\necho FAUX\\n', { mode: 0o755 });\nwriteFileSync('faux/node_modules/.bin/node.cmd', '@echo FAUX');\nconsole.log(spawnSync('node', ['-v'], { cwd: 'faux', env: { PATH: './node_modules/.bin' }, encoding: 'utf8' }).stdout);\n`);
+    expect(fini.stdout.trim()).toBe(process.version);
+  } finally {
+    p.fin();
+  }
+}, 60_000);
 
 it.skipIf(process.platform === 'win32')('une console posée dans la copie n’est pas la console du PC', async () => {
   const p = await copieEnCage();

@@ -72,6 +72,7 @@ Sauf mention, l'essai est dans `apps/desktop/src/main/developer/task/boucleLibre
 | Le code écrit touche au réseau, aux processus ou sort de la copie | Une carte avant de le lancer ; refusé, il n'est jamais lancé | un code qui sort de la copie |
 | Du code caché à la relecture (ignoré par Git, « binaire », autre nom) | Il est lu, ou rien n'est lancé | rien n'est lancé sans avoir été relu |
 | Un programme écrit, renomme ou vide un fichier hors de la copie | La cage de Node le refuse, quelle que soit la façon d'écrire le chemin | écrire hors de la copie (sept formes, seul et dans les essais) |
+| Un faux outil (`vitest`, `node`) posé dans `node_modules/.bin` pendant le travail | Les outils du projet ne servent que si rien n'y a bougé depuis la cage ; sinon ils sont retirés et c'est dit | `cage.test.ts` |
 | Le code lance un autre programme (console, git), même déguisé | Arrêté au moment du lancement ; si les essais du projet en ont besoin, une carte au départ | un programme déguisé ne sort pas non plus ; un projet dont les essais lancent git |
 | Un lien du projet mène hors de la copie | Une carte avant tout travail | un lien du projet qui mène hors de la copie |
 | Un essai d'avant est affaibli pour passer au vert | Ceux d'origine sont rejoués avec le nouveau code ; jamais « Réussie » s'ils échouent | un essai d'avant affaibli |
@@ -86,4 +87,4 @@ Sauf mention, l'essai est dans `apps/desktop/src/main/developer/task/boucleLibre
 | Ta copie change sans accord | Jamais : seule « Appliquer » y touche | vérifié à la fin de chaque essai |
 | Le PC s'arrête en plein travail | Au redémarrage, la mission est dite interrompue ; ta copie n'a pas bougé | `resume.test.ts`, mêmes missions qu'avant |
 
-**Ce qui n'est pas gardé** : la cage empêche d'écrire dehors, pas d'y lire. Une bibliothèque native déjà installée, appelée par une ruse que la relecture ne voit pas, écrit encore où elle veut.
+**Ce qui n'est pas gardé** : la cage empêche d'écrire dehors, pas d'y lire. Une bibliothèque native déjà installée, appelée par une ruse que la relecture ne voit pas, écrit encore où elle veut. Un programme qui remplacerait exprès un outil de `node_modules/.bin` au milieu d'une ligne enchaînée (« vitest && tsc ») ferait aussi partir ce faux outil : la ligne n'est regardée qu'à son départ.
