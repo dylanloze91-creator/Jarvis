@@ -1,5 +1,5 @@
 ---
-statut: a-corriger
+statut: en-cours
 auteur: renfort
 pour: renfort
 depend-de: 14
@@ -265,3 +265,4 @@ Branche `claude/equipe-15g-prise` (partie de la 14). Notice : `docs/brancher-un-
     - « Le document est bien sauvegardé dans Dessin ? » → « n'est pas sauvegardé » : aucun outil ne le dit, c'est deviné.
     - « Le cube, tu l'as mis en quelle couleur ? », alors que rien n'avait été fait : une carte pour colorier s'ouvre, au lieu d'une réponse.
   - **Pas essayé** : Qwen 4, la voix, la suite complète avec la 15g.
+- 01/01, 23 h 21 (renfort) : reprise. Le même genre de raté revient : je change de méthode avant de réparer, je reprends la version commune et je cherche la réponse vide.
