@@ -374,7 +374,7 @@ describe('« compare », « quel est le meilleur », « avant d’acheter » : u
     expect(turn.route).toMatchObject({ team: 'web', how: 'express' });
     expect(turn.tools).toEqual(['web_search_current', 'web_research']);
     const search = turn.toolCalls[0]?.arguments as { query: string };
-    expect(search.query).toBe('comparatif alimentations de 1000 W 2026');
+    expect(search.query).toBe(`comparatif alimentations de 1000 W ${new Date().getFullYear()}`);
     const request = turn.requests.at(-1)!;
     expect(request.system).toContain('PROTOCOLE COMPARAISON');
     expect(request.tools.every((name) => name.startsWith('web_') || name === 'fetch_page')).toBe(true);

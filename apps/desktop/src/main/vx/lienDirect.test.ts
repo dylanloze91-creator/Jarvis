@@ -169,12 +169,18 @@ describe('une demande à VX par le lien direct', () => {
   });
 
   it('« Arrêter », ou une autre phrase : jamais dite « retirée », et la réponse se lit plus tard', async () => {
-    for (const autre of [false, true]) {
+    for (const [autre, prise, dit] of [
+      [false, true, 'VX avait déjà pris la demande'],
+      [false, false, 'je ne sais pas si VX l’a prise'],
+      [true, true, 'Demande laissée à VX'],
+    ] as const) {
       const m = await monter();
       const attente = m.demander();
       const { id } = await m.demande();
+      if (prise) m.dire({ prise: true });
+      await new Promise((resolve) => setTimeout(resolve, 50));
       m.arreter(autre);
-      expect((await attente).texte).toContain(autre ? 'Demande laissée à VX' : 'VX avait déjà pris la demande');
+      expect((await attente).texte).toContain(dit);
       expect(m.recus.at(-1)).not.toEqual({ recue: true });
       m.repondreParFichier(id, 'Intro raccourcie.');
       expect(await m.vx.question('etat', true)).toContain('Pour ta demande d’avant : C’est fait dans VX : Intro raccourcie.');

@@ -123,6 +123,7 @@ export class LiaisonVx {
       coupeA = Date.now();
     });
 
+    const prise = (): boolean => !lien || lien.prise();
     let absences = 0;
     let etatLu = depose;
     for (;;) {
@@ -135,12 +136,12 @@ export class LiaisonVx {
         }
         if (await retirer()) return rate('Arrêté : VX n’avait pas encore pris la demande, je l’ai retirée.');
         this.enSuspens.add(id);
-        return rate('Je n’attends plus, mais VX avait déjà pris la demande. Pour l’arrêter aussi, clique sur « Arrêter » dans VX.');
+        return rate(`Je n’attends plus, mais ${prise() ? 'VX avait déjà pris la demande' : 'la demande est partie, et je ne sais pas si VX l’a prise'}. Pour l’arrêter aussi, clique sur « Arrêter » dans VX.`);
       }
       if (Date.now() - depose >= max) {
         if (await retirer()) return rate('VX n’a pas pris la demande : je l’ai retirée, rien n’a changé.');
         this.enSuspens.add(id);
-        return rate('VX a pris la demande, mais il n’a pas encore répondu. Je ne sais pas si c’est fait : regarde dans VX.');
+        return rate(`${prise() ? 'VX a pris la demande, mais il n’a pas encore répondu' : 'VX n’a pas dit s’il a pris la demande'}. Je ne sais pas si c’est fait : regarde dans VX.`);
       }
       if (lien && coupeA && !lien.prise() && Date.now() - coupeA >= (this.deps.sansPriseMs ?? SANS_PRISE_MS)) {
         // Jamais redemandée toute seule : VX la fait peut-être.
