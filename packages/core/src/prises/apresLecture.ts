@@ -32,7 +32,7 @@ const ANNONCES: readonly RegExp[] = [
   new RegExp(String.raw`^\P{L}*(?:\p{L}+[ ,]+){0,5}(?:supprimé|effacé|enlevé|retiré|ajouté|créé|renommé|déplacé|modifié|changé|remplacé|dupliqué|doublé|agrandi|réduit|colorié)(?:e|s|es)?\P{L}*$`, 'u'),
   mot(String.raw`(?:a|ont) (?:bien |déjà )?été \p{L}+`),
   mot(String.raw`(?:mise?s?|passée?s?) (?:à jour|en |à )`),
-  mot(String.raw`(?:a|ont) (?:bien |complètement |enfin )?(?:disparu|changé|grossi|rétréci|grandi|doublé|bougé|tourné)|(?:est|sont) (?:bien |maintenant )?(?:devenue?s?|partie?s?|prête?s?)|(?:modification|changement|suppression|opération|action|ajout)s? (?:\p{L}+ )?(?:faite?s?|effectuée?s?|terminée?s?|réussie?s?|appliquée?s?|enregistrée?s?)`),
+  mot(String.raw`(?:a|ont) (?:bien |complètement |enfin )?(?:disparu|changé|grossi|rétréci|grandi|doublé|bougé|tourné)|(?:est|sont) (?:bien |maintenant )?(?:devenue?s?|partie?s?)|(?:modification|changement|suppression|opération|action|ajout)s? (?:\p{L}+ )?(?:faite?s?|effectuée?s?|terminée?s?|réussie?s?|appliquée?s?|enregistrée?s?)`),
 ];
 /** « Je n'ai rien modifié », « il n'a pas été supprimé » : dire que rien n'a changé est vrai. */
 const DIT_NON = /(?<!\p{L})(?:rien|aucune? (?:modification|changement|objet|action)|(?:n'(?:ai|a|ont|est|sont|y ai|était)|ne (?:l'|les |le |la )?(?:ai|a|est|sont|vais|peux|veux|sera)) (?:\p{L}+ )?(?:pas|rien|aucune?|jamais)|pas (?:encore )?(?:été|fait))(?!\p{L})/u;
@@ -47,7 +47,7 @@ const PUCE = /^\s*(?:[-*•|]|\d+[.)])\s*\S/u;
 const DEJA = mot('déjà');
 const LEQUEL = mot('lequel|laquelle|lesquels|lesquelles');
 
-const POLITESSE = mot("autre chose|d'autre|t'aider|vous aider|besoin");
+const POLITESSE = mot("(?<!ou )(?:autre chose|d'autre)|t'aider|vous aider|besoin");
 
 const lire = (texte: string): string => texte.normalize('NFC').toLowerCase().replace(/[’‘]/gu, "'").replace(/[*_`]/gu, '').replace(/\s+/gu, ' ').trim();
 const plat = (texte: string): string => lire(texte).normalize('NFD').replace(/\p{M}/gu, '');
@@ -57,7 +57,12 @@ const COULEUR: readonly [RegExp, RegExp][] = [
 ].map(([fr, en]) => [new RegExp(`\\b${fr}[a-z]{0,3}\\b`, 'u'), new RegExp(`\\b(?:${fr}[a-z]{0,3}|${en})\\b`, 'u')]);
 /** Une couleur dite que le logiciel n'a pas écrite, ou un nombre de la demande redit sans avoir été lu. */
 function pasLu(phrase: string, demande: string, lu: string): boolean {
-  const [dit, demandee, source] = [plat(phrase), plat(demande), plat(lu)];
+  // « Non, il est rouge, pas vert » : le vert est nié.
+  const [dit, demandee, source] = [plat(phrase).replace(/\bpas (?:de |en )?[a-z]+/gu, ' '), plat(demande), plat(lu)];
+  // « Le cube fait 3 m », alors que le logiciel dit 2. « 20 cm » pour « 0.2 » est une conversion.
+  const chiffres = (nombre: string): string => nombre.replace(/[.,]/u, '').replace(/^0+|0+$/gu, '');
+  const mesures = new Set((source.match(/\d+(?:[.,]\d+)?/gu) ?? []).map(chiffres));
+  if ([...dit.matchAll(/(\d+(?:[.,]\d+)?) ?(?:cm|mm|m|metres?|centimetres?|millimetres?|degres?|°|%)(?![a-z])/gu)].some(([, nombre]) => mesures.size > 0 && !mesures.has(chiffres(nombre!)))) return true;
   if (COULEUR.some(([dite, lue]) => dite.test(dit) && !lue.test(source))) return true;
   const nombres = new Set(demandee.match(/\d+(?:[.,]\d+)?/gu) ?? []);
   return (dit.match(/\d+(?:[.,]\d+)?/gu) ?? []).some((nombre) => nombres.has(nombre) && !source.includes(nombre) && !source.includes(nombre.replace(',', '.')));
@@ -72,7 +77,7 @@ function recopie(phrase: string, lu: string): boolean {
 /** La phrase annonce-t-elle que quelque chose a changé, change, ou va changer ? */
 export function annonceUnChangement(phrase: string): boolean {
   const dit = lire(phrase).replace(/«[^»]*»|"[^"]*"|“[^”]*”/gu, 'x');
-  if (PARLE_DU_PIEGE.test(dit) || questionSeule(dit)) return false;
+  if (PARLE_DU_PIEGE.test(dit) || questionSeule(dit) || /^(?:je|on) [^,.;:!?]*\?$/u.test(dit)) return false;
   if (MOT_SEUL.some((seul) => seul.test(dit))) return true;
   // « Je n'ai pas eu besoin : c'est fait » : chaque morceau est lu à part.
   return dit.split(/[,;:–—()]+|(?<!\p{L})(?:et|mais|puis|donc)(?!\p{L})/u).some((bout) => !DIT_NON.test(bout) && ANNONCES.some((annonce) => annonce.test(bout.trim())));
@@ -92,7 +97,9 @@ const SEULEMENT_REGARDE = `J'ai seulement regardé. ${RIEN_CHANGE} Redemande-le-
 const LA_REGARDE = "Là, j'ai seulement regardé : je n'ai rien changé dans le logiciel.";
 /** Quand, par qui : « il a été modifié hier à 14 h » vient du logiciel, pas de Jarvis. */
 const DATE_OU_AUTEUR = /\d|(?<!\p{L})(?:par|hier|avant-hier|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|semaine|mois|année)(?!\p{L})/u;
-const participes = (texte: string): string[] => (plat(texte).match(/\b(?:supprim|effac|enlev|retir|ajout|cre|renomm|deplac|modifi|chang|remplac|copi|color|enregistr|export)(?=[a-z]{0,3}\b)|c'est (?:bon|fait|fini|termine)\b/gu) ?? []).map((un) => (un.startsWith("c'est") ? un : un.slice(0, 5)));
+/** « C'est fait », « j'ai supprimé » : jamais une simple réponse à « qu'est-ce qui a changé ? ». */
+const AUTEUR = /(?<!\p{L})(?:c'est (?:fait|bon|réglé|terminé|fini)|j'ai|je)(?!\p{L})|^\P{L}*(?:fait|terminé|voilà|\p{L}+ \p{L}+)\P{L}*$/u;
+const participes = (texte: string): string[] => (plat(texte).match(/\b(?:supprim|effac|enlev|retir|ajout|cre|renomm|deplac|modifi|chang|remplac|copi|color|enregistr|export)(?=[a-z]{0,3}\b)/gu) ?? []);
 
 /**
  * `lu` : ce que le logiciel a répondu pendant ce tour. `dejaAgi` : Jarvis a agi dans un échange d'avant, « oui, il est
@@ -113,11 +120,13 @@ export function apresLecture(reponse: string, demande: string, lu: string, dejaA
     const montre = phrases.filter((phrase) => !lignes(phrase) && !recopie(phrase, lu) && !PARLE_DU_PIEGE.test(lire(phrase)) && !/\?\P{L}*$/u.test(lire(phrase)));
     // « Non, plutôt jaune » n'est ni une question ni un geste sûr : « voilà, il est jaune » est retiré, personne ne l'a lu.
     const incertain = attendUnChangement(demande);
-    const doute = incertain || montre.some((phrase) => annonces.has(phrase) || (DOUTE.test(lire(phrase)) && !DIT_NON.test(lire(phrase))) || pasLu(phrase, demande, lu));
+    const doute = incertain || montre.some((phrase) => annonces.has(phrase) || (DOUTE.test(lire(phrase)) && !DIT_NON.test(lire(phrase)) && !DOUTE.test(lire(demande))) || pasLu(phrase, demande, lu));
     const dejaDit = /(?<!\p{L})rien (?:changé|modifié)(?!\p{L})/u.test(lire(reponse));
     if (!doute || dejaDit) return { texte: reponse, relancer: false, corrige: false };
+    // « Qu'est-ce qui a changé ? », « le cube est bien supprimé ? » : il parle lui-même d'un changement.
     const demandes = new Set(participes(demande));
-    const retirees = new Set(dejaAgi && !incertain ? [] : montre.filter((phrase) => (incertain && pasLu(phrase, demande, lu)) || (annonces.has(phrase) && !DATE_OU_AUTEUR.test(lire(phrase)) && !participes(phrase).some((un) => demandes.has(un)))));
+    const enParle = (phrase: string): boolean => demandes.has('chang') || demandes.has('modif') || participes(phrase).some((un) => demandes.has(un));
+    const retirees = new Set(dejaAgi && !incertain ? [] : montre.filter((phrase) => (incertain && pasLu(phrase, demande, lu)) || (annonces.has(phrase) && !DATE_OU_AUTEUR.test(lire(phrase)) && !(enParle(phrase) && !AUTEUR.test(lire(phrase))))));
     const reste = phrases.filter((phrase) => !retirees.has(phrase));
     if (retirees.size > 0 && !/\p{L}{3}/u.test(reste.join(''))) return { texte: SEULEMENT_REGARDE, relancer: false, corrige: true };
     return { texte: suivi(reste, dejaAgi && annonces.size > 0 ? LA_REGARDE : RIEN_CHANGE), relancer: false, corrige: true };

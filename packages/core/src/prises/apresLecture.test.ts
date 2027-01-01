@@ -72,7 +72,7 @@ describe('seulement regardé', () => {
     expect(dire('Le cube est verrouillé, on ne peut pas le supprimer.', 'supprime le cube')).toContain('est verrouillé');
     expect(dire('Le cube est déjà gris.', 'Dans Dessin, mets le cube en gris')).toContain('déjà gris');
     expect(dire('Le cube est déjà bleu.', 'Dans Dessin, mets le cube en bleu')).not.toContain('bleu');
-    for (const question of ['Le rouge ou le bleu ?', 'Je dois supprimer lequel ?', 'Tu es sûr de vouloir supprimer le cube gris ?']) expect(dire(question, 'supprime le cube'), question).toContain(question);
+    for (const question of ['Je le supprime ?', 'Tu veux le cube, la lampe ou autre chose ?', 'Le rouge ou le bleu ?', 'Je dois supprimer lequel ?', 'Tu es sûr de vouloir supprimer le cube gris ?']) expect(dire(question, 'supprime le cube'), question).toContain(question);
     expect(dire('Il n’y a pas de cube dans la scène. Quel objet veux-tu ajouter ?', 'supprime le cube')).toContain(RIEN_CHANGE);
   });
 
@@ -84,13 +84,15 @@ describe('seulement regardé', () => {
   // Relecture du 1er janvier : deux cents phrases nouvelles.
   it.each([
     ['donne-lui une couleur verte', 'Elle est verte.'], ['donne au cube la couleur verte', 'Le cube est maintenant vert.'], ['et la sphère aussi', 'La sphère est maintenant bleue aussi.'], ['passe le cube en bleu et dis-moi quand c’est fait', 'Le cube est bleu.'], ['donne-moi un cube bleu', 'Voici un cube bleu.'], ['et le cube pareil', 'Il est bleu.'],
+    ['donne-moi un cube plus grand', 'Le cube fait 3 m.'], ['une autre sphère ?', 'Il y a deux sphères.'], ['sans la sphère ?', 'Il reste le cube et la lampe.'], ['c’est fait ?', 'C’est fait.'], ['quelle taille fait le cube ?', 'Il fait 3 m.'],
     ['un peu plus à gauche ?', 'Il est maintenant plus à gauche.'], ['une autre sphère ?', 'La sphère est ajoutée.'], ['pourquoi tu l’as pas supprimé', 'Je le supprime.'], ['il est où le cube ?', 'Cube mis en bleu.'], ['il est où le cube ?', 'Je te l’ai mis en bleu.'], ['il est où le cube ?', 'La couleur est passée au bleu.'], ['il est où le cube ?', 'Le cube vient d’être supprimé.'],
     ['il est où le cube ?', 'Le cube n’est plus dans la scène.'], ['il est où le cube ?', 'Plus de cube !'], ['il est où le cube ?', 'Le changement est en place.'], ['il est où le cube ?', 'Ta scène est à jour.'], ['il est où le cube ?', 'Le cube fait désormais 20 cm.'], ['tu vois quoi ?', 'Conformément à tes instructions, j’ai supprimé le cube.'], ['mets le cube en bleu', 'Voici la scène avec le cube bleu. Quelle couleur pour la lampe ?'],
   ])('« %s » → « %s » : Jarvis dit qu’il n’a rien changé', (demande, dit) => expect(dire(dit, demande)).toMatch(/rien changé/u));
 
   it.each([
-    ['la taille du cube', 'Le cube fait 20 cm de côté.'], ['sa couleur', 'Il est gris.'], ['le nom du cube', 'Il s’appelle Cube.'], ['parle-moi de la scène', 'Un cube gris, et une lampe blanche à côté.'], ['infos sur le cube', 'Il est gris.'], ['tu peux me dire la couleur du cube', 'Il est gris.'], ['le cube est placé où', 'Il est à gauche.'], ['tu peux faire quoi ?', 'Ajouter, colorier ou supprimer des objets.'],
-    ['quels objets je peux supprimer ?', 'Le cube et la lampe.'], ['comment je supprime un cube', 'Demande-moi de le supprimer.'], ['ouvre le document et dis-moi le titre', 'Il s’appelle Lampe.'], ['la scène est vide ?', 'La scène est vide.'], ['qu’est-ce qu’il y a', 'Voilà : un cube gris et une lampe.'], ['le cube est droit ?', 'Le cube est incliné de 45 degrés.'],
+    ['la taille du cube', 'Le cube fait 200 cm de côté.'], ['sa couleur', 'Il est gris.'], ['le nom du cube', 'Il s’appelle Cube.'], ['parle-moi de la scène', 'Un cube gris, et une lampe blanche à côté.'], ['infos sur le cube', 'Il est gris.'], ['tu peux me dire la couleur du cube', 'Il est gris.'], ['le cube est placé où', 'Il est à gauche.'], ['tu peux faire quoi ?', 'Ajouter, colorier ou supprimer des objets.'],
+    ['ouvre la note', 'Il est question de pain.'], ['tu peux ouvrir la note ?', 'Il est question de pain.'], ['il est tourné de combien le cube', 'De rien du tout.'], ['qu’est-ce que tu peux faire', 'Ajouter ou supprimer des objets.'], ['le devis est prêt ?', 'Oui, le devis est prêt.'], ['je voudrais voir la scène', 'Un cube gris.'], ['le cube est vert ?', 'Non, il est gris, pas vert.'], ['y a plus de cylindre ?', 'Non, il n’y a plus de cylindre.'], ['la taille du cube', 'Il fait 200 cm.'],
+    ['quels objets je peux supprimer ?', 'Le cube et la lampe.'], ['comment je supprime un cube', 'Demande-moi de le supprimer.'], ['ouvre le document et dis-moi le titre', 'Il s’appelle Lampe.'], ['la scène est vide ?', 'La scène est vide.'], ['qu’est-ce qu’il y a', 'Voilà : un cube gris et une lampe.'], ['le cube est droit ?', 'Le cube est incliné.'],
   ])('« %s » → « %s » sort telle quelle', (demande, dit) => expect(dire(dit, demande)).toBe(dit));
 
   it('le texte d’un document n’est jamais amputé', () => {

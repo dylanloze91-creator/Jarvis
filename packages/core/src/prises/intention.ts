@@ -84,7 +84,7 @@ export function demandeUnGeste(texte: string): boolean {
 }
 
 /** Demander à voir : question, ou verbe qui ne fait que regarder. */
-const REGARDE = /[?]|\b(?:quoi|quel\w*|combien|ou|comment|pourquoi|qui|est-ce|qu'est|ce qu\w*|me demande|montre\w*|dis|liste|lis|lire|lister|regarde\w*|reverifie|verifi\w*|redis|inspecte|cherche|trouve|raconte|decris|resume|inventaire|contenu|compte|donne|rappelle|et (?:le|la|les|sa|son|ses))\b|\b(?:veux|voudrais|aimerais) (?:connaitre |savoir )?(?:la |le |les |l')?(?:taille|couleur|position|hauteur|largeur|longueur|matiere|noms?|liste|dimensions?) (?:de|du|des)\b(?!.*(?: a \d| en (?!centi|milli|metre|cm|mm)|plus (?:grand|petit|haut|large|long)|\bdoubl))/u;
+const REGARDE = /[?]|\b(?:quoi|quel\w*|combien|ou|comment|pourquoi|qui|est-ce|qu'est|ce qu\w*|me demande|montre\w*|dis|liste|lis|lire|lister|regarde\w*|reverifie|verifi\w*|redis|inspecte|cherche|trouve|raconte|decris|resume|inventaire|contenu|compte|donne|dire|voir|explique\w*|detaille\w*|nombre|ouvre|mes|montrer|lister|rappelle|et (?:le|la|les|sa|son|ses))\b|\b(?:veux|voudrais|aimerais) (?:connaitre |savoir )?(?:la |le |les |l')?(?:taille|couleur|position|hauteur|largeur|longueur|matiere|noms?|liste|dimensions?) (?:de|du|des)\b(?!.*(?: a \d| en (?!centi|milli|metre|cm|mm)|plus (?:grand|petit|haut|large|long)|\bdoubl))/u;
 /** Après « tu », « on », « je voudrais que tu » : ce qui ne fait que regarder, savoir ou parler. Tout autre verbe est un geste. */
 const VERBE_QUI_REGARDE =
   /^(?:voi[st]|voyez|voir|vu|as?|avez|avoir|ai[st]|avai[st]|es|est|etes|etais|etait|sai[st]|savez|savoir|connai[st]|connaitre|trouv\w*|pens\w*|croi[st]|di[st]|dire|dises|dirait|montr\w*|donn\w*|rappel\w*|regard\w*|li[st]|lire|lises|list\w*|compt\w*|verifi\w*|reverifi\w*|confirm\w*|decri\w*|resum\w*|parl\w*|souvien\w*|cherch\w*|mesur\w*|expliqu\w*|precis\w*|indiqu\w*|renseign\w*|enumer\w*|detaill\w*|raconte\w*|redi[st]|redire|jet\w*|appelles|reconnai\w*|comprend\w*|remarqu\w*|entend\w*|prefer\w*|vien[st]|faisais|\w+(?:rai[st]|riez)|quoi|qu\w*|combien|comment|ou)$/u;
@@ -115,12 +115,14 @@ function ordreEnQuestion(phrase: string): boolean {
 const PEUX_TU_ME_DIRE = new RegExp(`\\b(?:peux|pourrais|veux|voudrais|aimerais)(?:[ -]tu)? ${CLITIQUES}(?:dire|montrer|donner|lister|rappeler|voir|verifier|regarder|lire|confirmer|decrire|resumer|compter|savoir|connaitre)\\b[^.?!]*[?]?$`, 'u');
 
 /** « Comment je supprime un cube », « quels objets je peux supprimer », « le cube est placé où », « ouvre le document et dis-moi le titre ». */
-const RENSEIGNE = new RegExp(`^(?:jarvis[ ,]+)?(?:et |euh )*(?:dans [a-z0-9 -]{1,40}?,? )?(?:(?:comment|quels?|quelles?|quand|combien|ou|qui) (?!.*[.?!;,] ?[a-z])(?!.*\\btu )|ouvre (?!.*\\b(?:${VERBE_DE_GESTE.slice(3, -1)})).*\\b(?:dis|montre|lis)\\b)|^[^.?!;]* (?:est|sont) [a-z]+ ou[ ?]*$|\\b(?:peux|sais) faire quoi\\b`, 'u');
+const RENSEIGNE = new RegExp(`^(?:jarvis[ ,]+)?(?:et |euh )*(?:dans [a-z0-9 -]{1,40}?,? )?(?:(?:comment|quels?|quelles?|quand|combien|ou|qui) (?!.*[.?!;,] ?[a-z])(?!.*\\btu )|qu'est[ -]ce qu(?!.*[.?!;,] ?[a-z]))|^[^.?!;]* (?:est|sont) [a-z]+ (?:de |a )?(?:ou|combien|quoi)(?![a-z])|\\b(?:peux|sais) faire quoi\\b`, 'u');
 /** Des ordres que `GESTE` ne connaît pas, en tête de phrase ou après une virgule. */
-const GESTE_DIT_AUTREMENT = new RegExp(`(?:^|[,.;:?!] ?|\\b(?:et|puis|dans [a-z0-9-]+) )(?:euh |jarvis |bon |non )*(?:donne[ -](?:lui|leur)|donne (?:au|a la|a l'|aux)|passe(?:[ -]l[ea]s?)? (?:.{0,30} )?(?:en|a) |remets|refais|corrige|degage|grossis|double|triple|vide|recolorie|rallonge|raccourcis|eleve|baisse|monte|decale)(?![a-z])`, 'u');
+const GESTE_DIT_AUTREMENT = new RegExp(`(?:^|[,.;:?!] ?|\\b(?:et|puis|dans [a-z0-9-]+) )(?:euh |jarvis |bon |non )*(?:donne[ -](?:lui|leur)|donne (?:au|a la|a l'|aux)|passe(?:[ -]l[ea]s?)? (?:.{0,30} )?(?:en|a) |remets|refais|corrige|degage|grossis|double|triple|vide|recolorie|rallonge|raccourcis|eleve|baisse|monte|decale|sans (?:le|la|les)|(?:un peu|encore) (?:plus|moins)|donne[ -]moi (?:un|une|des|deux|trois) (?:autres? |petite? |grande? |gros(?:se)? )?${OBJET}|donne (?:un |une )?[a-z]+ (?:au|a la|aux)|une? autre ${OBJET}|(?:resume|traduis|copie|recopie).* dans une? (?:nouve|autre))(?![a-z])`, 'u');
 
 /** La phrase demande-t-elle un geste, même dit comme une question ? Une vraie question qui porte un mot de geste (« où est placé le cube ? ») n'en est pas un. */
-export function geste(texte: string): boolean {
+export function geste(dite: string): boolean {
+  // Ouvrir une note, c'est la regarder.
+  const texte = dite.replace(/(?<!\p{L})ouvr(?:e|es|ir|ez)(?!\p{L})/giu, 'montre');
   const phrase = plat(texte.replace(/«[^»]*»|"[^"]*"|“[^”]*”/gu, ' '));
   if (PEUX_TU_ME_DIRE.test(phrase) || RENSEIGNE.test(phrase)) return false;
   if (ordreEnQuestion(phrase) || GESTE_DIT_AUTREMENT.test(phrase)) return true;
