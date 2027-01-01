@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: a-corriger
 pour: bureau
 auteur: bureau
 repare: bureau
@@ -235,3 +235,13 @@ Oui de Dylan le 29 décembre à 12 h 52, **à son tour, en fin de liste**.
   - **À savoir, sans bloquer** : « ajoute 2 bandeaux à sa commande », « 5 euros de moins » ne se calculent pas : Jarvis dit que rien n'a changé, et il faut redire le nombre ou le prix. Retirer un seul article d'une commande qui en a deux, pareil.
   - **Pas essayé** : Windows, un vrai modèle, la voix, le téléphone.
 - 01/01, 19 h 03 (vérificateur) : contrôles sans Windows commencés, `claude/equipe-15b-commandes` @ `b7e3c79c`.
+- 01/01, 19 h 32 (vérificateur) : **Contrôles sans Windows : à corriger**, `b7e3c79c`, `pour: bureau`. Rien réuni.
+  - **Bon** : tes essais (400 sur 400 ; 70 rouges avec l'ancien code), les cinq phrases du testeur (4 faites, 1 demandée), types, style 0 erreur, cœur 11 047 verts et 2 sautés, bureau 3 058 verts et 18 rouges (les mêmes 18 sur la version commune). Environ 60 phrases à moi : aucune commande changée ou annulée à tort.
+  - **Le raté : « c'est fait » alors que rien n'a changé.** Commande en cours, discussion neuve une heure après, la phrase part au modèle (faux modèle), carnet inchangé ensuite :
+    - « Ondine ne prendra qu'un bandeau » → « D'accord, la commande est mise à jour. » sort telle quelle. Aussi « Très bien, il n'y aura donc qu'un seul bandeau dans la commande. »
+    - « Ulysse n'en prend finalement que la moitié » → « Très bien, j'ai réduit la quantité à 5. » sort telle quelle.
+    - « Ondine veut les bandeaux en rouge », « Ondine préfère en noir finalement » → « D'accord, la commande est mise à jour. » sort telle quelle.
+  - Les mêmes réponses sont arrêtées quand elles nomment le client, ou dans la même discussion juste après la vente. Le filet « même dans une discussion neuve » ne tient donc que si le modèle dit le nom.
+  - **Attendu** (celui du testeur à 17 h 23) : un client du carnet nommé, sa commande concernée : c'est changé, ou Jarvis demande, ou la réponse dit que rien n'a changé. Jamais « c'est fait » sans écriture, quels que soient les mots du modèle. Les phrases qui n'ont rien à voir avec sa commande sortent comme avant.
+  - **À savoir, sans bloquer** : « j'ai fini la commande d'Ulysse » → « C'est noté ! » sort aussi ; une réponse « C'est noté, … » est parfois réduite à « D'accord. », ce qui peut faire croire que c'est pris.
+  - **Pas essayé** : Windows, un vrai modèle (il nomme peut-être souvent le client, ce que je ne peux pas mesurer), la voix, le téléphone.
