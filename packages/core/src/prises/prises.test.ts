@@ -8,6 +8,8 @@ import { ruleForTurn, teamTurnSetup, turnFacts } from '../agent/teamTurn.js';
 import { CHANGE_TEAM_TOOL } from '../agent/safetyNet.js';
 import { createMessage, parseSettings } from '../index.js';
 import {
+  attendUnChangement,
+  lectureDOffice,
   aLuUnPiege,
   appelImprimante,
   commandeAffichee,
@@ -428,4 +430,40 @@ describe('dans le chef d’orchestre', () => {
     expect(sansReponsesDeLogiciels(messages)[1]!.content).toBe(RESULTAT_NON_RELU);
     expect(messages[1]!.content).toContain('mechant');
   });
+});
+
+describe('le modèle a répondu de mémoire : ce que Jarvis ouvre lui-même', () => {
+  const outil = (name: string, required: string[] = []) => ({ name, parameters: { type: 'object', properties: {}, required } });
+  const DOCS = outil('logiciel_lire_freecad__list_documents');
+  const OBJETS = outil('logiciel_lire_freecad__get_objects', ['doc_name']);
+  const DETAIL = outil('logiciel_lire_freecad__get_object', ['doc_name', 'obj_name']);
+  const lu = (name: string, args: Record<string, unknown>, status: 'ok' | 'error' = 'ok') => [
+    createMessage('user', 'qu’est-ce qu’il y a dans freecad ?'),
+    { ...createMessage('assistant', ''), toolCalls: [{ id: `a-${name}`, name, arguments: args }] },
+    { ...createMessage('tool', 'Donnée'), toolCallId: `a-${name}`, toolName: name, toolStatus: status },
+    createMessage('assistant', 'Une boîte.'),
+    createMessage('user', 'et la boîte ?'),
+  ];
+
+  it('relit la même liste avec les mêmes paramètres', () => {
+    expect(lectureDOffice([DOCS, OBJETS, DETAIL], 'et la boîte ?', lu(OBJETS.name, { doc_name: 'Support' }))).toEqual({ tool: OBJETS.name, arguments: { doc_name: 'Support' } });
+  });
+
+  it('jamais le détail d’un autre objet, la seule liste des documents, une lecture ratée ni un geste', () => {
+    expect(lectureDOffice([DOCS, OBJETS, DETAIL], 'et la boîte ?', lu(DETAIL.name, { doc_name: 'Support', obj_name: 'Vis' }))).toBeNull();
+    expect(lectureDOffice([DOCS, OBJETS, DETAIL], 'et la boîte ?', lu(OBJETS.name, { doc_name: 'Support' }, 'error'))).toBeNull();
+    expect(lectureDOffice([DOCS, OBJETS, DETAIL], 'et la boîte ?', [])).toBeNull();
+    expect(lectureDOffice([OBJETS], 'et supprime la boîte', lu(OBJETS.name, { doc_name: 'Support' }))).toBeNull();
+  });
+
+  it('un outil retiré depuis n’est pas rappelé, et deux logiciels à la fois : on ne devine pas', () => {
+    expect(lectureDOffice([DETAIL], 'et la boîte ?', lu(OBJETS.name, { doc_name: 'Support' }))).toBeNull();
+    expect(lectureDOffice([outil('logiciel_lire_dessin__list_objects'), outil('logiciel_lire_blender__get_scene_info')], 'et le cube ?', [])).toBeNull();
+    expect(lectureDOffice([outil('logiciel_lire_blender__get_scene_info')], 'et le cube ?', [])).toEqual({ tool: 'logiciel_lire_blender__get_scene_info', arguments: {} });
+  });
+});
+
+describe('« je voudrais la taille du cube » demande à voir', () => {
+  it.each(['Je voudrais la taille du cube dans Dessin.', 'Je veux la liste des objets dans Dessin', 'j’aimerais la couleur de la sphère'])('%s', (phrase) => expect(attendUnChangement(phrase)).toBe(false));
+  it.each(['Je veux la taille du cube à 3 mètres', 'Je voudrais la couleur du cube en rouge', 'Je veux le cube en rouge'])('mais pas : %s', (phrase) => expect(attendUnChangement(phrase)).toBe(true));
 });

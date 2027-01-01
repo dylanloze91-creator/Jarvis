@@ -83,7 +83,7 @@ export function demandeUnGeste(texte: string): boolean {
 }
 
 /** Demander à voir : question, ou verbe qui ne fait que regarder. */
-const REGARDE = /[?]|\b(?:quoi|quel\w*|combien|ou|comment|pourquoi|qui|est-ce|qu'est|ce qu\w*|me demande|montre\w*|dis|liste|lis|lire|lister|regarde\w*|reverifie|verifi\w*|redis|inspecte|cherche|trouve|raconte|decris|resume|inventaire|contenu|compte|donne|rappelle|et (?:le|la|les|sa|son|ses))\b/u;
+const REGARDE = /[?]|\b(?:quoi|quel\w*|combien|ou|comment|pourquoi|qui|est-ce|qu'est|ce qu\w*|me demande|montre\w*|dis|liste|lis|lire|lister|regarde\w*|reverifie|verifi\w*|redis|inspecte|cherche|trouve|raconte|decris|resume|inventaire|contenu|compte|donne|rappelle|et (?:le|la|les|sa|son|ses))\b|\b(?:veux|voudrais|aimerais) (?:la |le |les |l')?(?:taille|couleur|position|hauteur|largeur|longueur|matiere|noms?|liste|dimensions?) (?:de|du|des)\b(?!.*\b(?:a|en|plus|moins)\b)/u;
 /**
  * Il a seulement regardé : faut-il dire que rien n'a changé ? Oui dès que la phrase ne demande pas à voir (« vide la
  * scène », « double la taille ») : la phrase ajoutée est vraie de toute façon, aucune liste de verbes à tenir.
@@ -100,13 +100,36 @@ export function lectureDuContenu(outils: readonly { name: string; parameters: un
   if (!questionAuLogiciel(texte) || !TOUT_LE_CONTENU.test(plat(texte))) return null;
   const candidats = outils.filter((outil) => outil.name.startsWith('logiciel_lire_') && !((outil.parameters as { required?: unknown[] } | null)?.required?.length));
   if (new Set(outils.map((outil) => priseDeLOutil(outil.name)).filter(Boolean)).size !== 1) return null;
-  const note = (nom: string): number => {
-    const mots = motsDuNom(nom.slice(nom.indexOf('__') + 2));
-    const objets = mots.some((mot) => /^(?:objects?|scene|documents?|parts?|items?|elements?|notes?|layers?|contents?|objets?|pieces?)$/u.test(mot));
-    return (mots[0] === 'list' || mots[0] === 'lister' ? 2 : 0) + (objets ? 1 : 0) + (mots.includes('scene') ? 1 : 0) + (mots.includes('objects') || mots.includes('objets') ? 1 : 0);
-  };
-  const [premier] = [...candidats].sort((a, b) => note(b.name) - note(a.name));
-  return premier && note(premier.name) >= 2 ? premier.name : null;
+  const [premier] = [...candidats].sort((a, b) => listeTout(b.name) - listeTout(a.name));
+  return premier && listeTout(premier.name) >= 2 ? premier.name : null;
+}
+
+/** À partir de 2, le nom de l'outil dit qu'il liste ou décrit tout. */
+function listeTout(nom: string): number {
+  const mots = motsDuNom(nom.slice(nom.indexOf('__') + 2));
+  const objets = mots.some((mot) => /^(?:objects?|scene|documents?|parts?|items?|elements?|notes?|layers?|contents?|objets?|pieces?)$/u.test(mot));
+  return (mots[0] === 'list' || mots[0] === 'lister' ? 2 : 0) + (objets ? 1 : 0) + (mots.includes('scene') ? 1 : 0) + (mots.includes('objects') || mots.includes('objets') ? 1 : 0);
+}
+
+/**
+ * Le modèle a répondu de mémoire (« et le cube ? », la scène étant déjà plus haut dans la discussion) : Jarvis ouvre le
+ * logiciel lui-même, puis le modèle répond. La phrase n'est pas jugée, sauf un geste : regarder ne le ferait pas.
+ * La liste lue juste avant est relue avec les mêmes paramètres (un logiciel à plusieurs documents en demande un) ;
+ * sinon une liste sans rien à remplir. Jamais une recherche, le détail d'un autre objet ou la seule liste des
+ * documents : le modèle inventerait le reste, et ce tour passerait pour un tour où on a regardé.
+ */
+export function lectureDOffice(outils: readonly { name: string; parameters: unknown }[], texte: string, history: readonly ChatMessage[]): { tool: string; arguments: Record<string, unknown> } | null {
+  if (demandeUnGeste(texte)) return null;
+  if (new Set(outils.map((outil) => priseDeLOutil(outil.name)).filter(Boolean)).size !== 1) return null;
+  const montreTout = (nom: string): boolean =>
+    nom.startsWith('logiciel_lire_') && listeTout(nom) >= 2 && !motsDuNom(nom.slice(nom.indexOf('__') + 2)).some((mot) => /^(?:search|find|chercher|trouver|documents?)$/u.test(mot));
+  const lus = new Set(history.filter((message) => message.role === 'tool' && message.toolStatus === 'ok').map((message) => message.toolCallId));
+  const avant = history.flatMap((message) => message.toolCalls ?? []).findLast((appel) => lus.has(appel.id) && montreTout(appel.name) && outils.some((outil) => outil.name === appel.name));
+  if (avant) return { tool: avant.name, arguments: { ...(avant.arguments as Record<string, unknown>) } };
+  const [premier] = outils
+    .filter((outil) => montreTout(outil.name) && !((outil.parameters as { required?: unknown[] } | null)?.required?.length))
+    .sort((a, b) => listeTout(b.name) - listeTout(a.name));
+  return premier ? { tool: premier.name, arguments: {} } : null;
 }
 
 /** Un logiciel branché est nommé, même si la phrase ne va pas à son équipe. */
@@ -179,36 +202,66 @@ const DE_QUELQU_UN = /\b(?:mets|met|passe) (?:la|les) lampes?\b|\b(?:ma|mon|ta|t
 /** Le nouveau nom est libre : « renomme le cube en Maison du lac ». */
 const NOUVEAU_NOM = /^(.*\brenomm\w*.*?) en .*$/u;
 
+/** Échanges relus pour retrouver le logiciel : il a pu demander une blague ou l'heure entre deux gestes. */
+const ECHANGES_RELUS = 4;
+/** Ce qui ne se dit que d'une scène : « supprime le plan », « enlève la lampe » peuvent parler d'autre chose, plus tard. */
+const VRAIMENT_DE_LA_SCENE = /\b(?:cubes?|spheres?|billes?|cylindres?|cones?|tores?|scene)\b/u;
+const RESTE = new RegExp(`${LIAISON}(?:il (?:en )?reste|en reste|reste) ?(?:quoi|combien)|${LIAISON}il en reste`, 'u');
+const SUR_UN_NOM = new RegExp(`${LIAISON}(?:${VERBE_DE_GESTE}\\w*|ou est|et) (?:le |la |les |l')?([a-z0-9]{3,})(?![a-z0-9])`, 'u');
+
+/** Les noms donnés aux objets pendant le travail : paramètres des outils, mots à majuscule des réponses. */
+function nomsDObjets(history: readonly ChatMessage[]): Set<string> {
+  const textes = history.flatMap((message) => [
+    ...(message.toolCalls ?? []).filter((appel) => estOutilLogiciel(appel.name)).flatMap((appel) => Object.values((appel.arguments ?? {}) as Record<string, unknown>).filter((valeur): valeur is string => typeof valeur === 'string')),
+    ...(message.role === 'tool' && estOutilLogiciel(message.toolName ?? '') ? (message.content.match(/(?<!\p{L})\p{Lu}[\p{L}\d]{2,}/gu) ?? []) : []),
+  ]);
+  return new Set(textes.flatMap((texte) => mots(plat(texte))).filter((mot) => mot.length > 2));
+}
+
 /** Passe avant les autres règles : « et maintenant ? » partait sinon sur Internet, « mets le cube en rouge » sur Spotify. */
 export function suiteDuLogiciel(texte: string, history: readonly ChatMessage[], branches: readonly string[]): boolean {
   if (!branches.length) return false;
   const phrase = plat(texte);
-  if (phrase.length > 120 || IMPRIME.test(phrase) || DE_QUELQU_UN.test(phrase) || !(GESTE_DE_SUITE.test(phrase) || QUESTION_DE_SUITE.test(phrase))) return false;
-  const dernier = dernierOutil(history);
+  if (phrase.length > 120 || IMPRIME.test(phrase) || DE_QUELQU_UN.test(phrase)) return false;
+  const avant = sansLaPhrase(history);
+  const proche = dernierOutil(avant, 1);
+  const dernier = proche ?? dernierOutil(avant, ECHANGES_RELUS);
   if (!dernier) return false;
+  // « Supprime la Lune » : un nom donné dans le logiciel, pas un mot de la scène.
+  const recents = depuis(avant, ECHANGES_RELUS);
+  const noms = nomsDObjets(recents);
+  const nom = SUR_UN_NOM.exec(phrase.replace(NOUVEAU_NOM, '$1'))?.[1];
+  const nomme = nom !== undefined && noms.has(nom);
+  if (!(nomme || GESTE_DE_SUITE.test(phrase) || QUESTION_DE_SUITE.test(phrase))) return false;
+  if (!proche) {
+    // Une blague est passée entre-temps : « t'es sûr ? » parle d'elle. Il faut une chose de la scène, ou « il en reste combien ? » si rien d'autre n'a été compté.
+    const ailleurs = recents.slice(recents.findLastIndex((message) => message.role === 'tool' && estOutilLogiciel(message.toolName ?? '')) + 1).some((message) => message.role === 'tool');
+    if (!(nomme || VRAIMENT_DE_LA_SCENE.test(phrase) || (RESTE.test(phrase) && !ailleurs))) return false;
+  }
   // « C'est tout ? » : la suite d'une liste, pas d'un geste.
   if (/c'est tout ?[?]?$/u.test(phrase) && !dernier.startsWith('logiciel_lire_')) return false;
   // Les noms de la demande d'avant (« ajoute une bille », puis « elle est où la bille ? »).
-  const avant = history.at(-1)?.role === 'user' ? history.slice(0, -1) : history;
   const deja = new Set(mots(plat(avant.findLast((message) => message.role === 'user')?.content.slice(0, 300) ?? '')).filter((mot) => mot.length > 3));
-  return mots(phrase.replace(NOUVEAU_NOM, '$1')).every((mot) => MOTS_DE_SUITE.has(mot) || MOT_DE_SCENE.test(mot) || deja.has(mot));
+  return mots(phrase.replace(NOUVEAU_NOM, '$1')).every((mot) => MOTS_DE_SUITE.has(mot) || MOT_DE_SCENE.test(mot) || (proche !== null && deja.has(mot)) || (nomme && mot === nom));
 }
 
-/** Le logiciel dont on s'est servi au dernier échange. `history` peut finir par la phrase du tour. */
-export function logicielDAvant(history: readonly ChatMessage[]): string | null {
-  const dernier = dernierOutil(history);
+/** Le logiciel dont on s'est servi au dernier échange (`echanges` : en remontant plus loin). `history` peut finir par la phrase du tour. */
+export function logicielDAvant(history: readonly ChatMessage[], echanges = 1): string | null {
+  const dernier = dernierOutil(sansLaPhrase(history), echanges);
   return dernier && priseDeLOutil(dernier);
 }
 
-function dernierOutil(history: readonly ChatMessage[]): string | null {
-  const avant = history.at(-1)?.role === 'user' ? history.slice(0, -1) : history;
-  for (let index = avant.length - 1; index >= 0; index -= 1) {
-    const message = avant[index]!;
-    if (message.role === 'user') return null;
-    if (message.role === 'tool' && estOutilLogiciel(message.toolName ?? '')) return message.toolName!;
-  }
-  return null;
+const sansLaPhrase = (history: readonly ChatMessage[]): readonly ChatMessage[] => (history.at(-1)?.role === 'user' ? history.slice(0, -1) : history);
+
+/** Les derniers échanges, chacun commencé par une phrase de l'utilisateur. */
+function depuis(avant: readonly ChatMessage[], echanges: number): readonly ChatMessage[] {
+  let reste = echanges;
+  for (let index = avant.length - 1; index >= 0; index -= 1) if (avant[index]!.role === 'user' && (reste -= 1) === 0) return avant.slice(index);
+  return avant;
 }
+
+const dernierOutil = (avant: readonly ChatMessage[], echanges: number): string | null =>
+  depuis(avant, echanges).findLast((message) => message.role === 'tool' && estOutilLogiciel(message.toolName ?? ''))?.toolName ?? null;
 
 /** Les verbes et les objets dits en français, et leurs mots dans les noms d'outils, presque toujours en anglais. */
 const EN_ANGLAIS: readonly [RegExp, readonly string[]][] = [
@@ -232,7 +285,7 @@ export function outilsDuTour(noms: readonly string[], demande: string, avant: { 
   const branches = prisesBranchees(outils);
   const phrase = plat(demande);
   const nommes = branches.filter((id) => nomme(phrase, id));
-  const dernier = logicielDAvant(avant.history ?? []);
+  const dernier = logicielDAvant(avant.history ?? []) ?? logicielDAvant(avant.history ?? [], ECHANGES_RELUS);
   const avantNomme = branches.filter((id) => nomme(plat(avant.before?.at(-1) ?? ''), id));
   const vises = nommes.length ? nommes : dernier && branches.includes(dernier) ? [dernier] : avantNomme.length ? avantNomme : branches;
   const candidats = outils.filter((nom) => vises.includes(priseDeLOutil(nom) ?? ''));

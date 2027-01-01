@@ -917,7 +917,7 @@ export const NOT_DONE_IN_SOFTWARE = "Ce n'est pas fait : je n'ai rien lancé dan
 export const NO_TOOL_IN_SOFTWARE = "Je n'ai pas regardé dans le logiciel et je n'y ai rien changé : je n'ai pas trouvé d'outil pour ça parmi ceux qu'il me propose.";
 export const NOT_LOOKED_AFTER_FAILURE = "Je n'ai pas réussi à regarder dans le logiciel, et je préfère ne pas inventer ce qu'il contient.";
 export const MUST_LOOK_RETRY_NOTE =
-  "Tu as répondu sans te servir du logiciel : cette réponse n'a pas été montrée. Ce qu'il contient a pu changer. Appelle maintenant l'outil logiciel_* qu'il faut (logiciel_lire_* pour regarder), puis réponds avec ce qu'il renvoie. Si aucun de tes outils ne sait le faire, dis seulement ça. Si la demande n'a rien à voir avec ce logiciel, passe-la avec changer_de_famille.";
+  "Tu as répondu sans te servir du logiciel : cette réponse n'a pas été montrée. Ce qu'il contient a pu changer. Si une lecture du logiciel vient après la demande, réponds avec ce qu'elle renvoie. Si rien n'a été relu, ou s'il y manque ce qui est demandé, appelle maintenant l'outil logiciel_* qu'il faut (logiciel_lire_* pour regarder), puis réponds avec ce qu'il renvoie. Si aucun de tes outils ne sait le faire, dis seulement ça. Si la demande n'a rien à voir avec ce logiciel, passe-la avec changer_de_famille.";
 export const MUST_READ_RETRY_NOTE =
   "Tu as répondu sans rien consulter : cette réponse n'a pas été montrée. La demande porte sur une information du moment (météo, cours, actualité). Appelle maintenant l'outil qui la lit, avec la valeur que l'utilisateur a dite en dernier (il s'est repris dans sa phrase). Ne réponds pas de mémoire.";
 /** « Mets du jazz et monte le volume » : le jazz est parti, pas le volume. */

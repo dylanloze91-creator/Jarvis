@@ -169,7 +169,9 @@ import {
   musicSoundOrder,
   lectureDuContenu,
   logicielDAvant,
+  lectureDOffice,
   logicielsVises,
+  MUST_LOOK_RETRY_NOTE,
   NOTE_AUTRE_EQUIPE,
   nommeUnLogiciel,
   prisesBranchees,
@@ -1570,7 +1572,10 @@ export class ChatSession {
         );
         const turnTools = setup.tools;
         shownTools = turnTools;
-        const looks = team === 'logiciels' ? lectureDuContenu(turnTools.schemas().filter((tool) => setup.allowed(tool.name) && tool.name.startsWith('logiciel_')), asks()) : null;
+        const softwareTools = team === 'logiciels' ? turnTools.schemas().filter((tool) => setup.allowed(tool.name) && tool.name.startsWith('logiciel_')) : [];
+        const looks = lectureDuContenu(softwareTools, asks());
+        // Il a répondu de mémoire à « et le cube ? » : on ne lui redemande pas seulement de regarder, Jarvis le fait.
+        const looksAgain = team === 'logiciels' && hop.retry && hop.retryNote === MUST_LOOK_RETRY_NOTE ? lectureDOffice(softwareTools, asks(), messages) : null;
         // La tête qui a les outils 3D dessine elle-même : elle reçoit leur mode d'emploi, pas la note
         // « ce n'est pas toi qui dessines » des autres équipes.
         const nomsOutils = turnTools.schemas().map((tool) => tool.name);
@@ -1623,7 +1628,7 @@ export class ChatSession {
           context: longText ? { limit, covered: new Set([...coveredBefore(modelMessages, covered, longText.id), ...droppedAfterText(modelMessages, longText.id, room)]), tail } : { limit, covered: left },
           // Une règle qui sait quoi faire de la demande passée (`ruleForTurn`) appelle l'outil elle-même.
           directOrder: hop.retry
-            ? null
+            ? looksAgain && { team: 'logiciels' as const, ...looksAgain, explain: 'toujours' as const }
             : ((first ? route.order : hop.order) ??
               // Carte 15g — « qu'est-ce qu'il y a dans Dessin ? » : Jarvis regarde lui-même, le modèle répond avec ce qu'il a lu.
               (looks ? { team: 'logiciels' as const, tool: looks, arguments: {}, explain: 'toujours' as const } : null)),
