@@ -89,3 +89,10 @@ La suite de la 18, après elle. Modèle : les quatre images `appel-*.jpg` et le 
   - **À savoir** : pendant la première seconde où il parle, « Stop » n'est pas encore entendu (il apprend le son de la pièce) ; le bouton marche. Ce qui est dit pendant « Transcription… » reste perdu sans un mot : pas touché.
   - **Pas essayé** : un vrai micro, une vraie pièce, Windows, un vrai modèle.
 - 01/01, 17 h 32 (vérificateur) : contrôles sans Windows commencés, `claude/equipe-18b-appel` @ `f6251b28`.
+- 01/01, 17 h 41 (testeur) : **mes deux ratés sont réparés**, `f6251b28` réunie à part avec la version commune (aucun conflit). Ma part machine est bonne ; il reste la vraie voix de Dylan, et le contrôle du vérificateur. Vraie fenêtre Windows, vrai Whisper, petit modèle, voix de synthèse dans un faux micro que je pilote, son coupé.
+  - **« Stop. » pendant qu'il parle** : 5 fois sur 5, dont trois à mi-volume, entre 1,2 et 4 secondes après le début. Coupé en une demi-seconde.
+  - **« Stop. » pendant une recherche demandée à la voix** : 4 fois sur 4, il se tait, et aucune ancienne réponse n'est relue. Il met environ 5 secondes à réagir (fin de la phrase, puis Whisper, PC chargé).
+  - **« Raccrocher » ferme le micro**, écoute permanente allumée ou éteinte dans les réglages.
+  - **Mes essais jetés** : trois passages étaient faussés par mon faux micro ou mon script, pas par Jarvis. Seuls ceux d'après comptent.
+  - **Pas prouvé** : une carte à valider pendant l'appel (à la voix, le petit modèle n'a pas appelé l'outil ; au clavier la carte s'ouvre) ; le retour de l'écoute permanente après « Raccrocher » (dans mes données d'essai elle ne s'ouvre pas, même avant l'appel) ; un jeu lancé ; le temps de réponse au calme.
+  - **Ensuite** : cinq minutes avec Dylan, au casque puis sur haut-parleurs.
