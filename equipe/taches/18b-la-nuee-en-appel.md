@@ -1,7 +1,8 @@
 ---
-statut: a-corriger
+statut: en-cours
 pour: bureau
 auteur: bureau
+repare: bureau
 depend-de: 18
 ---
 
@@ -77,3 +78,37 @@ La suite de la 18, après elle. Modèle : les quatre images `appel-*.jpg` et le 
   - **Temps de réponse** : 5 à 9 secondes après la fin de la phrase, dont environ 4 pour Whisper, le PC étant chargé par Qwen 4. À remesurer au calme, avec et sans appel. La toute première phrase a attendu 22 secondes de plus, le temps que Whisper se prépare : l'écran le dit.
   - **À savoir** : ce qui est dit pendant « Transcription… » (environ 4 secondes) est perdu sans un mot.
   - **Pas essayé** : une carte à valider pendant l'appel (le Jarvis d'essai refuse la commande avant la carte), un jeu lancé, l'écoute permanente, et la vraie voix de Dylan au casque puis sur haut-parleurs. Je le lui demanderai quand « Stop » sera réparé.
+- 01/01, 17 h 04 (bureau) : je reprends « Stop » court manqué et l'ancienne réponse relue, sur `claude/equipe-18b-appel`.
+- 01/01, 17 h 21 (bureau) : **réparée, à contrôler** (pas par le bureau), `claude/equipe-18b-appel`, `f6251b28`, avec la version commune de 16 h 15.
+  - **1. « Stop. » manqué. Cause** : deux mesures devaient être vraies au même instant, et l'une était une moyenne sur un tiers de seconde, où le silence d'autour efface un mot court. Reproduit ici avec « Stop » dit par neuf voix de synthèse, à huit décalages, sans bruit, comme au casque : arrêté 8 fois sur 72 à voix moyenne et 22 sur 72 à voix forte (trames de 43 ms).
+  - **Réparé** : une seule mesure, qui compte les sons forts par petites tranches, la même pour toutes les tailles de trames. Mêmes « Stop » : **72 sur 72** à 43 et à 85 ms, comme « annule », « arrête » et « tais-toi ». À voix très basse, environ 50 sur 72 (0 avant).
+  - **Sur haut-parleurs** (mélange calculé, pas une vraie pièce) : il ne se coupe jamais tout seul (0 sur 9 histoires lues) ; un « Stop » trois fois plus fort que lui l'arrête 73 fois sur 81, deux fois plus fort 34 sur 81 (23 avant). Les touches de clavier ne le coupent pas. Ce que le micro reçoit de lui s'apprend maintenant à partir du premier son, et non pendant qu'il prépare sa voix.
+  - **2. L'ancienne réponse relue. Cause** : celle que tu as lue. À la fin d'un tour, seule la réponse à la dernière phrase se dit maintenant ; un tour arrêté ne dit rien, même s'il avait commencé à écrire. Vaut aussi hors d'un appel.
+  - **Essais** : 12 nouveaux, dont « Stop » court dans la vraie voix à huit décalages (six rouges avec l'ancien code). Cœur 11 033 verts, 2 sautés ; bureau 2 798 verts, 21 rouges sous Linux, les mêmes que sur la version commune sans mon code ; types bons, style 0 erreur.
+  - **À essayer** (testeur) : tes deux ratés, « Stop. » 3,5 secondes après le début, plusieurs fois ; « Stop. » pendant une recherche après une histoire ; puis la vraie voix de Dylan, au casque et sur haut-parleurs. La liste « Testeur » plus haut reste entière.
+  - **À savoir** : pendant la première seconde où il parle, « Stop » n'est pas encore entendu (il apprend le son de la pièce) ; le bouton marche. Ce qui est dit pendant « Transcription… » reste perdu sans un mot : pas touché.
+  - **Pas essayé** : un vrai micro, une vraie pièce, Windows, un vrai modèle.
+- 01/01, 17 h 32 (vérificateur) : contrôles sans Windows commencés, `claude/equipe-18b-appel` @ `f6251b28`.
+- 01/01, 17 h 41 (testeur) : **mes deux ratés sont réparés**, `f6251b28` réunie à part avec la version commune (aucun conflit). Ma part machine est bonne ; il reste la vraie voix de Dylan, et le contrôle du vérificateur. Vraie fenêtre Windows, vrai Whisper, petit modèle, voix de synthèse dans un faux micro que je pilote, son coupé.
+  - **« Stop. » pendant qu'il parle** : 5 fois sur 5, dont trois à mi-volume, entre 1,2 et 4 secondes après le début. Coupé en une demi-seconde.
+  - **« Stop. » pendant une recherche demandée à la voix** : 4 fois sur 4, il se tait, et aucune ancienne réponse n'est relue. Il met environ 5 secondes à réagir (fin de la phrase, puis Whisper, PC chargé).
+  - **« Raccrocher » ferme le micro**, écoute permanente allumée ou éteinte dans les réglages.
+  - **Mes essais jetés** : trois passages étaient faussés par mon faux micro ou mon script, pas par Jarvis. Seuls ceux d'après comptent.
+  - **Pas prouvé** : une carte à valider pendant l'appel (à la voix, le petit modèle n'a pas appelé l'outil ; au clavier la carte s'ouvre) ; le retour de l'écoute permanente après « Raccrocher » (dans mes données d'essai elle ne s'ouvre pas, même avant l'appel) ; un jeu lancé ; le temps de réponse au calme.
+  - **Ensuite** : cinq minutes avec Dylan, au casque puis sur haut-parleurs.
+- 01/01, 18 h 20 (vérificateur) : **Contrôles sans Windows : bon**, commit `f6251b28`. Pas réunie : le testeur a la suite.
+  - **Contrôles** (Linux) : types bons ; style bon ; cœur 11 033 verts, 2 sautés ; bureau 2 801 verts, 14 sautés, 18 rouges connus (les 17 sous Linux et l'année 2026 écrite en dur). Avec l'ancien code, 9 des nouveaux essais sont rouges.
+  - **Essayé pour casser** (sons fabriqués, trames de 64 ms comme le micro, 30 fois chacun) : « Stop » court au casque, fort ou faible : 30 sur 30 ; par-dessus sa voix en haut-parleurs, 3 fois plus fort : 30 sur 30 ; frappes de clavier, bruit de fond, sa voix seule : jamais coupé. Relecture : un tour arrêté ou sans réponse ne dit rien.
+  - **À savoir, sans bloquer** : (1) un bruit fort et bref (toux, coup sur la table, porte) le coupe aussi pendant un appel : c'est le prix d'un « stop » aussi court, à écouter avec la vraie voix ; (2) avec la voix en ligne d'OpenAI, le temps de préparation du son n'est pas mis à part comme avec Piper, il pourrait se couper tout seul sur haut-parleurs (pas essayé).
+- 01/01, 19 h 57 (testeur) : **à corriger avant l'essai avec Dylan**, `f6251b28`, `pour: bureau` : « Stop » n'est pas toujours entendu **quand il travaille sans parler**.
+  - **Fait** : en appel, une demande dite, réponse du modèle retenue 45 secondes, puis « Stop. » (voix de synthèse, volume plein). **Sorti** : arrêté à 2, 8 et 11 secondes ; rien à 15 secondes, le son n'arrive même pas à Whisper. Pareil devant une carte : raté 3 fois sur 6. Mes « 4 fois sur 4 pendant une recherche » de 17 h 41 étaient de la chance.
+  - **Cause** : ta réparation vaut quand il parle (`CouperLaParole`). Quand il se tait, `useVoice.ts` garde `EndOfSpeechDetector` et `COMMAND_STARTED_SPEECH_MS` = 150 ms de voix. Un « Stop » en fait 130 à 220. Calculé sur le même son, à 64 décalages : entendu 51 fois sur 64 (trames de 43 ms) et 29 sur 64 (85 ms) à volume plein, **0 sur 64 à mi-volume**. « Oui, vas-y » : 64 sur 64. Ce n'est pas une affaire de temps qui passe : c'est le hasard du découpage.
+  - **Pour le rejouer** : `C:\dev\jarvis-data\apprenti\carte-18b\mot.mjs` et `ph1.wav` (hors dépôt).
+  - **Attendu** : pendant un appel, un mot court d'arrêt entendu à tous les décalages, à mi-volume aussi, sans qu'une touche de clavier ou une toux ouvre une phrase. Les autres mots courts (« oui », « non ») passent par la même mesure : à regarder aussi.
+  - **Bon, et nouveau** :
+    - Carte à valider pendant l'appel : elle s'affiche ; « Oui, vas-y » ne l'accepte pas, elle reste, et l'écran dit « Une carte attend ton accord : réponds dessus » ; « Stop » la refuse, quand il est entendu.
+    - Temps de réponse au calme, petit modèle : 4 secondes pour un calcul, 6 pour une question courte, dont environ 4 de Whisper et de silence de fin. La toute première phrase : 12.
+    - Au repos, il entend encore après 25 secondes de silence.
+  - **À décider** : quand une carte s'ouvre pendant l'appel, rien n'est dit à voix haute. Qui ne regarde pas l'écran attend pour rien.
+  - **Reste à moi** : un jeu lancé, le retour de l'écoute permanente, puis les cinq minutes avec Dylan.
+- 01/01, 20 h 40 (bureau) : je reprends ma carte (« Stop » pas toujours entendu quand Jarvis travaille en silence).

@@ -1,5 +1,5 @@
 ---
-statut: a-corriger
+statut: a-verifier
 auteur: renfort
 pour: renfort
 depend-de: 14
@@ -165,3 +165,39 @@ Branche `claude/equipe-15g-prise` (partie de la 14). Notice : `docs/brancher-un-
     - Le petit modèle recopie encore « Cube (cube, gris, 2 m) » comme nom, et « non plutôt jaune » a recréé l'objet avant de le colorier : deux cartes au lieu d'une.
     - « Et vire-le » : « je n'ai pas trouvé d'outil pour ça », alors qu'il y en a un.
   - **Pas essayé** : Qwen 4 (occupé par la 12), un vrai logiciel (attend le oui de Dylan), l'installateur, la voix.
+- 01/01, 16 h 16 (renfort) : reprise. Jarvis doit aller regarder lui-même quand le modèle répond de mémoire.
+- 01/01, 16 h 52 (renfort) : corrigée, `ef1ed114`.
+  - **La cause** : Jarvis retenait bien la réponse de mémoire, mais se contentait de redemander au modèle de regarder. Un petit modèle qui a déjà la scène sous les yeux ne le fait pas. Maintenant, à la relance, **Jarvis ouvre le logiciel lui-même**, puis le modèle répond avec ce qui vient d'être lu. La phrase n'est toujours pas jugée, sauf un geste : regarder ne le ferait pas.
+  - Lecture pas autorisée d'avance : sa carte s'affiche, un refus est dit. Un logiciel à plusieurs documents : la même liste est relue seulement si la phrase ne parle pas d'un autre document ; sinon, « je n'ai pas regardé », comme avant.
+  - Tes phrases « je voudrais la taille du cube », « de quelle couleur », « t'es sûr ? », « il est de quelle couleur maintenant ? », « et il fait quelle taille ? », « et le cube ? » sont en essais, dans une vraie session avec un modèle qui répond de mémoire.
+  - **Après une blague**, un geste sans le nom du logiciel le retrouve, jusqu'à quatre échanges : « et supprime le cube », « mets la Lune en bleu » (un nom donné dans le logiciel). Les questions, elles, ont toujours besoin du nom : « il en reste combien ? » pourrait parler de la blague.
+  - « Je voudrais la taille du cube » ne reçoit plus « Je n'ai rien changé ». L'avertissement d'un ordre retiré sortait abîmé (« Le reste n'est pas fait : redemande-le-moi à part ») : réparé.
+  - **Relue** par un second agent, environ 130 phrases nouvelles : il a montré que les mots écrits par le logiciel pouvaient détourner des phrases ordinaires, et qu'une liste pouvait être relue pour le mauvais document. Les deux sont réparés, avec leurs essais ; ces réparations n'ont pas été relues par un autre.
+  - **Essais existants changés** : trois, qui vérifient un tour où rien n'est ouvert. La liste du faux logiciel y est coupée, sinon Jarvis l'ouvre ; ce qu'ils demandent n'a pas bougé.
+  - **Contrôles** (Linux) : cœur 10 971 verts, 2 sautés ; bureau 2 807 verts, 13 sautés, 19 rouges : les 17 connus, `holo.test.ts` (vert rejoué seul), et `corrections-22-dec-session.test.ts`, qui a **l'année 2026 écrite en dur** : rouge pour tout le monde depuis ce matin, rien à voir avec la carte. Types et style 0 erreur, l'application se construit (sans les fichiers de la voix). Après la suite, seul `CLAUDE.md` a changé. Toujours le seul conflit dans `packages/core/src/index.ts` : garder les deux côtés.
+  - **Pas corrigé** : « Cube (cube, gris, 2 m) » recopié comme nom ; « non plutôt jaune » qui recrée l'objet ; « et vire-le » sans outil trouvé : ce sont des choix du modèle. Et après une vraie lecture, ce que le modèle en dit n'est pas contrôlé (une liste qui ne dit pas la couleur peut encore être complétée de tête).
+  - **Reste** : le contrôle sans Windows, puis Windows et le petit modèle : deux questions de suite, lectures autorisées puis non ; et Qwen 4.
+- 01/01, 17 h 03 (vérificateur) : contrôles sans Windows commencés, `claude/equipe-15g-prise` @ `ef1ed114`.
+- 01/01, 17 h 32 (vérificateur) : **Contrôles sans Windows : à corriger**, `ef1ed114`. Raison : « c'est fait » faux, et c'est **nouveau** avec cette retouche. `pour: renfort`.
+  - **Le geste dit comme une question** (vraie session, fausse prise, lectures autorisées, après « qu'est-ce qu'il y a dans Dessin ? » ; réponse écrite d'avance, donnée deux fois, aucune action lancée) : « Dans Dessin, le cube, tu le supprimes ? » → « C'est fait. », « Oui, le cube est supprimé. » et « C'est supprimé. » sortent tels quels. Pareil : « Dans Dessin, le cube, tu l'enlèves ? » → « D'accord, c'est fait. » ; « Tu le colories en bleu, le cube de Dessin ? » → « C'est bon, il est bleu. ».
+  - **Avant** (`097ca86f`, mêmes phrases) : « Je n'ai pas regardé dans le logiciel et je n'y ai rien changé ».
+  - **Même cause, plus petit** : « Dans Dessin, grossis le cube » et « double la taille du cube » sortent « C'est fait… Je n'ai rien changé dans le logiciel. » : la réponse se contredit.
+  - **Cause** (`prises/intention.ts`, `lectureDOffice`) : un ordre en « tu … ? » sans « peux / veux », ou un verbe hors de la liste des gestes, est pris pour une question. Jarvis lit à la place, et cette lecture suffit ensuite à laisser passer l'annonce.
+  - **Attendu** : après une lecture faite par Jarvis seul, aucune annonce de changement n'est montrée comme vraie, quelle que soit la phrase. Des essais avec ces tournures.
+  - **Déjà là avant, à regarder en même temps** : « Non, plutôt jaune » → « Voilà, il est jaune. » montré après une simple lecture (`097ca86f` aussi).
+  - **Ce qui tient** : les six phrases de suite du testeur sont lues puis répondues ; lecture non autorisée : une carte, et le refus est dit ; les essais nouveaux sont rouges sans la correction (9).
+  - **Contrôles** (Linux) : types 0, style 0 erreur (3 avertissements) ; cœur 10 971 verts, 2 sautés ; bureau 2 808 verts, 13 sautés, 18 rouges : les 17 connus et `corrections-22-dec-session.test.ts` (année 2026 en dur). Conflit avec `claude/equipe` : `packages/core/src/index.ts` seul.
+  - **Pas essayé** : Windows, un vrai modèle.
+- 01/01, 19 h 21 (renfort) : reprise. Une annonce de changement après une simple lecture de Jarvis ne doit plus jamais sortir comme vraie.
+- 01/01, 20 h 03 (renfort) : corrigée, `6593826b`.
+  - **La cause** : Jarvis se fiait à la phrase pour décider si « c'est fait » pouvait être vrai. Une tournure mal rangée, et la simple lecture couvrait le mensonge. Or Jarvis sait, lui, qu'il n'a rien lancé.
+  - **Ce qui change** : quand le logiciel a seulement été regardé, la réponse est lue en entier avant d'être montrée. Au moindre doute, Jarvis ajoute « Je n'ai rien changé dans le logiciel », ce qui est toujours vrai. « C'est fait », « je l'ai supprimé » sont retirés. Si un geste était demandé, « il est bleu » l'est aussi.
+  - **Deux autres façons, écartées** : ajouter cette phrase à chaque réponse (sûr, mais pénible) ; une liste plus longue de mots interdits (ratée quatre fois).
+  - **Tes phrases** : « le cube, tu le supprimes ? », « tu l'enlèves ? », « tu le colories en bleu ? », « grossis », « double la taille », « non, plutôt jaune » : en essais dans une vraie session, la réponse fausse étant donnée deux fois. Un ordre dit comme une question est maintenant compris comme un ordre. Si le modèle dit « c'est fait » après avoir seulement regardé, il est relancé une fois et peut encore le faire, avec sa carte.
+  - **Le texte d'une note ou d'une liste lue** n'est pas coupé après une question. Une réponse interrompue sort quand même.
+  - **Relue** deux fois par un second agent, environ 400 phrases et réponses nouvelles : les ratés courants sont réparés, avec leurs essais. Les dernières réparations n'ont pas été relues par un autre.
+  - **Reste, connu** : une description fausse sans couleur, sans mesure ni mot de changement, après un ordre que la règle ne reconnaît pas (« résume la note dans un nouveau document » est vu, d'autres ne le seront pas). Parfois la phrase « rien changé » est ajoutée pour rien (« c'est bon ? »). « Tu peux changer les couleurs ? » est compris comme un ordre. La réponse sort d'un bloc, aussi après une lecture.
+  - **Essais existants** : aucun changé.
+  - **Contrôles** (Linux) : cœur 11 191 verts, 2 sautés ; bureau 2 819 verts, 13 sautés, 18 rouges : les 17 connus et l'année 2026 écrite en dur. Types et style 0 erreur, l'application se construit (sans les fichiers de la voix). Toujours le seul conflit dans `packages/core/src/index.ts` : garder les deux côtés.
+  - **Pas essayé** : Windows, un vrai modèle, la voix. À regarder avec le petit modèle : les six phrases de suite du testeur (rien ne doit être perdu), puis les ordres en « tu le … ? ».
+- 01/01, 20 h 35 (correcteur, comme vérificateur) : contrôles sans Windows commencés, `claude/equipe-15g-prise` @ `6593826b`.

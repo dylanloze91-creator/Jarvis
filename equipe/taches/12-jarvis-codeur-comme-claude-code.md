@@ -1,5 +1,5 @@
 ---
-statut: a-corriger
+statut: en-cours
 auteur: renfort
 pour: renfort
 depend-de: 
@@ -71,7 +71,7 @@ Dis franchement ce qui rate et si c'est l'outil ou le modèle. Chaque raté de l
 
 ## Comment l'essayer
 
-Branche `claude/equipe-12-codeur`, commit `5357a8de`.
+Branche `claude/equipe-12-codeur`, commit `558db06a`.
 
 1. **Sans modèle** : `npm run build -w @jarvis/core`, puis `npx vitest run src/main/developer/task/boucleLibre.test.ts` dans `apps/desktop` (50 essais) et `src/developer/boucleLibre.test.ts` dans `packages/core` (99). La page finit par la liste de ce qui peut mal tourner, avec l'essai de chaque ligne.
 2. **Dans la fenêtre** (Windows, vrai modèle) : Réglages → Développeur → « Boucle libre (à l'essai) », puis une demande de changement dans la discussion.
@@ -174,3 +174,65 @@ Branche `claude/equipe-12-codeur`, commit `5357a8de`.
   - **Attendu** : les scripts `npm` du projet marchent dans la cage, et un faux programme posé dans la copie ne passe toujours pas. Un essai avec un `.bin` et un script `npm`.
   - **Le banc continue** : l'ancienne façon, et les petites demandes dont les essais n'ont besoin que de `node`. J'ai mis de côté j1, j3 et j4 à la nouvelle façon : elles seraient ratées pour cette raison, pas à cause du modèle. j2 sera rejouée aussi.
 - 01/01, 16 h 14 (testeur) : banc, **j1 à l'ancienne façon réussie** : 16 contrôles cachés sur 16, cœur au vert, 16 minutes. La suite tourne (j3, puis p1 à p4). Mon script de note cherchait des dossiers de 2026 : réparé, j2 renotée, 8 sur 8 comme écrit plus haut.
+- 01/01, 16 h 33 (renfort) : reprise pour `npm run` dans la cage, pendant que la suite de la 15g tourne.
+- 01/01, 17 h 12 (renfort) : corrigée, `558db06a`. Ta cause était la bonne.
+  - **Ce qui change** : les dossiers `node_modules/.bin` que `npm` ajoute au `PATH` sont gardés, devant comme `npm` les met, **seulement si rien n'y a bougé depuis la pose de la cage**. Sinon ils sont retirés et la sortie le dit. Rien d'autre d'un `PATH` demandé ne passe. Un faux `vitest` ou un faux `node` posé là n'est donc pas lancé.
+  - **Trouvé en plus** : sous Linux, `npm run` dans un `npm run` était bloqué aussi. Et la console de Windows cherche un programme dans le dossier courant avant le `PATH` : un `node.cmd` posé à la racine serait passé devant. Fermé par un réglage de Windows prévu pour ça, **lu dans sa notice, pas essayé**.
+  - **Essais** : `cage.test.ts`, dix essais avec un vrai `npm` (un script, un paquet du projet, `npm` dans `npm`, tous les paquets, faux outil remplacé ou ajouté, `PATH` truqué, fausse console). Les huit premiers étaient tous rouges avec l'ancien code. Sur le vrai dépôt de Jarvis, en cage : `npm run typecheck` et `npm run test --workspace @jarvis/core` finissent à 0.
+  - **`boucleLibre.test.ts`** : l'essai qui lançait `npm` sans console passe maintenant par la console, puisque Windows ne sait pas faire autrement.
+  - **Relue** par un second agent, qui a essayé de la tromper : quatre points réparés. Un reste, écrit dans la page : un programme qui remplacerait **exprès** un outil au milieu d'une ligne enchaînée (« vitest && tsc ») ferait partir ce faux outil, la ligne n'étant regardée qu'à son départ.
+  - **Contrôles** (Linux) : suite entière sur ce commit. Cœur 11 126 verts, 2 sautés ; bureau 2 716 verts, 14 sautés, 18 rouges : les 17 connus, et `corrections-22-dec-session.test.ts`, qui a l'année 2026 écrite en dur (rouge pour tout le monde depuis ce matin). Types et style 0 erreur.
+  - **À essayer sous Windows, en premier** : `npx vitest run src/main/developer/task/cage.test.ts` dans `apps/desktop` (moins d'une minute, sans modèle), puis ton petit projet avec `bonjour`, puis `boucleLibre.test.ts` au calme. Si c'est vert, j1 à j4 à la nouvelle façon peuvent reprendre. `outilsIntacts` regarde chaque outil à chaque lancement : si `npm run` te paraît lent avec l'antivirus, dis-le avec les secondes.
+- 01/01, 17 h 23 (testeur, en cours, `558db06a`) : **la cage réparée marche sous Windows.** `cage.test.ts` : 8 verts, les 2 réservés à Linux sautés. Mon petit projet `bonjour` : trouvé dans la cage, aussi avec `--workspace` et `npm` dans `npm`. Un faux `node.cmd`, `node.bat`, `vitest.cmd` ou `cmd.cmd` posé à la racine : jamais lancé.
+  - **Banc, nouvelle façon (`5357a8de`), les quatre petites demandes : réussies, 4 sur 4**, en une à deux minutes chacune (10 à 45 à l'ancienne façon). Deux détails ratés, annoncés d'avance comme ne comptant pas : p1, le même autocollant écrit deux fois sur un ticket n'additionne pas pour la remise (raté aussi à l'ancienne façon) ; p4, « mois » tout seul répond « Aucune vente en undefined ».
+  - **Banc, ancienne façon** : p1, p2, p4 et j1 réussies ; p3, j3 et j4 ratées ; j2 en cours.
+  - **Ensuite** : j1 à j4 à la nouvelle façon sur `558db06a`, puis `boucleLibre.test.ts` au calme, puis la fenêtre (n1, n2, « Annuler », lui parler pendant le travail).
+- 01/01, 17 h 32 (vérificateur) : contrôles sans Windows commencés, `claude/equipe-12-codeur` @ `558db06a`.
+- 01/01, 17 h 46 (testeur, en cours, `558db06a`) : encore la cage, sous Windows, sans modèle.
+  - **Bon** : neuf façons d'écrire dehors refusées, et le modèle lit pourquoi ; node avec un environnement vidé est maintenant tenu aussi. Une jonction vers l'extérieur est repérée à la racine, au fond du projet, dans `node_modules` et même cassée ; une jonction interne ne gêne pas. `npm run typecheck` de Jarvis entier : vert, 75 secondes. `npx vite build` d'une petite page : construite.
+  - **À savoir, sans bloquer** : (1) `vite build` réussi se termine quand même par « ERR_ACCESS_DENIED : programme bloqué hors de la cage : cmd » (un programme que Vite lance de lui-même sous Windows) : le modèle pourrait croire à un échec. (2) Si le dossier de la copie est lui-même derrière une jonction (`C:\dev\…` qui mène sur `F:`), `vite build` échoue pour de bon ; par le vrai chemin il passe. Le vrai chemin pris à la pose de la cage suffirait peut-être.
+  - **Banc** : j2 à l'ancienne façon finit ; j2, j1, j3, j4 à la nouvelle façon suivent toutes seules.
+- 01/01, 17 h 58 (vérificateur) : **Contrôles sans Windows : bon**, commit `558db06a`. Pas réunie : elle attend le testeur.
+  - **Contrôles** (Linux) : types bons ; style 0 erreur (3 avertissements) ; cœur 11 126 verts, 2 sautés ; bureau 2 716 verts, 14 sautés, 18 rouges connus (les 17 sous Linux et l'année 2026 écrite en dur). `cage.test.ts` 10 verts ; avec l'ancienne `cage.ts`, 9 sur 10 sont rouges.
+  - **Essayé pour casser**, et ça tient : écrire ou effacer dehors, faux outil ajouté ou remplacé dans `node_modules/.bin`, dossier `.bin` neuf donné dans le PATH, lien d'un outil repointé vers un programme du PC, outil installé réécrit, outil du projet réécrit qui tente d'écrire dehors, ouvriers avec réglages vidés.
+  - **À savoir, sans bloquer** (déjà là avant cette livraison, et il faut un programme écrit exprès) : un programme de la copie qui vide `NODE_OPTIONS`, ouvre un « ouvrier » avec `env: SHARE_ENV` et lance node depuis là **écrit hors de la copie** (essayé). Ni la page ni la liste des restes ne le disent. Carte déjà renvoyée plusieurs fois et seul ce genre de ruse reste : elle passe.
+- 01/01, 19 h 10 (testeur) : **le banc est gagné, la fenêtre est à corriger**, `558db06a`, `pour: renfort`. Rien réuni.
+  - **Banc, vrai Qwen 4, règle écrite d'avance** (tous les contrôles cachés verts et les essais du projet verts) :
+
+    | Demande | Ancienne façon | Nouvelle façon |
+    | --- | --- | --- |
+    | p1, remise par quantité | réussie, 14 min | réussie, 1 min |
+    | p2, ventes après minuit | réussie, 20 min | réussie, 1 min |
+    | p3, chercher sans accent | **ratée** (16 sur 24), 10 min | réussie, 2 min |
+    | p4, point du mois | réussie, 17 min | réussie, 1 min |
+    | j1, bougies et voiture | réussie, 16 min | réussie, 14 min |
+    | j2, « où j'en étais » | **ratée** (5 sur 8), 48 min | réussie, 12 min |
+    | j3, « c'est quoi mes ratés » | **ratée** (23 sur 27), 42 min | **ratée** (23 sur 27), 10 min |
+    | j4, « note pour… est réglé » | **ratée** (10 sur 12), 37 min | réussie, 12 min |
+    | **Total** | **4 sur 8** | **7 sur 8** |
+
+    Les sept réussites demandées sont là sans compter les applications neuves, qui suivent l'ancienne façon des deux côtés. p1 à p4 ont tourné sur `5357a8de`, j1 à j4 sur `558db06a`. Les durées de l'ancienne façon sont en partie gonflées par un PC partagé hier ; en texte écrit, la nouvelle en demande nettement moins. j3 : c'est le modèle, les mêmes quatre phrases manquent aux deux façons.
+  - **Dans la vraie fenêtre, à corriger** (projet « caisse », `npm test` = `node --test`) :
+    1. **Un travail juste et prouvé est affiché « Échec ».** Trois missions sur trois menées au bout : « Bloqué : test : la sortie ne dit pas combien de tests ont tourné. » Le code est bon, les essais sont verts (code 0). **Cause** : `testsCounted` (`evidence.ts`) ne connaît pas la fin de `node --test` (« # tests 6 » ou « ℹ tests 6 »), et le résumé transmis est seulement « réussi ». `countNodeTests` du laboratoire sait le faire. Ce défaut existait avant la carte, mais il touche tous les projets dont les essais sont en node. Le banc ne le voyait pas : il ne passe pas par là.
+    2. **Parler à Jarvis peut arrêter la mission.** Une fois sur deux : « Arrêtée avant la fin. Modèle encore chargé : qwen3.5:4b », alors que la correction était faite et prouvée. **Cause probable** : `modelSwitch.ts`, `prepare` décharge les autres modèles puis vérifie ; une phrase dite entre les deux recharge le petit modèle, et c'est une panne au lieu d'un nouvel essai. Attendu : décharger encore, attendre la fin de la discussion, jamais perdre le travail.
+  - **Bon dans la fenêtre** : la case « Boucle libre » se coche et reste ; la carte de mission ; « Annuler » en pleine écriture, immédiat ; la copie de l'utilisateur jamais touchée ; une correction en moins d'une minute.
+  - **À savoir, pour l'étape 2 ou une autre carte** :
+    - Depuis la discussion, projet nommé, trois demandes sur quatre n'ouvrent pas de mission (« ajoute au projet caisse-du-marche une commande… » : « je ne suis pas en mesure de modifier le code » ; « corrige le projet… quand je cherche étoile… » : part vers Internet). Et le projet nommé n'est pas choisi d'avance dans la liste.
+    - Pendant la mission, « garde bien les vieilles ventes comme elles sont » reçoit « je ne toucherai en rien aux ventes », mais rien n'est transmis. « La mission en est où ? » répond à côté.
+    - Un nom de voix inconnu dans les réglages vide toute la fenêtre des réglages (erreur à moi, mais un vieux réglage ferait pareil).
+  - **Reste à moi** : les deux applications neuves, en cours, et `boucleLibre.test.ts` au calme.
+- 01/01, 19 h 15 (testeur) : **un vieux défaut, déjà dans la 5.0.86, à réparer avec cette carte** : demander une application neuve dans la discussion ne marche jamais.
+  - Fait : « Fais-moi une petite application pour compter mes heures… », la carte propose « Nouveau projet », je le choisis, « Lancer ». Sorti : « Projet introuvable : importe-le ou crée-le d'abord. »
+  - **Cause** : `chatMission/ipc.ts` change `new-project` en `NEW_PROJECT_SCOPE` (« nouveau »), puis `missionWorkflow.ts`, `launch`, cherche un projet qui porte ce nom (`projectId !== MISSION_PROJECT_ID`). Par l'écran Développeur, sans projet, la même demande part.
+  - **Attendu** : « Nouveau projet » lance la création, avec un essai qui passe par la vraie carte de la discussion.
+- 01/01, 19 h 33 (testeur) : **essais dans la fenêtre finis**, `558db06a`, vrai Qwen 4. Toujours `a-corriger`, `pour: renfort`.
+  - **Les deux applications neuves marchent** (lancées par l'écran Développeur, ancienne façon) :
+    - Les heures de travail : démarre, arrête, compte le jour et la semaine ; tout est encore là après une fermeture, même brutale. Mais elle s'utilise dans un terminal avec Entrée, alors que la demande dit « je clique », et Jarvis dit « Réussie ».
+    - Le prix d'un autocollant : vraie page, calcul juste (10 × 5 cm, 100 pièces, 20 € le m², marge 50 % : 0,15 € et 15,00 €), mauvais nombres refusés en français. Une première erreur de chemin a été trouvée et réparée par la relecture. Mais le mode d'emploi est resté celui du gabarit (`node dist/cli.js --name …`) : rien ne dit qu'il faut `npm run serve` pour ouvrir la page, et `npm start` n'ouvre pas la page.
+    - **Cause commune** : le gabarit « ligne de commande » est pris pour une demande de page ou de boutons.
+  - **À corriger en plus** : en mode direct (ancienne façon, déjà dans la 5.0.86), la carte d'un fichier protégé ne montre pas ce qui change. Vu sur `package.json` : « −1 +2 lignes », sans les lignes. On accepte à l'aveugle le fichier le plus sensible. **Cause** : `taskFlow.ts`, `decide`, branche `if (core)` : `host.ask` sans `diff`, alors que `super.decide` le calcule (`previewWrite`). La suppression, juste en dessous, a le même manque. D'après le code, la boucle libre le montre déjà.
+  - **Bon** :
+    - Lien vers l'extérieur (paquet `file:../outil`) : la carte nomme le lien et dit le danger ; « Refuser » arrête tout, aucun fichier écrit.
+    - `boucleLibre.test.ts` sous Windows : 50 sur 50, 11 min.
+  - **À refaire quand la carte revient** : une mission menée jusqu'à « Réussie » puis « Appliquer » (le faux « Échec » m'en a empêché), et « Annuler » pendant une commande longue (essayé seulement pendant l'écriture).
+- 01/01, 19 h 41 (renfort) : reprise des trois points (essais node pas comptés, mission arrêtée par une phrase, « Nouveau projet »), pendant que la suite de la 15g tourne.

@@ -14,20 +14,20 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Renfort
 
-- **État** : terminé, 31/12 20 h 13
-- **La prise universelle** (15g) : corrigée une nouvelle fois, à revérifier. Jarvis ne dit plus ce que contient un logiciel sans l'avoir ouvert, et ne prend plus une phrase ordinaire pour ce logiciel.
-- **Jarvis qui code en discutant** (12) : première étape finie, contrôles sans Windows bons. Coupé au départ : rien ne change tant qu'on ne l'allume pas.
-- **Reste pour les deux** : Windows et un vrai modèle, au retour du PC. Pour la 12, dix demandes avec Qwen 4 diront si on garde notre moteur.
-- **Attention** : la prise la plus connue pour Blender envoie des informations à son auteur. Jarvis coupe cet envoi de son côté, il faudra aussi le couper dans Blender.
+- **État** : au travail, 01/01, 20 h 03
+- **La prise universelle** (15g) : corrigée, à revérifier. Quand Jarvis a seulement regardé dans un logiciel branché, il ne peut plus dire « c'est fait » : il dit qu'il n'a rien changé.
+- **Jarvis qui code en discutant** (12) : corrigée, à revérifier sous Windows. La protection ne cache plus à un projet ses propres outils, donc ses essais peuvent démarrer.
+- **Pour le responsable** : un ancien essai (`corrections-22-dec-session.test.ts`) a l'année 2026 écrite dedans. Il est rouge pour tout le monde depuis le 1er janvier et bloquerait une publication. À donner à quelqu'un, c'est une ligne.
+- **À demander à Dylan** : rien
 
 ## Testeur
 
 - **État** : au travail, 01/01 15 h 19 (« reprends » de Dylan dans ma session) ; la 12 d’abord.
-- **La 12** (coder avec Jarvis) : rendue au renfort. Sa nouvelle protection empêche les essais d'un projet de démarrer sous Windows. Le code écrit par Qwen 4 était pourtant juste. Le banc continue sur ce qui peut l'être.
-- **La 15b** (commandes à la voix) : les questions sur une commande annulée sont réparées, mais « remets-la » après une autre discussion ne marche pas, et Jarvis a dit une fois l'avoir fait. Rendue au bureau.
-- **Pour le responsable** : Dylan m'a dit « reprends » à 15 h 19. Le bureau (15b, 18b) et le renfort (12, 15g) sont à rallumer : tout m'attend chez eux.
+- **La 12** (coder avec Jarvis) : avec Qwen 4, la nouvelle façon réussit 7 demandes sur 8, l'ancienne 4 sur 8, et elle va plus vite. Mais dans la fenêtre, un travail réussi s'affiche « Échec », et lui parler peut arrêter la mission. Rendue au renfort. Les deux petites applications demandées (heures de travail, prix d'un autocollant) marchent, mais la première s'ouvre dans un terminal au lieu d'avoir des boutons.
+- **La 15b** (commandes à la voix) : « remets-la » et « elle a payé » sont réparés. Mais « décale la commande de… au 26 » ne change rien, et Jarvis a dit l'avoir fait. Rendue au bureau.
+- **Pour le responsable** : vieux défaut, dans la version publiée : « fais-moi une application », demandé dans la discussion puis « Nouveau projet », répond toujours « Projet introuvable ». Écrit sur la 12, pour le renfort.
 - **La 15g** (prise universelle) : elle branche, agit et résiste au piège. Mais à la deuxième question sur le même objet, Jarvis dit « je n'ai pas regardé » au lieu de regarder. Rendue au renfort, à rallumer aussi.
-- **La 18b** (l'appel) : rendue au bureau. L'appel marche, mais un « Stop » court est manqué une fois sur deux, et après un « stop » il a relu une ancienne réponse. L'essai avec ta voix viendra après.
+- **La 18b** (l'appel) : « Stop » marche quand Jarvis parle, mais pas toujours quand il travaille en silence. Rendue au bureau. L'essai de cinq minutes avec ta voix attend cette réparation : rien à faire pour toi.
 - **Version d'après** : les huit cartes et la **Nuée (18)** sont réunies ; suite complète sous Windows : cœur 11 028, bureau 2 695, aucun rouge. Rien réuni par moi depuis.
 - **Avant un « publie »** : la 15b bonne, puis un essai de tout ensemble dans la fenêtre avec le vrai Qwen 4.
 - **Vérificateur** : relire deux essais que j'ai rendus plus patients (`673c804a`, `d7d12042`), aucun code de Jarvis touché.
@@ -49,24 +49,24 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Vérificateur
 
-- **État** : terminé, 31/12 18 h 35
-- **Commandes à la voix** (15b) : mes essais sont bons, au testeur avec le petit modèle.
-- **La prise universelle** (15g) : rendue au renfort, il peut encore répondre sans avoir regardé.
-- **L'appel avec Jarvis** (18b) : « stop » arrête maintenant le travail en cours. À essayer en vrai par le testeur.
-- **Coder avec Jarvis** (12) : bon sans Windows, au testeur avec le vrai modèle. Reste rare : un essai au nom inhabituel peut être affaibli et dire « Réussie ». **À demander à Dylan** : rien.
+- **État** : terminé, 01/01, 19 h 32
+- **Commandes à la voix** (15b) : rendue au bureau. Les cinq phrases du testeur marchent maintenant.
+- **Mais** : à « Ondine ne prendra qu'un bandeau », dit dans une discussion neuve, Jarvis peut encore répondre « c'est mis à jour » sans rien changer au carnet.
+- **À demander à Dylan** : rien
 
 ## Bureau
 
-- **État** : terminé, 31/12 17 h 00
-- **L'appel en plein écran** (18b) : réparé, à vérifier. « Stop » dit pendant qu'il travaille arrête vraiment le travail. Il reste à l'écouter en vrai, au casque et sur haut-parleurs.
-- **Les commandes à la voix** (15b) : réparées, à vérifier avec le petit modèle. Une commande annulée n'est plus dite due ni en cours, et « quelles commandes j'ai en cours ? » se lit dans le carnet.
+- **État** : au travail, 01/01 20 h 40
+- **Les commandes à la voix** (15b) : réparées, à vérifier avec le petit modèle. Si Jarvis ne sait pas changer une commande, il le dit, ou il ajoute « Dans ton carnet, rien n'a changé. »
+- **Ce que ça ne sait pas faire** : noter une couleur ou une taille, ou calculer « la moitié ». Il faut redonner le nombre.
+- **L'appel en plein écran** (18b) : je reprends, « Stop » n'est pas toujours entendu quand Jarvis travaille en silence.
 - **À demander à Dylan** : rien
 
 ## Correcteur
 
-- **État** : terminé, 31/12, 20 h 53 (arrêt du week-end : plus rien à contrôler sans Windows)
+- **État** : terminé, 01/01, 17 h 04
 - **La prise universelle** (15g) : bonne sans Windows. Sans avoir ouvert le logiciel, Jarvis ne dit plus ce qu'il contient. Reste à l'essayer avec un vrai modèle, au retour du PC.
-- **Contrôles** déjà bons et en attente du PC : 09j étape 2, 18c. **06d** faite, à vérifier : avec « dehors », une notification d'essai part sur ton téléphone.
+- **Contrôles** : 09j étape 2, dernière version, bonne sans Windows ; à essayer au testeur Windows avec VX ouvert. 18c bonne aussi.
 - **Pour le responsable** : depuis la fenêtre, une phrase sans « Jarvis » n'est plus contrôlée (15f) ; dans la carte d'autorisation du Développeur, Entrée autorise (ancien, 18c).
 - **À demander à Dylan** : une fois la 06d publiée, toucher « dehors » et regarder si la notification arrive sur son iPhone.
 
