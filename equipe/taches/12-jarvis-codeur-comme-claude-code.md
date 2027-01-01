@@ -225,3 +225,13 @@ Branche `claude/equipe-12-codeur`, commit `558db06a`.
   - Fait : « Fais-moi une petite application pour compter mes heures… », la carte propose « Nouveau projet », je le choisis, « Lancer ». Sorti : « Projet introuvable : importe-le ou crée-le d'abord. »
   - **Cause** : `chatMission/ipc.ts` change `new-project` en `NEW_PROJECT_SCOPE` (« nouveau »), puis `missionWorkflow.ts`, `launch`, cherche un projet qui porte ce nom (`projectId !== MISSION_PROJECT_ID`). Par l'écran Développeur, sans projet, la même demande part.
   - **Attendu** : « Nouveau projet » lance la création, avec un essai qui passe par la vraie carte de la discussion.
+- 01/01, 19 h 33 (testeur) : **essais dans la fenêtre finis**, `558db06a`, vrai Qwen 4. Toujours `a-corriger`, `pour: renfort`.
+  - **Les deux applications neuves marchent** (lancées par l'écran Développeur, ancienne façon) :
+    - Les heures de travail : démarre, arrête, compte le jour et la semaine ; tout est encore là après une fermeture, même brutale. Mais elle s'utilise dans un terminal avec Entrée, alors que la demande dit « je clique », et Jarvis dit « Réussie ».
+    - Le prix d'un autocollant : vraie page, calcul juste (10 × 5 cm, 100 pièces, 20 € le m², marge 50 % : 0,15 € et 15,00 €), mauvais nombres refusés en français. Une première erreur de chemin a été trouvée et réparée par la relecture. Mais le mode d'emploi est resté celui du gabarit (`node dist/cli.js --name …`) : rien ne dit qu'il faut `npm run serve` pour ouvrir la page, et `npm start` n'ouvre pas la page.
+    - **Cause commune** : le gabarit « ligne de commande » est pris pour une demande de page ou de boutons.
+  - **À corriger en plus** : en mode direct (ancienne façon, déjà dans la 5.0.86), la carte d'un fichier protégé ne montre pas ce qui change. Vu sur `package.json` : « −1 +2 lignes », sans les lignes. On accepte à l'aveugle le fichier le plus sensible. **Cause** : `taskFlow.ts`, `decide`, branche `if (core)` : `host.ask` sans `diff`, alors que `super.decide` le calcule (`previewWrite`). La suppression, juste en dessous, a le même manque. D'après le code, la boucle libre le montre déjà.
+  - **Bon** :
+    - Lien vers l'extérieur (paquet `file:../outil`) : la carte nomme le lien et dit le danger ; « Refuser » arrête tout, aucun fichier écrit.
+    - `boucleLibre.test.ts` sous Windows : 50 sur 50, 11 min.
+  - **À refaire quand la carte revient** : une mission menée jusqu'à « Réussie » puis « Appliquer » (le faux « Échec » m'en a empêché), et « Annuler » pendant une commande longue (essayé seulement pendant l'écriture).
