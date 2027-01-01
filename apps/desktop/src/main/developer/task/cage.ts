@@ -35,17 +35,19 @@ function optionsDe(drapeau: string, ecrit: readonly string[], garde: string): st
  * On regarde ce qui part vraiment, jamais comment c'est écrit.
  */
 const GARDE = String.raw`'use strict';
-const cp = require('node:child_process'), ouvriers = require('node:worker_threads'), fs = require('node:fs'), { basename, sep } = require('node:path');
-const { appendFileSync, readFileSync, statSync, existsSync } = fs;
+const cp = require('node:child_process'), ouvriers = require('node:worker_threads'), fs = require('node:fs'), { basename, delimiter, join, sep } = require('node:path');
+const { appendFileSync, readFileSync, readdirSync, statSync, existsSync } = fs;
 const REGLES = __dirname + sep + 'regles.json';
 const FORCE = {};
-for (const nom of ['NODE_OPTIONS', 'npm_config_node_options', 'TEMP', 'TMP', 'TMPDIR', 'PATH']) if (process.env[nom]) FORCE[nom] = process.env[nom];
+for (const nom of ['NODE_OPTIONS', 'npm_config_node_options', 'TEMP', 'TMP', 'TMPDIR', 'PATH', 'NoDefaultCurrentDirectoryInExePath']) if (process.env[nom]) FORCE[nom] = process.env[nom];
 const barres = (texte) => String(texte).split('\\').join('/');
 const lireRegles = () => JSON.parse(readFileSync(REGLES, 'utf8'));
 // Installé avant la cage : un programme de la copie peut écrire dans node_modules, pas remonter le temps.
 const ancien = (chemin) => { try { return statSync(chemin).ctimeMs < lireRegles().depuis; } catch { return false; } };
 const SCRIPTS = /^(?:run|run-script|test|t|start)$/;
-const depart = barres(process.argv[1] || '');
+// Sous Linux et macOS, « npm » est un lien vers npm-cli.js : c'est le vrai fichier qui compte.
+const vrai = (chemin) => { try { return fs.realpathSync(chemin); } catch { return String(chemin || ''); } };
+const depart = barres(vrai(process.argv[1]));
 const lanceur = ancien(process.argv[1]) && ((/\/npm\/bin\/npm-cli\.js$/.test(depart) && SCRIPTS.test(process.argv[2])) || /\/node_modules\/(?:cross-env|npm-run-all2?|run-script-os|concurrently)\//.test(depart));
 const nomDe = (fichier) => basename(barres(fichier)).toLowerCase().replace(/\.(?:exe|cmd|bat)$/, '');
 const VRAI_NODE = fs.realpathSync(process.execPath);
@@ -83,7 +85,9 @@ function permis(fichier, args) {
   if (estNode(fichier)) return argsDeNode(args);
   if (lanceur) return true;
   const ligne = ligneDe(nom, args);
-  if (ligne !== null ? ligneSimple(ligne) : nom === 'npm' && !/[\\/]/.test(String(fichier)) && SCRIPTS.test(args[0])) return true;
+  // Une console par son chemin doit être celle du PC : « ./sh » dans la copie est un programme comme un autre.
+  const consoleConnue = !/[\\/]/.test(String(fichier)) || ancien(fichier);
+  if (ligne !== null ? consoleConnue && ligneSimple(ligne) : nom === 'npm' && !/[\\/]/.test(String(fichier)) && SCRIPTS.test(args[0])) return true;
   const regles = lireRegles();
   const natif = barres(fichier).includes('/node_modules/') && existsSync(fichier) && ancien(fichier);
   if (natif || regles.mode === 'tout' || regles.programmes.includes(nom)) return true;
@@ -94,7 +98,25 @@ function permis(fichier, args) {
   return false;
 }
 const BLOQUE = 'bloque-par-jarvis';
-const force = (env) => ({ ...Object.fromEntries(Object.entries(env || process.env).filter(([nom]) => !Object.keys(FORCE).some((un) => un.toUpperCase() === nom.toUpperCase()))), ...FORCE });
+// npm ajoute les outils du projet (node_modules/.bin) au PATH avant chaque script. Ils sont gardés, devant comme npm les
+// met, si rien n'y a bougé depuis la cage : un faux « vitest » posé là partirait à la place du vrai. Rien d'autre du PATH demandé ne passe.
+const estOutils = (dossier) => /\/node_modules\/\.bin\/?$/.test(barres(dossier));
+const dit = new Set();
+function outilsIntacts(dossier) {
+  let noms;
+  try { noms = readdirSync(dossier); } catch { return false; }
+  const change = ancien(dossier) ? noms.find((nom) => !ancien(join(dossier, nom)) && existsSync(join(dossier, nom))) : '(un ajout ou un retrait)';
+  if (change === undefined) return true;
+  if (!dit.has(dossier)) process.stderr.write('ERR_ACCESS_DENIED : node_modules/.bin a changé pendant le travail, ses outils ne sont plus lancés : ' + change + '\n');
+  dit.add(dossier);
+  return false;
+}
+function cheminDe(env) {
+  const demandes = Object.entries(env).filter(([nom]) => nom.toUpperCase() === 'PATH').flatMap(([, valeur]) => String(valeur).split(delimiter));
+  const depart = (FORCE.PATH || '').split(delimiter);
+  return [...new Set([...demandes, ...depart].filter(estOutils))].filter(outilsIntacts).concat(depart.filter((dossier) => !estOutils(dossier))).join(delimiter);
+}
+const force = (env) => { const voulu = env || process.env; return { ...Object.fromEntries(Object.entries(voulu).filter(([nom]) => !Object.keys(FORCE).some((un) => un.toUpperCase() === nom.toUpperCase()))), ...FORCE, ...(FORCE.PATH ? { PATH: cheminDe(voulu) } : {}) }; };
 const lancer = cp.ChildProcess.prototype.spawn;
 cp.ChildProcess.prototype.spawn = function spawn(options) {
   const args = Array.isArray(options.args) ? options.args.slice(1).map(String) : [];
@@ -118,7 +140,7 @@ const Ouvrier = ouvriers.Worker;
 ouvriers.Worker = class Worker extends Ouvrier {
   constructor(fichier, options = {}) {
     const { env, execArgv, ...reste } = options || {};
-    super(fichier, { ...reste, ...(env === undefined ? {} : { env: env === ouvriers.SHARE_ENV ? env : force(env) }), ...(execArgv ? { execArgv: execArgv.filter((arg) => !/^--(?:no-)?(?:experimental-)?permission|^--allow-/.test(arg)) } : {}) });
+    super(fichier, { ...reste, env: env === ouvriers.SHARE_ENV ? env : force(env), ...(execArgv ? { execArgv: execArgv.filter((arg) => !/^--(?:no-)?(?:experimental-)?permission|^--allow-/.test(arg)) } : {}) });
   }
 };
 require('node:module').syncBuiltinESMExports();
@@ -209,6 +231,8 @@ export class Cages {
           TEMP: temporaire,
           TMP: temporaire,
           TMPDIR: temporaire,
+          // La console de Windows cherche un programme dans le dossier courant avant le PATH : un « node.cmd » posé là passerait devant.
+          NoDefaultCurrentDirectoryInExePath: '1',
         };
         const essai = await run({ program: node.nodePath, args: [join(temporaire, 'essai.cjs'), dedans, temporaire, dehors], cwd: temporaire, display: 'node essai.cjs', env: habiller(process.env, env), timeoutMs: 30_000, signal });
         if (essai.code === 0 && essai.stdout.includes('CAGE FERMEE')) {

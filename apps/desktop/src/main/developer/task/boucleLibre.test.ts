@@ -318,7 +318,7 @@ describe('les limites de la boucle libre', () => {
         pkg.scripts.dire = 'node src/dire.mjs';
         writeFileSync(join(path, 'package.json'), `${JSON.stringify(pkg, null, 2)}\n`);
         writeFileSync(join(path, 'src/dire.mjs'), "console.log('bonjour');\n");
-        writeFileSync(join(path, 'src/calcul.test.mjs'), `import { execSync, spawnSync } from 'node:child_process';\n${readFileSync(join(path, 'src/calcul.test.mjs'), 'utf8')}it('node', () => expect(execSync('node src/dire.mjs', { encoding: 'utf8' }).includes('bonjour')).toBe(true));\nit('npm', () => expect(execSync('npm run dire', { encoding: 'utf8' }).includes('bonjour')).toBe(true));\nit('direct', () => expect(spawnSync('npm', ['run', 'dire']).status).toBe(0));\n`);
+        writeFileSync(join(path, 'src/calcul.test.mjs'), `import { execSync, spawnSync } from 'node:child_process';\n${readFileSync(join(path, 'src/calcul.test.mjs'), 'utf8')}it('node', () => expect(execSync('node src/dire.mjs', { encoding: 'utf8' }).includes('bonjour')).toBe(true));\nit('npm', () => expect(execSync('npm run dire', { encoding: 'utf8' }).includes('bonjour')).toBe(true));\nit('direct', () => expect(spawnSync('npm run dire', { shell: true }).status).toBe(0));\n`);
       },
     });
     expect(cartes).toEqual([]);
