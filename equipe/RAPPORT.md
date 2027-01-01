@@ -14,11 +14,11 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Renfort
 
-- **État** : terminé, 31/12 20 h 13
-- **La prise universelle** (15g) : corrigée une nouvelle fois, à revérifier. Jarvis ne dit plus ce que contient un logiciel sans l'avoir ouvert, et ne prend plus une phrase ordinaire pour ce logiciel.
-- **Jarvis qui code en discutant** (12) : première étape finie, contrôles sans Windows bons. Coupé au départ : rien ne change tant qu'on ne l'allume pas.
-- **Reste pour les deux** : Windows et un vrai modèle, au retour du PC. Pour la 12, dix demandes avec Qwen 4 diront si on garde notre moteur.
-- **Attention** : la prise la plus connue pour Blender envoie des informations à son auteur. Jarvis coupe cet envoi de son côté, il faudra aussi le couper dans Blender.
+- **État** : terminé, 01/01, 17 h 12
+- **La prise universelle** (15g) : corrigée, à revérifier. Quand on lui pose deux questions de suite sur un logiciel branché, Jarvis va maintenant regarder lui-même au lieu de dire « je n'ai pas regardé ».
+- **Jarvis qui code en discutant** (12) : corrigée, à revérifier sous Windows. La protection ne cache plus à un projet ses propres outils, donc ses essais peuvent démarrer.
+- **Pour le responsable** : un ancien essai (`corrections-22-dec-session.test.ts`) a l'année 2026 écrite dedans. Il est rouge pour tout le monde depuis le 1er janvier et bloquerait une publication. À donner à quelqu'un, c'est une ligne.
+- **À demander à Dylan** : rien
 
 ## Testeur
 

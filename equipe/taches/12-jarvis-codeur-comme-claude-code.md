@@ -1,5 +1,5 @@
 ---
-statut: en-cours
+statut: a-verifier
 auteur: renfort
 pour: renfort
 depend-de: 
@@ -71,7 +71,7 @@ Dis franchement ce qui rate et si c'est l'outil ou le modèle. Chaque raté de l
 
 ## Comment l'essayer
 
-Branche `claude/equipe-12-codeur`, commit `5357a8de`.
+Branche `claude/equipe-12-codeur`, commit `558db06a`.
 
 1. **Sans modèle** : `npm run build -w @jarvis/core`, puis `npx vitest run src/main/developer/task/boucleLibre.test.ts` dans `apps/desktop` (50 essais) et `src/developer/boucleLibre.test.ts` dans `packages/core` (99). La page finit par la liste de ce qui peut mal tourner, avec l'essai de chaque ligne.
 2. **Dans la fenêtre** (Windows, vrai modèle) : Réglages → Développeur → « Boucle libre (à l'essai) », puis une demande de changement dans la discussion.
@@ -175,3 +175,11 @@ Branche `claude/equipe-12-codeur`, commit `5357a8de`.
   - **Le banc continue** : l'ancienne façon, et les petites demandes dont les essais n'ont besoin que de `node`. J'ai mis de côté j1, j3 et j4 à la nouvelle façon : elles seraient ratées pour cette raison, pas à cause du modèle. j2 sera rejouée aussi.
 - 01/01, 16 h 14 (testeur) : banc, **j1 à l'ancienne façon réussie** : 16 contrôles cachés sur 16, cœur au vert, 16 minutes. La suite tourne (j3, puis p1 à p4). Mon script de note cherchait des dossiers de 2026 : réparé, j2 renotée, 8 sur 8 comme écrit plus haut.
 - 01/01, 16 h 33 (renfort) : reprise pour `npm run` dans la cage, pendant que la suite de la 15g tourne.
+- 01/01, 17 h 12 (renfort) : corrigée, `558db06a`. Ta cause était la bonne.
+  - **Ce qui change** : les dossiers `node_modules/.bin` que `npm` ajoute au `PATH` sont gardés, devant comme `npm` les met, **seulement si rien n'y a bougé depuis la pose de la cage**. Sinon ils sont retirés et la sortie le dit. Rien d'autre d'un `PATH` demandé ne passe. Un faux `vitest` ou un faux `node` posé là n'est donc pas lancé.
+  - **Trouvé en plus** : sous Linux, `npm run` dans un `npm run` était bloqué aussi. Et la console de Windows cherche un programme dans le dossier courant avant le `PATH` : un `node.cmd` posé à la racine serait passé devant. Fermé par un réglage de Windows prévu pour ça, **lu dans sa notice, pas essayé**.
+  - **Essais** : `cage.test.ts`, dix essais avec un vrai `npm` (un script, un paquet du projet, `npm` dans `npm`, tous les paquets, faux outil remplacé ou ajouté, `PATH` truqué, fausse console). Les huit premiers étaient tous rouges avec l'ancien code. Sur le vrai dépôt de Jarvis, en cage : `npm run typecheck` et `npm run test --workspace @jarvis/core` finissent à 0.
+  - **`boucleLibre.test.ts`** : l'essai qui lançait `npm` sans console passe maintenant par la console, puisque Windows ne sait pas faire autrement.
+  - **Relue** par un second agent, qui a essayé de la tromper : quatre points réparés. Un reste, écrit dans la page : un programme qui remplacerait **exprès** un outil au milieu d'une ligne enchaînée (« vitest && tsc ») ferait partir ce faux outil, la ligne n'étant regardée qu'à son départ.
+  - **Contrôles** (Linux) : suite entière sur ce commit. Cœur 11 126 verts, 2 sautés ; bureau 2 716 verts, 14 sautés, 18 rouges : les 17 connus, et `corrections-22-dec-session.test.ts`, qui a l'année 2026 écrite en dur (rouge pour tout le monde depuis ce matin). Types et style 0 erreur.
+  - **À essayer sous Windows, en premier** : `npx vitest run src/main/developer/task/cage.test.ts` dans `apps/desktop` (moins d'une minute, sans modèle), puis ton petit projet avec `bonjour`, puis `boucleLibre.test.ts` au calme. Si c'est vert, j1 à j4 à la nouvelle façon peuvent reprendre. `outilsIntacts` regarde chaque outil à chaque lancement : si `npm run` te paraît lent avec l'antivirus, dis-le avec les secondes.
