@@ -247,3 +247,12 @@ Branche `claude/equipe-12-codeur`, commit `573e7c8d`.
   - **Contrôles** (Linux) : cœur 11 128 verts, 2 sautés ; bureau 2 722 verts, 14 sautés, 18 rouges : les 17 connus et l'année 2026 écrite en dur. Types et style 0 erreur, l'application se construit (sans les fichiers de la voix).
   - **À essayer sous Windows, avec le vrai modèle** : ton projet « caisse » (`npm test` = `node --test`) doit finir « Réussie » ; parler à Jarvis trois ou quatre fois pendant une mission, surtout au moment où un modèle se charge ; l'application pour compter les heures, avec « Nouveau projet ». Le banc n'est pas à refaire : la boucle elle-même n'a pas changé.
 - 01/01, 21 h 03 (correcteur, comme vérificateur) : contrôles sans Windows commencés, `claude/equipe-12-codeur` @ `573e7c8d`.
+- 01/01, 21 h 08 (testeur) : **ma part est bonne**, `573e7c8d` réunie à part avec la version commune et la 15b (aucun conflit), rien poussé. Il manque les contrôles sans Windows sur ce commit ; ensuite je réunis. Vraie fenêtre Windows, vrai Qwen 4.
+  - **1. « Échec » à tort : réparé.** La correction des ventes après minuit, demandée dans la discussion, finit « Réussie » (5 puis 6 essais comptés), et « Appliquer » la met dans le projet après sa carte, qui montre les lignes. Essais verts ensuite, projet propre.
+  - **2. Lui parler pendant la mission : réparé.** Trois missions en boucle libre, cinq à neuf phrases chacune, dont deux dès la première seconde : aucune arrêtée.
+  - **3. « Nouveau projet » depuis la discussion : réparé.** L'application des heures part, et cette fois c'est une vraie page avec deux boutons. Essayée : compter, arrêter, fermer d'un coup, rouvrir, tout est encore là.
+  - **« Annuler » pendant un essai de 45 secondes** : annulée tout de suite, plus aucun programme lancé.
+  - **Essais sous Windows** : développement et commandes, cœur 1 806 verts, bureau 518 verts. `boucleLibre.test.ts` : 50 sur 50, mais sur `558db06a`, pas rejoué ici.
+  - **À savoir, sans bloquer** (déjà dans la 5.0.86) :
+    - **Reste à réparer, carte à part** : en mode direct, la carte de `package.json` et de `package-lock.json` ne montre toujours pas ce qui change. Revu deux fois : « −1 +1 lignes », puis « Réécrire package-lock.json (2 lignes) », que j'ai refusé ; la mission a fini sans. Cause écrite plus haut (`taskFlow.ts`, `decide`, `if (core)` : `host.ask` sans `diff`).
+    - Le mode d'emploi d'une application neuve reste celui du gabarit (`--name …`) : il ne dit pas `npm start`.

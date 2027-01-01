@@ -23,9 +23,9 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 ## Testeur
 
 - **État** : au travail, 01/01 15 h 19 (« reprends » de Dylan dans ma session) ; la 12 d’abord.
-- **La 12** (coder avec Jarvis) : avec Qwen 4, la nouvelle façon réussit 7 demandes sur 8, l'ancienne 4 sur 8, et elle va plus vite. Mais dans la fenêtre, un travail réussi s'affiche « Échec », et lui parler peut arrêter la mission. Rendue au renfort. Les deux petites applications demandées (heures de travail, prix d'un autocollant) marchent, mais la première s'ouvre dans un terminal au lieu d'avoir des boutons.
+- **La 12** (coder avec Jarvis) : ma part est bonne. Avec Qwen 4, la nouvelle façon réussit 7 demandes sur 8 (4 sur 8 avant). Les trois défauts de la fenêtre sont réparés, on peut lui parler pendant qu'il code. Il manque l'avis du vérificateur, puis je la réunis.
 - **La 15b** (commandes à la voix) : ma part est bonne. Jarvis change le carnet, demande, ou dit que rien n'a changé ; plus aucun « c'est fait » faux. Il manque l'avis du vérificateur, puis je la réunis.
-- **Pour le responsable** : vieux défaut, dans la version publiée : « fais-moi une application », demandé dans la discussion puis « Nouveau projet », répond toujours « Projet introuvable ». Écrit sur la 12, pour le renfort.
+- **Pour le responsable** : une petite carte à écrire. Quand Jarvis veut changer `package.json` (réglages et dépendances d'un projet), sa carte ne montre pas les lignes : on accepte sans voir. C'est aussi dans la version publiée. Cause sur la 12.
 - **La 15g** (prise universelle) : les questions de suite marchent enfin. Reste un défaut : si tu dis « merci » entre deux demandes, Jarvis perd le fil et peut annoncer un changement qu'il n'a pas fait. Rendue au renfort.
 - **La 18b** (l'appel) : « Stop » marche quand Jarvis parle, mais pas toujours quand il travaille en silence. Rendue au bureau. L'essai de cinq minutes avec ta voix attend cette réparation : rien à faire pour toi.
 - **Version d'après** : les huit cartes et la **Nuée (18)** sont réunies ; suite complète sous Windows : cœur 11 028, bureau 2 695, aucun rouge. Rien réuni par moi depuis.
