@@ -35,6 +35,8 @@ export const commandeSchema = contenuSchema.extend({
   dit: z.string().max(1_000),
   rappel: z.string().max(40).nullable(),
   avant: z.array(contenuSchema.extend({ etat: z.enum(['prise', 'livree', 'annulee']), jusqua: z.number() })).max(200),
+  /** La discussion où elle a été dite ou changée en dernier, et quand : une correction peut y revenir plus tard. */
+  discussion: z.object({ id: z.string().max(200), le: z.number() }).optional(),
 });
 export type Commande = z.infer<typeof commandeSchema>;
 export const carnetCommandesSchema = z.object({ version: z.literal(1), commandes: z.array(commandeSchema) });
@@ -52,7 +54,7 @@ export function totalCommande(commande: ContenuCommande): number | null {
 }
 
 /** Change une commande en gardant la version d'avant. */
-export function changerCommande(commande: Commande, change: Partial<ContenuCommande & Pick<Commande, 'etat' | 'rappel'>>, now: number): Commande {
+export function changerCommande(commande: Commande, change: Partial<ContenuCommande & Pick<Commande, 'etat' | 'rappel' | 'discussion'>>, now: number): Commande {
   const { lignes, total, client, livraison, etat } = commande;
   return { ...commande, ...change, avant: [...commande.avant, { lignes, total, client, livraison, etat, jusqua: now }].slice(-200) };
 }

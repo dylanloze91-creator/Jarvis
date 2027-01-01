@@ -156,7 +156,7 @@ describe('« range ce ticket »', () => {
   });
 
   it('une vente entre deux : « le total c’est 40 euros » ne touche plus à la dépense', async () => {
-    const ventes = { regarde: (dit: string) => (dit.startsWith('J’ai vendu') ? { sorte: 'ordre', ordre: { sorte: 'vente' } } : null), oublie: () => undefined, repond: async () => 'C’est noté.' };
+    const ventes = { regarde: (dit: string) => (dit.startsWith('J’ai vendu') ? { sorte: 'ordre', ordre: { sorte: 'vente' } } : null), oublie: () => undefined, prepare: async () => undefined, concerne: () => null, autreTour: () => undefined, bavardage: () => undefined, repond: async () => 'C’est noté.' };
     const jarvis = await start({ ...PARLE, deps: { commandes: ventes as never } });
     await jarvis.say('range ce ticket', photo(1));
     await jarvis.say('oui');
