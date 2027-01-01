@@ -295,6 +295,36 @@ describe('un appel avec Jarvis (18b)', () => {
     expect(envoye.at(-1)?.[0]).toBe('attends, plus court');
   });
 
+  // Renvoi du 1er janvier : un « Stop. » d'un tiers de seconde était manqué une fois sur deux, selon où tombaient les trames.
+  /** « Stop » : le souffle du s, la fermeture du t, un dixième de seconde de voyelle, le p. Les durées d'une voix de synthèse. */
+  const stopCourt = (decalage: number): Float32Array[] => [silence(1.5 + decalage), son(0.08, 0.02), silence(0.07), son(0.1, 0.08), silence(0.05), son(0.02, 0.05), silence(2.5)];
+  const son = (seconds: number, fort: number) => silence(seconds).map((_, i) => fort * Math.sin(i * 1.3));
+  const colle = (sons: readonly Float32Array[]): Float32Array => {
+    const tout = new Float32Array(sons.reduce((n, un) => n + un.length, 0));
+    sons.reduce((place, un) => (tout.set(un, place), place + un.length), 0);
+    return tout;
+  };
+  it.each([0, 8, 16, 24, 32, 40, 48, 56])('un seul « Stop » court suffit, où qu’il tombe (décalé de %i ms)', async (ms) => {
+    await geste(voix.appeler);
+    await dire('raconte');
+    await geste(() => voix.noteAssistantReply('Il était une fois un marchand de nuages très occupé.'));
+    const avant = coupees;
+    transcript = 'Stop.';
+    await entendre(colle(stopCourt(ms / 1000)));
+    expect(coupees).toBeGreaterThan(avant);
+    expect(voix.speakingText).toBeNull();
+    expect(envoye).toHaveLength(1);
+  });
+
+  it('des touches de clavier pendant qu’il parle ne le coupent pas', async () => {
+    await geste(voix.appeler);
+    await dire('raconte');
+    await geste(() => voix.noteAssistantReply('Il était une fois un marchand de nuages très occupé.'));
+    const avant = coupees;
+    await entendre(silence(1.5), colle(Array.from({ length: 30 }, () => [son(0.02, 0.3), silence(0.1)]).flat()), silence(1));
+    expect(coupees).toBe(avant);
+  });
+
   it('un bruit fort l’a coupé et rien n’a été dit : le micro ne reste pas ouvert sans fin', async () => {
     await geste(voix.appeler);
     await dire('raconte');

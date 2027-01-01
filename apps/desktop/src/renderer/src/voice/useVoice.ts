@@ -567,8 +567,7 @@ export function useVoice({
           const lit = litRef.current;
           if (appelRef.current && lit) {
             // Il parle dans la pièce : seule une voix par-dessus la sienne compte.
-            const coupe = parDessus.current.entendre(rms, (frame.length / sampleRate) * 1000);
-            if (!detector.commandStarted || !coupe) return;
+            if (!parDessus.current.entendre(frame, sampleRate)) return;
           } else if (parDessus.current.actif) {
             // Sa phrase est finie : ce que le micro a reçu de lui n'est pas un début de phrase.
             parDessus.current.oublier();
@@ -781,6 +780,8 @@ export function useVoice({
       const controller = provider.speak(
         text,
         {
+          // Sa voix sort maintenant : le silence d'avant ne dit rien de ce que le micro reçoit de lui.
+          onStart: () => parDessus.current.oublier(),
           onAudio: (clip) => playClip(clip.data, clip.mimeType, fini),
           onEnd: () => {
             if (provider.managesOwnPlayback) fini();
@@ -821,6 +822,8 @@ export function useVoice({
       const controller = provider.speak(
         text,
         {
+          // Sa voix sort maintenant : le silence d'avant ne dit rien de ce que le micro reçoit de lui.
+          onStart: () => parDessus.current.oublier(),
           onAudio: (clip) => playClip(clip.data, clip.mimeType, finished),
           onEnd: () => {
             if (provider.managesOwnPlayback) finished();

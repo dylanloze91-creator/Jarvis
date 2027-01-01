@@ -4,43 +4,62 @@ import { END_OF_SPEECH_RMS } from '@jarvis/core';
  * Pendant un appel (carte 18b), Jarvis parle et le micro reste ouvert : sur des haut-parleurs, il s'entend. Lui couper la
  * parole demande donc une voix nettement plus forte que ce que le micro reçoit de lui depuis le début de sa phrase. Au
  * casque, il ne s'entend pas, et une voix normale suffit.
+ *
+ * Un « stop » dure un tiers de seconde, dont la voyelle un dixième : il se juge tout seul, par tranches de 16 ms, quelle
+ * que soit la taille des trames du micro. Il compte par ses sons forts, jamais par une moyenne où le silence d'autour
+ * l'efface, ni par une seconde mesure qui devrait tomber au même instant.
  */
-const RECENT_MS = 320;
-const AVANT_MS = 600;
+const TRANCHE_S = 0.016;
+/** Ce qui vient d'être dit, et ce qui sert à connaître sa voix à lui. */
+const RECENT = Math.round(0.5 / TRANCHE_S);
+const AVANT = Math.round(0.4 / TRANCHE_S);
+/** Un son plus court est une touche ou un clic. */
+const SON = 3;
+/** Un dixième de seconde de sons forts, sur la dernière demi-seconde : quelqu'un parle. */
+const ASSEZ = 6;
 const PLUS_FORT = 1.6;
 
 export class CouperLaParole {
-  private sons: { rms: number; ms: number }[] = [];
+  private tranches: number[] = [];
 
   /** Une trame du micro pendant qu'il parle. Vrai : quelqu'un parle par-dessus lui. */
-  entendre(rms: number, ms: number): boolean {
-    this.sons.push({ rms, ms });
-    if (this.sons.length > 400) this.sons.shift();
-    let recent = 0;
-    let duree = 0;
-    let i = this.sons.length;
-    while (i > 0 && duree < RECENT_MS) {
-      i -= 1;
-      recent += this.sons[i]!.rms * this.sons[i]!.ms;
-      duree += this.sons[i]!.ms;
+  entendre(frame: Float32Array, sampleRate: number): boolean {
+    const pas = Math.max(1, Math.round(sampleRate * TRANCHE_S));
+    let coupe = false;
+    for (let debut = 0; debut < frame.length; debut += pas) {
+      const fin = Math.min(frame.length, debut + pas);
+      let somme = 0;
+      for (let i = debut; i < fin; i += 1) somme += frame[i]! * frame[i]!;
+      this.tranches.push(Math.sqrt(somme / (fin - debut)));
+      if (this.tranches.length > 1_600) this.tranches.shift();
+      coupe ||= this.fort();
     }
-    for (let encore = duree; i > 0 && encore < AVANT_MS; ) {
-      i -= 1;
-      encore += this.sons[i]!.ms;
-    }
+    return coupe;
+  }
+
+  private fort(): boolean {
+    const avant = this.tranches.length - RECENT;
     // Trop tôt pour savoir ce que le micro reçoit de lui.
-    if (i < 8) return false;
-    const lui = this.sons.slice(0, i).map((un) => un.rms).sort((a, b) => a - b)[Math.floor(i * 0.9)]!;
-    return recent / duree > Math.max(END_OF_SPEECH_RMS * 1.5, lui * PLUS_FORT);
+    if (avant < AVANT) return false;
+    const lui = this.tranches.slice(0, avant).sort((a, b) => a - b)[Math.floor(avant * 0.9)]!;
+    const seuil = Math.max(END_OF_SPEECH_RMS, lui * PLUS_FORT);
+    let total = 0;
+    let suite = 0;
+    for (let i = avant; i < this.tranches.length; i += 1) {
+      suite = this.tranches[i]! > seuil ? suite + 1 : 0;
+      if (suite === SON) total += SON;
+      else if (suite > SON) total += 1;
+    }
+    return total >= ASSEZ;
   }
 
   /** Il parle, ou il vient de finir. */
   get actif(): boolean {
-    return this.sons.length > 0;
+    return this.tranches.length > 0;
   }
 
   oublier(): void {
-    this.sons = [];
+    this.tranches = [];
   }
 }
 

@@ -551,6 +551,8 @@ une enceinte non modifiée garde exactement le même comportement ; `orchestra.c
 - un appel ne s'ouvre que par le bouton « Appeler », avec l'aspect Nuée ; c'est le même `useVoice` : un seul micro, une seule dictée, rien d'enregistré ;
 - pendant un appel, ses phrases partent sans « Jarvis » ni vérification ; **jamais une écoute sans fin** : une minute sans un mot (`CALL_SILENCE_MS`) et « Jarvis » redevient nécessaire ;
 - raccrocher ferme le micro s'il n'était ouvert que pour l'appel, et la réponse encore en route ne se dit pas ; « Micro » le ferme vraiment (le bail est rendu) ;
+- lui couper la parole se juge à un seul endroit (`voice/couperLaParole.ts`), par tranches de 16 ms et par les sons forts, jamais par une moyenne : un « Stop » d'un tiers de seconde suffit, quelle que soit la taille des trames ; ce que le micro reçoit de lui s'apprend à partir du premier son (`onStart`) ;
+- à la fin d'un tour, seule la réponse à la **dernière** phrase se dit (`aDireDuTour`) ; un tour arrêté ne dit rien, même s'il avait commencé à écrire ;
 - l'appel (`nuee/phraseEnAppel.ts`) : dit pendant qu'il travaille, « stop » arrête tout de suite, « oui » n'est jamais gardé (il ne vaut que pour une question déjà entendue), le reste part à la fin sauf s'il vient de poser une question ; quitter l'aspect Nuée raccroche et ferme le micro ;
 - `voixSortante` lit une copie du son pour la sphère : ne jamais rien brancher entre la voix et le haut-parleur ;
 - l'or et le nom de l'équipe viennent de l'événement `route` du tour, seulement pendant qu'il travaille ; rien d'inventé ;

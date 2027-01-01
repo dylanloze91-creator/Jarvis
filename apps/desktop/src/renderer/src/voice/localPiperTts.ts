@@ -38,7 +38,6 @@ export class LocalPiperTtsProvider implements TextToSpeechProvider {
     options: { voice?: string } = {},
   ): TextToSpeechController {
     let cancelled = false;
-    handlers.onStart?.();
 
     void this.render(text, options.voice, handlers, () => cancelled).catch((error: unknown) => {
       if (!cancelled) handlers.onError(error instanceof Error ? error.message : String(error));
@@ -69,11 +68,17 @@ export class LocalPiperTtsProvider implements TextToSpeechProvider {
       return;
     }
     const stream = shouldStreamPiperSpeech(text, status.benchmarkMs);
+    let commence = false;
     const parts = stream ? splitFrenchSentences(text) : [text];
     await playPiperPartsWithPrefetch(
       parts,
       (part) => window.jarvis.voice.piperSpeak({ text: part, voice, sentence: true }),
-      (data, mimeType) => this.play(data, mimeType, cancelled),
+      (data, mimeType) => {
+        // Au premier son, pas à la demande : la voix met parfois une seconde à se préparer.
+        if (!commence && !cancelled()) handlers.onStart?.();
+        commence = true;
+        return this.play(data, mimeType, cancelled);
+      },
       cancelled,
     );
     if (!cancelled()) handlers.onEnd?.();

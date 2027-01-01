@@ -89,6 +89,17 @@ export interface UseChatOptions {
   onNotAddressed?: (text: string) => void;
 }
 
+const RIEN_A_DIRE = { reponse: '', nouvelle: '' };
+
+/**
+ * Ce qui se dit à voix haute à la fin d'un tour : la réponse à la dernière phrase, jamais celle d'une phrase d'avant. Un tour
+ * sans réponse ne dit rien. `nouvelle` : ce que Jarvis ajoute de lui-même, dit après (sources retirées).
+ */
+export function aDireDuTour(messages: readonly ChatMessage[]): { reponse: string; nouvelle: string } {
+  const dites = messages.slice(messages.findLastIndex((message) => message.role === 'user') + 1).filter((message) => message.role === 'assistant' && message.content.trim().length > 0);
+  return { reponse: dites.findLast((message) => !message.news)?.content ?? '', nouvelle: dites.at(-1)?.news ? dites.at(-1)!.content : '' };
+}
+
 export function useChat(options: UseChatOptions = {}) {
   const [items, setItems] = useState<ChatItem[]>([]);
   const [busy, setBusy] = useState(false);
@@ -104,6 +115,8 @@ export function useChat(options: UseChatOptions = {}) {
   onNotAddressed.current = options.onNotAddressed;
   /** Un tour est en cours côté main (entre `started` et `done`). */
   const turnRunning = useRef(false);
+  /** « Stop », ou le bouton : ce que ce tour a laissé ne se dit pas. */
+  const arrete = useRef(false);
 
   useEffect(() => {
     return window.jarvis.chat.onEvent((event: ChatEvent) => {
@@ -250,11 +263,9 @@ export function useChat(options: UseChatOptions = {}) {
           setBusy(false);
           setConversationId(event.conversationId);
           setItems(closeStreaming);
-          const spoken = event.messages.filter((message) => message.role === 'assistant' && message.content.trim().length > 0);
-          const lastAssistant = spoken.findLast((message) => !message.news);
-          // Ce que Jarvis ajoute de lui-même se dit après la réponse (sources retirées).
-          const news = spoken.at(-1)?.news ? spoken.at(-1)!.content : '';
-          onAssistantFinal.current?.(lastAssistant?.content ?? '', news);
+          const { reponse, nouvelle } = arrete.current ? RIEN_A_DIRE : aDireDuTour(event.messages);
+          arrete.current = false;
+          onAssistantFinal.current?.(reponse, nouvelle);
           break;
         }
       }
@@ -266,6 +277,7 @@ export function useChat(options: UseChatOptions = {}) {
       const trimmed = text.trim();
       if (trimmed.length === 0 || (busy && source !== 'voice')) return;
       setBusy(true);
+      arrete.current = false;
       void window.jarvis.chat
         .send({
           conversationId,
@@ -293,11 +305,12 @@ export function useChat(options: UseChatOptions = {}) {
   );
 
   const cancel = useCallback(() => {
+    arrete.current = busy;
     void window.jarvis.chat.cancel();
     setConfirmation(null);
     setWaiting(null);
     setBusy(false);
-  }, []);
+  }, [busy]);
 
   const respond = useCallback((requestId: string, approved: boolean) => {
     setConfirmation(null);
