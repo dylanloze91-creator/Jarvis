@@ -8,6 +8,7 @@ import {
   enCoursNote,
   direCeQuiTourne,
   sansFausseCorrection,
+  siRienFait,
   suiteDeCommande,
   phraseSansDemande,
   peutDireFini,
@@ -1765,7 +1766,11 @@ export class ChatSession {
       const { commandes } = this.deps;
       const commandesIci = route.reply === undefined && !learned && (classifyUtterance(input.text) !== 'preference' || suiteDeCommande(input.text)) ? commandes?.concerne(input.text, conversation.id) : null;
       if (commandesIci) run = sansFausseCorrection(run, commandesIci);
-      if (route.reply === undefined && !route.order && route.team === 'conversation') commandes?.bavardage(conversation.id, input.text);
+      if (commandes && !route.order) {
+        // Un tour qui n'a fait que parler ou lire : on peut encore dire « remets-la ». Un geste (musique, lumière…) change de sujet.
+        if (route.reply === undefined ? route.team === 'conversation' : ['calcul', 'horloge', 'conversation', 'web'].includes(route.team)) commandes.bavardage(conversation.id, input.text);
+        else if (route.reply === undefined && ['web', 'memoire', 'code', TETE_TEAM].includes(route.team)) run = siRienFait(run, () => commandes.bavardage(conversation.id, input.text));
+      }
       const timersBefore = running.minuteurs?.length ?? 0;
       if (timersBefore > 0 && (route.team === 'quotidien' || route.team === 'conversation') && route.reply === undefined && !route.order && !repaired && !tellsOnly && phraseSansDemande(input.text, (text) => isPlainChat(text) || isThanks(text)) && readRequest(input.text).groups.size === 0)
         run = direCeQuiTourne(run, {
@@ -2394,7 +2399,7 @@ export class ChatSession {
     if (!phrase || (this.deps.idees && lireIdeeDictee(input.text))) return null;
     const conversation = await this.loadConversation(input.conversationId, this.deps.discussion?.on() ? this.deps.discussion : null);
     // Une question posée depuis (« Qu'est-ce que je note ? ») attend cette phrase, sauf si c'est la vente en cours.
-    const reponse = phrase.sorte === 'sur' ? phrase.reponse === true : !['ordre', 'laquelle'].includes(phrase.sorte);
+    const reponse = phrase.sorte === 'sur' || phrase.sorte === 'geste' ? phrase.reponse === true : !['ordre', 'laquelle'].includes(phrase.sorte);
     if (!reponse && !this.memory.askedElsewhere(conversation.id, chatDevice(input.place)) && (this.memory.questions.has(conversation.id) || this.memory.dailyQuestions.has(conversation.id)) && !(phrase.sorte === 'ordre' && phrase.ordre.sorte === 'vente')) return null;
     let reply: string | null = null;
     if (phrase.sorte === 'ordre' && phrase.ordre.sorte === 'vente') {

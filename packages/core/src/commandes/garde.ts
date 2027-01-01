@@ -16,7 +16,7 @@ import { plainOf, toPhrase } from '../pensebete/phrase.js';
 
 const JOURS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
 const NOTE = String.raw`(?:not|reten|retien|enregistr|mémoris|inscri|pris (?:bonne )?note|prends (?:bonne )?note)`;
-const CHANGE = String.raw`(?:corrig|modifi|chang|rectifi|ajust|ajout|rajout|actualis|remplac|annul|supprim|effac|précisé|passée?s? à |enlev|retir|remis|mis(?:e|es)? |mets |déplac|décal|repouss|report|avanc|marqu|valid|confirm|effectu|réglé|livré|payé|pris(?:e|es)? en compte|prends en compte|(?:en )?tiens compte|occupe|fait(?:e|es|s)?(?=[\s.,!:]|$)(?! (?:pour|partie|que|de|avec)(?!\p{L})))`;
+const CHANGE = String.raw`(?:corrig|modifi|chang|rectifi|ajust|ajout|rajout|actualis|remplac|annul|supprim|effac|précisé|passée?s? à |enlev|retir|remis|rétabli|réactiv|restaur|rappelée?s?(?!\p{L})|(?<=est |a été |maintenant )reprise|mis(?:e|es)? |mets |déplac|décal|repouss|report|avanc|marqu|valid|confirm|effectu|réglé|livré|payé|pris(?:e|es)? en compte|prends en compte|(?:en )?tiens compte|occupe|fait(?:e|es|s)?(?=[\s.,!:]|$)(?! (?:pour|partie|que|de|avec)(?!\p{L})))`;
 const PETITS = String.raw`(?:(?:bien|donc|aussi|tout|déjà|maintenant|désormais|tout de suite|y|en|le|la|les|l['’]|m['’]en) ?)*`;
 const annonceDe = (mots: string): RegExp => new RegExp(
   String.raw`(?<!\p{L})(?:(?:je l['’]ai|je les ai|je (?:lui|leur) (?:en )?ai|j['’]ai|j['’]en|je viens de|je vais|je l['’]|j['’]|je m['’]en|je) ?${PETITS}${mots}|(?:c['’]est|est|sont|sera|a été|ont été|a bien été|voilà,?) ${PETITS}${mots}|(?:commande|vente|prix|livraison|quantité|date|devis|total|correction|modification|changement)s? ${PETITS}${mots})|^\P{L}*(?:(?:oui|ok|bon|parfait|d['’]accord|très bien|voilà|super|et)\P{L}+)*(?:bien )?${mots}`,
@@ -129,6 +129,15 @@ function autreEtat(reponse: string, commandes: CommandesIci['commandes'], toutes
   }) || (vivantes.length === dont.length && dont.length > 0 && morceaux.some(({ morceau }) => ANNULEE.test(morceau) && !NIE.test(morceau) && !OFFRE.test(morceau) && !toutes.some((one) => one.etat === 'annulee' && nommeClient(morceau, one))));
 }
 
+/** « Une vente n'a jamais été créée dans ton carnet », « je ne trouve pas sa commande » : il y en a une. « Aucune en cours » peut être vrai. */
+const NIEE = /(?<!\p{L})(?:commandes?|ventes?|carnet)(?!\p{L})/iu;
+const JAMAIS = /(?<!\p{L})(?:jamais (?:été |eu |vu |noté)|n['’]existe|n['’]a (?:jamais|pas été) (?:été )?(?:créé|not|enregistr)|(?:re)?trouve (?:pas|aucune?)|vois (?:pas|aucune?)|n['’]ai (?:pas|aucune?) (?:de |trace|retrouvé|trouvé|commande|vente))/iu;
+const dejaLa = (reponse: string): boolean => reponse.split(/(?<=[.!?\n])\s*/u).some((phrase) => NIEE.test(phrase) && JAMAIS.test(phrase) && !/annul|livr|en cours|pa[iy]/iu.test(phrase));
+
+/** « C'est noté comme payé », « 40 € impayés », « ce paiement est retenu » : le carnet ne sait rien des paiements. */
+const PAIEMENT_DIT = /(?<!\p{L})(?:not|enregistr|marqu|retenu|inscri)\p{L}* (?:comme )?(?:étant |déjà |bien )*(?:payé|réglé)|(?<!\p{L})impayée?s?(?!\p{L})|(?<!\p{L})(?:paiement|règlement)(?!\p{L})[^.!?]{0,40}(?<!\p{L})(?:not|reten|enregistr|pris en compte|valid|confirm|reçu)/iu;
+const paiementInvente = (reponse: string): boolean => reponse.split(/(?<=[.!?\n])\s*/u).some((phrase) => PAIEMENT_DIT.test(phrase) && !/\?\s*$/u.test(phrase) && !/(?<!\p{L})(?:ne (?:note|suis|gère|garde)|n['’]enregistre)(?!\p{L})/iu.test(phrase));
+
 /** « La commande de Bruno est annulée, … » quand elle l'est : vrai, ce n'est pas un changement annoncé. */
 function sansAnnulationVraie(reponse: string, commandes: CommandesIci['commandes']): string {
   const partout = commandes.filter((one) => nommeClient(reponse, one));
@@ -159,7 +168,7 @@ export const demandeSiCestFait = (dit: string): boolean =>
 export const demandeSiCestSur = (dit: string): boolean => /\?/.test(dit) && /^(?:(?:alors|et|donc|bon|jarvis|euh) )*(?:(?:tu es|t es|c est) (?:bien |vraiment )?(?:sure?|certaine?|bon)|sur|vraiment)$/.test(plainOf(dit).trim());
 
 /** « C'est corrigé », « j'ai annulé », « la commande est à jour » : sans outil qui a agi, c'est faux, quoi qu'il ait dit. */
-const CHANGE_NET = new RegExp(String.raw`^\P{L}*(?:(?:oui|ok|bon|parfait|d['’]accord|très bien|voilà|super|top)\P{L}+)*(?:(?:et |voilà )?(?:c['’]est|je l['’]ai|je les ai|j['’]ai) ${PETITS}(?:corrig|modifi|rectifi|annul|supprim|effac|décal|repouss|report|mis à jour|passée?s? à )|(?:la|sa|cette|votre) (?:commande|vente|livraison)[^.!?]{0,30} est ${PETITS}(?:corrig|modifi|annul|supprim|effac|décal|report|repouss|livré|payé|réglé|confirm|marqu|à jour|au nom|remis))`, 'iu');
+const CHANGE_NET = new RegExp(String.raw`^\P{L}*(?:(?:oui|ok|bon|parfait|d['’]accord|très bien|voilà|super|top)\P{L}+)*(?:(?:et |voilà )?(?:c['’]est|je l['’]ai|je les ai|j['’]ai) ${PETITS}(?:corrig|modifi|rectifi|annul|supprim|effac|décal|repouss|report|rétabli|réactiv|remise|mis à jour|passée?s? à )|(?:la|sa|cette|votre) (?:commande|vente|livraison)[^.!?]{0,30} est ${PETITS}(?:corrig|modifi|annul|supprim|effac|décal|report|repouss|livré|payé|réglé|confirm|marqu|à jour|au nom|remis|rétabli|réactiv|restaur|rappelée|de retour))`, 'iu');
 
 const AILLEURS = /(?<= )(?:volume|le son|lumieres?|lampes?|musique|chanson|morceau|minuteurs?|reveils?|rappels?|rappelle|alarmes?|listes?|courses|images?|meteo|mails?|pain|colis|internet)(?= )/;
 const AUTRE_SUJET = /^ (?:(?:jarvis|et|bon|alors|dis) )*(?:cherche|trouve|lis|raconte|explique|parle|donne moi|montre|lance|joue|ouvre|ferme|allume|eteins|bonjour|salut|coucou|bonsoir|bonne|ca va|comment|bravo|bien joue|super|genial|excellent|je vais|je sors|je pars|j ai|encore une|t es|tu es|sinon|qui|pourquoi|c est quoi)(?= )|(?<= )(?:ma commande|mon (?:paquet|train|vol|match)|mes commandes|(?:mon|ma|mes) (?:freres?|soeurs?|pere|mere|fils|filles?|potes?|copains?|copines?|femme|mari|cousine?s?|parents|enfants?)|maman|papa|j attends|amazon|le (?:train|match|film)|rendez vous|en general|en moyenne|idees?|achetee?|commande une?|colis)(?= )/;
@@ -235,6 +244,9 @@ export function reponseFausse(dite: string, ici: CommandesIci, agi = false): boo
   const duCarnet = DU_CARNET.test(reponse);
   const article = nommees.length > 0 && commandes.some((one) => nommeCommande(reponse, { ...one, client: null }));
   const parle = (client && (article || duCarnet || montant)) || (article && duCarnet && annonceUnChangement(reponse));
+  const deLui = client || commandes.some((one) => nommeClient(dit, one));
+  // Un outil a agi : ranger le paiement dans la mémoire n'en fait pas une chose du carnet.
+  if (commandes.length > 0 && !demandeUnTexte(dit) && !AILLEURS.test(simple(dit)) && (deLui || lien(ici).suite) && (paiementInvente(reponse) || (!agi && dejaLa(reponse)))) return true;
   if (agi) return parle && commandes.length > 0 && (autrePrix(reponse, nommees) || autreNombre(reponse, nommees)) && annonces(reponse, ANNONCE_CHANGE);
   const { suite, calme } = lien(ici);
   if (autrement && (parle || (suite && (article || client || duCarnet || annonceUnChangement(reponse))) || (calme && (article || duCarnet)) || (article && montant && autreNombre(reponse, commandes) && autrePrix(reponse, commandes)))) return true;
@@ -345,4 +357,14 @@ export async function* sansFausseCorrection(run: AsyncGenerator<AgentEvent>, rec
     throw error;
   }
   yield* rendre();
+}
+
+/** Appelle `seulementDit` à la fin d'un tour où aucun outil n'a agi : on n'a fait que parler, ou lire. */
+export async function* siRienFait(run: AsyncGenerator<AgentEvent>, seulementDit: () => void): AsyncGenerator<AgentEvent> {
+  let agi = false;
+  for await (const event of run) {
+    if (event.type === 'tool_result' && event.outcome.status === 'ok' && !isReadOnlyTool(event.outcome.name)) agi = true;
+    yield event;
+  }
+  if (!agi) seulementDit();
 }

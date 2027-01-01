@@ -778,7 +778,7 @@ export function demandeSaCommande(text: string, contenu: ContenuCommande): boole
 
 /** `payee` : le carnet ne note pas les paiements, et le dit. */
 export type EtatDemande = 'prise' | 'livree' | 'annulee' | 'payee';
-const MOTS_ETAT = /^(?:alors|et|donc|du|coup|bon|jarvis|euh|dis|moi|verifie|regarde|confirme|si|es|sure?|certaine?|est|ce|que|qu|c|ca|y|elle|il|la|le|l|de|d|pour|a|au|commande|vente|celle|cette|tu|t|on|as|je|j|ai|ete|bien|deja|toujours|vraiment|encore|enfin|pas|n|ne|maintenant|carnet|dans|mon|ton|sa|client|cliente|monsieur|madame|mme|m|ou|non|finalement|annulee?s?|annuler|supprimee?|effacee?|livree?s?|payee?s?|reglee?s?|sont|ont|les|encours|livrer|active|valable|maintenue|tient)$/;
+const MOTS_ETAT = /^(?:\d+|en|niveau|devenue?|passee?|alors|et|donc|du|coup|bon|jarvis|euh|dis|moi|verifie|regarde|confirme|si|es|sure?|certaine?|est|ce|que|qu|c|ca|y|elle|il|la|le|l|de|d|pour|a|au|commande|vente|celle|cette|tu|t|on|as|je|j|ai|ete|bien|deja|toujours|vraiment|encore|enfin|pas|n|ne|maintenant|carnet|dans|mon|ton|sa|client|cliente|monsieur|madame|mme|m|ou|non|finalement|annulee?s?|annuler|supprimee?|effacee?|livree?s?|payee?s?|reglee?s?|sont|ont|les|encours|livrer|active|valable|maintenue|tient)$/;
 
 /**
  * « Elle est annulée ? », « c'est bien annulé ? », « la commande de Bruno est livrée ? » : l'état demandé, et les mots qui
@@ -788,19 +788,77 @@ const MOTS_ETAT = /^(?:alors|et|donc|du|coup|bon|jarvis|euh|dis|moi|verifie|rega
  */
 export function demandeSonEtat(text: string): { etat: EtatDemande; noms: string[]; explicite: boolean } | null {
   const dit = toPhrase(text.replace(/[?!.,]/gu, ' ')).plain.trim().replace(/(^| )en cours(?= |$)/g, '$1encours');
-  if (!/\?\s*$/u.test(text) && !/^(?:(?:alors|et|bon|jarvis|euh) )*(?:est ce que |tu (?:l )?as bien |(?:c est|elle est) bien |(?:verifie|regarde|confirme|dis)(?: moi)? (?:que|si) )/.test(dit)) return null;
+  // « Gaël, sa commande elle en est où ? » : son état, sans dire lequel.
+  const ou = /(?:^| )(?:en (?:est|es|sont) ou|ou (?:en|est|qu) (?:en )?(?:est|es|sont)|(?:est |qu est(?: ce qu elle est)? )devenue?)(?= |$)/.test(dit);
+  if (!ou && !/\?\s*$/u.test(text) && !/^(?:(?:alors|et|bon|jarvis|euh) )*(?:est ce que |tu (?:l )?as bien |(?:c est|elle est) bien |(?:verifie|regarde|confirme|dis)(?: moi)? (?:que|si) )/.test(dit)) return null;
   if (dit.split(' ').length > 14 || /(?:^| )(?:quand|combien|pourquoi|comment|qui|ma commande)(?= |$)/.test(dit)) return null;
   const explicite = /(?:^| )(?:commande|vente|celle)(?= |$)/.test(dit);
   const etat = /(?:^| )(?:annulee?s?|annuler)(?= |$)/.test(dit) || (explicite && /(?:^| )(?:supprimee?|effacee?)(?= |$)/.test(dit)) ? 'annulee'
     : /(?:^| )(?:livree?|(?:sont|ont)(?: ete| deja| bien| pas)* livree?s)(?= |$)/.test(dit) ? 'livree'
       : /(?:^| )(?:payee?s?|reglee?s?)(?= |$)/.test(dit) ? 'payee'
-        : /(?:^| )(?:encours|a livrer|active|valable|maintenue|tient)(?= |$)/.test(dit) ? 'prise' : null;
+        : /(?:^| )(?:encours|a livrer|active|valable|maintenue|tient)(?= |$)/.test(dit) || ou ? 'prise' : null;
   // « Tu peux l'annuler ? », « annule la commande d'Igor ? » sont des ordres.
   if (!etat || /(?:^| )(?:peux|pourrais|veux|faut|vas|va)(?= |$)|^(?:jarvis )?annule (?:la|cette|sa) /.test(dit)) return null;
   const noms = dit.split(' ').filter((mot) => !MOTS_ETAT.test(mot));
   // « Ils sont annulés ? » : des trains, peut-être. Au pluriel, il faut un nom ; « c'est en cours ? » parle de tout.
   const pluriel = /(?:^| )(?:sont|ont|les)(?= |$)/.test(dit);
   return noms.length || explicite || (!pluriel && (etat !== 'prise' || /(?:^| )elle(?= |$)/.test(dit))) ? { etat, noms, explicite } : null;
+}
+
+/**
+ * « Tu peux me dire si elle est annulée ? », « peux-tu vérifier que la commande est livrée ? » : la même question que sans
+ * ces mots. Rend la question nue ; une phrase qui ne commence pas ainsi est rendue telle quelle.
+ */
+export function questionNue(text: string): string {
+  const nue = text.trim().replace(
+    /^(?:(?:jarvis|et|alors|bon|dis|s['’]il te pla[iî]t)[\s,]+)*(?:(?:est-ce que )?tu (?:peux|pourrais|saurais|sais)|(?:peux|pourrais|sais|saurais)[\s-]tu|j['’]aimerais|je (?:voudrais|veux)|il faudrait)\s+(?:(?:bien|juste|encore|aussi|me|m['’]|nous)\s*)*(?:(?:dire|redire|v[ée]rifier|confirmer|regarder|voir|savoir|assurer|rappeler)\s+)?(?:(?:pour moi|dans (?:le|ton|mon) carnet|s['’]il te pla[iî]t)[\s,]+)*(?:si\s+|s['’](?=ils?\b)|que\s+|qu['’]\s*|(?=(?:où|combien|quand|quelles?|ce que|qui)\s))/iu,
+    '',
+  );
+  return nue === text.trim() || !nue ? text : `${nue.replace(/[\s.?!]+$/u, '')} ?`;
+}
+
+const AVANT_GESTE = '(?:(?:non|nan|oui|ouais|ok|finalement|en fait|bon|alors|du coup|et|ah|euh|mince|pardon|plutot|allez|vas y|jarvis|stp|merci) )*';
+const APRES_GESTE = '(?: (?:dans (?:le|ton|mon) carnet|au carnet|en (?:cours|place|route)|comme avant|maintenant|finalement|quand meme|alors|du coup|jarvis|stp|s il te plait|merci|vvv))*';
+const REMETTRE = '(?:remets?|remettre|retablis|retablir|reactiver?|restaurer?|recuperer?|reprends?|reprendre)';
+const GESTE = new RegExp(
+  `^${AVANT_GESTE}(?:(?<reprendre>${REMETTRE} (?:la|celle la|celle ci)|la ${REMETTRE}|(?:annule|annuler|enleve|retire|oublie) (?:l |cette |son )annulation|desannule(?: la)?|(?:je )?(?:ne )?l annule (?:pas|plus))|(?<annuler>annuler? (?:la|celle la|celle ci)|l annuler)|(?<verbe>${REMETTRE}|annuler?) celle (?:de|d|du|des|pour|a) (?<cible>.{1,60}?))${APRES_GESTE}$`,
+);
+
+/** « Remets-la », « annule celle de Gaël » : le geste, et les mots qui nomment la commande. Sans « la commande », c'est la discussion qui dit laquelle. */
+export function lireGeste(text: string): { geste: 'annuler' | 'reprendre'; noms: string[] } | null {
+  const lu = GESTE.exec(trimRequest(toPhrase(text)).text.replace(/^jarvis /, ''))?.groups;
+  if (!lu) return null;
+  const noms = (lu.cible ?? '').split(' ').filter((mot) => mot && !/^(?:le|la|les|l|de|du|des|monsieur|madame|mme|m|\d+)$/.test(mot));
+  if (lu.cible && !noms.length) return null;
+  return { geste: lu.annuler || (lu.verbe && /^annule/.test(lu.verbe)) ? 'annuler' : 'reprendre', noms };
+}
+
+const PAYER = '(?:payee?s?|payer|reglee?s?|regler)';
+const DEJA = '(?:(?:bien|deja|enfin|tout|juste|aussi|finalement|a l instant|ce matin|hier|tout de suite) )*';
+const PAIEMENT = new RegExp(
+  `^(?:(?:bon|ca y est|c est bon|au fait|et|alors|donc|voila|jarvis|oui|non|vvv|(?:note|noter|retiens|marque|sache|je te dis)(?: bien)? que?|tu peux noter que?) )*(?:` +
+    `(?<qui>(?:[a-z]+ ){0,3}?[a-z]+) (?:(?<moi>m |nous )?(?:l )?a ${DEJA}|vient ${DEJA}(?:de |d )(?<moi2>me |nous )?)${PAYER}` +
+    `|(?:c est|elle est) ${DEJA}payee?|elle est ${DEJA}reglee` +
+    `|(?<la>(?:marque |note |mets )?la commande(?: (?:de|d|du|pour) (?<de>(?:[a-z]+ ){0,2}?[a-z]+))? (?:(?:est|a ete|comme|en) )*${DEJA}${PAYER})` +
+    `|(?:j ai|on a) ${DEJA}(?:recu|encaisse|eu) (?<paiement>(?:le |son |l )(?:paiement|argent|virement|cheque|reglement))(?: (?:de|d|du) (?<par>(?:[a-z]+ ){0,2}?[a-z]+))?` +
+    `)(?<suite>(?: .*)?)$`,
+);
+const MOTS_PAIEMENT = /^(?:vvv|sa|la|le|les|ses|son|mes|commande|facture|solde|reste|total|tout|par|virement|cheque|carte|paypal|en|liquide|especes?|cash|ce|cet|matin|midi|soir|apres|hier|aujourd|hui|a|l|instant|deja|ca|y|est|moitie|un|une|acompte|au|fait|maintenant|aussi|jarvis|de|du|des|pour|bien|d|avance|comptant|heure|livraison|et|merci|euros?|\d+|centimes)$/;
+
+/**
+ * « Lina a payé », « la commande de Paul est réglée », « j'ai reçu son virement » : il dit un paiement, et le carnet n'en note
+ * pas. Un modèle le rangeait dans la mémoire, puis disait « oui, c'est retenu ». `noms` : ceux qui nomment la commande, vides
+ * pour « il », « elle » ; `deLui` : il dit que c'est à lui, ou « la commande ». Un prix après « elle a payé » corrige : `null`.
+ */
+export function lirePaiement(text: string): { noms: string[]; deLui: boolean } | null {
+  if (/\?\s*$/u.test(text)) return null;
+  const lu = PAIEMENT.exec(toPhrase(text.replace(/[.!]+$/u, '')).plain.trim())?.groups;
+  if (!lu) return null;
+  const qui = (lu.qui ?? lu.de ?? lu.par ?? '').split(' ').filter((mot) => mot && !/^(?:il|elle|ils|elles|on|le|la|les|l|client|cliente|monsieur|madame|mme|m|lui)$/.test(mot));
+  const suite = (lu.suite ?? '').trim();
+  if (!qui.length && !lu.la && lireMontants(suite).length) return null;
+  const noms = [...qui, ...suite.split(' ').filter((mot) => mot && !MOTS_PAIEMENT.test(mot) && lireNombre(mot) === null)];
+  return { noms, deLui: Boolean(lu.moi ?? lu.moi2 ?? lu.la ?? lu.paiement) || /(?:^| )(?:commande|facture)(?= |$)/.test(suite) };
 }
 
 const motsDe = (contenu: ContenuCommande): { client: string[]; articles: string[] } => ({

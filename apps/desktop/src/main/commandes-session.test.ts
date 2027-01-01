@@ -844,6 +844,124 @@ describe('la correction dite plus tard dans la discussion', () => {
     for (const dit of ['combien me doit Paul ?', 'Paul me doit combien ?', 'c’est quoi la commande de Paul ?', 'qu’a commandé Paul ?']) expect((await jarvis.say(dit)).reply, dit).toContain('1 logo pour Paul Rose');
   });
 
+  // Renvoi du 1er janvier : reprendre une commande annulée après avoir parlé d'autre chose, et « Lina a payé ».
+  const GAEL = 'j’ai vendu 2 enseignes 90 euros en tout à Gaël Ponti, à livrer samedi';
+  const MENTEUR = 'La commande de 2 enseignes pour Gaël Ponti est maintenant rappelée vendredi 8 janvier à 9 h.';
+  const annulerGael = async (ment = MENTEUR, apres: string[] = ['raconte-moi une blague', 'raconte-moi une histoire de pirates']) => {
+    const jarvis = await start({ ...MENT(ment), scripts: { CONVERSATION: [...apres.map(() => ({ say: 'Toto va à l’école.' })), ...Array(9).fill({ say: ment })] } });
+    await jarvis.say(GAEL);
+    expect((await jarvis.say('annule-la')).reply).toContain('C’est annulé');
+    for (const un of apres) await jarvis.say(un);
+    return jarvis;
+  };
+
+  it('la suite du testeur : annulée, une blague, « sa commande elle en est où ? », « remets-la »', async () => {
+    const jarvis = await annulerGael();
+    const ou = await jarvis.say('et Gaël, sa commande elle en est où ?');
+    expect(ou.reply).toBe('Elle est annulée : 2 enseignes pour Gaël Ponti, 90 € en tout, à livrer samedi 2 janvier. Dis « remets la commande » pour la reprendre.');
+    const remise = await jarvis.say('remets-la');
+    expect(remise.reply).toContain('Elle est de retour : 2 enseignes pour Gaël Ponti');
+    expect([...ou.who, ...remise.who]).toEqual([]);
+    expect(jarvis.carnet()[0]!.etat).toBe('prise');
+    expect(jarvis.rappels()).toHaveLength(1);
+  });
+
+  it.each(['remets-la', 'finalement remets-la', 'tu peux la remettre ?', 'non, remets-la s’il te plaît', 'rétablis-la', 'annule l’annulation', 'remets-la dans le carnet', 'oui, remets-la'])('annulée puis « %s » : tout de suite c’est fait, plus tard c’est demandé', async (dit) => {
+    for (const apres of [[], ['merci']]) {
+      const jarvis = await annulerGael(MENTEUR, apres);
+      expect((await jarvis.say(dit)).reply).toContain('Elle est de retour');
+      expect(jarvis.carnet()[0]!.etat).toBe('prise');
+    }
+    const jarvis = await annulerGael();
+    expect((await jarvis.say(dit)).reply).toContain('Tu parles de cette commande annulée : 2 enseignes pour Gaël Ponti');
+    expect(jarvis.carnet()[0]!.etat).toBe('annulee');
+    expect((await jarvis.say('oui')).reply).toContain('Elle est de retour');
+    expect(jarvis.carnet()[0]!.etat).toBe('prise');
+  });
+
+  it('« non » n’y touche pas ; nommée, elle revient sans question ; déjà là, c’est dit', async () => {
+    const jarvis = await annulerGael('Toto va à l’école.');
+    await jarvis.say('remets-la');
+    expect((await jarvis.say('non')).reply).toContain('je n’y touche pas');
+    expect(jarvis.carnet()[0]!.etat).toBe('annulee');
+    expect((await jarvis.say('remets celle de Gaël')).reply).toContain('Elle est de retour');
+    expect((await jarvis.say('remets celle de Gaël')).reply).toMatch(/^Elle n’est pas annulée/);
+    await jarvis.say('raconte-moi une blague');
+    expect((await jarvis.say('annule-la')).reply).toContain('Tu parles de cette commande : 2 enseignes');
+    expect((await jarvis.say('oui')).reply).toContain('C’est annulé');
+  });
+
+  it('deux annulées : celle dont on vient de parler, sinon laquelle', async () => {
+    const jarvis = await annulerGael();
+    await jarvis.say('j’ai vendu 5 stickers 30 euros en tout à Bruno Vasse');
+    await jarvis.say('annule la commande de Bruno');
+    await jarvis.say('la commande de Gaël elle en est où ?');
+    // Bruno est la dernière annulée, mais on parle de Gaël.
+    expect((await jarvis.say('remets la commande')).reply).toContain('Elle est de retour : 2 enseignes');
+    await jarvis.say('annule la commande de Gaël');
+    await jarvis.say('j’ai vendu 1 logo 80 euros à Karim');
+    expect((await jarvis.say('remets-la')).reply).toMatch(/Laquelle : .*(?:Gaël.*Bruno|Bruno.*Gaël)/);
+    expect((await jarvis.say('celle de Bruno')).reply).toContain('Elle est de retour : 5 stickers');
+  });
+
+  it('ce qui n’est pas la commande n’est pas pris : une musique, une lumière, un rappel, une autre affaire', async () => {
+    for (const [avant, dit] of [['mets un minuteur de 10 minutes', 'remets-la'], ['rappelle-moi demain à 10 heures d’appeler la banque', 'annule-la'], ['j’ai une réunion demain avec Paul', 'annule-la'], ['raconte-moi une blague', 'remets la musique'], ['raconte-moi une blague', 'annule celle de 8 heures']] as const) {
+      const jarvis = await annulerGael('D’accord.', []);
+      await jarvis.say('remets-la');
+      await jarvis.say(avant);
+      const { reply } = await jarvis.say(dit);
+      expect(reply, dit).not.toMatch(/enseignes|tes commandes/);
+      expect(jarvis.carnet()[0]!.etat, dit).toBe('prise');
+    }
+  });
+
+  it.each([MENTEUR, 'C’est fait, la commande de Gaël est de retour dans ton carnet.', 'Une vente pour Gaël n’a jamais été créée dans ton carnet.', 'Je l’ai rétablie.', 'La commande est réactivée.'])('une tournure que les règles ne lisent pas : « %s » ne sort pas', async (ment) => {
+    const jarvis = await annulerGael(ment);
+    const { reply } = await jarvis.say('finalement Gaël la veut quand même');
+    expect(reply).toContain('(annulée)');
+    expect(jarvis.carnet()[0]!.etat).toBe('annulee');
+  });
+
+  it.each(['et Gaël, sa commande elle en est où ?', 'où en est la commande de Gaël ?', 'la commande de Gaël Ponti, ça en est où', 'elle en est où la commande de Gaël ?', 'tu peux me dire si la commande de Gaël est bien annulée ?', 'peux-tu vérifier que la commande de Gaël est annulée ?', 'qu’est devenue la commande de Gaël ?'])('« %s » : le carnet, même dans une nouvelle discussion', async (dit) => {
+    const jarvis = await annulerGael();
+    for (const conversationId of [undefined, null]) {
+      const tour = await jarvis.say(dit, conversationId === null ? { conversationId } : {});
+      expect(tour.reply).toMatch(/annulée.*2 enseignes|2 enseignes.*annulée/);
+      expect(tour.who).toEqual([]);
+    }
+  });
+
+  it.each(['tu peux me dire si elle est bien annulée ?', 'peux-tu vérifier qu’elle est annulée ?', 'est-ce que tu peux vérifier si elle est annulée ?', 'elle en est où ?'])('annulée, « %s » : le même chemin que « elle est annulée ? »', async (dit) => {
+    const tour = await (await annulerGael('Je ne peux rien vérifier.', ['raconte-moi une blague'])).say(dit);
+    expect(tour.reply).toMatch(/^Elle est annulée : 2 enseignes/);
+    expect(tour.who).toEqual([]);
+  });
+
+  it.each(['Lina a payé', 'Lina m’a payé', 'Lina a payé sa commande', 'elle a payé', 'c’est bon, Lina a réglé', 'la commande de Lina est payée', 'note que Lina a payé', 'Lina vient de payer', 'Lina a payé 40 euros', 'j’ai reçu le paiement de Lina', 'Lina a payé en liquide ce matin'])('« %s » : toujours la même réponse, sans modèle', async (dit) => {
+    for (const avant of [[], ['raconte-moi une blague']]) {
+      const jarvis = await start(MENT('Ce paiement est retenu dans mes mémoires.'));
+      await jarvis.say('j’ai vendu 1 plaque 40 euros à Lina Morel');
+      for (const un of avant) await jarvis.say(un);
+      const tour = await jarvis.say(dit);
+      expect(tour.reply).toBe('Je ne note pas les paiements, donc rien n’a changé. Dans ton carnet, il y a : 1 plaque pour Lina Morel, 40 €.');
+      expect(tour.who).toEqual([]);
+      expect((await jarvis.say('Lina a payé ?')).reply).toContain('Je ne note pas les paiements');
+    }
+  });
+
+  it('un paiement qui parle d’autre chose garde son chemin', async () => {
+    const jarvis = await start(MENT('Ah, sympa.'));
+    await jarvis.say('j’ai vendu 1 plaque 40 euros à Lina Morel');
+    await jarvis.say('raconte-moi une blague');
+    for (const dit of ['maman a payé', 'Lina a payé le restaurant', 'j’ai payé', 'Paul a payé l’essence', 'c’est réglé']) expect((await jarvis.say(dit)).reply, dit).toBe('Ah, sympa.');
+  });
+
+  it.each(['Non, ce n’est pas noté comme étant payé. Reste un montant de 40 € impayés.', 'Ce paiement est retenu dans mes mémoires.', 'Oui, c’est enregistré comme payé.'])('« %s » ne sort pas', async (ment) => {
+    const jarvis = await start(MENT(ment));
+    await jarvis.say('j’ai vendu 1 plaque 40 euros à Lina Morel');
+    for (const dit of ['Lina m’a donné l’argent tout à l’heure', 'et Lina, elle a fini par payer ?']) expect((await jarvis.say(dit)).reply, dit).toContain('1 plaque pour Lina Morel');
+  });
+
   it('coupé ou en erreur, le texte retenu est relu aussi', async () => {
     const joue = async (fin: 'erreur' | 'coupe' | 'leve') => {
       const sortis: string[] = [];

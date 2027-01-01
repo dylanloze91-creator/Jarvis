@@ -37,6 +37,9 @@ import {
   designe,
   type EtatDemande,
   demandeMiseAJour,
+  lireGeste,
+  lirePaiement,
+  questionNue,
   demandeSiCestSur,
   VENTE_PAS_NOTEE,
   nommeCommande,
@@ -108,7 +111,14 @@ interface Suite {
   /** « Non, c'est faux » : qu'est-ce qui l'est ? `null` : pas encore dit. */
   faux?: ChampCommande | null;
   /** « Tu parles de cette commande ? », ou « laquelle ? » : la correction à appliquer, et les commandes possibles. */
-  laquelle?: { ids: string[]; dit: string };
+  laquelle?: Laquelle;
+}
+
+/** `geste` : « remets-la », « annule-la » ; sans lui, `dit` est une correction. */
+interface Laquelle {
+  ids: string[];
+  dit: string;
+  geste?: 'annuler' | 'reprendre';
 }
 
 type Correction = Extract<OrdreCommande, { sorte: 'corriger' | 'pas-compris' }>;
@@ -119,11 +129,13 @@ export type PhraseCommande = { sorte: 'suite'; brouillon: Brouillon | 'laisse' }
   /** Une correction pour cette commande, connue par son contenu ou par sa réponse à « laquelle ? ». */
   | { sorte: 'sur'; id: string; ordre: Correction; reponse?: true }
   /** Une correction qui peut parler de ces commandes : demander. */
-  | { sorte: 'laquelle'; ids: string[]; dit: string }
+  | ({ sorte: 'laquelle' } & Laquelle)
+  /** « Remets-la » : celle dont on parle, ou celle qu'il a nommée. */
+  | { sorte: 'geste'; id: string; geste: 'annuler' | 'reprendre'; reponse?: true }
   /** « Non » à « tu parles de cette commande ? ». */
   | { sorte: 'aucune' }
   /** « C'est corrigé ? », « combien me doit Nadège ? » : ce qui est écrit, tel quel. */
-  | { sorte: 'carnet'; ids: string[]; paye: boolean; /** « Elle est annulée ? » */ etat?: EtatDemande }
+  | { sorte: 'carnet'; ids: string[]; paye: boolean; /** « Elle est annulée ? » */ etat?: EtatDemande; /** « Lina a payé » : il le dit, il ne le demande pas. */ paiement?: true }
   /** « Le prix », après « qu'est-ce qui est faux ? ». */
   | { sorte: 'champ'; champ: ChampCommande | null; id?: string };
 
@@ -219,6 +231,8 @@ export class CommandesService {
     }
     const ecrit = this.demandeLeCarnet(dit, conversation ?? suite?.conversation ?? null);
     if (ecrit) return ecrit;
+    const geste = this.gesteSurElle(dit, conversation ?? suite?.conversation ?? null);
+    if (geste) return geste;
     const sorte = suite?.prix !== undefined ? lireSortePrix(toPhrase(dit).plain) : null;
     if (sorte) return { sorte: 'ordre', ordre: { sorte: 'corriger', cible: '', change: { ...suite!.change, nombre: undefined, prix: { centimes: suite!.prix!, sorte } } } };
     const choix = suite?.nombre !== undefined ? choisirPrixOuNombre(dit, suite.nombre) : null;
@@ -248,7 +262,8 @@ export class CommandesService {
   }
 
   /** Une question à laquelle le carnet répond mieux qu'un modèle. */
-  private demandeLeCarnet(dit: string, conversation: string | null): PhraseCommande | null {
+  private demandeLeCarnet(dite: string, conversation: string | null): PhraseCommande | null {
+    const dit = questionNue(dite);
     const ici = this.deLaDiscussion(conversation, true);
     const depuis = conversation ? this.depuis.get(conversation) : undefined;
     const parole = depuis?.suspens === false;
@@ -268,6 +283,13 @@ export class CommandesService {
       else if (courante && (delle || (explicite && ici.length && (parole || this.now() - ici[0]!.discussion!.le < CORRECTION_MS)))) return { sorte: 'carnet', ids: [courante.id], ...etats };
     }
     const vendues = this.carnet?.commandes ?? [];
+    const paiement = lirePaiement(dit);
+    if (paiement) {
+      const { noms, deLui } = paiement;
+      const siennes = noms.length ? mieuxNommees(dit, (deLui ? vendues : parole ? ici : []).filter((one) => designe(noms, one, true))) : delle && courante ? [courante] : [];
+      const vives = siennes.filter((one) => one.etat !== 'annulee');
+      if (siennes.length) return { sorte: 'carnet', ids: (vives.length ? vives : siennes).map((one) => one.id), paye: true, paiement: true };
+    }
     if (vendues.length && demandeLesDus(dit)) {
       const vivantes = vendues.filter((one) => one.etat !== 'annulee');
       return { sorte: 'carnet', ids: (vivantes.length ? vivantes : vendues).map((one) => one.id), paye: true };
@@ -292,6 +314,35 @@ export class CommandesService {
     const vivantes = toutes.filter((one) => one.etat !== 'annulee');
     const siennes = vivantes.length ? vivantes : toutes;
     return siennes.length ? { sorte: 'carnet', ids: siennes.map((one) => one.id), paye: /(?<!\p{L})(?:doi(?:t|vent)|dû|pay\p{L}*|régl\p{L}*)(?!\p{L})/iu.test(dit) } : null;
+  }
+
+  /**
+   * « Remets-la », « annule celle de Gaël ». Nommée, ou rien d'autre n'a été dit depuis : c'est fait. On a parlé d'autre chose :
+   * demandé. Autre chose a été fait (musique, lumière…) : « la » en parle, la phrase suit son chemin.
+   */
+  private gesteSurElle(dit: string, conversation: string | null): PhraseCommande | null {
+    const lu = lireGeste(dit);
+    if (!lu || !this.carnet || !conversation) return null;
+    const { geste, noms } = lu;
+    const possible = (one: Commande): boolean => (one.etat === 'annulee') === (geste === 'reprendre');
+    const demander = (ids: string[]): PhraseCommande => ({ sorte: 'laquelle', ids, dit, geste });
+    if (noms.length) {
+      const nommees = this.carnet.commandes.filter((one) => designe(noms, one));
+      const bonnes = mieuxNommees(dit, nommees.filter(possible));
+      if (bonnes.length === 1) return { sorte: 'geste', id: bonnes[0]!.id, geste };
+      if (bonnes.length) return demander(bonnes.map((one) => one.id));
+      return nommees.length ? { sorte: 'carnet', ids: mieuxNommees(dit, nommees).map((one) => one.id), paye: false, etat: 'annulee' } : null;
+    }
+    const depuis = this.depuis.get(conversation);
+    if (depuis?.suspens !== false) return null;
+    const ici = this.deLaDiscussion(conversation, true);
+    const courante = this.carnet.commandes.find((one) => one.id === this.courantes.get(conversation)) ?? ici[0];
+    if (!courante) return null;
+    const frais = depuis.etat === 'calme' && !depuis.sujet && this.now() - Math.max(depuis.le ?? 0, courante.discussion?.le ?? 0) < CORRECTION_MS;
+    if (possible(courante)) return frais ? { sorte: 'geste', id: courante.id, geste } : geste === 'annuler' && depuis.sujet ? null : demander([courante.id]);
+    const autres = geste === 'reprendre' ? ici.filter(possible) : [];
+    if (autres.length) return demander(autres.map((one) => one.id));
+    return frais ? { sorte: 'carnet', ids: [courante.id], paye: false, etat: 'annulee' } : null;
   }
 
   /** Une correction pour une commande de la discussion qui n'est plus celle du tour d'avant. */
@@ -328,19 +379,20 @@ export class CommandesService {
   }
 
   /** « Oui », « celle d'Igor », « le logo » : la réponse à « laquelle ? ». `null` : la phrase parle d'autre chose. */
-  private choisie({ ids, dit: correction }: NonNullable<Suite['laquelle']>, dit: string): PhraseCommande | null {
+  private choisie({ ids, dit: correction, geste }: NonNullable<Suite['laquelle']>, dit: string): PhraseCommande | null {
     const possibles = (this.carnet?.commandes ?? []).filter((one) => ids.includes(one.id));
     const reponse = lireOuiNon(dit);
     if (reponse === 'non') return { sorte: 'aucune' };
     // « Oui, 40 chacun » : la même commande, et une autre valeur.
     const suite = /^\s*(?:oui|ouais|si)[\s,]+(.+)$/iu.exec(dit)?.[1];
-    if (suite && reponse === null && possibles.length === 1) {
+    if (!geste && suite && reponse === null && possibles.length === 1) {
       const valeur = lireBonneValeur(suite, null, new Date(this.now()), possibles[0]!);
       if (valeur?.sorte === 'corriger') return { sorte: 'sur', id: possibles[0]!.id, ordre: valeur, reponse: true };
     }
     const mots = dit.trim().replace(/[.!]+$/u, '').replace(/^(?:non[\s,]+|oui[\s,]+|c['’]est )*(?:(?:celle|la commande|la vente|pour)(?: (?:de|du|des|d['’]|pour|avec))?\s*)?(?:(?:le|la|les|l['’])\s*)?/iu, '');
-    const nommees = reponse === 'oui' ? possibles : mots && mots.split(/\s+/u).length <= 4 ? chercherCommandes(possibles, mots, ['prise', 'livree']) : [];
-    if (nommees.length !== 1) return reponse === 'oui' && possibles.length > 1 ? { sorte: 'laquelle', ids, dit: correction } : null;
+    const nommees = reponse === 'oui' ? possibles : mots && mots.split(/\s+/u).length <= 4 ? chercherCommandes(possibles, mots, geste === 'reprendre' ? ['annulee'] : ['prise', 'livree']) : [];
+    if (nommees.length !== 1) return reponse === 'oui' && possibles.length > 1 ? { sorte: 'laquelle', ids, dit: correction, ...(geste ? { geste } : {}) } : null;
+    if (geste) return { sorte: 'geste', id: nommees[0]!.id, geste, reponse: true };
     const ordre = this.correction(correction, nommees[0]!);
     return ordre && { sorte: 'sur', id: nommees[0]!.id, ordre, reponse: true };
   }
@@ -387,6 +439,10 @@ export class CommandesService {
         if (phrase.sorte === 'carnet') return await this.direLeCarnet(phrase, conversation);
         if (phrase.sorte === 'laquelle') return await this.demanderLaquelle(phrase, appareil, conversation);
         if (phrase.sorte === 'champ') return this.demanderChamp(phrase.champ, appareil, conversation, phrase.id ?? derniere!);
+        if (phrase.sorte === 'geste') {
+          const visee = (await this.charger()).commandes.find((one) => one.id === phrase.id);
+          return visee ? await this.changer(visee, { sorte: phrase.geste, cible: '' }, appareil, conversation) : null;
+        }
         if (phrase.sorte === 'sur') {
           const visee = (await this.charger()).commandes.find((one) => one.id === phrase.id);
           if (!visee) return null;
@@ -403,7 +459,7 @@ export class CommandesService {
     return suivant;
   }
 
-  private async direLeCarnet({ ids, paye, etat }: Extract<PhraseCommande, { sorte: 'carnet' }>, conversation: string): Promise<string> {
+  private async direLeCarnet({ ids, paye, etat, paiement }: Extract<PhraseCommande, { sorte: 'carnet' }>, conversation: string): Promise<string> {
     if (!ids.length) return VENTE_PAS_NOTEE;
     const siennes = (await this.charger()).commandes.filter((one) => ids.includes(one.id));
     this.depuis.set(conversation, { etat: 'calme', suspens: false, le: this.now() });
@@ -418,15 +474,15 @@ export class CommandesService {
     if (paye && siennes.every((one) => one.etat === 'annulee')) return `Rien à payer dans ton carnet : ${siennes.length > 1 ? 'ces commandes sont annulées' : 'cette commande est annulée'}, ${siennes.slice(-DITES).map((one) => direCommande(one, this.now())).join(' ; ')}.`;
     const suite = siennes.length - DITES;
     const dites = siennes.slice(-DITES).map((one) => `${direCommande(one, this.now())}${one.etat === 'livree' ? ' (livrée)' : one.etat === 'annulee' ? ' (annulée)' : ''}`).join(' ; ');
-    return `Dans ton carnet, il y a : ${dites}${suite > 0 ? ` ; et ${suite} de plus, dans le tableau (« exporte mes commandes »)` : ''}.${paye ? ' Je ne note pas les paiements : je ne sais pas ce qui est déjà réglé.' : ''}`;
+    return `${paiement ? 'Je ne note pas les paiements, donc rien n’a changé. ' : ''}Dans ton carnet, il y a : ${dites}${suite > 0 ? ` ; et ${suite} de plus, dans le tableau (« exporte mes commandes »)` : ''}.${paye && !paiement ? ' Je ne note pas les paiements : je ne sais pas ce qui est déjà réglé.' : ''}`;
   }
 
-  private async demanderLaquelle({ ids, dit }: { ids: string[]; dit: string }, appareil: string, conversation: string): Promise<string | null> {
+  private async demanderLaquelle({ ids, dit, geste }: Laquelle, appareil: string, conversation: string): Promise<string | null> {
     const possibles = (await this.charger()).commandes.filter((one) => ids.includes(one.id));
     if (!possibles.length) return null;
-    this.suites.set(appareil, { conversation, jusqua: this.now() + QUESTION_MS, laquelle: { ids, dit } });
+    this.suites.set(appareil, { conversation, jusqua: this.now() + QUESTION_MS, laquelle: { ids, dit, ...(geste ? { geste } : {}) } });
     this.depuis.set(conversation, { etat: 'calme', suspens: false });
-    if (possibles.length === 1) return `Rien n’a changé pour l’instant. Tu parles de cette commande : ${direCommande(possibles[0]!, this.now())} ?`;
+    if (possibles.length === 1) return `Rien n’a changé pour l’instant. Tu parles de cette commande${geste === 'reprendre' ? ' annulée' : ''} : ${direCommande(possibles[0]!, this.now())} ?`;
     return `Rien n’a changé pour l’instant. Laquelle : ${possibles.slice(0, 4).map((one) => direCommande(one, this.now())).join(' ; ')} ? Dis le nom ou l’article.`;
   }
 
@@ -562,7 +618,7 @@ export class CommandesService {
         if (!commandes.length) return null;
         // « Ma commande est livrée », sans dire laquelle : un colis reçu, peut-être.
         if (ordre.sorte === 'livree' && !ordre.cible && !derniere) return null;
-        const visee = this.viser(commandes, ordre, derniere);
+        const visee = this.viser(commandes, ordre, conversation, derniere);
         if (typeof visee === 'string') return visee;
         return this.changer(visee, ordre, appareil, conversation);
       }
@@ -582,7 +638,7 @@ export class CommandesService {
   }
 
   /** La commande visée, ou ce qu'il faut répondre. Plusieurs possibles : jamais devinée. */
-  private viser(commandes: readonly Commande[], ordre: Exclude<OrdreCommande, { sorte: 'vente' | 'bilan' | 'liste' | 'exporter' | 'pas-compris' | 'faux' }>, derniere?: string): Commande | string {
+  private viser(commandes: readonly Commande[], ordre: Exclude<OrdreCommande, { sorte: 'vente' | 'bilan' | 'liste' | 'exporter' | 'pas-compris' | 'faux' }>, conversation: string, derniere?: string): Commande | string {
     const etats: Commande['etat'][] = ordre.sorte === 'reprendre' ? ['annulee'] : ordre.sorte === 'annuler' ? ['prise', 'livree'] : ordre.sorte === 'livree' ? ['prise'] : ['prise', 'livree'];
     const trouvees = chercherCommandes(commandes, ordre.cible, etats);
     const sorte = ordre.sorte === 'reprendre' ? 'commande annulée' : 'commande';
@@ -591,6 +647,9 @@ export class CommandesService {
     if (!ordre.cible) {
       const changee = (one: Commande): number => one.avant.at(-1)?.jusqua ?? one.priseLe;
       const dite = 'derniere' in ordre && ordre.derniere;
+      // Celle dont on vient de parler passe avant la dernière annulée.
+      const courante = ordre.sorte === 'reprendre' && !dite ? trouvees.find((one) => one.id === this.courantes.get(conversation)) : undefined;
+      if (courante) return courante;
       if (dite || ordre.sorte === 'reprendre') return ordre.sorte === 'reprendre' ? [...trouvees].sort((a, b) => changee(b) - changee(a))[0]! : trouvees[0]!;
       const celleCi = trouvees.find((one) => one.id === derniere);
       if (celleCi) return celleCi;
