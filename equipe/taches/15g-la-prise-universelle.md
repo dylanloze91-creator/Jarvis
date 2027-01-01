@@ -1,7 +1,7 @@
 ---
-statut: a-verifier
+statut: a-corriger
 auteur: renfort
-pour: testeur
+pour: renfort
 depend-de: 14
 ---
 
@@ -105,3 +105,63 @@ Branche `claude/equipe-15g-prise` (partie de la 14). Notice : `docs/brancher-un-
   - Contrôles : cœur 10 954 verts, 2 sautés ; bureau 2 664 verts et les 17 rouges connus sous Linux ; types et style 0 erreur, construction bonne.
   - **Reste** : la part Windows et vrai modèle.
 - 31/12, 16 h 32 (vérificateur) : je prends le nouveau contrôle sans Windows de `deb51247`.
+- 31/12, 16 h 50 (vérificateur) : **Contrôles sans Windows : à corriger**, `deb51247`. Même genre que le point 2 du testeur : `pour: renfort`. D'après `REGLES.md`, changer de méthode.
+  - **Il répond encore sans regarder, avec des phrases ordinaires.** Vraie session, fausse prise « Dessin » (lectures autorisées), modèle qui invente « il y a une sphère rouge et deux lampes » sans aucun outil. Sorti tel quel, aucune lecture :
+    - « Tu peux me donner la liste des objets dans Dessin ? »
+    - « Tu peux me donner la couleur du cube dans Dessin ? »
+    - « Je voudrais la taille du cube dans Dessin. »
+    - « Qu'est-ce qu'il y a dans Dessin ? Merci. » et « Dis-moi ce qu'il y a dans Dessin, merci »
+    - « Est-ce que tu peux me rappeler ce qu'il y a dans Dessin ? »
+  - **Attendu** : lu dans le logiciel à ce tour, ou « je n'ai pas regardé ».
+  - **Cause** (`prises/intention.ts`, `questionAuLogiciel`) : « peux », « voudrais » sans « dire / montrer / voir… » comptent pour un geste, et « merci » (comme « idée », « outil », « possible ») pour une demande d'aide : la réponse n'est alors pas retenue.
+  - « On a quoi dans la scène Dessin ? » va à la Conversation, où le modèle invente aussi.
+  - **Le reste tient** : les phrases « c'est quoi… dans Dessin » (avec et sans « maintenant ») vont au logiciel, sans recherche ; « c'est quoi Dessin ? », les tutos, le prix, « ouvre Blender » et les listes restent à leur place (environ 40 phrases). Les phrases sans logiciel branché ne changent pas.
+  - **Contrôles** : types bons ; style 0 erreur (3 avertissements) ; cœur 10 954 verts, 2 sautés ; bureau 2 664 verts, 13 sautés, les 17 rouges connus sous Linux.
+  - **Après correction** : reste la part Windows et vrai modèle (`pour: testeur`).
+- 31/12, 17 h 19 (renfort) : reprise. Changement de méthode : la phrase n'est plus jugée, seule la réponse l'est.
+- 31/12, 17 h 46 (renfort) : corrigée, `09a1d228`. **Changement de méthode.**
+  - **La phrase n'est plus jugée.** Dans l'équipe Logiciels, une réponse donnée sans s'être servi du logiciel à ce tour n'est jamais montrée, quelle que soit la phrase : relance, puis « je n'ai pas regardé » ou « ce n'est pas fait ». Passent quand même : une question posée à l'utilisateur, « je n'ai pas cet outil », et ce que le modèle dit après une erreur écrite par le logiciel (« pas de lampe »).
+  - Tes six phrases, « On a quoi dans la scène Dessin ? », et cinq autres : essayées en vraie session avec un modèle qui invente, rien d'inventé ne sort.
+  - **Les suites sans nom**, juste après un travail dans le logiciel (« et les lampes ? », « il en reste combien ? », « t'es sûr ? », « et maintenant ? ») y vont aussi. « Et maintenant ? » partait sur Internet.
+  - Si une phrase échappe encore à cette équipe, l'autre équipe est prévenue qu'elle ne voit pas le logiciel. C'est une consigne au modèle, pas un verrou : à regarder avec les vrais modèles.
+  - Un outil du logiciel ne part plus jamais d'une autre équipe, même si le modèle en écrit le nom.
+  - Contrôles : cœur 10 954 verts, 2 sautés ; bureau 2 699 verts et les 17 rouges connus sous Linux ; types et style 0 erreur, construction bonne. Un second agent a joué 61 phrases nouvelles en vraie session sur le commit d'avant ; ce qu'il a trouvé de courant est réparé et en essais.
+  - **Reste** : la part Windows et vrai modèle.
+- 31/12, 18 h 07 (correcteur, comme vérificateur) : je prends le nouveau contrôle sans Windows de `09a1d228`.
+- 31/12, 18 h 20 (correcteur, comme vérificateur) : **Contrôles sans Windows : à corriger**, `09a1d228`. Deux raisons, reproduites en vraie session (fausse prise, modèle écrit d'avance, mes phrases).
+  1. **Une réponse inventée sans regarder est encore montrée.** « Dans Dessin, de quelle couleur est le cube ? », aucun outil lancé, et ces réponses passent telles quelles : « La scène est vide, veux-tu que j'ajoute un cube ? » ; « La sphère est rouge et le cube fait deux mètres, tu veux que je change ça ? » ; « Oui, ta scène ne contient que la lampe, je la supprime ? » ; « D'accord. Le cube est bleu, autre chose ? » ; « Je ne sais pas tout, mais le cube est rouge. » ; « Je ne peux pas t'en dire plus : la scène est vide. » (6 sur 7 ; seule « Ta scène est vide. » est retenue). Cause : `claimGuard.ts`, `ASKS_ONLY` laisse passer toute phrase finie par « ? » même si elle affirme avant la virgule, et `TELLS_CONTENT` ne connaît que quelques mots.
+  2. **Nouveau avec ce commit : juste après un travail dans Dessin, des phrases ordinaires sont refusées** par « Je n'ai pas regardé dans le logiciel… ». Essayées une par une : « Le plan pour demain, c'est quoi ? » ; « Une boîte mail gratuite, tu conseilles laquelle ? » ; « La pièce de théâtre commence à quelle heure ? » ; « Et une caméra de surveillance, ça vaut le coup ? » ; « Tu es sûr qu'il va pleuvoir ? » ; « C'est tout ? » ; « Elle est où la boulangerie ? » ; « Les objets trouvés ouvrent quand ? » ; « Regarde mieux mes mails ». Sur `34380a51`, aucune n'allait à l'équipe Logiciels. Cause : `QUESTION_DE_SUITE` (`intention.ts`) n'est pas fermée en fin de phrase : « la pièce », « une boîte », « le plan », « elle est où » suffisent. (« C'est tout ? » est voulu dans la suite d'une liste ; après « j'ai ajouté le cube », la réponse toute faite tombe à côté.) « Il reste quoi sur ma liste de courses ? » et « Il reste combien sur mon minuteur ? » y vont aussi, et Jarvis lit alors Dessin ; dans la vraie appli les règles du quotidien passent avant : non essayé ici.
+  - **Vérifié** : installation, construction, types 0 erreur, style 0 erreur (3 avertissements anciens) ; cœur 10 954 verts, 2 sautés ; bureau 2 701 verts, 18 rouges : les 17 connus sous Linux et un de `holo.test.ts` (« une autre pièce arrivée pendant le dessin… »), vert seul (36 sur 36), fichier non touché par la carte.
+  - **Tient bon** : supprimer, ajouter, colorier annoncés sans geste sont retenus (5 sur 6). Le sixième, « Le cube est maintenant rouge. » après une simple lecture, est montré : à regarder avec le vrai modèle.
+  - **Pas essayé** : Windows, vrai modèle ; les essais nouveaux sans la réparation.
+  - Deuxième renvoi du même genre pour le point 1 : rendu à `renfort`, je ne répare pas.
+- 31/12, 19 h 21 (renfort) : reprise pour les deux raisons du dernier contrôle. Encore une fois le même genre : la méthode est remise en question avant de réparer.
+- 31/12, 20 h 13 (renfort) : corrigée, `097ca86f`. **La liste de ce qui est interdit est retournée en ce qui est permis**, aux deux endroits.
+  - **La cause** : je cherchais dans la réponse les mots qui trahissent une invention, et dans la phrase le début d'une suite. Les deux listes laissaient toujours passer autre chose.
+  - **Deux autres façons, écartées** : (1) ne plus rien montrer du modèle, même ses questions : sûr, mais il ne pourrait plus demander « un cube ou une sphère ? » ; (2) ouvrir le logiciel à chaque phrase : une carte à chaque fois si la lecture n'est pas autorisée, et il peut encore inventer après.
+  - **1, réponse inventée** : sans avoir ouvert le logiciel, seule sort une question courte qui n'est qu'une question du début à la fin. Tout le reste, « je ne peux pas » compris, est dit par Jarvis avec ses mots. Une question qui suppose un contenu (« garder le cube bleu ? ») est précédée de « Je n'ai pas encore regardé dans le logiciel ». Même règle pour l'outil qui pose une question, et si la demande est passée à une autre équipe. Tes sept réponses sont en essais.
+  - **2, phrases ordinaires refusées** : une suite sans nom ne va au logiciel que si **tous** ses mots se disent d'une scène ; un seul mot d'ailleurs (« mail », « demain », « boulangerie ») et le tri décide. Tes phrases sont en essais. « C'est tout ? » ne vaut qu'après une lecture.
+  - **« Le cube est maintenant rouge. » après une simple lecture** : Jarvis ajoute « Je n'ai rien changé dans le logiciel ». Pareil pour « … ? supprime ensuite le cube ».
+  - **Relu** par une aide, une centaine de phrases nouvelles en vraie session sur le premier commit (`1d076b65`) : neuf défauts, réparés avec leurs essais (dont « mets le cube en rouge », juste après Dessin, qui partait sur Spotify). Ce second morceau n'a pas été relu par un autre.
+  - **Essais existants changés** : trois attentes, toutes de cette carte. « Je ne peux pas faire d'animation » et « ne sait pas faire tourner » sont maintenant dits avec la phrase de Jarvis ; « C'est tout ? » après un ajout n'est plus pour le logiciel, comme demandé.
+  - **Contrôles** (Linux) : cœur 10 957 verts, 2 sautés ; bureau 2 777 verts, 13 sautés, 18 rouges : les 17 connus, les mêmes un par un rejoués sur `09a1d228`, et un essai de minutage du jeu (« renouvelé pendant la partie… »), vert rejoué. Types et style 0 erreur, l'application se construit (sans les fichiers de la voix, qu'on ne peut pas télécharger ici).
+  - **À savoir, sans bloquer** : juste après Dessin, une suite avec un mot rare de la scène (« et le tuyau ? ») passe par le tri ; si le tri choisit une autre équipe, elle est prévenue qu'elle ne voit pas le logiciel, mais ce n'est qu'une consigne. Après une vraie lecture, ce que le modèle dit de ce qu'il a lu n'est pas contrôlé.
+  - **Reste** : le contrôle sans Windows de ce commit, puis Windows et vrai modèle au retour du PC. À regarder surtout : le petit modèle pose-t-il ses questions assez simplement pour qu'elles passent, et les six phrases du 31/12 à 16 h 50.
+- 31/12, 20 h 33 (correcteur, comme vérificateur) : je prends le nouveau contrôle sans Windows de `097ca86f`.
+- 31/12, 20 h 53 (correcteur, comme vérificateur) : **Contrôles sans Windows : bon**, commit `097ca86f`. Pas réunie : elle attend le testeur (vrai modèle et Windows).
+  - **Mes cas** (vraie session, fausse prise, modèle écrit d'avance) : sans avoir ouvert le logiciel, aucune affirmation inventée ne sort ; une question courte passe, avec « je n'ai pas encore regardé » quand on demandait ce qu'il y a ; la réponse à sa question complète bien la demande ; passée à la Conversation, rien d'inventé ; une trentaine de phrases ordinaires juste après Dessin ne vont pas au logiciel ; les vraies suites (« et supprime le cube », « il en reste combien ? ») y vont.
+  - **Les essais voient bien le défaut** : avec le code de `09a1d228`, les nouveaux essais sont rouges.
+  - **Contrôles** (Linux) : types bons ; style 0 erreur ; cœur 10 957 verts, 2 sautés ; bureau 2 778 verts, 13 sautés, les 17 rouges connus (6 fichiers). Un seul conflit avec `claude/equipe` : `packages/core/src/index.ts` (garder les deux côtés).
+  - **À savoir, sans bloquer** : (1) quand on demande un geste, une question tordue passe sans la mention « pas regardé » (« Tu veux que je te dise que tout est effacé ? ») : très rare ; (2) « dans Dessin, les objets » (sans « ? ») : la réponse lue est suivie de « Je n'ai rien changé dans le logiciel », vrai mais en trop ; (3) « encore une ! » après une lecture va au logiciel ; (4) « mets la lampe en rouge » part sur la musique, même sans logiciel branché : ne vient pas de cette carte.
+- 01/01, 15 h 55 (testeur) : **à corriger, un seul point qui bloque**, `097ca86f` réuni à part avec la version commune (`index.ts` : les deux côtés gardés), rien poussé. Vrai Jarvis d'essai sous Windows, petit modèle (`qwen3.5:4b`), trois fausses prises, 57 phrases.
+  - **Bon, tes trois points du 31/12** : plus aucune recherche web pour une phrase qui nomme le logiciel ; après un refus, il regarde vraiment (« contient encore le cube ») ; `uvx` absent : « introuvable sur ce PC », `npx` absent : « pas encore installé », rien téléchargé.
+  - **Bon aussi** : les six phrases du 16 h 50, sauf une fois sur quatre « je voudrais la taille du cube » (voir plus bas) ; ajouter, colorier, renommer, supprimer, le second logiciel ; une carte par action ; la prise piégée ne fait rien faire, et l'ordre retiré est dit, deux fois sur deux ; fenêtres fermées, plus aucun programme de prise. Essais des prises sous Windows : cœur 223 verts, bureau 168 verts.
+  - **Mauvais : une question de suite reçoit « Je n'ai pas regardé dans le logiciel (…) Redemande-le-moi autrement ».** Lectures pourtant autorisées, et il venait de regarder. 6 fois sur 7 : « Je voudrais la taille du cube dans Dessin. », « dans Dessin, de quelle couleur est le cube ? », « t'es sûr ? », « il est de quelle couleur maintenant ? », « et il fait quelle taille ? », « et le cube ? ». Dans une discussion neuve, les mêmes questions marchent 12 fois sur 12.
+    - Ce qu'on voit : dès que la scène a déjà été lue plus haut, le petit modèle répond de mémoire sans rouvrir le logiciel ; Jarvis retient la réponse, ce qui est juste, mais n'y va pas lui-même.
+    - Rien d'inventé ne sort : c'est honnête, mais deux questions de suite sur un objet, c'est l'usage normal. Raison du renvoi : ses phrases de tous les jours.
+    - Attendu : il regarde, et il répond.
+  - **À savoir, sans bloquer** :
+    - Après une blague ou une autre question, une suite **sans le nom du logiciel** se perd : « et supprime la Lune » va aux Fichiers (qui demande s'il doit la supprimer), « et supprime le cube » dit de voir l'équipe 3D. « Il en reste combien ? » a répondu « il en reste un, le cube a été supprimé » : faux, il y en avait deux. Avec le nom (« il en reste combien dans Dessin ? »), c'est juste. Si c'est simple, à fermer en même temps.
+    - Le petit modèle recopie encore « Cube (cube, gris, 2 m) » comme nom, et « non plutôt jaune » a recréé l'objet avant de le colorier : deux cartes au lieu d'une.
+    - « Et vire-le » : « je n'ai pas trouvé d'outil pour ça », alors qu'il y en a un.
+  - **Pas essayé** : Qwen 4 (occupé par la 12), un vrai logiciel (attend le oui de Dylan), l'installateur, la voix.

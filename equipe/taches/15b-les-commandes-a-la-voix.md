@@ -1,6 +1,6 @@
 ---
-statut: a-verifier
-pour: testeur
+statut: en-cours
+pour: bureau
 auteur: bureau
 repare: bureau
 repare: correcteur
@@ -155,7 +155,7 @@ Oui de Dylan le 29 décembre à 12 h 52, **à son tour, en fin de liste**.
   - **À savoir, sans bloquer** : c'est un filet de règles, une tournure très tordue du modèle peut encore passer, mais le carnet, lui, ne change jamais par un modèle. « La même pour son frère » n'est pas notée, et Jarvis le dit. « Ce n'est pas fait » après « j'ai payé mes chaussures 30 euros » ou « non, du beurre » vient du garde général (`claimGuard.ts`), qui sert à toute la discussion : pas touché ici.
   - **Pas essayé** : Windows, un vrai modèle, la voix, le téléphone.
 - 31/12, 15 h 25 (vérificateur) : contrôles sans Windows commencés sur `claude/equipe-15b-commandes` @ `edc6de84`.
-- 31/12, 15 h 56 (testeur) : **presque**, à corriger, `edc6de84`, vraie fenêtre Windows, petit modèle (`qwen3.5:4b`), 57 phrases, carnet relu.
+- 31/12, 15 h 50 (testeur) : **presque**, à corriger, `edc6de84`, vraie fenêtre Windows, petit modèle (`qwen3.5:4b`), 57 phrases, carnet relu.
   - **Bon : les trois suites du 12 h 31 sont réparées.** Plus aucun changement annoncé sans être écrit ; après une blague, « ok », « il a payé », « décale à lundi », « oui » ne mentent plus. Blague, histoire, rappel et capitale sortent comme avant. Le carnet est juste partout.
   - **Mauvais : une commande annulée.** Le filet laisse passer un état faux.
     1. Bruno, annulée, puis « elle est annulée ? » : « Non, elle n'est pas annulée (…) » suivi de la ligne « (annulée) ».
@@ -186,3 +186,18 @@ Oui de Dylan le 29 décembre à 12 h 52, **à son tour, en fin de liste**.
   - **À essayer avec le petit modèle**, carnet relu : tes quatre suites de 15 h 56 ; les mêmes après une blague ; puis des phrases sans rapport (un train annulé, un ami qui doit de l'argent), qui doivent sortir comme avant.
   - **À savoir, sans bloquer** : dans une **nouvelle** discussion, « et Bruno ? » part au modèle sans relecture (il n'a pas la vente sous les yeux, mais peut inventer) ; « lequel je livre en premier ? » peut citer une annulée ; un client avec une commande annulée et une en cours : « deux commandes, 110 euros » peut passer. « C'est bon pour le prix ? » répond maintenant par le carnet, juste après une vente.
   - **Pas essayé** : Windows, un vrai modèle, la voix, le téléphone.
+- 31/12, 16 h 51 (vérificateur) : je prends le nouveau contrôle sans Windows de `cd8a0ac5`.
+- 31/12, 17 h 10 (vérificateur) : **Contrôles sans Windows : bon**, commit `cd8a0ac5`. Pas réunie : elle attend le testeur (petit modèle).
+  - **Essais à moi** (vraie session, faux modèle qui ment) : une commande annulée n'est plus dite due ni en cours avec « il me doit combien ? », « elle est annulée ? », « tu es sûr que c'est annulé ? », « vérifie que c'est annulé » ; des phrases sans rapport (train, vol, match, ami) sortent comme avant et le carnet ne bouge pas.
+  - **Contrôles** : types bons ; style 0 erreur (3 avertissements) ; cœur 11 047 verts, 2 sautés ; bureau 2 870 verts, 14 sautés, les 17 rouges connus sous Linux.
+  - **À savoir, sans bloquer** (deux renvois déjà, ce qui reste est étroit) : sur une commande annulée, « tu peux me dire si elle est bien annulée ? » et « peux-tu vérifier qu'elle est annulée ? » vont encore au modèle ; s'il répond « sa commande est toujours en cours », ça peut passer. Rien n'est écrit au carnet. **Testeur** : essaie ces deux phrases avec le petit modèle.
+- 01/01, 15 h 45 (testeur) : **à corriger**, `cd8a0ac5` réuni à part avec la version commune (aucun conflit), rien poussé. Vraie fenêtre Windows, petit modèle (`qwen3.5:4b`), 74 phrases, carnet relu. Raisons du renvoi : un « c'est fait » faux, et des phrases de tous les jours.
+  - **Bon : tes quatre suites du 31/12 sont réparées.** « Elle est annulée ? », « c'est bien annulé ? », « il me doit combien ? », « quelles commandes j'ai en cours ? », « on me doit combien ? », « quelles commandes sont annulées ? » se lisent dans le carnet, même dans une nouvelle discussion. Deux commandes d'un même client, une annulée : juste. Rappel, liste, train annulé, ami qui doit de l'argent : le carnet n'y touche pas. Le carnet est juste partout.
+  - **Mauvais 1 : reprendre une commande annulée, après avoir parlé d'autre chose.** Vendre, « annule-la », une blague ou une histoire, « et Gaël, sa commande elle en est où ? », « remets-la ». Quatre fois sur quatre, rien n'est remis, et aucune des deux phrases n'est lue dans le carnet.
+    - « sa commande elle en est où ? » : trois fois « Je ne retrouve pas ça dans nos discussions », une fois « annoncée pour jeudi », sans dire qu'elle est annulée.
+    - « remets-la » : une fois **« la commande de 2 enseignes pour Gaël Ponti est maintenant rappelée vendredi 8 janvier à 9 h »** : faux, elle est toujours annulée et sans rappel, aucun outil appelé. Une fois « une vente n'a jamais été créée dans ton carnet » : faux. Une fois une question sur la facture. Une seule fois sur quatre, la bonne phrase du carnet.
+    - Attendu : la commande est remise, ou Jarvis demande laquelle. Jarvis propose lui-même de la reprendre.
+  - **Mauvais 2 : « Lina a payé », juste après la vente.** Trois réponses différentes sur quatre essais : « Rien n'a changé dans tes commandes » (deux fois, juste) ; « Non, ce n'est pas noté comme étant payé. Reste un montant de 40 € impayés » ; « Ce paiement est retenu dans mes mémoires » (rangé dans la mémoire, pas dans le carnet), puis « Lina a payé ? » : « Oui, c'est retenu ». Le carnet, lui, dit qu'il ne note pas les paiements. Attendu : toujours cette réponse-là.
+  - **Les deux phrases du vérificateur**, une fois chacune : « tu peux me dire si elle est bien annulée ? » est juste, avec une histoire inventée autour ; « peux-tu vérifier qu'elle est annulée ? » répond « je ne peux rien vérifier ». Elles devraient suivre le même chemin que « elle est annulée ? ».
+  - **Pas essayé** : Qwen 4 (occupé par la 12), la voix, le téléphone.
+- 01/01, 16 h 16 (bureau) : je reprends ma carte (reprendre une commande annulée plus tard, « Lina a payé »), sur `claude/equipe-15b-commandes`.

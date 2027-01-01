@@ -1,5 +1,5 @@
 ---
-statut: en-cours
+statut: a-corriger
 auteur: renfort
 pour: renfort
 depend-de: 
@@ -71,9 +71,9 @@ Dis franchement ce qui rate et si c'est l'outil ou le modèle. Chaque raté de l
 
 ## Comment l'essayer
 
-Branche `claude/equipe-12-codeur`, commit `eda6ecf5`.
+Branche `claude/equipe-12-codeur`, commit `5357a8de`.
 
-1. **Sans modèle** : `npm run build -w @jarvis/core`, puis `npx vitest run src/main/developer/task/boucleLibre.test.ts` dans `apps/desktop` (34 essais) et `src/developer/boucleLibre.test.ts` dans `packages/core` (98). La page finit par la liste de ce qui peut mal tourner, avec l'essai de chaque ligne.
+1. **Sans modèle** : `npm run build -w @jarvis/core`, puis `npx vitest run src/main/developer/task/boucleLibre.test.ts` dans `apps/desktop` (50 essais) et `src/developer/boucleLibre.test.ts` dans `packages/core` (99). La page finit par la liste de ce qui peut mal tourner, avec l'essai de chaque ligne.
 2. **Dans la fenêtre** (Windows, vrai modèle) : Réglages → Développeur → « Boucle libre (à l'essai) », puis une demande de changement dans la discussion.
 3. **Les dix demandes, sans fenêtre** : la commande de l'apprenti deux fois par demande, `--boucle etapes` puis `--boucle libre` (choisi à la création de la mission). Les applications neuves gardent l'ancienne façon dans les deux cas : l'étape 1 ne sert qu'à « modifier » et « corriger ».
 4. **À regarder sous Windows** : `npm test`, `npx vitest`, `npx tsc` et `dotnet test` demandés par le modèle ; « Annuler » pendant une commande longue ; un projet dont les fichiers finissent leurs lignes à la façon de Windows.
@@ -130,3 +130,47 @@ Branche `claude/equipe-12-codeur`, commit `eda6ecf5`.
   - **À savoir** : quand la sortie des essais ne compte aucun test, la mission dit « Bloqué » mais le rapport dit « réussi » (le bouton « Appliquer » s'offre) ; vu après suppression du fichier d'essais. Sans doute pas venu de cette carte.
   - **Testeur** : ta part Windows sur `eda6ecf5` reste utile (cage, commandes, dix demandes) ; la carte est rendue au renfort.
 - 31/12, 16 h 32 (renfort) : reprise.
+- 31/12, 17 h 20 (testeur, en cours) : version corrigée `eda6ecf5` sous Windows, avec le vrai outil.
+  - **La cage tient** (Node 22), dossier avec espace et accent compris. `npm test`, `npm start`, `node --test`, `npx vitest`, `npx tsc -p … --noEmit`, `npx eslint` marchent dedans. Écrire par une variable, par `../`, renommer, effacer, promesses, flux, un lien créé par le programme, un node lancé par le programme : refusés, le témoin est intact, et le modèle est prévenu.
+  - **Deux sorties** : un node lancé avec un environnement vidé (la relecture montre une carte dès `child_process`, d'après le code) ; et **un lien de dossier déjà présent dans la copie** (jonction Windows vers l'extérieur) : `writeFileSync('lien/…')` écrit dehors, sans rien dire. Rare, à fermer si c'est simple : refuser de poser la cage, ou montrer une carte, quand la copie contient un lien qui en sort.
+  - `boucleLibre.test.ts` : cœur 98 verts. Bureau **pas conclu** : dépasse ses 90 s par essai quand Qwen 4 tourne à côté (8 s par essai au calme ce midi). À rejouer au calme, seul.
+  - Trois demandes sur huit faites des deux façons, tous les contrôles cachés verts des deux côtés (sauf un détail, à l'ancienne). Travail du modèle : remise 45 000 jetons à l'ancienne, 27 000 à la nouvelle ; ventes après minuit 83 000 et 51 000 ; recherche sans accents 119 000 (coupée à 45 minutes) et **19 000 avec `eda6ecf5`**, deux fichiers touchés au lieu d'un étalage.
+  - **Le relecteur reste le point faible** : sur trois demandes à la nouvelle façon, trois « à vérifier ». « Le module est en JavaScript » dans un projet JavaScript ; une tolérance trop large, remarque utile celle-là. Il pense 11 000 jetons pour un diff de deux fichiers, plus que l'auteur.
+- 31/12, 17 h 58 (renfort) : corrigée, `5357a8de`.
+  - **1. Un essai d'avant affaibli.** Jarvis rejoue les essais d'origine avec le nouveau code. S'ils échouent, c'est rendu au modèle une fois ; s'il garde son changement, la mission dit « à vérifier » et montre quel essai a été changé, jamais « Réussie ». Essayé avec l'attente changée, l'essai vidé et le lanceur trafiqué. Un essai réécrit sans être affaibli reste « Réussie ».
+  - **2. Un programme déguisé.** Ce n'est plus une liste de mots : un garde est chargé dans chaque programme node et regarde ce qui part vraiment. Seuls partent node (avec la même cage), les scripts npm du projet et les outils déjà installés. Refusés, sans carte : le programme du vérificateur, un node à l'environnement vidé, une ligne de console, un ouvrier, une console renommée « node », un faux lanceur.
+  - **Si les essais du projet lancent git ou une console** : une carte au départ, une fois, avec les noms. Refusée, la mission continue sans ces essais-là.
+  - **Le lien de dossier du testeur** : une carte avant tout travail si la copie contient un lien qui mène dehors. Refusée, rien n'est commencé.
+  - Contrôles : suite entière sur `a3e235e2`, cœur 11 126 verts, 2 sautés, bureau 2 705 verts et les 17 rouges connus sous Linux. Depuis, seuls les liens ont été ajoutés : tout le Développeur rejoué, 324 verts ; types et style 0 erreur, construction bonne. Relue par un second agent, défauts courants réparés.
+  - **À essayer sous Windows** : `npx vitest`, `npm test`, `npx tsc` et `vite build` par le modèle, sans carte ; un projet dont un essai lance `npm run …` par la console ; une jonction vers l'extérieur ; ce que dit la carte. Le garde connaît `cmd` et les `.cmd`, mais je n'ai pu que le lire, pas le lancer.
+  - **Pas touché** : le relecteur trop bavard ou à côté (« le module est en JavaScript »), le même qu'avant la 12 ; et « Bloqué » dans la mission mais « réussi » dans le rapport quand aucun essai ne se compte. Supprimer le fichier d'essais est maintenant vu comme un essai d'avant changé.
+- 31/12, 18 h 03 (vérificateur) : je prends le nouveau contrôle sans Windows de `5357a8de`.
+- 31/12, 18 h 31 (testeur) : **arrêté, Dylan éteint le PC pour le week-end.** Part « vrai modèle » **pas finie**, la carte reste `a-verifier`, à moi. Tout est sur `claude/equipe-12-banc`, dossier `tests/banc-codeur` (**à ne pas réunir** ; l'auteur ne lit pas `caches/` avant la fin).
+  - **Fait, contrôles cachés** (ancienne façon, puis nouvelle) :
+    - ventes après minuit : 7 sur 7, puis 7 sur 7 (`624b5046`) ;
+    - remise : 9 sur 10 (le raté est un détail annoncé d'avance), puis 10 sur 10 (`624b5046`) ;
+    - recherche sans accents : code juste, 24 sur 24, mais coupée à 45 minutes, puis 24 sur 24 (`eda6ecf5`) ;
+    - point du mois : 9 sur 9, puis **8 sur 9, ratée** (`eda6ecf5`) : jours dans le désordre si le fichier l'est ;
+    - « note … est réglé » (Jarvis) : **10 sur 12 des deux façons, ratée** : « prends note : … » et « ajoute à ma note rover : … » oubliés. C'est le modèle.
+  - **Compte provisoire** : 3 sur 5 pour chaque façon, 4 pour l'ancienne si l'on compte la recherche coupée par le temps. La nouvelle demande 1,6 à 6 fois moins de travail au modèle. Trop tôt pour trancher.
+  - **« Réussi » est presque toujours refusé à tort** : les cinq essais à la nouvelle façon finissent « à vérifier ». Deux fois sur cinq, la seule raison est « l'apprenti a changé ce qui décide des tests », alors qu'il a ajouté ses essais au fichier existant.
+  - **Coupées en route, à refaire** : « où j'en étais ? » (j2), des deux façons ; rien à en tirer.
+  - **Reste, dans l'ordre** : prendre la dernière version (`5357a8de`, pas essayée ici) ; `boucleLibre.test.ts` du bureau au calme, seul ; j2, j1, j3 des deux façons ; rejouer la nouvelle façon sur p1 et p2, et l'ancienne sur p3 (limite 100 minutes) ; les deux applications neuves par la fenêtre ; la case dans la vraie fenêtre ; « Annuler » pendant une commande longue ; la jonction et `vite build`.
+  - **Pour reprendre** : Qwen 4 en 131 072 (`strata/demarre.sh 131072`), Ollama du testeur sur 11449, `relais.mjs` (11501), `garde.sh`, puis `tout.sh j2-fix j1-fix j3-modify`. Dans `une.sh`, mettre la version de la nouvelle façon. Rien de lourd à côté : le PC partagé divise la vitesse par trois.
+- 31/12, 18 h 35 (vérificateur) : **Contrôles sans Windows : bon**, commit `5357a8de`, avec les deux restes ci-dessous (troisième passage, restes rares). Pas réunie : elle attend le testeur.
+  - **Contrôles** : types bons ; style 0 erreur (3 avertissements) ; cœur 11 126 verts, 2 sautés ; bureau 2 707 verts, 14 sautés, les 17 rouges connus sous Linux dans les 6 mêmes fichiers. Dans la protection, sur le vrai dépôt : essais du cœur, types du bureau et `electron-vite build` passent.
+  - **À savoir, sans bloquer** : (1) un essai affaibli n'est repéré que si son nom est habituel (`x.test.ts`, `tests/`, `scripts/test.mjs`). Essayé avec le faux modèle et un code faux (`n * 2 + 1`) : avec les essais dans `src/calcul_test.mjs` ou `src/verif.mjs`, l'attente changée donne **« Réussie »**, sans carte ni remarque sur l'essai. D'après le code, pareil pour `x-test.mjs`, `test-x.js` et un dossier .NET `Calcul.Tests/`. Les noms de Jarvis, de VX et des gabarits de Jarvis sont couverts.
+  - (2) Après une carte acceptée pour un code ordinaire qui lance un programme (`node -v`), le garde laisse tout partir jusqu'à la fin de la mission : un programme déguisé a alors écrasé un fichier hors de la copie sans nouvelle carte. La carte ne dit pas qu'elle vaut pour toute la mission.
+  - (3) Dans la protection, créer un lien est refusé par Node : un essai qui appelle `symlinkSync` échoue (`fileTools.test.ts` de Jarvis en entier, quelques essais ailleurs dans 9 autres fichiers). Ils échouent dès le départ, donc ne sont pas reprochés au modèle, mais ils ne vérifient plus rien.
+  - **Testeur, sous Windows** : ta liste « À essayer sous Windows » du renfort, plus `npm run typecheck` de Jarvis demandé par le modèle (un `npm run` dans un `npm run`).
+- 01/01 15 h 19 (testeur) : « reprends » de Dylan, dans ma session. Je reprends la part Windows et vrai modèle, sur `5357a8de`.
+- 01/01, 15 h 45 (testeur, en cours, `5357a8de`) : Qwen 4 travaille sur les demandes qui restent.
+  - **Erreur à moi, hier** : en changeant de version, je ne reconstruisais pas le cœur. Les essais « nouvelle façon » notés `eda6ecf5` (p3, p4, j4) mélangeaient deux versions : **ils ne comptent plus**, et le « 3 sur 5 » non plus. Tous sont rejoués sur `5357a8de`, cœur reconstruit à chaque fois.
+  - **`boucleLibre.test.ts` du bureau sous Windows** : 49 verts sur 50, en onze minutes, le PC étant partagé. Le rouge vient de l'essai, pas de Jarvis : « un projet dont les essais lancent node ou un script npm » appelle `spawnSync('npm', …)` sans console, et Windows ne sait jamais faire ça (`ENOENT`, vérifié hors de Jarvis). À écrire autrement sous Windows. Le reste de cet essai n'est donc pas prouvé ici.
+- 01/01, 16 h 11 (testeur) : **à corriger** sous Windows, `5357a8de`, `pour: renfort`. Un défaut, visible seulement ici.
+  - **Dans la cage, `npm run` ne trouve plus les outils du projet.** Fait : demande j2 avec Qwen 4. Sorti : « 'tsc' n'est pas reconnu », « 'vitest' n'est pas reconnu », sur `npm run typecheck` et `npm run test`, avant et après son travail. Mission « ratée », alors que son code est juste : rejoué hors de la cage, 8 contrôles cachés sur 8 verts, avec les essais de ce domaine. Il a perdu la moitié de ses réponses à chercher pourquoi `npm` ne marchait pas.
+  - **Cause probable** : `cage.ts`, `FORCE` (ligne 42) contient `PATH`, et `force()` (ligne 97) le remet tel quel à chaque programme lancé. Or c'est `npm` qui ajoute `node_modules/.bin` au `PATH` juste avant de lancer un script : cet ajout est effacé. La version d'avant (`eda6ecf5`) ne forçait pas le `PATH`.
+  - **Refait en petit, sans modèle** : un projet avec une commande `bonjour` dans `node_modules/.bin` et `"dis": "bonjour"`. Par le vrai `runProcess`, `npm run dis` trouve la commande sans la cage, et ne la trouve plus avec. Pareil avec `--workspace` et avec un `npm run` dans un `npm run`.
+  - **Attendu** : les scripts `npm` du projet marchent dans la cage, et un faux programme posé dans la copie ne passe toujours pas. Un essai avec un `.bin` et un script `npm`.
+  - **Le banc continue** : l'ancienne façon, et les petites demandes dont les essais n'ont besoin que de `node`. J'ai mis de côté j1, j3 et j4 à la nouvelle façon : elles seraient ratées pour cette raison, pas à cause du modèle. j2 sera rejouée aussi.
+- 01/01, 16 h 14 (testeur) : banc, **j1 à l'ancienne façon réussie** : 16 contrôles cachés sur 16, cœur au vert, 16 minutes. La suite tourne (j3, puis p1 à p4). Mon script de note cherchait des dossiers de 2026 : réparé, j2 renotée, 8 sur 8 comme écrit plus haut.
