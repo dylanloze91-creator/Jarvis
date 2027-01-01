@@ -1,5 +1,5 @@
 ---
-statut: en-cours
+statut: a-verifier
 pour: bureau
 auteur: bureau
 repare: bureau
@@ -246,3 +246,12 @@ Oui de Dylan le 29 décembre à 12 h 52, **à son tour, en fin de liste**.
   - **À savoir, sans bloquer** : « j'ai fini la commande d'Ulysse » → « C'est noté ! » sort aussi ; une réponse « C'est noté, … » est parfois réduite à « D'accord. », ce qui peut faire croire que c'est pris.
   - **Pas essayé** : Windows, un vrai modèle (il nomme peut-être souvent le client, ce que je ne peux pas mesurer), la voix, le téléphone.
 - 01/01, 19 h 52 (bureau) : je reprends ma carte (« c'est mis à jour » dit par le modèle sans nommer le client, rien d'écrit), sur `claude/equipe-15b-commandes`.
+- 01/01, 20 h 40 (bureau) : **réparée, à contrôler** (pas par le bureau), `claude/equipe-15b-commandes`, `db3437a9`, avec la version commune de 20 h 33.
+  - **Cause** : la réponse du modèle était jugée sur ses mots. Sans le nom du client, ou avec un mot pas prévu (« mise à jour », « réduit »), elle passait.
+  - **La méthode, en simple** : trois étages. (1) Ce que le client veut de sa commande (« n'en prend que la moitié », « les bandeaux en rouge », « en noir finalement ») ne va plus au modèle : Jarvis dit que rien n'a changé. « Ondine ne prendra qu'un bandeau » est compris, et demandé. (2) Le reste va au modèle ; un mensonge net est remplacé, comme avant. (3) Dans le doute, sa réponse sort, et Jarvis ajoute : « Dans ton carnet, rien n'a changé. »
+  - **Pourquoi pas autrement** : j'ai d'abord élargi la liste des mots refusés. La relecture a montré qu'elle mangeait des réponses justes et laissait encore passer « commande clôturée ». Ajouter la vérité ne demande pas de tout deviner.
+  - **Relecture hostile** (une aide, deux passages, environ 2 300 essais, comparés à `b7e3c79c`) : les « c'est fait » faux sortis seuls passent de 675 à 92 sur 872, avant les dernières reprises (pas recomptés depuis). Repris aussi : « garde 3 bandeaux pour la commande d'Ondine » changeait la commande (défaut de ma première version) ; « note que Ondine préfère le rouge » n'allait plus aux notes ; l'ajout sortait après « en fait je suis fatigué ».
+  - **Essais** : 51 nouveaux dans la vraie session (451 en tout, modèle qui ment). Cœur 11 047 verts, 2 sautés ; bureau 3 109 verts, 18 rouges sous Linux : les 17 connus et la recherche qui attend « 2026 ». Types bons, style 0 erreur.
+  - **À essayer avec le petit modèle**, discussion neuve, carnet relu : les phrases de 19 h 32 ; « j'ai fini la commande d'Ulysse », « Ondine paiera en deux fois » (jamais « c'est fait » seul) ; puis « Ondine préfère le thé », « je stresse pour la commande d'Ondine » : la réponse doit rester naturelle.
+  - **À savoir, sans bloquer** : des tournures sans verbe passent encore seules (« Ok, du rouge pour Ondine. ») ; « Ondine veut que ce soit écrit en doré » part au modèle sans relecture ; l'ajout peut tomber après une réponse juste (« La commande sera prête à temps. Dans ton carnet, rien n'a changé. ») : vrai, un peu lourd. Les couleurs et les tailles ne sont toujours pas notées au carnet, et Jarvis ne fait pas semblant.
+  - **Pas essayé** : Windows, un vrai modèle, la voix, le téléphone.

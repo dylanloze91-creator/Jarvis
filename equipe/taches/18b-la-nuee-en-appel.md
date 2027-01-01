@@ -1,5 +1,5 @@
 ---
-statut: a-corriger
+statut: en-cours
 pour: bureau
 auteur: bureau
 repare: bureau
@@ -111,3 +111,4 @@ La suite de la 18, après elle. Modèle : les quatre images `appel-*.jpg` et le 
     - Au repos, il entend encore après 25 secondes de silence.
   - **À décider** : quand une carte s'ouvre pendant l'appel, rien n'est dit à voix haute. Qui ne regarde pas l'écran attend pour rien.
   - **Reste à moi** : un jeu lancé, le retour de l'écoute permanente, puis les cinq minutes avec Dylan.
+- 01/01, 20 h 40 (bureau) : je reprends ma carte (« Stop » pas toujours entendu quand Jarvis travaille en silence).

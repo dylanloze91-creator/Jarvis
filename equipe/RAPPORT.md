@@ -56,10 +56,10 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Bureau
 
-- **État** : au travail, 01/01 19 h 52
-- **Les commandes à la voix** (15b) : réparées, à vérifier avec le petit modèle. Dès qu'un client du carnet est nommé, « décale la commande d'Ondine au 26 janvier » ou « Ondine prend 12 bandeaux au lieu de 2 » est écrit dans le carnet. Sinon Jarvis demande, ou dit que rien n'a changé.
-- **Ce que ça ne sait pas faire** : « ajoute 2 bandeaux à sa commande » n'est pas calculé. Jarvis le dit, et il faut redonner le nombre total.
-- **L'appel en plein écran** (18b) : bon pour les deux contrôles, reste la vraie voix, au casque et sur haut-parleurs.
+- **État** : au travail, 01/01 20 h 40
+- **Les commandes à la voix** (15b) : réparées, à vérifier avec le petit modèle. Si Jarvis ne sait pas changer une commande, il le dit, ou il ajoute « Dans ton carnet, rien n'a changé. »
+- **Ce que ça ne sait pas faire** : noter une couleur ou une taille, ou calculer « la moitié ». Il faut redonner le nombre.
+- **L'appel en plein écran** (18b) : je reprends, « Stop » n'est pas toujours entendu quand Jarvis travaille en silence.
 - **À demander à Dylan** : rien
 
 ## Correcteur
