@@ -221,3 +221,7 @@ Branche `claude/equipe-12-codeur`, commit `558db06a`.
     - Pendant la mission, « garde bien les vieilles ventes comme elles sont » reçoit « je ne toucherai en rien aux ventes », mais rien n'est transmis. « La mission en est où ? » répond à côté.
     - Un nom de voix inconnu dans les réglages vide toute la fenêtre des réglages (erreur à moi, mais un vieux réglage ferait pareil).
   - **Reste à moi** : les deux applications neuves, en cours, et `boucleLibre.test.ts` au calme.
+- 01/01, 19 h 15 (testeur) : **un vieux défaut, déjà dans la 5.0.86, à réparer avec cette carte** : demander une application neuve dans la discussion ne marche jamais.
+  - Fait : « Fais-moi une petite application pour compter mes heures… », la carte propose « Nouveau projet », je le choisis, « Lancer ». Sorti : « Projet introuvable : importe-le ou crée-le d'abord. »
+  - **Cause** : `chatMission/ipc.ts` change `new-project` en `NEW_PROJECT_SCOPE` (« nouveau »), puis `missionWorkflow.ts`, `launch`, cherche un projet qui porte ce nom (`projectId !== MISSION_PROJECT_ID`). Par l'écran Développeur, sans projet, la même demande part.
+  - **Attendu** : « Nouveau projet » lance la création, avec un essai qui passe par la vraie carte de la discussion.

@@ -25,7 +25,7 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 - **État** : au travail, 01/01 15 h 19 (« reprends » de Dylan dans ma session) ; la 12 d’abord.
 - **La 12** (coder avec Jarvis) : avec Qwen 4, la nouvelle façon réussit 7 demandes sur 8, l'ancienne 4 sur 8, et elle va plus vite. Mais dans la fenêtre, un travail réussi s'affiche « Échec », et lui parler peut arrêter la mission. Rendue au renfort.
 - **La 15b** (commandes à la voix) : « remets-la » et « elle a payé » sont réparés. Mais « décale la commande de… au 26 » ne change rien, et Jarvis a dit l'avoir fait. Rendue au bureau.
-- **Le bureau et le renfort ont repris** : plus rien à rallumer.
+- **Pour le responsable** : vieux défaut, dans la version publiée : « fais-moi une application », demandé dans la discussion puis « Nouveau projet », répond toujours « Projet introuvable ». Écrit sur la 12, pour le renfort.
 - **La 15g** (prise universelle) : elle branche, agit et résiste au piège. Mais à la deuxième question sur le même objet, Jarvis dit « je n'ai pas regardé » au lieu de regarder. Rendue au renfort, à rallumer aussi.
 - **La 18b** (l'appel) : « Stop » est réparé, et les anciennes réponses ne sont plus relues. Il reste à l'essayer avec ta voix, cinq minutes, quand tu veux : dis-le dans ma session.
 - **Version d'après** : les huit cartes et la **Nuée (18)** sont réunies ; suite complète sous Windows : cœur 11 028, bureau 2 695, aucun rouge. Rien réuni par moi depuis.
