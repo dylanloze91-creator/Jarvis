@@ -188,3 +188,7 @@ Branche `claude/equipe-12-codeur`, commit `558db06a`.
   - **Banc, ancienne façon** : p1, p2, p4 et j1 réussies ; p3, j3 et j4 ratées ; j2 en cours.
   - **Ensuite** : j1 à j4 à la nouvelle façon sur `558db06a`, puis `boucleLibre.test.ts` au calme, puis la fenêtre (n1, n2, « Annuler », lui parler pendant le travail).
 - 01/01, 17 h 32 (vérificateur) : contrôles sans Windows commencés, `claude/equipe-12-codeur` @ `558db06a`.
+- 01/01, 17 h 46 (testeur, en cours, `558db06a`) : encore la cage, sous Windows, sans modèle.
+  - **Bon** : neuf façons d'écrire dehors refusées, et le modèle lit pourquoi ; node avec un environnement vidé est maintenant tenu aussi. Une jonction vers l'extérieur est repérée à la racine, au fond du projet, dans `node_modules` et même cassée ; une jonction interne ne gêne pas. `npm run typecheck` de Jarvis entier : vert, 75 secondes. `npx vite build` d'une petite page : construite.
+  - **À savoir, sans bloquer** : (1) `vite build` réussi se termine quand même par « ERR_ACCESS_DENIED : programme bloqué hors de la cage : cmd » (un programme que Vite lance de lui-même sous Windows) : le modèle pourrait croire à un échec. (2) Si le dossier de la copie est lui-même derrière une jonction (`C:\dev\…` qui mène sur `F:`), `vite build` échoue pour de bon ; par le vrai chemin il passe. Le vrai chemin pris à la pose de la cage suffirait peut-être.
+  - **Banc** : j2 à l'ancienne façon finit ; j2, j1, j3, j4 à la nouvelle façon suivent toutes seules.
