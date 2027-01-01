@@ -123,3 +123,4 @@ La suite de la 18, après elle. Modèle : les quatre images `appel-*.jpg` et le 
   - **À savoir** : une toux « voisée » ou un objet qui sonne (un verre) peut encore ouvrir une phrase ; rien ne part si aucun mot n'est entendu. Un « stop » chuchoté n'est pas entendu.
   - **Pas décidé par moi** : dire à voix haute qu'une carte attend, pendant un appel. C'est ta remarque, pour le responsable.
   - **Pas essayé** : un vrai micro, une vraie pièce, Windows, un vrai modèle.
+- 01/01, 21 h 27 (correcteur, comme vérificateur) : contrôles sans Windows commencés, `claude/equipe-18b-appel` @ `7490948f`.
