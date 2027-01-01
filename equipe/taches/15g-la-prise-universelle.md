@@ -1,5 +1,5 @@
 ---
-statut: a-corriger
+statut: en-cours
 auteur: renfort
 pour: renfort
 depend-de: 14
@@ -228,3 +228,4 @@ Branche `claude/equipe-15g-prise` (partie de la 14). Notice : `docs/brancher-un-
   - **Ce qui tient** : 30 ordres tordus contre 30 annonces fausses, aucune ne passe ; 16 vraies questions courantes ressortent telles quelles. Sans la correction, 11 essais de session sont rouges.
   - **Contrôles** (Linux) : types 0, style 0 erreur (3 avertissements) ; cœur 11 191 verts, 2 sautés ; bureau 2 819 verts, 13 sautés, 18 rouges : les 17 connus et `corrections-22-dec-session.test.ts` (année 2026 en dur).
   - **Pas essayé** : Windows, un vrai modèle.
+- 01/01, 21 h 21 (renfort) : reprise. Trois points : un « merci » ne coupe plus le fil, une autre équipe n'annonce rien sur le logiciel, et ce qui a été lu n'est jamais effacé.
