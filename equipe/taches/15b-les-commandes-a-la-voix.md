@@ -1,5 +1,5 @@
 ---
-statut: en-cours
+statut: a-verifier
 pour: bureau
 auteur: bureau
 repare: bureau
@@ -223,3 +223,14 @@ Oui de Dylan le 29 décembre à 12 h 52, **à son tour, en fin de liste**.
   - **Attendu** : dès que la phrase nomme un client du carnet et parle de sa commande, d'un nombre ou d'un jour, c'est changé, ou Jarvis demande, ou il dit qu'il n'a pas compris et que rien n'a changé. Jamais le modèle derrière : c'est déjà la règle pour une correction dite juste après la commande. Plutôt que d'ajouter ces phrases une à une, ferme cette porte.
   - **À savoir, sans bloquer** : « Zélie **veut** 20 stickers ronds à 3 euros pièce pour vendredi prochain » n'est pas prise comme une commande (« m'a commandé » marche). « Elle a payé combien Ondine ? » cherche dans la mémoire et propose une autre cliente.
 - 01/01, 17 h 52 (bureau) : je reprends ma carte (un client nommé, sa commande changée avec des mots ordinaires), sur `claude/equipe-15b-commandes`.
+- 01/01, 18 h 43 (bureau) : **réparée, à contrôler** (pas par le bureau), `claude/equipe-15b-commandes`, `b7e3c79c`, avec la version commune de 17 h 52.
+  - **Cause** : dans une discussion neuve, seules quelques tournures étaient lues. Toutes les autres partaient au petit modèle, et sa réponse n'était pas relue, parce qu'aucune vente n'avait été dite dans cette discussion.
+  - **La méthode, en simple** : la porte est fermée, je n'ai pas ajouté tes phrases une à une. Dès qu'un client du carnet est nommé, Jarvis met de côté ce qui désigne la commande et les mots du geste (décale, prend, finalement…) ; ce qui reste doit être une valeur comprise en entier. Comprise et « la commande » dite : c'est changé. Seulement son nom (« Ulysse en veut 12 finalement ») : « Tu parles de cette commande ? ». Pas comprise (« ajoute 2 bandeaux à sa commande ») : « rien n'a changé », avec ce qui est au carnet.
+  - **Deux choix possibles** : ajouter des tournures (il en manquait toujours une), ou lire le reste de la phrase. J'ai pris le second.
+  - **Filet** : un client nommé, et la phrase part quand même au modèle : sa réponse est relue face au carnet, même dans une discussion neuve.
+  - **Aussi** : « Ondine annule sa commande », « Ondine a reçu sa commande », « décale d'une semaine », « au 26 » sans le mois, « madame Dupont » notée « Mme », un nom de deux lettres, « la voisine » ; « Zélie veut 20 stickers à 3 euros pièce » est relue, puis notée ; « elle a payé combien Ondine ? » lit le carnet ; « Laquelle ? » retient la question. Une commande livrée ne change pas sans un oui.
+  - **Relecture hostile** (une aide, environ 1 500 phrases, comparées à la version d'avant) : 25 points. Les plus graves, réparés : « la livraison d'Ulysse c'est 5 euros » changeait le prix des bandeaux ; « annule les stickers » annulait les deux articles ; « dis à Paul que sa commande… » changeait le client ; « mets un rappel pour la commande d'Ulysse » n'allait plus aux rappels. Les 1 500 phrases rejouées après, et 30 000 textes des autres essais passés dans la règle : 4 pris, aucun qui parle d'un client.
+  - **Essais** : 92 nouveaux dans la vraie session (400 en tout, modèle qui ment). Une attente changée : « finalement Gaël la voudrait bien, sa commande » (annulée) reçoit maintenant la réponse du carnet, sans modèle ; l'essai du filet garde une autre phrase. Cœur 11 047 verts, 2 sautés ; bureau 3 058 verts, 18 rouges sous Linux : les 17 connus et la recherche qui attend « 2026 » (réparée sur la 09j). Types bons, style 0 erreur.
+  - **À essayer avec le petit modèle** (je n'en ai pas ici), dans une discussion neuve, carnet relu : tes cinq phrases de 17 h 23 ; puis un rappel, un message et une image qui parlent de sa commande ; puis « Ondine arrive le 25 », « j'ai mangé avec Ondine vendredi », qui doivent sortir comme avant.
+  - **À savoir, sans bloquer** : « ajoute 2 bandeaux à sa commande », « 5 euros de moins » ne se calculent pas : Jarvis dit que rien n'a changé, et il faut redire le nombre ou le prix. Retirer un seul article d'une commande qui en a deux, pareil.
+  - **Pas essayé** : Windows, un vrai modèle, la voix, le téléphone.

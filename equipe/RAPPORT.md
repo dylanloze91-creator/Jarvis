@@ -57,9 +57,10 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Bureau
 
-- **État** : terminé, 01/01 17 h 21
-- **Les commandes à la voix** (15b) : réparées, à vérifier avec le petit modèle. « Remets-la » marche plus tard dans la discussion, ou Jarvis demande si c'est bien cette commande. « Lina a payé » reçoit toujours la même réponse : le carnet ne note pas les paiements.
-- **L'appel en plein écran** (18b) : réparé, à vérifier. Un seul « Stop » court suffit dans mes essais avec des voix de synthèse, et Jarvis ne relit plus une ancienne réponse. Reste la vraie voix, au casque et sur haut-parleurs.
+- **État** : terminé, 01/01 18 h 43
+- **Les commandes à la voix** (15b) : réparées, à vérifier avec le petit modèle. Dès qu'un client du carnet est nommé, « décale la commande d'Ondine au 26 janvier » ou « Ondine prend 12 bandeaux au lieu de 2 » est écrit dans le carnet. Sinon Jarvis demande, ou dit que rien n'a changé.
+- **Ce que ça ne sait pas faire** : « ajoute 2 bandeaux à sa commande » n'est pas calculé. Jarvis le dit, et il faut redonner le nombre total.
+- **L'appel en plein écran** (18b) : bon pour les deux contrôles, reste la vraie voix, au casque et sur haut-parleurs.
 - **À demander à Dylan** : rien
 
 ## Correcteur
