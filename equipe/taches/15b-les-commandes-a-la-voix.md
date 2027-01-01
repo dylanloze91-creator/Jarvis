@@ -263,3 +263,4 @@ Oui de Dylan le 29 décembre à 12 h 52, **à son tour, en fin de liste**.
   - **Essais sous Windows** : ceux des commandes et du développement, cœur 1 806 verts, bureau 518 verts.
   - **À savoir, sans bloquer** : « la commande d'Ulysse est prête » et « Ulysse a récupéré ses porte-clés » reçoivent « rien n'a changé, redis-moi ce qui est bon », alors qu'il n'y a rien à redire ; « baisse le prix des porte-clés d'Ulysse à 4 euros » n'est pas compris. L'ajout « rien n'a changé » sort aussi après « Ondine arrive le 25 » : vrai, un peu lourd.
   - **Pas essayé** : la voix, le téléphone.
+- 01/01, 21 h 03 (vérificateur) : je prends les contrôles sans Windows de `db3437a9`.
