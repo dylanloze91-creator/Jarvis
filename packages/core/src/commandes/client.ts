@@ -136,6 +136,9 @@ export function lireOrdreDuClient(text: string, now: Date, contenu: ContenuComma
       // Des ronds et des carrés : lesquels ?
       if (memes.length > 1 || (!memes.length && !explicite)) return { sorte: 'pas-compris' };
     }
+    // « Mets 3 bandeaux à la commande d'Ulysse » : trois de plus, ou trois en tout ? Et « 35 euros pièce », de quel article ?
+    if (change.lignes && !ancien && /(?:^| )(?:mets|met|mettre) .* a (?:la |sa )?commande(?= |$)/.test(entiere)) return { sorte: 'pas-compris' };
+    if (plusieurs && par !== 'article' && change.prix?.sorte === 'chacun' && !change.lignes && !change.article && !ancien) return { sorte: 'pas-compris' };
     // « Les bandeaux d'Ulysse, c'est 35 euros » : eux seuls.
     if (par === 'article' && plusieurs) {
       if (change.lignes || change.client || change.article) return { sorte: 'pas-compris' };

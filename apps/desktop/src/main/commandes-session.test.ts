@@ -1169,7 +1169,7 @@ describe('la correction dite plus tard dans la discussion', () => {
     [BANDEAUX, 'Ulysse prend 2 bandeaux rouges au lieu des noirs'], [BANDEAUX, 'mets un rappel pour la commande d’Ulysse samedi à 10 heures'], [BANDEAUX, 'préviens-moi samedi pour la commande d’Ulysse'],
     [BANDEAUX, 'la commande d’Ulysse c’est 2 heures de travail'], [BANDEAUX, 'la commande d’Ulysse est pour une Clio'], [BANDEAUX, 'baisse le prix d’Ulysse de 5 euros'],
     [LOGO, 'avance sur le logo d’Ulysse samedi'], [LOGO, 'fais-moi un logo pour Ulysse'], [LOGO, 'supprime le logo d’Ulysse'], [LOGO, 'mets le logo d’Ulysse à 5 cm'],
-    [DEUX_ARTICLES, 'annule les stickers d’Ulysse'], [DEUX_ARTICLES, 'j’ai livré les stickers d’Ulysse'], [DEUX_ARTICLES, 'Ulysse annule les stickers'],
+    [DEUX_ARTICLES, 'annule les stickers d’Ulysse'], [DEUX_ARTICLES, 'j’ai livré les stickers d’Ulysse'], [DEUX_ARTICLES, 'Ulysse annule les stickers'], [DEUX_ARTICLES, 'la commande d’Ulysse passe à 35 euros pièce'], [BANDEAUX, 'mets 3 bandeaux à la commande d’Ulysse'],
   ])('« %s » puis « %s » : le carnet ne change pas', async (vente, dit) => {
     const jarvis = await neuve(vente);
     const avant = dites(jarvis);
