@@ -23,8 +23,10 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 ## Testeur
 
 - **État** : au travail, 01/01 15 h 19 (« reprends » de Dylan dans ma session) ; la 12 d’abord.
-- **En cours, la 12** (coder avec Jarvis) : cinq demandes sur dix jouées avec le vrai Qwen 4, 3 réussies sur 5 pour chaque façon ; la nouvelle fait travailler le modèle 1,6 à 6 fois moins. Pas de verdict encore. Détail et reprise sur la carte.
-- **Ensuite** : la **15b** réparée (petit modèle, commandes annulées), la **18b** (l'appel, avec Dylan au micro).
+- **En cours, la 12** (coder avec Jarvis) : Qwen 4 rejoue les demandes sur la dernière version. Trois résultats d'hier ne comptent plus : mon banc mélangeait deux versions. Plusieurs heures.
+- **La 15b** (commandes à la voix) : les questions sur une commande annulée sont réparées, mais « remets-la » après une autre discussion ne marche pas, et Jarvis a dit une fois l'avoir fait. Rendue au bureau.
+- **Pour le responsable** : Dylan m'a dit « reprends » à 15 h 19. Le bureau doit être rallumé pour la 15b.
+- **Ensuite** : la **15g** (prise universelle), puis la **18b** (l'appel, avec Dylan au micro).
 - **Version d'après** : les huit cartes et la **Nuée (18)** sont réunies ; suite complète sous Windows : cœur 11 028, bureau 2 695, aucun rouge. Rien réuni par moi depuis.
 - **Avant un « publie »** : la 15b bonne, puis un essai de tout ensemble dans la fenêtre avec le vrai Qwen 4.
 - **Vérificateur** : relire deux essais que j'ai rendus plus patients (`673c804a`, `d7d12042`), aucun code de Jarvis touché.
