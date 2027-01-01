@@ -135,6 +135,14 @@ export function DeveloperSettingsSection({
               onChange={(chatMissions) => onSave({ ...developer, chatMissions })}
             />
           ) : null}
+          {developer.enabled ? (
+            <Toggle
+              label="Boucle libre (à l’essai)"
+              hint="Pour « modifier » et « corriger » : le modèle lit, écrit, lance et corrige tout seul dans une copie, sans plan à valider. Jarvis vérifie avant de dire que c’est fini. Ta copie ne change qu’avec « Appliquer »."
+              checked={developer.boucleLibre === true}
+              onChange={(boucleLibre) => onSave({ ...developer, boucleLibre })}
+            />
+          ) : null}
           {developer.enabled && onOpenAdvanced ? (
             <Button type="button" size="sm" variant="subtle" onClick={onOpenAdvanced}>
               Copie de travail, modèle, environnement…

@@ -143,6 +143,9 @@ import { readPrinterNtfyAddress, sendNtfy } from './initiative/ntfy.js';
 import { homeOnly, phoneReminder } from './initiative/rappels.js';
 import { BourseService } from './bourse/service.js';
 import { dossierEquipe, IdeesService } from './idees/service.js';
+import { CommandesService } from './commandes/service.js';
+import { creerLireTicket } from './depenses/lireTicket.js';
+import { DepensesService } from './depenses/service.js';
 import { BoiteEquipe } from './equipe/boite.js';
 import { EquipeService } from './equipe/service.js';
 import { DOSSIER_APERCUS, enregistrerApercu } from './bandeau/enregistrer.js';
@@ -688,6 +691,7 @@ async function saveSettingsPatch(patch: Partial<Settings>): Promise<void> {
   await writeSettings(cadrer(edited.disk));
 
   overlay?.setHideOnBlur(!settings.stayVisibleOnBlur && !isDev);
+  overlay?.setAspect(settings.aspect ?? 'avant');
   if (hotkeyChanged && !registerHotkey(settings.hotkey)) {
     registerHotkey('Control+Space');
     settings = parseSettings({ ...settings, hotkey: 'Control+Space' });
@@ -944,6 +948,22 @@ const triDesRates: TriDesRates = new TriDesRates({
   log: (line) => console.log(`[jarvis] ${line}`),
 });
 const ideesPort = { answer: (said: string, confirmee?: boolean) => ideesService.answer(said, confirmee) };
+/** Carte 15b — les commandes notées à la voix : `userData/commandes`, et rien ailleurs. */
+const commandes = new CommandesService({
+  dir: () => join(app.getPath('userData'), 'commandes'),
+  documents: () => app.getPath('documents'),
+  rappeler: (at, texte) => pensebete.poserRappel(at, texte),
+  oublierRappel: async (id) => void (await pensebete.act({ type: 'reminder-cancel', id })),
+  log: (line) => console.warn(line),
+});
+/** Carte 15f — les tickets et factures en photo : `userData/depenses`, et rien ailleurs. */
+const depenses = new DepensesService({
+  dir: () => join(app.getPath('userData'), 'depenses'),
+  documents: () => app.getPath('documents'),
+  lireTicket: creerLireTicket({ ollama: ollamaDesYeux, varier: varierPhoto }),
+  ventes: (periode) => commandes.bilan(periode),
+  log: (line) => console.warn(line),
+});
 /** Carte 11a — piloter l'équipe en parlant : lue sur le dépôt public, sans jeton ; ce qui est dit reste dans un dossier du PC. */
 const teamMemory: TeamMemory = {};
 const equipe = new EquipeService({
@@ -1004,9 +1024,11 @@ const session = new ChatSession({
   initiative: initiativePort,
   bourse: boursePort,
   idees: ideesPort,
+  commandes,
+  depenses,
   equipe,
-  rates,
   projets,
+  rates,
   nuit: nuitPort,
   savoir: internetDuSavoir,
   savoirNotes,
@@ -1062,9 +1084,11 @@ function newPhoneSession(): ChatSession {
     initiative: initiativePort,
     bourse: boursePort,
     idees: ideesPort,
+    commandes,
+    depenses,
     equipe,
-    rates,
     projets,
+    rates,
     nuit: nuitPort,
     savoir: internetDuSavoir,
     savoirNotes,
@@ -1392,9 +1416,11 @@ const speakers = new SpeakerService({
       initiative: initiativePort,
       bourse: boursePort,
       idees: ideesPort,
+      commandes,
+      depenses,
       equipe,
-      rates,
       projets,
+      rates,
       nuit: nuitPort,
       savoir: internetDuSavoir,
       savoirNotes,
@@ -1831,6 +1857,7 @@ async function bootstrap(): Promise<void> {
     },
     isJarvisOrigin: (origin) => isAppDocumentUrl(origin, devServer),
   });
+  if (settings.aspect === 'nuee') overlay.setAspect('nuee');
   overlay.browserWindow.webContents.on('did-finish-load', () => {
     if (speakerWhisperHeld(settings) && !speakerNativeWhisperOn(settings)) {
       overlay?.browserWindow.webContents.send(IpcChannel.speakerHoldWhisper);
@@ -2165,6 +2192,7 @@ function registerIpc(): void {
     settings = cadrer(parseSettings(next, settings));
     await writeSettings(settings);
     overlay?.setHideOnBlur(!settings.stayVisibleOnBlur && !isDev);
+    overlay?.setAspect(settings.aspect ?? 'avant');
     if (hotkeyChanged && !registerHotkey(settings.hotkey)) {
       registerHotkey('Control+Space');
       settings = parseSettings({ ...settings, hotkey: 'Control+Space' }, settings);
@@ -2471,7 +2499,12 @@ function registerIpc(): void {
   ipcMain.handle(IpcChannel.windowSetChrome, (_event, mode: 'compact' | 'dashboard') => {
     if (mode === 'compact' || mode === 'dashboard') overlay?.setChrome(mode);
   });
-  ipcMain.handle(IpcChannel.systemSnapshot, () => readMachineSnapshot(app.getVersion()));
+  ipcMain.handle(IpcChannel.systemSnapshot, () => ({
+    ...readMachineSnapshot(app.getVersion()),
+    // La partie, même quand il a dit « réponds quand même » : la sphère, elle, attend.
+    jeu: gameWatch.playing(),
+    cachee: !overlay || !overlay.browserWindow.isVisible() || overlay.browserWindow.isMinimized(),
+  }));
   ipcMain.handle(IpcChannel.systemCopyText, (_event, text: unknown) => {
     if (!isCopyableText(text)) return false;
     clipboard.writeText(text);

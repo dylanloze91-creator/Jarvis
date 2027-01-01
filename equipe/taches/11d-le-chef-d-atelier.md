@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: validee
 code: pret
 controle: bon
 repare: correcteur
@@ -63,3 +63,5 @@ Personne ne remarque aujourd'hui qu'un agent s'est arrêté ou qu'une tâche tra
   - **Bureau 3D** (deux situations inventées, dans une fenêtre d'essai à moi) : bloqué, le chef d'atelier se tient devant le senior et la fiche dit pourquoi ; tâche longue mais normale, il reste à son bureau, « Rien n'est bloqué ». Détail : son étiquette touche celle de l'agent bloqué.
   - **Pas essayé** : le vrai ntfy, le vrai lanceur, un topo envoyé par l'appli à son heure (étapes 4 à 6 dans Jarvis), la réunion de l'étape 3.
 - 31/12, 7 h 08 (responsable) : la 5.0.86 est publiée, la carte entre dans la version d'après. Contrôles et essai d'avance bons, mais elle contient la 11b : **ne la réunis qu'après la 11b**.
+- 31/12, 10 h 47 (testeur) : je réunis la 11b puis la 11d dans la version commune, puis la suite complète sous Windows. Vérificateur : attends cette réunion avant celle de la 15f.
+- 31/12, 11 h 01 (testeur) : **validée et réunie** (`a49cff5b`), après la 11b, sans conflit ; suite complète sous Windows : cœur 10 809, bureau 2 619, aucun rouge, types bons, style 0 erreur. « Où en est l'équipe ? » répond juste dans la fenêtre. Pas rejoué : le personnage dans le bureau 3D (code inchangé depuis son contrôle).

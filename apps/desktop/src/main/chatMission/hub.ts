@@ -7,6 +7,7 @@ import {
   isJarvisSupportedLanguage,
   missionKindFromProposerType,
   modelCapability,
+  NEW_PROJECT_SCOPE,
   objectifForMissionLaunch,
   randomId,
   unsupportedLanguageNotice,
@@ -230,7 +231,9 @@ export class ChatMissionHub {
     const dev = this.deps.developer();
     if (!dev) return { ok: false, notice: 'Le mode Développeur est coupé.' };
     // Un projet neuf ne se crée pas dans Jarvis : choisi sur la carte, Jarvis est modifié.
-    const kind = proposal.kind === 'new-project' && projectId === JARVIS_PROJECT_ID ? 'modify' : proposal.kind;
+    // « Nouveau projet » choisi sur la carte en crée un, même si Jarvis avait compris une modification.
+    const creates = projectId === NEW_PROJECT_SCOPE;
+    const kind = creates ? 'new-project' : proposal.kind === 'new-project' && projectId === JARVIS_PROJECT_ID ? 'modify' : proposal.kind;
     const before = dev.state().mission?.id ?? null;
     // Réservé avant toute attente : un second clic voit « déjà lancée », une autre carte « déjà en cours ».
     const launching: NonNullable<typeof this.launching> = { before, messageId };
@@ -250,7 +253,7 @@ export class ChatMissionHub {
         return { ok: false, notice, changed: true };
       }
       const request = (requestOverride ?? proposal.launchObjectif ?? proposal.objectif).trim();
-      state = await dev.startMission(kind, request, false, projectId);
+      state = await dev.startMission(kind, request, false, creates ? undefined : projectId);
     } catch (error) {
       this.patchProposal(proposalId, { status: 'pending' });
       throw error;

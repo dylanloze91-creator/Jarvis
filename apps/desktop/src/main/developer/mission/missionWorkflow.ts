@@ -779,14 +779,22 @@ export class MissionWorkflow {
    * `lastModel` n’est posé qu’après la vérification. Un délai n’est pas retenté :
    * la requête sous-jacente peut encore tourner.
    */
-  private async switchModel(model: string): Promise<void> {
+  private async switchModel(model: string, signal?: AbortSignal): Promise<void> {
     const started = this.now;
+    // Hors d'une étape, rien ne porte l'annulation : « annule » (`askStop`) arrête aussi l'attente.
+    const stop = new AbortController();
+    const watch = setInterval(() => {
+      if (signal?.aborted || this.stopping()) stop.abort();
+    }, 200);
     this.trace('ollama', 'start', { model, startedAt: started });
     const once = () =>
       this.modelSwitch.switchTo({
         api: this.deps.ollama(),
         model,
         log: (line) => this.deps.log?.(line),
+        // Une phrase dite à Jarvis pendant le changement recharge son modèle : la mission attend, elle ne s'arrête pas.
+        settle: () => this.host.pause(model, stop.signal),
+        signal: stop.signal,
       });
     try {
       await once();
@@ -801,6 +809,8 @@ export class MissionWorkflow {
       if (!recoverable) throw error;
       this.trace('ollama', 'wait', { model, error: 'nouvel essai après une erreur de contact' });
       await once();
+    } finally {
+      clearInterval(watch);
     }
     this.lastModel = model;
     this.trace('ollama', 'end', { model, startedAt: started });
@@ -834,7 +844,7 @@ export class MissionWorkflow {
     cwd: string,
   ): Promise<SpecialistRun<T>> {
     const model = this.modelFor(role);
-    await this.switchModel(model);
+    await this.switchModel(model, signal);
     this.activeRole = role;
     this.patch(stepId, { status: 'running', model, detail: `${ROLE_LABELS[role]} au travail` });
     try {
@@ -1153,7 +1163,8 @@ export class MissionWorkflow {
     } else if (
       kind === 'new-project' &&
       projectId &&
-      projectId !== MISSION_PROJECT_ID
+      projectId !== MISSION_PROJECT_ID &&
+      projectId !== NEW_PROJECT_SCOPE
     ) {
       const resolved = await this.deps.projects.resolve(projectId);
       if (typeof resolved === 'string') return this.host.notice(resolved);
@@ -1346,7 +1357,7 @@ export class MissionWorkflow {
       [{ id: 'answer', label: 'Raisonnement : réponse (lecture seule)' }],
       async (step, signal) => {
         step('answer', 'running', model);
-        await this.switchModel(model);
+        await this.switchModel(model, signal);
         this.activeRole = 'REASONER';
         this.patch('answer', { status: 'running', model });
         try {
@@ -1566,12 +1577,14 @@ export class MissionWorkflow {
         step('goal', 'running');
         try {
           let output: GoalOutput;
-          if (mission.kind === 'new-project' && mission.skipQuestions) {
+          // Carte 12 — boucle libre : les mots de la demande, rien d'autre. Un objectif écrit avant d'avoir vu le code
+          // inventait des exigences, que le codeur suivait et que le relecteur réclamait (testeur, 31 décembre).
+          if ((mission.kind === 'new-project' && mission.skipQuestions) || this.libre()) {
             output = fallbackGoal(mission.request, mission.kind);
             this.patch('goal', {
               status: 'done',
               output,
-              detail: 'objectif direct, sans questionnaire',
+              detail: this.libre() ? 'boucle libre : ta demande, mot pour mot' : 'objectif direct, sans questionnaire',
             });
           } else {
             try {
@@ -1651,8 +1664,19 @@ export class MissionWorkflow {
     };
   }
 
+  /** Carte 12 — cette mission suit-elle la boucle libre ? */
+  private libre(): boolean {
+    const kind = this.current?.kind;
+    return this.developer().boucleLibre === true && (kind === 'modify' || kind === 'fix');
+  }
+
   private async designAndTask(root: string): Promise<DeveloperState> {
     const mission = this.current!;
+    // La boucle libre comprend, cherche et change dans la même conversation : pas de conception à part.
+    if (this.libre()) {
+      this.patch('design', { status: 'skipped', detail: 'boucle libre : le codeur cherche lui-même' });
+      return this.codeFromDesign(root, briefBlock(this.brief()));
+    }
     const role = (
       mission.kind === 'fix'
         ? 'DEBUGGER'
@@ -1730,7 +1754,15 @@ export class MissionWorkflow {
     mission.status = 'task';
     await this.persist();
     const coder = this.modelFor('CODER');
-    await this.switchModel(coder);
+    try {
+      await this.switchModel(coder);
+    } catch (error) {
+      // Hors de toute étape : sans ceci, la mission restait « en cours » pour toujours et bloquait les suivantes.
+      if (this.stopping()) return this.host.emit();
+      this.fail(`Le codeur n’a pas démarré : ${error instanceof Error ? error.message : String(error)}`);
+      await this.persist();
+      return this.host.emit();
+    }
     await this.writeCode(mission.request, {
       model: coder,
       hooks: this.loopHooks(root, coder, this.enrichedPlanContext(context)),
@@ -2103,6 +2135,8 @@ export class MissionWorkflow {
         await this.switchModel(coder);
         modelReady = true;
       } catch (error) {
+        // Annulée pendant l'attente : ce n'est pas une panne (`track` ferme la mission).
+        if (this.stopping()) return this.host.emit();
         modelError = error instanceof Error ? error.message : String(error);
         this.deps.onMissionChatLine?.(`Préparation du modèle ${coder} : échec. ${modelError}`);
         if (attempt === 0) {
@@ -2656,6 +2690,7 @@ export class MissionWorkflow {
       onSkillFailed: (id) => {
         if (!this.failedSkillIds.includes(id)) this.failedSkillIds.push(id);
       },
+      libre: this.libre(),
       directRun: !this.deps.unattended && (kind === 'new-project' || kind === 'modify' || kind === 'fix'),
       autoApprovePlan: kind === 'new-project' || kind === 'modify' || kind === 'fix',
       docsOnly: this.current?.kind === 'document',
@@ -2696,7 +2731,7 @@ export class MissionWorkflow {
             if (!(error instanceof SpecialistError) || signal.aborted) throw error;
             return error;
           })
-          .finally(() => (model !== coder ? this.switchModel(coder) : undefined));
+          .finally(() => (model !== coder ? this.switchModel(coder, signal) : undefined));
         if (run instanceof SpecialistError) {
           // 5.0.78 : la mission ne sera pas « réussie » mais « tests verts, revue non faite :
           // à vérifier toi-même » (`finishFromTask`, preuve « non vérifiée »).
@@ -2739,7 +2774,7 @@ export class MissionWorkflow {
           },
           signal,
           root,
-        ).finally(() => (model !== coder ? this.switchModel(coder) : undefined));
+        ).finally(() => (model !== coder ? this.switchModel(coder, signal) : undefined));
         const copy = this.host.currentTask()?.worktreePath;
         const { text, rejected } = checkDiagnosis(run.output, excerpts.length ? [...failures, ...excerpts] : [], (path) => {
           const rel = normalizeRepoRelative(path);
@@ -2903,6 +2938,8 @@ export class MissionWorkflow {
         ? 'Plan refusé : rien n’a été écrit.'
         : task?.nothingWritten
           ? `Échec : ${task.nothingWritten.said}`
+        : this.libre() && task?.report?.verdict === 'failed' && task.failureReason
+          ? `Échec : ${task.failureReason}`
         : reviewSkipped
           ? `${REVIEW_SKIPPED_VERDICT}. ${task?.diff.length ?? 0} fichier(s) modifié(s), tests OK, mais le relecteur n’a pas pu relire le diff (${task?.review?.skipReason ?? 'revue non faite'}).${task?.proof && !task.proof.proven ? ` De plus, la correction n’est pas prouvée : ${task.proof.note}.` : ''} Relis-le avant d’appliquer.`
         : contradicts
@@ -2924,9 +2961,10 @@ export class MissionWorkflow {
     const aside = task?.runs.at(-1)?.ok ? (task.runs.at(-1)?.aside ?? []) : [];
     const unsure = task?.runs.at(-1)?.ok && !stopped && task.status !== 'cancelled' && task.report?.verdict === 'success' ? task.runs.at(-1)?.unsure : undefined;
     if (unsure) mission.summary = `${contradicts ? `${reviewContradictsVerdict(contradicts)}. ` : ''}${UNSURE_VERDICT} : ${unsure.join(' ; ')}. ${task?.diff.length ?? 0} fichier(s) modifié(s), aucun autre échec.${task?.review?.skipped ? ' Le relecteur n’a pas pu relire le diff.' : ''} Regarde ces essais avant d’appliquer.`;
+    if (task?.noTest && verdict === 'success') mission.summary += ' À savoir : aucun essai ne montre ce changement.';
     if (aside.length && !stopped) mission.summary += ` À savoir : ${aside.join(' ; ')}.`;
     // Preuve non mesurée : ni une réussite, ni un échec du modèle.
-    if (task && !stopped && !contradicts && !(fixUnproven && task.proof?.proven === null)) {
+    if (task && !stopped && !task.needsYou && !contradicts && !(fixUnproven && task.proof?.proven === null)) {
       this.deps
         .recordModelRun?.({
           model: task.model,

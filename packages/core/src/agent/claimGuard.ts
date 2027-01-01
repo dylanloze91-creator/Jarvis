@@ -38,7 +38,7 @@ import { musicLibraryRequest } from '../media/library.js';
 import { isCommandLineRequest } from '../media/playIntent.js';
 import { UNASKED_DETAIL } from './askedFor.js';
 import { programOrderDoneBy } from './directOrders.js';
-import { annonceUnChangement, apresLecture } from '../prises/apresLecture.js';
+import { annonceDansLeLogiciel, apresLecture } from '../prises/apresLecture.js';
 import { acquiesce, geste } from '../prises/intention.js';
 import { estOutilLogiciel } from '../prises/outils.js';
 import { PAS_ENCORE_REGARDE, questionSeule, QUESTION_SANS_REGARDER, RIEN_CHANGE, supposeUnContenu } from '../prises/sansRegarder.js';
@@ -1231,7 +1231,7 @@ export class ClaimGuard {
    * `push`. Telle quelle si ce n'est qu'une question ; sinon, celle de Jarvis.
    */
   blindQuestion(question: string, choices: readonly string[]): { question: string; choices: string[] } {
-    if (this.onlyLooked() && annonceUnChangement(question)) return { question: `${RIEN_CHANGE} Qu'est-ce que tu veux y faire, avec le nom exact de l'objet ?`, choices: [] };
+    if (this.onlyLooked() && annonceDansLeLogiciel(question)) return { question: `${RIEN_CHANGE} Qu'est-ce que tu veux y faire, avec le nom exact de l'objet ?`, choices: [] };
     if (!this.unlooked()) return { question, choices: [...choices] };
     if (!questionSeule(question)) return { question: QUESTION_SANS_REGARDER, choices: [] };
     // « Cube bleu », « la lampe du plafond » : des choix qui supposent une scène ; « cube », « sphère » sont des formes.

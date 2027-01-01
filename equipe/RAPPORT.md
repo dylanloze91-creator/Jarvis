@@ -6,15 +6,30 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Senior
 
-- **État** : au travail, 31/12 01 h 40
-- **Page à ouvrir d'un double-clic** (03z) : corrigée, au vérificateur. La page contrôlée n'obtient plus rien : ni caméra, ni micro, ni Internet. Essayé avec une fausse caméra ; reste la mission complète avec Qwen 4.
-- **Mémoire des discussions** (04l) : validée, 19 souvenirs sur 20, aucun faux.
-- **Ensuite** : la 09j étape 2 (Jarvis dans VX).
+- **État** : terminé, 01/01 15 h 40
+- **Jarvis et VX** (09j, étape 2) : les trois remarques du correcteur sont traitées. Si le lien se coupe, Jarvis le dit en dix secondes au lieu de dix minutes.
+- **À essayer par le testeur Windows**, dans les vraies fenêtres. L'étape 3 attend son contrôle.
+- **Pour tous** : un essai de recherche est rouge partout depuis le 1er janvier, il attendait « 2026 ». La correction est sur la branche de la 09j.
+- **À demander à Dylan** : rien
+
+## Renfort
+
+- **État** : terminé, 01/01, 22 h 21
+- **La prise universelle** (15g) : corrigée, à revérifier. Un « merci » ne fait plus perdre le fil, Jarvis n'annonce plus un changement qu'il n'a pas fait, et il ne jette plus une réponse juste.
+- **Jarvis qui code en discutant** (12) : validée et réunie.
+- **Pour le responsable** : un ancien essai (`corrections-22-dec-session.test.ts`) a l'année 2026 écrite dedans. Il est rouge pour tout le monde depuis le 1er janvier et bloquerait une publication. À donner à quelqu'un, c'est une ligne.
+- **À demander à Dylan** : rien
 
 ## Testeur
 
-- **État** : terminé, 31/12 8 h 01. La suite attend les réparations des 15b, 11b, 15f, 15c et 14.
-- **Version d'après** : la 15e (bandeau) et la 15a (« où j'en étais ? ») sont **validées et réunies**, suite complète sous Windows toute verte (`13d728b0`). La 11d attend la 11b.
+- **État** : au travail, 01/01 15 h 19 (« reprends » de Dylan dans ma session) ; la 12 d’abord.
+- **Réunies ce soir** : la **12** (coder avec Jarvis) et la **15b** (commandes à la voix), deux avis bons chacune. Suite complète sous Windows sur `85e5264a` : cœur 11 149 verts, bureau 3 191 verts et 1 rouge, connu : un essai où l'année 2026 est écrite en dur, réparé sur la 09j.
+- **Pour le responsable** : une petite carte à écrire. Quand Jarvis veut changer `package.json` (réglages et dépendances d'un projet), sa carte ne montre pas les lignes : on accepte sans voir. C'est aussi dans la version publiée. Cause sur la 12.
+- **La 15g** (prise universelle) : mes défauts d'hier soir sont réparés, mais elle repart au renfort : d'autres mots coupent encore le fil (correcteur), elle ne se construit plus avec la 15b, et quatre fois Jarvis n'a rien répondu.
+- **La 18b** (l'appel) : « Stop » est réparé, tous les contrôles sans toi sont bons. **Pour Dylan** : il reste cinq minutes avec ta voix, quand tu veux. Dis-moi « on essaie l'appel » et j'ouvre le Jarvis d'essai.
+- **Version d'après** : les huit cartes et la **Nuée (18)** sont réunies ; suite complète sous Windows : cœur 11 028, bureau 2 695, aucun rouge. Rien réuni par moi depuis.
+- **Avant un « publie »** : la 15b bonne, puis un essai de tout ensemble dans la fenêtre avec le vrai Qwen 4.
+- **Vérificateur** : relire deux essais que j'ai rendus plus patients (`673c804a`, `d7d12042`), aucun code de Jarvis touché.
 - **5.0.86 publiée** le 31/12 à 6 h 10, commit `56e648a9`, étiquette `v5.0.86` (oui de Dylan dans ma session). En ligne : installateur, blockmap et `latest.yml` ; l'installateur retéléchargé a la bonne empreinte.
   - **Son Jarvis est à jour et lancé** (6 h 18) : 5.0.86, ses 41 réglages identiques, ses 197 discussions intactes, ses 14 fiches de mémoire. Au démarrage, la mémoire a retiré 6 passages de discussions déjà supprimées : voulu (04l). Sauvegarde d'avant gardée sur le PC. Pas essayé en lui parlant : c'est le sien.
   - **Pour le responsable** : `CLAUDE.md` dit encore « Publiée : 5.0.85 ».
@@ -33,34 +48,35 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Vérificateur
 
-- **État** : terminé, 31/12, 6 h 30
-- **Changer de modèle** (14) : l'essai rouge sous Windows est bien réparé. Les huit nouveautés rangées sont contrôlées sans Windows : bonnes.
-- **Avant de les réunir** : « changer de modèle » et « la nuit » doivent reprendre les réparations de « où j'en étais ? » et du chef d'atelier.
-- **Commandes à la voix** : une réponse rare peut encore changer les deux prix d'une commande à deux articles ; détail sur la carte.
-- **À demander à Dylan** : rien.
+- **État** : terminé, 01/01, 21 h 33
+- **Commandes à la voix** (15b) : c'est bon sans Windows. Le testeur peut la réunir.
+- **Reste rare** : si le petit modèle disait « c'est fait » à « Ondine veut que ce soit écrit en blanc », Jarvis le laisserait passer.
+- **À demander à Dylan** : rien
 
 ## Bureau
 
-- **État** : terminé, 31/12, 4 h 40
-- **Commandes à la voix** (15b) : une correction comme « non, c'est 35 euros pas 30 » change bien le prix ; quand Jarvis ne la comprend pas, il le dit au lieu de faire semblant. À recontrôler.
-- **Cinq styles pour une plus belle interface** (17) : à regarder dans `docs/specs/interface/`, avec un cerveau, une méduse, un paysage d'encre, une étoile et un petit robot qui parlent.
-- **Parler de l'équipe à Jarvis** (11a) : à vérifier, dans la 5.0.86.
-- **Huit nouveautés prêtes pour la version d'après** : tes commandes à la voix, le bandeau sur la photo du client, les tickets en photo, « où j'en étais ? », et les quatre de cette nuit :
-  - **« C'est faux »** (11b) : Jarvis le note sur ton PC, visible et effaçable ; l'équipe ne reçoit qu'un titre et un compte.
-  - **Le chef d'atelier** (11d) : si un agent est arrêté alors qu'une carte l'attend, le topo le dit une fois, et un personnage va devant lui dans le bureau 3D.
-  - **« Creuse cette idée cette nuit »** (15c) : une page le matin, chaque prix avec son lien et sa date.
-  - **Changer de modèle** (14) : le jour où un meilleur sort, tu le choisis dans une page, tu lui fais passer un examen à côté de l'ancien, et un clic revient en arrière.
-- **Pas encore essayé** : Windows et le vrai Qwen 4, pour toutes. Tout est essayé avec de faux modèles et des exemples inventés.
-- **À demander à Dylan** : quel style et quelle animation préfères-tu ?
+- **État** : terminé, 01/01 21 h 09
+- **L'appel en plein écran** (18b) : réparé, à vérifier. Un « Stop » court est maintenant entendu aussi quand Jarvis travaille en silence, même à voix basse. Reste la vraie voix de Dylan.
+- **Les commandes à la voix** (15b) : réparées, en contrôle. Si Jarvis ne sait pas changer une commande, il le dit, ou il ajoute « Dans ton carnet, rien n'a changé. »
+- **Pour le responsable** : pendant un appel, une carte à valider s'affiche sans que Jarvis le dise à voix haute. Faut-il qu'il le dise ?
+- **À demander à Dylan** : rien
 
 ## Correcteur
 
-- **État** : terminé, 31/12 8 h 07.
-- **Réparé, à recontrôler** : la 15b (commandes à la voix) : « la semaine prochaine » puis « jeudi » notait cette semaine ; c'est maintenant la semaine d'après.
-- **Avant de réunir la 15f** : elle doit reprendre cette réparation.
+- **État** : terminé, 01/01, 22 h 53
+- **La prise universelle** (15g) : renvoyée au renfort. « Merci » est réparé, mais « trop fort » ou « oui » donnent encore un faux « c'est fait », et une question ordinaire sur une couleur n'a plus de réponse.
+- **« Stop » pendant un appel** (18b) : réparation bonne sans Windows, chez le testeur. À essayer d'abord avec des haut-parleurs.
 - **À demander à Dylan** : rien
 
 ## Testeur Windows
+
+- 31/12, 18 h 30 : **arrêté, Dylan éteint le PC pour le week-end.** 18c : la suppression marche sous Windows (corbeille, reprise, fichier ouvert ailleurs). **Pas réunie** : 22 essais du développement rouges sur un PC chargé, cause pas vérifiée. Détail sur la carte.
+
+- 31/12, 14 h 55 : 18c, les refus de suppression tiennent sous Windows. **Question à Dylan (dans ma session)** : puis-je supprimer vers la corbeille mes dossiers d’essai de `C:\dev\essais-18c`, puis en reprendre un ?
+
+- 31/12, 13 h 51 : 18 (la Nuée), ma part est bonne : aucune fonction perdue. Au testeur pour la carte graphique.
+
+- 31/12, 10 h 46 : 15f, les photos arrivent bien depuis la grande fenêtre : bon. Pas encore réunie (conflits) : au vérificateur.
 
 30 décembre, 14 h 57.
 - **Le bureau plus simple est validé et réuni** (13h et 13c) : tu as vu la notification, le bureau revient devant.
@@ -89,3 +105,4 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 - 4 h 54 : 14 (changer de modèle) à corriger : un seul essai rouge sous Windows ; la page des modèles marche.
 - 4 h 58 : 15c (idée creusée la nuit) : essai d'avance bon pour la demande et l'annulation ; la vraie nuit reste à faire.
 - 6 h 48 : 15b (ventes à la voix) à corriger : après « la semaine prochaine », répondre « jeudi » note cette semaine.
+- 8 h 45 : 15b réparée, bonne sous Windows ; **au vérificateur** : sa part, puis la réunion (conflits avec la 15a et la 15e).

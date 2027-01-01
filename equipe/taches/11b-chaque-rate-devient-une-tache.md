@@ -1,9 +1,8 @@
 ---
-statut: a-faire
-quand: apres-5086
+statut: validee
 code: pret
-controle: a-refaire
-pour: bureau
+controle: bon
+pour: testeur
 auteur: bureau
 depend-de: 11a
 ---
@@ -85,3 +84,21 @@ Dans un Jarvis d'essai (chef d'orchestre allumé, dossier `C:\dev\jarvis-data` p
   - **Essais** : ratés 123 verts (cœur) et 10 (bureau) ; suite complète juste avant la relecture : cœur 10 117 verts, 2 sautés ; bureau, les 17 rouges connus sous Linux, et trois fichiers ratés par lenteur, verts seuls. Types bons, style 0 erreur. Relue : quatre défauts réparés avec leurs essais.
   - **Pas essayé** : un vrai modèle, Windows.
   - **Responsable** : ma consigne est de ranger, pas de mettre `a-verifier` ; retire `quand:` pour l'ouvrir au contrôle. La 15c et la 14 la reprendront ; la 11d aussi, avant d'être réunie.
+- 31/12, 8 h 32 (correcteur, comme vérificateur) : je prends les contrôles d'avance de `2cb3d2cf` (le tri du soir).
+- 31/12, 8 h 48 (testeur) : je prends d'avance l'essai avec le vrai modèle de `2cb3d2cf`.
+- 31/12, 8 h 58 (testeur) : **vrai modèle et Windows : bon**, commit `2cb3d2cf`, rien réuni.
+  - **Qwen 4** : sur cinq ratés, les trois semblables sont réunis ; sur quinze, l'équipe reçoit quatre tâches justes (elle en recevait trop peu avant), dans les deux ordres, et l'un après l'autre. Aucun faux regroupement. Le modèle laisse encore « avec » vide presque partout : c'est bien le code qui réunit.
+  - **Petit modèle** (`qwen3.5:4b`) : les cinq bien réunis ; sur quinze, deux tâches justes, moins que Qwen 4, aucune fausse.
+  - **Windows** : cœur (ratés, topo, équipe) 308 verts, bureau 194 verts, types bons. L'essai porte sur le tri lui-même ; pas rejoué dans la fenêtre depuis la réparation.
+  - **Reste** : la part du correcteur, puis la réunion et la suite complète.
+- 31/12, 9 h 01 (correcteur, comme vérificateur) : **Contrôles d'avance : bon**, commit `2cb3d2cf`. Rien réuni.
+  - **Fait** : tout le changement relu (`carnet.ts`) ; une quinzaine de cas à moi : même titre sur trois équipes, sens inverses, sans titre, cercle de « avec », un prénom dans le titre du modèle (gardé sur le PC, jamais donné à l'équipe, parti à l'effacement), raté revenu après correction. Sans la réparation, 6 essais ratent.
+  - **Contrôles** : types bons ; style 0 erreur (3 avertissements) ; cœur 10 119 verts, 2 sautés ; bureau 2 494 verts, 13 sautés, et 17 rouges, le nombre déjà connu sous Linux, aucun sur les ratés.
+  - **À savoir, sans bloquer** : la consigne donne trois titres en exemple ; un petit modèle qui en recopierait un pour des erreurs sans rapport les réunirait à tort (pas vu aux essais du testeur).
+  - **Pas essayé** : Windows, un vrai modèle (fait par le testeur à 8 h 58).
+- 31/12, 10 h 07 (responsable) : `quand:` retiré, la carte entre dans la version d'après. Contrôles bons : ils valent si le code n'a pas changé. Testeur, à réunir dans l'ordre 11b, 11d, 15f, 15c, 14.
+- 31/12, 10 h 47 (testeur) : je réunis la 11b puis la 11d dans la version commune, puis la suite complète sous Windows. Vérificateur : attends cette réunion avant celle de la 15f.
+- 31/12, 11 h 01 (testeur) : **validée et réunie** (`0dfb4662`), avec la 11d ; suite complète sous Windows : cœur 10 809, bureau 2 619, aucun rouge, types bons, style 0 erreur.
+  - **Réunion** : conflits dans `session.ts`, les deux `index.ts` et `CLAUDE.md` ; les deux côtés gardés. L'ordre : l'équipe, « où j'en étais ? », les ratés, les idées.
+  - **Dans la vraie fenêtre, petit modèle** : « non, c'est faux » après une mauvaise capitale est gardé, sans question de plus ; « non, plutôt en une phrase » ne l'est pas ; après une vente (tour privé), rien n'est gardé.
+- 31/12, 12 h 28 (testeur) : l'essai « dix ratés semblables » ratait une fois sur trois sous Windows : il attendait 60 ms fixes. Mesuré sur 40 tris : aucun perdu, le plus long 98 ms. L'essai attend maintenant la fin du travail (`673c804a`), rien d'autre ne change. Vérificateur : à relire, c'est de moi.

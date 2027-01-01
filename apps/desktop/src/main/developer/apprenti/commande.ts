@@ -22,6 +22,7 @@ const COMMANDE = {
     raison: { type: 'string', default: '' },
     etat: { type: 'string' },
     duree: { type: 'string', default: '45' },
+    boucle: { type: 'string', default: 'etapes' },
     ollama: { type: 'string', default: 'http://127.0.0.1:11434' },
   },
 } as const;
@@ -75,6 +76,7 @@ async function principal(): Promise<void> {
     const demande = positionals.join(' ').trim();
     if (!values.projet || !values.modele || !demande) throw new Error('Il faut --projet, --modele et la demande. Voir l’en-tête de scripts/apprenti.mjs.');
     if (values.genre !== 'modify' && values.genre !== 'fix') throw new Error('--genre : modify ou fix.');
+    if (values.boucle !== 'libre' && values.boucle !== 'etapes') throw new Error('--boucle : libre ou etapes.');
     if (values.auteur !== 'claude' && values.auteur !== 'dylan') throw new Error('--auteur : claude ou dylan.');
     mkdirSync(resolve(values.traces), { recursive: true });
     dossier = join(resolve(values.traces), nomDe(demande));
@@ -83,6 +85,7 @@ async function principal(): Promise<void> {
       ...(values.depart ? { depart: values.depart } : {}),
       genre: values.genre,
       modele: values.modele,
+      ...(values.boucle === 'libre' ? { boucle: 'libre' as const } : {}),
       niveau: values.niveau ? Number(values.niveau) : null,
       demande: { auteur: values.auteur, texte: demande },
     });

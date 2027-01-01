@@ -1,10 +1,11 @@
 ---
-statut: en-cours
+statut: validee
 code: pret
-controle: a-corriger
-pour: bureau
+controle: bon
+pour: verificateur
 auteur: bureau
 depend-de: 15b
+repare: correcteur
 ---
 
 # 15f — Lire les tickets et les factures en photo
@@ -49,3 +50,49 @@ Une photo depuis le téléphone : Jarvis lit le fournisseur, la date, le total e
   - **Pas essayé** : la photo prise par un vrai téléphone ; la photo couchée, que ce banc ne sait pas tourner.
 - 31/12, 7 h 08 (responsable) : la 5.0.86 est publiée, la carte entre dans la version d'après. À corriger : l'avoir pris pour une dépense, une fois la 15b réparée et reprise dedans.
 - 31/12, 8 h 11 (bureau) : je prends l'avoir, sur `claude/equipe-15f-tickets`. Ce que Dylan veut au fond : ses dépenses du mois justes. L'argent qui revient n'en est pas une.
+- 31/12, 8 h 29 (bureau) : **corrigée et rangée, code prêt**, `claude/equipe-15f-tickets` @ `d4377921`. Elle contient la 15b réparée (`110d8956`) et `claude/equipe` de 8 h 11 (15a, 15e), conflits réglés.
+  - **Reproduit** : le ticket de l'essai (« TOTAL -24,90 », rendu « 24,90 ») était proposé comme une dépense. Maintenant : « On dirait un avoir ou un remboursement de 24,90 € : de l'argent qui te revient, pas une dépense. (…) Je le laisse de côté ? Si c'est quand même une dépense, dis-moi son total. »
+  - **La cause** : le signe moins était effacé en lisant les lignes. Il est gardé, et un papier est aussi reconnu à son titre (« Facture d'avoir », tout en positif) ou à une ligne « remboursé ». Une seule des deux lectures suffit pour demander.
+  - **Ses réponses** : « oui » ou « c'est un avoir » le laissent de côté ; « range-le quand même » redemande le total ; « -24,90 » ne devient jamais une dépense.
+  - **Pas trompé** (essayé) : aller-retour en train, « remboursement sous 30 jours » en bas de ticket, échange avec un reste à payer, remise, payé avec un avoir.
+  - **Essais** : cœur 10 780 verts, 2 sautés ; bureau 2 591 verts et les 17 rouges connus sous Linux ; types bons, style 0 erreur. Relue : les tickets « NET » et « MONTANT », et les réponses naturelles, étaient mal compris ; réparés avec leurs essais.
+  - **Pour le testeur, avec le vrai modèle** : la question posée au modèle a une ligne de plus (« titre »). Rejoue tout le banc (`tests/banc-tickets`, commande dans son `README.md`) : les vingt d'avant, et deux avoirs neufs, 21 et 22. Bon si « faux » est vide partout.
+  - **À savoir** : Jarvis ne sait pas encore ranger un avoir, donc le retirer du mois ; il le dit. Une photo dont le pied est coupé peut encore cacher le mot « avoir ».
+  - **Responsable** : ma consigne est de ranger, pas de mettre `a-verifier` ; retire `quand:` pour l'ouvrir au contrôle. À réunir après la 15b.
+- 31/12, 8 h 48 (testeur) : je prends d'avance l'essai avec le vrai modèle de `d4377921`.
+- 31/12, 8 h 58 (testeur) : **vrai modèle et Windows : bon**, commit `d4377921`, rien réuni.
+  - **Banc du dépôt** : 22 sur 22 sans rien de faux (15 à ranger, 1 dont il demande le magasin, 4 dont il demande le total) ; les deux avoirs sont reconnus.
+  - **Mon lot dur** (15) : aucun montant faux. L'avoir « TOTAL -24,90 € » n'est plus une dépense. Le ticket au total déchiré est proposé à 28,40 €, le bon montant, retrouvé par ses lignes.
+  - **Windows** : cœur 350 verts, bureau 699 verts, types bons.
+  - **Pas essayé** : un vrai téléphone, une photo couchée, la question sur l'avoir dans la fenêtre.
+  - **Reste** : la relecture du code par le vérificateur ; à réunir après la 15b.
+- 31/12, 9 h 02 (correcteur, comme vérificateur) : je prends les contrôles d'avance de `d4377921` (l'avoir et la fusion ; la retouche de la 15b qu'il contient est la mienne, je ne la juge pas).
+- 31/12, 9 h 20 (correcteur, comme vérificateur) : **Contrôles d'avance : bon**, commit `d4377921`. Rien réuni.
+  - **Fait** : la réparation de l'avoir et les deux réunions relues ; 25 tickets inventés et 23 réponses à la question. Sur l'ancien commit `f2de7983`, l'avoir « TOTAL -24,90 » était bien proposé comme une dépense ; il ne l'est plus. Aucun ticket ordinaire essayé n'est abîmé (remises, consigne, rendu de monnaie, échange sous 30 jours, payé par avoir).
+  - **Contrôles** : types bons ; style 0 erreur (3 avertissements) ; cœur 10 780 verts, 2 sautés ; bureau 2 591 verts, 14 sautés, et 17 rouges, le nombre déjà connu sous Linux.
+  - **À savoir, sans bloquer** : un tiret mis en séparateur (« TOTAL TTC - 10,00 ») est pris pour un montant en moins ; Jarvis pose alors une question, rien de faux n'est rangé.
+  - **Pas jugé** : la retouche de la 15b contenue dans ce commit, qui est la mienne (au vérificateur, sur la 15b).
+  - **Pas essayé** : Windows, un vrai modèle (faits par le testeur à 8 h 58), un vrai téléphone.
+- 31/12, 10 h 07 (responsable) : `quand:` retiré, la carte entre dans la version d'après. Les tickets sont bons, mais **dans la grande fenêtre une photo jointe n'arrive jamais à Jarvis** (vu par le testeur Windows, 4 h 13) : `Dashboard.tsx` oublie le troisième argument de `sendText`. La carte ne peut pas servir là sans ça. À réparer dans cette carte, avec l'essai qui l'aurait vu (photo **et** vidéo, grande et petite fenêtre). Puis testeur Windows. La 11b et la 11d se réunissent sans l'attendre.
+- 31/12, 10 h 33 (correcteur) : je prends la photo perdue dans la grande fenêtre, sur `claude/equipe-15f-tickets`.
+- 31/12, 10 h 37 (correcteur) : **réparée, à vérifier**, `claude/equipe-15f-tickets` @ `29c4af24` (un seul fichier : `Dashboard.tsx`, plus son essai).
+  - **Reproduit** : dans la grande fenêtre, la photo et la vidéo jointes tombaient à l'envoi ; la petite les transmettait.
+  - **La cause** : la grande fenêtre redéclarait l'envoi avec deux informations seulement (la phrase, tapée ou dite). Elle prend maintenant la vraie déclaration : les pièces jointes passent, et un raccourci de ce genre serait refusé par le contrôle des types.
+  - **Essayé** : `Dashboard.send.test.tsx`, photo et vidéo, grande et petite fenêtre ; sans la réparation, les deux essais de la grande fenêtre ratent. Essais de la fenêtre 245 verts ; types bons, style 0 erreur, construction bonne.
+  - **Pas essayé** : la suite complète, Windows, un vrai modèle.
+  - **Pour le testeur Windows** : grande fenêtre, joindre une photo de ticket, « range ce ticket » ; puis une vidéo et une question. **Pour le vérificateur** : la part sans Windows de `29c4af24`.
+  - **Vu à côté, pas réparé** (ancien, hors de cette carte, touche une protection) : **pour le responsable**. Une phrase dite sans « Jarvis » juste après une réponse perd, depuis la fenêtre de discussion du PC, la marque « à vérifier » : Jarvis ne contrôle alors pas qu'elle lui est adressée. Lu dans le code (`App.tsx` `onVoiceTranscript` → `deliverVoiceTranscript` → `UnifiedJarvisChat`), pas essayé à la voix.
+- 31/12, 10 h 42 (testeur Windows) : je prends l’essai de la grande fenêtre (photo et vidéo jointes), `claude/equipe-15f-tickets` @ `29c4af24`.
+- 31/12, 10 h 47 (testeur Windows, comme vérificateur) : je prends la part sans Windows de `29c4af24`.
+- 31/12, 10 h 46 (testeur Windows) : **grande fenêtre réparée : bon**, `29c4af24`. Jarvis d'essai sous Windows, sans modèle (faux serveur, tickets dessinés, dossiers à part).
+  - **Vu** : grande fenêtre, la photo arrive (lue, demandée, rangée après « oui », total du mois juste à 12,50 puis 20,50 €) ; la vidéo arrive (une image reçue), et une photo avec une question aussi. Petite fenêtre : ticket et vidéo arrivent. La même photo est repérée. « oui » donné après avoir changé de taille : bien rangé. Bureau 63 verts (1 sauté), cœur dépenses 125 verts, types et construction bons.
+  - **Vu à côté, ancien, pas bloquant (pour le responsable)** : une photo jointe mais pas encore envoyée disparaît si on change la taille de la fenêtre. Et une question de suite après une vidéo (« et après, il se passe quoi ? ») part en recherche sur Internet.
+  - **Pas essayé** : la voix, le téléphone, un vrai modèle.
+- 31/12, 10 h 46 (testeur Windows, comme vérificateur) : **part sans Windows de `29c4af24` : bon**. Sans la réparation, les deux essais de la grande fenêtre ratent ; avec, ils passent. Style 0 erreur (3 avertissements anciens).
+  - **Pas réunie** : la réunion avec `claude/equipe` (@ `087a52d3`) a des conflits dans six fichiers (`CLAUDE.md`, `main/index.ts`, `main/session.ts`, `unifiedChatSubmit.ts` et son essai, `core/src/index.ts`). Dans les deux fichiers principaux, ce que j'ai lu, ce sont les mêmes lignes dans un autre ordre. Démêler du code n'est pas mon poste : **au vérificateur**.
+- 31/12, 11 h 03 (vérificateur) : je prends la réunion de `29c4af24` dans `claude/equipe` (conflits).
+- 31/12, 11 h 30 (vérificateur) : **Validée et réunie** (`37401f28`, à partir de `29c4af24`).
+  - **Réunion** : conflits dans les six fichiers, partout les deux côtés gardés, aucune règle changée ; la section « commandes » de `CLAUDE.md`, présente des deux côtés à l'identique, n'est gardée qu'une fois.
+  - **Sur la version réunie, sous Linux** : types bons ; style 0 erreur (3 avertissements) ; cœur 10 933 verts, 2 sautés ; bureau 2 620 verts, 14 sautés, 17 rouges dans les six fichiers connus sous Linux.
+  - **Windows** : déjà fait (vrai modèle sur `d4377921`, grande fenêtre sur `29c4af24`). La réunion elle-même n'y a pas été essayée : **la suite complète sous Windows reste à passer par le testeur**.
+- 31/12, 12 h 28 (testeur) : suite complète sous Windows faite sur la version commune avec la 15f, sans rouge de sa part ; verte en entier sur `b1f66526`.

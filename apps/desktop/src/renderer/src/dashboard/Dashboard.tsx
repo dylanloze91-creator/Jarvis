@@ -1,20 +1,11 @@
 import {
-  Brain,
   Cable,
-  Camera,
-  Clapperboard,
-  Globe2,
   History,
   Home,
-  Mail,
-  Monitor,
-  Music,
   Settings as SettingsIcon,
   Shrink,
-  StickyNote,
   UserRound,
   Workflow,
-  AppWindow,
   Car,
   Code2,
   ImagePlus,
@@ -22,8 +13,7 @@ import {
   type LucideIcon,
   Hand,
 } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
-import { activePersona, formatSeconds, looksLikeQuestionnaireIntent, personaGreeting, userFirstName, type Conversation, type Settings } from '@jarvis/core';
+import type { Conversation, Settings } from '@jarvis/core';
 import { AuditPanel } from '@/components/AuditPanel';
 import { HistoryPanel } from '@/components/HistoryPanel';
 import { UnifiedJarvisChat } from '@/components/UnifiedJarvisChat';
@@ -33,109 +23,18 @@ import { PenseBetePanel } from '@/components/PenseBetePanel';
 import { BandeauPanel } from '@/bandeau/BandeauPanel';
 import { SetupGuideView } from '@/components/SetupGuideView';
 import { HealthBanner } from '@/components/HealthBanner';
-import { SettingsPanel, openSettingsAt, openSettingsOnTab } from '@/components/SettingsPanel';
+import { SettingsPanel, openSettingsAt } from '@/components/SettingsPanel';
 import { SETTINGS_SPECIAL_LINKS } from '@/components/settings/settingsDeepLinks';
-import type { SettingsTabId } from '@/components/SettingsTabs';
-import { filterQuickActionsForQuestionnaire } from '@/dashboard/quickActions';
-import { formatBytes, formatModelTemperature, formatPercent } from '@/dashboard/format';
-import { useMachineSnapshot } from '@/dashboard/useMachine';
-import { isDemoRuntime } from '@/lib/runtimeStatus';
-import { needsCompletion, requestComposerDraft } from '@/lib/composerDraft';
+import { machineValue, Metric, micDetail, micDevice, micTitle, ramRatio, ramValue, versionValue } from '@/dashboard/cartes';
+import { formatPercent } from '@/dashboard/format';
+import { useAccueil, type View } from '@/dashboard/useAccueil';
 import { cn } from '@/lib/utils';
 import type { UseVoiceResult } from '@/voice/useVoice';
 import type { RuntimeStatus, ToolInfo } from '../../../shared/ipc';
-import type { ChatItem, PendingConfirmation } from '@/hooks/useChat';
+import type { ChatItem, PendingConfirmation, useChat } from '@/hooks/useChat';
 import { JarvisOrb } from '@/components/JarvisOrb';
 import './dashboard.css';
 
-type View = 'chat' | 'bandeau' | 'developer' | 'imager' | 'quotidien' | 'history' | 'settings' | 'audit' | 'setup-guide';
-
-interface FunctionCard {
-  id: string;
-  label: string;
-  hint: string;
-  prompt: string | null;
-  icon: LucideIcon;
-  soon: boolean;
-  /** Demande un compte Google : sans connexion, ouvre Réglages → Google. */
-  google?: boolean;
-}
-
-const FUNCTIONS: FunctionCard[] = [
-  {
-    id: 'search',
-    label: 'Recherche web',
-    hint: 'Actualités et sources',
-    prompt: 'Cherche les dernières infos importantes',
-    icon: Globe2,
-    soon: false,
-  },
-  {
-    id: 'system',
-    label: 'Système',
-    hint: 'État de la machine',
-    prompt: 'Que se passe-t-il sur mon PC ?',
-    icon: Monitor,
-    soon: false,
-  },
-  {
-    id: 'memory',
-    label: 'Mémoire',
-    hint: 'Ce que Jarvis a retenu',
-    prompt: 'Rappelle-moi ce que tu sais de mes projets',
-    icon: Brain,
-    soon: false,
-  },
-  {
-    id: 'music',
-    label: 'Musique',
-    hint: 'Lecture Spotify',
-    prompt: 'Que joue Spotify en ce moment ?',
-    icon: Music,
-    soon: false,
-  },
-  {
-    id: 'video',
-    label: 'Analyse vidéo',
-    hint: 'Résumé et mémoire',
-    prompt: 'Analyse cette vidéo YouTube : ',
-    icon: Clapperboard,
-    soon: false,
-  },
-  {
-    id: 'google',
-    label: 'Google',
-    hint: 'Agenda, Gmail, Drive',
-    prompt: "Qu'est-ce que j'ai à l'agenda aujourd'hui ?",
-    icon: Mail,
-    soon: false,
-    google: true,
-  },
-  {
-    id: 'auto',
-    label: 'Automatisation',
-    hint: 'Scénarios',
-    prompt: null,
-    icon: Workflow,
-    soon: true,
-  },
-];
-
-interface QuickAction {
-  id: string;
-  label: string;
-  prompt: string | null;
-  icon: LucideIcon;
-  soon: boolean;
-  google?: boolean;
-}
-
-const QUICK: QuickAction[] = [
-  { id: 'chrome', label: 'Ouvrir Chrome', prompt: 'Ouvre Google Chrome.', icon: AppWindow, soon: false },
-  { id: 'note', label: 'Nouvelle note', prompt: 'Ouvre le Bloc-notes.', icon: StickyNote, soon: false },
-  { id: 'mail', label: 'Lire mes emails', prompt: 'Lis mes derniers emails non lus.', icon: Mail, soon: false, google: true },
-  { id: 'shot', label: 'Capture d’écran', prompt: 'Prends une capture de l’écran.', icon: Camera, soon: false },
-];
 
 export interface DashboardProps {
   view: View;
@@ -149,7 +48,7 @@ export interface DashboardProps {
     items: ChatItem[];
     busy: boolean;
     confirmation: PendingConfirmation | null;
-    send: (text: string, source?: 'voice' | 'text') => void;
+    send: ReturnType<typeof useChat>['send'];
     cancel: () => void;
     respond: (requestId: string, approved: boolean) => void;
   };
@@ -183,134 +82,8 @@ export function Dashboard({
   pendingDevVoice,
   onPendingDevVoiceConsumed,
 }: DashboardProps) {
-  const machine = useMachineSnapshot();
-  const [profileInitial, setProfileInitial] = useState<string | null>(null);
-  const [userName, setUserName] = useState<string | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    void window.jarvis.settings
-      .personalizationGet()
-      .then((profile) => {
-        if (cancelled) return;
-        const name = userFirstName(profile.user);
-        setUserName(name);
-        setProfileInitial(name ? name.slice(0, 1).toLocaleUpperCase('fr-FR') : null);
-      })
-      .catch(() => {
-        if (!cancelled) setProfileInitial(null);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  const [googleReady, setGoogleReady] = useState(false);
-  const [settingsTab, setSettingsTab] = useState<{ tab: SettingsTabId; at: number } | undefined>(undefined);
-  useEffect(() => {
-    let cancelled = false;
-    void window.jarvis.settings
-      .googleStatus()
-      .then((google) => {
-        if (!cancelled) setGoogleReady(google.connected && !google.needsReconsent);
-      })
-      .catch(() => {
-        if (!cancelled) setGoogleReady(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [view, settings]);
-
-  useEffect(() => {
-    if (view !== 'settings') setSettingsTab(undefined);
-  }, [view]);
-
-  const [preferredServices, setPreferredServices] = useState<string[] | null>(null);
-  const [questionnaireCompletedAt, setQuestionnaireCompletedAt] = useState<number | null>(null);
-  const [questionnairePrompt, setQuestionnairePrompt] = useState(false);
-
-  const visibleQuick = useMemo(
-    () =>
-      filterQuickActionsForQuestionnaire(QUICK, {
-        completedAt: questionnaireCompletedAt,
-        preferredServices,
-      }),
-    [questionnaireCompletedAt, preferredServices],
-  );
-
-  const visibleFunctions = useMemo(() => {
-    const base = FUNCTIONS.filter((card) => card.id !== 'video' || settings?.videoAnalysis !== false);
-    if (!preferredServices?.length) return base;
-    const rank = (cardId: string): number => {
-      const map: Record<string, string> = {
-        music: 'music',
-        google: 'google',
-        search: 'web',
-        system: 'pc',
-        memory: 'web',
-      };
-      const service = map[cardId];
-      if (!service) return 50;
-      const index = preferredServices.indexOf(service);
-      return index === -1 ? 40 : index;
-    };
-    return [...base].sort((a, b) => rank(a.id) - rank(b.id));
-  }, [preferredServices, settings?.videoAnalysis]);
-
-  const navigate = (next: View): void => {
-    setView(next);
-  };
-
-  // Holo desk : entrée cachée tant qu'il n'est pas activé. Il s'ouvre dans sa fenêtre.
-  const [holoActif, setHoloActif] = useState(false);
-  useEffect(() => {
-    void window.jarvis.holo?.disponible().then((etat) => setHoloActif(etat.actif), () => setHoloActif(false));
-  }, [view]);
-
-  useEffect(() => {
-    void window.jarvis.questionnaire.get().then((state) => {
-      setPreferredServices(state.preferredServices);
-      setQuestionnaireCompletedAt(state.completedAt);
-      setQuestionnairePrompt(!state.completedAt && !state.dismissed);
-    });
-  }, [view]);
-
-  const sendText = (text: string, source: 'voice' | 'text' = 'text'): void => {
-    if (looksLikeQuestionnaireIntent(text)) {
-      onOpenQuestionnaire?.();
-      return;
-    }
-    chat.send(text, source);
-  };
-
-  const ask = (prompt: string): void => {
-    navigate('chat');
-    if (needsCompletion(prompt)) requestComposerDraft(prompt);
-    else sendText(prompt, 'text');
-  };
-
-  const openSettingsTab = (tab: SettingsTabId): void => {
-    openSettingsOnTab(tab);
-    setSettingsTab({ tab, at: Date.now() });
-    navigate('settings');
-  };
-  const openGoogleSettings = (): void => openSettingsTab('google');
-
-  const runGoogle = (prompt: string | null): void => {
-    if (!googleReady) openGoogleSettings();
-    else if (prompt) ask(prompt);
-  };
-
-  const presence = presenceOf(status, booting, bootError);
-  // Caractère de Jarvis : l'accueil prend sa voix (heure du PC, prénom connu).
-  const persona = activePersona(settings);
-  if (persona && presence.tone === 'online') {
-    presence.hint = personaGreeting(persona, { now: new Date(), userName });
-  }
-  const temperature = settings ? formatModelTemperature(settings.temperature) : booting ? 'chargement' : 'indisponible';
-  const temperatureRatio =
-    typeof settings?.temperature === 'number' ? Math.max(0, Math.min(1, settings.temperature / 2)) : 0;
+  const { machine, profileInitial, googleReady, settingsTab, visibleQuick, visibleFunctions, holoActif, questionnairePrompt, setQuestionnairePrompt, navigate, sendText, ask, openSettingsTab, runGoogle, presence, temperature, temperatureRatio } =
+    useAccueil({ view, setView, settings, status, booting, bootError, chat, onOpenQuestionnaire });
 
   return (
     <div
@@ -470,7 +243,7 @@ export function Dashboard({
               settings={settings}
               voice={voice}
               onSaved={onSaved}
-              chat={{ ...chat, send: (text, source) => sendText(text, source ?? 'text') }}
+              chat={{ ...chat, send: sendText }}
               booting={booting}
               bootError={bootError}
               onOpenDeveloper={onOpenDeveloper}
@@ -658,127 +431,4 @@ function SideButton({
       {soon ? <span className="side-soon">Bientôt</span> : null}
     </button>
   );
-}
-
-function Metric({
-  label,
-  value,
-  detail,
-  ratio = null,
-}: {
-  label: string;
-  value: string;
-  detail?: string | null;
-  ratio?: number | null;
-}) {
-  return (
-    <div className="metric">
-      <div className="metric-label">
-        <span>{label}</span>
-        <b>{value}</b>
-      </div>
-      {ratio !== null && Number.isFinite(ratio) ? (
-        <div className="meter" aria-hidden>
-          <span style={{ width: `${Math.max(0, Math.min(100, ratio))}%` }} />
-        </div>
-      ) : null}
-      {detail ? <div className="metric-sub">{detail}</div> : null}
-    </div>
-  );
-}
-
-function machineValue(loading: boolean, error: string | null, formatted: string): string {
-  if (loading) return 'chargement';
-  if (error) return 'indisponible';
-  return formatted;
-}
-
-function ramValue(
-  loading: boolean,
-  error: string | null,
-  used: number | null,
-  total: number | null,
-): string {
-  if (loading) return 'chargement';
-  if (error || used === null || total === null) return 'indisponible';
-  return `${formatBytes(used)} / ${formatBytes(total)}`;
-}
-
-function ramRatio(used: number | null, total: number | null): number | null {
-  if (used === null || total === null || total <= 0) return null;
-  return (used / total) * 100;
-}
-
-function versionValue(loading: boolean, error: string | null, version: string | null): string {
-  if (loading) return 'chargement';
-  if (error || !version) return 'indisponible';
-  return version.startsWith('v') ? version : `v${version}`;
-}
-
-function presenceOf(
-  status: RuntimeStatus | null,
-  booting: boolean,
-  bootError: string | null,
-): { label: string; tone: string; hint: string } {
-  if (bootError) {
-    return { label: 'Erreur', tone: 'error', hint: 'Impossible de joindre Jarvis.' };
-  }
-  if (booting || !status) {
-    return { label: 'Chargement', tone: 'loading', hint: 'Initialisation…' };
-  }
-  if (isDemoRuntime(status)) {
-    return {
-      label: 'Démonstration',
-      tone: 'demo',
-      hint: 'Mode démonstration — aucun modèle connecté.',
-    };
-  }
-  return { label: 'En ligne', tone: 'online', hint: 'Prêt à t’aider' };
-}
-
-function micTitle(
-  settings: Settings | null,
-  voice: UseVoiceResult,
-  booting: boolean,
-): string {
-  if (booting || !settings) return 'Chargement du micro…';
-  if (!settings.voice.enabled) return 'Micro désactivé';
-  if (voice.mic.phase === 'error') return voice.mic.failure?.title ?? 'Micro en erreur';
-  if (voice.mic.phase === 'recovering') return 'Micro perdu — reprise automatique…';
-  if (voice.mic.phase === 'opening') return 'Ouverture du micro…';
-  if (voice.state === 'listening') return 'Micro actif';
-  if (voice.state === 'speaking') return 'Jarvis parle';
-  if (voice.state === 'sleeping') return 'En veille';
-  return 'Micro inactif';
-}
-
-function micDetail(
-  settings: Settings | null,
-  voice: UseVoiceResult,
-  booting: boolean,
-): string {
-  if (booting || !settings) return 'Lecture des réglages…';
-  if (!settings.voice.enabled) return 'Active l’écoute dans les réglages pour dire « Jarvis ».';
-  if (voice.micError) return voice.micError;
-  if (voice.micNotice) return voice.micNotice;
-  if (voice.inVoiceConversation) {
-    return voice.liveTranscript || 'Micro ouvert — enchaîne sans redire « Jarvis ». « Stop » ou Terminer pour fermer.';
-  }
-  if (voice.state === 'listening') return voice.liveTranscript || 'À l’écoute…';
-  if (voice.state === 'sleeping') {
-    return voice.voiceError ? `Dis « Jarvis ». Hors micro : ${voice.voiceError}` : 'Dis « Jarvis »';
-  }
-  return 'La commande vocale est prête.';
-}
-
-/** Le périphérique réellement ouvert, pas celui qu'on croit avoir choisi. */
-function micDevice(settings: Settings | null, voice: UseVoiceResult): string {
-  if (!settings?.voice.enabled) return 'Périphérique : non ouvert (écoute coupée)';
-  const { mic } = voice;
-  if (mic.phase === 'open') {
-    const opened = mic.timings.getUserMediaMs;
-    return `Périphérique ouvert : ${mic.label || 'sans nom'}${opened !== undefined ? ` · ${formatSeconds(opened)}` : ''}`;
-  }
-  if (mic.phase === 'opening') return 'Périphérique : ouverture…';
-  return `Périphérique : ${mic.preferredId ? 'micro choisi' : 'entrée par défaut de Windows'} (non ouvert)`;
 }

@@ -2,6 +2,14 @@
 
 Décidées avec Dylan, le patron, le 28 décembre 2026. Elles valent pour les trois agents et leurs aides. Dylan n'est pas développeur : ce qu'il doit lire est court, en français simple.
 
+## Reprise du 1er janvier (Dylan, 16 h 13) : à lire en premier
+
+Dylan est rentré plus tôt et a dit de reprendre les tâches qui restent. L'arrêt du week-end est fini, les quatre tâches du cloud sont rallumées.
+
+- **Seulement les tâches qui restent**, la liste est toujours fermée : 12, 15b, 15g, 18b, 18c, 09j.
+- **Rien n'est réuni ni publié** sans l'essai sur le PC.
+- **Ordre** : bureau : 15b, puis ce qui lui revient ; renfort : 15g, puis ce qui lui revient ; testeur : ce qui est réparé d'abord ; testeur Windows : 09j étape 2, puis la fin de la 18c : la suppression est essayée et bonne (oui écrit de Dylan), restent les 22 essais rouges à relancer sur un PC calme, en cherchant la cause, avant de réunir. Puis tout ensemble.
+
 ## Qui fait quoi
 
 | Poste | Qui | Ce qu'il fait |
@@ -40,7 +48,7 @@ L'abonnement de Dylan sera sans doute épuisé dans la nuit de jeudi à vendredi
 
 ## Depuis la publication de la 5.0.86 (responsable, 31 décembre, 7 h 08)
 
-La 5.0.86 est en ligne : **ce qui était rangé entre dans la version d'après**, et `claude/equipe` se réunit de nouveau normalement. Ordre : 15e, 15a, 15b, 11b, 11d, 15f, 15c, 14. Une carte à la fois, la suite complète après chaque groupe. Le senior continue la 09j étape 2, puis la 12. **Publier la version d'après attend un nouveau « publie » de Dylan.** Ceci passe devant « Cette nuit », « Le cap » et « Le travail à côté ».
+La 5.0.86 est en ligne : **ce qui était rangé entre dans la version d'après**, et `claude/equipe` se réunit de nouveau normalement. Ordre : 15e, 15a, 15b, 11b, 11d, 15f, 15c, 14. Une carte à la fois, la suite complète après chaque groupe. Le senior continue la 09j étape 2. **Le renfort** (nouveau, dans le cloud, `ROLE-RENFORT.md`, voulu par Dylan le 31 décembre à 12 h 06) : la 15g, puis la 12. Le développeur du bureau : la 15b, puis la **18**, la **18c** (le côté développement) et la **18b** (la Nuée dans Jarvis, voulues par Dylan le 31 décembre). Plus rien ne se range : une carte finie est `a-verifier`. **Publier la version d'après attend un nouveau « publie » de Dylan.** Ceci passe devant « Cette nuit », « Le cap » et « Le travail à côté ».
 
 ## Cette nuit : finir la 5.0.86, et avancer tout le reste (Dylan, 31 décembre, 1 h 06)
 
@@ -53,7 +61,7 @@ La 5.0.86 est en ligne : **ce qui était rangé entre dans la version d'après**
    - Une carte `controle: a-corriger` est réparée sur sa branche par le correcteur, qui met `repare: correcteur` et `controle: a-refaire`. L'autre la contrôle : personne ne juge ce qu'il a réparé.
    - Des branches partent les unes des autres : après une réparation, dites sur la carte quelles branches suivantes doivent la reprendre.
 4. **Développeur du bureau** : une carte à lui `controle: a-corriger` pour la deuxième fois, puis la **17** (uniquement des visuels, demande de Dylan), puis la **14**, sur une branche partie de `claude/equipe-15c-la-nuit`. Elle n'attend plus la 09j : elle se range comme les autres, avec `code: pret`.
-5. **Pas cette nuit** : 15g (choix de Dylan entre FreeCAD et Blender, et elle suit la 14), 10a (il faut sa voix), 04k (il faut une autre idée), 11 (à découper avec lui).
+5. **Pas cette nuit** : 15g (elle suit la 14), 10a (il faut sa voix), 04k (il faut une autre idée), 11 (à découper avec lui).
 6. À 85 % de l'abonnement, l'arrêt vaut pour tout ce travail à côté.
 7. **Le but de Dylan (1 h 11) : le plus possible de choses faites quand il se lève.** Personne ne s'arrête tant qu'il reste du travail prêt :
    - **testeur Windows** : la part Windows sans modèle des cartes rangées qui portent `controle: bon`, sur leur branche ;
@@ -75,7 +83,7 @@ Une seule de ces lignes manque ou est douteuse : **on ne publie pas**, on répar
 
 Le développeur du bureau construit d'avance les cartes de la version d'après, pendant que les autres finissent la 5.0.86. **Les deux ne se mélangent pas.**
 
-- Ses cartes, dans cet ordre : 11a (elle, dans la 5.0.86), puis 15b, 15e, 15a, 11b, 11d, 15f, 15c. La 15g attend un choix de Dylan (la 14 : voir « Cette nuit »).
+- Ses cartes, dans cet ordre : 11a (elle, dans la 5.0.86), puis 15b, 15e, 15a, 11b, 11d, 15f, 15c. La 15g attend la 14.
 - **Finie, une carte à côté se range** : `statut: a-faire`, `quand: apres-5086` et `code: pret` en tête, avec la branche et le commit dans le journal. Personne ne la contrôle, ne la réunit ni ne la corrige avant que le responsable retire `quand:`. Elle devient alors `a-verifier`.
 - Elle peut s'appuyer sur une carte `code: pret` pas encore validée : la nouvelle branche part de celle-là, et le journal le dit.
 - Rien de ce travail n'entre dans `claude/equipe` avant la publication, sauf la carte et le rapport.

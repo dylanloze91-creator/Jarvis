@@ -412,7 +412,7 @@ const ORDRE_DE_SCENE = /^(?:(?:jarvis|et|puis|non|bon|ok|maintenant) )*(?:enleve
 const VIENT_DE_CHANGER = /\b(?:maintenant|desormais|dorenavant|a present|a jour|j'ai|on a|viens|venez|venons)\b/u;
 /**
  * Carte 15g — la phrase d'une **autre** équipe dit-elle ce qu'il y a, ou ce qui a changé, dans le logiciel dont la
- * discussion parle ? Elle ne le voit pas : c'est inventé, ou redit de mémoire. `annonce` : `annonceUnChangement`.
+ * discussion parle ? Elle ne le voit pas : c'est inventé, ou redit de mémoire. `annonce` : `annonceDansLeLogiciel`.
  * Fil encore tenu (« merci », « remets comme avant ») : « il est jaune » suffit. Plus loin, ou s'il parle d'autre
  * chose : seulement un changement dit d'un objet nommé là-bas (« le cube est jaune désormais »).
  */

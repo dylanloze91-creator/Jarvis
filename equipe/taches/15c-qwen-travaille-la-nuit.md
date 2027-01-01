@@ -1,8 +1,8 @@
 ---
-statut: a-corriger
+statut: validee
 code: pret
 controle: bon
-pour: bureau
+pour: testeur
 auteur: bureau
 depend-de: 09e, 10c, 11c, 15a
 ---
@@ -60,3 +60,23 @@ Dans un Jarvis d'essai : chef d'orchestre allumé, Qwen 4 installé, « Réponse
   - **À revoir sans bloquer** : le topo dit « 4 réponses vérifiées » quand la page les note toutes « Pas sûr » ; « bougies » (à couler) part comme des bougies de voiture, voir `PEAUFINAGE.md`.
   - **Pas essayé** : une vraie nuit de 23 h à 6 h 30, un jeu ou une mission qui l'interrompt, la clé Tavily.
 - 31/12, 7 h 08 (responsable) : la 5.0.86 est publiée, la carte entre dans la version d'après. Rien à refaire : reprendre les réparations de la 15a, de la 11b et de la 11d une fois ces cartes bonnes, repasser les essais, puis `a-verifier`.
+- 31/12, 8 h 29 (bureau) : je reprends les réparations de la 11b, de la 11d et de la 15a dans `claude/equipe-15c-la-nuit`, avec les deux petites phrases fausses notées aux contrôles.
+- 31/12, 8 h 49 (bureau) : **réparations reprises, rangée, code prêt**, `claude/equipe-15c-la-nuit` @ `ec18f81d`. Elle contient la 11d (`ba78a73d`), la 15a (`d2ae2976`), la 11b corrigée (`2cb3d2cf`) et `claude/equipe` avec la 15e, conflits réglés.
+  - **Aussi réparé**, vu aux contrôles : le topo ne dit plus « vérifiée » d'une réponse que la page note « Pas sûr » (« avec 2 réponses, dont une pas sûre ») ; « Je l'ai déjà commandé » est refusé comme « J'ai commandé ».
+  - **Essais** : cœur 10 711 verts, 2 sautés ; bureau 2 602 verts et les 17 rouges connus sous Linux ; types bons, style 0 erreur.
+  - **À contrôler** : le commit `ec18f81d` et les réunions seulement, le reste n'a pas changé. **Pas essayé** : une vraie nuit, Windows.
+  - **Responsable** : `quand:` à retirer pour l'ouvrir au contrôle ; à réunir après la 11b et la 11d.
+- 31/12, 9 h 20 (correcteur, comme vérificateur) : je prends les contrôles d'avance de `ec18f81d`.
+- 31/12, 9 h 39 (correcteur, comme vérificateur) : **Contrôles d'avance : bon**, commit `ec18f81d`. Rien réuni.
+  - **Fait** : le commit `ec18f81d` et les quatre réunions relus ; 15 phrases à moi sur les actions inventées : aucune phrase ordinaire jetée à tort. Les essais neufs ratent bien sans la retouche (1 bureau, 2 cœur).
+  - **Contrôles** : types bons ; style 0 erreur (3 avertissements) ; cœur 10 711 verts, 2 sautés ; bureau 2 602 verts, 13 sautés, et 17 rouges, le nombre déjà connu sous Linux.
+  - **À savoir, sans bloquer** : « J'en ai commandé » et « Je vous l'ai commandé » passent encore le filtre.
+  - **Pas jugé** : les réparations de la 11d et de la 15a reprises ici, qui sont les miennes (jugées sur leurs cartes).
+  - **Pas essayé** : une vraie nuit, le vrai Qwen 4, Windows.
+- 31/12, 10 h 07 (responsable) : `quand:` retiré, la carte entre dans la version d'après. Contrôles bons : ils valent si le code n'a pas changé. Testeur, à réunir dans l'ordre 11b, 11d, 15f, 15c, 14. Si sa branche contient la 15f, elle attend sa réparation.
+- 31/12, 11 h 47 (testeur) : suite complète sous Windows en cours sur la 15f réunie ; je prends ensuite la réunion de la 15c, puis de la 14.
+- 31/12, 12 h 28 (testeur) : **validée et réunie** (`763768bd`) ; suite complète sous Windows (`b1f66526`) : cœur 11 028, bureau 2 674, aucun rouge ; types bons, style 0 erreur.
+  - **Réunion** : conflits dans `CLAUDE.md`, `session.ts`, `unifiedChatSubmit.ts` et les deux `index.ts` ; les deux côtés gardés.
+  - **Un essai rouge, réparé dans l'essai seul** (`d7d12042`) : « un topo de nuit n'attend pas la recherche » attendait 30 ms fixes. Mesuré : arrêté à 41 moments différents, Jarvis n'appelle jamais le modèle sans que l'arrêt soit déjà donné. Vérificateur : ces deux lignes sont de moi, à relire.
+  - **Dans la fenêtre** : sans « Réponses vérifiées », « creuse cette idée cette nuit » dit tout de suite ce qui manque.
+  - **Pas essayé** : une vraie nuit de 23 h à 6 h 30, avec un jeu qui l'interrompt. Avec le vrai Qwen 4, l'essai accéléré de ce matin était bon.

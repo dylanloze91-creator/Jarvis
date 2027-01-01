@@ -164,6 +164,8 @@ export const developerSettingsSchema = z.object({
    * Actif seulement si le mode Développeur et le chef d'orchestre sont activés.
    */
   chatMissions: z.boolean().optional(),
+  /** Carte 12 — une mission « modifier » ou « corriger » suit la boucle libre. Absent ou faux : les étapes d'avant. */
+  boucleLibre: z.boolean().optional(),
   /** Recherche web périodique. Absente ou fausse : coupée. */
   periodicWebResearch: z.boolean().optional(),
   /** Sujets surveillés, trois au plus sont vraiment interrogés. */
@@ -447,6 +449,11 @@ export const settingsSchema = z.object({
       humour: z.boolean().default(true),
     })
     .optional(),
+  /**
+   * L'aspect des fenêtres du PC (carte 18). Absent ou `avant` : exactement celui d'avant ; `nuee` : la discussion en grand
+   * et la sphère de points bleus. Pas de défaut Zod. Une valeur inconnue ne touche à rien d'autre.
+   */
+  aspect: z.enum(['nuee', 'avant']).optional(),
   /**
    * VX, le logiciel de montage (`docs/specs/jarvis-et-vx.md`) : où il en est, ses demandes, chacun son tour sur Qwen 4. Absent ou coupé :
    * aucun fichier partagé, rien ne change. Pas de défaut Zod.

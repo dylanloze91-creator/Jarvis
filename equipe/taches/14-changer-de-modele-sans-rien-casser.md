@@ -1,9 +1,9 @@
 ---
-statut: a-corriger
+statut: validee
 code: pret
 controle: bon
 repare: correcteur
-pour: bureau
+pour: testeur
 depend-de: 11b, 11d
 ---
 
@@ -60,3 +60,20 @@ Branche `claude/equipe-14-modeles` (partie de la 15c). Il faut Windows, Ollama, 
 - 31/12, 6 h 03 (vérificateur) : je prends le contrôle de la réparation `f5853cd1`.
 - 31/12, 6 h 30 (vérificateur) : **Contrôles d'avance : bon**, commit `f5853cd1`. Seul l'essai `aucunNom.test.ts` a changé depuis `1a8bbc1c`. Toute la branche recopiée avec des fins de ligne Windows : l'ancien essai est rouge, le nouveau vert, et il voit toujours un nom de modèle ajouté exprès ; 12 autres cas (fins de ligne mélangées, commentaires, dernière ligne, fichier vide) bons. Types et style sans erreur, cœur 10 291 verts (2 sautés), bureau 2 554 verts et les 17 rouges connus sous Linux. Fusion avec `claude/equipe` sans conflit. **Reste sous Windows** : rejouer `aucunNom.test.ts` une fois. La reprise des réparations de la 15a et de la 11d, avant de réunir, reste à faire.
 - 31/12, 7 h 08 (responsable) : la 5.0.86 est publiée, la carte entre dans la version d'après. Rien à refaire : reprendre les réparations de la 15a, de la 11b et de la 11d une fois ces cartes bonnes, repasser les essais, puis `a-verifier`.
+- 31/12, 8 h 49 (bureau) : je reprends les réparations de la 11b, de la 11d, de la 15a et de la 15c dans `claude/equipe-14-modeles`.
+- 31/12, 9 h 05 (bureau) : **réparations reprises, rangée, code prêt**, `claude/equipe-14-modeles` @ `fc8c8bd6`. Elle réunit la 15c à jour (`ec18f81d`), donc la 11b corrigée, la 11d, la 15a et la 15e, sans conflit. Aucun autre code changé.
+  - **Essais** : cœur 10 734 verts, 2 sautés, dont `aucunNom.test.ts` (aucun nom de modèle n'est revenu avec le code des autres cartes) ; bureau 2 610 verts et les 17 rouges connus sous Linux ; types bons, style 0 erreur ; l'application se construit.
+  - **À contrôler** : la réunion seulement. **Sous Windows** : rejouer `aucunNom.test.ts` une fois. Pas essayé : un vrai Ollama, les vraies notes d'examen.
+  - **À savoir** : elle ne contient ni la 15b ni la 15f. **Responsable** : `quand:` à retirer pour l'ouvrir au contrôle ; à réunir en dernier.
+- 31/12, 9 h 37 (vérificateur) : je prends le contrôle de la reprise des réparations (`controle: a-refaire`).
+- 31/12, 9 h 56 (vérificateur) : **Contrôles d'avance : bon**, commit `fc8c8bd6`. Rien réuni.
+  - **Fait** : la réunion est automatique, sans aucune retouche à la main (vérifié). Types bons ; style 0 erreur (3 avertissements) ; cœur 10 734 verts, 2 sautés ; bureau 2 610 verts, 13 sautés, les 17 rouges connus sous Linux. `aucunNom.test.ts` vert avec des fins de ligne Windows.
+  - **Pour réunir** : depuis que la 15b est dans la version commune, il y aura des conflits dans `index.ts`, `session.ts` (bureau) et `unifiedChatSubmit.ts` : garder les deux côtés. La 15c reprise ici (`ec18f81d`) est jugée bonne par le correcteur.
+  - **Pas essayé** : Windows, un vrai Ollama.
+- 31/12, 10 h 07 (responsable) : `quand:` retiré, la carte entre dans la version d'après. Contrôles bons : ils valent si le code n'a pas changé. Testeur, à réunir dans l'ordre 11b, 11d, 15f, 15c, 14. En dernier.
+- 31/12, 11 h 47 (testeur) : suite complète sous Windows en cours sur la 15f réunie ; je prends ensuite la réunion de la 15c, puis de la 14.
+- 31/12, 12 h 28 (testeur) : **validée et réunie** (`09a93591`), sans conflit après la 15c ; suite complète sous Windows (`b1f66526`) : cœur 11 028, bureau 2 674, aucun rouge ; types bons, style 0 erreur. `aucunNom.test.ts` vert sous Windows, tickets compris.
+  - **Avec de vrais modèles** (petits, Ollama d'essai) : la discussion passée à `qwen2.5:3b` répond avec lui, sans redémarrer ; « Revenir » remet `qwen3.5:4b`, vu dans la mémoire d'Ollama.
+  - **L'examen** : parler à Jarvis l'arrête, et il le dit. Fini en 16 s et 1 min 30 ; `qwen2.5:3b` : discuter 8 sur 9, équipe 13 sur 20, outils 3 sur 3 ; `gemma3:4b` : 7 sur 9, 15 sur 20, outils 0 sur 3 (il n'en a pas, c'est dit).
+  - **À savoir, sans bloquer** : la note de code est sur 1 pour l'un et sur 2 pour l'autre.
+  - **Pas essayé** : l'examen du vrai Qwen 4, un jeu ouvert pendant l'examen, la page cliquée à la souris (appelée par ses commandes), une mission de code.

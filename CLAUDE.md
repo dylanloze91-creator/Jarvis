@@ -478,6 +478,15 @@ une enceinte non modifiée garde exactement le même comportement ; `orchestra.c
 - Qwen 4 n'écrit aucune phrase du topo : il choisit des numéros parmi les points du rapport (`topoChoices`), le code les recopie avec les mots de l'équipe, fait lui-même un choix hors liste, et nomme toutes les choses qui coincent ; ne jamais revenir à un texte libre contrôlé par des mots (raté trois fois) ; rien ne part sans le « confirmé » du testeur pour ce texte exact tant que la relecture dure (dix bons de suite, un nouveau modèle repart à zéro) ; sinon la version courte, faite par le code, dit pourquoi ;
 - un horaire est noté fait avant l'envoi : un topo peut manquer, jamais partir deux fois ni en paquet après une veille ; un jeu, une discussion ou une mission passe avant.
 
+### Les tickets et factures en photo (carte 15f, branche `claude/equipe-15f-tickets`, 30 décembre 2026)
+
+- « range ce ticket » avec une photo, seulement avec le chef d'orchestre et « Les yeux » allumés ; une question sur la photo reste aux yeux ; le modèle est celui des yeux, local, derrière la prise `LireTicket` ;
+- **un montant n'est jamais deviné** (`confronter`) : deux lectures identiques, un montant présent sur les lignes recopiées, et le compte refait par du code ; sinon il est demandé, et « oui » ne suffit pas ; jamais un montant du modèle hors de ces contrôles ;
+- rien n'est écrit avant son oui, photo comprise ; « c'est rangé » n'est dit qu'après relecture du fichier et de la photo ;
+- la même photo est refusée, le même montant le même jour est signalé ; rien n'est effacé (annulée, elle reste avec sa photo) ;
+- `userData/depenses` (dans la sauvegarde) ; tour privé, aucun nom ni montant dans un journal ; les essais inventent leurs tickets (`tests/banc-tickets`) ;
+- un avoir ou un remboursement (`estAvoir`) est dit et demandé, jamais proposé comme une dépense ; un signe moins ne se perd jamais.
+
 ### Piloter l'équipe en parlant à Jarvis (carte 11a, branche `claude/equipe-11a-piloter`, 30 décembre 2026)
 
 - actif seulement avec le chef d'orchestre et si `C:\dev\jarvis-data` existe (`dossierEquipe`) ; ailleurs, aucune phrase n'est prise et rien n'est lu ; aucun réglage nouveau ;
@@ -488,23 +497,6 @@ une enceinte non modifiée garde exactement le même comportement ; `orchestra.c
 - une enceinte ou Siri écoute l'état et garde une idée, jamais une réponse ni un ordre ;
 - les mots restent dans `C:\dev\jarvis-data\equipe-messages`, jamais dans le dépôt ni un journal ; « noté » n'est dit qu'après relecture du fichier, « lu » que sur un reçu d'agent (`equipe/messages.mjs`) ; Jarvis ne relance aucun agent ;
 - GitHub sans jeton : 60 demandes par heure, partagées avec le bureau 3D ; `readTeam` garde ce qu'il a lu (`TeamMemory`), ne pas relire tout à chaque question.
-
-### Les ratés de Jarvis (carte 11b, branche `claude/equipe-11b-rates`, 30 décembre 2026)
-
-- repérés par règles (`packages/core/src/rates/reperer.ts`), avec le chef d'orchestre seulement, en silence : aucune question, et la phrase suit son chemin ; dans le doute rien n'est noté ; « non, en jaune » est une retouche ;
-- **un seul journal** : `userData/rates/rates.json` (phrase, bouton « C'était faux », réponse du carnet dite fausse) ; n'en ouvre pas un autre ; les corrections apprises (`learning/`) restent des règles, `familyChanges` reste au trieur ;
-- un tour privé, une photo, VX ou Imager direct n'y entrent jamais (`echangeRate`) ;
-- **l'équipe travaille en ligne : elle ne reçoit que `rates-pour-l-equipe.json`** (titre, compte, outils), jamais une phrase de l'utilisateur ; un titre du modèle n’est gardé que s’il est fait des mots de `VOCABULAIRE` (`titreSansLui`), jamais une liste de mots interdits ; donner plus demande son oui écrit ;
-- effacer efface partout : journal, `.bak`, fichier de l'équipe, fiche de correction qui en venait ; hors de la sauvegarde et de tout jeu d'entraînement ;
-- le tri du soir ne range que si le modèle est déjà chargé, et une réponse illisible ne change rien ; l'équipe reproduit avec une phrase **inventée** avant de corriger, puis `node equipe/rates.mjs --corrige`.
-
-### Le chef d'atelier (carte 11d, branche `claude/equipe-11d-chef-atelier`, 30 décembre 2026)
-
-- les blocages se calculent sans modèle (`packages/core/src/equipe/blocages.ts`) ; le bureau 3D a les siens (`apps/bureau/logiciel/src/etat/blocages.js`, il ne charge pas le cœur) : **mêmes règles, mêmes dix situations** (`situations.json`), à changer des deux côtés ;
-- un travail long n'est pas un blocage : sans la liste des envois (`readPushes`), personne n'est dit silencieux ; dans le doute, rien ;
-- coupé avec le topo (`initiative.topo`) ; il regarde aux heures du topo et une fois entre deux, jamais plus ; sa phrase part dans le topo, une fois par blocage, et une notification à part seulement si toute l'équipe est arrêtée ;
-- **relancer un agent est écrit mais éteint** : `initiative.relancer` est absent, aucune case ne l'allume, Dylan décidera ; il ne change ni une carte, ni un ordre, ni un rôle ;
-- son personnage ne se déplace que pour un blocage de la liste, jamais pour faire joli.
 
 ### L'aperçu d'un bandeau sur la photo d'un client (carte 15e, branche `claude/equipe-15e-bandeau`, 30 décembre 2026)
 
@@ -525,6 +517,48 @@ une enceinte non modifiée garde exactement le même comportement ; `orchestra.c
 - l'état de l'équipe passe par `EquipeService.pourLePoint` (même lecture, même minute que la 11a) et n'est lu que pour Jarvis, VX ou « tous mes projets » ;
 - le détail (`TITRE_DETAIL`) se lit à l'écran, jamais à voix haute (`stripScreenDetail`) ; une enceinte ou Siri ne le reçoit pas ;
 - une carte qui porte `quand:`, quelle que soit sa valeur, n'est jamais la prochaine tâche.
+### Les commandes à la voix (carte 15b, branche `claude/equipe-15b-commandes`, 30 décembre 2026)
+
+- lues par règles, avant tout modèle (`packages/core/src/commandes/`), seulement avec le chef d'orchestre ; montants en centimes entiers, additions par du code ;
+- **chaque mot doit être compris** (`net`, `LIAISON`, `MAL_LU`) : un mot en trop, et Jarvis relit ce qu'il a compris et demande au lieu de noter ; une réponse ou une correction suit la même règle, sinon la phrase garde son chemin (« finalement réveille-moi demain ») ;
+- une correction se lit avec la commande sous les yeux (`lireCorrection`, son `contenu`) : ce qu'elle remplace (« pas 30 ») et l'article nommé (« le logo ») sont mis à part d'abord, puis le reste se lit comme une valeur ; une correction pas comprise est **dite**, jamais envoyée à un modèle, qui répondrait « c'est corrigé » sans rien changer ;
+- un client du carnet nommé, même dans une discussion neuve (`lireOrdreDuClient`, `client.ts`) : ce qui nomme la commande et les mots du geste sont mis à part, le **reste** doit être une valeur comprise en entier. Comprise et « la commande » dite : changé ; sinon demandé ; pas comprise : « rien n'a changé », jamais un modèle derrière. Une tournure manque : ajouter un mot à `GESTE` ou `PETITS`, pas une phrase entière. Livrée, elle ne change pas sans un oui ; un rappel, un message à transmettre ou une image passent devant (`AUTRE_ORDRE`) ;
+- jamais devinés : « en tout » ou « chacun », une quantité ou un jour vagues, la commande visée quand il y en a plusieurs ;
+- une question ne vaut que pour la phrase d'après, même appareil, même discussion ; **la commande, elle, reste celle de la discussion** (`Commande.discussion`, écrite au carnet) : après « merci » seulement, et moins de dix minutes, une correction qui la désigne (`viseCommande` : « pas 30 », le client, l'article) la change ; si on a parlé d'autre chose, Jarvis demande si c'est elle ; si autre chose a été **fait** (volume, rappel, image), « non, 35 pas 30 » parle de cette chose, sauf s'il dit « euros »;
+- **dès qu'une vente est dans la discussion (annulée ou pas finie comprise), chaque réponse d'un modèle est relue face au carnet** (`garde.ts`, `reponseFausse`) : un autre prix, un autre nombre, un autre jour, ou un changement annoncé sans être écrit, et ce qui est au carnet est dit à la place ; `suiteDeCommande` (la phrase de l'utilisateur) ne fait que durcir ou adoucir, elle ne décide jamais seule (trier sa phrase a raté trois fois) ; une tournure ajoutée garde ses essais pour et contre (`commandes-session.test.ts`) ;
+- un client nommé et une phrase qui touche à sa commande (`toucheSaCommande`), laissée au modèle : un mensonge net est remplacé ; dans le doute, sa réponse sort et **la vérité est ajoutée** (`aPreciser`, « Dans ton carnet, rien n'a changé. »). Ne pas resserrer le remplacement pour attraper un mot de plus : il mange des réponses justes. Ce que le client **veut** de sa commande (`VEUT` avec l'article, « en rouge » ou « la moitié » seuls) ne va jamais au modèle ; « je garde 3 bandeaux », c'est l'utilisateur qui garde ;
+- « elle est annulée ? », « quelles commandes j'ai en cours ? », « il me doit combien ? » : le carnet répond aussi (`demandeSonEtat`, `lireListe`) ; une commande annulée n'est jamais due ni en cours, dans le carnet comme dans la réponse d'un modèle (`autreEtat`) ; « il », « elle », « c'est » ne la visent que si aucun autre sujet n'est venu (`apporteUnSujet`) ; un article ou un prénom sans « la commande » ne la vise que dans sa discussion ;
+- « remets-la », « annule celle de X » (`lireGeste`, `gesteSurElle`) : fait seulement si on parle encore de cette commande ; sinon demandé ; après un autre geste (musique, réunion, rappel), « la » et « celle de X » ne sont pas pris ; un tour qui n'a fait que parler ou lire ne compte pas comme un geste (`siRienFait`) ;
+- « Lina a payé » (`lirePaiement`) : toujours la même réponse, le carnet ne note pas les paiements ; « on a payé », c'est l'utilisateur qui paie ; `questionNue` n'enlève que des mots qui **demandent** (dire si, vérifier que) : « tu peux me rappeler que… », « je voudrais que… » restent des ordres ;
+- « c'est corrigé ? », « combien me doit X ? », « combien au total ? », « je livre quand ? » se répondent par le carnet, sans modèle (`demandeLeCarnet`) ; les paiements ne sont pas notés, et ça se dit ; « maman en veut 3 » ne change jamais la commande d'un client ;
+- « c'est noté » n'est dit qu'après relecture du fichier ; un carnet illisible n'est jamais remplacé ; rien n'est effacé (annulée, elle reste ; une correction garde la version d'avant) ;
+- le tour est privé (`PenseBeteTurn.private`) : ni mémoire, ni apprentissage, ni service en ligne ; aucun nom, article ni prix dans un journal ; les essais inventent leurs clients.
+
+### La Nuée, l'aspect des fenêtres (carte 18, branche `claude/equipe-18-nuee`, 31 décembre 2026)
+
+- réglage `aspect` (Réglages → Application → Fenêtre) : absent ou `avant`, les fenêtres d'avant à l'identique ; `parseSettings({})` ne gagne aucune clé ;
+- un habillage (`renderer/src/nuee/`) : `NueeShell` place les mêmes composants que `App.tsx` et `Dashboard.tsx` ; un seul chemin pour envoyer (`UnifiedJarvisChat`, `useAccueil().sendText`), mêmes canaux, même preload ; ce qui se partage avec la grande fenêtre d'avant est dans `dashboard/useAccueil.ts` et `dashboard/cartes.tsx` ;
+- une fonction qui a un bouton dans une fenêtre d'avant en a un ici (`outils.ts`, avec son essai) ; la discussion garde plus de la moitié de la grande fenêtre ;
+- couleurs, tailles et densité de la sphère : `nuee/reglages.ts` seulement ; couleurs de la fenêtre : en tête de `nuee.css`, dont tout est sous `.nuee` ;
+- la sphère (`cadence.ts`) : trente images par seconde au plus, rien fenêtre cachée, pendant un jeu, sous un panneau, ou si Windows demande moins d'animations ; `jeu` et `cachee` viennent de `system:snapshot` (la page se croit toujours visible, `backgroundThrottling: false`) ; ce qu'elle coûte se lit dans le panneau « Machine » ;
+- au milieu de la sphère, seulement la vraie pièce de l'atelier ; rien d'inventé.
+
+### Les ratés de Jarvis (carte 11b, branche `claude/equipe-11b-rates`, 30 décembre 2026)
+
+- repérés par règles (`packages/core/src/rates/reperer.ts`), avec le chef d'orchestre seulement, en silence : aucune question, et la phrase suit son chemin ; dans le doute rien n'est noté ; « non, en jaune » est une retouche ;
+- **un seul journal** : `userData/rates/rates.json` (phrase, bouton « C'était faux », réponse du carnet dite fausse) ; n'en ouvre pas un autre ; les corrections apprises (`learning/`) restent des règles, `familyChanges` reste au trieur ;
+- un tour privé, une photo, VX ou Imager direct n'y entrent jamais (`echangeRate`) ;
+- **l'équipe travaille en ligne : elle ne reçoit que `rates-pour-l-equipe.json`** (titre, compte, outils), jamais une phrase de l'utilisateur ; un titre du modèle n’est gardé que s’il est fait des mots de `VOCABULAIRE` (`titreSansLui`), jamais une liste de mots interdits ; donner plus demande son oui écrit ;
+- effacer efface partout : journal, `.bak`, fichier de l'équipe, fiche de correction qui en venait ; hors de la sauvegarde et de tout jeu d'entraînement ;
+- le tri du soir ne range que si le modèle est déjà chargé, et une réponse illisible ne change rien ; l'équipe reproduit avec une phrase **inventée** avant de corriger, puis `node equipe/rates.mjs --corrige`.
+
+### Le chef d'atelier (carte 11d, branche `claude/equipe-11d-chef-atelier`, 30 décembre 2026)
+
+- les blocages se calculent sans modèle (`packages/core/src/equipe/blocages.ts`) ; le bureau 3D a les siens (`apps/bureau/logiciel/src/etat/blocages.js`, il ne charge pas le cœur) : **mêmes règles, mêmes dix situations** (`situations.json`), à changer des deux côtés ;
+- un travail long n'est pas un blocage : sans la liste des envois (`readPushes`), personne n'est dit silencieux ; dans le doute, rien ;
+- coupé avec le topo (`initiative.topo`) ; il regarde aux heures du topo et une fois entre deux, jamais plus ; sa phrase part dans le topo, une fois par blocage, et une notification à part seulement si toute l'équipe est arrêtée ;
+- **relancer un agent est écrit mais éteint** : `initiative.relancer` est absent, aucune case ne l'allume, Dylan décidera ; il ne change ni une carte, ni un ordre, ni un rôle ;
+- son personnage ne se déplace que pour un blocage de la liste, jamais pour faire joli.
 
 ### « Creuse cette idée cette nuit » (carte 15c, branche `claude/equipe-15c-la-nuit`, 31 décembre 2026)
 
@@ -630,6 +664,21 @@ une enceinte non modifiée garde exactement le même comportement ; `orchestra.c
 - après « Appliquer » ou « Annuler l'application », le rapport ne dit que ce qui est vrai maintenant (`reportAfter`) ; une application annulée ne se refait pas (Git dirait « déjà à jour ») ; rien n'est annulé si rien n'a été fusionné (`canRevertApply`) ;
 - un Jarvis d'essai garde le dossier choisi, mais ne travaille jamais dans la copie de la Live (`reservedRepo`, `copieDeLaLive`) ;
 - le champ de demande et « Envoyer » restent visibles à 720 × 520.
+
+### La boucle libre du Développeur, étape 1 (carte 12, branche `claude/equipe-12-codeur`, 31 décembre 2026)
+
+- `developer.boucleLibre` absent = coupé, les étapes d'avant à l'identique ; `parseSettings({})` ne gagne aucune clé ; seulement « modifier » et « corriger » ;
+- une seule conversation (`packages/core/src/developer/boucleLibre.ts`, `TaskFlow.boucleLibre`) : le modèle lit, écrit, lance et corrige ; c'est Jarvis, jamais lui, qui dit « réussi », après les essais, la preuve, le style et le relecteur ;
+- `dev_lancer` ne lance qu’une liste fermée (`lireLancement`), sans console, et rien n’est lancé avant `relireAvantDeLancer`, qui lit tout ce que le modèle a ajouté (fichier « binaire », ignoré ou d’un autre nom compris) : élargir la liste ou sauter la relecture est interdit ;
+- **rien hors de la copie n’est écrit** : c’est la cage de Node (`task/cage.ts`, `--permission` par `NODE_OPTIONS`) qui le garantit, jamais une liste de mots ; un programme enfant qui n’est pas node est arrêté à l’exécution par le garde chargé avant tout (`GARDE`), sauf s’il est accordé (`Cages.regler`) ; un lien du projet qui mène dehors demande un accord avant tout (`liensQuiSortent`) ; toute commande passe par `Cages.runner` ; ce qui n’est pas node (.NET, Python, un Node trop ancien) demande un accord une fois par mission (`sansCage`) ;
+- les essais ne laissent pas de trace (`withoutTrace`) : ce qui est livré est exactement ce qui a été relu ;
+- un essai d'avant changé pour passer au vert n'est jamais une réussite : ceux d'origine sont rejoués avec le nouveau code (`essaisDAvant`) ;
+- pas d'étape « objectif » : le codeur et le relecteur n'ont que les mots de la demande (un objectif écrit sans avoir vu le code inventait des exigences) ;
+- dans la copie isolée, pas de carte pour un fichier ordinaire ; un fichier protégé garde la sienne, et un programme qui en change un en douce est défait (`rendreLesProteges`) ;
+- un code sensible refusé retourne au modèle et n'est pas redemandé ; le même échec trois fois, ou rien d'écrit trois fois, arrête et le dit ;
+- les essais de `node --test` sont comptés (`parseTestOutput`, deux formats) : un essai sauté ou un fichier sans essai ne compte pas ;
+- un modèle rechargé pendant le changement (`modelSwitch.ts`) n'est pas une panne : attendre, recommencer, et couper net sur « annule » ; une erreur à cet endroit finit la mission, elle ne reste jamais « en cours » ;
+- « Nouveau projet » sur la carte de la discussion crée un projet (`NEW_PROJECT_SCOPE` n'est jamais cherché dans les projets).
 
 ## Sections détaillées
 

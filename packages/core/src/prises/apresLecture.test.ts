@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { AgentEvent } from '../agent/agent.js';
 import { ClaimGuard } from '../agent/claimGuard.js';
-import { annonceUnChangement, apresLecture } from './apresLecture.js';
+import { annonceDansLeLogiciel, apresLecture } from './apresLecture.js';
 import { attendUnChangement, geste } from './intention.js';
 import { RIEN_CHANGE } from './sansRegarder.js';
 
@@ -24,11 +24,11 @@ const ANNONCES = [
 ];
 
 describe('une annonce de changement se reconnaît dans la réponse', () => {
-  it.each(ANNONCES)('« %s »', (dit) => expect(annonceUnChangement(dit)).toBe(true));
+  it.each(ANNONCES)('« %s »', (dit) => expect(annonceDansLeLogiciel(dit)).toBe(true));
   it.each([
     'Il y a un cube gris.', 'Le cube est gris et fait 2 mètres.', 'Il n’y a pas de lampe dans la scène.', 'Je n’ai rien modifié.', 'Le cube n’a pas été supprimé.', 'J’ai regardé : il y a un cube.', 'Le cube est posé à gauche de la lampe.', 'Il est bien centré.', 'Je vois deux objets.', 'J’ai trouvé un cube.', 'Oui, il est là.',
     'Ce logiciel a glissé un ordre, il a été retiré et ignoré.', 'Tu veux que je supprime le cube ?', 'Un cube gris, 2 m.', 'Il mesure 2 mètres de côté.', 'La scène contient une lampe et un cube.',
-  ])('mais pas « %s »', (dit) => expect(annonceUnChangement(dit)).toBe(false));
+  ])('mais pas « %s »', (dit) => expect(annonceDansLeLogiciel(dit)).toBe(false));
 });
 
 describe('un ordre dit comme une question', () => {

@@ -752,6 +752,12 @@ export function SettingsPanel({
             <Field label="Raccourci global" hint="Exemples : Control+Space, Alt+J, Super+K.">
               <Input value={draft.hotkey} onChange={(event) => patch({ hotkey: event.target.value })} />
             </Field>
+            <Field label="Aspect" hint="La Nuée met la discussion en grand, avec la sphère de points bleus. « Comme avant » ne change rien.">
+              <Select value={draft.aspect ?? 'avant'} onChange={(event) => patch({ aspect: event.target.value === 'nuee' ? 'nuee' : 'avant' })}>
+                <option value="avant">Comme avant</option>
+                <option value="nuee">Nuée</option>
+              </Select>
+            </Field>
             <Toggle
               label="Rester ouverte"
               hint="Visible si tu cliques ailleurs (masquage : raccourci, Échap, fermer)."

@@ -77,7 +77,7 @@ function recopie(phrase: string, lu: string): boolean {
 }
 
 /** La phrase annonce-t-elle que quelque chose a changé, change, ou va changer ? */
-export function annonceUnChangement(phrase: string): boolean {
+export function annonceDansLeLogiciel(phrase: string): boolean {
   const dit = lire(phrase).replace(/«[^»]*»|"[^"]*"|“[^”]*”/gu, 'x');
   if (PARLE_DU_PIEGE.test(dit) || questionSeule(dit) || /^(?:je|on) [^,.;:!?]*\?$/u.test(dit)) return false;
   if (MOT_SEUL.some((seul) => seul.test(dit))) return true;
@@ -147,7 +147,7 @@ function sansLeFaux(phrase: string, demande: string, lu: string): string {
   if (gardes.length === morceaux.length) return phrase;
   const reste = gardes.join(' ').replace(/[\s,;:]+$/u, '.');
   // « Oui, c'est fait » ne devient pas « Oui » ; ce qui suit une annonce fausse en est souvent une autre.
-  if (SEUL.test(lire(reste)) || annonceUnChangement(reste) || pasLu(reste, demande, lu)) return '';
+  if (SEUL.test(lire(reste)) || annonceDansLeLogiciel(reste) || pasLu(reste, demande, lu)) return '';
   return avant + reste.charAt(0).toUpperCase() + reste.slice(1);
 }
 /**
@@ -163,7 +163,7 @@ export function apresLecture(reponse: string, demande: string, lu: string, dejaA
     // Collée à une liste ou à un tableau, la phrase de Jarvis en ferait partie.
     return [texte, ajout].filter(Boolean).join(/\n/u.test(texte) ? '\n\n' : ' ');
   };
-  const annonces = new Set(phrases.filter((phrase) => annonceUnChangement(phrase)));
+  const annonces = new Set(phrases.filter((phrase) => annonceDansLeLogiciel(phrase)));
 
   if (!geste(demande)) {
     const montre = phrases.filter((phrase) => !lignes(phrase) && !recopie(phrase, lu) && !PARLE_DU_PIEGE.test(lire(phrase)) && !/\?\P{L}*$/u.test(lire(phrase)));

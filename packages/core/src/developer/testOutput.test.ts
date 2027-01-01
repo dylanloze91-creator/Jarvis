@@ -1,3 +1,4 @@
+import { testsCounted } from './evidence.js';
 import { describe, expect, it } from 'vitest';
 import { compareRuns, parseTestOutput, sameFailure, testExcerpt, withoutFailures, type TestRunSummary } from './testOutput.js';
 import { parseUnifiedDiff, trimDiffFiles } from './unifiedDiff.js';
@@ -94,6 +95,30 @@ describe('lecture des sorties de tests', () => {
     );
     expect(comparison.ok).toBe(false);
     expect(comparison.newFailures.length).toBeGreaterThan(0);
+  });
+
+  it('node --test : le nombre d’essais est dit, dans ses deux formats, et sert de preuve', () => {
+    const spec = ['✔ un (0.8ms)', '✔ deux (0.3ms)', 'ℹ tests 2', 'ℹ suites 0', 'ℹ pass 2', 'ℹ fail 0', 'ℹ skipped 0', 'ℹ todo 0', 'ℹ duration_ms 119.7'].join('\n');
+    const tap = ['ok 1 - un', '# tests 6', '# pass 6', '# fail 0', '# skipped 0'].join('\r\n');
+    for (const [out, count] of [[spec, 2], [tap, 6], [`${spec}\n${tap}`, 8]] as const) {
+      const { summary, failures } = parseTestOutput(out, { exitCode: 0, suite: 'test' });
+      expect([summary, failures, testsCounted(summary)]).toEqual([`${count} tests réussis`, [], count]);
+    }
+    // Un essai sauté n'a pas tourné ; rien compté reste rien compté ; un bilan vert ne rattrape pas un code d'erreur.
+    expect(testsCounted(parseTestOutput('# tests 3\n# pass 0\n# fail 0\n# skipped 3', { exitCode: 0, suite: 'test' }).summary)).toBe(0);
+    // Un fichier sans essai : node dit « tests 1 », et Jarvis n'en compte aucun.
+    for (const vide of ['✔ a.test.mjs (41.2ms)\nℹ tests 1\nℹ pass 1\nℹ fail 0', 'ok 1 - test\\a.test.js\n# tests 1\n# pass 1\n# fail 0'])
+      expect(testsCounted(parseTestOutput(vide, { exitCode: 0, suite: 'test' }).summary)).toBe(0);
+    expect(parseTestOutput('✖ rien (3ms)\n# tests 2\n# fail 0', { exitCode: 0, suite: 'test' })).toMatchObject({ failures: [], summary: '2 tests réussis' });
+    expect(testsCounted(parseTestOutput('coucou', { exitCode: 0, suite: 'test' }).summary)).toBeNull();
+    expect(parseTestOutput(spec, { exitCode: 1, suite: 'test' }).failures).toEqual(['sortie 1']);
+    // Des essais Vitest qui affichent un bilan de node : seul celui de Vitest compte.
+    expect(parseTestOutput(`# tests 40\n      Tests  3 passed (3)`, { exitCode: 0, suite: 'test' }).summary).toBe('3 tests réussis');
+  });
+
+  it('node --test, format spec : l’essai raté est nommé', () => {
+    const red = ['✔ un (0.8ms)', '✖ additionne (0.7ms)', 'ℹ tests 2', 'ℹ fail 1', '', '✖ failing tests:', '', 'test at a.test.mjs:2:19', '✖ additionne (0.7ms)', '  AssertionError [ERR_ASSERTION]: 1 == 2'].join('\n');
+    expect(parseTestOutput(red, { exitCode: 1, suite: 'test' })).toMatchObject({ failures: ['node:test additionne'], summary: '1 test(s) node:test échoué(s) sur 2' });
   });
 
   it('un échec sans détail lisible reste un échec', () => {

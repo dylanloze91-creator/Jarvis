@@ -82,6 +82,7 @@ function creationChatLines(folder: string | null, ok: boolean): string {
 import { runProjectChatTurn, type ProjectChatSideEffects } from './project/projectChatFlow.js';
 import { ProjectPreviewWindow } from './project/projectPreview.js';
 import { verifySimplePage } from './project/simplePageCheck.js';
+import { Cages } from './task/cage.js';
 import { verifyWebGameRuntime } from './project/webGameRuntimeCheck.js';
 import { app, dialog } from 'electron';
 import type { ProjectChatPersisted } from './project/projectChatStore.js';
@@ -199,6 +200,8 @@ function directRunIntent(phase: TaskPhase, status: TaskPhaseStatus, detail?: str
  */
 export class DeveloperController {
   private readonly run: Runner;
+  /** Carte 12 — les copies où un programme node ne peut écrire que chez lui. */
+  private readonly cages = new Cages();
   private readonly manager: ToolManager;
   private repoPath = '';
   /** Mission proposée après une demande dans la discussion de Jarvis ; un clic (ou « vas-y ») la lance. */
@@ -256,7 +259,7 @@ export class DeveloperController {
   }
 
   constructor(private readonly deps: ControllerDeps) {
-    this.run = deps.run ?? runProcess;
+    this.run = this.cages.runner(deps.run ?? runProcess);
     this.env = deps.env ?? process.env;
     this.repoPath = deps.getSettings().developer.repoPath;
     const freeBytes = (path: string) => (deps.freeBytes ?? measureFree)(path);
@@ -369,6 +372,7 @@ export class DeveloperController {
         run: this.run,
         ollama: () => this.ollama(),
         chat: deps.chat ?? new ChatActivity(),
+        cages: this.cages,
         modelOptions: (model) => this.models.optionsFor(model),
         settings: () => deps.getSettings(),
         logsDir: deps.logsDir,

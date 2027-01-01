@@ -727,8 +727,6 @@ export * from './jeu/jeu.js';
 export * from './vx/index.js';
 // Redessiner le logo flou d'un client : le moteur seul (carte 15d).
 export * from './logo/index.js';
-// Les ratés de Jarvis, repérés, réunis et comptés (carte 11b).
-export * from './rates/index.js';
 
 // L'aperçu d'un bandeau sur la photo d'une voiture (carte 15e).
 export { bordDuBandeau, coinsImpossibles, masquerZone, poserBandeau, rangerCoins, repererDevant, tailleDe as tailleDuBandeau } from './bandeau/index.js';
@@ -736,3 +734,9 @@ export type { BandeauPose, Coins, Devant, ImageRgba as PhotoRgba, Point as Point
 
 // La prise universelle : brancher un logiciel qui parle MCP (carte 15g).
 export * from './prises/index.js';
+// Les commandes notées à la voix (carte 15b).
+export * from './commandes/index.js';
+// Les tickets et factures en photo (carte 15f).
+export * from './depenses/index.js';
+// Les ratés de Jarvis, repérés, réunis et comptés (carte 11b).
+export * from './rates/index.js';
