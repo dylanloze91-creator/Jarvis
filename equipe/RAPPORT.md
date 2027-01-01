@@ -26,7 +26,7 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 - **Réunies ce soir** : la **12** (coder avec Jarvis) et la **15b** (commandes à la voix), deux avis bons chacune. Essais d'après réunion sous Windows : aucun rouge. Suite complète à faire avec l'essai de tout ensemble.
 - **Pour le responsable** : une petite carte à écrire. Quand Jarvis veut changer `package.json` (réglages et dépendances d'un projet), sa carte ne montre pas les lignes : on accepte sans voir. C'est aussi dans la version publiée. Cause sur la 12.
 - **La 15g** (prise universelle) : les questions de suite marchent enfin. Reste un défaut : si tu dis « merci » entre deux demandes, Jarvis perd le fil et peut annoncer un changement qu'il n'a pas fait. Rendue au renfort.
-- **La 18b** (l'appel) : « Stop » marche quand Jarvis parle, mais pas toujours quand il travaille en silence. Rendue au bureau. L'essai de cinq minutes avec ta voix attend cette réparation : rien à faire pour toi.
+- **La 18b** (l'appel) : « Stop » est réparé, tous les contrôles sans toi sont bons. **Pour Dylan** : il reste cinq minutes avec ta voix, quand tu veux. Dis-moi « on essaie l'appel » et j'ouvre le Jarvis d'essai.
 - **Version d'après** : les huit cartes et la **Nuée (18)** sont réunies ; suite complète sous Windows : cœur 11 028, bureau 2 695, aucun rouge. Rien réuni par moi depuis.
 - **Avant un « publie »** : la 15b bonne, puis un essai de tout ensemble dans la fenêtre avec le vrai Qwen 4.
 - **Vérificateur** : relire deux essais que j'ai rendus plus patients (`673c804a`, `d7d12042`), aucun code de Jarvis touché.
