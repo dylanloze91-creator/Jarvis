@@ -9,7 +9,8 @@
  *   node apps/desktop/scripts/apprenti.mjs --etat <mission>
  *
  * Aussi : --niveau 1..4, --genre modify|fix, --depart <commit>, --auteur claude|dylan, --duree <minutes>
- * (45), --traces <dossier>, --ollama <adresse locale>.
+ * (45), --traces <dossier>, --ollama <adresse locale>, --boucle libre|etapes (étapes) : la façon de travailler,
+ * choisie au départ de la mission et gardée pour ses essais suivants.
  *
  * Le projet n'est que lu : l'apprenti travaille dans un clone, sous C:\dev\jarvis-data\apprenti.
  * Un code sensible (réseau, suppression, lancement de programme) n'est jamais exécuté : personne n'est là

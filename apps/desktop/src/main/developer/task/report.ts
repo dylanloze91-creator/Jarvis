@@ -73,6 +73,7 @@ export function buildTaskReport(
       add('Échecs restants :');
       add(...last.newFailures.slice(0, 10).map((failure) => `- ${failure.replace(/\|/g, '/')}`));
     }
+    if (last?.ok && state.noTest) add('Aucun essai ne montre ce changement : essaie-le avant d’appliquer.');
     if (last?.aside?.length) {
       add('Essais rouges sans rapport avec la mission, mis à part :');
       add(...last.aside.slice(0, 10).map((line) => `- ${line.replace(/\|/g, '/')}`));

@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, 
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { EDIT_MARKER, FIX_MARKER, PLAN_MARKER, REVIEW_MARKER } from '@jarvis/core';
+import { BOUCLE_MARKER, EDIT_MARKER, FIX_MARKER, PLAN_MARKER, REVIEW_MARKER } from '@jarvis/core';
 import type { DevConfirmation } from '../../../shared/developerIpc.js';
 import { FakeOllama, type ChatBody, type Reply } from '../models/fakeOllama.testkit.js';
 import { abandonner, accepterCarte, creerMission, faireEssai, jeterCopie, juger, lireFiche, refusCle, testsTouches } from './mission.js';
@@ -20,6 +20,8 @@ let corrige: { mot: string; code: string } | null = null;
 let attendre = 0;
 /** Relecteur qui bloque quand il ne voit pas le calcul (vu avec le vrai Qwen 4, tâche 03a). */
 let exigeant = false;
+/** Tours joués dans la boucle libre (carte 12). */
+let boucles = 0;
 
 const JUSTE = 'export const double = (n) => n * 2;\n';
 const FAUX = 'export const double = (n) => n + 2;\n';
@@ -38,7 +40,8 @@ function apprenti(corps: ChatBody): Reply {
     };
     return { content: `\`\`\`json\n${JSON.stringify(plan)}\n\`\`\`` };
   }
-  if (systeme.includes(EDIT_MARKER)) {
+  if (systeme.includes(EDIT_MARKER) || systeme.includes(BOUCLE_MARKER)) {
+    if (systeme.includes(BOUCLE_MARKER)) boucles += 1;
     if (faits === 0) return { call: { name: 'dev_read_file', arguments: { path: 'src/double.mjs' } } };
     if (faits === 1) return { call: { name: 'dev_write_file', arguments: { path: 'src/double.mjs', content: jet } } };
     if (faits === 2) return { call: { name: 'dev_write_file', arguments: { path: 'notes.txt', content: 'hors plan\n' } } };
@@ -118,6 +121,20 @@ describe('mission de l’apprenti sans fenêtre', () => {
     expect(readdirSync(join(l.dossier, 'projet-taches'))).toEqual([]);
     await expect(jeterCopie(l.dossier, projet)).rejects.toThrow('hors du dossier');
     expect(existsSync(join(projet, 'package.json'))).toBe(true);
+  }, 180_000);
+
+  it('la boucle libre se choisit à la création : sans plan ni carte, et jugée comme les autres (carte 12)', async () => {
+    jet = JUSTE;
+    corrige = null;
+    boucles = 0;
+    const dossier = join(base, 'traces', 'libre');
+    const fiche = await creerMission(dossier, { projet, genre: 'modify', modele: MODELE, niveau: 1, boucle: 'libre', demande: { auteur: 'claude', texte: 'La fonction double doit rendre le double du nombre reçu.' } });
+    expect(fiche.boucle).toBe('libre');
+    const { essai } = await faireEssai({ dossier, dureeMaxMs: 120_000, ollama: faux.url });
+    expect(essai, essai.raison).toMatchObject({ resultat: 'reussi', echecs: [], garde: true });
+    expect(boucles).toBeGreaterThan(2);
+    const cartes = JSON.parse(lire(dossier, 'essai-1/cartes.json')) as { raison?: string }[];
+    expect(cartes.filter((carte) => carte.raison?.includes('hors du plan'))).toEqual([]);
   }, 180_000);
 
   it('un gros modèle demandé fait toutes les étapes, même avec un autre codeur installé ; absent, rien ne part (tâche 03b)', async () => {
