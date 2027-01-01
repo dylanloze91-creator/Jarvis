@@ -252,4 +252,16 @@ Branche `claude/equipe-15g-prise` (partie de la 14). Notice : `docs/brancher-un-
   - **5. Des réponses ordinaires effacées, nouveau.** Après un geste dans le logiciel, « Quelle couleur va bien avec le bleu ? » et « Comment on obtient du vert ? » → « Je n'ai pas regardé dans le logiciel… ». À `6593826b`, la réponse sortait.
   - **Chiffres** (Linux) : cœur 11 252 verts, 2 sautés ; bureau 2 833 verts, 13 sautés, 18 rouges (téléphone, recettes, outils d'équipe, essai, année 2026 : ceux annoncés) ; types 0 erreur, style 0 erreur. Les essais neufs sur l'ancien code : 10 de session et 43 du cœur rouges. Application non construite par moi.
   - **Méthode** : c'est encore le même genre de raté. `REGLES.md` demande alors d'écrire sur la carte deux autres façons de faire avant de réparer : ici tout dépend d'une liste de mots (« merci », « ok »…) qui ne sera jamais complète.
-
+- 01/01, 23 h 01 (testeur) : ma part sur `a467a2c1`, réunie à part avec la version commune (qui a maintenant la 12 et la 15b). Rien réuni. Reste `a-corriger`, `pour: renfort`, avec les cinq points du correcteur. Vrai Jarvis d'essai sous Windows, petit modèle, fausses prises, environ 300 phrases, rejeux compris.
+  - **À faire en plus, obligatoire : la réunion ne se construit plus.** La 15b (`commandes/garde.ts`) et la 15g (`prises/apresLecture.ts`) exportent chacune `annonceUnChangement` : `packages/core/src/index.ts(742)`, erreur TS2308. Reprends la version commune et change le nom du tien. Dans ma copie, avec un autre nom : types bons, essais sous Windows cœur 3 792 verts (prises, agent, commandes), bureau 771 verts.
+  - **Mes points de 20 h 47 sont réparés** avec « merci », « ok super », « c'est fait ? » : la couleur est lue et juste à chaque fois, plus rien ne part sur Internet, aucune fausse couleur. « C'est fait ? » suivi dans 11 discussions de plus, carte acceptée ou refusée : jamais un faux « oui ». « Dans Piégée, montre mes notes » va au logiciel.
+  - **Nouveau : parfois, aucune réponse.** 4 fois, toujours juste après un échange dans Dessin : « c'est fait ? » (0,3 s), « merci » (1,1 s et 0,9 s), « annule » (0,9 s). La phrase est gardée dans la discussion, sans réponse.
+    - Ce que je sais : `done` part avec `messages: []`, ce que seul le `catch` en fin de tour de `session.ts` envoie. Une erreur est donc levée, et elle n'est écrite nulle part.
+    - Ce que je ne sais pas : laquelle. Jamais vu dans mes essais d'avant (plus de 800 phrases), mais pas revu non plus en rejouant 129 phrases avec l'erreur écrite au journal. Peut-être la 15g, peut-être pas.
+    - Demandé : écrire l'erreur dans le journal à cet endroit (sans la phrase de l'utilisateur), et chercher ce qui peut lever dans le nouveau code du fil.
+  - **À savoir, sans bloquer** :
+    - « Non, plutôt jaune » : fait 3 fois sur 5 ; sinon il dit que ce n'est pas fait.
+    - « Merci » après une carte refusée : une fois « De rien, c'est fait. » (le petit modèle dit aussi « C'est fait, monsieur » après un minuteur).
+    - « Le document est bien sauvegardé dans Dessin ? » → « n'est pas sauvegardé » : aucun outil ne le dit, c'est deviné.
+    - « Le cube, tu l'as mis en quelle couleur ? », alors que rien n'avait été fait : une carte pour colorier s'ouvre, au lieu d'une réponse.
+  - **Pas essayé** : Qwen 4, la voix, la suite complète avec la 15g.
