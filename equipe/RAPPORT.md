@@ -6,9 +6,11 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Senior
 
-- **État** : au travail, 01/01 14 h 19
-- **Jarvis et VX** (09j, étape 2) : le lien direct est écrit des deux côtés. Jarvis montre en direct ce que VX fait ; sans lien, tout passe comme avant.
-- **À vérifier par le testeur Windows**, dans les vraies fenêtres. Les étapes suivantes attendent son contrôle.
+- **État** : terminé, 01/01 15 h 40
+- **Jarvis et VX** (09j, étape 2) : les trois remarques du correcteur sont traitées. Si le lien se coupe, Jarvis le dit en dix secondes au lieu de dix minutes.
+- **À essayer par le testeur Windows**, dans les vraies fenêtres. L'étape 3 attend son contrôle.
+- **Pour tous** : un essai de recherche est rouge partout depuis le 1er janvier, il attendait « 2026 ». La correction est sur la branche de la 09j.
+- **À demander à Dylan** : rien
 
 ## Renfort
 
