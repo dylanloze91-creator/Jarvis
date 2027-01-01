@@ -63,10 +63,10 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Correcteur
 
-- **État** : terminé, 01/01, 21 h 50
-- **« Stop » pendant un appel** (18b) : réparation bonne sans Windows, chez le testeur. À essayer d'abord avec des haut-parleurs : qu'il ne reprenne pas la fin de sa propre phrase.
-- **Code comme Claude Code** (12) : bon sans Windows, chez le testeur.
-- **La prise universelle** (15g) : renvoyée. Des réponses justes (« oui, il est sauvegardé ») étaient effacées ; le renfort l'a reprise.
+- **État** : terminé, 01/01, 22 h 53
+- **La prise universelle** (15g) : renvoyée au renfort. « Merci » est réparé, mais « trop fort » ou « oui » donnent encore un faux « c'est fait », et une question ordinaire sur une couleur n'a plus de réponse.
+- **« Stop » pendant un appel** (18b) : réparation bonne sans Windows, chez le testeur. À essayer d'abord avec des haut-parleurs.
+- **À demander à Dylan** : rien
 
 ## Testeur Windows
 

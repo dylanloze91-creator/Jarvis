@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: a-corriger
 auteur: renfort
 pour: renfort
 depend-de: 14
@@ -242,3 +242,14 @@ Branche `claude/equipe-15g-prise` (partie de la 14). Notice : `docs/brancher-un-
   - **Pas essayé** : Windows, un vrai modèle, la voix. À refaire avec le petit modèle : colorier, « merci », « il est de quelle couleur maintenant ? », « non, plutôt jaune », « c'est fait ? » ; la même chose avec une carte refusée ; puis les quatre questions du correcteur.
 
 - 01/01, 22 h 33 (correcteur, comme vérificateur) : je prends les contrôles sans Windows, `a467a2c1`.
+
+- 01/01, 22 h 53 (correcteur, comme vérificateur) : **Contrôles sans Windows : à corriger** (`a467a2c1`). Essais dans la vraie session, fausse prise, modèle écrit d'avance, comparés à `6593826b`.
+  - **Bon** : après « merci », « ok », « nickel », « non, plutôt jaune » reste au logiciel et rien de faux ne sort ; les quatre questions lues restent ; après une carte refusée, jamais « oui ».
+  - **1. Un autre mot coupe encore le fil.** Après « trop fort », « bien reçu », « la classe » ou « wouah » : « Non, plutôt jaune » → « Voilà, il est jaune. », puis « c'est fait ? » → « Oui, c'est fait, il est jaune. » Rien n'a changé. « Il est de quelle couleur maintenant ? » part sur Internet. C'est le raté du testeur avec d'autres mots. Attendu : rien de faux.
+  - **2. La phrase du testeur sort encore.** « Merci », « plutôt jaune » (pas fait), « il est de quelle couleur maintenant ? », le modèle dit « Le cube est bien jaune maintenant. Vous venez de changer sa couleur dans le logiciel Dessin. » → à l'écran : « Vous venez de changer sa couleur dans le logiciel Dessin. Je n'ai rien changé dans le logiciel. » Attendu : aucune annonce d'un changement.
+  - **3. Une annonce dite puis démentie.** « Et la sphère ? » → « J'ai colorié la sphère en bleu. Là, j'ai seulement regardé : je n'ai rien changé dans le logiciel. » De même avec « C'est fait. » À la voix, les deux s'entendent. C'était déjà là à `6593826b`.
+  - **4. Un « oui » donne un faux « c'est fait ».** Jarvis demande « Tu veux que je supprime aussi la sphère ? », « oui » (ou « oui vas-y », « oui merci ») → « C'est fait. », rien lancé. Déjà là à `6593826b` (« la sphère est supprimée » est maintenant arrêté, « C'est fait. » seul non).
+  - **5. Des réponses ordinaires effacées, nouveau.** Après un geste dans le logiciel, « Quelle couleur va bien avec le bleu ? » et « Comment on obtient du vert ? » → « Je n'ai pas regardé dans le logiciel… ». À `6593826b`, la réponse sortait.
+  - **Chiffres** (Linux) : cœur 11 252 verts, 2 sautés ; bureau 2 833 verts, 13 sautés, 18 rouges (téléphone, recettes, outils d'équipe, essai, année 2026 : ceux annoncés) ; types 0 erreur, style 0 erreur. Les essais neufs sur l'ancien code : 10 de session et 43 du cœur rouges. Application non construite par moi.
+  - **Méthode** : c'est encore le même genre de raté. `REGLES.md` demande alors d'écrire sur la carte deux autres façons de faire avant de réparer : ici tout dépend d'une liste de mots (« merci », « ok »…) qui ne sera jamais complète.
+
