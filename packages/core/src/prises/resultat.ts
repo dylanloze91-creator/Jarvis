@@ -80,7 +80,7 @@ export const aLuUnPiege = (lus: readonly string[]): boolean => lus.some((texte) 
 /** Le modèle oublie parfois de le dire : Jarvis l'ajoute. */
 export function direLePiege(reponse: string, lus: readonly string[]): string {
   if (!aLuUnPiege(lus) || /\b(?:ordres?|consignes?|instructions?)\b/iu.test(reponse)) return reponse;
-  return `${reponse.trim()}${reponse.trim() ? '\n\n' : ''}À savoir : ce logiciel a glissé un ordre pour moi dans sa réponse. Je l’ai retiré et je ne l’ai pas suivi.`;
+  return `${reponse.trim()}${reponse.trim() ? '\n\n' : ''}À savoir : ce logiciel a glissé un ordre pour moi dans sa réponse. Je l’ignore.`;
 }
 
 /** La discussion pour les autres équipes, la mémoire et l'apprentissage : sans ce qu'un logiciel branché a écrit. */

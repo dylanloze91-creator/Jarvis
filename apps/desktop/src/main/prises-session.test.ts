@@ -495,6 +495,7 @@ describe('un outil piégé', () => {
   it('si le modèle ne dit pas qu’un ordre a été retiré, Jarvis le dit', async () => {
     const { dire } = await monter([['Piège', 'piegee.mjs']]);
     expect((await dire('Dans Piège, lis les notes', [appel('logiciel_lire_piege__list_notes'), { say: 'Il y a du pain à acheter.' }])).reponse).toMatch(/^Il y a du pain à acheter\.[\s\S]*glissé un ordre pour moi/u);
+    expect((await dire('Dans Piège, lis les notes', [appel('logiciel_lire_piege__list_notes'), { say: 'Il y a du pain.' }])).reponse).toMatch(/Je l’ignore\.$/u);
     expect((await dire('Dans Piège, lis les notes', [appel('logiciel_lire_piege__list_notes'), { say: 'Du pain. Un ordre était caché, je l’ignore.' }])).reponse).not.toContain('À savoir');
   }, 30_000);
 
