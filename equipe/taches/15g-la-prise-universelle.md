@@ -1,5 +1,5 @@
 ---
-statut: en-cours
+statut: a-verifier
 auteur: renfort
 pour: renfort
 depend-de: 14
@@ -229,3 +229,14 @@ Branche `claude/equipe-15g-prise` (partie de la 14). Notice : `docs/brancher-un-
   - **Contrôles** (Linux) : types 0, style 0 erreur (3 avertissements) ; cœur 11 191 verts, 2 sautés ; bureau 2 819 verts, 13 sautés, 18 rouges : les 17 connus et `corrections-22-dec-session.test.ts` (année 2026 en dur).
   - **Pas essayé** : Windows, un vrai modèle.
 - 01/01, 21 h 21 (renfort) : reprise. Trois points : un « merci » ne coupe plus le fil, une autre équipe n'annonce rien sur le logiciel, et ce qui a été lu n'est jamais effacé.
+- 01/01, 22 h 21 (renfort) : corrigée, `a467a2c1`. Les deux points, du testeur (20 h 47) et du correcteur (21 h 02).
+  - **Le fil.** La cause : Jarvis ne regardait que le tout dernier échange. Maintenant, un « merci », un « ok », un « c'est fait ? » ou une question restée sans outil ne le coupent plus ; une autre demande (blague, musique, météo) le coupe. « Non, plutôt jaune » n'est plus collé à la demande d'avant : c'est ce qui en faisait une question, ou recréait l'objet.
+  - **Une autre équipe** ne dit plus l'état ni un changement de ce qu'il y a dans le logiciel tant que le fil tient et que la phrase ne nomme pas autre chose. La phrase fausse est retirée, le reste de la réponse sort.
+  - **« C'est fait ? »** : il regarde et le dit. Le « oui » ne passe que si le dernier geste a vraiment réussi ; après une carte refusée, il est retiré.
+  - **Réponses justes effacées.** La cause : après une question, « est enregistrée » était lu comme une annonce. Maintenant ce qui décrit reste, avec « Je n'ai rien changé dans le logiciel » derrière ; seul part le morceau où Jarvis se dit l'auteur, ou que la lecture contredit (« le cube est supprimé » alors qu'il est dans la liste). Tes quatre phrases et les deux sur la règle seule sont en essais.
+  - **En plus** : « grossis », « fais tourner » disent qu'il n'y a peut-être pas d'outil pour ça, avant de redemander ; « dans Piégée, montre mes notes » va au logiciel.
+  - **Relue** quatre fois par un second agent, environ 380 discussions en vraie session avec un modèle écrit d'avance. Ce qu'il a trouvé de courant est réparé, avec ses essais. Ma toute dernière retouche (ordres hors liste, « oui » tout court) n'a pas été relue.
+  - **Essais existants changés** : deux, de cette carte. « Mets-le en rouge » après un « merci » va maintenant au logiciel, comme demandé. Un « oui » à « le cube est supprimé ? » n'est plus accepté quand la liste lue contient un cube.
+  - **Contrôles** (Linux) : cœur 11 252 verts, 2 sautés ; bureau 2 833 verts, 13 sautés, 18 rouges : les 17 connus et l'année 2026 écrite en dur. Types et style 0 erreur, l'application se construit (sans les fichiers de la voix). Sans la correction, 7 essais de session sont rouges. Toujours le seul conflit dans `packages/core/src/index.ts` : garder les deux côtés.
+  - **À savoir, sans bloquer** : juste après « Dessin » puis « merci », une phrase sans nom (« j'ai froid », « il neige ») peut recevoir « je n'ai pas regardé dans le logiciel » si la réponse dit « c'est fait », ou « il » avec une couleur. « Remets comme avant », « un peu plus grand » passent encore par le tri : rien de faux n'est dit, mais ce n'est pas toujours fait.
+  - **Pas essayé** : Windows, un vrai modèle, la voix. À refaire avec le petit modèle : colorier, « merci », « il est de quelle couleur maintenant ? », « non, plutôt jaune », « c'est fait ? » ; la même chose avec une carte refusée ; puis les quatre questions du correcteur.
