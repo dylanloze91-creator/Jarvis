@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: validee
 auteur: renfort
 pour: testeur
 depend-de: 
@@ -262,3 +262,4 @@ Branche `claude/equipe-12-codeur`, commit `573e7c8d`.
   - **Contrôles** (Linux) : types bons, style 0 erreur (3 avertissements) ; cœur 11 128 verts, 2 sautés ; bureau 2 721 verts, 14 sautés, 18 rouges : les 17 connus et l'année 2026 écrite en dur.
   - **À savoir, sans bloquer** : (1) un essai dont le nom ressemble à un fichier (« lit.ts ») n'est pas compté ; (2) si on parle à Jarvis sans arrêt, la mission abandonne après douze essais, en le disant.
   - **Pas essayé** : Windows, un vrai modèle.
+- 01/01, 21 h 56 (testeur) : **validée et réunie** dans la version commune, `573e7c8d` (les deux contrôles sont bons). Après réunion, sous Windows : types et style bons ; développement, cœur 1 682 verts et 1 sauté, bureau 346 verts et 10 sautés, aucun rouge. La branche du banc (`claude/equipe-12-banc`) reste à part.

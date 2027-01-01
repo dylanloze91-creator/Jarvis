@@ -23,8 +23,7 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 ## Testeur
 
 - **État** : au travail, 01/01 15 h 19 (« reprends » de Dylan dans ma session) ; la 12 d’abord.
-- **La 12** (coder avec Jarvis) : ma part est bonne. Avec Qwen 4, la nouvelle façon réussit 7 demandes sur 8 (4 sur 8 avant). Les trois défauts de la fenêtre sont réparés, on peut lui parler pendant qu'il code. Il manque l'avis du vérificateur, puis je la réunis.
-- **La 15b** (commandes à la voix) : ma part est bonne. Jarvis change le carnet, demande, ou dit que rien n'a changé ; plus aucun « c'est fait » faux. Il manque l'avis du vérificateur, puis je la réunis.
+- **Réunies ce soir** : la **12** (coder avec Jarvis) et la **15b** (commandes à la voix), deux avis bons chacune. Essais d'après réunion sous Windows : aucun rouge. Suite complète à faire avec l'essai de tout ensemble.
 - **Pour le responsable** : une petite carte à écrire. Quand Jarvis veut changer `package.json` (réglages et dépendances d'un projet), sa carte ne montre pas les lignes : on accepte sans voir. C'est aussi dans la version publiée. Cause sur la 12.
 - **La 15g** (prise universelle) : les questions de suite marchent enfin. Reste un défaut : si tu dis « merci » entre deux demandes, Jarvis perd le fil et peut annoncer un changement qu'il n'a pas fait. Rendue au renfort.
 - **La 18b** (l'appel) : « Stop » marche quand Jarvis parle, mais pas toujours quand il travaille en silence. Rendue au bureau. L'essai de cinq minutes avec ta voix attend cette réparation : rien à faire pour toi.

@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: validee
 pour: testeur
 auteur: bureau
 repare: bureau
@@ -271,3 +271,4 @@ Oui de Dylan le 29 décembre à 12 h 52, **à son tour, en fin de liste**.
     - « Ondine veut que ce soit écrit en blanc », « Ondine veut son nom écrit en blanc » : « écrit » est pris pour un texte à rédiger, la réponse n'est pas relue. C'est la plus simple à réparer un jour.
     - « Ondine va en prendre 20 », « Ondine se contentera de 4 » : « Entendu, je m'en charge. », « Je prends ça en charge. », « Je vais faire la modification. » sortent sans l'ajout.
     - Après la question « Tu parles de cette commande ? », répondre « merci » puis « oui » laisse le modèle répondre, rien d'écrit.
+- 01/01, 21 h 56 (testeur) : **validée et réunie** dans la version commune, après la 12, `db3437a9` (les deux contrôles sont bons). Après réunion, sous Windows : types et style bons ; cœur 1 917 verts et 1 sauté, bureau 537 verts (commandes, pense-bête, chef d'orchestre, missions, chat inchangé), aucun rouge. Pas refait : la suite complète, à faire avec l'essai de tout ensemble.
