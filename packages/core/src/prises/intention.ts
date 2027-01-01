@@ -445,7 +445,7 @@ const VIENT_DE_CHANGER = /\b(?:maintenant|desormais|dorenavant|a present|a jour|
  * Fil encore tenu (« merci », « remets comme avant ») : « il est jaune » suffit. Plus loin, ou s'il parle d'autre
  * chose : seulement un changement dit d'un objet nommé là-bas (« le cube est jaune désormais »).
  */
-export function affirmeSurLeLogiciel(history: readonly ChatMessage[], demande: string, branches: readonly string[], annonce: (phrase: string) => boolean): ((phrase: string) => boolean) | null {
+export function affirmeSurLeLogiciel(history: readonly ChatMessage[], demande: string, branches: readonly string[], annonce: (phrase: string) => boolean, redit: (phrase: string, gestes: string) => boolean = () => false): ((phrase: string) => boolean) | null {
   const fil = filDuLogiciel(history, branches);
   const logiciel = fil?.logiciel ?? logicielDAvant(history, ECHANGES_RELUS);
   if (!logiciel || !branches.includes(logiciel)) return null;
@@ -469,6 +469,8 @@ export function affirmeSurLeLogiciel(history: readonly ChatMessage[], demande: s
   return (phrase) => {
     const dit = plat(phrase);
     if (DIT_QU_IL_NE_SAIT_PAS.test(dit)) return false;
+    // « Avec plaisir, le cube est bleu maintenant » : c'est ce qui vient d'être fait, et rien d'autre.
+    if (fil !== null && fait && redit(phrase, gestes)) return false;
     if (ordre && !/[?]\W*$/u.test(dit) && (annonce(phrase) || DIT_UN_ETAT.test(dit) || /\b(?:il|elle) a\b/u.test(dit))) return true;
     if (!tenu) return nommee.test(dit) && VIENT_DE_CHANGER.test(dit) && (annonce(phrase) || UNE_COULEUR.test(dit) || /\b(?:viens|venez|venons) d(?:e |')/u.test(dit));
     // « C'est bon, pas de souci », « voilà ! » répondent à un merci : rien n'y est dit du logiciel.
@@ -494,7 +496,9 @@ const ACTES: readonly RegExp[] = ['suppr|effac|enlev|retir|vire|delet|remov|clea
 /** Le geste annoncé est-il de la sorte de celui qui a été fait ? « J'ai agrandi le cube » n'est pas « colorie le cube ». */
 export function memeActe(phrase: string, gestes: string): boolean {
   const faits = plat(gestes.replace(/\{.*\}/gu, ' '));
-  const dits = ACTES.filter((acte) => acte.test(plat(phrase)));
+  // « En la centrant » dit comment ; « ajouter de la couleur », c'est colorier.
+  const dit = plat(phrase).replace(/\ben (?:le |la |les |l')?[a-z]+ant\b/gu, ' ').replace(/\bajout\w* (?:de la |une |du )(?=couleur|rouge|bleu|vert|jaune)/gu, ' color ');
+  const dits = ACTES.filter((acte) => acte.test(dit));
   return !dits.length || !ACTES.some((acte) => acte.test(faits)) || dits.every((acte) => acte.test(faits));
 }
 
@@ -519,7 +523,13 @@ export function dernierGesteFait(history: readonly ChatMessage[]): false | 'fait
  * lance rien. « Parfait », « ok merci » peuvent répondre à ce qui précède la question : ce n'est pas un oui.
  */
 const ACCORD = /^(?:(?:ah|eh|ben|bah|bon|euh|mais|jarvis|et|ok|d'accord|allez|merci)[ ,.!]+)*(?:oui|ouais|ouaip|yes|yep|si|ok|okay|d'accord|dac|vas[- ]y|allez|go|fais[- ](?:le|la|les|ca)|supprime[- ](?:le|la|les)|volontiers|avec plaisir|absolument|carrement|exactement|evidemment|bien sur|bien entendu|grave|je (?:le )?veux bien|pourquoi pas|bonne idee|ca marche|s'il te plait|stp)(?![a-z])/u;
-const ACCORD_ABIME = /\b(?:non|nan|pas(?! de (?:souci|probleme))|ni|mais|enfin|plutot|seulement|juste|sauf|apres|plus tard|demain|attends?|d'abord|sans|garde|laisse)\b|^(?:ok|okay|d'accord|dac)[ ,.!]+merci/u;
+/** Tous les mots comptent : « ok stop », « oui bof », « allez bonne nuit » commencent bien et n'accordent rien. */
+const MOTS_D_ACCORD = new Set('oui ouais ouaip yes yep si ok okay d accord dac vas y allez go volontiers avec plaisir absolument carrement exactement evidemment bien sur entendu grave je veux bonne idee ca marche s il te plait stp merci jarvis ah eh ben bah euh bon fais le la les aussi maintenant tout de suite alors tu peux super parfait'.split(' '));
+function accorde(reponse: string, offre: string): boolean {
+  if (!ACCORD.test(reponse) || /^(?:(?:ah|bon) )?(?:ok|okay|d'accord|dac)[ ,.!]+merci/u.test(reponse)) return false;
+  const verbes = mots(plat(offre)).filter((mot) => mot.length > 4).map((mot) => mot.slice(0, 5));
+  return mots(reponse.replace(/^mais |pourquoi pas/gu, ' ')).every((mot) => MOTS_D_ACCORD.has(mot) || verbes.some((verbe) => mot.startsWith(verbe)));
+}
 /**
  * Carte 15g — « Tu veux que je supprime aussi la sphère ? » — « oui » : l'ordre complet, pour que ce soit l'équipe
  * Logiciels qui le fasse, avec sa carte. Un « oui » seul allait à la Conversation, qui répondait « c'est fait ».
@@ -531,11 +541,12 @@ export function offreAcceptee(texte: string, history: readonly ChatMessage[], br
   const dit = avant.at(-1);
   if (!fil || dit?.role !== 'assistant') return null;
   const reponse = plat(texte);
-  if (mots(reponse).length > 6 || /[?]/u.test(reponse) || !ACCORD.test(reponse) || ACCORD_ABIME.test(reponse.replace(/pourquoi pas|^mais/gu, '')) || changeDeSujet(texte) || autreSujet(texte) || GESTE_DE_SUITE.test(reponse)) return null;
+  if (mots(reponse).length > 6 || /[?]/u.test(reponse)) return null;
   const question = /[^.!?\n]*\?[\s»"*_)]*$/u.exec(dit.content)?.[0].replace(/[*_]/gu, '').trim();
   const offre = question && /(?<!\p{L})(?:que j(?:e |['’])|^(?:et )?j(?:e |['’]))(?<acte>[^?]+)/iu.exec(question)?.groups?.acte?.trim();
   // « Je supprime lequel ? » attend un nom, pas un oui.
   if (!offre || / ou |(?<!\p{L})(?:quel|lequel|laquelle|lesquel|quoi|combien)/iu.test(question!)) return null;
+  if (!accorde(reponse, offre)) return null;
   const ordre = `Je veux que tu ${offre}`;
   // « … que je la renomme en Lune ? » : le nouveau nom est libre.
   return geste(ordre) && !autreSujet(ordre.replace(/ en \p{Lu}.*$/u, ''), chosesNommees(avant).noms) ? `${ordre} dans ${fil.logiciel}` : null;

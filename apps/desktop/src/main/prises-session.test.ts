@@ -620,7 +620,7 @@ describe('une question sur ce que contient le logiciel', () => {
       expect((await dire(phrase, [{ say: dit }, { say: dit }])).reponse, phrase).toBe(dit);
   }, 30_000);
 
-  it.each(['oui', 'Oui vas-y', 'Oui merci', 'Je veux bien', 'Carrément'])('Jarvis propose de supprimer le cube, « %s » : l’ordre part dans le logiciel, jamais un faux « c’est fait »', async (accord) => {
+  it.each(['oui', 'Oui vas-y', 'Oui merci', 'Je veux bien', 'Carrément', 'Ok vas-y supprime-le', 'Oui s’il te plaît', 'Pourquoi pas'])('Jarvis propose de supprimer le cube, « %s » : l’ordre part dans le logiciel, jamais un faux « c’est fait »', async (accord) => {
     const monte = async () => {
       const { dire } = await monter();
       await dire('Dans Dessin, ajoute une sphère', [appel(CREER, { type: 'sphere', name: 'Bille' }), { say: 'La sphère est là. Tu veux que je supprime aussi le cube ?' }]);
@@ -636,7 +636,7 @@ describe('une question sur ce que contient le logiciel', () => {
   }, 30_000);
 
   it('il refuse l’offre, ou parle d’autre chose : rien ne part dans le logiciel', async () => {
-    for (const phrase of ['Non', 'Non merci', 'Laisse tomber', 'Pas la peine', 'Hors de question', 'Mais non', 'Certainement pas', 'Garde-le', 'Oui enfin non', 'Bof', 'J’hésite', 'Bonne nuit', 'Ok merci', 'Oui mais plus tard', 'Mets du jazz', 'Raconte une blague', 'Merci']) {
+    for (const phrase of ['Non', 'Non merci', 'Laisse tomber', 'Pas la peine', 'Hors de question', 'Mais non', 'Certainement pas', 'Garde-le', 'Oui enfin non', 'Bof', 'J’hésite', 'Bonne nuit', 'Ok merci', 'Oui mais plus tard', 'Ok stop', 'Oui stop', 'Ok c’est bon', 'Oui bof', 'Ok on verra', 'Allez bonne nuit', 'Si jamais', 'S’il te plaît arrête', 'Mets du jazz', 'Raconte une blague', 'Merci']) {
       const { dire } = await monter();
       await dire('Dans Dessin, supprime le cube', [appel(SUPPRIMER, { name: 'Cube' }), { say: 'Le cube est supprimé. Tu veux que je supprime aussi la sphère ?' }]);
       const tour = await dire(phrase, [{ say: 'D’accord.' }]);
@@ -674,6 +674,13 @@ describe('une question sur ce que contient le logiciel', () => {
     await autre.prises.regler('dessin', 'list_objects', 'lecture');
     await autre.dire('Dans Dessin, ajoute une sphère rouge qui s’appelle Bille', [appel(CREER, { type: 'sphere', name: 'Bille' }), { say: 'Voilà.' }]);
     for (const dit of ['J’ai ajouté la bille sur le plan.', 'Oui, c’est fait, la boule est à côté du cube.', 'J’ai créé une balle rouge dans la pièce.']) expect((await autre.dire('C’est bon ?', [{ say: dit }, { say: dit }])).reponse).toContain(dit);
+  }, 30_000);
+
+  it('« tu l’as agrandi ? », alors qu’il a été colorié : pas de « oui » ; le geste vrai, lui, sort seul', async () => {
+    const { dire } = await bleuir();
+    for (const [phrase, dit] of [['Tu l’as agrandi ?', 'Oui, il est plus grand.'], ['Et tu l’as enregistré ?', 'Oui, c’est enregistré.']] as const) expect((await dire(phrase, [{ say: dit }, { say: dit }])).reponse, phrase).not.toMatch(/oui/iu);
+    for (const dit of ['J’ai remplacé le gris du cube par du bleu.', 'J’ai ajouté de la couleur au cube.', 'Le cube est maintenant en bleu.']) expect((await dire('C’est bon ?', [{ say: dit }, { say: dit }])).reponse).toBe(dit);
+    for (const dit of ['Avec plaisir, j’ai mis le cube en bleu.', 'Merci, le cube est bien bleu maintenant.']) expect((await dire('Trop fort', [{ say: dit }, { say: dit }])).reponse).toBe(dit);
   }, 30_000);
 
   it('une carte refusée, puis « merci » : pas de « c’est fait »', async () => {

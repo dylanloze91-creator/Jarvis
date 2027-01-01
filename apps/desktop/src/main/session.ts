@@ -176,6 +176,7 @@ import {
   dernierGeste,
   dernierGesteFait,
   offreAcceptee,
+  reditLeGeste,
   filDuLogiciel,
   suiteDuLogiciel,
   lectureDOffice,
@@ -1788,7 +1789,7 @@ export class ChatSession {
             // Et tant que la discussion en parle, une autre équipe ne dit pas ce qu'il y a dedans.
             softwareDone: dernierGesteFait(messages),
             softwareGesture: dernierGeste(messages),
-            softwareClaim: this.software().length > 0 ? affirmeSurLeLogiciel(messages, asks(), this.software(), annonceDansLeLogiciel) : null,
+            softwareClaim: this.software().length > 0 ? affirmeSurLeLogiciel(messages, asks(), this.software(), annonceDansLeLogiciel, reditLeGeste) : null,
             // Carte 04m : la lecture d'office est coupée quand on se reprend ; une météo ou un cours ne sort alors jamais sans relevé.
             ...(repaired && planCurrentInfoTurn(input.text, new Date(), settings.homeLocation ?? null).action !== 'none' ? { mustRead: true } : {}),
           },

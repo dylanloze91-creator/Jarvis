@@ -168,8 +168,18 @@ function vraiDuGeste(phrase: string, demande: string, lu: string, gestes: string
   }
   const dites = COULEUR.filter(([dite]) => dite.test(sansNegation(phrase)));
   // « Le cube gris est devenu bleu » : une des couleurs suffit.
-  return !dites.length || !COULEUR.some(([, une]) => une.test(fait)) || dites.some(([, lue]) => lue.test(fait));
+  // « J'ai mis la boîte en vert », alors que le geste l'a seulement renommée.
+  if (dites.length && !COULEUR.some(([, une]) => une.test(fait))) return !/\b(?:mise?s?|passee?s?|colori\w*|peinte?s?)\b.*\ben\b/u.test(plat(phrase));
+  return !dites.length || dites.some(([, lue]) => lue.test(fait));
 }
+/** Loin du logiciel, sans relecture : seule une couleur qui est celle du geste peut être redite (« le cube est bien bleu »). */
+export function reditLeGeste(phrase: string, gestes: string): boolean {
+  const dites = COULEUR.filter(([dite]) => dite.test(sansNegation(phrase)));
+  return dites.length > 0 && dites.every(([, lue]) => lue.test(plat(gestes))) && !/\d|\?/u.test(phrase) && vraiDuGeste(phrase, '', '', gestes);
+}
+/** « Tu l'as agrandi ? » : la question nomme un geste, et ce n'est pas celui qui a été fait. Un « oui » y est faux. */
+const ACTE_DEMANDE = /\b(?:tu (?:l'|les |lui )?as|t'as|t'es|vous (?:l'|les )?avez)\b/u;
+const DIT_OUI = /^\P{L}*(?:oui|ouais|absolument|tout à fait|exact|effectivement|bien sûr)(?!\p{L})/u;
 const SEUL = /^\P{L}*(?:(?:oui|non|ok|voilà|d'accord|bien|alors|parfait|très|super)\P{L}*)*$/u;
 /** La phrase sans ses morceaux faux : « c'est bon, j'ai la liste : un cube gris » garde la liste. `''` : rien n'en reste. */
 function sansLeFaux(phrase: string, demande: string, lu: string): string {
@@ -211,6 +221,7 @@ export function apresLecture(reponse: string, demande: string, lu: string, dejaA
     const corriger = (phrase: string): string => {
       if (!montre.includes(phrase)) return phrase;
       if (incertain) return annonces.has(phrase) || pasLu(phrase, demande, lu) ? '' : phrase;
+      if (dejaAgi && gestes && ACTE_DEMANDE.test(plat(demande)) && DIT_OUI.test(lire(phrase)) && !memeActe(demande, gestes)) return '';
       if (dejaAgi && gestes && (annonces.has(phrase) || seDitAuteur(phrase, demande))) {
         if (!vraiDuGeste(phrase, demande, lu, gestes)) return sansLeFaux(phrase, demande, lu);
         // « J'ai mis le cube en bleu, la lampe est rouge » : le geste est vrai, le reste se vérifie.
@@ -225,7 +236,7 @@ export function apresLecture(reponse: string, demande: string, lu: string, dejaA
     const change = corrigees.some((phrase, index) => phrase !== phrases[index]);
     const doute = change || incertain || montre.some((phrase) => annonces.has(phrase) || (DOUTE.test(lire(phrase)) && !DIT_NON.test(lire(phrase)) && !DOUTE.test(lire(demande))) || pasLu(phrase, demande, lu));
     // Tout ce qui est annoncé est le geste qui vient d'être fait : le démentir derrière serait faux.
-    if (dejaAgi && gestes && !change && !incertain && montre.every((phrase) => !pasLu(phrase, demande, lu) && (!DOUTE.test(lire(phrase)) || annonces.has(phrase)))) return { texte: reponse, relancer: false, corrige: false };
+    if (dejaAgi && gestes && !change && !incertain && montre.every((phrase) => annonces.has(phrase) || (!pasLu(phrase, demande, lu) && (!DOUTE.test(lire(phrase)) || vraiDuGeste(phrase, demande, lu, gestes))))) return { texte: reponse, relancer: false, corrige: false };
     const dejaDit = /(?<!\p{L})rien (?:changé|modifié)(?!\p{L})/u.test(lire(reponse));
     if (!doute || (dejaDit && !change)) return { texte: reponse, relancer: false, corrige: false };
     const reste = corrigees.filter(Boolean);
