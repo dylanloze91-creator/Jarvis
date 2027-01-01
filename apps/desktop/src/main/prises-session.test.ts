@@ -523,6 +523,28 @@ describe('une question sur ce que contient le logiciel', () => {
     }
   }, 30_000);
 
+  it('un geste réussi n’est jamais nié ensuite', async () => {
+    for (const [ordre, geste, question, dit] of [
+      ['Dans Dessin, ajoute un cylindre', appel(CREER, { type: 'cylinder', name: 'Tube' }), 'C’est fait ?', 'Oui, j’ai ajouté le cylindre.'], ['Dans Dessin, ajoute une sphère', appel(CREER, { type: 'sphere' }), 'C’est fait ?', 'Oui, elle est ajoutée.'],
+      ['Dans Dessin, supprime le cube', appel(SUPPRIMER, { name: 'Cube' }), 'Ça a marché ?', 'Oui, ça a marché.'], ['Dans Dessin, supprime le cube', appel(SUPPRIMER, { name: 'Cube' }), 'T’es sûr ?', 'Oui, il n’est plus là.'],
+    ] as const) {
+      const { dire, prises } = await monter();
+      await prises.regler('dessin', 'list_objects', 'lecture');
+      await dire(ordre, [geste, { say: 'Voilà.' }]);
+      await dire('Merci', [{ say: 'De rien.' }]);
+      const tour = await dire(question, [{ say: dit }, { say: dit }]);
+      expect(tour.equipe, question).toEqual(['logiciels']);
+      expect(tour.reponse, `${question} ${dit}`).toMatch(new RegExp(`^${dit.replace('.', '\\.')}`, 'u'));
+    }
+  }, 60_000);
+
+  it.each([['Je suis fatigué', 'Repose-toi, je vais te laisser tranquille.'], ['J’ai faim', 'Je vais te proposer un truc simple.'], ['Tu peux m’aider ?', 'Bien sûr, je vais t’aider. Dis-moi tout.'], ['Je suis en retard', 'Dépêche-toi alors, c’est parti !']])('après Dessin et « merci », « %s » reçoit sa réponse', async (phrase, dit) => {
+    const { dire } = await monter();
+    await dire('Dans Dessin, colorie le cube en bleu', [appel(COULEUR, { name: 'Cube', color: 'bleu' }), { say: 'Le cube est bleu.' }]);
+    await dire('Merci', [{ say: 'De rien.' }]);
+    expect((await dire(phrase, [{ say: dit }, { say: dit }])).reponse).toBe(dit);
+  }, 30_000);
+
   it('un mot que la règle ne connaît pas, après « merci » : rien de faux n’est dit par l’autre équipe', async () => {
     for (const [phrase, dit] of [['Remets comme avant', 'C’est remis comme avant.'], ['Un peu plus grand', 'Voilà, il fait 3 mètres.'], ['Tu l’as bien mis en bleu ?', 'Oui, il est jaune.']] as const) {
       const { dire } = await monter();

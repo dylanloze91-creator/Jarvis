@@ -56,7 +56,7 @@ const COULEUR: readonly [RegExp, RegExp][] = [
   ['roug', 'red'], ['bleu', 'blue'], ['vert', 'green'], ['jaun', 'yellow'], ['noir', 'black'], ['blanc', 'white'], ['orang', 'orange'], ['rose', 'pink'], ['violet', 'purple|violet'], ['gris', 'gr[ae]y'], ['marron', 'brown'],
 ].map(([fr, en]) => [new RegExp(`\\b${fr}[a-z]{0,3}\\b`, 'u'), new RegExp(`\\b(?:${fr}[a-z]{0,3}|${en})\\b`, 'u')]);
 /** « Aucun objet n'est rouge », « gris et non rouge », « rien de rouge » : ce qui est nié n'est pas affirmé. */
-const sansNegation = (phrase: string): string => plat(phrase).replace(/\b(?:aucune?|pas|plus|rien|non|ni|sans|jamais)\b[^,;:.]*/gu, ' ');
+const sansNegation = (phrase: string): string => plat(phrase).replace(/\b(?:aucune?|pas|rien|ni|sans|jamais|et non|n'(?:est|ont|a|y a) plus|ne sont plus)\b[^,;:.]*/gu, ' ');
 /** Une couleur dite que le logiciel n'a pas écrite, ou un nombre de la demande redit sans avoir été lu. */
 function pasLu(phrase: string, demande: string, lu: string): boolean {
   // « Non, il est rouge, pas vert » : le vert est nié.
@@ -103,8 +103,8 @@ const AUTEUR: readonly RegExp[] = [...MOT_SEUL, DE_LUI, JE_FAIS, mot(String.raw`
 const FINI = mot("c'est (?:bon|réglé|terminé|fini)");
 const DEMANDE_SI_FINI = /\b(?:fini|termine|regle|paye|pret|boucle)e?s?\b/u;
 /** « C'est fait ? » : un simple « oui » y est une annonce. */
-const DEMANDE_SI_FAIT = /\b(?:c'est|tu l'as|t'as|tu as) (?:bien |deja )?(?:fait|bon|ok|fini|termine|regle)\b|\bca y est\b|\ba (?:bien )?(?:marche|change)\b/u;
-const OUI_NU = /^\P{L}*(?:(?:oui|ouais|absolument|tout à fait|exact|exactement|effectivement|bien sûr|parfaitement|ça y est|ça a marché)\P{L}*)+$/u;
+const DEMANDE_SI_FAIT = /\b(?:c'est|tu l'as|t'as|tu as) (?:bien |deja )?(?:fait|bon|ok|fini|termine|regle|reussi|pris en compte)\b|\bca y est\b|\ba (?:bien )?(?:marche|change)\b/u;
+const OUI_NU = /^\P{L}*(?:(?:oui|ouais|absolument|tout à fait|exact|exactement|effectivement|bien sûr|parfaitement|ça y est|ça a marché|sans (?:problème|souci|aucun souci))\P{L}*)+$/u;
 const seDitAuteur = (phrase: string, demande: string): boolean => (FINI.test(lire(phrase)) && (!DEMANDE_SI_FINI.test(plat(demande)) || DEMANDE_SI_FAIT.test(plat(demande)))) || (DEMANDE_SI_FAIT.test(plat(demande)) && OUI_NU.test(lire(phrase))) || lire(phrase).split(/[,;:–—()]+|(?<!\p{L})(?:et|mais|puis|donc)(?!\p{L})/u).some((bout) => !DIT_NON.test(bout) && AUTEUR.some((un) => un.test(bout.trim())));
 /** Une forme dite en français, comme un logiciel l'écrit. */
 const EN_ANGLAIS: Record<string, string> = { cylindre: 'cylinder', boite: 'box', lampe: 'light|lamp', plan: 'plane', tore: 'torus', piece: 'part', calque: 'layer', bille: 'sphere|ball', sphere: 'sphere|ball' };
@@ -112,13 +112,14 @@ const PLUS_LA = /\bplus (?:la|dans|de|d'|aucune?)(?![a-z])/u;
 const PARTI = /\b(?:supprim|effac|enlev|retir|dispar|parti|detrui)[a-z]{0,4}\b/u;
 const ARRIVE = /\b(?:ajout|cre|inser)(?:e|ee|es|ees)\b/u;
 const PETITS = new Set('les des une est sont ete bien oui non maintenant desormais dans scene logiciel cet cette ces voila deja avec pour qui que quoi ont plus elle ils elles tout'.split(' '));
+const ditParti = (phrase: string): boolean => PARTI.test(plat(phrase)) || PLUS_LA.test(plat(phrase));
 /**
  * « Le cube est supprimé » alors que la liste lue a un cube, « la sphère est ajoutée » alors qu'elle n'en a pas : la
  * lecture dit le contraire. Le logiciel qui l'écrit lui-même (« deleted ») a raison.
  */
 function dementi(phrase: string, demande: string, lu: string): boolean {
   const [dit, source] = [plat(phrase), plat(lu)];
-  const [parti, arrive] = [PARTI.test(dit) || PLUS_LA.test(dit), ARRIVE.test(dit)];
+  const [parti, arrive] = [ditParti(phrase), ARRIVE.test(dit)];
   if ((!parti && !arrive) || PARTI.test(source) || ARRIVE.test(source) || /\b(?:delet|remov|creat|add)ed\b/u.test(source)) return false;
   const choses = (texte: string): string[] => (texte.match(/[a-z]{3,}/gu) ?? []).filter((un) => !PETITS.has(un) && !PARTI.test(un) && !ARRIVE.test(un));
   const dansLeLu = (un: string): boolean => new RegExp(`\\b(?:${un.replace(/s$/u, '')}|${EN_ANGLAIS[un.replace(/s$/u, '')] ?? '(?!)'})`, 'u').test(source);
@@ -153,7 +154,7 @@ function sansLeFaux(phrase: string, demande: string, lu: string): string {
  * `lu` : ce que le logiciel a répondu pendant ce tour. `dejaAgi` : Jarvis a agi dans un échange d'avant, « oui, il est
  * supprimé » peut alors être vrai ; la phrase reste, et Jarvis ajoute qu'à l'instant il n'a fait que regarder.
  */
-export function apresLecture(reponse: string, demande: string, lu: string, dejaAgi = false): ApresLecture {
+export function apresLecture(reponse: string, demande: string, lu: string, dejaAgi: boolean | 'fait' | 'retire' = false): ApresLecture {
   // Les morceaux gardent leurs blancs : une réponse juste ressort au caractère près.
   const phrases = reponse.split(/(?<=[.!?…][»"”)*]*)(?=\s)|(?=\n)/u).filter((phrase) => phrase !== '');
   const lignes = (phrase: string): boolean => PUCE.test(phrase.replace(/^\n+/u, ''));
@@ -173,8 +174,9 @@ export function apresLecture(reponse: string, demande: string, lu: string, dejaA
     const corriger = (phrase: string): string => {
       if (!montre.includes(phrase)) return phrase;
       if (incertain) return annonces.has(phrase) || pasLu(phrase, demande, lu) ? '' : phrase;
-      // Il vient d'agir : « c'est fait », « il est supprimé » sont vrais. Seule une couleur que la lecture dément part.
-      return dejaAgi && !couleurDementie(phrase, lu) && !(OUI_NU.test(lire(phrase)) && couleurDementie(demande, lu)) ? phrase : sansLeFaux(phrase, demande, lu);
+      // Il vient d'agir : « c'est fait » est vrai. Une couleur que la lecture dément part ; « il n'est plus là » aussi,
+      // si ce geste n'a rien retiré.
+      return dejaAgi && !(dejaAgi === 'fait' && ditParti(phrase) && dementi(phrase, demande, lu)) && !couleurDementie(phrase, lu) && !(OUI_NU.test(lire(phrase)) && couleurDementie(demande, lu)) ? phrase : sansLeFaux(phrase, demande, lu);
     };
     const corrigees = phrases.map(corriger);
     const change = corrigees.some((phrase, index) => phrase !== phrases[index]);

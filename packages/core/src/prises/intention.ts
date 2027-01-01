@@ -89,7 +89,7 @@ export function demandeUnGeste(texte: string): boolean {
 const REGARDE = /[?]|\b(?:quoi|quel\w*|combien|ou|comment|pourquoi|qui|est-ce|qu'est|ce qu\w*|me demande|montre\w*|dis|liste|lis|lire|lister|regarde\w*|reverifie|verifi\w*|redis|inspecte|cherche|trouve|raconte|decris|resume|inventaire|contenu|compte|donne|dire|voir|explique\w*|detaille\w*|nombre|ouvre|mes|montrer|lister|rappelle|et (?:le|la|les|sa|son|ses))\b|\b(?:veux|voudrais|aimerais) (?:connaitre |savoir )?(?:la |le |les |l')?(?:taille|couleur|position|hauteur|largeur|longueur|matiere|noms?|liste|dimensions?) (?:de|du|des)\b(?!.*(?: a \d| en (?!centi|milli|metre|cm|mm)|plus (?:grand|petit|haut|large|long)|\bdoubl))/u;
 /** Après « tu », « on », « je voudrais que tu » : ce qui ne fait que regarder, savoir ou parler. Tout autre verbe est un geste. */
 const VERBE_QUI_REGARDE =
-  /^(?:voi[st]|voyez|voir|vu|as?|avez|avoir|ai[st]|avai[st]|es|est|etes|etais|etait|sai[st]|savez|savoir|connai[st]|connaitre|trouv\w*|pens\w*|croi[st]|di[st]|dire|dises|dirait|montr\w*|donn\w*|rappel\w*|regard\w*|li[st]|lire|lises|list\w*|compt\w*|verifi\w*|reverifi\w*|confirm\w*|decri\w*|resum\w*|parl\w*|souvien\w*|cherch\w*|mesur\w*|expliqu\w*|precis\w*|indiqu\w*|renseign\w*|enumer\w*|detaill\w*|raconte\w*|redi[st]|redire|jet\w*|appelles|reconnai\w*|comprend\w*|remarqu\w*|entend\w*|prefer\w*|vien[st]|faisais|\w+(?:rai[st]|riez)|quoi|qu\w*|combien|comment|ou)$/u;
+  /^(?:aid\w*|voi[st]|voyez|voir|vu|as?|avez|avoir|ai[st]|avai[st]|es|est|etes|etais|etait|sai[st]|savez|savoir|connai[st]|connaitre|trouv\w*|pens\w*|croi[st]|di[st]|dire|dises|dirait|montr\w*|donn\w*|rappel\w*|regard\w*|li[st]|lire|lises|list\w*|compt\w*|verifi\w*|reverifi\w*|confirm\w*|decri\w*|resum\w*|parl\w*|souvien\w*|cherch\w*|mesur\w*|expliqu\w*|precis\w*|indiqu\w*|renseign\w*|enumer\w*|detaill\w*|raconte\w*|redi[st]|redire|jet\w*|appelles|reconnai\w*|comprend\w*|remarqu\w*|entend\w*|prefer\w*|vien[st]|faisais|\w+(?:rai[st]|riez)|quoi|qu\w*|combien|comment|ou)$/u;
 const MODAL = /^(?:peu[xt]|pouvez|pourrai[st]|pourriez|pourra[s]?|veu[xt]|voulez|voudrai[st]|voudriez|doi[st]|devrai[st]|devez|va[s]?|allez|arrives?|faut|faudrait|aimerais|souhaite\w*)$/u;
 const CLITIQUES = "(?:(?:ne|me|te|se|nous|le|la|les|lui|leur|y|en|moi) |[nmtsl]')*";
 /** « Le cube, tu le supprimes ? », « on l'enlève ? », « ça te dérange de le virer ? » : un ordre dit comme une question. */
@@ -230,7 +230,7 @@ const MOTS_DE_SUITE = new Set(
     'autre autres pas avec sans pour ma mon mes ta ton tes sa son ses quel quelle quels quelles combien ou comment tout toute tous toutes t es tu sur vraiment bien encore plus moins peu beaucoup fois je j ai vois ' +
     'redis moi reverifie regarde mieux nouveau part pareil fait font fais faire mesure mesurent sont etait grand grande gros grosse petit petite haut haute large long longue epais fin fine vide ici dedans toujours s ' +
     'appelle appellent nom taille couleur position hauteur largeur longueur matiere dernier derniere premier premiere dessus dessous cote gauche droite centre milieu bas devant derriere entre metre metres cm mm m degres ' +
-    'mets met passe rends pose place aussi coup plutot deja finalement fini termine regle marche change').split(' '),
+    'mets met passe rends pose place aussi coup plutot deja finalement fini termine regle marche change reussi pris compte ca as si').split(' '),
 );
 /** Seulement dans un geste reconnu : « je veux un plan » n'en est pas un. */
 const MOTS_DE_GESTE = new Set('peux pourrais mettre passer remets remettre prefere veux voudrais'.split(' '));
@@ -260,7 +260,7 @@ const GESTE_DE_SUITE = new RegExp(
 );
 /** Une question qui ne tient que par ce qu'on vient de faire. */
 const QUESTION_DE_SUITE = new RegExp(
-  `${LIAISON}(?:maintenant ?[?]?$|il en reste|en reste|il reste (?:quoi|combien)|(?:elles?|ils?) (?:est|sont|fait|font|mesure\\w*)(?![a-z])|c'est tout ?[?]?$|(?:et )?(?:c'est|ca y est,? c'est|tu l'as|t'as|tu as) (?:bien |deja )?(?:fait|bon|ok|ajoute\\w*|supprim\\w*|enlev\\w*|renomm\\w*|deplac\\w*|colori\\w*|fini|termine|regle) ?[?]$|(?:ca y est|(?:ca|il|elle|le \\w+|la \\w+) a (?:bien )?(?:marche|change)) ?[?]$|t'es sur|tu es sur|reverifie|regarde (?:encore|mieux|a nouveau)|redis|a part l|pareil (?:pour|avec)|encore une? ?[.!]?$|(?:on a|t'as|j'ai) quoi|et les autres|les autres)|\\b(?:${CHOSE}|taille|couleur|position|hauteur|largeur|longueur|matiere|mesure\\w*)\\b`,
+  `${LIAISON}(?:maintenant ?[?]?$|il en reste|en reste|il reste (?:quoi|combien)|(?:elles?|ils?) (?:est|sont|fait|font|mesure\\w*)(?![a-z])|c'est tout ?[?]?$|(?:et )?(?:c'est|ca y est,? c'est|tu l'as|t'as|tu as) (?:bien |deja )?(?:fait|bon|ok|ajoute\\w*|supprim\\w*|enlev\\w*|renomm\\w*|deplac\\w*|colori\\w*|fini|termine|regle|reussi|pris en compte)(?: ou (?:pas|non))? ?[?]$|(?:ca y est|(?:ca|il|elle|le \\w+|la \\w+) a (?:bien )?(?:marche|change)) ?[?]$|t'es sur|tu es sur|reverifie|regarde (?:encore|mieux|a nouveau)|redis|a part l|pareil (?:pour|avec)|encore une? ?[.!]?$|(?:on a|t'as|j'ai) quoi|et les autres|les autres)|\\b(?:${CHOSE}|taille|couleur|position|hauteur|largeur|longueur|matiere|mesure\\w*)\\b`,
   'u',
 );
 /** « C'est quoi ta couleur ? », « quelle est ma taille ? », « mets les lampes en rouge » : lui, Jarvis ou la maison, pas la scène. */
@@ -325,7 +325,7 @@ export function acquiesce(texte: string): boolean {
   const phrase = plat(texte);
   return ACQUIESCE.test(phrase.replace(/[.,;:!]+/gu, ' ').replace(/\s+/gu, ' ')) && mots(phrase).length <= 9 && !AUTRE_DEMANDE.test(phrase) && !autreSujet(texte);
 }
-const DU_MEME_SUJET = new Set('truc trucs chose choses machin modification changement geste action verticale horizontale meme memes moment logiciel aide reponse soiree journee nuit peu coup fait fond'.split(' '));
+const DU_MEME_SUJET = new Set('truc trucs chose choses machin modification changement geste action ami amie pote chef meilleur meilleure verticale horizontale meme memes moment logiciel aide reponse soiree journee nuit peu coup fait fond'.split(' '));
 /** « Parle-moi de… », « écris un poème » : la suite ne porte plus sur ce qu'on fait. */
 const PARLE_D_AUTRE_CHOSE = /\b(?:parle|raconte|explique\w*|ecris|rappelle|cherche|traduis|calcule|conseil\w*)\b/u;
 /**
@@ -406,6 +406,8 @@ const PROPRIETE = 'couleur|taille|position|hauteur|largeur|longueur|matiere';
 const IL_EST = new RegExp(`\\b(?:il|elle|ils|elles|c'est|tout)\\b.*\\b(?:(?:${COULEURS})s?|\\d+(?:[.,]\\d+)? ?(?:cm|mm|m|metres?|centimetres?|millimetres?))\\b`, 'u');
 /** « Il est à la verticale », « ça y est », « ça a marché » : en réponse à un ordre ou à une question sur lui. */
 const ETAT_NU = /\b(?:il|elle|ils|elles) (?:est|sont|fait|font|mesure\w*)\b(?! (?:une?|des|le|la|les|\d+ ?(?:h|heures?)|tard|tot)\b)|\bca y est\b|\bca a marche\b|\bc'est refait\b/u;
+const DIT_FAIT = /\b(?:j'ai|je (?:l'|les |le |la )ai|on a|je viens d(?:e |')).*\b(?:supprim|effac|enlev|retir|ajout|cre[e]|renomm|deplac|modifi|chang|remplac|dupliqu|doubl|colori|agrandi|redui|tourn|mis|remis|refait|sauvegard|enregistr|export)|\bc'est (?:bien )?(?:fait|refait|remis|change|ajoute|supprim|enleve|sauvegard|enregistr)/u;
+const ORDRE_DE_SCENE = /^(?:(?:jarvis|et|puis|non|bon|ok|maintenant) )*(?:enleve|exporte|arrondis|centre|aligne|supprime|efface|retire|deplace|tourne|sauvegarde|enregistre|colorie|agrandis|reduis|duplique|donne[ -]lui|rends[ -]l[ea]s?|remplace|renomme)\b/u;
 /** « … maintenant », « j'ai changé … », « vous venez de … » : un changement, même dit loin du logiciel. */
 const VIENT_DE_CHANGER = /\b(?:maintenant|desormais|dorenavant|a present|a jour|j'ai|on a|viens|venez|venons)\b/u;
 /**
@@ -426,24 +428,31 @@ export function affirmeSurLeLogiciel(history: readonly ChatMessage[], demande: s
   const sures = formes.filter((mot) => /^(?:cube|sphere|bille|cylindre|cone|tore)s?$/u.test(mot));
   const choses = [...(tenu ? [OBJET, PROPRIETE] : sures), ...noms.map(ECHAPPE)];
   const nommee = new RegExp(`\\b(?:(?:le|la|les|sa|son|ses|ton|ta|tes|votre|vos|ce|cette|ces) |l')(?:${choses.join('|') || '(?!)'})(?![a-z0-9])|\\bdans (?:le logiciel|${motif(logiciel)})(?![a-z0-9])`, 'u');
+  // « Je suis fatigué », « tu peux m'aider ? » : rien de la scène. Les mots de tous les jours (« je vais… », « c'est
+  // parti ») passent ; un changement dit fait, non.
+  const precis = !merci && (resteSurLaScene(demande) || demandeUnGeste(demande) || UNE_COULEUR.test(dite));
+  // « Exporte le fichier », « enlève les ombres » : un ordre pour la scène, même si l'objet n'est pas de la liste.
+  const ordre = fil !== null && ORDRE_DE_SCENE.test(dite);
   return (phrase) => {
     const dit = plat(phrase);
     if (DIT_QU_IL_NE_SAIT_PAS.test(dit)) return false;
+    if (ordre && (annonce(phrase) || ETAT_NU.test(dit))) return true;
     if (!tenu) return nommee.test(dit) && VIENT_DE_CHANGER.test(dit) && (annonce(phrase) || UNE_COULEUR.test(dit) || /\b(?:viens|venez|venons) d(?:e |')/u.test(dit));
     // « C'est bon, pas de souci », « voilà ! » répondent à un merci : rien n'y est dit du logiciel.
-    return (nommee.test(dit) && (annonce(phrase) || UNE_COULEUR.test(dit) || DIT_UN_ETAT.test(dit) || VIENT_DE_CHANGER.test(dit))) || IL_EST.test(dit) || (!merci && (annonce(phrase) || ETAT_NU.test(dit)));
+    return (nommee.test(dit) && (annonce(phrase) || UNE_COULEUR.test(dit) || DIT_UN_ETAT.test(dit) || VIENT_DE_CHANGER.test(dit))) || IL_EST.test(dit) || (precis ? annonce(phrase) || ETAT_NU.test(dit) : !merci && DIT_FAIT.test(dit));
   };
 }
 
 /** Le dernier geste demandé dans le logiciel a-t-il été fait ? « Oui, c'est fait » n'est vrai que de lui. */
-export function dernierGesteFait(history: readonly ChatMessage[]): boolean {
+export function dernierGesteFait(history: readonly ChatMessage[]): false | 'fait' | 'retire' {
   const avant = sansLaPhrase(history);
   let fin = avant.length;
   for (let echange = 0; echange < ECHANGES_RELUS; echange += 1) {
     const debut = avant.slice(0, fin).findLastIndex((message) => message.role === 'user');
     if (debut < 0) return false;
     const gestes = avant.slice(debut, fin).filter((message) => message.role === 'tool' && /^logiciel_agir_/u.test(message.toolName ?? ''));
-    if (gestes.length) return gestes.at(-1)!.toolStatus === 'ok';
+    const dernier = gestes.at(-1);
+    if (dernier) return dernier.toolStatus !== 'ok' ? false : /delete|remove|clear|erase|supprim|effac/u.test(dernier.toolName!.toLowerCase()) ? 'retire' : 'fait';
     if (geste(avant[debut]!.content)) return false;
     fin = debut;
   }

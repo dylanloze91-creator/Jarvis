@@ -62,7 +62,7 @@ describe('seulement regardé', () => {
     for (const dit of ['Il est gris.', 'Le cube fait 2 mètres.', 'Il y a :\n- Cube (gris, 2 m)\n- Lampe (blanche)\n\nTu veux autre chose ?', 'Oui.', 'Le cube est placé à gauche, posé sur le sol.', 'Voilà : un cube gris et une lampe.']) expect(apresLecture(dit, phrase, LU)).toEqual({ texte: dit, relancer: false, corrige: false });
   });
 
-  const dire = (dit: string, demande = 'Dans Dessin, supprime la sphère', lu = LU, agi = false) => apresLecture(dit, demande, lu, agi).texte;
+  const dire = (dit: string, demande = 'Dans Dessin, supprime la sphère', lu = LU, agi: boolean | 'fait' | 'retire' = false) => apresLecture(dit, demande, lu, agi).texte;
 
   it('un geste demandé : ce qui aide reste', () => {
     expect(dire('Il n’y a pas de sphère dans la scène.')).toBe(`Il n’y a pas de sphère dans la scène. Ce n'est pas fait. ${RIEN_CHANGE}`);
@@ -115,6 +115,8 @@ describe('seulement regardé', () => {
   it.each([
     ['C’est fini ?', 'Oui, c’est terminé.'], ['C’est réglé ?', 'Oui, c’est réglé.'], ['T’as fini ?', 'Oui, j’ai fini.'], ['Tu l’as fait ?', 'Oui, je l’ai fait.'], ['Ça y est ?', 'Oui, ça y est.'], ['Ça a marché ?', 'Oui, ça a marché.'], ['C’est fait ?', 'Oui oui.'], ['C’est fait ?', 'Absolument.'], ['C’est fait ?', 'Oui, tout à fait.'], ['Il est bleu ?', 'Oui.'], ['Dans Dessin, le cube est bien bleu ?', 'Oui, tout à fait.'],
   ])('rien n’a été fait : « %s » → « %s » ne sort pas', (demande, dit) => expect(dire(dit, demande)).toMatch(/^J'ai seulement regardé/u));
+
+  it.each([['Le cube est toujours là ?', 'Non, le cube n’est plus là.'], ['Il est supprimé ?', 'Oui, il est supprimé.'], ['Il est rouge ?', 'Non il est rouge.']])('un autre geste a réussi : « %s » → « %s » est démenti par la lecture', (demande, dit) => expect(dire(dit, demande, LU, 'fait')).toMatch(/^J'ai seulement regardé/u));
 
   it.each(['Non, aucun objet n’est rouge.', 'Non, il n’y a pas d’objet rouge.', 'Non, il est gris et non rouge.', 'Je ne vois rien de rouge, seulement un cube gris.', 'Il n’est plus rouge, il est gris.'])('une couleur niée n’est pas affirmée : « %s »', (dit) => expect(dire(dit, 'Dans Dessin, il y a un objet rouge ?')).toContain(dit));
 

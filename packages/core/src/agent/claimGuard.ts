@@ -1108,7 +1108,7 @@ export interface ClaimGuardOptions {
   software?: boolean;
   /** Carte 15g — la phrase dit-elle ce qu'il y a dans le logiciel dont la discussion parle (`affirmeSurLeLogiciel`) ? */
   /** Carte 15g — le dernier geste demandé dans le logiciel a été fait (`dernierGesteFait`). */
-  softwareDone?: boolean;
+  softwareDone?: false | 'fait' | 'retire';
   softwareClaim?: ((sentence: string) => boolean) | null;
   onCorrection?: (correction: ClaimCorrection) => void;
 }
@@ -1336,12 +1336,18 @@ export class ClaimGuard {
     }
     if (!held.trim()) return this.finishMessage(event);
     const read = this.results.map(({ outcome }) => outcome.content).join('\n');
-    const shown = apresLecture(held, this.options.request, read, this.options.softwareDone === true);
+    const shown = apresLecture(held, this.options.request, read, this.options.softwareDone);
     if (shown.relancer && this.hop.canRetry && !this.emittedInHop.trim()) {
       this.written = held;
       return this.retry(CLAIM_RETRY_NOTE);
     }
     if (shown.corrige) this.options.onCorrection?.({ how: 'phrase', team: this.hop.team, said: held.trim().slice(0, 300) });
+    if (this.options.softwareDone) {
+      // Le geste d'avant a réussi et la réponse vient d'être jugée : « oui, j'ai ajouté le cylindre » est vrai, alors
+      // que les règles communes, qui ne voient que ce tour, y liraient une action jamais lancée.
+      this.resetMessage();
+      return [...this.asDelta(shown.texte), { ...event, message: { ...event.message, content: shown.texte } }];
+    }
     const before = this.asDelta(this.read(shown.texte));
     return [...before, ...this.finishMessage({ ...event, message: { ...event.message, content: shown.texte } })];
   }
@@ -1349,7 +1355,7 @@ export class ClaimGuard {
   /** Arrêté ou en panne au milieu de sa réponse : ce qu'il avait écrit sort, jugé pareil. */
   private releaseLooked(): AgentEvent[] {
     const read = this.results.map(({ outcome }) => outcome.content).join('\n');
-    const { texte } = apresLecture(this.heldUnread, this.options.request, read, this.options.softwareDone === true);
+    const { texte } = apresLecture(this.heldUnread, this.options.request, read, this.options.softwareDone);
     this.heldUnread = '';
     this.resetMessage();
     return this.asDelta(texte);
