@@ -20,7 +20,7 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Testeur
 
-- **État** : arrêté, 31/12 18 h 31, Dylan éteint le PC pour le week-end.
+- **État** : au travail, 01/01 15 h 19 (« reprends » de Dylan dans ma session) ; la 12 d’abord.
 - **En cours, la 12** (coder avec Jarvis) : cinq demandes sur dix jouées avec le vrai Qwen 4, 3 réussies sur 5 pour chaque façon ; la nouvelle fait travailler le modèle 1,6 à 6 fois moins. Pas de verdict encore. Détail et reprise sur la carte.
 - **Ensuite** : la **15b** réparée (petit modèle, commandes annulées), la **18b** (l'appel, avec Dylan au micro).
 - **Version d'après** : les huit cartes et la **Nuée (18)** sont réunies ; suite complète sous Windows : cœur 11 028, bureau 2 695, aucun rouge. Rien réuni par moi depuis.

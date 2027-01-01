@@ -163,3 +163,4 @@ Branche `claude/equipe-12-codeur`, commit `5357a8de`.
   - (2) Après une carte acceptée pour un code ordinaire qui lance un programme (`node -v`), le garde laisse tout partir jusqu'à la fin de la mission : un programme déguisé a alors écrasé un fichier hors de la copie sans nouvelle carte. La carte ne dit pas qu'elle vaut pour toute la mission.
   - (3) Dans la protection, créer un lien est refusé par Node : un essai qui appelle `symlinkSync` échoue (`fileTools.test.ts` de Jarvis en entier, quelques essais ailleurs dans 9 autres fichiers). Ils échouent dès le départ, donc ne sont pas reprochés au modèle, mais ils ne vérifient plus rien.
   - **Testeur, sous Windows** : ta liste « À essayer sous Windows » du renfort, plus `npm run typecheck` de Jarvis demandé par le modèle (un `npm run` dans un `npm run`).
+- 01/01 15 h 19 (testeur) : « reprends » de Dylan, dans ma session. Je reprends la part Windows et vrai modèle, sur `5357a8de`.
