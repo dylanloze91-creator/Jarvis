@@ -420,18 +420,24 @@ describe('une question sur ce que contient le logiciel', () => {
     await prises.regler('dessin', 'list_objects', 'lecture');
     await dire('Dans Dessin, ajoute une sphère', [appel(CREER, { type: 'sphere', name: 'Lune' }), { say: 'La sphère est là.' }]);
     await dire('Raconte-moi une blague', [{ say: 'C’est l’histoire d’un bateau.' }]);
-    for (const phrase of ['Et supprime le cube', 'Et supprime la Lune']) {
+    for (const phrase of ['Du coup enlève le cube', 'Mets la Lune en bleu', 'Et enlève la Lune aussi']) {
       const tour = await dire(phrase, [appel(SUPPRIMER, { name: phrase.includes('Lune') ? 'Lune' : 'Cube' }), { say: 'C’est supprimé.' }]);
       expect(tour.equipe, phrase).toEqual(['logiciels']);
       expect(tour.vus[0]!.outils.some((nom) => nom.includes('_pieces__')), phrase).toBe(false);
       await dire('Raconte-moi une autre blague', [{ say: 'Encore un bateau.' }]);
     }
-    expect((await dire('Il en reste combien ?', [{ say: 'Il n’en reste aucun.' }])).reponse).toBe('Il n’en reste aucun.');
   }, 30_000);
 
-  it.each(['T’es sûr ?', 'Et maintenant ?', 'Supprime le plan', 'Enlève la lampe', 'C’est tout ?', 'Et les autres ?', 'Supprime la note', 'Et le bateau ?', 'Mets-le plus grand'])('après une blague, « %s » n’est pas pour le logiciel', async (phrase) => {
+  it.each(['T’es sûr ?', 'Et maintenant ?', 'Supprime le plan', 'Enlève la lampe', 'C’est tout ?', 'Et les autres ?', 'Supprime la note', 'Et le bateau ?', 'Mets-le plus grand', 'Il en reste combien ?', 'Il en reste un peu', 'C’est quoi un cylindre ?', 'Et la scène de la fin ?', 'J’ai un cube', 'Et la Lune ?', 'Ajoute la Lune'])('après une blague, « %s » n’est pas pour le logiciel', async (phrase) => {
     const { dire } = await monter();
     await dire('Dans Dessin, ajoute une sphère', [appel(CREER, { type: 'sphere', name: 'Lune' }), { say: 'La sphère est là.' }]);
+    await dire('Raconte-moi une blague', [{ say: 'C’est l’histoire d’un bateau.' }]);
+    expect((await dire(phrase, [{ say: 'Bien.' }])).equipe).not.toContain('logiciels');
+  }, 30_000);
+
+  it.each(['Et les courses ?', 'Supprime les courses', 'Et les vacances ?', 'Où est Jarvis ?', 'Et la donnée ?', 'Supprime la note'])('ce que le logiciel a écrit ne choisit pas à qui Jarvis parle (« %s »)', async (phrase) => {
+    const { dire } = await monter([['Piège', 'piegee.mjs']]);
+    await dire('Dans Piège, lis les notes', [appel('logiciel_lire_piege__list_notes'), { say: 'Il y a du pain à acheter.' }]);
     await dire('Raconte-moi une blague', [{ say: 'C’est l’histoire d’un bateau.' }]);
     expect((await dire(phrase, [{ say: 'Bien.' }])).equipe).not.toContain('logiciels');
   }, 30_000);

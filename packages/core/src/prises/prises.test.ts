@@ -456,6 +456,19 @@ describe('le modèle a répondu de mémoire : ce que Jarvis ouvre lui-même', ()
     expect(lectureDOffice([OBJETS], 'et supprime la boîte', lu(OBJETS.name, { doc_name: 'Support' }))).toBeNull();
   });
 
+  it('un autre document nommé : jamais la liste du précédent', () => {
+    const avant = lu(OBJETS.name, { doc_name: 'Support' });
+    expect(lectureDOffice([DOCS, OBJETS, DETAIL], 'Dans FreeCAD, quelle taille fait le couvercle du Boitier ?', avant)).toBeNull();
+    expect(lectureDOffice([DOCS, OBJETS, DETAIL], 'et le boitier ?', avant)).toBeNull();
+    expect(lectureDOffice([DOCS, OBJETS, DETAIL], 'Dans FreeCAD, quelle taille fait la plaque de Support ?', avant)).toMatchObject({ arguments: { doc_name: 'Support' } });
+  });
+
+  it('« où est placé le cube ? » est une question, « tu peux le supprimer ? » un geste', () => {
+    const LISTE = outil('logiciel_lire_dessin__list_objects');
+    for (const dit of ['Dans Dessin, où est placé le cube ?', 'Dans Dessin, il est bien centré le cube ?']) expect(lectureDOffice([LISTE], dit, []), dit).not.toBeNull();
+    for (const dit of ['Dans Dessin, tu peux supprimer le cube ?', 'Dans Dessin, supprime le cube']) expect(lectureDOffice([LISTE], dit, []), dit).toBeNull();
+  });
+
   it('un outil retiré depuis n’est pas rappelé, et deux logiciels à la fois : on ne devine pas', () => {
     expect(lectureDOffice([DETAIL], 'et la boîte ?', lu(OBJETS.name, { doc_name: 'Support' }))).toBeNull();
     expect(lectureDOffice([outil('logiciel_lire_dessin__list_objects'), outil('logiciel_lire_blender__get_scene_info')], 'et le cube ?', [])).toBeNull();
@@ -464,6 +477,6 @@ describe('le modèle a répondu de mémoire : ce que Jarvis ouvre lui-même', ()
 });
 
 describe('« je voudrais la taille du cube » demande à voir', () => {
-  it.each(['Je voudrais la taille du cube dans Dessin.', 'Je veux la liste des objets dans Dessin', 'j’aimerais la couleur de la sphère'])('%s', (phrase) => expect(attendUnChangement(phrase)).toBe(false));
-  it.each(['Je veux la taille du cube à 3 mètres', 'Je voudrais la couleur du cube en rouge', 'Je veux le cube en rouge'])('mais pas : %s', (phrase) => expect(attendUnChangement(phrase)).toBe(true));
+  it.each(['Je voudrais la taille du cube dans Dessin.', 'Je veux la liste des objets dans Dessin', 'Je voudrais connaître la taille du cube en centimètres', 'J’aimerais le nom du plus gros', 'j’aimerais la couleur de la sphère'])('%s', (phrase) => expect(attendUnChangement(phrase)).toBe(false));
+  it.each(['Je veux la taille du cube à 3 mètres', 'Je voudrais la couleur du cube en rouge', 'Je voudrais la largeur du cube doublée', 'Je veux le cube en rouge'])('mais pas : %s', (phrase) => expect(attendUnChangement(phrase)).toBe(true));
 });
