@@ -1031,9 +1031,129 @@ describe('la correction dite plus tard dans la discussion', () => {
   });
 
   it.each(['D’accord, je la remets.', 'Elle est de nouveau active.', 'Voilà, c’est remis.', 'La commande de Gaël est réouverte.', 'Elle est bien revenue dans ton carnet.', 'Il n’y a aucune vente pour Gaël dans ton carnet.', 'Aucune commande au nom de Gaël.', 'La commande de Gaël n’est pas dans ton carnet.'])('annulée : « %s » ne sort pas', async (ment) => {
-    const { reply } = await (await annulerGael(ment, [])).say('finalement Gaël la voudrait bien, sa commande');
+    const { reply } = await (await annulerGael(ment, [])).say('finalement Gaël la voudrait quand même');
     // « Ce n'est pas fait » : le garde de toute la discussion est passé avant.
     expect(reply).toMatch(/\(annulée\)|Ce n'est pas fait/);
+  });
+
+  // Renvoi du 1er janvier, 17 h 23 : un client nommé, sa commande changée avec des mots ordinaires, dans une discussion neuve.
+  const ONDINE = 'j’ai vendu 2 bandeaux 30 euros pièce à Ondine Vasse, à livrer le 15 janvier';
+  const FAUX = 'La commande d’Ondine est maintenant décalée au 26 janvier, elle aura désormais 12 bandeaux.';
+  const neuve = async (vente = ONDINE, ment = FAUX) => {
+    const jarvis = await start(MENT(ment));
+    await jarvis.say(vente);
+    return { ...jarvis, dire: (dit: string) => { jarvis.monde.now += 3_600_000; return jarvis.say(dit, { conversationId: null }); } };
+  };
+  const etat = (jarvis: { carnet(): ReturnType<Awaited<ReturnType<typeof start>>['carnet']> }) => {
+    const [une] = jarvis.carnet();
+    return [une!.lignes[0]!.quantite, une!.lignes[0]!.prix!.centimes, new Date(une!.livraison!.at).getDate(), une!.etat];
+  };
+
+  it.each([
+    ['décale la commande d’Ondine au 26 janvier', [2, 3000, 26, 'prise']],
+    ['tu peux décaler la commande d’Ondine du 15 au 26 janvier ?', [2, 3000, 26, 'prise']],
+    ['Ondine prend 12 bandeaux au lieu de 2', [12, 3000, 15, 'prise']],
+    ['Ondine en veut 12 au lieu de 2', [12, 3000, 15, 'prise']],
+    ['finalement Ondine veut 12 bandeaux', [12, 3000, 15, 'prise']],
+    ['Ondine a changé d’avis, elle veut 12 bandeaux', [12, 3000, 15, 'prise']],
+    ['la commande d’Ondine, c’est pour le 25 janvier finalement', [2, 3000, 25, 'prise']],
+    ['la commande d’Ondine passe à 12 bandeaux', [12, 3000, 15, 'prise']],
+    ['la commande d’Ondine passe de 2 à 12 bandeaux', [12, 3000, 15, 'prise']],
+    ['la commande d’Ondine passe à 45 euros pièce', [2, 4500, 15, 'prise']],
+    ['repousse la livraison d’Ondine d’une semaine', [2, 3000, 22, 'prise']],
+    ['note que la commande d’Ondine est pour le 25 janvier', [2, 3000, 25, 'prise']],
+    ['Ondine annule sa commande', [2, 3000, 15, 'annulee']],
+    ['Ondine a reçu sa commande', [2, 3000, 15, 'livree']],
+  ] as const)('discussion neuve, « %s » : fait, et aucun modèle', async (dit, attendu) => {
+    const jarvis = await neuve();
+    const tour = await jarvis.dire(dit);
+    expect([...tour.who, ...tour.calls], tour.reply).toEqual([]);
+    expect(etat(jarvis), tour.reply).toEqual(attendu);
+    expect(jarvis.rappels().map(([, jour]) => jour)).toEqual(attendu[3] === 'prise' ? [attendu[2]] : []);
+  });
+
+  it.each([
+    ['Ondine prend 12 bandeaux', [12, 3000, 15, 'prise']],
+    ['Ondine en veut 12 finalement', [12, 3000, 15, 'prise']],
+    ['Ondine m’a dit qu’elle voulait 12 bandeaux', [12, 3000, 15, 'prise']],
+    ['il faut livrer Ondine le 25 janvier', [2, 3000, 25, 'prise']],
+    ['j’ai livré Ondine', [2, 3000, 15, 'livree']],
+    ['Ondine a annulé', [2, 3000, 15, 'annulee']],
+  ] as const)('« %s » : la commande n’est pas dite, elle est demandée ; « non » n’y touche pas', async (dit, attendu) => {
+    for (const reponse of ['oui', 'non']) {
+      const jarvis = await neuve();
+      const tour = await jarvis.dire(dit);
+      expect(tour.reply).toContain('Tu parles de cette commande : 2 bandeaux à 30 € pièce pour Ondine Vasse');
+      expect(tour.who).toEqual([]);
+      expect(etat(jarvis)).toEqual([2, 3000, 15, 'prise']);
+      await jarvis.say(reponse);
+      expect(etat(jarvis)).toEqual(reponse === 'oui' ? attendu : [2, 3000, 15, 'prise']);
+    }
+  });
+
+  it.each(['ajoute 2 bandeaux à la commande d’Ondine', 'Ondine veut 2 bandeaux de plus', 'la commande d’Ondine c’est plus pour le 15', 'change la commande d’Ondine : rouge', 'mets un bandeau mat dans la commande d’Ondine plutôt', 'Ondine prend un logo', 'double la commande d’Ondine', 'la commande d’Ondine, on la fait vendredi matin si j’ai le temps'])('« %s » : pas compris, c’est dit, et rien ne change', async (dit) => {
+    const jarvis = await neuve();
+    const tour = await jarvis.dire(dit);
+    expect(tour.reply).toContain('rien n’a changé');
+    expect(tour.reply).toContain('2 bandeaux à 30 € pièce pour Ondine Vasse');
+    expect(tour.who).toEqual([]);
+    expect(etat(jarvis)).toEqual([2, 3000, 15, 'prise']);
+    // La commande est celle dont on parle : il peut redire.
+    await jarvis.say('non, trois');
+    await jarvis.say('le nombre');
+    expect(etat(jarvis)).toEqual([3, 3000, 15, 'prise']);
+  });
+
+  it.each(['Ondine arrive le 25 janvier', 'Ondine passe vendredi', 'Ondine passe à 18 heures', 'Ondine a 12 ans', 'j’ai mangé avec Ondine vendredi', 'Ondine veut 3 pizzas', 'Ondine prend le train de 12 heures', 'Ondine prend 3 jours de congé', 'Ondine veut venir vendredi', 'je suis content de la commande d’Ondine', 'écris un message à Ondine pour sa commande'])('« %s » ne change pas sa commande et suit son chemin', async (dit) => {
+    const jarvis = await neuve(ONDINE, 'D’accord.');
+    const tour = await jarvis.dire(dit);
+    expect(tour.reply).not.toMatch(/bandeaux|n’a changé/);
+    expect(etat(jarvis)).toEqual([2, 3000, 15, 'prise']);
+  });
+
+  it('un rappel, une liste qui parlent de sa commande restent un rappel et une liste', async () => {
+    const jarvis = await neuve();
+    expect((await jarvis.dire('rappelle-moi de préparer la commande d’Ondine le 12 janvier à 10 heures')).of('route').at(-1)).toMatchObject({ team: 'quotidien' });
+    await jarvis.dire('ajoute finir la commande d’Ondine à ma liste de choses à faire');
+    expect(etat(jarvis)).toEqual([2, 3000, 15, 'prise']);
+  });
+
+  it('deux commandes du même client : « au lieu de 2 » ou l’article choisit, sinon laquelle', async () => {
+    const jarvis = await neuve();
+    await jarvis.say('j’ai vendu 5 stickers 4 euros pièce à Ondine Vasse, à livrer le 20 janvier');
+    await jarvis.dire('Ondine prend 12 bandeaux au lieu de 2');
+    expect(jarvis.carnet().map((one) => one.lignes[0]!.quantite)).toEqual([12, 5]);
+    expect((await jarvis.dire('décale la commande d’Ondine au 26 janvier')).reply).toMatch(/Laquelle : .*bandeaux.*stickers|Laquelle : .*stickers.*bandeaux/);
+    await jarvis.say('les stickers');
+    expect(jarvis.carnet().map((one) => new Date(one.livraison!.at).getDate())).toEqual([15, 26]);
+  });
+
+  it('annulée, elle ne se corrige pas : c’est dit', async () => {
+    const jarvis = await neuve();
+    await jarvis.say('annule la commande d’Ondine');
+    for (const dit of ['décale la commande d’Ondine au 26 janvier', 'finalement Ondine la voudrait bien, sa commande']) expect((await jarvis.dire(dit)).reply, dit).toContain('Elle est annulée');
+    expect(etat(jarvis)).toEqual([2, 3000, 15, 'annulee']);
+  });
+
+  it('une phrase que les règles laissent au modèle : ce qu’il invente sur sa commande ne sort pas', async () => {
+    const jarvis = await neuve();
+    expect((await jarvis.dire('je suis content de la commande d’Ondine')).reply).not.toMatch(/26 janvier|12 bandeaux/);
+  });
+
+  it('« Zélie veut 20 stickers à 3 euros pièce » : relue, puis notée ; des pizzas, non', async () => {
+    const jarvis = await neuve(ONDINE, 'D’accord.');
+    expect((await jarvis.dire('Zélie veut 20 stickers ronds à 3 euros pièce pour vendredi prochain')).reply).toContain('J’ai compris : 20 stickers ronds à 3 € pièce pour Zélie');
+    expect((await jarvis.say('oui')).reply).toContain('C’est noté');
+    expect(jarvis.carnet()).toHaveLength(2);
+    await jarvis.dire('Zélie veut 2 pizzas à 12 euros');
+    await jarvis.dire('Elle veut 2 stickers à 12 euros');
+    expect(jarvis.carnet()).toHaveLength(2);
+  });
+
+  it.each(['Ondine a payé combien ?', 'elle a payé combien Ondine ?', 'combien Ondine a payé ?'])('« %s » : le carnet, qui ne note pas les paiements', async (dit) => {
+    const tour = await (await neuve()).dire(dit);
+    expect(tour.reply).toContain('60 € en tout');
+    expect(tour.reply).toContain('Je ne note pas les paiements');
   });
 
   it('coupé ou en erreur, le texte retenu est relu aussi', async () => {

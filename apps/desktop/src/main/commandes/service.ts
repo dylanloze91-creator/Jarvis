@@ -39,6 +39,8 @@ import {
   demandeMiseAJour,
   ditOui,
   lireGeste,
+  lireOrdreDuClient,
+  nommeClient,
   lirePaiement,
   questionNue,
   demandeSiCestSur,
@@ -119,7 +121,7 @@ interface Suite {
 interface Laquelle {
   ids: string[];
   dit: string;
-  geste?: 'annuler' | 'reprendre';
+  geste?: 'annuler' | 'reprendre' | 'livree';
 }
 
 type Correction = Extract<OrdreCommande, { sorte: 'corriger' | 'pas-compris' }>;
@@ -128,11 +130,11 @@ export type PhraseCommande = { sorte: 'suite'; brouillon: Brouillon | 'laisse' }
   /** Une réponse pas comprise : la question est redite. */
   | { sorte: 'encore' } | { sorte: 'ordre'; ordre: OrdreCommande }
   /** Une correction pour cette commande, connue par son contenu ou par sa réponse à « laquelle ? ». */
-  | { sorte: 'sur'; id: string; ordre: Correction; reponse?: true }
+  | { sorte: 'sur'; id: string; ordre: Correction; reponse?: true; /** Son client est dit, pas ce qui change. */ nommee?: true }
   /** Une correction qui peut parler de ces commandes : demander. */
   | ({ sorte: 'laquelle' } & Laquelle)
   /** « Remets-la » : celle dont on parle, ou celle qu'il a nommée. */
-  | { sorte: 'geste'; id: string; geste: 'annuler' | 'reprendre'; reponse?: true }
+  | { sorte: 'geste'; id: string; geste: 'annuler' | 'reprendre' | 'livree'; reponse?: true }
   /** « Non » à « tu parles de cette commande ? ». */
   | { sorte: 'aucune' }
   /** « C'est corrigé ? », « combien me doit Nadège ? » : ce qui est écrit, tel quel. */
@@ -194,12 +196,17 @@ export class CommandesService {
   concerne(dit: string, conversation: string): CommandesIci | null {
     const ici = this.deLaDiscussion(conversation, true);
     const inachevee = this.estInachevee(conversation);
+    // « La commande d'Ondine… », dans une discussion neuve : sa commande est relue aussi.
+    const nommees = /(?<!\p{L})(?:commandes?|ventes?|livr\p{L}*|carnet)(?!\p{L})/iu.test(dit) ? (this.carnet?.commandes ?? []).filter((one) => !ici.includes(one) && nommeClient(dit, one)) : [];
+    const calme = this.calme(conversation, ici);
+    const dites = ici.length;
+    ici.push(...nommees);
     if (!ici.length && !inachevee) return null;
-    const visees = ici.filter((one) => viseCommande(dit, one));
+    const visees = nommees.length ? nommees : ici.filter((one) => viseCommande(dit, one));
     return {
       commandes: visees.length ? visees : ici, toutes: ici, dit, sujet: this.depuis.get(conversation)?.sujet, now: this.now(), inachevee,
-      calme: this.calme(conversation, ici), present: inachevee || this.depuis.has(conversation),
-      refuse: () => void (ici.length && this.depuis.set(conversation, { etat: 'calme', suspens: false, le: this.now() })),
+      calme, present: inachevee || this.depuis.has(conversation),
+      refuse: () => void (dites && this.depuis.set(conversation, { etat: 'calme', suspens: false, le: this.now() })),
     };
   }
 
@@ -261,7 +268,51 @@ export class CommandesService {
     // autre, notée avant dans la discussion. Changer seulement le client reste pour celle-ci.
     const seulClient = ordre?.sorte === 'corriger' && Object.keys(ordre.change).join() === 'client';
     const ailleurs = !ordre || ordre.sorte === 'pas-compris' || (ordre.sorte === 'corriger' && !ordre.cible && !seulClient && typeof contenu === 'object' && !viseCommande(dit, contenu));
-    return (ailleurs ? this.plusTard(dit, conversation ?? suite?.conversation ?? null, suite?.derniere) : null) ?? (ordre && { sorte: 'ordre', ordre });
+    const plusTard = ailleurs ? this.plusTard(dit, conversation ?? suite?.conversation ?? null, suite?.derniere) : null;
+    if (plusTard && !(plusTard.sorte === 'sur' && plusTard.ordre.sorte === 'pas-compris')) return plusTard;
+    const souhait = ordre?.sorte === 'vente' && ordre.souhait === true;
+    const duClient = !ordre || ordre.sorte === 'pas-compris' || souhait ? this.duClient(dit) : null;
+    return duClient ?? plusTard ?? (ordre && { sorte: 'ordre', ordre });
+  }
+
+  /**
+   * Un client du carnet est nommé, même dans une discussion neuve, et la phrase change sa commande. Changé si elle est dite,
+   * demandé sinon ; pas compris, c'est dit. Jamais un modèle derrière : il répondait « c'est décalé » sans rien écrire.
+   */
+  private duClient(dit: string): PhraseCommande | null {
+    const now = new Date(this.now());
+    const nommees = mieuxNommees(dit, (this.carnet?.commandes ?? []).filter((one) => nommeClient(dit, one)));
+    const lues = nommees.flatMap((one) => {
+      const ordre = lireOrdreDuClient(dit, now, one);
+      return ordre ? [{ one, ordre }] : [];
+    });
+    // Celles à livrer d'abord, puis les livrées ; une annulée ne se corrige pas, elle se dit.
+    const vives = (['prise', 'livree'] as const).map((etat) => lues.filter((lue) => lue.one.etat === etat)).find((groupe) => groupe.length) ?? [];
+    if (!vives.length) {
+      const annulees = lues.filter((lue) => !('sur' in lue.ordre) || lue.ordre.sur).map((lue) => lue.one.id);
+      return annulees.length ? { sorte: 'carnet', ids: annulees, paye: false, etat: 'annulee' } : null;
+    }
+    const geste = vives.find((lue) => lue.ordre.sorte === 'annuler' || lue.ordre.sorte === 'livree')?.ordre;
+    if (geste && (geste.sorte === 'annuler' || geste.sorte === 'livree')) {
+      const ids = vives.map((lue) => lue.one.id);
+      if (geste.sorte === 'livree' && vives[0]!.one.etat === 'livree') return { sorte: 'carnet', ids, paye: false, etat: 'livree' };
+      return geste.sur && ids.length === 1 ? { sorte: 'geste', id: ids[0]!, geste: geste.sorte } : { sorte: 'laquelle', ids, dit, geste: geste.sorte };
+    }
+    const comprises = vives.filter((lue) => lue.ordre.sorte === 'corriger');
+    // « Au lieu de 2 », l'article : ce qu'il dit choisit entre ses commandes.
+    const designees = comprises.filter((lue) => viseCommande(dit, { ...lue.one, client: null }));
+    const possibles = designees.length ? designees : comprises.length ? comprises : vives;
+    const [seule] = possibles;
+    if (possibles.length > 1) return { sorte: 'laquelle', ids: possibles.map((lue) => lue.one.id), dit };
+    const { one, ordre } = seule!;
+    if (ordre.sorte === 'corriger') return ordre.sur ? { sorte: 'sur', id: one.id, ordre: { sorte: 'corriger', cible: '', change: ordre.change } } : { sorte: 'laquelle', ids: [one.id], dit };
+    return { sorte: 'sur', id: one.id, ordre: { sorte: 'pas-compris' }, nommee: true };
+  }
+
+  /** La correction relue pour la commande choisie. */
+  private relire(dit: string, commande: Commande): Correction | null {
+    const lu = nommeClient(dit, commande) ? lireOrdreDuClient(dit, new Date(this.now()), commande) : null;
+    return lu?.sorte === 'corriger' ? { sorte: 'corriger', cible: '', change: lu.change } : (this.correction(dit, commande) ?? (lu?.sorte === 'pas-compris' ? lu : null));
   }
 
   /** Une question à laquelle le carnet répond mieux qu'un modèle. */
@@ -401,7 +452,7 @@ export class CommandesService {
     const nommees = reponse === 'oui' ? possibles : mots && mots.split(/\s+/u).length <= 4 ? chercherCommandes(possibles, mots, geste === 'reprendre' ? ['annulee'] : ['prise', 'livree']) : [];
     if (nommees.length !== 1) return reponse === 'oui' && possibles.length > 1 ? { sorte: 'laquelle', ids, dit: correction, ...(geste ? { geste } : {}) } : null;
     if (geste) return { sorte: 'geste', id: nommees[0]!.id, geste, reponse: true };
-    const ordre = this.correction(correction, nommees[0]!);
+    const ordre = this.relire(correction, nommees[0]!);
     return ordre && { sorte: 'sur', id: nommees[0]!.id, ordre, reponse: true };
   }
 
@@ -455,6 +506,10 @@ export class CommandesService {
         if (phrase.sorte === 'sur') {
           const visee = (await this.charger()).commandes.find((one) => one.id === phrase.id);
           if (!visee) return null;
+          if (phrase.nommee) {
+            this.juste(appareil, conversation, visee.id);
+            return `Je n’ai pas compris ce qui change, donc rien n’a changé. Dans ton carnet, il y a : ${direCommande(visee, this.now())}. Redis juste ce qui est bon, « non, trois » ou « non, samedi » par exemple. Une nouvelle commande ? Dis « ${visee.client} m’a commandé… ».`;
+          }
           return phrase.ordre.sorte === 'corriger' ? await this.changer(visee, phrase.ordre, appareil, conversation) : await this.ordre(phrase.ordre, appareil, conversation, visee.id);
         }
         return await this.ordre(phrase.ordre, appareil, conversation, derniere);
