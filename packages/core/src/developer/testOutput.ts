@@ -63,7 +63,10 @@ const ESLINT_PROBLEM = /^\s+(\d+):(\d+)\s+error\s+(.+?)\s{2,}(\S+)$/;
 const NODE_NOT_OK = /^not ok \d+ - (.+)$/;
 const NODE_ERR =
   /^#\s*((?:AssertionError|ReferenceError|TypeError|SyntaxError|Error)(?: \[[A-Z0-9_]+\])?(?::.*)?)/;
-const NODE_FAIL_COUNT = /^#\s+fail\s+(\d+)\s*$/;
+/** « ✖ additionne (1.2ms) » : un essai raté, écrit deux fois par le format spec. */
+const NODE_SPEC_FAIL = /^✖ (.+?) \(\d+(?:\.\d+)?ms\)$/u;
+/** Le bilan de `node --test` : « # tests 6 » (tap) ou « ℹ tests 6 » (spec, le format par défaut depuis Node 20). */
+const NODE_COUNT = /^(?:#|ℹ)\s+(tests|fail|skipped|todo)\s+(\d+)$/u;
 
 function relativeTo(path: string, root?: string): string {
   let value = path.replace(/\\/g, '/');
@@ -113,6 +116,7 @@ export function parseTestOutput(
   let vitestFailed: number | null = null;
   let vitestTotal: number | null = null;
   let nodeFailed = 0;
+  let nodeTotal: number | null = null;
   let pendingNodeError = '';
   // Vitest écrit un ou plusieurs « FAIL … », puis l'erreur qui leur est commune.
   let group: string[] = [];
@@ -177,8 +181,16 @@ export function parseTestOutput(
       pendingNodeError = '';
       continue;
     }
-    const nodeCount = NODE_FAIL_COUNT.exec(line.trim());
-    if (nodeCount) nodeFailed = Number(nodeCount[1] ?? 0);
+    const specFail = NODE_SPEC_FAIL.exec(line.trim());
+    if (specFail) {
+      failures.add(`node:test ${relativeTo(specFail[1]!, options.root).slice(0, 120)}`);
+      continue;
+    }
+    // Plusieurs paquets, plusieurs bilans : ils s'ajoutent.
+    const nodeCount = NODE_COUNT.exec(line.trim());
+    if (nodeCount?.[1] === 'fail') nodeFailed += Number(nodeCount[2]);
+    // Un essai sauté n'a pas tourné : il ne prouve rien.
+    else if (nodeCount) nodeTotal = (nodeTotal ?? 0) + Number(nodeCount[2]) * (nodeCount[1] === 'tests' ? 1 : -1);
   }
   const parts: string[] = [];
   if (tsc) parts.push(`${tsc} erreur(s) TypeScript`);
@@ -194,7 +206,10 @@ export function parseTestOutput(
     );
   }
   if (eslint) parts.push(`${eslint} erreur(s) de lint`);
-  if (nodeFailed) parts.push(`${nodeFailed} test(s) node:test échoué(s)`);
+  if (nodeFailed) parts.push(`${nodeFailed} test(s) node:test échoué(s)${nodeTotal === null ? '' : ` sur ${nodeTotal}`}`);
+  // Le nombre d'essais est la preuve qu'ils ont tourné. Un bilan de node écrit pendant des essais Vitest n'est pas le leur.
+  else if (nodeTotal !== null && vitestTotal === null && options.exitCode === 0 && (options.suite === undefined || suiteExpectsTestCounts(options.suite)))
+    parts.push(`${nodeTotal} tests réussis`);
   if (options.exitCode !== 0 && failures.size === 0) {
     failures.add(`sortie ${options.exitCode ?? 'interrompue'}`);
     parts.push(`échec (code ${options.exitCode ?? 'aucun'})`);

@@ -779,14 +779,22 @@ export class MissionWorkflow {
    * `lastModel` n’est posé qu’après la vérification. Un délai n’est pas retenté :
    * la requête sous-jacente peut encore tourner.
    */
-  private async switchModel(model: string): Promise<void> {
+  private async switchModel(model: string, signal?: AbortSignal): Promise<void> {
     const started = this.now;
+    // Hors d'une étape, rien ne porte l'annulation : « annule » (`askStop`) arrête aussi l'attente.
+    const stop = new AbortController();
+    const watch = setInterval(() => {
+      if (signal?.aborted || this.stopping()) stop.abort();
+    }, 200);
     this.trace('ollama', 'start', { model, startedAt: started });
     const once = () =>
       this.modelSwitch.switchTo({
         api: this.deps.ollama(),
         model,
         log: (line) => this.deps.log?.(line),
+        // Une phrase dite à Jarvis pendant le changement recharge son modèle : la mission attend, elle ne s'arrête pas.
+        settle: () => this.host.pause(model, stop.signal),
+        signal: stop.signal,
       });
     try {
       await once();
@@ -801,6 +809,8 @@ export class MissionWorkflow {
       if (!recoverable) throw error;
       this.trace('ollama', 'wait', { model, error: 'nouvel essai après une erreur de contact' });
       await once();
+    } finally {
+      clearInterval(watch);
     }
     this.lastModel = model;
     this.trace('ollama', 'end', { model, startedAt: started });
@@ -834,7 +844,7 @@ export class MissionWorkflow {
     cwd: string,
   ): Promise<SpecialistRun<T>> {
     const model = this.modelFor(role);
-    await this.switchModel(model);
+    await this.switchModel(model, signal);
     this.activeRole = role;
     this.patch(stepId, { status: 'running', model, detail: `${ROLE_LABELS[role]} au travail` });
     try {
@@ -1153,7 +1163,8 @@ export class MissionWorkflow {
     } else if (
       kind === 'new-project' &&
       projectId &&
-      projectId !== MISSION_PROJECT_ID
+      projectId !== MISSION_PROJECT_ID &&
+      projectId !== NEW_PROJECT_SCOPE
     ) {
       const resolved = await this.deps.projects.resolve(projectId);
       if (typeof resolved === 'string') return this.host.notice(resolved);
@@ -1346,7 +1357,7 @@ export class MissionWorkflow {
       [{ id: 'answer', label: 'Raisonnement : réponse (lecture seule)' }],
       async (step, signal) => {
         step('answer', 'running', model);
-        await this.switchModel(model);
+        await this.switchModel(model, signal);
         this.activeRole = 'REASONER';
         this.patch('answer', { status: 'running', model });
         try {
@@ -2710,7 +2721,7 @@ export class MissionWorkflow {
             if (!(error instanceof SpecialistError) || signal.aborted) throw error;
             return error;
           })
-          .finally(() => (model !== coder ? this.switchModel(coder) : undefined));
+          .finally(() => (model !== coder ? this.switchModel(coder, signal) : undefined));
         if (run instanceof SpecialistError) {
           // 5.0.78 : la mission ne sera pas « réussie » mais « tests verts, revue non faite :
           // à vérifier toi-même » (`finishFromTask`, preuve « non vérifiée »).
@@ -2753,7 +2764,7 @@ export class MissionWorkflow {
           },
           signal,
           root,
-        ).finally(() => (model !== coder ? this.switchModel(coder) : undefined));
+        ).finally(() => (model !== coder ? this.switchModel(coder, signal) : undefined));
         const copy = this.host.currentTask()?.worktreePath;
         const { text, rejected } = checkDiagnosis(run.output, excerpts.length ? [...failures, ...excerpts] : [], (path) => {
           const rel = normalizeRepoRelative(path);

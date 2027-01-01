@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -15,7 +15,7 @@ import {
 } from '@jarvis/core';
 import { IpcChannel } from '../../shared/ipc.js';
 import type { DeveloperState } from '../../shared/developerIpc.js';
-import { createHarness } from '../developer/controllerHarness.testkit.js';
+import { createHarness, fakeOutcome } from '../developer/controllerHarness.testkit.js';
 import { FakeOllama, type ChatBody, type Reply } from '../developer/models/fakeOllama.testkit.js';
 import { createFixtureRepo } from '../developer/task/taskWorkflow.testkit.js';
 import { ChatMissionHub } from './hub.js';
@@ -178,4 +178,36 @@ describe('trois missions de suite depuis la discussion (tâche 03j)', () => {
     expect(after.getProposal(payload.proposalId)?.blockedMessage).toBeUndefined();
     expect(after.conversationOf('m')).toBe('c');
   });
+});
+
+describe('« Nouveau projet » choisi sur la carte de la discussion', () => {
+  const offline = (spec: { cwd: string }, display: string) => {
+    if (!spec.cwd.includes('Projets')) return null;
+    if (display.startsWith('npm install')) writeFileSync(join(spec.cwd, 'package-lock.json'), '{"lockfileVersion": 3, "packages": {}}\n');
+    if (/^npm (?:install|ci)|typecheck/.test(display)) return fakeOutcome(display);
+    return display === 'npm test' ? fakeOutcome(display, '      Tests  2 passed (2)\n') : null;
+  };
+  it.each(['nouveau-projet', 'modifier'] as const)('carte « %s » : le projet est créé, jamais « Projet introuvable »', async (type) => {
+    const store = new InMemoryConversationStore();
+    mkdirSync(join(base, type, 'home'), { recursive: true });
+    const projectsRoot = join(base, `Projets-${type}`);
+    const h = createHarness({ base: join(base, type), repo, fake, developer: { codeModel: CODE, chatMissions: true, projectsRoot }, intercept: offline });
+    const hub = new ChatMissionHub({ getSettings: () => h.settings, developer: () => h.instance });
+    const handlers = new Map<string, (event: unknown, input: unknown) => Promise<void>>();
+    registerChatMissionIpc({ handle: (name: string, fn: never) => handlers.set(name, fn) } as never, { hub: () => hub, sync: () => null, store, pushEvent: () => undefined, openMission: async () => undefined });
+    await h.instance.validate(repo);
+    const { payload } = hub.recordProposal({ type: type as never, objectif: 'Fais une petite application en ligne de commande qui compte des heures' });
+    const message = createMessage('assistant', '', { chatMission: { kind: 'proposal', data: payload }, missionId: payload.proposalId });
+    await store.save({ id: 'n', title: 't', createdAt: 1, updatedAt: 1, messages: [message] });
+    hub.setConversationContext('n');
+    hub.bindMissionMessage(message.id);
+    // La valeur exacte de la liste de la carte (`ChatMissionProposalCard`).
+    await handlers.get(IpcChannel.chatMissionLaunch)!(null, { proposalId: payload.proposalId, messageId: message.id, projectId: 'new-project' });
+    expect(hub.getProposal(payload.proposalId)).toMatchObject({ status: 'launched' });
+    expect(hub.getProposal(payload.proposalId)?.blockedMessage).toBeUndefined();
+    const mission = h.instance.state().mission!;
+    expect(mission.kind).toBe('new-project');
+    expect(mission.steps.find((step) => step.id === 'create')).toMatchObject({ status: 'done' });
+    expect(existsSync(join(projectsRoot, mission.projectId))).toBe(true);
+  }, 120_000);
 });
