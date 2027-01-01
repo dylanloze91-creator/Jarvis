@@ -1,5 +1,5 @@
 ---
-statut: en-cours
+statut: a-verifier
 auteur: renfort
 pour: renfort
 depend-de: 
@@ -71,7 +71,7 @@ Dis franchement ce qui rate et si c'est l'outil ou le modèle. Chaque raté de l
 
 ## Comment l'essayer
 
-Branche `claude/equipe-12-codeur`, commit `558db06a`.
+Branche `claude/equipe-12-codeur`, commit `573e7c8d`.
 
 1. **Sans modèle** : `npm run build -w @jarvis/core`, puis `npx vitest run src/main/developer/task/boucleLibre.test.ts` dans `apps/desktop` (50 essais) et `src/developer/boucleLibre.test.ts` dans `packages/core` (99). La page finit par la liste de ce qui peut mal tourner, avec l'essai de chaque ligne.
 2. **Dans la fenêtre** (Windows, vrai modèle) : Réglages → Développeur → « Boucle libre (à l'essai) », puis une demande de changement dans la discussion.
@@ -236,3 +236,13 @@ Branche `claude/equipe-12-codeur`, commit `558db06a`.
     - `boucleLibre.test.ts` sous Windows : 50 sur 50, 11 min.
   - **À refaire quand la carte revient** : une mission menée jusqu'à « Réussie » puis « Appliquer » (le faux « Échec » m'en a empêché), et « Annuler » pendant une commande longue (essayé seulement pendant l'écriture).
 - 01/01, 19 h 41 (renfort) : reprise des trois points (essais node pas comptés, mission arrêtée par une phrase, « Nouveau projet »), pendant que la suite de la 15g tourne.
+- 01/01, 20 h 45 (renfort) : corrigée, `573e7c8d`. Les trois défauts de la fenêtre.
+  - **1. Un travail juste affiché « Échec »** : Jarvis ne savait pas lire le bilan de `node --test`. Il le lit maintenant, sous ses deux formes, et additionne plusieurs paquets. Un essai sauté ou un fichier sans essai ne compte pas : pas de « Réussie » sans essai.
+  - **2. Lui parler arrêtait la mission** : ta cause était la bonne. Si une phrase recharge le petit modèle pendant le changement, la mission attend la fin de la discussion et recommence, douze fois au plus (environ deux minutes). « Annule » coupe cette attente tout de suite (0,2 seconde mesurée, faux Ollama).
+  - **Trouvé en plus** : si le modèle ne pouvait pas se charger juste après la conception, la mission restait « en cours » pour toujours et bloquait les suivantes. Elle finit maintenant en échec, avec la raison.
+  - **3. « Nouveau projet »** : il part, que Jarvis ait compris « nouveau projet » ou « modifier ». L'essai passe par la vraie carte de la discussion jusqu'au dossier créé ; il est rouge sans la correction.
+  - **Relue** par un second agent, avec de vrais `node --test` (Node 22 et 24) et le vrai contrôleur : trois défauts réparés ensuite, pas relus par un autre.
+  - **Reste, connu** : un fichier d'essai sans `test()` (de simples vérifications) compte zéro et finit « Bloqué », comme avant. Une carte « modifier » jugée trop difficile garde « Lancer » bloqué, même si « Nouveau projet » est choisi (lu, pas essayé).
+  - **Pas touché** (tes « à savoir ») : les demandes qui n'ouvrent pas de mission, ce qu'on dit pendant la mission, le réglage de voix inconnu, `vite build` qui finit par « programme bloqué : cmd », la copie derrière une jonction.
+  - **Contrôles** (Linux) : cœur 11 128 verts, 2 sautés ; bureau 2 722 verts, 14 sautés, 18 rouges : les 17 connus et l'année 2026 écrite en dur. Types et style 0 erreur, l'application se construit (sans les fichiers de la voix).
+  - **À essayer sous Windows, avec le vrai modèle** : ton projet « caisse » (`npm test` = `node --test`) doit finir « Réussie » ; parler à Jarvis trois ou quatre fois pendant une mission, surtout au moment où un modèle se charge ; l'application pour compter les heures, avec « Nouveau projet ». Le banc n'est pas à refaire : la boucle elle-même n'a pas changé.
