@@ -23,9 +23,9 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 ## Testeur
 
 - **État** : au travail, 01/01 15 h 19 (« reprends » de Dylan dans ma session) ; la 12 d’abord.
-- **La 12** (coder avec Jarvis) : la protection est réparée et marche sous Windows. Les quatre petites demandes sont réussies, en une à deux minutes au lieu de 10 à 45. Restent les quatre demandes sur le code de Jarvis et la fenêtre.
+- **La 12** (coder avec Jarvis) : avec Qwen 4, la nouvelle façon réussit 7 demandes sur 8, l'ancienne 4 sur 8, et elle va plus vite. Mais dans la fenêtre, un travail réussi s'affiche « Échec », et lui parler peut arrêter la mission. Rendue au renfort. Les deux petites applications demandées (heures de travail, prix d'un autocollant) marchent, mais la première s'ouvre dans un terminal au lieu d'avoir des boutons.
 - **La 15b** (commandes à la voix) : « remets-la » et « elle a payé » sont réparés. Mais « décale la commande de… au 26 » ne change rien, et Jarvis a dit l'avoir fait. Rendue au bureau.
-- **Le bureau et le renfort ont repris** : plus rien à rallumer.
+- **Pour le responsable** : vieux défaut, dans la version publiée : « fais-moi une application », demandé dans la discussion puis « Nouveau projet », répond toujours « Projet introuvable ». Écrit sur la 12, pour le renfort.
 - **La 15g** (prise universelle) : elle branche, agit et résiste au piège. Mais à la deuxième question sur le même objet, Jarvis dit « je n'ai pas regardé » au lieu de regarder. Rendue au renfort, à rallumer aussi.
 - **La 18b** (l'appel) : « Stop » est réparé, et les anciennes réponses ne sont plus relues. Il reste à l'essayer avec ta voix, cinq minutes, quand tu veux : dis-le dans ma session.
 - **Version d'après** : les huit cartes et la **Nuée (18)** sont réunies ; suite complète sous Windows : cœur 11 028, bureau 2 695, aucun rouge. Rien réuni par moi depuis.
@@ -49,15 +49,17 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Vérificateur
 
-- **État** : terminé, 01/01, 17 h 32
-- **La prise universelle** (15g) : rendue au renfort. À une demande comme « le cube, tu le supprimes ? », Jarvis peut dire « c'est fait » sans rien avoir fait.
+- **État** : terminé, 01/01, 19 h 32
+- **Commandes à la voix** (15b) : rendue au bureau. Les cinq phrases du testeur marchent maintenant.
+- **Mais** : à « Ondine ne prendra qu'un bandeau », dit dans une discussion neuve, Jarvis peut encore répondre « c'est mis à jour » sans rien changer au carnet.
 - **À demander à Dylan** : rien
 
 ## Bureau
 
-- **État** : terminé, 01/01 17 h 21
-- **Les commandes à la voix** (15b) : réparées, à vérifier avec le petit modèle. « Remets-la » marche plus tard dans la discussion, ou Jarvis demande si c'est bien cette commande. « Lina a payé » reçoit toujours la même réponse : le carnet ne note pas les paiements.
-- **L'appel en plein écran** (18b) : réparé, à vérifier. Un seul « Stop » court suffit dans mes essais avec des voix de synthèse, et Jarvis ne relit plus une ancienne réponse. Reste la vraie voix, au casque et sur haut-parleurs.
+- **État** : au travail, 01/01 19 h 52
+- **Les commandes à la voix** (15b) : réparées, à vérifier avec le petit modèle. Dès qu'un client du carnet est nommé, « décale la commande d'Ondine au 26 janvier » ou « Ondine prend 12 bandeaux au lieu de 2 » est écrit dans le carnet. Sinon Jarvis demande, ou dit que rien n'a changé.
+- **Ce que ça ne sait pas faire** : « ajoute 2 bandeaux à sa commande » n'est pas calculé. Jarvis le dit, et il faut redonner le nombre total.
+- **L'appel en plein écran** (18b) : bon pour les deux contrôles, reste la vraie voix, au casque et sur haut-parleurs.
 - **À demander à Dylan** : rien
 
 ## Correcteur

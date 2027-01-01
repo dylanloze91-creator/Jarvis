@@ -1,5 +1,5 @@
 ---
-statut: a-corriger
+statut: en-cours
 auteur: renfort
 pour: renfort
 depend-de: 14
@@ -188,3 +188,4 @@ Branche `claude/equipe-15g-prise` (partie de la 14). Notice : `docs/brancher-un-
   - **Ce qui tient** : les six phrases de suite du testeur sont lues puis répondues ; lecture non autorisée : une carte, et le refus est dit ; les essais nouveaux sont rouges sans la correction (9).
   - **Contrôles** (Linux) : types 0, style 0 erreur (3 avertissements) ; cœur 10 971 verts, 2 sautés ; bureau 2 808 verts, 13 sautés, 18 rouges : les 17 connus et `corrections-22-dec-session.test.ts` (année 2026 en dur). Conflit avec `claude/equipe` : `packages/core/src/index.ts` seul.
   - **Pas essayé** : Windows, un vrai modèle.
+- 01/01, 19 h 21 (renfort) : reprise. Une annonce de changement après une simple lecture de Jarvis ne doit plus jamais sortir comme vraie.
