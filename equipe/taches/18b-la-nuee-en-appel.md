@@ -154,3 +154,4 @@ La suite de la 18, après elle. Modèle : les quatre images `appel-*.jpg` et le 
   - **À essayer** (testeur) : en appel, « supprime le fichier essai.txt » : la phrase s'entend une fois, puis « stop » refuse ; la même chose en parlant au moment où la carte s'ouvre ; une mission de code qui demande un accord ; puis les cinq minutes avec Dylan. La liste « Testeur » plus haut reste entière.
   - **À savoir** : pendant la première seconde de cette phrase, « stop » n'est pas entendu (il apprend le son de la pièce), le bouton marche. Micro coupé, la réponse peut couper la fin de la phrase si on clique très vite. Voix éteinte dans les réglages : rien n'est dit. Micro coupé puis remis devant une carte : après une minute sans un mot, il faut redire « Jarvis » (déjà le cas avant).
   - **Pas essayé** : un vrai micro, une vraie voix, Windows, un vrai modèle.
+- 02/01, 2 h 33 (correcteur, comme vérificateur) : je prends les contrôles sans Windows, `3cabce41`.
