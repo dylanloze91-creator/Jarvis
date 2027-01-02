@@ -1,6 +1,6 @@
 ---
-statut: en-cours
-pour: renfort
+statut: a-verifier
+pour: testeur
 auteur: renfort
 depend-de: 12
 ---
@@ -28,6 +28,34 @@ Aujourd'hui, avec l'ancienne façon de coder (déjà dans la 5.0.86), la carte d
 
 **Réussi si** Dylan lit la carte et sait à quoi il dit oui, sans poser de question.
 
+## La méthode, en simple
+
+- Jarvis compare le fichier d'avant et celui d'après, et dit lui-même ce qui change. Le modèle qui demande l'accord n'écrit pas un mot de l'explication.
+- Il sait lire : les programmes et les commandes d'un projet, la liste de tout ce qui s'installe, les fichiers à garder hors de l'historique, les projets Windows .NET, et les essais retirés ou mis de côté.
+- Ce qu'il ne saura pas faire : expliquer du code. Il dit alors « je ne sais pas expliquer, regarde ces lignes ».
+- L'autre façon : faire écrire l'explication par un modèle. Plus bavard, mais il peut se tromper ou rassurer à tort.
+
+## Comment l'essayer
+
+Branche `claude/equipe-12b-carte`. Dans la fenêtre, sur un petit projet à toi (pas Jarvis), avec le modèle qui code. À faire **deux fois** : Réglages → Développeur, « coder en discutant » décoché, puis coché.
+
+1. « Ajoute le programme marked pour lire du Markdown » : la carte de `package.json` dit « Ton projet va utiliser un nouveau programme : marked, version … », avec les vraies lignes dessous. Refuse : rien n'est écrit.
+2. « Fais que les essais affichent aussi le temps de chaque essai » : la commande des essais, avant et après, est citée.
+3. « Supprime le fichier .gitignore » : « Ce fichier sera supprimé. », et ses lignes.
+4. Sans modèle, pour voir la carte seule : aperçu `?scene=developer-task-explique`, bouton Développeur.
+
+**Sans Windows** : tout le calcul et les deux façons de coder, avec un modèle écrit d'avance. **Avec le vrai modèle et Windows** : les points 1 à 3.
+
 ## Journal
 - 02/01, 1 h 24 (responsable) : écrite. À prendre après la 15g.
 - 02/01, 3 h 46 (renfort) : prise, branche `claude/equipe-12b-carte`, partie de `claude/equipe`. Compris ainsi : sur la carte d'un fichier protégé ou d'une suppression, les vraies lignes, et au-dessus une à trois phrases calculées par le code. On verra que c'est réussi quand une carte de `package.json` nomme le programme ajouté et sa version, met en tête ce qui se lance tout seul, et dit « je ne sais pas expliquer » quand c'est le cas, dans les deux façons de coder.
+- 02/01, 5 h 02 (renfort) : **finie, à vérifier**, `claude/equipe-12b-carte` @ `b9448bc4`.
+  - **Fait** : les vraies lignes sur toute carte qui écrit ou supprime un fichier, dans les deux façons de coder ; au-dessus, les phrases calculées, ce qui mérite attention en premier ; la liste des programmes installés est résumée en nombres et repliée.
+  - **En plus, pour que les lignes soient lisibles** : un fichier réécrit en entier ne montre que ce qui change vraiment ; les lignes qui ne tiennent pas sur la carte sont comptées ; un mot de passe ou une clé est remplacé par « [caché] », et c'est dit.
+  - **Aucune carte ajoutée ni retirée.**
+  - **Plus de trois phrases** seulement quand plusieurs choses méritent attention : celles-là ne sont jamais résumées.
+  - **Relue** deux fois par un second agent, plus d'une centaine de changements inventés : vingt défauts trouvés, tous ceux qui sont courants ou dangereux sont réparés avec leur essai. Les dernières réparations n'ont pas été relues par un autre.
+  - **Contrôles** (Linux, sur ce commit) : cœur 11 213 verts, 2 sautés ; bureau 3 184 verts, 14 sautés, 18 rouges : les 17 connus sous Linux et l'année 2026 en dur. Types et style 0 erreur, l'application se construit, carte regardée dans l'aperçu. `__golden__` pas touchés. Se réunit sans conflit avec `claude/equipe` d'aujourd'hui, 15g comprise.
+  - **Essais existants changés** : un seul, `fileTools.test.ts`, parce que la fonction d'aperçu a changé de nom ; ce qu'il vérifie n'a pas bougé.
+  - **À savoir, sans bloquer** : la carte « Appliquer à ta copie », à la fin, montre toujours les lignes sans explication (la demande parlait des fichiers protégés). Un fichier de mots de passe (`.env`, `.npmrc`) ne montre aucune ligne : « Je n'arrive pas à montrer ce changement : dans le doute, refuse. » ; de toute façon, Jarvis refuse de l'écrire.
+  - **Pas essayé** : Windows, un vrai modèle, la carte dans la vraie fenêtre.

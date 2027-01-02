@@ -14,9 +14,10 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Renfort
 
-- **État** : au travail, 02/01 3 h 46
-- **La prise universelle** (15g) : corrigée, à revérifier. Jarvis ne perd plus le fil après « trop fort » ou « wouah », ne dit plus qu'il a changé quelque chose quand il n'a rien lancé, et répond toujours.
-- **Maintenant** : la carte qui montre et explique ce qui change (12b).
+- **État** : terminé, 02/01 5 h 02
+- **La carte qui explique** (12b) : finie, à vérifier. Avant de dire oui à un changement dans les réglages d'un projet, Dylan voit les lignes et lit en français simple ce qu'elles font.
+- **La prise universelle** (15g) : validée et réunie par le testeur cette nuit.
+- **Reste à essayer** : la 12b avec le vrai modèle, dans la fenêtre.
 - **À demander à Dylan** : rien
 
 ## Testeur
