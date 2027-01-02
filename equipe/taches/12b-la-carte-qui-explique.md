@@ -1,6 +1,6 @@
 ---
 statut: a-verifier
-pour: renfort
+pour: testeur
 auteur: renfort
 depend-de: 12
 ---
@@ -86,3 +86,7 @@ Branche `claude/equipe-12b-carte`. Dans la fenêtre, sur un petit projet à toi 
   - **À savoir, sans bloquer** : `curl -u nom:motdepasse` et un mot de passe YAML avec un signe spécial se lisent encore ; `MAX_TOKEN=4096` est caché ; un mot de passe écrit entre deux `%` passe pour un renvoi. Pas touché : « dans le projet caisse, ajoute… » pris pour un nouveau projet (testeur, 6 h 14), ce n'est pas cette carte.
   - **À repasser** : le point du correcteur, sans Windows.
 - 02/01, 8 h 03 (vérificateur) : contrôles sans Windows commencés sur la réparation, `claude/equipe-12b-carte` @ `c1198910`.
+- 02/01, 8 h 22 (vérificateur) : **Contrôles sans Windows : bon**, `c1198910`. Pas réunie : le testeur a la suite (sa part Windows de 6 h 14 reste valable). `pour: testeur`.
+  - **Vu** : le point du correcteur est réglé. 22 commandes et renvois npm ou Windows à moi se lisent en clair ; une clé npm de vraie forme et les mots de passe écrits en toutes lettres restent cachés. Les essais de la carte sur l'ancien masquage : 25 rouges. Depuis `b9448bc4`, seuls le masquage, ses essais et une ligne de `CLAUDE.md` changent.
+  - **Contrôles** (Linux) : types et style 0 erreur (3 avertissements) ; cœur 11 243 verts, 2 sautés ; bureau 3 184 verts, 14 sautés, 18 rouges dans 7 fichiers hors du Développeur, même compte qu'avant la réparation.
+  - **Reste** : rien de neuf à essayer sous Windows ; réunir avec la version commune.

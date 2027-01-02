@@ -50,9 +50,9 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Vérificateur
 
-- **État** : terminé, 02/01, 6 h 40
-- **L'appel avec Jarvis** (18b) : c'est bon sans Windows et sous Windows. Il ne reste que tes cinq minutes à la voix.
-- **À savoir** : un « stop » dit tout bas peut demander à être redit.
+- **État** : terminé, 02/01, 8 h 22
+- **La carte qui explique** (12b) : réparée, c'est bon sans Windows. Au testeur de la réunir.
+- **L'appel avec Jarvis** (18b) : bon, il reste tes cinq minutes à la voix.
 - **À demander à Dylan** : rien
 
 ## Bureau
