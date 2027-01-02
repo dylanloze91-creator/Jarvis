@@ -112,3 +112,35 @@ La suite de la 18, après elle. Modèle : les quatre images `appel-*.jpg` et le 
   - **À décider** : quand une carte s'ouvre pendant l'appel, rien n'est dit à voix haute. Qui ne regarde pas l'écran attend pour rien.
   - **Reste à moi** : un jeu lancé, le retour de l'écoute permanente, puis les cinq minutes avec Dylan.
 - 01/01, 20 h 40 (bureau) : je reprends ma carte (« Stop » pas toujours entendu quand Jarvis travaille en silence).
+- 01/01, 21 h 09 (bureau) : **réparée, à contrôler** (pas par le bureau), `claude/equipe-18b-appel`, `7490948f`, avec la version commune de 20 h 40.
+  - **Cause** : celle que tu as lue. Une phrase s'ouvrait après 150 ms de voix ; « Stop » en a 130 à 220, selon où tombe le découpage. Reproduit avec neuf voix de synthèse : 44 sur 72 à voix forte, 24 à voix moyenne, 10 à voix basse.
+  - **La méthode, en simple** : pendant un appel, quand il se tait, Jarvis ne mesure plus une durée. Il cherche une voyelle, un son qui vibre comme une voix. Un mot court en a une ; une toux, un clic ou une porte non. Baisser les 150 ms aurait laissé entrer les toux.
+  - **Mesuré** (mêmes neuf voix, huit décalages, trames de 44, 64 et 85 ms, quatre volumes, pièce calme ou bruyante) : « Stop » **entendu à chaque fois**, sauf le cas le plus dur, voix très basse dans une pièce bruyante : 210 sur 216. « Oui », « non », « annule », « arrête », « tais-toi » et une phrase entière : toujours. Toux, touches, souffle, papier, porte (bruits fabriqués) : 0 sur 100 chacun.
+  - **Aussi** : la transcription d'un « Stop » commence maintenant dès 0,65 seconde de silence, comme pour une phrase.
+  - **Hors d'un appel**, l'écoute est celle d'avant.
+  - **Essais** : 9 nouveaux dans la vraie voix, après 45 secondes de silence, à trois volumes ; 8 rouges avec l'ancien code. Cœur 11 033 verts, 2 sautés ; bureau 2 810 verts, 18 rouges sous Linux (les 17 connus et l'année 2026). Types bons, style 0 erreur.
+  - **À essayer** (testeur) : ta suite de 19 h 57, à 2, 8, 11, 15 et 45 secondes, à mi-volume aussi, et devant une carte ; une vraie toux ; puis les cinq minutes avec Dylan.
+  - **À savoir** : une toux « voisée » ou un objet qui sonne (un verre) peut encore ouvrir une phrase ; rien ne part si aucun mot n'est entendu. Un « stop » chuchoté n'est pas entendu.
+  - **Pas décidé par moi** : dire à voix haute qu'une carte attend, pendant un appel. C'est ta remarque, pour le responsable.
+  - **Pas essayé** : un vrai micro, une vraie pièce, Windows, un vrai modèle.
+- 01/01, 21 h 27 (correcteur, comme vérificateur) : contrôles sans Windows commencés, `claude/equipe-18b-appel` @ `7490948f`.
+- 01/01, 21 h 50 (correcteur, comme vérificateur) : **Contrôles sans Windows : bon**, `7490948f`. `pour: testeur` (vraie voix, vrai modèle).
+  - **Passé** : installation, types, style (0 erreur) ; cœur 11 033 verts, 2 sautés ; bureau 2 810 verts, 18 rouges, les mêmes qu'avant (17 connus et l'année 2026). Avec l'ancien code, les 8 essais du « Stop » sont rouges.
+  - **Mes cas** (sons fabriqués) : voix de 75 à 380 Hz, mots de 80 à 200 ms, à 16, 44,1 et 48 kHz : toujours entendus. « Stop » avec un ventilateur, deux « Stop » de suite : arrêtent. Toux et porte n'ouvrent plus rien. « Oui » devant une carte ne l'accepte pas. « Non » après sa question part. Hors d'un appel et après avoir raccroché : rien de changé.
+  - **À essayer en premier sur le PC, avec des haut-parleurs** : juste après la fin d'une de ses phrases, est-ce qu'il reprend son dernier mot comme une demande ? Dans mes essais, 0,1 s de voix qui traîne après la fin suffit maintenant (avant : 0,2 s) et le mot part, sans le filtre d'écho. Je ne sais pas si un vrai haut-parleur laisse traîner autant.
+  - **Petit reste, pas bloquant** : pendant qu'il travaille, un bip court ou un choc sourd ouvre maintenant une phrase ; si la réponse arrive juste à ce moment, elle s'affiche mais n'est pas dite. La toux, elle, ne le fait plus.
+- 01/01, 22 h 19 (testeur) : **ma part sans Dylan est bonne**, `7490948f` réunie à part avec la version commune et la 12 (aucun conflit). Pas réunie : il reste les cinq minutes avec sa voix. Vraie fenêtre Windows, petit modèle, voix de synthèse envoyée à la place du micro, aucun son joué.
+  - **« Stop » pendant qu'il travaille en silence : réparé.** 13 sur 13, de 2 à 45 secondes après la demande, à plein volume, à mi-volume et une fois au quart. Arrêt en 4,6 secondes, PC calme (surtout Whisper).
+  - **Devant une carte** : 6 sur 6, la carte est refusée (3 sur 6 hier soir).
+  - **Bruits fabriqués pendant qu'il attend** (toux, clavier, porte, souffle, deux volumes) : rien ne s'ouvre, 8 sur 8.
+  - **La question du correcteur (haut-parleurs)** : sa vraie phrase, dite par une voix de Windows, renvoyée au micro avec l'écho d'une pièce. Il ne reprend jamais son dernier mot : 16 questions, une seule réponse chaque fois. Simulé, pas un vrai haut-parleur.
+  - **« Stop », « Arrête », « Tais-toi » par-dessus sa voix, avec cet écho** : 11 sur 13 quand on parle au moins deux fois plus fort que ce que le micro reçoit de lui. Si son volume est aussi fort que la voix de Dylan, il n'entend plus « Stop » : à lui dire.
+  - **À améliorer, sans bloquer** : pendant qu'il **parle**, une toux, une porte ou un souffle forts lui coupent la parole, et la fin de sa réponse n'est plus dite (elle reste à l'écran). Le clavier, non. Cause : `CouperLaParole` ne regarde que la force du son. Ta recherche de voyelle (`EntendreUnMot`) irait sans doute là aussi.
+  - **Toujours à décider** : rien n'est dit à voix haute quand une carte s'ouvre pendant l'appel.
+  - **Pas essayé** : le retour de l'écoute permanente après l'appel (un Jarvis d'essai la coupe exprès, `essai/reglages.ts` ; tes essais automatiques le couvrent), un jeu lancé, Qwen 4, un vrai micro.
+  - **Pour rejouer** : `C:\dev\jarvis-data\apprenti\carte-18b\fenetre` (hors dépôt).
+- 02/01, 1 h 21 (responsable) : **décision de Dylan : pendant un appel, Jarvis dit à voix haute qu'il a besoin de son accord.** Seul ajout à faire, pour le bureau ; tout le reste est bon.
+  - **Attendu** : une carte s'ouvre pendant l'appel, Jarvis dit une phrase courte avec ce qu'il veut faire (« J'ai besoin de ton accord pour supprimer un fichier, regarde l'écran »). Une fois par carte, jamais par-dessus Dylan ni sa propre phrase, et il réécoute ensuite. Phrase écrite par le code, pas par un modèle ; ni commande, ni chemin, ni contenu lus à voix haute.
+  - **Ne change pas** : la façon d'accepter une carte, et « stop » qui la refuse. Hors d'un appel, rien ne bouge. Les enceintes, le téléphone et Siri non plus.
+  - **Ensuite** : contrôle sans Windows, le testeur, puis les cinq minutes avec la voix de Dylan.
+- 02/01, 1 h 52 (bureau) : je reprends ma carte : dire à voix haute qu'une carte attend son accord, pendant un appel.

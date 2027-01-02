@@ -34,14 +34,18 @@ export interface Brouillon {
 }
 
 export type OrdreCommande =
-  | { sorte: 'vente'; brouillon: Brouillon }
+  /** `souhait` : « Zélie veut… » ; si elle a déjà une commande, c'en est peut-être un changement. */
+  | { sorte: 'vente'; brouillon: Brouillon; souhait?: true }
   /** « Non, quarante euros », « corrige la commande de Camille : samedi ». `cible` vide : la dernière. */
   | { sorte: 'corriger'; cible: string; derniere?: true; change: Changement }
   /** « Non, … 35 euros … » : une correction, mais pas comprise. Jarvis le dit ; elle ne part jamais à un modèle. */
   | { sorte: 'pas-compris' }
+  /** « Non, c'est faux », juste après une commande : quoi ? */
+  | { sorte: 'faux' }
   | { sorte: 'annuler' | 'reprendre' | 'livree'; cible: string; derniere?: true }
   | { sorte: 'bilan'; mois: { ecart: number } | { mois: number } | 'jour' | 'semaine' }
-  | { sorte: 'liste' }
+  /** `etat` absent : ce qui reste à livrer. */
+  | { sorte: 'liste'; etat?: 'livree' | 'annulee' }
   | { sorte: 'exporter' };
 
 export interface Changement {
@@ -74,14 +78,14 @@ interface Ancien extends Morceau {
 const JOURS_MOIS = /^(?:lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|janvier|fevrier|mars|avril|mai|juin|juillet|aout|septembre|octobre|novembre|decembre|noel|demain|jarvis|euros?)\b/;
 const NOM_ORIGINAL = String.raw`(?:(?:M|Mme|Mr|[Mm]onsieur|[Mm]adame)\.?\s+)?\p{Lu}[\p{L}'’-]*(?:\s+(?:(?:de|du|le|la)\s+)?\p{Lu}[\p{L}'’-]*){0,2}`;
 /** « à Camille », « pour M. Dupont », « de la part de Karim ». */
-const CLIENT = new RegExp(String.raw`(?<![\p{L}])(?:[àÀA]|a|[Pp]our|[Dd]e la part de|[Aa]u nom de|client(?:e)?)\s+(?:client(?:e)?\s+)?(${NOM_ORIGINAL})`, 'gu');
+const CLIENT = new RegExp(String.raw`(?<![\p{L}])(?:[àÀA]|a|[Pp]our|[Dd]e la part de|[Aa]u nom de|client(?:e)?)\s+(?:client(?:e)?\s+)?(${NOM_ORIGINAL}|(?:la|le|ma|mon) (?:voisine?|collègue|amie?)(?!\p{L}))`, 'gu');
 
 /** « Commande de Marc » : « de » ne dit un client que là ; « un logo d'Audi » est un article. */
 const CLIENT_EN_TETE = new RegExp(String.raw`^\s*(?:de|d['’]|pour|à)\s*(${NOM_ORIGINAL})`, 'u');
 
 /** Une virgule devient un mot : la forme simple la perd, et elle sépare des articles. */
 const COUPE = 'vvv';
-const marquer = (text: string): string => text.normalize('NFC').replace(/(?<![\p{L}])(Mr?|Mme)\.\s*(?=\p{Lu})/gu, '$1 ').replace(/€/g, ' euros ').replace(/(\d)\s*\u202f\s*(?=\d{3})/g, '$1 ').replace(/[;:!]|,(?!\d)|\.(?=\s|$)/g, ` ${COUPE} `);
+export const marquer = (text: string): string => text.normalize('NFC').replace(/(?<![\p{L}])(Mr?|Mme)\.\s*(?=\p{Lu})/gu, '$1 ').replace(/€/g, ' euros ').replace(/(\d)\s*\u202f\s*(?=\d{3})/g, '$1 ').replace(/[;:!]|,(?!\d)|\.(?=\s|$)/g, ` ${COUPE} `);
 const nettoyer = (text: string): string => text.replace(new RegExp(`(?:^|\\s)${COUPE}(?=\\s|$)`, 'g'), ' ').replace(/\s+/g, ' ').trim();
 
 const ENVIRON = '(?:une|deux|trois|quelques) (?:petite )?(?:dizaine|quinzaine|vingtaine|trentaine|quarantaine|cinquantaine|soixantaine|centaine)s? (?:de|d)|quelques|plusieurs|des|pas mal de|un paquet de|un lot de|(?:un|une|deux|trois|quatre|cinq|\\d+) (?:ou|a) (?:deux|trois|quatre|cinq|six|\\d+)';
@@ -96,11 +100,14 @@ const TETE_VENTE = new RegExp(`^${VENDU}(?= |$)`, 'u');
 /** « Camille m'a commandé… » : le nom d'abord, avec sa majuscule. */
 const COMMANDE_PAR = new RegExp(String.raw`^\s*(?:[Jj]arvis[\s,]+)?(?:(?:[Bb]on|[Aa]lors|[Vv]oilà|[Hh]ier|[Aa]ujourd['’]hui|[Cc]e matin|[Cc]e midi|[Cc]e soir|[Cc]et après-midi|[Nn]ote(?: que)?)[\s,:]+)*(${NOM_ORIGINAL}|(?:[Uu]ne?|[Ll]e|[Ll]a|[Mm]on|[Mm]a) (?:client(?:e)?|voisine?|collègue|ami(?:e)?))\s+(?:m['’]a|m['’]en a|nous a|vient de me|vient de nous)\s+(?:command(?:é|er|e)|achet(?:é|er|e)|pris|prendre)(?![\p{L}])`, 'u');
 
+/** « Zélie veut 20 stickers à 3 euros pièce » : peut-être une commande, relue avant d'être notée. « Elle veut » ne dit pas qui. */
+const SOUHAIT_PAR = new RegExp(String.raw`^\s*(?:[Jj]arvis[\s,]+)?(?:(?:[Bb]on|[Aa]lors|[Vv]oilà|[Nn]ote que)[\s,]+)*(?!(?:Il|Elle|Ils|Elles|On|Je|Tu|Qui|Ça)(?!\p{L}))(${NOM_ORIGINAL})\s+(?:veut|voudrait|prend|prendra|aimerait)(?!\p{L})`, 'u');
+
 /** Ce qu'on vend sans que ce soit une commande d'atelier : sa voiture, des actions, un repas. */
 const PAS_UNE_COMMANDE = /(?:^| )(?:actions?|bitcoins?|cryptos?|voitures?|motos?|maisons?|appart(?:ement)?s?|terrains?|pizzas?|burgers?|sushis?|cafes?|bieres?|verres?|repas|sandwichs?|menus?|cadeaux?|rendez vous|billets?|etf|peu|places? de concert|ame)(?= |$)/;
 
 /** Rien de tout ça n'est dans le nom d'un article : si c'est là, un bout de la phrase a été mal lu. */
-const MAL_LU = /(?:^| )(?:pas|ou|non|euros?|centimes?|livre[rsz]?|livraison|acompte|avance|remise|reduction|port|frais|paye[es]?|payer|entre|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|janvier|fevrier|mars|avril|mai|juin|juillet|aout|septembre|octobre|novembre|decembre|semaine|jours?|mois|demain|hier|chacune?|chaque|seule?s?|lots? de|et|je|tu|il|elle|on|que|qui|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|vingt|trente|quarante|cinquante|soixante|cent)(?= |$)/;
+const MAL_LU = /(?:^| )(?:lieu|pas|ou|non|commandes?|ventes?|plutot|finalement|euros?|centimes?|livre[rsz]?|livraison|acompte|avance|remise|reduction|port|frais|paye[es]?|payer|entre|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|janvier|fevrier|mars|avril|mai|juin|juillet|aout|septembre|octobre|novembre|decembre|semaine|jours?|mois|demain|hier|chacune?|chaque|seule?s?|lots? de|et|je|tu|il|elle|on|que|qui|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|vingt|trente|quarante|cinquante|soixante|cent)(?= |$)/;
 /** « Deux bandeaux, un rouge et un noir » : le détail des deux, pas deux de plus. */
 const DETAIL = /^(?:rouge|noir|blanc|bleu|vert|jaune|gris|dore|argente|rose|orange|violet|grand|petit|autre|gros|mat|brillant|pour)e?s?(?: |$)/;
 /** Ce qui reste d'une phrase entièrement comprise. */
@@ -109,19 +116,19 @@ const LIAISON = /^(?:et|vvv|a|au|pour|de|d|le|la|les|l|avec|aussi|plus|en|c|est|
 const JOUR_FLOU = /(?:^| )((?:(?:a livrer|livraison|pour|dans|d ici|vers) )?(?:(?:la |en )?(?:semaine|fin de semaine) prochaine|(?:cette|la|cette fin de|milieu de|mi) semaine|(?:lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche) en huit|(?:mi|en) (?:janvier|fevrier|mars|avril|mai|juin|juillet|aout|septembre|octobre|novembre|decembre)|un mois|(?:sous )?(?:huit|quinze) jours|la fin (?:de la semaine|du mois)|fin (?:de semaine|du mois|de mois|(?:janvier|fevrier|mars|avril|mai|juin|juillet|aout|septembre|octobre|novembre|decembre))|debut (?:de semaine|du mois|(?:janvier|fevrier|mars|avril|mai|juin|juillet|aout|septembre|octobre|novembre|decembre))|le mois prochain|ce week end|le week end(?: prochain)?|bientot|rapidement|quand (?:je peux|j ai le temps)|(?:quelques|deux ou trois) jours|la rentree|noel))(?= |$)/;
 const LIVRER = /(?:(?:a|faut|il faut|dois|doit|je dois|je le|a les) (?:le |la |les |lui )?(?:livrer|rendre|poser|remettre)|livraison(?: prevue)?|livre|livrable|prete?s?|a finir)(?: (?:pour|le|prevue?s?|avant|d ici))*$/;
 const POUR = /(?:^| )(?:pour|avant|d ici|le|pour le)$/;
-const SEMAINE = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
-const MOIS = ['janvier', 'fevrier', 'mars', 'avril', 'mai', 'juin', 'juillet', 'aout', 'septembre', 'octobre', 'novembre', 'decembre'];
-const QUANTIEME = '(?:\\d{1,2}|premier|1er|vingt et un|vingt (?:deux|trois|quatre|cinq|six|sept|huit|neuf)|trente et un|trente|vingt|deux|trois|quatre|cinq|six|sept|huit|neuf|dix sept|dix huit|dix neuf|dix|onze|douze|treize|quatorze|quinze|seize)';
+export const SEMAINE = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
+export const MOIS_DITS = ['janvier', 'fevrier', 'mars', 'avril', 'mai', 'juin', 'juillet', 'aout', 'septembre', 'octobre', 'novembre', 'decembre'];
+export const QUANTIEME = '(?:\\d{1,2}|premier|1er|vingt et un|vingt (?:deux|trois|quatre|cinq|six|sept|huit|neuf)|trente et un|trente|vingt|deux|trois|quatre|cinq|six|sept|huit|neuf|dix sept|dix huit|dix neuf|dix|onze|douze|treize|quatorze|quinze|seize)';
 /** « Le 15 », « le quinze janvier », « samedi 9 », « le 15/01 ». */
-const DATE = new RegExp(`(?:^| )(?:(?<js>${SEMAINE.join('|')}) (?:le )?|le )(?<q>${QUANTIEME})(?: (?:(?<m>${MOIS.join('|')})|(?<mm>\\d{2})(?= |$)))?(?= |$)(?! ?(?:h|heures?|euros?|bandeaux?|stickers?|logos?)(?: |$))`, 'g');
+const DATE = new RegExp(`(?:^| )(?:(?<js>${SEMAINE.join('|')}) (?:le )?|le )(?<q>${QUANTIEME})(?: (?:(?<m>${MOIS_DITS.join('|')})|(?<mm>\\d{2})(?= |$)))?(?= |$)(?! ?(?:h|heures?|euros?|bandeaux?|stickers?|logos?)(?: |$))`, 'g');
 
-interface Morceau {
+export interface Morceau {
   debut: number;
   fin: number;
 }
 
 /** Remplace un morceau par des espaces, à la même longueur : les places ne bougent pas. */
-const effacer = (plain: string, { debut, fin }: Morceau): string => plain.slice(0, debut) + '#'.repeat(fin - debut) + plain.slice(fin);
+export const effacer = (plain: string, { debut, fin }: Morceau): string => plain.slice(0, debut) + '#'.repeat(fin - debut) + plain.slice(fin);
 
 interface JourLu {
   livraison: ContenuCommande['livraison'];
@@ -137,7 +144,7 @@ function lireDate(plain: string, now: Date): (Morceau & { at: Date | null }) | n
   if (!trouve) return null;
   const { js, q, m, mm } = trouve.groups!;
   const jour = q === 'premier' || q === '1er' ? 1 : (lireNombre(q!) ?? 0);
-  const dit = m ? MOIS.indexOf(m) : mm ? Number(mm) - 1 : null;
+  const dit = m ? MOIS_DITS.indexOf(m) : mm ? Number(mm) - 1 : null;
   const place = { debut: trouve.index + (trouve[0].startsWith(' ') ? 1 : 0), fin: trouve.index + trouve[0].length };
   let at = new Date(now.getFullYear(), dit ?? now.getMonth() + (jour < now.getDate() ? 1 : 0), jour, 9);
   if (dit !== null && at.getTime() < new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()) at = new Date(now.getFullYear() + 1, dit, jour, 9);
@@ -226,7 +233,7 @@ function lireClient(phrase: Phrase, plain: string, depuis = 0): { nom: string; m
     if (finPlain < 0) finPlain = plain.length;
     // Déjà pris par un prix ou une date.
     if (debutPlain < depuis || plain.slice(debutPlain, finPlain).includes('#')) continue;
-    return { nom: nom.replace(/\s+/g, ' ').replace(/^M (?=\p{Lu})/u, 'M. ').trim(), morceau: { debut: debutPlain, fin: finPlain } };
+    return { nom: nom.replace(/\s+/g, ' ').replace(/^M (?=\p{Lu})/u, 'M. ').replace(/^mon /, 'le ').replace(/^ma /, 'la ').trim(), morceau: { debut: debutPlain, fin: finPlain } };
   }
   return null;
 }
@@ -288,7 +295,7 @@ function lireContenu(phrase: Phrase, depuis: number, now: Date, clientApres = 0)
 }
 
 /** Tout est compris : aucun mot en trop, et aucun nom d'article qui en a avalé. */
-const net = ({ articles, reste }: Lu): boolean => !reste.length && !articles.some((one) => MAL_LU.test(plainDe(one.quoi)) || DETAIL.test(plainDe(one.quoi)));
+const toutCompris = ({ articles, reste }: Lu): boolean => !reste.length && !articles.some((one) => MAL_LU.test(plainDe(one.quoi)) || DETAIL.test(plainDe(one.quoi)));
 const plainDe = (text: string): string => toPhrase(text).plain;
 
 /** « Bandeaux à 30 et un… » : un prix sans « euros » resté dans le nom. Aucun prix n'est alors sûr. */
@@ -317,7 +324,7 @@ function assembler(lu: Lu, dit: string): Brouillon {
     lignes[0]!.prix = prix;
     prix = null;
   }
-  return { lignes, prix, sansPrix: false, client, livraison: jour?.livraison ?? null, jourFlou: jour?.flou ?? (reste.some((mot) => /^livr/.test(mot)) && !jour?.livraison ? 'livrer' : null), ilYA: jour?.ilYA ?? 0, doute: prixPerdu || !net(lu), dit: dit.trim().slice(0, 1_000) };
+  return { lignes, prix, sansPrix: false, client, livraison: jour?.livraison ?? null, jourFlou: jour?.flou ?? (reste.some((mot) => /^livr/.test(mot)) && !jour?.livraison ? 'livrer' : null), ilYA: jour?.ilYA ?? 0, doute: prixPerdu || !toutCompris(lu), dit: dit.trim().slice(0, 1_000) };
 }
 
 export type QuestionCommande =
@@ -374,7 +381,7 @@ function auPlusTot(flou: string, now: Date): { jour: Date; semaine: boolean } | 
   const [, partie, nom] = quand;
   const quantieme = partie === 'fin' ? 20 : partie === 'mi' ? 10 : 1;
   if (nom === 'mois') return mois(partie === 'debut' && j > 10 ? 1 : 0, quantieme);
-  return mois((MOIS.indexOf(nom!) - m + 12) % 12, quantieme);
+  return mois((MOIS_DITS.indexOf(nom!) - m + 12) % 12, quantieme);
 }
 
 /**
@@ -385,7 +392,7 @@ export function recaler(flou: string, livraison: NonNullable<ContenuCommande['li
   const debut = auPlusTot(flou, now);
   const dit = toPhrase(marquer(text)).plain;
   if (!debut || livraison.at >= debut.jour.getTime()) return livraison;
-  if (new RegExp(`(?:^| )(?:demain|aujourd hui|ce (?:${SEMAINE.join('|')})|${MOIS.join('|')})(?= |$)`).test(dit)) return livraison;
+  if (new RegExp(`(?:^| )(?:demain|aujourd hui|ce (?:${SEMAINE.join('|')})|${MOIS_DITS.join('|')})(?= |$)`).test(dit)) return livraison;
   if (!debut.semaine && / prochain(?= |$)/.test(dit)) return livraison;
   const jour = new Date(livraison.at);
   DATE.lastIndex = 0;
@@ -458,7 +465,7 @@ function lireRetouche(brouillon: Brouillon, question: QuestionCommande, text: st
 }
 
 /** « bandeaux rouges » → « bandeau » : le premier mot, sans pluriel. */
-const cleArticle = (quoi: string): string => toPhrase(quoi).plain.split(' ')[0]!.replace(/[sx]$/, '');
+export const cleArticle = (quoi: string): string => toPhrase(quoi).plain.split(' ')[0]!.replace(/[sx]$/, '');
 
 function lireReponse(brouillon: Brouillon, question: QuestionCommande, text: string, dit: string, now: Date): Brouillon | null {
   const phrase = toPhrase(marquer(text));
@@ -472,7 +479,7 @@ function lireReponse(brouillon: Brouillon, question: QuestionCommande, text: str
       if (OUI.test(dit)) return { ...brouillon, doute: false };
       return null;
     case 'quoi': {
-      if (!lu.articles.length || !net(lu)) return null;
+      if (!lu.articles.length || !toutCompris(lu)) return null;
       const neuf = assembler(lu, `${brouillon.dit} — ${text.trim()}`.slice(0, 1_000));
       return { ...neuf, ilYA: brouillon.ilYA, doute: brouillon.doute, client: neuf.client ?? brouillon.client, prix: neuf.prix ?? (neuf.lignes.length === 1 && neuf.lignes[0]!.prix ? null : brouillon.prix), livraison: neuf.livraison ?? brouillon.livraison, jourFlou: neuf.jourFlou ?? brouillon.jourFlou };
     }
@@ -529,13 +536,13 @@ export function contenuVente(brouillon: Brouillon): ContenuCommande {
 const seul = (corps: string): RegExp => new RegExp(`^(?:${corps})$`, 'u');
 const LA_COMMANDE = '(?:la |ma |cette |l autre )?(?:toute )?(?:derniere )?(?:commande|vente)';
 const CIBLE = `${LA_COMMANDE}(?: (?:de|d|du|des|pour|a|avec)(?: (?:la|le|les|l))? (?<cible>.{1,60}?))?`;
-const ANNULER = seul(`(?:annule|annuler|supprime|supprimer|efface|effacer|enleve|enlever|retire|retirer) ${CIBLE}`);
-const REPRENDRE = seul(`(?:remets|remettre|reprends|reprendre|retablis|retablir|restaure) ${CIBLE}`);
+const ANNULER = seul(`(?:annules?|annuler|supprime|supprimer|efface|effacer|enleve|enlever|retire|retirer) ${CIBLE}`);
+const REPRENDRE = seul(`(?:remets|remettes|remettre|reactive|reactiver|reprends|reprendre|retablis|retablir|restaure) ${CIBLE}`);
 const LIVREE = seul(`(?:j ai (?:livre|rendu|pose|remis) ${CIBLE}|(?:marque|note) ${CIBLE.replace('cible', 'cible3')} (?:comme )?livree|${CIBLE.replace('cible', 'cible2')} (?:est |a ete )(?:livree|rendue|posee|remise))`);
-const CORRIGER = new RegExp(`^(?:corrige|corriger|change|changer|modifie|modifier|rectifie|passe|mets|decale|decaler|repousse|avance) (?:(?:la date|le jour|le prix|la livraison) (?:de|d) )?${LA_COMMANDE}(?: (?:de|d|du|des|pour)(?: (?:la|le|les|l))? (?<cible>[^:]{1,60}?))?(?= (?:vvv|c est|c etait|a|pour|en|au) )(?: (?:vvv|c est|c etait|en|au))* ?`, 'u');
+const CORRIGER = new RegExp(`^(?:corrige|corriger|change|changer|modifie|modifier|rectifie|passe|mets|decale|decaler|repousse|avance) (?:(?:la date|le jour|le prix|la livraison) (?:de|d) )?${LA_COMMANDE}(?: (?:de|d|du|des|pour)(?: (?:la|le|les|l))? (?<cible>[^:]{1,60}?))?(?= (?:vvv|c est|c etait|a|pour|en|au|le) )(?: (?:vvv|c est|c etait|en|au))* ?`, 'u');
 /** Juste après l'avoir notée. */
 const REPRISE = /^(?:(?:ah |euh |oups |mince |attends |pardon |mais |bah |ben )*(?:non|nan|en fait|en realite|pardon|plutot|finalement|c etait|correction|(?:je me suis|tu t es) trompee?|erreur|oups|c est faux|c est pas (?:ca|le bon prix)|si)(?: |$))(?:(?:vvv|non|en fait|plutot|pardon|c est|c etait|ce n est|ce n etait|j (?:ai|avais) dit|je t ai dit|je voulais dire|je (?:l|les) ai(?= vendu)|(?:il|elle) (?:m|l) a paye|a livrer|(?:la )?livraison|pour(?! (?:cent|le|la|les) )|il y en a|j en ai vendu) )*/;
-const QUAND_MOIS = `(?:ce mois ci|ce mois|du mois|le mois dernier|du mois dernier|aujourd hui|cette semaine|(?:en|de|du mois de|d) (?<mois>${MOIS.join('|')}))`;
+const QUAND_MOIS = `(?:ce mois ci|ce mois|du mois|le mois dernier|du mois dernier|aujourd hui|cette semaine|(?:en|de|du mois de|d) (?<mois>${MOIS_DITS.join('|')}))`;
 const BILAN = seul(
   `(?:(?:dis moi |donne moi |alors |et )*(?:(?:combien (?:est ce que )?(?:j ai|ai je|on a) (?:vendu|gagne|encaisse|fait(?: de (?:ventes?|chiffre(?: d affaires)?))?)|(?:j ai|on a) (?:vendu|gagne|encaisse) (?:pour )?combien|(?:c est |quel est |donne moi )?(?:le |mon )?total(?: de(?:s| mes)? (?:ventes|commandes))?|(?:quel est )?(?:le |mon )?chiffre d affaires|(?:mes|les) ventes)(?: ${QUAND_MOIS}))|combien (?:est ce que )?j ai (?:vendu|gagne))`,
 );
@@ -543,6 +550,25 @@ const TOTAL_NU = seul('(?:quel est |c est quoi |donne moi )?(?:le |mon )?total (
 const LISTE = seul(
   '(?:(?:dis moi |donne moi |montre moi |montre |lis(?: moi)? |liste(?: moi)? |quelles sont |c est quoi )?(?:mes|les) commandes(?: (?:en cours|a livrer|en attente|a faire|qui restent|du moment))?|(?:quelles commandes|qu est ce que?|quoi)(?: (?:il me reste|qu il me reste|je dois|j ai|est ce que j ai|est ce que je dois))?(?: a)? livrer(?: (?:cette semaine|demain|bientot|en ce moment|aujourd hui))?|(?:j ai|il me reste) (?:quoi|quelles commandes) a livrer|j ai des commandes(?: (?:en cours|a livrer))?)',
 );
+const LISTE_DITE = seul(
+  '(?:ou en sont|ou j en suis (?:de|dans|avec)) (?:mes|les) commandes|(?:fais|donne|dis|montre|lis)(?: moi)? (?:la |une )?liste (?:de mes|des|de toutes mes) commandes|(?:quelles commandes (?:tu as|t as|as tu)|(?:tu as|t as) (?:note|enregistre) quoi comme commandes?)(?: (?:notees|enregistrees))?|(?:est ce qu )?(?:il )?y a (?:encore )?des commandes (?:en cours|a livrer|en attente)|(?:je dois|il faut que je) livrer? qui|qui (?:est ce que )?(?:je dois|il me reste a) livrer|quelles commandes (?:me|il me) restent?(?: a livrer)?',
+);
+const UNE_EN_COURS = seul('(?:est ce que )?(?:j ai|il me reste|on a) (?:encore |toujours )?une commande (?:en cours|a livrer|en attente)');
+/** Les mots d'une question sur ses commandes : « quelles commandes j'ai en cours ? », « j'ai quoi comme commandes ? ». */
+const MOTS_LISTE = /^(?:dis|rappelle|deja|ne|on|tu|t|as|a|donne|montre|lis|liste|moi|quelles?|sont|est|ce|que|qu|qui|c|quoi|combien|de|d|des|mes|les|toutes|comme|j|ai|je|dois|il|y|a|me|reste|restent|encore|toujours|en|cours|livrer|preparer|faire|attente|du|au|moment|actuellement|maintenant|la|aujourd|hui|cette|semaine|demain|bientot|alors|et|jarvis|bon|carnet|ton|mon|dans|commandes)$/;
+
+/** Chaque mot doit être compris : « quelles commandes Linux… », « mes commandes Amazon » parlent d'autre chose. */
+function lireListe(net: string, question: boolean): OrdreCommande | null {
+  if (LISTE.test(net) || LISTE_DITE.test(net) || (question && UNE_EN_COURS.test(net))) return { sorte: 'liste' };
+  // « Toutes les commandes sont annulées ? » : celles qui restent répondent.
+  const pasLivrees = / (?:(?:non|pas)(?: encore)? (?:livrees|annulees)|a livrer)$/.test(net) || /(?:^| )toutes (?:mes|les) commandes sont /.test(net);
+  const etat = pasLivrees ? undefined : / annulees$/.test(net) ? 'annulee' as const : / livrees$/.test(net) ? 'livree' as const : undefined;
+  const mots = net.replace(/ (?:(?:non|pas)(?: encore)? |deja )?(?:livrees|annulees)$/, '').split(' ');
+  const aLui = /(?:^| )(?:mes|j ai|on a|je dois|il me reste|en cours|a livrer|(?:mon|ton) carnet)(?= |$)/.test(net) || etat !== undefined || pasLivrees;
+  const demande = /(?:^| )(?:quelles?|quoi|combien|mes|il me reste|j ai encore des|on a encore des|est ce que|qu est ce que|toutes (?:mes|les) commandes sont|(?:dis|donne|montre) moi)(?= |$)/.test(net) || (etat !== undefined && mots.length <= 4);
+  if (!mots.includes('commandes') || !aLui || !demande || !mots.every((mot) => MOTS_LISTE.test(mot))) return null;
+  return etat ? { sorte: 'liste', etat } : { sorte: 'liste' };
+}
 const EXPORTER = seul('(?:exporte|exporter|sors|sortir|fais|faire|prepare)(?: moi)? (?:(?:un|le) (?:tableau|export|fichier)(?: excel| csv)? (?:de|des|avec) )?(?:mes|les|toutes mes) (?:commandes|ventes)(?: (?:en|dans un|sur) (?:tableau|excel|csv|fichier)(?: excel)?)?|(?:fais|fait|exporte|prepare)(?: moi)? (?:un|le) (?:tableau|export) (?:de mes|des|de toutes mes|avec mes) (?:commandes|ventes)');
 
 const DE_QUOI = '(?:(?<champ>le prix|le montant|le nombre|la quantite)(?: de [a-z]+)? )';
@@ -555,12 +581,12 @@ const NOMBRE_NU = new RegExp(`^${DE_QUOI}?(?:(?:c est|est|de|c etait|a) )*(?<n>$
  */
 const ANCIEN = new RegExp(
   `(?:^| )(?:(?:et |mais )?pas|et non(?: pas)?|au lieu (?:de|d)|plutot (?:que|qu)) ` +
-    `(?:(?:pour )?(?:le )?(?<jour>${SEMAINE.join('|')}|(?:apres )?demain|(?<=le )${QUANTIEME}(?: (?:${MOIS.join('|')}))?)` +
+    `(?:(?:pour )?(?:le )?(?<jour>${SEMAINE.join('|')}|(?:apres )?demain|(?<=le )${QUANTIEME}(?: (?:${MOIS_DITS.join('|')}))?)` +
     `|(?:a |de |pour )?(?<n>${NOMBRE})(?: ?(?<euro>${EURO})(?: (?<cents>${CENTS})(?= (?:mais|c|et|en|${COUPE})(?: |$)|$))?|(?= (?:${CHACUN}|${TOUT})(?: |$))| (?<quoi>(?!(?:${NOMBRE}|(?:mais|c|et|en|au|a|pour|plutot|le|la|il|sur|${COUPE})(?= |$)))[a-z]+))?(?: (?<compte>${CHACUN}|${TOUT}))?` +
     `|(?:a |pour )?(?<nom>[a-z]+))(?= |$)(?: (?:mais|plutot))?`,
 );
 
-function lireAncien(phrase: Phrase, depuis: number): Ancien | null {
+export function lireAncien(phrase: Phrase, depuis: number): Ancien | null {
   const debut = Math.max(0, depuis - 1);
   const trouve = ANCIEN.exec(phrase.plain.slice(debut));
   if (!trouve) return null;
@@ -616,7 +642,7 @@ function lireArticleNomme(phrase: Phrase, depuis: number, contenu: ContenuComman
   return null;
 }
 
-function lireChangement(entiere: Phrase, depuis: number, now: Date, clientApres = depuis, contenu: ContenuCommande | null = null): Changement | null {
+export function lireChangement(entiere: Phrase, depuis: number, now: Date, clientApres = depuis, contenu: ContenuCommande | null = null): Changement | null {
   const nomme = contenu && lireArticleNomme(entiere, depuis, contenu);
   if (nomme) {
     const change = lireChangement({ ...entiere, plain: effacer(entiere.plain, nomme) }, depuis, now, clientApres);
@@ -647,7 +673,7 @@ function lireValeur(dite: Phrase, depuis: number, now: Date, clientApres: number
   if (nom && !JOURS_MOIS.test(plainDe(nom[1]!)) && (ancien ? ancien.sorte === 'nom' && ancien.debut > depuis : contenu?.client || /^le client /.test(suite))) return { client: nom[1]! };
   const lu = lireContenu(phrase, depuis, now, clientApres);
   // Chaque mot doit être compris : « finalement réveille-moi demain » ne parle pas de la commande.
-  if (lu.montants.length > 1 || !net(lu) || lu.jour?.ilYA) return null;
+  if (lu.montants.length > 1 || !toutCompris(lu) || lu.jour?.ilYA) return null;
   const change: Changement = {};
   const [montant] = lu.montants;
   if (montant) Object.assign(change, { prix: { centimes: montant.centimes, sorte: montant.sorte } }, ancien?.sorte === 'quantite' ? {} : pas);
@@ -667,7 +693,7 @@ const REDITE = /^(?:(?:mets|met|note)(?: (?:le|la|ca|plutot))?|(?:passe|change|c
 const AUTRE_CHOSE = /(?:^| )(?:rappelle|rappeler|mets|met|lance|joue|ajoute|appelle|appeler|envoie|cherche|ouvre|achete|acheter|paye|payer|paie|coute|coutent|gagne|depense|doit|dois|combien|calcule|convertis|vais|veux|voudrais|liste|note|dis|raconte|explique|vendu|commande)(?= |$)/;
 
 /** Ce qu'il vend d'habitude : « non, trois stickers » parle d'une commande, « non, trois baguettes » non. */
-const PRODUIT = /^(?:bandeau|sticker|autocollant|logo|covering|pare|lettrage|decor|vitrine|plaque|flocage|adhesif)/;
+export const PRODUIT = /^(?:bandeau|sticker|autocollant|logo|covering|pare|lettrage|decor|vitrine|plaque|flocage|adhesif)/;
 
 /**
  * La correction dite juste après une commande ; `null` : la phrase parle d'autre chose. `contenu` : cette commande, pour
@@ -715,6 +741,255 @@ function lireCorrection(phrase: Phrase, dit: string, offset: number, now: Date, 
   return (precis && reprise) || ((ancien || reprise || ecart) && argent) || (reprise && article) ? { sorte: 'pas-compris' } : null;
 }
 
+/** « Non, c'est faux », « tu t'es trompé » : il n'a pas dit quoi. */
+const FAUX = /^(?:(?:ah|euh|oups|mais|bah|ben|non|nan) )*(?:(?:c est|c etait|tout est) (?:tout |completement )?(?:faux|pas (?:ca|bon|juste|correct))|(?:ce n est|ce n etait) pas (?:ca|bon|juste|correct)|faux|pas (?:bon|juste)|(?:tu t es|t es|tu as|t as) (?:trompee?|mal (?:compris|note|entendu))|il y a une erreur)(?: du tout)?$/;
+
+/**
+ * La phrase désigne-t-elle cette commande par ce qu'elle contient : le prix, le nombre, le jour ou le client remplacé,
+ * un article ou le client nommé ? C'est ce qui permet de la corriger plus tard dans la discussion, sans deviner.
+ */
+export function viseCommande(text: string, contenu: ContenuCommande): boolean {
+  const phrase = toPhrase(marquer(text));
+  const { offset } = trimRequest(phrase);
+  const ancien = lireAncien(phrase, offset);
+  if (ancien?.valeur != null) {
+    if (ancien.sorte !== 'quantite' && ancienPrix(contenu, ancien.valeur) !== null) return true;
+    if (ancien.sorte !== 'prix' && contenu.lignes.some((one) => one.quantite === ancien.valeur && (!ancien.quoi || cleArticle(one.quoi) === cleArticle(ancien.quoi)))) return true;
+    // « 35 euros, pas 80 » : une autre commande que celle à 30.
+    return false;
+  }
+  if (ancien?.sorte === 'jour' && contenu.livraison && phrase.plain.slice(ancien.debut, ancien.fin).includes(SEMAINE[new Date(contenu.livraison.at).getDay()]!)) return true;
+  return nommeCommande(text, contenu);
+}
+
+/** Le client seul est nommé. */
+export function nommeClient(text: string, contenu: ContenuCommande): boolean {
+  return contenu.client !== null && nommeCommande(text, { ...contenu, lignes: [] });
+}
+
+/**
+ * « Combien me doit Igor ? », « la commande de Paul », « qu'a commandé Nadège ? » : une question sur ce que ce client a
+ * commandé ici. « Combien Paul a payé son vélo ? », « le prix de l'or rose » n'en sont pas.
+ */
+export function demandeSaCommande(text: string, contenu: ContenuCommande): boolean {
+  if (contenu.client === null) return false;
+  const dit = toPhrase(text.replace(/[?!.]/gu, ' ')).plain.replace(/(?: |^)(?:jarvis|deja)(?= |$)/g, '').trim();
+  const nom = contenu.client.split(/\s+/u).map(plainDe).filter((mot) => mot.length > 2 && !/^(?:les?|la|mme|des|monsieur|madame|une?)$/.test(mot)).join('|');
+  if (!nom) return false;
+  const n = `(?:(?:la|le|l|m|mme|monsieur|madame) )?(?:[a-z]+ )?(?:${nom})(?: [a-z]+)?`;
+  return new RegExp(`(?:^| )(?:me|m|nous) (?:doit|doivent)(?: .*)? ${n}$|(?:^| )${n} (?:me|m|nous) (?:doit|doivent)|(?:^| )(?:commandes?|vente) (?:de|d|pour|a) ${n}(?: .*)?$|(?:^| )${n} (?:m )?a (?:command|pris|achet)[a-z]*(?: (?:quoi|combien))?$|(?:^| )(?:m )?a (?:command|achet|pris)[a-z]* ${n}$|(?:^| )prix pour ${n}$|^(?:et |alors )?(?:(?:elle|il) a paye combien ${n}|${n} a paye combien|combien (?:est ce que )?(?:a paye ${n}|${n} (?:(?:elle|il) )?a paye))$|(?:^| )(?:livrer|livraison|livre)(?: (?:de|d|a|pour|chez))? ${n}$`).test(dit);
+}
+
+/** `payee` : le carnet ne note pas les paiements, et le dit. */
+export type EtatDemande = 'prise' | 'livree' | 'annulee' | 'payee';
+const MOTS_ETAT = /^(?:\d+|livraison|en|niveau|devenue?|passee?|alors|et|donc|du|coup|bon|jarvis|euh|dis|moi|verifie|regarde|confirme|si|es|sure?|certaine?|est|ce|que|qu|c|ca|y|elle|il|la|le|l|de|d|pour|a|au|commande|vente|celle|cette|tu|t|on|as|je|j|ai|ete|bien|deja|toujours|vraiment|encore|enfin|pas|n|ne|maintenant|carnet|dans|mon|ton|sa|client|cliente|monsieur|madame|mme|m|ou|non|finalement|annulee?s?|annuler|supprimee?|effacee?|livree?s?|payee?s?|reglee?s?|sont|ont|les|encours|livrer|active|valable|maintenue|tient)$/;
+
+/**
+ * « Elle est annulée ? », « c'est bien annulé ? », « la commande de Bruno est livrée ? » : l'état demandé, et les mots qui
+ * nomment la commande. Le carnet le sait ; un modèle répondait « non » pour une commande annulée. Chaque mot doit être
+ * compris : « le match est annulé ? » n'en parle pas (`noms` ne désigne alors aucune commande). `explicite` : il dit
+ * « la commande », « celle de » ; sinon « Marie a annulé ? », « l'impression est en cours ? » peuvent parler d'autre chose.
+ */
+export function demandeSonEtat(text: string): { etat: EtatDemande; noms: string[]; explicite: boolean } | null {
+  const dit = toPhrase(text.replace(/[?!.,]/gu, ' ')).plain.trim().replace(/(^| )en cours(?= |$)/g, '$1encours');
+  // « Gaël, sa commande elle en est où ? » : son état, sans dire lequel.
+  const ou = /(?:^| )(?:en (?:est|es|sont) ou|ou (?:en|est|qu) (?:en )?(?:est|es|sont)|(?:est |qu est(?: ce qu elle est)? )devenue?)(?= |$)/.test(dit);
+  if (!ou && !/\?\s*$/u.test(text) && !/^(?:(?:alors|et|bon|jarvis|euh) )*(?:est ce que |tu (?:l )?as bien |(?:c est|elle est) bien |(?:verifie|regarde|confirme|dis)(?: moi)? (?:que|si) )/.test(dit)) return null;
+  if (dit.split(' ').length > 14 || /(?:^| )(?:quand|combien|pourquoi|comment|qui|ma commande)(?= |$)/.test(dit)) return null;
+  const explicite = /(?:^| )(?:commande|vente|celle)(?= |$)/.test(dit);
+  const etat = /(?:^| )(?:annulee?s?|annuler)(?= |$)/.test(dit) || (explicite && /(?:^| )(?:supprimee?|effacee?)(?= |$)/.test(dit)) ? 'annulee'
+    : /(?:^| )(?:livree?|(?:sont|ont)(?: ete| deja| bien| pas)* livree?s)(?= |$)/.test(dit) ? 'livree'
+      : /(?:^| )(?:payee?s?|reglee?s?)(?= |$)/.test(dit) ? 'payee'
+        : /(?:^| )(?:encours|a livrer|active|valable|maintenue|tient)(?= |$)/.test(dit) || ou ? 'prise' : null;
+  // « Tu peux l'annuler ? », « annule la commande d'Igor ? » sont des ordres.
+  if (!etat || /(?:^| )(?:peux|pourrais|veux|faut|vas|va)(?= |$)|^(?:jarvis )?annule (?:la|cette|sa) /.test(dit)) return null;
+  const noms = dit.split(' ').filter((mot) => !MOTS_ETAT.test(mot));
+  // « Ils sont annulés ? » : des trains, peut-être. Au pluriel, il faut un nom ; « c'est en cours ? » parle de tout.
+  const pluriel = /(?:^| )(?:sont|ont|les)(?= |$)/.test(dit);
+  return noms.length || explicite || (!pluriel && (etat !== 'prise' || /(?:^| )elle(?= |$)/.test(dit))) ? { etat, noms, explicite } : null;
+}
+
+/**
+ * « Tu peux me dire si elle est annulée ? », « peux-tu vérifier que la commande est livrée ? » : la même question que sans
+ * ces mots. Il faut un verbe qui demande : « tu peux me rappeler que… », « je voudrais que… » sont des ordres. Rend la
+ * question nue ; une autre phrase est rendue telle quelle.
+ */
+export function questionNue(text: string): string {
+  const nue = text.trim().replace(
+    /^(?:(?:jarvis|et|alors|bon|dis|s['’]il te pla[iî]t)[\s,]+)*(?:(?:est-ce que )?tu (?:peux|pourrais|saurais|sais)|(?:peux|pourrais|sais|saurais)[\s-]tu|j['’]aimerais|je (?:voudrais|veux))\s+(?:(?:bien|juste|encore|aussi|me|m['’]|nous)\s*)*(?:(?:dire|redire|v[ée]rifier|confirmer|regarder|voir|savoir|assurer)(?:\s+(?:pour moi|dans (?:le|ton|mon) carnet|s['’]il te pla[iî]t))*\s+(?:si\s+|s['’](?=ils?\b)|(?=(?:où|combien|quand|quelles?|ce que|qui)\s))|(?:v[ée]rifier|confirmer|regarder|assurer)(?:\s+(?:pour moi|dans (?:le|ton|mon) carnet))*\s+qu(?:e\s+|['’]\s*)|rappeler\s+(?=(?:où|combien|quand|quelles?|ce que|qui)\s)|(?=(?:où|combien|quand|quelles?)\s)|si\s+)/iu,
+    '',
+  );
+  return nue === text.trim() || !nue ? text : `${nue.replace(/[\s.?!]+$/u, '')} ?`;
+}
+
+const AVANT_GESTE = '(?:(?:non|nan|oui|ouais|ok|finalement|en fait|bon|alors|du coup|et|ah|euh|heu|mince|zut|oups|attends|bah|ben|mais|pardon|plutot|allez|vas y|jarvis|stp|merci|vvv|je me suis trompee?|c etait une erreur|tu peux|tu pourrais|il faut|faut|il faudrait) )*';
+const APRES_GESTE = '(?: (?:dans (?:le|ton|mon) carnet|au carnet|en (?:cours|place|route)|comme avant|maintenant|finalement|quand meme|alors|du coup|jarvis|stp|s il te plait|merci|vvv))*';
+const REMETTRE = '(?:remets?|remettre|retablis|retablir|reactiver?|restaurer?|recuperer?|reprends?|reprendre)';
+const GESTE = new RegExp(
+  `^${AVANT_GESTE}(?:(?<reprendre>${REMETTRE} (?:moi )?(?:la|celle la|celle ci|celle que j ai annulee|la commande|la vente)|(?:me )?la ${REMETTRE}|(?:annule|annuler|enleve|retire|oublie) (?:l |cette |son )annulation|desannule(?: la)?|(?:je )?(?:ne )?(?:l )?annule (?:pas|plus)(?: la)?)|(?<annuler>annuler? (?:la|celle la|celle ci)|l annuler)|(?<verbe>${REMETTRE}|annuler?) celle (?:de|d|du|des|pour|a) (?<cible>.{1,60}?))${APRES_GESTE}$`,
+);
+
+/**
+ * « Remets-la », « annule celle de Gaël » : le geste, et les mots qui nomment la commande. Sans « la commande », c'est la
+ * discussion qui dit laquelle. `large` : « reprends-la » se dit aussi d'une histoire.
+ */
+export function lireGeste(text: string): { geste: 'annuler' | 'reprendre'; noms: string[]; large: boolean } | null {
+  const phrase = trimRequest(toPhrase(marquer(text.replace(/[.!?]+\s*$/u, '')))).text;
+  const lu = GESTE.exec(phrase.replace(/^jarvis /, ''))?.groups;
+  if (!lu) return null;
+  const noms = (lu.cible ?? '').split(' ').filter((mot) => mot && !/^(?:le|la|les|l|de|du|des|monsieur|madame|mme|m|vvv|\d+)$/.test(mot));
+  if (lu.cible && !noms.length) return null;
+  return { geste: lu.annuler || (lu.verbe && /^annule/.test(lu.verbe)) ? 'annuler' : 'reprendre', noms, large: /(?:^| )repren/.test(phrase) && !/commande|vente/.test(phrase) };
+}
+
+/** « Oui », « vas-y », « oui, c'est celle-là » : la réponse à « tu parles de cette commande ? ». */
+export const ditOui = (text: string): boolean =>
+  /^(?:(?:oui|ouais|ok|okay|d accord|vas y|bien sur|exact|exactement|voila|c est (?:bien )?(?:ca|elle|celle la|celle ci)|celle la|je confirme|s il te plait|stp|merci|jarvis) ?)+$/.test(toPhrase(text).plain.trim());
+
+const PAYER = '(?:payee?s?|payer|reglee?s?|regler)';
+const DEJA = '(?:(?:bien|deja|enfin|tout|juste|aussi|finalement|a l instant|ce matin|hier|tout de suite) )*';
+const REGLEMENT = '(?:(?:le |son |l |un |les |des )(?:paiement|argent|sous|virement|cheque|reglement|especes))';
+const PAIEMENT = new RegExp(
+  `^(?:(?:bon|ca y est|c est bon|au fait|et|alors|donc|voila|jarvis|oui|non|vvv|(?:note|noter|retiens|marque|sache|je te dis)(?: bien)? que?|tu peux noter que?) )*(?:` +
+    `(?<qui>(?:[a-z]+ ){0,3}?[a-z]+) (?:(?:vvv )?c est ${DEJA}payee?|(?<moi>m |nous )?(?:l )?a ${DEJA}${PAYER}|(?<moi3>m |nous )a ${DEJA}(?:fait|donne|envoye|remis) ${REGLEMENT}|vient ${DEJA}(?:de |d )(?<moi2>me |nous )?${PAYER})` +
+    `|(?:c est|elle est) ${DEJA}payee?|elle est ${DEJA}reglee|marque la (?:comme )?${PAYER}` +
+    `|(?<celle>celle|les?|la|l) (?:(?:de|d|du) )?(?<quoi>(?:[a-z]+ ){0,2}?[a-z]+) (?:est|sont) ${DEJA}${PAYER}` +
+    `|(?<la>(?:marque |note |mets )?la commande(?: (?:de|d|du|pour) (?<de>(?:[a-z]+ ){0,2}?[a-z]+))? (?:(?:est|a ete|comme|en) )*${DEJA}${PAYER})` +
+    `|(?:j ai|on a) ${DEJA}(?:recu|encaisse|eu) (?<paiement>${REGLEMENT})(?: (?:de|d|du) (?<par>(?:[a-z]+ ){0,2}?[a-z]+))?` +
+    `)(?<suite>(?: .*)?)$`,
+);
+const MOTS_PAIEMENT = /^(?:vvv|sa|la|le|les|ses|son|mes|commande|facture|solde|reste|total|tout|par|virement|cheque|carte|paypal|en|liquide|especes?|cash|ce|cet|matin|midi|soir|apres|hier|aujourd|hui|a|l|instant|deja|ca|y|c|bon|fois|est|moitie|un|une|acompte|au|fait|maintenant|aussi|jarvis|de|du|des|pour|bien|d|avance|comptant|heure|livraison|et|merci|euros?|\d+|centimes)$/;
+
+/**
+ * « Lina a payé », « la commande de Paul est réglée », « j'ai reçu son virement » : il dit un paiement, et le carnet n'en note
+ * pas. Un modèle le rangeait dans la mémoire, puis disait « oui, c'est retenu ». `noms` : ceux qui nomment la commande, vides
+ * pour « il », « elle ». « On a payé » : c'est lui qui paie. Un prix après « elle a payé » corrige : `null`.
+ */
+export function lirePaiement(text: string): { noms: string[] } | null {
+  if (/\?\s*$/u.test(text)) return null;
+  const lu = PAIEMENT.exec(toPhrase(marquer(text.replace(/[.!]+\s*$/u, ''))).plain.trim())?.groups;
+  if (!lu || (lu.qui && /(?:^| )(?:on|je|tu|nous|vous|qui|ca)$/.test(lu.qui) && !(lu.moi ?? lu.moi2 ?? lu.moi3))) return null;
+  const qui = (lu.qui ?? lu.quoi ?? lu.de ?? lu.par ?? '').split(' ').filter((mot) => mot && !/^(?:il|elle|ils|elles|on|le|la|les|l|client|cliente|monsieur|madame|mme|m|lui|vvv|commande|de|d|du)$/.test(mot));
+  const suite = (lu.suite ?? '').trim();
+  if (!qui.length && !lu.la && lireMontants(suite).length) return null;
+  return { noms: [...qui, ...suite.split(' ').filter((mot) => mot && !MOTS_PAIEMENT.test(mot) && lireNombre(mot) === null)] };
+}
+
+/** Les mots qui nomment ce client, sans « la », « Mme ». Un nom de deux lettres (« Jo ») compte s'il n'y en a pas d'autre. */
+export function motsDuClient(client: string): string[] {
+  const mots = plainDe(client).split(' ').filter((mot) => mot.length > 1 && !/^(?:les?|la|mme|mr|des?|du|monsieur|madame|une?|cliente?|et|au|en|el|ou)$/.test(mot));
+  const longs = mots.filter((mot) => mot.length > 2);
+  return longs.length ? longs : mots;
+}
+
+const motsDe = (contenu: ContenuCommande): { client: string[]; articles: string[] } => ({
+  client: contenu.client ? plainDe(contenu.client).split(' ') : [],
+  articles: contenu.lignes.flatMap((one) => plainDe(one.quoi).split(' ').map((mot) => mot.replace(/[sx]$/, ''))),
+});
+
+/** Ces mots désignent-ils cette commande : tous dans le nom du client ou de l'article ? `parClient` : le client en est. */
+export function designe(noms: readonly string[], contenu: ContenuCommande, parClient = false): boolean {
+  const { client, articles } = motsDe(contenu);
+  return noms.length > 0 && noms.every((mot) => client.includes(mot) || articles.includes(mot.replace(/[sx]$/, ''))) && (!parClient || noms.some((mot) => client.includes(mot)));
+}
+
+/** « Bruno Vasse », quand il y a aussi Bruno Mallet : celles dont le plus de mots du nom sont dits. */
+export function mieuxNommees<T extends ContenuCommande>(text: string, commandes: readonly T[]): T[] {
+  const dits = toPhrase(text.replace(/[?!.,]/gu, ' ')).plain.split(' ');
+  const score = (one: T): number => motsDe(one).client.filter((mot) => dits.includes(mot)).length;
+  const haut = Math.max(0, ...commandes.map(score));
+  return commandes.filter((one) => score(one) === haut);
+}
+
+const SANS_SUJET = /^(?:blague|histoire|devinette|heure|temps|meteo|capitale|commandes?|ventes?|carnet|prix|client|cliente|date|jour|livraison|total|nombre|monde|fois|question|autre|peu|meme|plus|semaine|matin|soir)$/;
+
+/**
+ * La phrase apporte-t-elle un autre sujet (un train, un colis, maman) ? « Il est annulé ? » en parle alors, pas de la
+ * commande. Dans le doute, oui : la question part au modèle, dont la réponse est relue.
+ */
+export function apporteUnSujet(text: string, commandes: readonly ContenuCommande[]): boolean {
+  const dit = toPhrase(text.replace(/[?!.,]/gu, ' ')).plain;
+  const siens = commandes.flatMap((one) => { const { client, articles } = motsDe(one); return [...client, ...articles]; });
+  // « J'ai prêté 20 euros à Nico » : quelqu'un d'autre.
+  const quelquun = [...text.matchAll(/(?<!\p{L})(?:à|chez|avec|pour|par)\s+(\p{Lu}[\p{L}'’-]+)/gu)].some(([, nom]) => !siens.includes(plainDe(nom!)) && !JOURS_MOIS.test(plainDe(nom!)));
+  return quelquun || /(?:^| )(?:maman|papa)(?= |$)/.test(dit)
+    || [...dit.matchAll(/(?<=^| )(?:le|la|l|un|une|mon|ma|mes|les|des|du|ce|cet|cette|ton|ta|son|sa|au)(?= ([a-z0-9]+))/g)].some(([, nom]) => !SANS_SUJET.test(nom!) && !siens.includes(nom!) && !siens.includes(nom!.replace(/[sx]$/, '')));
+}
+
+/** « Paul me doit 30 euros », « il me doit combien Nico ? » : la dette d'un autre que ses clients. */
+export function detteDunAutre(text: string, commandes: readonly ContenuCommande[]): boolean {
+  if (!/(?<!\p{L})doi(?:t|vent)(?!\p{L})/iu.test(text)) return false;
+  const siens = commandes.flatMap((one) => motsDe(one).client);
+  const noms = [...text.matchAll(/(?<!\p{L})\p{Lu}\p{L}+/gu)].map(([nom]) => plainDe(nom)).filter((nom) => !/^(?:ils?|elles?|on|combien|et|jarvis|qui|alors|donc|dis|est|ca|la|le|les|monsieur|madame|mme|bon|euh|non|oui|en|qu|que)$/.test(nom));
+  return noms.length > 0 && !noms.some((nom) => siens.includes(nom));
+}
+
+/** « On me doit combien ? », « qui n'a pas payé ? » : tout ce qui est vendu. Les paiements, eux, ne sont pas notés. */
+export const demandeLesDus = (text: string): boolean =>
+  /^(?:(?:alors|et|bon|jarvis|donc) )*(?:(?:on|les clients|les gens) me doi(?:t|vent) combien|combien (?:on|les clients|les gens) me doi(?:t|vent)|qui (?:est ce qui )?(?:me doit (?:encore )?(?:de l argent|quelque chose|des sous)|(?:n )?a pas (?:encore )?(?:paye|regle))|(?:il me reste combien|combien il me reste|il reste combien) a encaisser)(?: (?:encore|en tout|au total|jarvis))*$/.test(toPhrase(text.replace(/[?!.,]/gu, ' ')).plain.trim());
+
+const SANS_NOM = /^(?:(?:et|alors|du coup|donc|bon|jarvis|dis moi) )*(?:(?:ca|cela) (?:me |nous )?fait combien|combien (?:ca|cela) (?:me )?fait|combien|(?:il|elle|ils|elles) (?:me |m )?doi(?:t|vent) combien|combien (?:il|elle|ils|elles) (?:me |m )?doi(?:t|vent)|(?:je|on) (?:le |la |les |lui )?livre (?:quand|quel jour)|quand (?:est ce que |c est que )?(?:je|on) (?:le |la |les |lui |dois |doit )*livrer?|c est (?:a livrer |pour )(?:quand|quel jour)|(?:il|elle|ils|elles) en (?:a|ont|veut|voulait) (?:pris |commande |achete |voulu )?combien|combien (?:il|elle|ils|elles) en (?:a pris|ont pris|veut|voulait|a commande)|(?:il|elle|ils|elles) (?:a|ont) (?:pris|commande|achete) quoi|(?:c est )?quoi (?:le total|la commande)|(?:quel est |c est quoi )le (?:total|prix total|jour de livraison))(?: (?:au total|en tout|deja|maintenant|du coup|la|alors|la commande|la livraison))*$/;
+
+/** « Combien au total ? », « je livre quand ? » : une question sur la commande dont on parle, sans la nommer. */
+export function demandeSansNom(text: string): boolean {
+  const dit = toPhrase(text.replace(/[?!.]/gu, ' ')).plain.trim();
+  return dit !== 'combien' && SANS_NOM.test(dit);
+}
+
+/** « Mets à jour la commande », sans dire quoi. */
+export const demandeMiseAJour = (text: string): boolean => /^(?:(?:jarvis|et|bon|alors) )*(?:mets|met|corrige|modifie|change|tu peux (?:mettre|corriger|modifier|changer))(?: a jour)? (?:la commande|le carnet|la vente|mon carnet)$/.test(toPhrase(text.replace(/[?!.]/gu, ' ')).plain.trim());
+
+/** Le client ou un article de cette commande est nommé. */
+export function nommeCommande(text: string, contenu: ContenuCommande): boolean {
+  const mots = ` ${trimRequest(toPhrase(marquer(text))).text} `;
+  const client = contenu.client ? motsDuClient(contenu.client) : [];
+  return client.some((mot) => mots.includes(` ${mot} `)) || contenu.lignes.some((one) => new RegExp(` ${cleArticle(one.quoi)}[sx]? `).test(mots));
+}
+
+const EN_VEUT = new RegExp(`^(?:(?:non|finalement|en fait|du coup|ah|bon|et) )*(il|elle|ils|elles|le client|la cliente|(?:[a-z]+ ){0,2}[a-z]+) en (?:veut|veulent|voudrait|voudraient|prend|prendra|prennent|aimerait)(?: (?:plutot|finalement|juste|en fait))? (${NOMBRE})(?: (?:en fait|finalement|plutot|maintenant|du coup|en tout|pas ${NOMBRE}|au lieu de ${NOMBRE}))*$`);
+
+/** « Elle en veut 4 en fait », « finalement Igor en veut trois » : le nouveau nombre. « Maman en veut 3 » ne parle pas du client. */
+export function lireEnVeut(text: string, contenu: ContenuCommande | null = null): number | null {
+  const lu = EN_VEUT.exec(toPhrase(text).plain.replace(/(?: |^)(?:jarvis|euh)(?= |$)/g, '').trim());
+  if (!lu || !(/^(?:ils?|elles?|le client|la cliente)$/.test(lu[1]!) || (contenu && nommeClient(lu[1]!, contenu)))) return null;
+  return entier(lireNombre(lu[2]!));
+}
+
+/** « Non, … », « en fait, … » : il revient sur quelque chose. */
+export const revientDessus = (text: string): boolean => REPRISE.test(`${trimRequest(toPhrase(marquer(text))).text} `);
+
+/** « Non, c'est faux », sans dire quoi. */
+export const ditFaux = (text: string): boolean => FAUX.test(trimRequest(toPhrase(text)).text.replace(/^jarvis /, ''));
+
+/** « Oui », « c'est ça » ; « non », « laisse » : la réponse à « tu parles de cette commande ? ». `null` : autre chose. */
+export function lireOuiNon(text: string): 'oui' | 'non' | null {
+  const dit = toPhrase(text).plain.replace(/(?: |^)(?:jarvis|merci|euh)(?= |$)/g, '').trim();
+  if (/^(?:oui|ouais|ouai|yes|si|exact|exactement|voila|tout a fait|c est (?:ca|elle|bien (?:ca|elle))|celle la|celle ci)(?: (?:oui|voila|c est ca|c est elle|c est bien ca|celle la|exactement|s il te plait|corrige(?: la)?|vas y))*$/.test(dit)) return 'oui';
+  return /^(?:non|nan|laisse(?: tomber)?|pas (?:celle la|du tout)|rien|oublie)(?: (?:non|laisse(?: tomber)?|pas (?:celle la|du tout)|rien|c est bon|oublie))*$/.test(dit) ? 'non' : null;
+}
+
+export type ChampCommande = 'prix' | 'nombre' | 'jour' | 'client';
+
+/** La réponse à « qu'est-ce qui est faux ? » : le nom de ce qui l'est, sans la bonne valeur. */
+export function lireChampFaux(text: string): ChampCommande | null {
+  const dit = toPhrase(text).plain.replace(/^(?:(?:euh|bah|ben|non|oui|c est|c etait|juste) )+/, '').replace(/ (?:est |qui est |n est )?(?:faux|fausse|pas bon|pas bonne|pas le bon|pas la bonne)$/, '');
+  if (/^(?:le |les )?(?:prix|montant|tarif)$/.test(dit)) return 'prix';
+  if (/^(?:le |la )?(?:nombre|quantite)$/.test(dit)) return 'nombre';
+  if (/^(?:le |la )?(?:jour|date|livraison|date de livraison|jour de livraison)$/.test(dit)) return 'jour';
+  return /^(?:le |la )?(?:client|cliente|nom)$/.test(dit) ? 'client' : null;
+}
+
+/** « C'est 35 euros », « 35 » : la bonne valeur, dite après « qu'est-ce qui est faux ? » (`champ` : ce qu'il a nommé). */
+export function lireBonneValeur(text: string, champ: ChampCommande | null, now: Date, contenu: ContenuCommande): OrdreCommande | null {
+  const nu = text.trim().replace(/^(?:non|oui|euh|en fait|c['’]est|c['’]était)[\s,]+/iu, '').replace(/^c['’]est\s+/iu, '');
+  const essais = [...(champ === 'prix' ? [`non, le prix c'est ${nu}`] : champ === 'nombre' ? [`non, la quantité c'est ${nu}`] : champ === 'client' ? [`non, le client c'est ${nu}`] : []), `non, ${nu}`];
+  for (const essai of essais) {
+    const lu = lireCommande(essai, now, contenu);
+    if (lu?.sorte === 'corriger') return lu;
+  }
+  return null;
+}
+
 const nomme = (text: string, simple: string): string => {
   // Le nom tel qu'il est écrit importe peu : la recherche ignore accents et majuscules.
   void text;
@@ -725,38 +1000,51 @@ const nomme = (text: string, simple: string): string => {
  * Ce que dit cette phrase des commandes ; `null` : elle n'en parle pas. `juste` : une commande vient d'être notée ici, une
  * correction (« non, quarante euros ») parle d'elle. Son contenu, s'il est donné, dit de quels articles.
  */
-export function lireCommande(text: string, now: Date, juste: boolean | ContenuCommande = false): OrdreCommande | null {
+export function lireCommande(dite: string, now: Date, juste: boolean | ContenuCommande = false): OrdreCommande | null {
+  // « Nouvelle commande Ulysse : 3 bandeaux », « commande Ulysse, 3 bandeaux » : le « pour » manque.
+  const text = dite.replace(/^((?:jarvis,? )?(?:une )?(?:nouvelle |autre )(?:commande|vente)|(?:jarvis,? )?(?:commande|vente)(?= \p{L}+(?: \p{L}+)?\s?[:,] ))\s+(?=\p{L}[^\n]*[:,\s](?:\d|une? |deux |trois |quatre |cinq |six |dix ))(?!(?:de|d|pour|à|a|au|du|des)[\s'’])/iu, '$1 pour ');
   if (!text.trim() || text.length > 1_000 || text.trimStart().startsWith('/')) return null;
   const phrase = toPhrase(marquer(text));
-  const { text: dit, offset } = trimRequest(phrase);
+  const { text: dit, offset, asked } = trimRequest(phrase);
   const net = dit.replace(new RegExp(` ${COUPE}(?= |$)`, 'g'), '').replace(new RegExp(`^${COUPE} `), '').trim();
   if (!net) return null;
 
   const mois = BILAN.exec(net);
-  if (mois) return { sorte: 'bilan', mois: mois.groups?.mois ? { mois: MOIS.indexOf(mois.groups.mois) } : / aujourd hui$/.test(net) ? 'jour' : / cette semaine$/.test(net) ? 'semaine' : { ecart: / mois dernier$/.test(net) ? -1 : 0 } };
+  if (mois) return { sorte: 'bilan', mois: mois.groups?.mois ? { mois: MOIS_DITS.indexOf(mois.groups.mois) } : / aujourd hui$/.test(net) ? 'jour' : / cette semaine$/.test(net) ? 'semaine' : { ecart: / mois dernier$/.test(net) ? -1 : 0 } };
   if (TOTAL_NU.test(net)) return { sorte: 'bilan', mois: { ecart: 0 } };
-  if (LISTE.test(net)) return { sorte: 'liste' };
+  const liste = lireListe(net, /\?\s*$/.test(text));
+  if (liste) return liste;
   if (EXPORTER.test(net)) return { sorte: 'exporter' };
-  if (/\?\s*$/.test(text)) return null;
+  // « Tu peux annuler la commande de Gaël ? » est un ordre.
+  const question = /\?\s*$/.test(text);
+  if (question && !asked) return null;
 
   const derniere = / derniere (?:commande|vente)/.test(net) ? { derniere: true as const } : {};
   for (const [forme, sorte] of [[ANNULER, 'annuler'], [REPRENDRE, 'reprendre'], [LIVREE, 'livree']] as const) {
     const trouve = forme.exec(net);
-    if (trouve) return { sorte, ...derniere, cible: nomme(text, trouve.groups?.cible ?? trouve.groups?.cible2 ?? trouve.groups?.cible3 ?? '') };
+    if (trouve && !(question && sorte === 'livree')) return { sorte, ...derniere, cible: nomme(text, trouve.groups?.cible ?? trouve.groups?.cible2 ?? trouve.groups?.cible3 ?? '') };
   }
-  const corrige = CORRIGER.exec(dit);
+  if (question) return null;
+  // « Au 26 » est un jour, comme « au 26 janvier ».
+  const auJour = (plain: string): string => plain.replace(new RegExp(`(?<= )au(?= ${QUANTIEME}(?: (?:${MOIS_DITS.join('|')}|${COUPE}|finalement|plutot))?$)`), 'le');
+  const corrige = CORRIGER.exec(auJour(dit));
   if (corrige) {
-    const change = lireChangement(phrase, offset + corrige[0].length, now);
+    const change = lireChangement({ ...phrase, plain: auJour(phrase.plain) }, offset + corrige[0].length, now);
     return change ? { sorte: 'corriger', ...derniere, cible: nomme(text, corrige.groups?.cible ?? ''), change } : null;
   }
   if (juste) {
     if (/^(?:non )?(?:annule|efface|supprime|retire)(?: la| le| ca| tout)?$/.test(net)) return { sorte: 'annuler', cible: '' };
+    if (FAUX.test(net)) return { sorte: 'faux' };
+    const veut = lireEnVeut(text, juste === true ? null : juste);
+    if (veut !== null && (juste === true || juste.lignes.length === 1)) return { sorte: 'corriger', cible: '', change: { quantite: veut } };
     const correction = lireCorrection(phrase, dit, offset, now, juste === true ? null : juste);
     if (correction) return correction;
   }
 
   // « Camille m'a commandé… » se lit sur les mots d'origine, pour son nom.
-  const par = COMMANDE_PAR.exec(text);
+  const commandee = COMMANDE_PAR.exec(text);
+  const souhait = commandee ? null : SOUHAIT_PAR.exec(text);
+  const par = commandee ?? souhait;
   let depuis: number;
   let client: string | null = null;
   if (par) {
@@ -795,6 +1083,10 @@ export function lireCommande(text: string, now: Date, juste: boolean | ContenuCo
   if (!brouillon.lignes.length && /(?:recu|eu|pris) une (?:nouvelle |autre )?(?:commande|vente)$/.test(phrase.plain.slice(0, depuis).trimEnd()) && reste) return null;
   if (!brouillon.lignes.length && (!nommee || (reste !== '' && !(brouillon.client && !lu.reste.length) && !lu.montants.length))) return null;
   // « Julie m'a acheté un pull » : un cadeau, peut-être. Sans prix, rien ; avec, Jarvis relit et demande.
+  if (souhait) {
+    if (!lu.montants.length || !toutCompris(lu) || !brouillon.lignes.length || !brouillon.lignes.every((one) => PRODUIT.test(plainDe(one.quoi)))) return null;
+    return { sorte: 'vente', brouillon: { ...brouillon, doute: true }, souhait: true };
+  }
   if (par && !/command/i.test(par[0])) {
     if (!lu.montants.length) return null;
     brouillon.doute = true;

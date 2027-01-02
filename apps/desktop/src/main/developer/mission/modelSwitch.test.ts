@@ -3,7 +3,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import type { OllamaStatusResult } from '@jarvis/core';
-import { ModelSwitchError, createModelSwitch, type ModelSwitchApi } from './modelSwitch.js';
+import { MODEL_PREP_TRIES, ModelSwitchError, createModelSwitch, type ModelSwitchApi } from './modelSwitch.js';
 
 const detected = (names: string[]): OllamaStatusResult => ({
   status: 'detected',
@@ -60,6 +60,34 @@ describe('préparation du modèle (Ollama simulé, pas un vrai passage)', () => 
     await createModelSwitch().switchTo({ api: api(true), model: 'coder', log: () => undefined });
     expect(order.slice(0, 2)).toEqual(['strata rend la carte pour coder', 'liste']);
     await expect(createModelSwitch().switchTo({ api: api(false), model: 'coder', log: () => undefined })).rejects.toBeInstanceOf(ModelSwitchError);
+  });
+
+  // Testeur, 1er janvier : « Arrêtée avant la fin. Modèle encore chargé », une fois sur deux, en parlant à Jarvis.
+  it('une phrase dite entre le déchargement et la vérification : on attend la discussion, puis on recommence', async () => {
+    let loaded = ['parole'];
+    let talking = 2;
+    const order: string[] = [];
+    const api: ModelSwitchApi = {
+      status: async () => detected(['coder']),
+      running: async () => loaded.map((name) => ({ name, sizeBytes: 1, sizeVramBytes: 1 })),
+      unload: async (name) => {
+        order.push(`décharge ${name}`);
+        // La phrase recharge le petit modèle tout de suite.
+        loaded = talking > 0 ? ['parole'] : [];
+        return true;
+      },
+    };
+    await createModelSwitch().switchTo({ api, model: 'coder', log: () => undefined, wait: async () => undefined, settle: async () => void (order.push('attend la discussion'), (talking -= 1)) });
+    expect(order).toEqual(['décharge parole', 'attend la discussion', 'décharge parole', 'attend la discussion', 'décharge parole']);
+  });
+
+  it('un autre programme garde son modèle : borné, et c’est dit ; « annule » arrête l’attente', async () => {
+    const api: ModelSwitchApi = { status: async () => detected(['coder']), running: async () => [{ name: 'autre', sizeBytes: 1, sizeVramBytes: 1 }], unload: async () => true };
+    let waits = 0;
+    await expect(createModelSwitch().switchTo({ api, model: 'coder', log: () => undefined, wait: async () => void (waits += 1) })).rejects.toThrow('Modèle encore chargé : autre');
+    expect(waits).toBe(MODEL_PREP_TRIES - 1);
+    const stop = new AbortController();
+    await expect(createModelSwitch().switchTo({ api, model: 'coder', log: () => undefined, signal: stop.signal, wait: async () => stop.abort() })).rejects.toThrow('Annulé');
   });
 
   it('un modèle absent est une erreur de chargement, pas une génération', async () => {

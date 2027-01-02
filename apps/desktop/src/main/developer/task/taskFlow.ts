@@ -8,6 +8,26 @@ import {
   editPrompt,
   editSystemPrompt,
   findingKey,
+  consigneBoucle,
+  demandeBoucle,
+  echecsRestants,
+  lireLancement,
+  programmeHorsCage,
+  essaisAffaiblis,
+  estConsole,
+  essaisDAvantChanges,
+  paquetNatif,
+  relireAjouts,
+  SANS_ESSAI,
+  LIMITE_BOUCLE,
+  MEME_ECHEC_MAX,
+  RIEN_ECRIT,
+  RIEN_ECRIT_MAX,
+  suiteSetOf,
+  TOURS_BOUCLE,
+  VERIFICATIONS_MAX,
+  type ScanFinding,
+  type TestSuiteId,
   fixPrompt,
   fixSystemPrompt,
   maxTestSeriesFor,
@@ -103,17 +123,19 @@ import {
   isSourceFile,
   isTestFile,
   judgeFixProof,
+  type FixProof,
   provenByBaseline,
   testsNotRun,
   suiteExpectsTestCounts,
 } from '@jarvis/core';
 import { invalidateProjectInventory } from './projectInventoryCache.js';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { readFile, writeFile } from 'node:fs/promises';
-import { join, posix } from 'node:path';
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { dirname, join, posix } from 'node:path';
 import type { CodeTaskRun, CodeTaskState } from '../../../shared/developerIpc.js';
-import { PROJECT_MODEL_TOOLS, TASK_MODEL_TOOLS } from '../tools/taskTools.js';
+import { BOUCLE_MODEL_TOOLS, PROJECT_MODEL_TOOLS, TASK_MODEL_TOOLS } from '../tools/taskTools.js';
 import { headContext } from '../../headContext.js';
+import { liensQuiSortent } from './cage.js';
 import { SandboxNotRestored } from './sandbox.js';
 import { buildTaskReport } from './report.js';
 import type { StyleCheck } from './style.js';
@@ -179,6 +201,9 @@ export interface TaskRepo {
   /** Fichiers modifiés et non enregistrés dans la copie de l'utilisateur. */
   dirty: Set<string>;
 }
+
+/** Carte 12 — ce que la boucle libre fait sans carte, dans sa copie. Installer, revenir et jeter gardent la leur. */
+const LIBRE_DANS_LA_COPIE = new Set(['dev_create_file', 'dev_edit_file', 'dev_write_file', 'dev_delete_file', 'dev_run_tests', 'dev_lancer', 'dev_create_branch']);
 
 const FILE_TOOL_NAMES = new Set([
   'dev_create_file',
@@ -267,6 +292,17 @@ export class TaskRun extends TaskRunBase {
     request: ConfirmationRequest,
     signal?: AbortSignal,
   ): Promise<boolean> {
+    if (this.hooks.libre && this.sandbox) {
+      const asked = this.calls.get(request.callId);
+      if (asked && LIBRE_DANS_LA_COPIE.has(asked.name)) {
+        // Dans la copie, pas de carte ; un fichier protégé garde la sienne, avec son diff, suppression comprise.
+        const rel = normalizeRepoRelative(String(asked.arguments.path ?? ''));
+        const guarded = rel ? this.profile.protectedFileReason(rel) : null;
+        if (guarded) return super.decide(request, signal);
+        this.directNote = 'Boucle libre, dans la copie isolée : sans carte';
+        return true;
+      }
+    }
     if (!this.hooks.directRun) return super.decide(request, signal);
     const call = this.calls.get(request.callId) ?? {
       name: request.toolName,
@@ -1319,7 +1355,7 @@ export class TaskRun extends TaskRunBase {
 
   /** Revue du diff avant chaque série de tests : un code sensible nouveau demande ton accord. */
   private async scanGate(step: StepFn, signal: AbortSignal): Promise<void> {
-    if (this.hooks.directRun) {
+    if (this.hooks.directRun && !this.hooks.libre) {
       const diff = await this.refreshDiff(signal);
       const fresh = scanDiff(diff).filter((f) => !this.acknowledged.has(findingKey(f)));
       for (const finding of fresh) {
@@ -1339,6 +1375,14 @@ export class TaskRun extends TaskRunBase {
       step('scan', 'done', this.state.findings.length ? 'rien de nouveau' : 'rien de sensible');
       return;
     }
+    if (!(await this.askFindings(fresh, step, signal))) {
+      step('scan', 'failed', 'tests refusés');
+      throw new TaskStopped('Tests non lancés : tu as refusé le code sensible du diff.');
+    }
+  }
+
+  /** La carte d'un code sensible, avant de le lancer. Vrai : accepté, et plus redemandé. */
+  private async askFindings(fresh: ScanFinding[], step: StepFn, signal: AbortSignal): Promise<boolean> {
     step('scan', 'running', `${fresh.length} point(s) sensible(s) : ta confirmation`);
     this.state.asked += 1;
     const labels = [...new Set(fresh.map((f) => SCAN_LABELS[f.category]))];
@@ -1375,13 +1419,11 @@ export class TaskRun extends TaskRunBase {
       durationMs: 0,
       outcome: approved ? 'success' : 'cancelled',
     });
-    if (!approved) {
-      step('scan', 'failed', 'tests refusés');
-      throw new TaskStopped('Tests non lancés : tu as refusé le code sensible du diff.');
-    }
+    if (!approved) return false;
     for (const finding of fresh) this.acknowledged.add(findingKey(finding));
     this.state.findings.push(...fresh);
     step('scan', 'done', 'autorisé par toi');
+    return true;
   }
 
   private async testSeries(
@@ -1737,41 +1779,53 @@ export class TaskRun extends TaskRunBase {
         this.hooks.onPhase?.('test', 'running', 'les essais sont relancés avec l’ancien code');
         // Les tests de l'application lisent le cœur construit : il se reconstruit avec la vérification des types.
         const rebuild = suites.includes('typecheck') && suites.some((s) => s === 'test' || s === 'test-desktop') && files.some((f) => /^packages\//.test(f));
-        let oldCode: TestRunSummary[] | null = null;
-        try {
-          oldCode = await this.sandbox.withOldCode(
-            isTestFile,
-            async () => {
-              const results: TestRunSummary[] = [];
-              for (const suite of suites) {
-                if (!suiteExpectsTestCounts(suite) && !(rebuild && suite === 'typecheck')) continue;
-                const outcome = await this.call('dev_run_tests', { suite }, signal);
-                if (outcome.status !== 'ok') throw new TaskStopped(outcome.content);
-                results.push(outcome.data as TestRunSummary);
-              }
-              return results;
-            },
-            signal,
-          );
-        } catch (error) {
-          // La preuve est un plus : si elle ne se mesure pas ici, la correction n'est pas perdue pour autant.
-          if (signal.aborted || error instanceof SandboxNotRestored) throw error;
-          this.host.log(`Preuve de la correction impossible à mesurer : ${error instanceof Error ? error.message : String(error)}`);
+        const measure = async (keep: (path: string) => boolean): Promise<TestRunSummary[] | null> => {
+          try {
+            return await this.sandbox!.withOldCode(
+              keep,
+              async () => {
+                const results: TestRunSummary[] = [];
+                for (const suite of suites) {
+                  if (!suiteExpectsTestCounts(suite) && !(rebuild && suite === 'typecheck')) continue;
+                  const outcome = await this.call('dev_run_tests', { suite }, signal);
+                  if (outcome.status !== 'ok') throw new TaskStopped(outcome.content);
+                  results.push(outcome.data as TestRunSummary);
+                }
+                return results;
+              },
+              signal,
+            );
+          } catch (error) {
+            // La preuve est un plus : si elle ne se mesure pas ici, la correction n'est pas perdue pour autant.
+            if (signal.aborted || error instanceof SandboxNotRestored) throw error;
+            this.host.log(`Preuve de la correction impossible à mesurer : ${error instanceof Error ? error.message : String(error)}`);
+            return null;
+          }
+        };
+        const judge = (oldCode: TestRunSummary[] | null): FixProof =>
+          oldCode ? judgeFixProof({ current: run.results, oldCode: oldCode.map((one) => ({ ...one, failures: one.failures.filter((failure) => !run.results.some((now) => now.suite === one.suite && now.setAside?.includes(failure))) })), baseline: state.baseline ?? [], changedTests: tests, addedLines: addedTo(state.diff, tests) }) : { proven: null, note: 'les essais n’ont pas pu être relancés avec l’ancien code' };
+        state.proof = judge(await measure(isTestFile));
+        // Boucle libre : l'essai importe un fichier créé par la correction, l'ancien code ne le connaît pas. On ne remet
+        // alors que les fichiers changés, les nouveaux restent : c'est bien l'ancien comportement qui est mesuré.
+        const created = new Set(state.diff.filter((file) => file.status === 'added' && isSourceFile(file.path)).map((file) => file.path));
+        if (this.hooks.libre && state.proof.proven === null && created.size && state.diff.some((file) => file.status === 'modified' && isSourceFile(file.path) && !isTestFile(file.path))) {
+          const again = judge(await measure((path) => isTestFile(path) || created.has(path)));
+          // « Passent aussi avec l'ancien code » n'est pas sûr ici : une partie du nouveau code était là.
+          if (again.proven) state.proof = again;
         }
         if (rebuild) await this.call('dev_run_tests', { suite: 'typecheck' }, signal);
-        state.proof = oldCode ? judgeFixProof({ current: run.results, oldCode: oldCode.map((one) => ({ ...one, failures: one.failures.filter((failure) => !run.results.some((now) => now.suite === one.suite && now.setAside?.includes(failure))) })), baseline: state.baseline ?? [], changedTests: tests, addedLines: addedTo(state.diff, tests) }) : { proven: null, note: 'les essais n’ont pas pu être relancés avec l’ancien code' };
         this.proofFor = seen;
         this.hooks.onPhase?.('test', 'done', `avec l’ancien code : ${state.proof.note}`);
       }
     }
     if (state.proof.proven !== false) return run;
     this.host.log(`Correction non prouvée : ${state.proof.note}.`);
-    // Sans essai prévu au plan, le lui demander ne ferait que buter sur la carte « hors du plan ».
-    const canTest = tests.length > 0 || this.reviewed!.files.some((file) => isTestFile(file.path));
+    // Sans essai prévu au plan, le lui demander ne ferait que buter sur la carte « hors du plan ». La boucle libre n'a pas de plan.
+    const canTest = this.hooks.libre === true || tests.length > 0 || this.reviewed!.files.some((file) => isTestFile(file.path));
     if (this.proofAsked || !canTest || state.attempts >= state.maxAttempts) return run;
     this.proofAsked = true;
     await this.checkpoint('Correction verte, preuve demandée', signal);
-    this.green = { asked: run, sha: await this.sandbox.head(signal), run: { ...run }, proof: state.proof, proofFor: this.proofFor };
+    this.green = { asked: run, sha: await this.sandbox!.head(signal), run: { ...run }, proof: state.proof, proofFor: this.proofFor };
     run.ok = false;
     run.newFailures = [fixProofFailure(state.proof)];
     return run;
@@ -1901,8 +1955,8 @@ export class TaskRun extends TaskRunBase {
     const { proof } = this.state;
     const unproven = verdict === 'success' && proof && !proof.proven ? proof : null;
     const contradicts = verdict === 'success' ? this.state.review?.contradicts : undefined;
-    // Preuve non mesurée, ou code à relire : ni une réussite, ni un échec du modèle.
-    if (!contradicts && (!unproven || unproven.proven === false)) {
+    // Preuve non mesurée, code à relire, ou question posée : ni une réussite, ni un échec du modèle.
+    if (!contradicts && !this.state.needsYou && (!unproven || unproven.proven === false)) {
       this.deps
         .recordModelRun?.({
           model: this.state.model,
@@ -1948,6 +2002,445 @@ export class TaskRun extends TaskRunBase {
     }
   }
 
+  /** Fichiers protégés que l'utilisateur a laissé écrire, par une carte : ce contenu-là, pas un autre (`null` : supprimé). */
+  private readonly protectedAllowed = new Map<string, { path: string; content: Buffer | null }>();
+  /** Fichiers écrits par le modèle, à retrouver dans le diff avant de lancer quoi que ce soit. */
+  private readonly written = new Set<string>();
+  /** Points sensibles refusés : pas redemandés tant qu'ils sont là. */
+  private readonly refusedFindings = new Set<string>();
+
+  /**
+   * Avant tout lancement : ce que le modèle vient d'écrire est relu. Code sensible, ou qui vise un endroit hors de la
+   * copie : une carte. Refusé : la phrase rendue au modèle, et rien n'est lancé.
+   */
+  private async relireAvantDeLancer(step: StepFn, signal: AbortSignal): Promise<string | null> {
+    await this.refreshDiff(signal);
+    const hidden = await this.sandbox!.ignored([...this.written].filter((path) => existsSync(join(this.sandbox!.path, path))), signal);
+    if (hidden.length) return `Rien n’est lancé : Git ignore ${hidden.slice(0, 5).join(', ')}, personne ne pourrait le relire ni le livrer. Supprime-le et écris-le ailleurs.`;
+    const text = await this.sandbox!.textDiff(signal);
+    if (text === null) {
+      const big = (await this.sandbox!.changedSince(this.sandbox!.baseCommit, signal)).slice(0, 3);
+      return `Rien n’est lancé : il y a trop de changements pour être relus. Supprime les gros fichiers (${big.join(', ')}), ou écris-les dans un dossier temporaire.`;
+    }
+    const natif = (name: string): boolean => {
+      const { root, folders } = this.packageFolders();
+      return [root, ...folders].some((folder) => paquetNatif(readJson(join(folder, 'node_modules', name, 'package.json'))));
+    };
+    const fresh = relireAjouts(text, natif).filter((one) => !this.acknowledged.has(findingKey(one)));
+    const refuse = (found: readonly ScanFinding[]): string =>
+      `Rien n’est lancé : ce code n’a pas été accepté. Retire-le ou fais autrement :\n${found.slice(0, 10).map((one) => `- ${one.file}:${one.line} ${one.reason} : ${one.text}`).join('\n')}`;
+    const again = fresh.filter((one) => this.refusedFindings.has(findingKey(one)));
+    if (again.length) return refuse(again);
+    if (!fresh.length) {
+      step('scan', 'done', this.state.findings.length ? 'rien de nouveau' : 'rien de sensible');
+      return null;
+    }
+    if (await this.askFindings(fresh, step, signal)) {
+      // Il a accepté un code qui lance des programmes : le garde les laisse partir.
+      if (fresh.some((one) => one.category === 'process')) this.deps.cages?.regler(this.sandbox!.path, { mode: 'tout' });
+      return null;
+    }
+    for (const one of fresh) this.refusedFindings.add(findingKey(one));
+    step('scan', 'failed', 'code sensible refusé');
+    return refuse(fresh);
+  }
+
+  /** Un fichier protégé changé sans sa carte (par un programme lancé, par exemple) reprend son état d'avant. */
+  private async rendreLesProteges(signal: AbortSignal): Promise<string[]> {
+    const touched = parseUnifiedDiff(await this.sandbox!.diff(signal)).flatMap((file) => [
+      { path: file.path, added: file.status === 'added' || file.status === 'renamed' },
+      ...(file.oldPath && file.oldPath !== file.path ? [{ path: file.oldPath, added: false }] : []),
+    ]);
+    const back: string[] = [];
+    for (const { path, content } of this.protectedAllowed.values()) {
+      const target = join(this.sandbox!.path, path);
+      const now = await readFile(target).catch(() => null);
+      // Git de Windows change les fins de ligne : ce n'est pas un autre contenu.
+      const read = (one: Buffer): string => one.toString('latin1').replace(/\r\n/g, '\n');
+      if (content === null ? now === null : now && read(now) === read(content)) continue;
+      // Effacé d'abord : un lien posé à cette place ne mène pas l'écriture ailleurs.
+      await rm(target, { recursive: true, force: true });
+      if (content) {
+        await mkdir(dirname(target), { recursive: true });
+        await writeFile(target, content);
+      }
+      this.host.log(`${path} : fichier protégé rechangé sans accord, remis comme accepté.`);
+      back.push(path);
+    }
+    const wrong = touched.filter((file) => this.profile.protectedFileReason(file.path) && !this.protectedAllowed.has(file.path.toLowerCase()));
+    for (const file of wrong) {
+      const base = this.sandbox!.baseCommit;
+      const args = file.added ? ['rm', '-q', '-f', '--', file.path] : ['checkout', base, '--', file.path];
+      const shown = /\s/.test(file.path) ? `"${file.path}"` : file.path;
+      const done = await this.sandbox!.git(args, file.added ? `git rm -q -f -- ${shown}` : `git checkout ${base.slice(0, 12)} -- ${shown}`, signal);
+      if (done.code !== 0) throw new TaskStopped(`Le fichier protégé ${file.path} a été changé sans accord et n’a pas pu être remis comme avant.`);
+      this.host.log(`${file.path} : fichier protégé changé sans accord, remis comme avant.`);
+    }
+    return [...back, ...wrong.map((file) => file.path)];
+  }
+
+  /**
+   * Des essais lancés sans laisser de trace : la copie revient exactement à ce qui a été relu. Ce qu'ils ont écrit
+   * (rapport, fichier changé) n'est jamais livré. Rend les fichiers écrits par le modèle, ou protégés, qu'ils avaient changés.
+   */
+  private async withoutTrace<T>(work: () => Promise<T>, signal: AbortSignal): Promise<{ result: T; touched: string[]; sha: string }> {
+    await this.checkpoint('Avant les essais', signal);
+    const sha = await this.sandbox!.head(signal);
+    const mine = new Set([...this.written].map((path) => path.toLowerCase()));
+    const result = await work();
+    const moved = await this.sandbox!.changedSince(sha, signal);
+    if (moved.length) {
+      const back = await this.sandbox!.bringBack(sha, 'Retour à ce qui a été relu', signal);
+      if (back) this.state.checkpoints.push(back);
+      await this.refreshDiff(signal);
+      this.host.log(`Écrit par les essais, retiré : ${moved.slice(0, 5).join(', ')}.`);
+    }
+    return { result, touched: moved.filter((path) => mine.has(path.toLowerCase()) || this.profile.protectedFileReason(path)), sha };
+  }
+
+  /** Les outils de la boucle libre : une relecture avant tout lancement, et la sortie des essais rendue en entier. */
+  private outilsLibres(step: StepFn, signal: AbortSignal): Pick<ToolManager, 'schemas' | 'execute'> {
+    const tools = this.instrumentSandboxWrites(this.coached(this.modelTools(toolView(this.manager, BOUCLE_MODEL_TOOLS), signal)));
+    return {
+      schemas: () => tools.schemas(),
+      execute: async (call, context, events) => {
+        const runs = call.name === 'dev_lancer' || call.name === 'dev_run_tests';
+        if (runs) {
+          const refused = await this.relireAvantDeLancer(step, signal);
+          if (!refused) await this.sansCage(call, step, signal);
+          if (refused) return { callId: call.id, name: call.name, status: 'error', content: refused, arguments: call.arguments, decision: 'blocked', durationMs: 0, outcome: 'definitive' };
+        }
+        const outcome = call.name === 'dev_run_tests' ? (await this.withoutTrace(() => tools.execute(call, context, events), signal)).result : await tools.execute(call, context, events);
+        if (outcome.status !== 'ok') return outcome;
+        const path = SANDBOX_MUTATION_TOOLS.has(call.name) ? normalizeRepoRelative(String(call.arguments.path ?? '')) : null;
+        if (path) this.written.add(path);
+        if (path && this.profile.protectedFileReason(path)) this.protectedAllowed.set(path.toLowerCase(), { path, content: await readFile(join(this.sandbox!.path, path)).catch(() => null) });
+        if (call.name === 'dev_question') {
+          this.state.needsYou = true;
+          this.state.question = String((outcome.data as { question?: string } | undefined)?.question ?? outcome.content);
+          await this.checkpoint('Question posée', signal);
+          throw new TaskStopped(this.finish(step, 'stopped', `Il me faut ton choix pour continuer : ${this.state.question} Réponds en relançant la demande complétée. Ce qui est écrit reste dans la copie isolée`));
+        }
+        const back = call.name === 'dev_lancer' ? await this.rendreLesProteges(signal) : [];
+        const note = back.length ? `\nRemis comme avant, ce sont des fichiers protégés : ${back.join(', ')}. Change-les avec un outil d’écriture, l’utilisateur décidera.` : '';
+        const result = call.name === 'dev_run_tests' ? (outcome.data as TestRunSummary | undefined) : undefined;
+        if (!result) return note ? { ...outcome, content: `${outcome.content}${note}` } : outcome;
+        return { ...outcome, content: [outcome.content, ...result.failures.slice(0, 30).map((one) => `- ${one}`), result.failures.length ? result.excerpt.slice(-4_000) : ''].filter(Boolean).join('\n') + note };
+      },
+    };
+  }
+
+  /**
+   * Carte 12, étape 1 — la boucle libre. Une seule conversation : le modèle lit, écrit, lance, regarde et recommence ;
+   * quand il dit avoir fini, Jarvis vérifie et lui rend ce qui manque. Elle s'arrête quand c'est prouvé, quand le même
+   * échec revient, quand il manque un choix, ou au bout du temps.
+   */
+  private async boucleLibre(code: CodeAIProvider, step: StepFn, signal: AbortSignal, pause: () => Promise<void>): Promise<string> {
+    try {
+      return await this.travailLibre(code, step, signal, pause);
+    } finally {
+      if (this.sandbox) this.deps.cages?.retirer(this.sandbox.path);
+    }
+  }
+
+  private caged = false;
+  private uncagedAllowed = false;
+
+  /** La copie et ses sous-projets (`workspaces`). */
+  private packageFolders(): { root: string; folders: string[] } {
+    const root = this.sandbox!.path;
+    const { workspaces } = readJson(join(root, 'package.json')) as { workspaces?: unknown };
+    const patterns = Array.isArray(workspaces) ? workspaces.filter((one): one is string => typeof one === 'string') : [];
+    const folders = patterns.flatMap((one) => (one.endsWith('/*') && existsSync(join(root, one.slice(0, -2))) ? readdirSync(join(root, one.slice(0, -2))).map((name) => join(root, one.slice(0, -2), name)) : [join(root, one)]));
+    return { root, folders };
+  }
+
+  /** Les scripts du projet et de ses sous-projets, et ses outils installés. */
+  private horsCage(scripts: readonly string[]): string | null {
+    const { root, folders } = this.packageFolders();
+    const installed = (name: string): boolean => [root, ...folders].some((folder) => ['', '.cmd'].some((end) => existsSync(join(folder, 'node_modules', '.bin', `${name}${end}`))));
+    return programmeHorsCage(scripts, [root, ...folders].map((folder) => (readJson(join(folder, 'package.json')) as { scripts?: Record<string, string> }).scripts ?? {}), installed);
+  }
+
+  /**
+   * Un programme que la cage n'enferme pas (.NET, Python, un Node trop ancien) : un accord, une fois par mission.
+   * Refusé : le travail s'arrête là, rien n'a été lancé.
+   */
+  private async sansCage(call: { name: string; arguments: Record<string, unknown> } | null, step: StepFn, signal: AbortSignal): Promise<void> {
+    if (this.uncagedAllowed) return;
+    const asked = call?.name === 'dev_lancer' ? lireLancement(String(call.arguments.commande ?? ''), this.scriptsNow()) : null;
+    if (asked && 'refus' in asked) return;
+    const what = !this.caged
+      ? 'node'
+      : asked
+        ? asked.sorte === 'dotnet'
+          ? 'dotnet'
+          : asked.sorte === 'script'
+            ? this.horsCage([asked.script])
+            : null
+        : this.profile.install
+          ? 'dotnet'
+          : this.horsCage(['test', 'typecheck', 'lint', 'build']);
+    if (!what) return;
+    const approved = await this.accordHorsCage(what, `Pour essayer son travail, Jarvis doit lancer le code écrit par le modèle avec « ${what} ». Il ne sait pas l’enfermer : ce code pourrait changer des fichiers hors de la copie. Ton accord vaut pour toute cette mission.`, signal);
+    if (!approved) {
+      await this.checkpoint('Lancement refusé', signal);
+      this.state.needsYou = true;
+      throw new TaskStopped(this.finish(step, 'stopped', `Arrêt : sans ton accord pour lancer « ${what} », je ne peux pas vérifier ce travail`));
+    }
+    this.uncagedAllowed = true;
+  }
+
+  private async accordHorsCage(what: string, details: string, signal: AbortSignal): Promise<boolean> {
+    this.state.asked += 1;
+    const request = { callId: randomId(), toolName: 'dev_sans_cage', title: 'Lancer sans protection', details, command: `${what}\n(dans ${this.sandbox!.path})`, forced: true };
+    const safety = { command: what, level: 'always-confirm' as const, label: 'Toujours à confirmer', reasons: ['programme sans protection'], runsWithoutAsking: false };
+    const approved = await this.host.ask(request, { safety, reason: 'programme que Jarvis ne sait pas enfermer' }, signal);
+    this.host.audit({ callId: request.callId, name: request.toolName, status: approved ? 'ok' : 'denied', content: approved ? 'Accepté pour cette mission.' : 'Refusé.', arguments: { programme: what }, decision: approved ? 'approved' : 'refused', durationMs: 0, outcome: approved ? 'success' : 'cancelled' });
+    if (signal.aborted) throw new Error('Annulé.');
+    return approved;
+  }
+
+  /**
+   * Des essais d'avant ont été changés : ceux d'origine sont rejoués avec le nouveau code. Rend ce qui échoue alors, ou `[]`.
+   * Un fichier changé avec l'accord de l'utilisateur n'est pas remis.
+   */
+  private async essaisDAvant(run: CodeTaskRun, signal: AbortSignal): Promise<{ files: string[]; failures: string[] }> {
+    const files = essaisDAvantChanges(parseUnifiedDiff(await this.sandbox!.diff(signal))).filter((path) => !this.protectedAllowed.has(path.toLowerCase()));
+    if (!files.length) return { files, failures: [] };
+    this.hooks.onPhase?.('test', 'running', 'les essais d’avant sont rejoués avec le nouveau code');
+    const back = new Set(files);
+    const suites = this.reviewed!.tests.filter(suiteExpectsTestCounts);
+    const results = await this.sandbox!.withOldCode((path) => !back.has(path), async () => {
+      const all: TestRunSummary[] = [];
+      for (const suite of suites) {
+        const outcome = await this.call('dev_run_tests', { suite }, signal);
+        if (outcome.status !== 'ok') throw new TaskStopped(outcome.content);
+        all.push(outcome.data as TestRunSummary);
+      }
+      return all;
+    }, signal);
+    const known = new Set([...(this.state.baseline ?? []), ...run.results].flatMap((one) => one.failures.map((failure) => `${one.suite}: ${failure}`)));
+    return { files, failures: results.flatMap((one) => one.failures.filter((failure) => !known.has(`${one.suite}: ${failure}`))) };
+  }
+
+  private scriptsNow(): Record<string, string> {
+    return (readJson(join(this.sandbox!.path, 'package.json')) as { scripts?: Record<string, string> }).scripts ?? {};
+  }
+
+  private async travailLibre(code: CodeAIProvider, step: StepFn, signal: AbortSignal, pause: () => Promise<void>): Promise<string> {
+    const { state } = this;
+    const { ids, defaults } = suiteSetOf(this.profile);
+    const tests: TestSuiteId[] = [...(defaults.length ? defaults : ids)];
+    state.maxAttempts = VERIFICATIONS_MAX;
+    this.reviewed = { summary: 'Boucle libre : le modèle choisit ce qu’il change, Jarvis vérifie.', criteria: [], files: [], tests };
+    state.plan = {
+      summary: this.reviewed.summary,
+      criteria: [],
+      files: [],
+      tests,
+      testCommands: tests.map((suite) => suiteCommandFor(this.profile, suite)),
+      maxTestSeries: maxTestSeriesFor(VERIFICATIONS_MAX),
+      dirtyFiles: [...this.repo.dirty].slice(0, 20),
+      branchCommand: `git worktree add -b ${state.branch} "${join(this.repo.worktreeRoot, this.repo.folder)}" HEAD`,
+      installCommand: this.profile.install ? `dotnet ${this.profile.install.args.join(' ')}` : `npm ${SANDBOX_NPM_CI_ARGS.join(' ')}`,
+    };
+    step('plan', 'skipped', 'boucle libre : pas de plan, le modèle avance pas à pas');
+    step('approval', 'skipped', 'ta copie ne change qu’avec « Appliquer »');
+    state.approvedAt = Date.now();
+    state.status = 'running';
+    this.approval = approvalFromPlan(this.reviewed, state.branch, VERIFICATIONS_MAX);
+    await this.preparerLaCopie(step, signal);
+    const node = await this.host.node();
+    this.caged = node && this.deps.cages ? await this.deps.cages.poser(this.deps.run, node, this.sandbox!.path, signal) : false;
+    this.host.log(this.caged ? 'Cage posée : un programme node n’écrit que dans la copie.' : 'Pas de cage avec ce Node : un accord sera demandé avant de lancer.');
+    const links = liensQuiSortent(this.sandbox!.path);
+    if (links.length && !(await this.accordHorsCage(links.slice(0, 10).join('\n'), `Ce projet contient ${links.length > 1 ? 'des liens qui mènent' : 'un lien qui mène'} hors de la copie : ${links.slice(0, 5).join(', ')}. Le code écrit par le modèle pourrait changer des fichiers en passant par là. Ton accord vaut pour toute cette mission.`, signal))) {
+      state.needsYou = true;
+      throw new TaskStopped(this.finish(step, 'stopped', 'Arrêt : ce projet contient un lien qui mène hors de la copie, et tu n’as pas donné ton accord. Rien n’a été écrit'));
+    }
+    // Les essais du projet, avant tout changement : c'est le code de l'utilisateur. On retient ce qu'ils lancent d'autre que node.
+    this.deps.cages?.regler(this.sandbox!.path, { mode: 'note' });
+    state.baseline = await this.testSeries('baseline', step, signal, pause);
+    const notes = this.deps.cages?.notes(this.sandbox!.path) ?? [];
+    const programs = notes.filter((one) => !one.includes(' > '));
+    const byTools = notes.filter((one) => one.includes(' > '));
+    this.deps.cages?.regler(this.sandbox!.path, { mode: 'garde', programmes: byTools });
+    if (programs.length) {
+      if (await this.accordHorsCage(programs.join(', '), `Les essais de ce projet lancent aussi : ${programs.join(', ')}. Jarvis ne sait pas enfermer ces programmes : le code écrit par le modèle pourrait s’en servir pour changer des fichiers hors de la copie. ${programs.some(estConsole) ? 'La console en fait partie : par elle, il pourrait lancer n’importe quelle commande. ' : ''}Ton accord vaut pour toute cette mission. Sans lui, les essais qui en ont besoin sont mis à part.`, signal)) {
+        this.deps.cages?.regler(this.sandbox!.path, { mode: 'garde', programmes: notes });
+      } else {
+        // Refusé : le point de départ est repris avec les mêmes limites, sinon ces essais passeraient pour cassés par le modèle.
+        await this.sandbox!.rollback(state.baseCommit!, signal);
+        state.baseline = await this.testSeries('baseline', step, signal, pause);
+      }
+    }
+    // Un rapport écrit par ces essais n'est pas un changement de la mission.
+    await this.sandbox!.rollback(state.baseCommit!, signal);
+    step('baseline', 'done', state.baseline.map((one) => `${one.suite} : ${one.summary}`).join(' · '));
+
+    step('edit', 'running', 'le modèle travaille dans la copie isolée');
+    this.hooks.onPhase?.('edit', 'running', 'lit, écrit, lance et corrige dans la copie isolée');
+    const seen = new Map<string, number>();
+    let nothing = 0;
+    let last: CodeTaskRun | null = null;
+    /** Le diff de la dernière vérification : le même n'est pas revérifié. */
+    let checkedDiff: string | null = null;
+    let why: string | null = null;
+
+    /** Une modification du code sans aucun essai touché, dans un projet qui en a. « Corriger » a sa propre preuve. */
+    const missingTest = (): boolean =>
+      !this.hooks.proveFix && tests.some(suiteExpectsTestCounts) && state.diff.some((file) => isSourceFile(file.path)) && !state.diff.some((file) => isTestFile(file.path));
+    let testAsked = false;
+    let weakened = false;
+
+    /** Vérifie ce qui est écrit. `null` : c'est bon, ou il faut s'arrêter (`why`). Sinon, ce qu'il reste à faire. */
+    const verifier = async (): Promise<string | null> => {
+      await pause();
+      const back = await this.rendreLesProteges(signal);
+      await this.checkpoint('Boucle libre', signal);
+      if (state.diff.length === 0) {
+        nothing += 1;
+        if (nothing < RIEN_ECRIT_MAX) return back.length ? `${RIEN_ECRIT}\nTu n’avais changé que des fichiers protégés (${back.join(', ')}) : ils ont été remis comme avant.` : RIEN_ECRIT;
+        why = 'rien';
+        return null;
+      }
+      const refused = await this.relireAvantDeLancer(step, signal);
+      if (refused) {
+        const times = (seen.get(refused) ?? 0) + 1;
+        seen.set(refused, times);
+        if (times < MEME_ECHEC_MAX) return refused;
+        why = `Arrêt après ${times} refus. ${refused}`;
+        return null;
+      }
+      await this.sansCage(null, step, signal);
+      await this.essaisDeLApplication(step, signal, pause);
+      // Les gardes de la fin lisent les fichiers du plan : ici, ce sont ceux qui ont changé.
+      this.reviewed!.files = state.diff.map((file) => ({ path: file.path, action: file.status === 'added' ? 'create' : file.status === 'deleted' ? 'delete' : 'edit', reason: '', core: this.profile.protectedFileReason(file.path), exists: file.status !== 'added', problem: null }));
+      const before = await this.sandbox!.diff(signal);
+      // Un essai manquait, il a été demandé, et rien n'a changé depuis : c'est dit, la vérification n'est pas refaite.
+      if (last?.ok && before === checkedDiff) return null;
+      checkedDiff = before;
+      const label = state.attempts ? `Vérification ${state.attempts + 1}` : 'Vérification';
+      const greenBefore = this.green;
+      if (!this.hooks.proveFix) delete state.proof;
+      const checked = await this.withoutTrace(async () => this.runtimeGate(await this.reviewGate(await this.testRun(label, 'test', step, signal, pause), signal), step, signal), signal);
+      last = checked.result;
+      // Le retour à la correction verte vise ce qui a été relu, sans ce que les essais y ont laissé.
+      if (this.green && this.green !== greenBefore) this.green.sha = checked.sha;
+      if (last.ok && checked.touched.length) {
+        last.ok = false;
+        last.newFailures = [`Lancer les essais change des fichiers du projet : ${checked.touched.slice(0, 5).join(', ')}. Ils ont été remis. Un essai travaille dans un dossier temporaire et ne touche pas au projet.`];
+      }
+      if (last.ok) {
+        const { files, failures } = await this.essaisDAvant(last, signal);
+        if (failures.length) {
+          // Noté tout de suite : s'il ne change plus rien, c'est ce que l'utilisateur lira.
+          state.proof = { proven: null, note: `des essais d’avant ont été changés (${files.slice(0, 3).join(', ')}) et le nouveau code échoue à ceux d’origine : ${failures.slice(0, 2).join(' ; ')}` };
+          // Mesuré à nouveau s'il corrige : cette note ne survit pas à la réparation.
+          this.proofFor = null;
+          if (!weakened) {
+            weakened = true;
+            return essaisAffaiblis(files, failures);
+          }
+        }
+        state.noTest = missingTest() || undefined;
+        if (!state.noTest || testAsked) return null;
+        testAsked = true;
+        return SANS_ESSAI;
+      }
+      state.attempts += 1;
+      const signature = failureSignature(last.newFailures);
+      const times = (seen.get(signature) ?? 0) + 1;
+      seen.set(signature, times);
+      if (times >= MEME_ECHEC_MAX || state.attempts >= VERIFICATIONS_MAX) {
+        state.repeatedFailure = { attempt: state.attempts, failures: last.newFailures.slice(0, 20), unused: VERIFICATIONS_MAX - state.attempts };
+        why = times >= MEME_ECHEC_MAX ? `Arrêt : le même échec est revenu ${times} fois, le modèle tourne en rond` : `Arrêt après ${state.attempts} vérifications`;
+        why += `. Reste à corriger : ${last.newFailures.slice(0, 2).join(' ; ')}.`;
+        return null;
+      }
+      this.hooks.onPhase?.('fix', 'running', `${last.newFailures.length} échec(s) rendus au modèle`);
+      return echecsRestants(last.newFailures, last.results.filter((one) => one.failures.length).map((one) => one.excerpt), times);
+    };
+
+    const worked = await this.limitedRun(
+      code,
+      {
+        tools: this.outilsLibres(step, signal),
+        system: consigneBoucle(this.profile, state.plan.testCommands),
+        prompt: demandeBoucle(state.request, [this.hooks.planContext, this.manualText(), this.redBefore()].filter(Boolean).join('\n\n')),
+        maxRounds: TOURS_BOUCLE,
+        writeTools: SANDBOX_MUTATION_TOOLS,
+        requestConfirmation: (request) => this.decide(request, signal),
+        beforeRound: pause,
+        nudge: verifier,
+      },
+      LIMITE_BOUCLE,
+      signal,
+    );
+    if (signal.aborted) throw new Error('Annulé.');
+    // Coupé avant de dire « fini » (temps, tours, demande répétée) : ce qui est écrit est vérifié une fois, sans le modèle.
+    const cut = worked.expired ? `temps atteint (${limitText(limitFor(LIMITE_BOUCLE, code))})` : worked.stoppedBy === 'max-rounds' ? 'arrêté : trop de tours, ou la même demande sans rien écrire' : null;
+    const passed = (): boolean => (last as CodeTaskRun | null)?.ok === true;
+    if (worked.stoppedBy === 'error' && !worked.expired) why = `Le modèle de code a échoué : ${worked.error}`;
+    else if (cut && !why && checkedDiff !== (await this.sandbox!.diff(signal))) {
+      nothing = RIEN_ECRIT_MAX;
+      why = null;
+      await verifier();
+    }
+    this.hooks.onPhase?.('edit', passed() ? 'done' : 'failed', `${state.diff.length} fichier(s) modifié(s), ${worked.calls.length} action(s)`, { files: state.diff.map((file) => file.path), tokPerSec: speed(worked.usage), rounds: worked.rounds });
+    if (state.attempts) this.hooks.onPhase?.('fix', passed() ? 'done' : 'failed', passed() ? 'plus d’échec' : (why ?? 'des échecs restent'));
+    if (state.diff.length === 0) {
+      const said = `${modelSaid(state.model)} n’a écrit aucun fichier, même relancé. Ta copie n’a pas changé.`;
+      state.nothingWritten = { said, done: `${worked.calls.length} action(s), ${cut ?? 'il s’est arrêté de lui-même'}. ${worked.finalText.trim().slice(-400)}`.trim() };
+      step('edit', 'failed', said);
+      throw new TaskStopped(this.finish(step, 'failed', said));
+    }
+    step('edit', 'done', `${state.diff.length} fichier(s) modifié(s), ${worked.calls.length} action(s)`);
+    // Correction verte dont la preuve a été demandée en vain : elle reste proposée, « non prouvée ».
+    if (last && !passed() && this.green) last = await this.backToGreen(step, signal);
+    if (!passed()) throw new TaskStopped(this.finish(step, 'failed', why ?? (cut ? `Pas fini : ${cut}.` : 'Des essais échouent encore.')));
+    await this.checkpoint('Livraison', signal);
+    return this.finish(step, 'success');
+  }
+
+  /** Jarvis seulement : ses essais de l'application ne servent que si elle a changé, et leur état d'avant est mesuré alors. */
+  private async essaisDeLApplication(step: StepFn, signal: AbortSignal, pause: () => Promise<void>): Promise<void> {
+    const suite: TestSuiteId = 'test-desktop';
+    const { tests } = this.reviewed!;
+    if (tests.includes(suite) || !suiteSetOf(this.profile).ids.includes(suite) || !this.state.diff.some((file) => file.path.startsWith('apps/desktop/'))) return;
+    await pause();
+    step('test', 'running', 'essais de l’application, avant tes changements');
+    const before = await this.sandbox!.withOldCode(() => false, () => this.call('dev_run_tests', { suite }, signal), signal);
+    if (before.status !== 'ok') throw new TaskStopped(before.content);
+    this.state.baseline = [...(this.state.baseline ?? []), before.data as TestRunSummary];
+    tests.push(suite);
+  }
+
+  /** La copie isolée et ses dépendances. */
+  private async preparerLaCopie(step: StepFn, signal: AbortSignal): Promise<void> {
+    const { state } = this;
+    step('sandbox', 'running');
+    const created = await this.call('dev_create_branch', { branch: state.branch, folder: this.repo.folder }, signal);
+    if (created.status !== 'ok' || !this.sandbox) throw new TaskStopped(created.content);
+    state.worktreePath = this.sandbox.path;
+    state.baseCommit = this.sandbox.baseCommit;
+    step('sandbox', 'done', this.sandbox.path);
+    step(
+      'install',
+      'running',
+      // En mode direct, aucune carte : l'installation est déjà en cours. Une vraie carte s'annonce elle-même.
+      this.hooks.directRun
+        ? `installation en cours, quelques minutes (${this.profile.install ? 'NuGet' : 'npm'})`
+        : this.profile.install
+          ? 'ta confirmation (réseau : NuGet)'
+          : 'ta confirmation (réseau : registre npm)',
+    );
+    const installed = await this.call('dev_install_sandbox', {}, signal);
+    if (installed.status !== 'ok') throw new TaskStopped(`Dépendances non installées : ${installed.content}`);
+    step('install', 'done', this.profile.install ? state.plan!.installCommand : 'npm ci --ignore-scripts');
+  }
+
   private async flow(step: StepFn, signal: AbortSignal, addStep: AddStepFn): Promise<string> {
     const state = this.state;
     const ollama = this.deps.ollama();
@@ -1959,6 +2452,8 @@ export class TaskRun extends TaskRunBase {
     });
     const pause = () => this.yieldToChat(signal, addStep, step);
     step('model', 'done', state.model);
+
+    if (this.hooks.libre) return this.boucleLibre(code, step, signal, pause);
 
     step('plan', 'running', 'lecture du dépôt');
     this.hooks.onPhase?.('plan', 'running', 'lecture du dépôt, plan de modification');
@@ -2035,35 +2530,7 @@ export class TaskRun extends TaskRunBase {
     this.approval = approvalFromPlan(reviewed, state.branch, state.maxAttempts);
     step('approval', 'done', auto ? 'validé d’office' : 'validé');
 
-    step('sandbox', 'running');
-    const created = await this.call(
-      'dev_create_branch',
-      { branch: state.branch, folder: this.repo.folder },
-      signal,
-    );
-    if (created.status !== 'ok' || !this.sandbox) throw new TaskStopped(created.content);
-    state.worktreePath = this.sandbox.path;
-    state.baseCommit = this.sandbox.baseCommit;
-    step('sandbox', 'done', this.sandbox.path);
-
-    step(
-      'install',
-      'running',
-      // En mode direct, aucune carte : l'installation est déjà en cours. Une vraie carte s'annonce elle-même.
-      this.hooks.directRun
-        ? `installation en cours, quelques minutes (${this.profile.install ? 'NuGet' : 'npm'})`
-        : this.profile.install
-          ? 'ta confirmation (réseau : NuGet)'
-          : 'ta confirmation (réseau : registre npm)',
-    );
-    const installed = await this.call('dev_install_sandbox', {}, signal);
-    if (installed.status !== 'ok')
-      throw new TaskStopped(`Dépendances non installées : ${installed.content}`);
-    step(
-      'install',
-      'done',
-      this.profile.install ? state.plan!.installCommand : 'npm ci --ignore-scripts',
-    );
+    await this.preparerLaCopie(step, signal);
 
     state.baseline = await this.testSeries('baseline', step, signal, pause);
     step('baseline', 'done', state.baseline.map((r) => `${r.suite} : ${r.summary}`).join(' · '));
@@ -2221,7 +2688,7 @@ export class TaskRun extends TaskRunBase {
           }
         }
         this.hooks.onPhase?.('fix', 'running', `correction ${n} sur ${state.maxAttempts}`);
-        const beforeFix = await this.sandbox.diff(signal);
+        const beforeFix = await this.sandbox!.diff(signal);
         this.quickSame = null;
         symbolCtx = await this.resolveEditSymbolContext(reviewed, state.request, signal);
         reviewed = this.applySymbolPlan(reviewed, symbolCtx);
@@ -2276,7 +2743,7 @@ export class TaskRun extends TaskRunBase {
         if (hinted.length) await this.checkpoint('Indice d’expérience', signal);
         await this.applyRetrievedConstraints();
         // Rien d'écrit : les tests et la revue rediraient la même chose (tâche 03l). Un gabarit garde son repli.
-        if (!this.hooks.fileByFile && (await this.sandbox.diff(signal)) === beforeFix) {
+        if (!this.hooks.fileByFile && (await this.sandbox!.diff(signal)) === beforeFix) {
           const nothing = 'aucun fichier n’a changé, les tests ne sont pas relancés';
           this.hooks.onPhase?.('fix', 'failed', nothing);
           step(`fix-${n}`, 'failed', nothing);
@@ -2294,7 +2761,7 @@ export class TaskRun extends TaskRunBase {
         }
         wroteNothing = false;
         // L'essai relancé seul donne les mêmes valeurs qu'avant : ce n'est pas une correction, la série complète le redirait (tâche 03s).
-        if (this.quickSame !== null && this.quickSame === diffCode(await this.sandbox.diff(signal))) {
+        if (this.quickSame !== null && this.quickSame === diffCode(await this.sandbox!.diff(signal))) {
           const nothing = 'aucun résultat n’a changé, vu en relançant l’essai seul';
           this.hooks.onPhase?.('fix', 'failed', nothing);
           step(`fix-${n}`, 'failed', nothing);
@@ -2305,10 +2772,10 @@ export class TaskRun extends TaskRunBase {
             throw new TaskStopped(this.finish(step, 'failed', `Arrêt net : la correction ${n} n’a changé aucun résultat. Reste à corriger : ${run.newFailures.slice(0, 2).join(' ; ')}.`));
           }
           otherCauseAsked = true;
-          lastFix = { failures: run.newFailures, late: lateIn(run), changed: changedSince(beforeFix, await this.sandbox.diff(signal)) };
+          lastFix = { failures: run.newFailures, late: lateIn(run), changed: changedSince(beforeFix, await this.sandbox!.diff(signal)) };
           continue;
         }
-        lastFix = { failures: run.newFailures, late: lateIn(run), changed: changedSince(beforeFix, await this.sandbox.diff(signal)) };
+        lastFix = { failures: run.newFailures, late: lateIn(run), changed: changedSince(beforeFix, await this.sandbox!.diff(signal)) };
         this.hooks.onPhase?.('fix', 'done', `${fix.calls.length} action(s)`, {
           files: state.diff.map((f) => f.path),
           tokPerSec: speed(fix.usage),
@@ -2391,6 +2858,15 @@ export class TaskRun extends TaskRunBase {
     const message = this.finish(step, run.ok ? 'success' : 'failed');
     if (!run.ok) throw new TaskStopped(message);
     return message;
+  }
+}
+
+function readJson(path: string): object {
+  try {
+    const value: unknown = JSON.parse(readFileSync(path, 'utf8'));
+    return value && typeof value === 'object' ? value : {};
+  } catch {
+    return {};
   }
 }
 

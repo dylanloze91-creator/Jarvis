@@ -32,6 +32,7 @@ import { previewWrite } from './preview.js';
 import type { Sandbox } from './sandbox.js';
 import type { StyleCheck } from './style.js';
 import type { NodeTools } from './suites.js';
+import type { Cages } from './cage.js';
 
 export type StepFn = (id: string, status: DevStepStatus, detail?: string) => void;
 export type AddStepFn = (id: string, label: string, beforeId?: string) => void;
@@ -61,6 +62,11 @@ export interface TaskHooks {
    * pour push, publication, secrets, hors sandbox, admin, cœur Jarvis.
    */
   directRun?: boolean;
+  /**
+   * Carte 12 — la boucle libre : ni conception ni plan, le modèle choisit chaque action dans la copie isolée, et
+   * Jarvis vérifie quand il dit avoir fini.
+   */
+  libre?: boolean;
   /** Accord chat projet : moteur graphique (Godot, Unity…). */
   graphicsEngineGranted?: boolean;
   /**
@@ -150,6 +156,8 @@ export interface TaskDeps {
   graceMs?: number;
   modelRuns?(): Promise<readonly ModelRunRecord[]>;
   recordModelRun?: (record: Omit<ModelRunRecord, 'at'>) => Promise<void>;
+  /** Carte 12 — les cages posées sur `run`. */
+  cages?: Cages;
 }
 
 const FILE_TOOLS = new Set([

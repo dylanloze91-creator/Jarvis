@@ -94,6 +94,12 @@ export interface CodeTaskState {
   failureReason?: string;
   /** Correction de bug : un essai montre-t-il la panne avec l'ancien code ? (tâche 03k) */
   proof?: { proven: boolean | null; note: string };
+  /** Boucle libre (carte 12) : la question du modèle qui a arrêté le travail. */
+  question?: string;
+  /** Boucle libre : arrêt qui attend l'utilisateur (question, accord refusé) : pas un raté du modèle. */
+  needsYou?: true;
+  /** Boucle libre : modification verte dont aucun essai ne parle, même demandé. */
+  noTest?: true;
   /** Le modèle de code n'a écrit aucun fichier, même relancé (tâche 03p) : la phrase à dire, et ce qu'il a fait. */
   nothingWritten?: { said: string; done: string };
   /** La demande découpée en cas (tâche 03o). `tested` : un essai en porte le titre ; `null` : pas d'essai prévu. */

@@ -65,6 +65,8 @@ export interface FicheMission {
   genre: 'modify' | 'fix';
   modele: string;
   niveau: number | null;
+  /** Carte 12 — la façon de travailler. Absente : les étapes d'avant. */
+  boucle?: 'libre';
   demande: { auteur: Auteur; texte: string };
   etat: Etat;
   raison: string | null;
@@ -230,7 +232,7 @@ const dansGit = async (cwd: string, ...args: string[]): Promise<string> => (awai
 /** Crée la mission : son dossier, un clone du projet au commit voulu, sa fiche. Ne lance rien. */
 export async function creerMission(
   dossier: string,
-  entree: Pick<FicheMission, 'projet' | 'genre' | 'modele' | 'niveau' | 'demande'> & { depart?: string },
+  entree: Pick<FicheMission, 'projet' | 'genre' | 'modele' | 'niveau' | 'demande'> & { depart?: string; boucle?: 'libre' },
 ): Promise<FicheMission> {
   const { fiche, projet } = chemins(dossier);
   const texte = entree.demande.texte.trim();
@@ -266,6 +268,7 @@ export async function creerMission(
     genre: entree.genre,
     modele: entree.modele,
     niveau: entree.niveau,
+    ...(entree.boucle ? { boucle: entree.boucle } : {}),
     demande: { auteur: entree.demande.auteur, texte },
     etat: 'en-cours',
     raison: null,
@@ -365,6 +368,7 @@ export async function faireEssai(lancement: Lancement, suite: { tests?: string; 
         // Tous les rôles : sans cela, Jarvis peut confier la mission à un autre modèle installé.
         roleModels: Object.fromEntries(SPECIALIST_ROLES.map((role) => [role, fiche.modele])),
         projectsRoot: join(dossier, 'projets'),
+        ...(fiche.boucle === 'libre' ? { boucleLibre: true } : {}),
       },
     });
     const vues = new Set<string>();

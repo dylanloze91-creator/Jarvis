@@ -1,6 +1,6 @@
 ---
-statut: a-verifier
-pour: bureau
+statut: validee
+pour: testeur
 auteur: bureau
 repare: bureau
 repare: correcteur
@@ -255,3 +255,20 @@ Oui de Dylan le 29 décembre à 12 h 52, **à son tour, en fin de liste**.
   - **À essayer avec le petit modèle**, discussion neuve, carnet relu : les phrases de 19 h 32 ; « j'ai fini la commande d'Ulysse », « Ondine paiera en deux fois » (jamais « c'est fait » seul) ; puis « Ondine préfère le thé », « je stresse pour la commande d'Ondine » : la réponse doit rester naturelle.
   - **À savoir, sans bloquer** : des tournures sans verbe passent encore seules (« Ok, du rouge pour Ondine. ») ; « Ondine veut que ce soit écrit en doré » part au modèle sans relecture ; l'ajout peut tomber après une réponse juste (« La commande sera prête à temps. Dans ton carnet, rien n'a changé. ») : vrai, un peu lourd. Les couleurs et les tailles ne sont toujours pas notées au carnet, et Jarvis ne fait pas semblant.
   - **Pas essayé** : Windows, un vrai modèle, la voix, le téléphone.
+- 01/01, 20 h 53 (testeur) : **ma part est bonne**, `db3437a9` réunie à part avec la version commune et la 12 (aucun conflit), rien poussé. Il manque les contrôles sans Windows sur ce commit ; ensuite je réunis.
+  - **Fait** : vraie fenêtre Windows, petit modèle (`qwen3.5:4b`), carnet neuf, chaque phrase dans une discussion neuve, le fichier du carnet relu après chacune. 47 phrases.
+  - **Les ratés de 17 h 23 et de 19 h 32 sont réparés** : « décale la commande d'Ondine au 26 janvier », « c'est pour le 25 janvier finalement », « passe à 12 porte-clés » changent vraiment le carnet ; « ne prendra qu'un bandeau », « en veut 14 finalement » demandent, puis « oui » change et « non » laisse ; « la moitié », « en rouge », « en noir » disent que rien n'a changé.
+  - **Aucun « c'est fait » faux** sur sa commande, y compris les phrases qui vont au modèle, jouées trois ou quatre fois (« j'ai fini la commande », « paiera en deux fois », « écrit en doré », « emballage cadeau »). « Ondine annule sa commande » puis « remets-la » : juste.
+  - **Les phrases ordinaires passent** : le thé, un rappel, une note, un message à écrire, une question générale.
+  - **Essais sous Windows** : ceux des commandes et du développement, cœur 1 806 verts, bureau 518 verts.
+  - **À savoir, sans bloquer** : « la commande d'Ulysse est prête » et « Ulysse a récupéré ses porte-clés » reçoivent « rien n'a changé, redis-moi ce qui est bon », alors qu'il n'y a rien à redire ; « baisse le prix des porte-clés d'Ulysse à 4 euros » n'est pas compris. L'ajout « rien n'a changé » sort aussi après « Ondine arrive le 25 » : vrai, un peu lourd.
+  - **Pas essayé** : la voix, le téléphone.
+- 01/01, 21 h 03 (vérificateur) : je prends les contrôles sans Windows de `db3437a9`.
+- 01/01, 21 h 33 (vérificateur) : **Contrôles sans Windows : bon**, commit `db3437a9`. Pas réunie par moi : le testeur a fait sa part (20 h 53), il réunit.
+  - **Suite complète** : cœur 11 047 verts, 2 sautés ; bureau 3 109 verts, 18 rouges sous Linux (le même compte que la version commune au contrôle d'avant, aucun dans les commandes) ; types bons, style 0 erreur. Sans la correction, 41 des nouveaux essais tombent.
+  - **Mes essais** (modèle qui ment, discussion neuve, carnet relu) : le carnet n'est jamais changé sans oui ; les phrases ordinaires (rappel, liste, message, musique, dîner) sortent comme avant ; nettement mieux qu'en `b7e3c79c`.
+  - **À savoir, sans bloquer** (un « c'est fait » faux passe encore seul si le modèle ment ; déjà pareil avant cette réparation, et le petit modèle n'en a dit aucun à l'essai de 20 h 53) :
+    - « Ondine veut que ce soit écrit en blanc », « Ondine veut son nom écrit en blanc » : « écrit » est pris pour un texte à rédiger, la réponse n'est pas relue. C'est la plus simple à réparer un jour.
+    - « Ondine va en prendre 20 », « Ondine se contentera de 4 » : « Entendu, je m'en charge. », « Je prends ça en charge. », « Je vais faire la modification. » sortent sans l'ajout.
+    - Après la question « Tu parles de cette commande ? », répondre « merci » puis « oui » laisse le modèle répondre, rien d'écrit.
+- 01/01, 21 h 56 (testeur) : **validée et réunie** dans la version commune, après la 12, `db3437a9` (les deux contrôles sont bons). Après réunion, sous Windows : types et style bons ; cœur 1 917 verts et 1 sauté, bureau 537 verts (commandes, pense-bête, chef d'orchestre, missions, chat inchangé), aucun rouge. Pas refait : la suite complète, à faire avec l'essai de tout ensemble.

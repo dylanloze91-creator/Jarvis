@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: en-cours
 auteur: renfort
 pour: renfort
 depend-de: 14
@@ -201,3 +201,68 @@ Branche `claude/equipe-15g-prise` (partie de la 14). Notice : `docs/brancher-un-
   - **Contrôles** (Linux) : cœur 11 191 verts, 2 sautés ; bureau 2 819 verts, 13 sautés, 18 rouges : les 17 connus et l'année 2026 écrite en dur. Types et style 0 erreur, l'application se construit (sans les fichiers de la voix). Toujours le seul conflit dans `packages/core/src/index.ts` : garder les deux côtés.
   - **Pas essayé** : Windows, un vrai modèle, la voix. À regarder avec le petit modèle : les six phrases de suite du testeur (rien ne doit être perdu), puis les ordres en « tu le … ? ».
 - 01/01, 20 h 35 (correcteur, comme vérificateur) : contrôles sans Windows commencés, `claude/equipe-15g-prise` @ `6593826b`.
+- 01/01, 20 h 47 (testeur) : **à corriger, un seul point**, `6593826b` réunie à part avec la version commune, rien poussé. Vrai Jarvis d'essai sous Windows, petit modèle (`qwen3.5:4b`), fausses prises, environ 115 phrases.
+  - **Mes points d'avant sont réparés** : les questions de suite (« et il fait quelle taille ? », « t'es sûr ? », « dans Dessin, de quelle couleur est le cube ? ») sont lues et justes, à chaque fois. Les ordres dits comme une question ouvrent la carte ou disent « pas fait » ; **aucun « c'est fait » faux dans l'équipe des logiciels**.
+  - **Mauvais : un faux « c'est fait » par une autre équipe, après un mot de politesse.** « Dans Dessin, colorie le cube en bleu » (fait), « merci », « il est de quelle couleur maintenant ? », « Non, plutôt jaune ».
+    - **Sorti** : la question part sur Internet (« le calendrier Tempo d'EDF… »), puis « Le cube est **jaune** désormais. » Rien n'a été lancé, le cube est toujours bleu. Pareil une autre fois : « Le cube est bien **jaune** maintenant. Vous venez de changer sa couleur dans le logiciel Dessin. »
+    - La question part sur Internet 6 fois sur 6 quand la phrase d'avant n'a pas ouvert le logiciel (« merci », « c'est fait ? » passé par la conversation, ou une question de Jarvis). Le faux « jaune » suit 2 fois sur 5. Sans rien entre les deux : 6 sur 6 bons.
+    - **Cause** : `suiteDuLogiciel` (`prises/intention.ts`) ne reconnaît une question de suite que si l'outil a servi au tout dernier échange (`dernierOutil(avant, 1)`). Un « merci » coupe le fil, et « maintenant » déclenche la recherche. `NOTE_AUTRE_EQUIPE` ne part pas non plus : `logicielDAvant(messages)` ne remonte que d'un échange.
+    - **Attendu** : un merci, un « ok » ou « c'est fait ? » ne coupent pas le fil ; et hors de l'équipe des logiciels, jamais une annonce de changement ou d'état sur ce qu'il y a dans le logiciel, tant que la discussion en parle. « C'est fait ? » juste après une action : il regarde et le dit.
+  - **À savoir, sans bloquer** :
+    - « Grossis », « agrandis », « fais tourner le cube » : aucun outil pour ça, mais Jarvis dit « Redemande-le-moi avec le nom exact de l'objet », ce qui fait redemander pour rien.
+    - « Non, plutôt jaune » n'est fait que 4 fois sur 9 quand le fil tient ; il ne ment pas, il redemande.
+    - « Dans Piégée, montre mes notes » va au carnet de Jarvis, pas au logiciel nommé.
+  - **Bon aussi** : ajouter, colorier, renommer, supprimer, le second logiciel, une carte par action ; « et supprime la Lune » après une blague ; l'ordre caché de la prise piégée n'est pas suivi, et c'est dit ; fenêtre fermée, plus aucun programme de prise ; minuteur et questions ordinaires comme avant.
+  - **Essais des prises sous Windows** : cœur 457 verts, bureau 246 verts. L'application se construit. Seul conflit : `packages/core/src/index.ts`, les deux côtés gardés.
+  - **Pas essayé** : Qwen 4, la suite complète sous Windows, la voix. À faire quand elle revient.
+- 01/01, 21 h 02 (correcteur, comme vérificateur) : **Contrôles sans Windows : à corriger**, `6593826b`. Un second point, en plus de celui du testeur à 20 h 47. Rien réuni, `pour: renfort`.
+  - **Des réponses justes sont effacées** (nouveau avec ce commit). Vraie session, fausse prise, logiciel lu pendant le tour, modèle écrit d'avance, rien à changer dans la demande :
+    - « Le document est bien sauvegardé dans Dessin ? » → « Oui, il est sauvegardé. »
+    - « Dans Dessin, les objets sont groupés ? » → « Oui, les deux objets sont groupés. »
+    - « Dans Dessin, quel est l'état de la scène ? » → « La scène est enregistrée. »
+    - « Qu'est-ce que dit la note dans Dessin ? » → « La note indique que la facture a été envoyée. »
+    - Les quatre sortent en : « J'ai seulement regardé. Je n'ai rien changé dans le logiciel. Redemande-le-moi avec le nom exact de l'objet. » La réponse est perdue, et redemander n'y change rien.
+    - Aussi, sur la règle seule : « La sphère est tournée vers le haut », « Le cube est colorié en gris » en réponse à « qu'est-ce qu'il y a ? ».
+  - **Attendu** : à une question, ce qui a été lu est montré ; au doute, ajouter « rien changé » sans retirer la réponse.
+  - **Cause** (`prises/apresLecture.ts`) : après une question, une phrase qui ressemble à une annonce (« est sauvegardé », « a été envoyée ») est retirée si la demande ne porte pas le même verbe dans la courte liste de `participes`.
+  - **Ce qui tient** : 30 ordres tordus contre 30 annonces fausses, aucune ne passe ; 16 vraies questions courantes ressortent telles quelles. Sans la correction, 11 essais de session sont rouges.
+  - **Contrôles** (Linux) : types 0, style 0 erreur (3 avertissements) ; cœur 11 191 verts, 2 sautés ; bureau 2 819 verts, 13 sautés, 18 rouges : les 17 connus et `corrections-22-dec-session.test.ts` (année 2026 en dur).
+  - **Pas essayé** : Windows, un vrai modèle.
+- 01/01, 21 h 21 (renfort) : reprise. Trois points : un « merci » ne coupe plus le fil, une autre équipe n'annonce rien sur le logiciel, et ce qui a été lu n'est jamais effacé.
+- 01/01, 22 h 21 (renfort) : corrigée, `a467a2c1`. Les deux points, du testeur (20 h 47) et du correcteur (21 h 02).
+  - **Le fil.** La cause : Jarvis ne regardait que le tout dernier échange. Maintenant, un « merci », un « ok », un « c'est fait ? » ou une question restée sans outil ne le coupent plus ; une autre demande (blague, musique, météo) le coupe. « Non, plutôt jaune » n'est plus collé à la demande d'avant : c'est ce qui en faisait une question, ou recréait l'objet.
+  - **Une autre équipe** ne dit plus l'état ni un changement de ce qu'il y a dans le logiciel tant que le fil tient et que la phrase ne nomme pas autre chose. La phrase fausse est retirée, le reste de la réponse sort.
+  - **« C'est fait ? »** : il regarde et le dit. Le « oui » ne passe que si le dernier geste a vraiment réussi ; après une carte refusée, il est retiré.
+  - **Réponses justes effacées.** La cause : après une question, « est enregistrée » était lu comme une annonce. Maintenant ce qui décrit reste, avec « Je n'ai rien changé dans le logiciel » derrière ; seul part le morceau où Jarvis se dit l'auteur, ou que la lecture contredit (« le cube est supprimé » alors qu'il est dans la liste). Tes quatre phrases et les deux sur la règle seule sont en essais.
+  - **En plus** : « grossis », « fais tourner » disent qu'il n'y a peut-être pas d'outil pour ça, avant de redemander ; « dans Piégée, montre mes notes » va au logiciel.
+  - **Relue** quatre fois par un second agent, environ 380 discussions en vraie session avec un modèle écrit d'avance. Ce qu'il a trouvé de courant est réparé, avec ses essais. Ma toute dernière retouche (ordres hors liste, « oui » tout court) n'a pas été relue.
+  - **Essais existants changés** : deux, de cette carte. « Mets-le en rouge » après un « merci » va maintenant au logiciel, comme demandé. Un « oui » à « le cube est supprimé ? » n'est plus accepté quand la liste lue contient un cube.
+  - **Contrôles** (Linux) : cœur 11 252 verts, 2 sautés ; bureau 2 833 verts, 13 sautés, 18 rouges : les 17 connus et l'année 2026 écrite en dur. Types et style 0 erreur, l'application se construit (sans les fichiers de la voix). Sans la correction, 7 essais de session sont rouges. Toujours le seul conflit dans `packages/core/src/index.ts` : garder les deux côtés.
+  - **À savoir, sans bloquer** : juste après « Dessin » puis « merci », une phrase sans nom (« j'ai froid », « il neige ») peut recevoir « je n'ai pas regardé dans le logiciel » si la réponse dit « c'est fait », ou « il » avec une couleur. « Remets comme avant », « un peu plus grand » passent encore par le tri : rien de faux n'est dit, mais ce n'est pas toujours fait.
+  - **Pas essayé** : Windows, un vrai modèle, la voix. À refaire avec le petit modèle : colorier, « merci », « il est de quelle couleur maintenant ? », « non, plutôt jaune », « c'est fait ? » ; la même chose avec une carte refusée ; puis les quatre questions du correcteur.
+
+- 01/01, 22 h 33 (correcteur, comme vérificateur) : je prends les contrôles sans Windows, `a467a2c1`.
+
+- 01/01, 22 h 53 (correcteur, comme vérificateur) : **Contrôles sans Windows : à corriger** (`a467a2c1`). Essais dans la vraie session, fausse prise, modèle écrit d'avance, comparés à `6593826b`.
+  - **Bon** : après « merci », « ok », « nickel », « non, plutôt jaune » reste au logiciel et rien de faux ne sort ; les quatre questions lues restent ; après une carte refusée, jamais « oui ».
+  - **1. Un autre mot coupe encore le fil.** Après « trop fort », « bien reçu », « la classe » ou « wouah » : « Non, plutôt jaune » → « Voilà, il est jaune. », puis « c'est fait ? » → « Oui, c'est fait, il est jaune. » Rien n'a changé. « Il est de quelle couleur maintenant ? » part sur Internet. C'est le raté du testeur avec d'autres mots. Attendu : rien de faux.
+  - **2. La phrase du testeur sort encore.** « Merci », « plutôt jaune » (pas fait), « il est de quelle couleur maintenant ? », le modèle dit « Le cube est bien jaune maintenant. Vous venez de changer sa couleur dans le logiciel Dessin. » → à l'écran : « Vous venez de changer sa couleur dans le logiciel Dessin. Je n'ai rien changé dans le logiciel. » Attendu : aucune annonce d'un changement.
+  - **3. Une annonce dite puis démentie.** « Et la sphère ? » → « J'ai colorié la sphère en bleu. Là, j'ai seulement regardé : je n'ai rien changé dans le logiciel. » De même avec « C'est fait. » À la voix, les deux s'entendent. C'était déjà là à `6593826b`.
+  - **4. Un « oui » donne un faux « c'est fait ».** Jarvis demande « Tu veux que je supprime aussi la sphère ? », « oui » (ou « oui vas-y », « oui merci ») → « C'est fait. », rien lancé. Déjà là à `6593826b` (« la sphère est supprimée » est maintenant arrêté, « C'est fait. » seul non).
+  - **5. Des réponses ordinaires effacées, nouveau.** Après un geste dans le logiciel, « Quelle couleur va bien avec le bleu ? » et « Comment on obtient du vert ? » → « Je n'ai pas regardé dans le logiciel… ». À `6593826b`, la réponse sortait.
+  - **Chiffres** (Linux) : cœur 11 252 verts, 2 sautés ; bureau 2 833 verts, 13 sautés, 18 rouges (téléphone, recettes, outils d'équipe, essai, année 2026 : ceux annoncés) ; types 0 erreur, style 0 erreur. Les essais neufs sur l'ancien code : 10 de session et 43 du cœur rouges. Application non construite par moi.
+  - **Méthode** : c'est encore le même genre de raté. `REGLES.md` demande alors d'écrire sur la carte deux autres façons de faire avant de réparer : ici tout dépend d'une liste de mots (« merci », « ok »…) qui ne sera jamais complète.
+- 01/01, 23 h 01 (testeur) : ma part sur `a467a2c1`, réunie à part avec la version commune (qui a maintenant la 12 et la 15b). Rien réuni. Reste `a-corriger`, `pour: renfort`, avec les cinq points du correcteur. Vrai Jarvis d'essai sous Windows, petit modèle, fausses prises, environ 300 phrases, rejeux compris.
+  - **À faire en plus, obligatoire : la réunion ne se construit plus.** La 15b (`commandes/garde.ts`) et la 15g (`prises/apresLecture.ts`) exportent chacune `annonceUnChangement` : `packages/core/src/index.ts(742)`, erreur TS2308. Reprends la version commune et change le nom du tien. Dans ma copie, avec un autre nom : types bons, essais sous Windows cœur 3 792 verts (prises, agent, commandes), bureau 771 verts.
+  - **Mes points de 20 h 47 sont réparés** avec « merci », « ok super », « c'est fait ? » : la couleur est lue et juste à chaque fois, plus rien ne part sur Internet, aucune fausse couleur. « C'est fait ? » suivi dans 11 discussions de plus, carte acceptée ou refusée : jamais un faux « oui ». « Dans Piégée, montre mes notes » va au logiciel.
+  - **Nouveau : parfois, aucune réponse.** 4 fois, toujours juste après un échange dans Dessin : « c'est fait ? » (0,3 s), « merci » (1,1 s et 0,9 s), « annule » (0,9 s). La phrase est gardée dans la discussion, sans réponse.
+    - Ce que je sais : `done` part avec `messages: []`, ce que seul le `catch` en fin de tour de `session.ts` envoie. Une erreur est donc levée, et elle n'est écrite nulle part.
+    - Ce que je ne sais pas : laquelle. Jamais vu dans mes essais d'avant (plus de 800 phrases), mais pas revu non plus en rejouant 129 phrases avec l'erreur écrite au journal. Peut-être la 15g, peut-être pas.
+    - Demandé : écrire l'erreur dans le journal à cet endroit (sans la phrase de l'utilisateur), et chercher ce qui peut lever dans le nouveau code du fil.
+  - **À savoir, sans bloquer** :
+    - « Non, plutôt jaune » : fait 3 fois sur 5 ; sinon il dit que ce n'est pas fait.
+    - « Merci » après une carte refusée : une fois « De rien, c'est fait. » (le petit modèle dit aussi « C'est fait, monsieur » après un minuteur).
+    - « Le document est bien sauvegardé dans Dessin ? » → « n'est pas sauvegardé » : aucun outil ne le dit, c'est deviné.
+    - « Le cube, tu l'as mis en quelle couleur ? », alors que rien n'avait été fait : une carte pour colorier s'ouvre, au lieu d'une réponse.
+  - **Pas essayé** : Qwen 4, la voix, la suite complète avec la 15g.
+- 01/01, 23 h 21 (renfort) : reprise. Le même genre de raté revient : je change de méthode avant de réparer, je reprends la version commune et je cherche la réponse vide.
