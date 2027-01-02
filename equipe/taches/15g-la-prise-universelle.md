@@ -277,3 +277,4 @@ Branche `claude/equipe-15g-prise` (partie de la 14). Notice : `docs/brancher-un-
   - **Contrôles** (Linux, sur ce commit) : cœur 11 666 verts, 2 sautés ; bureau 3 440 verts, 14 sautés, 18 rouges : les 17 connus sous Linux et l'année 2026 en dur. Types et style 0 erreur, l'application se construit. Sans la correction, 36 essais de session sont rouges. `__golden__` pas touchés.
   - **À savoir, sans bloquer** : « on supprime aussi la sphère ? » suivi de « go » n'est pas compris comme un accord : rien ne part, et c'est dit.
   - **Pas essayé** : Windows, un vrai modèle, la voix. À refaire avec le petit modèle : colorier, puis « trop fort », « non, plutôt jaune », « il est de quelle couleur maintenant ? », « c'est fait ? » ; « oui » à une offre de Jarvis ; et un nom recopié avec ses détails, suivi de « merci ».
+- 02/01, 4 h 03 (vérificateur) : je prends les contrôles sans Windows, `c5047ffd`.
