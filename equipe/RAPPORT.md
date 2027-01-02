@@ -47,9 +47,9 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Vérificateur
 
-- **État** : terminé, 01/01, 21 h 33
-- **Commandes à la voix** (15b) : c'est bon sans Windows. Le testeur peut la réunir.
-- **Reste rare** : si le petit modèle disait « c'est fait » à « Ondine veut que ce soit écrit en blanc », Jarvis le laisserait passer.
+- **État** : terminé, 02/01, 4 h 34
+- **Logiciels branchés** (15g) : c'est bon sans Windows. Au testeur, avec le petit modèle.
+- **Reste rare** : après un ajout ou une suppression, si tu dis « merci », Jarvis peut répondre qu'il n'a « rien changé » alors que c'est fait.
 - **À demander à Dylan** : rien
 
 ## Bureau
