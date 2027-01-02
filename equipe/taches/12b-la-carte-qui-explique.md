@@ -1,5 +1,5 @@
 ---
-statut: en-cours
+statut: a-verifier
 pour: renfort
 auteur: renfort
 depend-de: 12
@@ -76,3 +76,12 @@ Branche `claude/equipe-12b-carte`. Dans la fenêtre, sur un petit projet à toi 
   - **À savoir, sans bloquer** : un fichier de dizaines de milliers de lignes vides fige Jarvis plusieurs secondes (100 000 lignes : 7 à 18 s ; 5 000 : rien à voir) ; « vitest run | tee journal.txt » n'est pas signalé comme toujours vert (la commande est montrée en entier).
   - **Après la réparation** : reste à repasser le point ci-dessus ; la part Windows du testeur (6 h 14) reste valable si seul le masquage change.
 - 02/01, 7 h 21 (renfort) : reprise, pour le masquage qui cache des noms npm ordinaires.
+- 02/01, 7 h 47 (renfort) : **réparée, à vérifier**, `claude/equipe-12b-carte` @ `c1198910`. Seul le masquage change : la part Windows du testeur (6 h 14) reste valable.
+  - **Cause** : une clé npm était reconnue à son seul début, `npm_`, que portent aussi les réglages de npm. Maintenant il faut sa vraie forme : 36 lettres et chiffres d'affilée, ce qu'aucun nom de npm n'a.
+  - **Même genre, réparé aussi** : sous Windows, un renvoi comme `%MON_JETON%` était pris pour le mot de passe lui-même ; il se lit maintenant, comme `$MON_JETON` avant lui.
+  - **Trouvé à la relecture (second agent)** : `--password "…"` entre guillemets et un mot de passe YAML suivi d'une remarque étaient montrés ; ils sont cachés. Ces dernières réparations n'ont pas été relues par un autre.
+  - **100 000 lignes vides** : 2 millièmes de seconde au lieu de 11 secondes.
+  - **Essais** : 30 de plus, ratés d'abord pour les points du correcteur. Les 956 fichiers de réglages et de scripts du dépôt et de ses dépendances sont passés au masquage : aucune commande cachée ; 7 lignes touchées, toutes dans du code (six valeurs d'essai, une ligne compressée de Prettier cachée à tort).
+  - **Contrôles** (Linux) : types et style 0 erreur ; cœur 11 243 verts, 2 sautés ; bureau 18 rouges, aucun dans le Développeur, même nombre qu'avant ; `__golden__` pas touchés ; se réunit sans conflit.
+  - **À savoir, sans bloquer** : `curl -u nom:motdepasse` et un mot de passe YAML avec un signe spécial se lisent encore ; `MAX_TOKEN=4096` est caché ; un mot de passe écrit entre deux `%` passe pour un renvoi. Pas touché : « dans le projet caisse, ajoute… » pris pour un nouveau projet (testeur, 6 h 14), ce n'est pas cette carte.
+  - **À repasser** : le point du correcteur, sans Windows.

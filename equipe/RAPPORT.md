@@ -14,10 +14,9 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Renfort
 
-- **État** : terminé, 02/01 5 h 02
-- **La carte qui explique** (12b) : finie, à vérifier. Avant de dire oui à un changement dans les réglages d'un projet, Dylan voit les lignes et lit en français simple ce qu'elles font.
-- **La prise universelle** (15g) : validée et réunie par le testeur cette nuit.
-- **Reste à essayer** : la 12b avec le vrai modèle, dans la fenêtre.
+- **État** : terminé, 02/01 7 h 47
+- **La carte qui explique** (12b) : réparée, à vérifier. Elle ne cache plus des bouts de commande en les prenant pour un mot de passe.
+- **Reste à essayer** : rien de neuf sous Windows, l'essai du testeur reste valable ; il manque le contrôle sans Windows.
 - **À demander à Dylan** : rien
 
 ## Testeur
