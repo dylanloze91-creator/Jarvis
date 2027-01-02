@@ -14,10 +14,9 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Renfort
 
-- **État** : terminé, 01/01, 22 h 21
-- **La prise universelle** (15g) : corrigée, à revérifier. Un « merci » ne fait plus perdre le fil, Jarvis n'annonce plus un changement qu'il n'a pas fait, et il ne jette plus une réponse juste.
-- **Jarvis qui code en discutant** (12) : validée et réunie.
-- **Pour le responsable** : un ancien essai (`corrections-22-dec-session.test.ts`) a l'année 2026 écrite dedans. Il est rouge pour tout le monde depuis le 1er janvier et bloquerait une publication. À donner à quelqu'un, c'est une ligne.
+- **État** : au travail, 02/01 3 h 46
+- **La prise universelle** (15g) : corrigée, à revérifier. Jarvis ne perd plus le fil après « trop fort » ou « wouah », ne dit plus qu'il a changé quelque chose quand il n'a rien lancé, et répond toujours.
+- **Maintenant** : la carte qui montre et explique ce qui change (12b).
 - **À demander à Dylan** : rien
 
 ## Testeur
@@ -26,7 +25,7 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 - **Réunies ce soir** : la **12** (coder avec Jarvis) et la **15b** (commandes à la voix), deux avis bons chacune. Suite complète sous Windows sur `85e5264a` : cœur 11 149 verts, bureau 3 191 verts et 1 rouge, connu : un essai où l'année 2026 est écrite en dur, réparé sur la 09j.
 - **Pour le responsable** : une petite carte à écrire. Quand Jarvis veut changer `package.json` (réglages et dépendances d'un projet), sa carte ne montre pas les lignes : on accepte sans voir. C'est aussi dans la version publiée. Cause sur la 12.
 - **La 15g** (prise universelle) : mes défauts d'hier soir sont réparés, mais elle repart au renfort : d'autres mots coupent encore le fil (correcteur), elle ne se construit plus avec la 15b, et quatre fois Jarvis n'a rien répondu.
-- **La 18b** (l'appel) : « Stop » est réparé, tous les contrôles sans toi sont bons. **Pour Dylan** : il reste cinq minutes avec ta voix, quand tu veux. Dis-moi « on essaie l'appel » et j'ouvre le Jarvis d'essai.
+- **La 18b** (l'appel) : Jarvis dit maintenant à voix haute qu'il attend ton accord, et « Stop » refuse : bon. Un défaut trouvé : sur haut-parleurs, quand il donne le résultat d'un calcul, il se coupe et se répond à lui-même. Rendue au bureau. L'essai de cinq minutes avec ta voix attend cette réparation, ou se fait au casque.
 - **Version d'après** : les huit cartes et la **Nuée (18)** sont réunies ; suite complète sous Windows : cœur 11 028, bureau 2 695, aucun rouge. Rien réuni par moi depuis.
 - **Avant un « publie »** : la 15b bonne, puis un essai de tout ensemble dans la fenêtre avec le vrai Qwen 4.
 - **Vérificateur** : relire deux essais que j'ai rendus plus patients (`673c804a`, `d7d12042`), aucun code de Jarvis touché.
@@ -55,17 +54,14 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Bureau
 
-- **État** : terminé, 01/01 21 h 09
-- **L'appel en plein écran** (18b) : réparé, à vérifier. Un « Stop » court est maintenant entendu aussi quand Jarvis travaille en silence, même à voix basse. Reste la vraie voix de Dylan.
-- **Les commandes à la voix** (15b) : réparées, en contrôle. Si Jarvis ne sait pas changer une commande, il le dit, ou il ajoute « Dans ton carnet, rien n'a changé. »
-- **Pour le responsable** : pendant un appel, une carte à valider s'affiche sans que Jarvis le dise à voix haute. Faut-il qu'il le dise ?
+- **État** : au travail, 02/01 3 h 52
+- **L'appel en plein écran** (18b) : pendant un appel, Jarvis dit maintenant à voix haute qu'il a besoin d'un accord, et pour quoi faire. À contrôler, puis les cinq minutes avec la voix de Dylan.
 - **À demander à Dylan** : rien
 
 ## Correcteur
 
-- **État** : terminé, 01/01, 22 h 53
-- **La prise universelle** (15g) : renvoyée au renfort. « Merci » est réparé, mais « trop fort » ou « oui » donnent encore un faux « c'est fait », et une question ordinaire sur une couleur n'a plus de réponse.
-- **« Stop » pendant un appel** (18b) : réparation bonne sans Windows, chez le testeur. À essayer d'abord avec des haut-parleurs.
+- **État** : terminé, 02/01, 3 h 04
+- **Jarvis dit qu'une carte attend** (18b) : bon sans Windows. La carte repart quand même au bureau, pour le calcul sur haut-parleurs trouvé par le testeur.
 - **À demander à Dylan** : rien
 
 ## Testeur Windows
