@@ -371,8 +371,7 @@ export function useVoice({
       enSuspens.current = null;
       const disait = disaitRef.current;
       disaitRef.current = null;
-      const heard = appelRef.current ? sansSonEcho(text, disait) : text;
-      if (text && !heard) parDessus.current.cetaitLui();
+      const heard = appelRef.current ? sansSonEcho(text, disait, parDessus.current) : text;
       const decision = conversationRef.current.deliver(heard, wakeMatch());
       const sent = decision.kind === 'send' ? decision.text : '';
       const timing = timingRef.current;
@@ -391,6 +390,7 @@ export function useVoice({
         wakeLearningSession.outcome(decision.kind === 'stop' ? 'stop' : sent, failed);
       }
       if (decision.kind === 'send') {
+        if (!disait) parDessus.current.cetaitElle();
         // Un appel lui est adressé : pas de vérification, donc pas d'attente en plus.
         onTranscriptRef.current(sent, unsure && !appelRef.current ? { followUp: true } : undefined);
         armHot();
@@ -435,6 +435,7 @@ export function useVoice({
 
   const beginListening = useCallback(() => {
     if (conversationRef.current.acceptWake(audioMs()) !== 'started') return;
+    parDessus.current.ouvrir();
     syncVoiceConversation();
     setEntend(true);
     closingRef.current = false;
@@ -586,7 +587,7 @@ export function useVoice({
             if (!parDessus.current.entendre(frame, sampleRate)) return;
           } else if (parDessus.current.actif) {
             // Sa phrase est finie : ce que le micro a reçu de lui n'est pas un début de phrase.
-            parDessus.current.finie();
+            parDessus.current.oublier();
             endOfSpeechRef.current = null;
             unMot.current = null;
             hotTailRef.current.clear();
@@ -601,7 +602,7 @@ export function useVoice({
               if (lit && !(news && news.reply === null && session.awaitingReply)) session.replyCut(at);
               enSuspens.current = news?.reply ?? null;
               disaitRef.current = lit;
-              if (lit) parDessus.current.coupee();
+              parDessus.current.ouvrir();
               unMot.current = null;
               detector.begin();
               ttsGenerationRef.current += 1;
@@ -621,6 +622,7 @@ export function useVoice({
         if (closingRef.current) return;
         if (session.phase !== 'command' && session.phase !== 'follow-up') return;
         if (!sttOwnsCaptureRef.current) sttControllerRef.current?.pushAudio?.(frame, sampleRate);
+        if (appelRef.current) parDessus.current.suivre(frame, sampleRate);
         const detector = endOfSpeechRef.current;
         const ended = detector?.pushPcm(frame, sampleRate) ?? false;
         // Le silence dure : la phrase part déjà à la transcription ; la voix reprend : ce brouillon est jeté.

@@ -24,34 +24,40 @@ describe('il parle sur des haut-parleurs, le micro reste ouvert (18b)', () => {
     for (const trame of [512, 700, 1024, 1360]) expect(coupe(new CouperLaParole(), voix(2.2, monte(haut)), trame)).toBe(false);
   });
 
-  it('ce qu’il a appris de sa voix sert à la réponse suivante, même quand elle commence presque muette', () => {
+  /** Elle vient de lui parler, à ce volume. */
+  const apresElle = (fort: number): CouperLaParole => {
     const lui = new CouperLaParole();
-    expect(coupe(lui, voix(2, () => 0.15))).toBe(false);
-    lui.finie();
-    expect(coupe(lui, voix(2.2, monte(0.15, 0.1)))).toBe(false);
+    lui.ouvrir();
+    lui.suivre(voix(1, () => fort), RATE);
+    lui.cetaitElle();
+    return lui;
+  };
+
+  it('elle parle dès le début de sa réponse : elle le coupe, comme d’habitude', () => {
+    for (const debut of [0.5, 1]) expect(coupe(apresElle(0.1), avec(voix(4, () => 0.03), debut, voix(3, () => 0.1)))).toBe(true);
+    expect(coupe(apresElle(0.1), avec(voix(3, () => 0.03), 1, stop(0.1)))).toBe(true);
   });
 
-  it('coupé par lui-même une fois, il ne l’est plus', () => {
-    const lui = new CouperLaParole();
-    const dure = voix(2.2, monte(0.15, 0.05));
-    expect(coupe(lui, dure)).toBe(true);
-    lui.coupee();
-    lui.cetaitLui();
-    expect(coupe(lui, dure)).toBe(false);
+  // Trouvé en relisant : un mot dit au début d'une réponse le rendait sourd aux « stop » suivants.
+  it.each([0.001, 0.03])('un mot dit au début d’une réponse ne le rend pas sourd ensuite (il s’entend à %f)', (sonVolume) => {
+    const lui = apresElle(0.1);
+    coupe(lui, avec(voix(1.5, () => sonVolume), 0.3, voix(0.3, () => 0.1)).slice(0, RATE * 0.85));
+    lui.oublier();
+    for (let fois = 0; fois < 4; fois += 1) {
+      expect(coupe(lui, avec(voix(4, () => sonVolume), 2.5, stop(0.1)))).toBe(true);
+      lui.ouvrir();
+    }
   });
 
-  it('une personne qui l’a coupé n’est pas prise pour lui ensuite', () => {
-    const lui = new CouperLaParole();
-    expect(coupe(lui, avec(voix(4, () => 0.03), 2.5, voix(1, () => 0.2)))).toBe(true);
-    lui.coupee();
-    expect(coupe(lui, avec(voix(3, () => 0.03), 1, stop(0.12)))).toBe(true);
-  });
-
-  it('le son monté en cours d’appel ne le coupe pas', () => {
-    const lui = new CouperLaParole();
-    coupe(lui, voix(2, () => 0.02));
-    lui.finie();
-    expect(coupe(lui, voix(2.2, monte(0.15)))).toBe(false);
+  it('coupé, il se tait : une voix qui continue est celle de quelqu’un, un écho qui s’éteint est le sien', () => {
+    const lui = apresElle(0.1);
+    coupe(lui, voix(1.5, () => 0.03));
+    lui.ouvrir();
+    lui.suivre(voix(0.8, (t) => (t < 0.2 ? 0.03 * (1 - 5 * t) : 0)), RATE);
+    expect([lui.continue, lui.commeElle]).toEqual([false, false]);
+    lui.ouvrir();
+    lui.suivre(voix(0.8, () => 0.1), RATE);
+    expect(lui.continue).toBe(true);
   });
 
   it('« stop » l’arrête : au casque dès la première seconde, sur haut-parleurs ensuite, après des touches de clavier aussi', () => {

@@ -338,15 +338,21 @@ describe('un appel avec Jarvis (18b)', () => {
     await dire('douze fois quatorze');
     await geste(() => voix.noteAssistantReply('12 × 14 = 168.'));
     transcript = '12 fois';
-    await entendre(enMontant(0.15, 0.05), silence(2));
+    await entendre(enMontant(0.15, 0.05).slice(0, RATE * 1.1), silence(2));
     expect(voix.speakingText).toBeNull();
     expect(envoye).toHaveLength(1);
-    // Il sait maintenant à quel volume il s'entend : la réponse suivante va au bout.
     await dire('et douze fois quinze');
     expect(envoye).toHaveLength(2);
-    await geste(() => voix.noteAssistantReply('12 × 15 = 180.'));
-    await entendre(enMontant(0.15, 0.05));
-    expect(voix.speakingText).toBe('12 × 15 = 180.');
+  });
+
+  it('elle le corrige par-dessus sa voix avec ses mots à lui : ça part', async () => {
+    await geste(voix.appeler);
+    await dire('rappelle-moi demain à neuf heures');
+    await geste(() => voix.noteAssistantReply('C’est noté, je te rappelle demain à 9 h.'));
+    await entendre(speech(1.5, 0.03));
+    transcript = 'demain à 10 heures';
+    await entendre(speech(1.2, 0.15), silence(2));
+    expect(envoye.at(-1)?.[0]).toBe('demain à 10 heures');
   });
 
   it('des touches de clavier pendant qu’il parle ne le coupent pas', async () => {

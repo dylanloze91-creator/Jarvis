@@ -10,10 +10,12 @@ import { END_OF_SPEECH_RMS, type RoomNoise } from '@jarvis/core';
  * l'efface, ni par une seconde mesure qui devrait tomber au même instant.
  *
  * Renvoi du 2 janvier : une phrase commence souvent doucement (« 12 × 14 = 168 »), et le début ne dit pas jusqu'où elle
- * monte. Ce que le micro reçoit de lui se retient donc d'une réponse à l'autre, le temps de l'appel ; et tant qu'il n'a
- * rien retenu, il demande une voix bien plus forte pendant les deux premières secondes.
+ * monte. Les deux premières secondes, il faut donc un son bien plus fort que lui, ou aussi fort que la personne, qui vient
+ * de lui parler. Rien n'est retenu de sa voix à lui d'une réponse à l'autre : une erreur le rendrait sourd à « stop ».
  */
 const TRANCHE_S = 0.016;
+/** Une voix basse : la moitié du niveau habituel, tant que la pièce est calme. */
+const VOIX_BASSE = END_OF_SPEECH_RMS / 2;
 /** Ce qui vient d'être dit, et ce qui sert à connaître sa voix à lui. */
 const RECENT = Math.round(0.5 / TRANCHE_S);
 const AVANT = Math.round(0.4 / TRANCHE_S);
@@ -25,10 +27,25 @@ const PLUS_FORT = 1.6;
 /** Sa voix n'est pas encore connue : au début de la phrase, puis de moins en moins jusqu'à `CONNUE`. */
 const PLUS_FORT_AU_DEBUT = 5;
 const CONNUE = Math.round(1.8 / TRANCHE_S);
-/** D'une réponse à l'autre : il a pu baisser le son. */
-const OUBLI = 0.8;
+/** La personne ne parle pas toujours aussi fort. */
+const COMME_ELLE = 0.7;
+/** Coupé, il se tait : passé ce délai (le haut-parleur, la pièce), ce qui s'entend encore n'est plus lui. */
+const PLUS_LUI = Math.round(0.35 / TRANCHE_S);
 
 const rang = (valeurs: readonly number[], part: number): number => [...valeurs].sort((a, b) => a - b)[Math.floor((valeurs.length - 1) * part)] ?? 0;
+
+/** Le volume d'un son, tranche par tranche. */
+function decouper(frame: Float32Array, sampleRate: number): number[] {
+  const pas = Math.max(1, Math.round(sampleRate * TRANCHE_S));
+  const volumes: number[] = [];
+  for (let debut = 0; debut < frame.length; debut += pas) {
+    const fin = Math.min(frame.length, debut + pas);
+    let somme = 0;
+    for (let i = debut; i < fin; i += 1) somme += frame[i]! * frame[i]!;
+    volumes.push(Math.sqrt(somme / (fin - debut)));
+  }
+  return volumes;
+}
 
 /** Jusqu'où monte une voix. Ses silences feraient croire qu'elle est basse, et une touche de clavier qu'elle est forte. */
 function volume(tranches: readonly number[]): number {
@@ -44,19 +61,17 @@ function volume(tranches: readonly number[]): number {
 
 export class CouperLaParole {
   private tranches: number[] = [];
-  /** Ce que le micro reçoit de sa voix, appris sur les réponses d'avant ; et sur la phrase qui vient d'être coupée. */
-  private sienne = 0;
-  private coupeeA = 0;
+  /** La phrase écoutée en ce moment, et ce qui l'a ouverte. */
+  private phrase: number[] = [];
+  private ouverture = 0;
+  /** À quel volume la personne parle, d'après sa dernière phrase. */
+  private elle = 0;
 
   /** Une trame du micro pendant qu'il parle. Vrai : quelqu'un parle par-dessus lui. */
   entendre(frame: Float32Array, sampleRate: number): boolean {
-    const pas = Math.max(1, Math.round(sampleRate * TRANCHE_S));
     let coupe = false;
-    for (let debut = 0; debut < frame.length; debut += pas) {
-      const fin = Math.min(frame.length, debut + pas);
-      let somme = 0;
-      for (let i = debut; i < fin; i += 1) somme += frame[i]! * frame[i]!;
-      this.tranches.push(Math.sqrt(somme / (fin - debut)));
+    for (const volumeDit of decouper(frame, sampleRate)) {
+      this.tranches.push(volumeDit);
       if (this.tranches.length > 1_600) this.tranches.shift();
       coupe ||= this.fort();
     }
@@ -67,14 +82,11 @@ export class CouperLaParole {
     const avant = this.tranches.length - RECENT;
     // Trop tôt pour savoir ce que le micro reçoit de lui.
     if (avant < AVANT) return false;
-    const connu = Math.max(END_OF_SPEECH_RMS, this.sienne * PLUS_FORT);
     // Le plus souvent, rien n'est assez fort : le reste du calcul ne sert à rien.
-    if (!this.assez(avant, connu)) return false;
+    if (!this.assez(avant, END_OF_SPEECH_RMS)) return false;
     const lui = volume(this.tranches.slice(0, avant));
-    const su = Math.min(1, (avant - AVANT) / (CONNUE - AVANT));
-    // Plus fort que ce qui était retenu (il a monté le son) : ce qui était retenu ne vaut plus rien.
-    const fois = this.sienne > 0 && lui <= this.sienne * 1.3 ? PLUS_FORT : PLUS_FORT_AU_DEBUT + (PLUS_FORT - PLUS_FORT_AU_DEBUT) * su;
-    return this.assez(avant, Math.max(connu, lui * fois));
+    const prudent = lui * (PLUS_FORT_AU_DEBUT + (PLUS_FORT - PLUS_FORT_AU_DEBUT) * Math.min(1, (avant - AVANT) / (CONNUE - AVANT)));
+    return this.assez(avant, Math.max(END_OF_SPEECH_RMS, lui * PLUS_FORT, this.elle > 0 ? Math.min(prudent, this.elle * COMME_ELLE) : prudent));
   }
 
   private assez(avant: number, seuil: number): boolean {
@@ -86,32 +98,39 @@ export class CouperLaParole {
     return this.tranches.length > 0;
   }
 
-  /** Sa phrase est finie, personne ne l'a coupée : c'était lui tout du long. */
-  finie(): void {
-    this.sienne = Math.max(volume(this.tranches), this.sienne * OUBLI);
+  /** Une phrase est écoutée, peut-être parce que quelqu'un l'a coupé. */
+  ouvrir(): void {
+    this.ouverture = volume(this.tranches.slice(-RECENT));
+    this.phrase = [];
     this.oublier();
   }
 
-  /** Coupé : seul ce qui précède le son qui l'a coupé est sûrement de lui. */
-  coupee(): void {
-    this.coupeeA = volume(this.tranches);
-    this.sienne = Math.max(this.sienne, volume(this.tranches.slice(0, -RECENT)));
-    this.oublier();
+  /** La suite de cette phrase. Il s'est tu. */
+  suivre(frame: Float32Array, sampleRate: number): void {
+    this.phrase.push(...decouper(frame, sampleRate));
   }
 
-  /** Les mots entendus étaient les siens : il s'est coupé tout seul, à ce volume-là. */
-  cetaitLui(): void {
-    this.sienne = Math.max(this.sienne, this.coupeeA);
+  /** La voix a continué après qu'il s'est tu : ce n'était pas la sienne. */
+  get continue(): boolean {
+    return enSuite(this.phrase.slice(PLUS_LUI).map((x) => x > END_OF_SPEECH_RMS)) >= ASSEZ;
   }
 
-  /** Une phrase commence : ce qu'il a appris de sa voix reste. */
+  /** Ce qui l'a coupé était aussi fort que la personne d'habitude. */
+  get commeElle(): boolean {
+    return this.elle > 0 && this.ouverture >= this.elle * COMME_ELLE;
+  }
+
+  /** Cette phrase était d'elle, sans lui par-dessous : voilà à quel volume elle parle. */
+  cetaitElle(): void {
+    const sons = this.phrase.filter((x) => x > VOIX_BASSE);
+    if (sons.length >= 2 * ASSEZ) this.elle = volume(sons);
+  }
+
   oublier(): void {
     this.tranches = [];
   }
 }
 
-/** Une voix basse : la moitié du niveau habituel, tant que la pièce est calme. */
-const VOIX_BASSE = END_OF_SPEECH_RMS / 2;
 const PLUS_FORT_QUE_LA_PIECE = 3;
 /** Ce qui vibre comme une voix, entre 80 et 400 Hz : une voyelle. Une toux, un clic ou un souffle non. */
 const VOYELLE = 3;

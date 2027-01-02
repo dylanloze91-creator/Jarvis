@@ -73,32 +73,46 @@ function communs(eux: readonly string[], siens: readonly string[]): number {
   return ligne.at(-1)!;
 }
 
-/** Un ou deux mots : seulement s'ils se suivent chez lui. */
+/** Mot pour mot, d'affilée. */
 const seSuivent = (eux: readonly string[], siens: readonly string[]): boolean => siens.some((_, debut) => eux.every((mot, i) => debut + i < siens.length && similarWord(mot, siens[debut + i]!)));
+const aPeuPres = (eux: readonly string[], siens: readonly string[]): boolean => (eux.length < 3 ? seSuivent(eux, siens) : communs(eux, siens) / eux.length >= 0.75);
 
-/** Il demande de choisir : « 9 h 30 » ou « du jazz » répond en reprenant ses mots. */
+/** Il demande de choisir : « 9 h 30 » ou « sur le PC » répond en reprenant ses mots. */
 const DEMANDE = /\?|\b(?:dis[- ]moi|choisis|lequel|laquelle|lesquels|lesquelles)\b/iu;
 /** Une heure ou un nombre compte pour un mot, quels que soient ses morceaux. */
 const ecrits = (texte: string): number => texte.replace(/\d(?:[\d\s.,:h]*\d)?/gu, 'n').match(/[\p{L}\p{N}]+/gu)?.length ?? 0;
 
-function estSonEcho(entendu: string, dit: string, court: boolean): boolean {
-  const eux = motsDits(entendu);
-  const siens = motsDits(dit);
-  if (eux.length === 0) return false;
-  if (eux.length < 3) return court && seSuivent(eux, siens);
-  return (court || ecrits(entendu) >= 3) && communs(eux, siens) / eux.length >= 0.75;
+/** Ce que le son en dit (`CouperLaParole`). */
+export interface Coupure {
+  /** La voix a continué après qu'il s'est tu. */
+  continue: boolean;
+  /** Ce qui l'a coupé était aussi fort que la personne d'habitude. */
+  commeElle: boolean;
 }
 
 /**
- * Ce que quelqu'un a dit, sans ce que le micro a repris de Jarvis. Vide : c'était lui. Un « stop » dit par-dessus sa voix
- * reste un « stop », même écrit à la suite de ses mots à lui.
+ * Ce que quelqu'un a dit, sans ce que le micro a repris de Jarvis. Vide : c'était lui. Le son décide d'abord : coupé, il se
+ * tait, donc une voix qui continue est celle de quelqu'un, même si elle reprend ses mots pour le corriger (« demain à 10 h »,
+ * « éteins la lumière du salon »). Un « stop » dit par-dessus sa voix reste un « stop », où qu'il soit écrit dans la phrase.
  */
-export function sansSonEcho(entendu: string, dit: string | null): string {
+export function sansSonEcho(entendu: string, dit: string | null, son: Coupure): string {
   if (!dit || demandeArret(entendu)) return entendu;
+  const siens = motsDits(dit);
   const mots = entendu.trim().split(/\s+/u);
-  for (let n = 1; n <= Math.min(3, mots.length - 1); n += 1) {
-    const fin = mots.slice(-n).join(' ');
-    if (demandeArret(fin) && !seSuivent(motsDits(fin), motsDits(dit)) && estSonEcho(mots.slice(0, -n).join(' '), dit, true)) return fin;
+  for (let n = Math.min(4, mots.length - 1); n >= 1; n -= 1) {
+    for (let debut = mots.length - n; debut >= 0; debut -= 1) {
+      const arret = mots.slice(debut, debut + n).join(' ');
+      const reste = motsDits([...mots.slice(0, debut), ...mots.slice(debut + n)].join(' '));
+      if (demandeArret(arret) && !seSuivent(motsDits(arret), siens) && reste.length > 0 && aPeuPres(reste, siens)) return arret;
+    }
   }
-  return estSonEcho(entendu, dit, !DEMANDE.test(dit)) ? '' : entendu;
+  const eux = motsDits(entendu);
+  if (eux.length === 0) return entendu;
+  const demande = DEMANDE.test(dit);
+  // Un bruit long l'a coupé, et seule la fin de sa phrase s'est entendue : au moins quatre mots, exactement les siens.
+  if (son.continue) return !demande && eux.length >= 4 && seSuivent(eux, siens) ? '' : entendu;
+  if (demande && (son.commeElle || ecrits(entendu) < 3)) return entendu;
+  // Un ou deux mots aussi forts que les siens à elle (« pourquoi ? ») : d'elle, sauf un nombre qu'il vient de lire.
+  if (eux.length < 3 && son.commeElle && !/\d/.test(entendu)) return entendu;
+  return aPeuPres(eux, siens) ? '' : entendu;
 }
