@@ -85,3 +85,4 @@ Branche `claude/equipe-12b-carte`. Dans la fenêtre, sur un petit projet à toi 
   - **Contrôles** (Linux) : types et style 0 erreur ; cœur 11 243 verts, 2 sautés ; bureau 18 rouges, aucun dans le Développeur, même nombre qu'avant ; `__golden__` pas touchés ; se réunit sans conflit.
   - **À savoir, sans bloquer** : `curl -u nom:motdepasse` et un mot de passe YAML avec un signe spécial se lisent encore ; `MAX_TOKEN=4096` est caché ; un mot de passe écrit entre deux `%` passe pour un renvoi. Pas touché : « dans le projet caisse, ajoute… » pris pour un nouveau projet (testeur, 6 h 14), ce n'est pas cette carte.
   - **À repasser** : le point du correcteur, sans Windows.
+- 02/01, 8 h 03 (vérificateur) : contrôles sans Windows commencés sur la réparation, `claude/equipe-12b-carte` @ `c1198910`.
