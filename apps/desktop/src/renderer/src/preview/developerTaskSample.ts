@@ -213,7 +213,7 @@ Corrections : 1 sur 3 au plus.
 
 Ta copie de travail n’a pas été touchée. Tu peux appliquer la tâche à ta copie (« Appliquer », après ta confirmation, si les tests n’ont aucun nouvel échec), garder la branche, revenir à un point de reprise ou jeter la tâche.`;
 
-/** Scènes : developer-task-plan, developer-task-run, developer-task-report. */
+/** Scènes : developer-task-plan, developer-task-run, developer-task-explique, developer-task-report. */
 export function previewTaskState(
   scene: string | null,
 ): Pick<DeveloperState, 'codeTask' | 'sandboxes' | 'worktreeRoot'> {
@@ -250,7 +250,7 @@ export function previewTaskState(
     },
   ];
   state.asked = 1;
-  if (scene === 'developer-task-run') return { codeTask: state, sandboxes, worktreeRoot: ROOT };
+  if (scene === 'developer-task-run' || scene === 'developer-task-explique') return { codeTask: state, sandboxes, worktreeRoot: ROOT };
   state.diff = parseUnifiedDiff(DIFF + INDEX_DIFF);
   state.runs = [
     {
@@ -349,7 +349,7 @@ export function applyTaskScene(scene: string | null, state: DeveloperState): voi
         'fichier du cœur (registre des outils, commandes et suppressions) : toujours confirmé',
       diff: [{ ...index[0]!, hunks: [index[0]!.hunks[0]!] }],
     };
-  } else if (scene === 'developer-explique') {
+  } else if (scene === 'developer-task-explique') {
     // Carte 12b : un programme ajouté, une commande qui part toute seule, une ligne que Jarvis ne sait pas lire.
     const avant = { name: 'photos', version: '1.0.0', private: true, scripts: { test: 'vitest run' }, dependencies: { react: '^19.0.0' } };
     const apres = { ...avant, type: 'module', scripts: { test: 'vitest run --coverage', postinstall: 'node outils/suite.mjs' }, dependencies: { react: '^19.0.0', marked: '^12.0.0' } };

@@ -40,18 +40,35 @@ const ILLISIBLE = /[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\
 function cite(valeur: unknown, max = 80): string {
   const brut = typeof valeur === 'string' ? valeur : (JSON.stringify(valeur) ?? '');
   const texte = masquerSecrets(brut).replace(ILLISIBLE, ' ').replace(/[«»]/g, '"').replace(/\s+/g, ' ').trim();
-  return `« ${texte.length > max ? `${texte.slice(0, max)}…` : texte} »`;
+  return texte.length > max ? `« ${texte.slice(0, max)}… » (coupé ici)` : `« ${texte} »`;
 }
 
-const SECRETS: ReadonlyArray<[RegExp, string]> = [
-  [/\b(?:npm_|github_pat_|gh[opsu]_|glpat-)[A-Za-z0-9_-]{8,}/g, '[caché]'],
-  [/(_(?:authToken|auth|password)\s*=\s*)[^\s"]+/gi, '$1[caché]'],
-  [/(:\/\/)[^\s/@:"']*:[^\s/@"']+@/g, '$1[caché]@'],
-  [/((?:password|passwd|secret|token)["']?\s*[:=]\s*["']?)(?!\[|\$\{?\{?)[^\s"',}]{6,}/gi, '$1[caché]'],
+const CACHE = '[caché]';
+/** Un nom qui finit par un de ces mots porte un secret (« DB_PASS », « motDePasse », « DISCORD_TOKEN_PROD »). */
+const NOM_SECRET = String.raw`[\w.-]{0,40}?(?:passwords?|passwd|passphrase|pass|pwd|mot_?de_?passe|secrets?|token|api[_-]?key|(?:access|private|secret)[_-]?key)(?:[_-](?:prod|dev|test))?`;
+/** « ^9.0.2 » à côté de « jsonwebtoken » est une version, pas un secret. */
+const VERSION_OU_RIEN = String.raw`(?![~^<>=v\s]*\d+(?:\.[\dx*]+)*(?:-[\w.]+)?["'\x60]|\$|\[|npm:|https?:)`;
+const SECRETS: ReadonlyArray<[RegExp, string | ((tout: string, ...groupes: string[]) => string)]> = [
+  [/-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?(?:-----END [A-Z ]*-----|$)/g, (tout) => tout.replace(/[^\n]+/g, CACHE)],
+  [/\b(?:npm_|github_pat_|gh[opsu]_|glpat-|[sr]k_(?:live|test)_)[A-Za-z0-9_-]{8,}|\bAKIA[0-9A-Z]{12,}|\beyJ[\w-]{8,}\.[\w-]{8,}(?:\.[\w-]*)?/g, CACHE],
+  [/(\bauthorization["']?\s*[:=]\s*["']?(?:basic|bearer|token)\s+)[^\s"']+/gi, `$1${CACHE}`],
+  [/(_(?:authToken|auth|password)\s*=\s*)(?!\$)[^\s"]+/gi, `$1${CACHE}`],
+  [/(\bhttps?:\/\/)[^\s/@"'`]+@/g, `$1${CACHE}@`],
+  // Entre guillemets, quel que soit le langage ; le guillemet peut être à la ligne d'après.
+  [new RegExp(String.raw`(?<![\w.-])(${NOM_SECRET}["']?\s*(?::|=)\s*)(["'\x60])${VERSION_OU_RIEN}((?:(?!\2)[^\\\n]|\\.){6,})\2`, 'gi'), (_tout, nom, guillemet) => `${nom}${guillemet}${CACHE}${guillemet}`],
+  // « DB_PASS=abc », « token: abc123 », « --password abc » : la valeur s'arrête avant ce qui lancerait autre chose.
+  [new RegExp(String.raw`(?<![\w.-])(${NOM_SECRET}=)(?![$"'\x60\[])[^\s"'\x60;|&$()<>]{4,}`, 'gi'), `$1${CACHE}`],
+  [new RegExp(String.raw`(?<![\w.-])(${NOM_SECRET}:[ \t]+)(?=[\w./+=-]*\d)[\w./+=-]{8,}`, 'gi'), `$1${CACHE}`],
+  [/(--(?:password|token|secret|api-key)[ =])(?![$-])[^\s"'`;|&$()<>]{4,}/gi, `$1${CACHE}`],
+  // XML : <Password>…</Password>, <add key="ClearTextPassword" value="…" />.
+  [new RegExp(String.raw`(<${NOM_SECRET}>)[^<\n]{4,200}(?=</)`, 'gi'), `$1${CACHE}`],
+  [new RegExp(String.raw`(\bkey="${NOM_SECRET}"\s+value=")[^"]+`, 'gi'), `$1${CACHE}`],
 ];
-/** Une ligne de la carte, sans mot de passe ni clé. */
+/** Une ligne de la carte, sans mot de passe ni clé. Un texte entier garde son nombre de lignes. */
 export function masquerSecrets(texte: string): string {
-  return SECRETS.reduce((reste, [motif, par]) => reste.replace(motif, par), redactSecrets(texte));
+  const sien = SECRETS.reduce((reste, [motif, par]) => (typeof par === 'string' ? reste.replace(motif, par) : reste.replace(motif, par)), texte);
+  // « API_KEY=$(curl …) » : la règle commune cacherait aussi la commande. Elle s'arrête à ces signes.
+  return redactSecrets(sien.replace(/[;|&`]|\$\(/g, '""\u0001$&').replace(/=\[caché\]/g, '=""\u0001[caché]')).replace(/""\u0001/g, '');
 }
 
 type Objet = Record<string, unknown>;
@@ -77,7 +94,8 @@ const lu = (objet: Objet, nom: string): unknown => (Object.hasOwn(objet, nom) ? 
 function liste(noms: readonly string[]): string {
   const montres = noms.slice(0, NOMS_MAX);
   const reste = noms.length - montres.length;
-  return montres.join(', ') + (reste > 0 ? ` et ${reste} autre${reste > 1 ? 's' : ''}` : '');
+  if (reste > 0) return `${montres.join(', ')} et ${reste} autre${reste > 1 ? 's' : ''}`;
+  return montres.length > 1 ? `${montres.slice(0, -1).join(', ')} et ${montres.at(-1)!}` : (montres[0] ?? '');
 }
 const nombre = (n: number, un: string, plusieurs: string): string => (n === 1 ? un : `${n} ${plusieurs}`);
 const inconnu = (quoi: string): Dit => ({ rang: 'inconnu', texte: `Je ne sais pas expliquer ce qui change dans ${quoi} : regarde ces lignes avant d’accepter.` });
@@ -85,48 +103,70 @@ const inconnu = (quoi: string): Dit => ({ rang: 'inconnu', texte: `Je ne sais pa
 const NUMERO = /^[~^=v]*(\d+(?:\.\d+){0,2}(?:-[\w.]+)?)$/;
 /** « ^12.0.0 » se dit « version 12 ». */
 function version(brut: unknown): string {
+  if (brut === null) return 'sans version écrite ici';
   const numero = typeof brut === 'string' ? NUMERO.exec(brut.trim())?.[1] : undefined;
   if (numero) return `version ${numero.includes('-') ? numero : numero.replace(/(?:\.0)+$/, '')}`;
   if (typeof brut === 'string' && /^(?:\*|x|latest|next|)$/i.test(brut.trim())) return 'sans version fixée';
   return `version ${cite(brut, 60)}`;
 }
-/** Tout ce qui n'est ni un numéro ni une plage de numéros vient d'ailleurs que du magasin npm. */
-const VIENT_D_AILLEURS = /[/:]/;
-const GROUPES = ['dependencies', 'devDependencies', 'optionalDependencies', 'peerDependencies'] as const;
+/** Ce que le projet installe. `peerDependencies` ne fait qu'annoncer un besoin : il n'est pas expliqué. */
+const GROUPES = ['dependencies', 'devDependencies', 'optionalDependencies'] as const;
+type Noté = { groupe: string; version: unknown };
 
-function programmes(paquet: Objet): Map<string, { version: unknown; groupe: string }> {
-  const tous = new Map<string, { version: unknown; groupe: string }>();
-  for (const groupe of [...GROUPES].reverse())
-    for (const [nom, valeur] of Object.entries(champ(paquet, groupe))) tous.set(nom, { version: valeur, groupe });
+/** Un programme peut être noté dans deux listes : toutes comptent. */
+function programmes(paquet: Objet): Map<string, Noté[]> {
+  const tous = new Map<string, Noté[]>();
+  for (const groupe of GROUPES) for (const [nom, valeur] of Object.entries(champ(paquet, groupe))) tous.set(nom, [...(tous.get(nom) ?? []), { groupe, version: valeur }]);
   return tous;
+}
+
+/** Ce qui n'est ni un numéro ni une plage de numéros vient d'ailleurs que du magasin npm, ou sous un autre nom. */
+function direSources(avant: Map<string, Noté[]>, apres: Map<string, Noté[]>): Dit[] {
+  const sortes: Record<'ailleurs' | 'pc' | 'alias', [string, unknown][]> = { ailleurs: [], pc: [], alias: [] };
+  for (const [nom, notes] of apres)
+    for (const { version: source } of notes) {
+      if (typeof source !== 'string' || !/[/:]/.test(source) || avant.get(nom)?.some((un) => un.version === source)) continue;
+      sortes[/^npm:/.test(source) ? 'alias' : /^(?:file|link|workspace|portal):|^[.~]{0,2}\//.test(source) ? 'pc' : 'ailleurs'].push([nom, source]);
+    }
+  const noms = (un: [string, unknown][]): string => liste(un.map(([nom]) => nomDe(nom)));
+  const sources = (un: [string, unknown][]): string => liste(un.map(([, source]) => cite(source)));
+  const dits: Dit[] = [];
+  if (sortes.ailleurs.length) dits.push({ rang: 'attention', texte: `Attention, ${noms(sortes.ailleurs)} ne ${sortes.ailleurs.length > 1 ? 'viennent' : 'vient'} pas du magasin habituel (npm), mais de : ${sources(sortes.ailleurs)}.` });
+  if (sortes.alias.length) dits.push({ rang: 'attention', texte: `Attention, sous le nom ${noms(sortes.alias)}, c’est un autre programme qui est installé : ${sources(sortes.alias)}.` });
+  if (sortes.pc.length) dits.push({ rang: 'normal', texte: `${noms(sortes.pc)} ${sortes.pc.length > 1 ? 'sont pris' : 'est pris'} dans un dossier de ton PC : ${sources(sortes.pc)}.`, court: `${noms(sortes.pc)} pris dans un dossier de ton PC` });
+  return dits;
 }
 
 function direProgrammes(avant: Objet, apres: Objet): Dit[] {
   const [vieux, neufs] = [programmes(avant), programmes(apres)];
   const dits: Dit[] = [];
-  const ajoutes = [...neufs].filter(([nom]) => !vieux.has(nom));
-  const change = [...neufs].filter(([nom, un]) => vieux.has(nom) && !pareil(vieux.get(nom)!.version, un.version));
-  if (ajoutes.length === 1) dits.push({ rang: 'attention', texte: `Ton projet va utiliser un nouveau programme : ${nomDe(ajoutes[0]![0])}, ${version(ajoutes[0]![1].version)}.` });
-  else if (ajoutes.length) dits.push({ rang: 'attention', texte: `Ton projet va utiliser ${ajoutes.length} nouveaux programmes : ${liste(ajoutes.map(([nom, un]) => `${nomDe(nom)} (${version(un.version)})`))}.` });
-  const ailleurs = [...ajoutes, ...change].filter(([, un]) => typeof un.version === 'string' && VIENT_D_AILLEURS.test(un.version));
-  if (ailleurs.length) dits.push({ rang: 'attention', texte: `Attention, ${liste(ailleurs.map(([nom]) => nomDe(nom)))} ne vient pas du magasin habituel (npm), mais de : ${liste(ailleurs.map(([, un]) => cite(un.version)))}.` });
+  const ajoutes = [...neufs].filter(([nom]) => !vieux.has(nom)).map(([nom, notes]) => [nom, notes[0]!.version] as const);
+  if (ajoutes.length === 1) dits.push({ rang: 'attention', texte: `Ton projet va utiliser un nouveau programme : ${nomDe(ajoutes[0]![0])}, ${version(ajoutes[0]![1])}.` });
+  else if (ajoutes.length) dits.push({ rang: 'attention', texte: `Ton projet va utiliser ${ajoutes.length} nouveaux programmes : ${liste(ajoutes.map(([nom, un]) => `${nomDe(nom)} (${version(un)})`))}.` });
+  dits.push(...direSources(vieux, neufs));
   const retires = [...vieux.keys()].filter((nom) => !neufs.has(nom));
   if (retires.length) dits.push({ rang: 'normal', texte: `Ton projet n’utilisera plus ${liste(retires.map(nomDe))}.`, court: `${nombre(retires.length, 'un programme retiré', 'programmes retirés')} (${liste(retires.map(nomDe))})` });
+  const communs = [...neufs].filter(([nom, notes]) => vieux.has(nom) && !pareil(vieux.get(nom), notes));
+  // Noté deux fois, avant ou après : laquelle compte dépend de npm, pas de cette comparaison.
+  const doubles = communs.filter(([nom, notes]) => notes.length > 1 || vieux.get(nom)!.length > 1);
+  const simples = communs.filter(([nom, notes]) => notes.length === 1 && vieux.get(nom)!.length === 1).map(([nom, notes]) => ({ nom, de: vieux.get(nom)![0]!, a: notes[0]! }));
+  const change = simples.filter(({ de, a }) => !pareil(de.version, a.version));
   if (change.length) {
-    const passe = ([nom, un]: (typeof change)[number]): string => {
-      const [de, a] = [version(vieux.get(nom)!.version), version(un.version)];
-      return de === a ? `${nomDe(nom)} passe de ${cite(vieux.get(nom)!.version)} à ${cite(un.version)}` : `${nomDe(nom)} passe de la ${de} à la ${a}`.replace(/(de|à) la sans version fixée/g, (_, mot: string) => (mot === 'de' ? 'd’aucune version fixée' : 'à aucune version fixée'));
+    const passe = ({ nom, de, a }: (typeof change)[number]): string => {
+      const [d, v] = [version(de.version), version(a.version)];
+      if (d === v || !d.startsWith('version') || !v.startsWith('version')) return `${nomDe(nom)} passe de ${cite(de.version)} à ${cite(a.version)}`;
+      return `${nomDe(nom)} passe de la ${d} à la ${v}`;
     };
-    dits.push({ rang: 'normal', texte: `${change.slice(0, NOMS_MAX).map(passe).join(' ; ')}${change.length > NOMS_MAX ? ` ; et ${change.length - NOMS_MAX} autres` : ''}.`, court: `${nombre(change.length, 'un programme change', 'programmes changent')} de version (${liste(change.map(([nom]) => nomDe(nom)))})` });
+    dits.push({ rang: 'normal', texte: `${change.slice(0, NOMS_MAX).map(passe).join(' ; ')}${change.length > NOMS_MAX ? ` ; et ${change.length - NOMS_MAX} autres` : ''}.`, court: `${nombre(change.length, 'un programme change', 'programmes changent')} de version (${liste(change.map(({ nom }) => nomDe(nom)))})` });
   }
-  // Le même nom noté ailleurs : le projet l'installe toujours, mais pas pour la même raison.
-  const ranges = [...neufs].filter(([nom, un]) => vieux.has(nom) && vieux.get(nom)!.groupe !== un.groupe);
-  if (ranges.length) dits.push({ rang: 'normal', texte: `${liste(ranges.map(([nom]) => nomDe(nom)))} change de liste : « ${vieux.get(ranges[0]![0])!.groupe} » devient « ${ranges[0]![1].groupe} ».`, court: `${liste(ranges.map(([nom]) => nomDe(nom)))} change de liste` });
-  // Noté deux fois (« dependencies » et « devDependencies ») : la comparaison ci-dessus n'en voit qu'un.
-  if (!dits.length && GROUPES.some((groupe) => !pareil(champ(avant, groupe), champ(apres, groupe))) && GROUPES.some((groupe) => !memeContenu(champ(avant, groupe), champ(apres, groupe)))) dits.push(inconnu('la liste des programmes'));
+  const ranges = simples.filter(({ de, a }) => de.groupe !== a.groupe);
+  if (ranges.length) {
+    const phrase = `${liste(ranges.map(({ nom }) => nomDe(nom)))} ${ranges.length > 1 ? 'changent' : 'change'} de liste`;
+    dits.push({ rang: 'normal', texte: ranges.length > 1 ? `${phrase}.` : `${phrase} : « ${ranges[0]!.de.groupe} » devient « ${ranges[0]!.a.groupe} ».`, court: phrase });
+  }
+  if (doubles.length) dits.push(inconnu(`${liste(doubles.map(([nom]) => nomDe(nom)))} (noté dans deux listes)`));
   return dits;
 }
-const memeContenu = (a: Objet, b: Objet): boolean => Object.keys(a).length === Object.keys(b).length && Object.entries(a).every(([cle, valeur]) => Object.hasOwn(b, cle) && pareil(valeur, b[cle]));
 /** Un nom normal se lit tel quel ; un nom étrange est mis entre guillemets, coupé et nettoyé. */
 const nomDe = (nom: string): string => (/^(?:@[\w.-]+\/)?[\w.-]{1,60}$/.test(nom) ? nom : cite(nom, 60));
 
@@ -134,7 +174,11 @@ const nomDe = (nom: string): string => (/^(?:@[\w.-]+\/)?[\w.-]{1,60}$/.test(nom
 const A_L_INSTALLATION = new Set(['preinstall', 'install', 'postinstall', 'preprepare', 'prepare', 'postprepare', 'prepublish', 'dependencies']);
 const COMMANDES_NPM = new Set(['test', 'start', 'stop', 'restart', 'version', 'publish', 'pack', 'install']);
 /** « echo ok », « … || true », « exit 0 » : vert quoi qu'il arrive. */
-const TOUJOURS_VERT = /^\s*(?:echo\b|true\b|:\s*$|exit 0|rem\b)|(?:\|\||;|&)\s*(?:true\b|exit 0|echo\b|:\s*$)|passWithNoTests|process\.exit\(0?\)/i;
+const TOUJOURS_VERT = /^\s*(?:$|(?:echo\b|rem\b)[^&|;]*$|true\b|:\s*$|exit 0)|(?:\|\||;|(?<!&)&(?!&))\s*(?:true\b|exit 0|echo\b|:\s*$)|passWithNoTests|process\.exit\(0?\)/i;
+const vert = (commande: unknown): boolean => TOUJOURS_VERT.test(String(commande)) && !/\bexit [1-9]/.test(String(commande));
+/** Ce qui lance vraiment des essais : un outil connu, un autre script du projet, ou un fichier. */
+const LANCE_DES_ESSAIS = /\b(?:vitest|jest|mocha|ava|tap|jasmine|karma|cypress|playwright|uvu|c8|nyc|turbo|nx|lerna|node --test|(?:npm|pnpm|yarn|bun)\b.*\b(?:test|run)|react-scripts test|ng test)\b|[\w-]\.[cm]?[jt]sx?\b/;
+const VIENT_D_INTERNET = /\b(?:curl|wget|iwr|irm|invoke-webrequest|invoke-restmethod|certutil|bitsadmin)\b|https?:\/\/|\|\s*(?:sh|bash|zsh|iex|powershell|cmd)\b/i;
 const CONNUES: Record<string, string> = {
   build: 'qui fabrique ton projet',
   start: 'qui lance ton projet',
@@ -150,20 +194,23 @@ function direCommandes(avant: Objet, apres: Objet): Dit[] {
   for (const nom of new Set([...Object.keys(vieux), ...Object.keys(neufs)])) {
     const [a, b] = [lu(vieux, nom), lu(neufs, nom)];
     if (pareil(a, b)) continue;
+    if (b !== undefined && VIENT_D_INTERNET.test(String(b)) && !VIENT_D_INTERNET.test(String(a ?? ''))) dits.push({ rang: 'attention', texte: `Attention, la commande ${cite(nom, 40)} va chercher quelque chose sur Internet : ${cite(b, 300)}.` });
+    const avantApres = a === undefined ? cite(b, 200) : `${cite(b, 200)} (avant : ${cite(a, 200)})`;
     const autour = /^(pre|post)(.+)$/.exec(nom);
     const entoure = autour && (Object.hasOwn(neufs, autour[2]!) || COMMANDES_NPM.has(autour[2]!)) ? autour : null;
     if (A_L_INSTALLATION.has(nom) || entoure) {
       const quand = A_L_INSTALLATION.has(nom) ? 'quand on installe le projet' : `${entoure![1] === 'pre' ? 'avant' : 'après'} ${cite(entoure![2], 40)}`;
       if (b === undefined) dits.push({ rang: 'normal', texte: `La commande qui se lançait toute seule ${quand} est retirée.`, court: `une commande automatique retirée (${cite(nom, 40)})` });
-      else dits.push({ rang: 'attention', texte: `Une commande se lancera toute seule ${quand} : ${cite(b)}${a === undefined ? '' : ` (avant : ${cite(a)})`}.` });
+      else dits.push({ rang: 'attention', texte: `Une commande se lancera toute seule ${quand} : ${avantApres}.` });
     } else if (nom === 'test' || /^test[:_-]/.test(nom)) {
       const laquelle = nom === 'test' ? 'La commande qui lance tes essais' : `La commande d’essais ${cite(nom, 40)}`;
       if (b === undefined) dits.push({ rang: 'attention', texte: `${laquelle} est retirée : ces essais ne seront plus lancés.` });
-      else if (TOUJOURS_VERT.test(String(b)) && (a === undefined || !TOUJOURS_VERT.test(String(a)))) dits.push({ rang: 'attention', texte: `${laquelle} devient ${cite(b)} : elle pourrait dire que tout va bien sans rien vérifier.` });
+      else if (vert(b) && (a === undefined || !vert(a))) dits.push({ rang: 'attention', texte: `${laquelle} devient ${cite(b)} : elle pourrait dire que tout va bien sans rien vérifier.` });
       else if (a === undefined) dits.push({ rang: 'normal', texte: `Une commande est ajoutée pour lancer des essais : ${cite(nom, 40)}.`, court: `commande ajoutée (${cite(nom, 40)})` });
-      else dits.push({ rang: 'normal', texte: `${laquelle} change.`, court: 'la commande des essais' });
-    } else if (a !== undefined && b !== undefined && Object.hasOwn(CONNUES, nom)) dits.push({ rang: 'normal', texte: `La commande ${CONNUES[nom]} change.`, court: `la commande ${cite(nom, 40)}` });
-    else autres[a === undefined ? 'ajoutée' : b === undefined ? 'retirée' : 'changée'].push(cite(nom, 40));
+      else dits.push({ rang: 'normal', texte: `${laquelle} devient ${avantApres}.`, court: `la commande des essais, ${avantApres}` });
+      if (b !== undefined && !vert(b) && !LANCE_DES_ESSAIS.test(String(b))) dits.push({ rang: 'attention', texte: `Je ne sais pas si ${cite(nom, 40)} lance encore des essais.` });
+    } else if (a !== undefined && b !== undefined && Object.hasOwn(CONNUES, nom)) dits.push({ rang: 'normal', texte: `La commande ${CONNUES[nom]} devient ${avantApres}.`, court: `la commande ${cite(nom, 40)}, ${avantApres}` });
+    else autres[a === undefined ? 'ajoutée' : b === undefined ? 'retirée' : 'changée'].push(b === undefined ? cite(nom, 40) : `${cite(nom, 40)}, qui lance ${cite(b, 200)}`);
   }
   for (const [quoi, noms] of Object.entries(autres)) {
     if (!noms.length) continue;
@@ -198,7 +245,7 @@ function direPaquet(avant: Objet, apres: Objet): Dit[] {
 /** Les programmes d'un `package-lock.json`, toutes versions du format confondues. */
 function verrou(contenu: Objet): Map<string, Objet> {
   const tous = new Map<string, Objet>();
-  for (const [chemin, un] of Object.entries(champ(contenu, 'packages'))) if (chemin && estObjet(un)) tous.set(chemin, un);
+  for (const [chemin, un] of Object.entries(champ(contenu, 'packages'))) if (chemin && estObjet(un) && un.link !== true) tous.set(chemin, un);
   const anciens = (liste: Objet, parent: string): void => {
     for (const [nom, un] of Object.entries(liste)) {
       if (!estObjet(un)) continue;
@@ -225,9 +272,9 @@ function direVerrou(avant: Objet, apres: Objet): Dit[] {
   if (lancent.length) dits.push({ rang: 'attention', texte: `Une commande se lancera toute seule à l’installation de : ${liste([...new Set(lancent)])}.` });
   const source = (un: Objet): string => (typeof un.resolved === 'string' ? un.resolved : '');
   const ailleurs = [...neufs].filter(([chemin, un]) => source(un) && un.link !== true && !source(un).startsWith('https://registry.npmjs.org/') && (!vieux.has(chemin) || source(vieux.get(chemin)!) !== source(un)));
-  if (ailleurs.length) dits.push({ rang: 'attention', texte: `Attention, ${liste(ailleurs.map(([chemin]) => nomDuVerrou(chemin)))} ne vient pas du magasin habituel (npm), mais de : ${liste(ailleurs.map(([, un]) => cite(source(un))))}.` });
+  if (ailleurs.length) dits.push({ rang: 'attention', texte: `Attention, ${liste(ailleurs.map(([chemin]) => nomDuVerrou(chemin)))} ne ${ailleurs.length > 1 ? 'viennent' : 'vient'} pas du magasin habituel (npm), mais de : ${liste(ailleurs.map(([, un]) => cite(source(un))))}.` });
   const substitues = communs.filter(([chemin, un]) => pareil(vieux.get(chemin)!.version, un.version) && ((vieux.get(chemin)!.integrity !== undefined && !pareil(vieux.get(chemin)!.integrity, un.integrity)) || (source(vieux.get(chemin)!) !== '' && source(vieux.get(chemin)!) !== source(un))));
-  if (substitues.length) dits.push({ rang: 'attention', texte: `Le contenu attendu de ${liste(substitues.map(([chemin]) => nomDuVerrou(chemin)))} change, alors que sa version ne change pas.` });
+  if (substitues.length) dits.push({ rang: 'attention', texte: `Le contenu attendu de ${liste(substitues.map(([chemin]) => nomDuVerrou(chemin)))} change, alors que ${substitues.length > 1 ? 'leur' : 'sa'} version ne change pas.` });
   return dits;
 }
 
@@ -236,44 +283,94 @@ const differences = (avant: string, apres: string): { plus: string[]; moins: str
   const [vieux, neufs] = [lignesDe(avant), lignesDe(apres)];
   return { plus: neufs.filter((ligne) => !vieux.includes(ligne)), moins: vieux.filter((ligne) => !neufs.includes(ligne)) };
 };
-const PRIVE = /\.env|secret|credential|\.pem|\.key|\.npmrc|token/i;
+const PRIVE = /\.env|\.local\b|secret|credential|\.pem|\.key|\.npmrc|token/i;
+
+/** « .env* » couvre « .env » ; « node_modules » et « node_modules/ » visent le même dossier. */
+function couvre(large: string, etroit: string): boolean {
+  const nu = (motif: string): string => motif.replace(/^\/|\/$/g, '');
+  const motif = nu(large).slice(0, 200).replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*+/g, '[^/]*');
+  return new RegExp(`^${motif}$`).test(nu(etroit).slice(0, 200));
+}
 
 function direIgnores(avant: string, apres: string): Dit[] {
-  const regles = (lignes: string[]): string[] => lignes.filter((ligne) => !ligne.startsWith('#'));
-  const { plus, moins } = differences(avant, apres);
+  const regles = (texte: string): string[] => lignesDe(texte).filter((ligne) => !ligne.startsWith('#'));
+  const [vieux, neufs] = [regles(avant), regles(apres)];
+  if (pareil(vieux, neufs)) return [{ rang: 'normal', texte: 'Seules des remarques ou des lignes vides changent dans ce fichier.' }];
+  const sauf = (lignes: string[]): string[] => lignes.filter((ligne) => ligne.startsWith('!')).map((ligne) => ligne.slice(1));
+  const sans = (lignes: string[]): string[] => lignes.filter((ligne) => !ligne.startsWith('!'));
+  const [moins, plus] = [vieux.filter((ligne) => !neufs.includes(ligne)), neufs.filter((ligne) => !vieux.includes(ligne))];
   const dits: Dit[] = [];
-  const montres = [...regles(moins).filter((ligne) => !ligne.startsWith('!')), ...regles(plus).filter((ligne) => ligne.startsWith('!')).map((ligne) => ligne.slice(1))];
-  const caches = [...regles(plus).filter((ligne) => !ligne.startsWith('!')), ...regles(moins).filter((ligne) => ligne.startsWith('!')).map((ligne) => ligne.slice(1))];
+  const montres = [...sans(moins).filter((ligne) => !sans(neufs).some((un) => couvre(un, ligne))), ...sauf(plus)];
+  const caches = [...sans(plus).filter((ligne) => !sans(vieux).some((un) => couvre(un, ligne))), ...sauf(moins)];
   if (montres.length) {
     const prives = montres.some((ligne) => PRIVE.test(ligne));
     dits.push({ rang: prives ? 'attention' : 'normal', texte: `Ces fichiers pourront entrer dans l’historique du projet, et partir en ligne avec lui : ${liste(montres.map((ligne) => cite(ligne, 40)))}.${prives ? ' Ils peuvent contenir des mots de passe.' : ''}` });
   }
   if (caches.length) dits.push({ rang: 'normal', texte: `Ces fichiers n’entreront plus dans l’historique du projet, sauf s’ils y sont déjà : ${liste(caches.map((ligne) => cite(ligne, 40)))}.` });
-  // Les mêmes règles dans un autre ordre ne disent pas forcément la même chose.
-  if (!dits.length) dits.push(pareil(regles(lignesDe(avant)), regles(lignesDe(apres))) ? { rang: 'normal', texte: 'Seules des remarques changent dans ce fichier.' } : inconnu('l’ordre de ces lignes'));
+  // Avec une exception (« !… »), l'ordre des lignes change ce qu'elles disent.
+  const gardees = (lignes: string[], autres: string[]): string[] => lignes.filter((ligne) => autres.includes(ligne));
+  if (!dits.length || ([...vieux, ...neufs].some((ligne) => ligne.startsWith('!')) && !pareil(gardees(vieux, neufs), gardees(neufs, vieux)))) dits.push(inconnu('l’ordre ou l’écriture de ces lignes'));
   return dits;
 }
 
-const PAQUET_NET = /<Package(?:Reference|Version)\b[^>]*?\b(?:Include|Update)="([^"]+)"[^>]*?(?:\bVersion="([^"]*)"[^>]*?)?(?:\/>|>(?:\s*<Version>([^<]*)<\/Version>)?[\s\S]*?<\/Package(?:Reference|Version)>)/g;
-const COMMANDE_NET = /<(?:Exec|UsingTask)\b|<(?:Pre|Post)BuildEvent\b/g;
+interface PaquetNet {
+  nom: string;
+  version: string | null;
+  bloc: string;
+}
+/** Chaque `<PackageReference …>`, avec son contenu. Lu borne par borne : un fichier cassé ne fige rien. */
+function paquetsNet(texte: string): PaquetNet[] {
+  const tous: PaquetNet[] = [];
+  for (const trouve of texte.matchAll(/<Package(?:Reference|Version)\b([^<>]{0,600})>/g)) {
+    const attributs = trouve[1]!;
+    const fin = trouve.index + trouve[0].length;
+    const ferme = attributs.endsWith('/') ? -1 : texte.slice(fin, fin + 2_000).search(/<\/Package(?:Reference|Version)>/);
+    const dedans = ferme < 0 ? '' : texte.slice(fin, fin + ferme);
+    const nom = /\b(?:Include|Update)="([^"]+)"/.exec(attributs)?.[1];
+    const numero = /\bVersion="([^"]*)"/.exec(attributs)?.[1] ?? /<Version>([^<]*)<\/Version>/.exec(dedans)?.[1];
+    if (nom) tous.push({ nom, version: numero ?? null, bloc: trouve[0] + dedans });
+  }
+  return tous;
+}
+const COMMANDES_NET = /<(?:Exec|UsingTask)\b[^>]{0,2000}|<(?:Pre|Post)BuildEvent\b[^<]{0,2000}<?[^<]{0,2000}/g;
 
 function direProjetNet(avant: string, apres: string): Dit[] {
-  const lire = (texte: string): Objet => ({ dependencies: Object.fromEntries([...texte.matchAll(PAQUET_NET)].map(([, nom, a, b]) => [nom!, a ?? b ?? '*'])) });
-  const dits = direProgrammes(lire(avant), lire(apres));
-  const commandes = (texte: string): number => (texte.match(COMMANDE_NET) ?? []).length;
-  if (commandes(apres) > commandes(avant)) dits.unshift({ rang: 'attention', texte: 'Une commande se lancera toute seule quand on fabrique ce projet.' });
-  const reste = (texte: string): string => texte.replace(PAQUET_NET, '').replace(/\s+/g, '');
-  if (reste(avant) !== reste(apres)) dits.push(inconnu('le reste de ce fichier'));
+  const [vieux, neufs] = [paquetsNet(avant), paquetsNet(apres)];
+  const lire = (tous: PaquetNet[]): Objet => ({ dependencies: Object.fromEntries(tous.map(({ nom, version: numero }) => [nom, numero])) });
+  const dits = direProgrammes(lire(vieux), lire(neufs));
+  const commandes = (texte: string): string[] => (texte.match(COMMANDES_NET) ?? []).map((une) => une.replace(/\s+/g, ' '));
+  const connues = commandes(avant);
+  if (commandes(apres).some((une) => !connues.includes(une))) dits.unshift({ rang: 'attention', texte: 'Une commande se lancera toute seule quand on fabrique ce projet : regarde-la bien.' });
+  // Ce qui reste une fois dit ce qui précède : les programmes ajoutés ou retirés, et le numéro de ceux qui restent.
+  const reste = (texte: string, siens: PaquetNet[], autres: PaquetNet[]): string => {
+    let nu = texte;
+    for (const { nom, version: numero, bloc } of siens) {
+      const seul = [siens, autres].every((tous) => tous.filter((un) => un.nom === nom).length <= 1);
+      if (!autres.some((un) => un.nom === nom)) nu = nu.replace(bloc, '');
+      else if (seul && numero !== null) nu = nu.replace(bloc, () => bloc.replace(numero, ''));
+    }
+    return nu.replace(/<\/Package(?:Reference|Version)>/g, '').replace(/\s+/g, '');
+  };
+  if (reste(avant, vieux, neufs) !== reste(apres, neufs, vieux)) dits.push(inconnu('le reste de ce fichier'));
   return dits;
 }
 
-const ESSAI = /(?<![\w.])(?:it|test)(?:\.\w+)*(?:\([^()]*\))?\(\s*(['"`])((?:\\.|(?!\1)[^\\])*)\1/g;
-const MIS_DE_COTE = /(?<![\w.])(?:(?:it|test|describe)\.(?:skip|todo|only)|x(?:it|describe))\b/g;
-function direEssais(avant: string, apres: string): Dit[] {
+const ESSAI = /(?<![\w.])(?:it|test)(?:\.\w+)*(?:\((?:[^()]|\([^()]*\)){0,2000}\))?\(\s*(['"`])((?:\\.|(?!\1)[^\\]){0,400})\1/g;
+const MIS_DE_COTE = /(?<![\w.])(?:(?:it|test|describe)\.(?:skip|todo|only|skipIf|runIf)|x(?:it|describe))\b|\b(?:skip|todo|only):\s*(?:true|['"`])/g;
+const sansRemarques = (texte: string): string => texte.replace(/^\s*\/\*[\s\S]*?\*\//gm, '').replace(/^\s*\/\/.*$/gm, '');
+function direEssais(avantBrut: string, apresBrut: string): Dit[] {
+  const [avant, apres] = [sansRemarques(avantBrut), sansRemarques(apresBrut)];
   const noms = (texte: string): string[] => [...texte.matchAll(ESSAI)].map(([, , nom]) => nom!);
-  const [vieux, neufs] = [noms(avant), noms(apres)];
-  const retires = vieux.filter((nom) => !neufs.includes(nom));
-  const ajoutes = neufs.filter((nom) => !vieux.includes(nom));
+  // Deux essais peuvent porter le même nom : ils se comptent.
+  const enTrop = (les: string[], sur: string[]): string[] => {
+    const reste = [...sur];
+    return les.filter((nom) => {
+      const place = reste.indexOf(nom);
+      if (place >= 0) reste.splice(place, 1);
+      return place < 0;
+    });
+  };
+  const [retires, ajoutes] = [enTrop(noms(avant), noms(apres)), enTrop(noms(apres), noms(avant))];
   const compte = (texte: string): number => (texte.match(MIS_DE_COTE) ?? []).length;
   const dits: Dit[] = [];
   if (retires.length) dits.push({ rang: 'attention', texte: `${nombre(retires.length, 'Un essai est retiré ou renommé', 'essais sont retirés ou renommés')} : ${liste(retires.map((nom) => cite(nom, 60)))}.` });
@@ -325,15 +422,19 @@ function direSuppression(path: string, avant: string): Dit[] {
 export function expliquerChangement({ path, avant, apres }: ChangementDeFichier): Explication {
   const chemin = path.replace(/\\/g, '/').toLowerCase();
   const normal = (texte: string): string => texte.replace(/\r\n/g, '\n');
+  const cache = [avant, apres].some((texte) => texte !== null && masquerSecrets(texte) !== texte);
   let dits: Dit[];
   if (avant === null && apres === null) dits = [{ rang: 'inconnu', texte: 'Je n’arrive pas à montrer ce changement : dans le doute, refuse.' }];
   else if (apres === null) dits = direSuppression(chemin, avant!);
-  else if (avant !== null && normal(avant) === normal(apres)) dits = [{ rang: 'normal', texte: 'Aucune ligne ne change dans ce fichier.' }];
+  else if (avant !== null && normal(avant) === normal(apres)) dits = [{ rang: 'normal', texte: avant === apres ? 'Rien ne change dans ce fichier.' : 'Seules les fins de ligne changent, pas le texte.' }];
+  else if (avant !== null && normal(avant).trimEnd() === normal(apres).trimEnd()) dits = [{ rang: 'normal', texte: 'Seul un blanc à la fin du fichier change.' }];
   else {
     dits = lire(chemin, normal(avant ?? ''), normal(apres));
     if (avant === null) dits.unshift({ rang: 'normal', texte: 'Un nouveau fichier est créé.', court: 'nouveau fichier' });
-    if (masquerSecrets(apres) !== apres || (avant !== null && masquerSecrets(avant) !== avant)) dits.push({ rang: 'attention', texte: 'Ce fichier contient sans doute un mot de passe ou une clé : je le cache sur cette carte.' });
+    // Jamais une carte muette : ce qui n'a rien donné n'est pas expliqué.
+    if (!dits.some(({ texte }) => texte !== 'Un nouveau fichier est créé.')) dits.push(inconnu('ce fichier'));
   }
+  if (cache) dits.push({ rang: 'attention', texte: 'Ce fichier contient sans doute un mot de passe ou une clé : je le cache sur cette carte.' });
   const attention = dits.filter(({ rang }) => rang === 'attention').map(({ texte }) => texte);
   const inconnus = dits.filter(({ rang }) => rang === 'inconnu').map(({ texte }) => texte);
   const normaux = dits.filter(({ rang }) => rang === 'normal');

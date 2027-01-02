@@ -132,6 +132,39 @@ describe('écriture enfermée dans la copie isolée', () => {
     expect(diff[0]!.hunks.map((hunk) => hunk.header)).toEqual(['@@ -7,7 +7,6 @@', '@@ -198,7 +197,7 @@']);
   });
 
+  it('carte 12b : un long verrou npm ne montre que ce qui change, vite', async () => {
+    const lock = (names: string[]) => `${JSON.stringify({ packages: Object.fromEntries(names.map((name) => [`node_modules/${name}`, { version: '1.0.0', dev: true, license: 'MIT', engines: { node: '>=18' } }])) }, null, 2)}\n`;
+    const names = Array.from({ length: 1_500 }, (_, i) => `p${i}`);
+    writeFileSync(join(root, 'src/verrou.json'), lock(names));
+    const at = performance.now();
+    const { diff: [file] } = await previewCard(root, 'dev_write_file', { path: 'src/verrou.json', content: lock(['debut', ...names.slice(0, 1_400), 'marked', ...names.slice(1_401)]) });
+    expect(performance.now() - at).toBeLessThan(3_000);
+    expect(file!.additions + file!.deletions).toBeLessThan(40);
+    const added = file!.hunks.flatMap((hunk) => hunk.lines).filter((line) => line.kind === 'add').map((line) => line.text).join();
+    expect(added).toContain('node_modules/debut');
+    expect(added).toContain('node_modules/marked');
+  });
+
+  it('carte 12b : appliquer les lignes montrées redonne exactement le fichier écrit', async () => {
+    let seed = 7;
+    const pick = (n: number) => (seed = (seed * 48271) % 2147483647) % n;
+    for (let turn = 0; turn < 60; turn += 1) {
+      const old = Array.from({ length: pick(30) + 1 }, () => `x${pick(6)}`);
+      const fresh = old.flatMap((line) => (pick(4) === 0 ? [] : pick(4) === 0 ? [line, `y${pick(3)}`] : [line]));
+      if (!fresh.length) fresh.push('z');
+      writeFileSync(join(root, 'src/alea.txt'), `${old.join('\n')}\n`);
+      const { diff: [file] } = await previewCard(root, 'dev_write_file', { path: 'src/alea.txt', content: `${fresh.join('\n')}\n` });
+      const shown = file!.hunks.flatMap((hunk) => hunk.lines);
+      const rebuilt = old.map((line): string | null => line);
+      const out: string[] = [];
+      for (const line of shown) if (line.kind === 'del') { expect(rebuilt[line.oldLine! - 1]).toBe(line.text); rebuilt[line.oldLine! - 1] = null; }
+      const added = new Map(shown.filter((line) => line.kind === 'add').map((line) => [line.newLine!, line.text]));
+      const kept = rebuilt.filter((line): line is string => line !== null);
+      while (out.length < fresh.length) out.push(added.get(out.length + 1) ?? kept.shift()!);
+      expect(out).toEqual(fresh);
+    }
+  });
+
   it('carte 12b : suppression entière, lignes en trop comptées, secret caché, refus dit', async () => {
     writeFileSync(join(root, 'src/part.txt'), `${Array.from({ length: 500 }, (_, i) => `l${i}`).join('\n')}\n`);
     const gone = await previewCard(root, 'dev_delete_file', { path: 'src/part.txt' });
