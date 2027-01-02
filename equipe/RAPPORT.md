@@ -61,9 +61,8 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Correcteur
 
-- **État** : terminé, 01/01, 22 h 53
-- **La prise universelle** (15g) : renvoyée au renfort. « Merci » est réparé, mais « trop fort » ou « oui » donnent encore un faux « c'est fait », et une question ordinaire sur une couleur n'a plus de réponse.
-- **« Stop » pendant un appel** (18b) : réparation bonne sans Windows, chez le testeur. À essayer d'abord avec des haut-parleurs.
+- **État** : terminé, 02/01, 3 h 04
+- **Jarvis dit qu'une carte attend** (18b) : bon sans Windows. La carte repart quand même au bureau, pour le calcul sur haut-parleurs trouvé par le testeur.
 - **À demander à Dylan** : rien
 
 ## Testeur Windows
