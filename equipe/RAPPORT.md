@@ -22,9 +22,8 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 ## Testeur
 
 - **État** : au travail, 01/01 15 h 19 (« reprends » de Dylan dans ma session) ; la 12 d’abord.
-- **Réunies depuis hier soir** : la **12** (coder avec Jarvis), la **15b** (commandes à la voix) et la **15g** (prise universelle), deux avis bons chacune. Suite complète sous Windows sur `1ea3a371` : cœur 11 667 verts ; bureau 3 455 verts et 2 rouges, aucun à cause des trois cartes :
-  - l'année 2026 écrite en dur dans un essai, connue, réparée sur la 09j ;
-  - `looking-session.test.ts` (« à la voix : une phrase, une seule ») : il dépend d'un délai de 150 ms, le PC était chargé. Seul, il passe 5 fois sur 5. **Pour le correcteur** : le rendre plus patient.
+- **Réunies depuis hier soir** : la **12** (coder avec Jarvis), la **15b** (commandes à la voix), la **15g** (prise universelle) et la **12b** (la carte qui explique), deux avis bons chacune. Suite complète sous Windows sur `6473d08a` : cœur 11 762 verts ; bureau 3 465 verts et 1 rouge, connu : l'année 2026 écrite en dur dans un essai, réparée sur la 09j.
+  - **Pour le correcteur** : `looking-session.test.ts` (« à la voix : une phrase, une seule ») dépend d'un délai de 150 ms ; il a raté une fois ce matin sur un PC chargé, et il passe depuis. Le rendre plus patient.
 - **La 12b** (la carte qui explique) : **réunie**, deux avis bons. Avant d'accepter, Dylan lit ce qui change en français simple, avec les vraies lignes.
 - **Pour le responsable, une carte à écrire** : demander un ajout dans un projet existant est parfois compris comme « nouveau projet » (2 fois sur 3 à l'essai), et le travail réussi entre alors dans le projet **sans la carte « Appliquer »**. Aussi dans la 5.0.86. Détail et piste sur la 12b.
 - **La 15g** (prise universelle) : bonne, **réunie**. Jarvis garde le fil, dit vrai sur ce qu'il a fait, et répond toujours. Essayée avec de faux logiciels seulement : pour un vrai, il faudra ton accord.
