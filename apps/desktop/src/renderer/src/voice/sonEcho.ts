@@ -77,7 +77,8 @@ function communs(eux: readonly string[], siens: readonly string[]): number {
 const seSuivent = (eux: readonly string[], siens: readonly string[]): boolean => siens.some((_, debut) => eux.every((mot, i) => debut + i < siens.length && similarWord(mot, siens[debut + i]!)));
 const aPeuPres = (eux: readonly string[], siens: readonly string[]): boolean => (eux.length < 3 ? seSuivent(eux, siens) : communs(eux, siens) / eux.length >= 0.75);
 
-/** Il demande de choisir : « 9 h 30 » ou « sur le PC » répond en reprenant ses mots. */
+const NOMBRES = new Set([...PETITS, ...Object.values(DIZAINES).join(' ').split(' '), 'cent', 'mille'].filter((mot) => mot !== 'un'));
+/** Il demande de choisir : « 9 h 30 » ou « du jazz » répond en reprenant ses mots. */
 const DEMANDE = /\?|\b(?:dis[- ]moi|choisis|lequel|laquelle|lesquels|lesquelles)\b/iu;
 /** Une heure ou un nombre compte pour un mot, quels que soient ses morceaux. */
 const ecrits = (texte: string): number => texte.replace(/\d(?:[\d\s.,:h]*\d)?/gu, 'n').match(/[\p{L}\p{N}]+/gu)?.length ?? 0;
@@ -102,6 +103,8 @@ export function sansSonEcho(entendu: string, dit: string | null, son: Coupure): 
   for (let n = Math.min(4, mots.length - 1); n >= 1; n -= 1) {
     for (let debut = mots.length - n; debut >= 0; debut -= 1) {
       const arret = mots.slice(debut, debut + n).join(' ');
+      // « annule le minuteur » est un ordre entier : seuls « stop » et « tais-toi » valent au milieu d'une phrase.
+      if (debut + n < mots.length && !/^(?:stop|tais)/iu.test(arret)) continue;
       const reste = motsDits([...mots.slice(0, debut), ...mots.slice(debut + n)].join(' '));
       if (demandeArret(arret) && !seSuivent(motsDits(arret), siens) && reste.length > 0 && aPeuPres(reste, siens)) return arret;
     }
@@ -111,8 +114,10 @@ export function sansSonEcho(entendu: string, dit: string | null, son: Coupure): 
   const demande = DEMANDE.test(dit);
   // Un bruit long l'a coupé, et seule la fin de sa phrase s'est entendue : au moins quatre mots, exactement les siens.
   if (son.continue) return !demande && eux.length >= 4 && seSuivent(eux, siens) ? '' : entendu;
-  if (demande && (son.commeElle || ecrits(entendu) < 3)) return entendu;
-  // Un ou deux mots aussi forts que les siens à elle (« pourquoi ? ») : d'elle, sauf un nombre qu'il vient de lire.
-  if (eux.length < 3 && son.commeElle && !/\d/.test(entendu)) return entendu;
+  if (demande && ecrits(entendu) < 3) return entendu;
+  // Aussi fort qu'elle d'habitude : un ou deux mots (« pourquoi ? ») sont d'elle, sauf un nombre qu'il vient de lire ;
+  // et un nombre qu'il n'a pas dit le corrige.
+  const nombres = eux.filter((mot) => NOMBRES.has(mot));
+  if (son.commeElle && (eux.length < 3 ? nombres.length === 0 : nombres.some((mot) => !siens.includes(mot)))) return entendu;
   return aPeuPres(eux, siens) ? '' : entendu;
 }

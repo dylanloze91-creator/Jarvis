@@ -29,6 +29,9 @@ const PLUS_FORT_AU_DEBUT = 5;
 const CONNUE = Math.round(1.8 / TRANCHE_S);
 /** La personne ne parle pas toujours aussi fort. */
 const COMME_ELLE = 0.7;
+/** Au début de sa phrase, un peu plus de la moitié de sa voix à elle suffit ; et un son cinq fois plus bas qu'elle n'est jamais elle. */
+const PRESQUE_ELLE = 0.6;
+const PAS_ELLE = 0.2;
 /** Coupé, il se tait : passé ce délai (le haut-parleur, la pièce), ce qui s'entend encore n'est plus lui. */
 const PLUS_LUI = Math.round(0.35 / TRANCHE_S);
 
@@ -83,10 +86,11 @@ export class CouperLaParole {
     // Trop tôt pour savoir ce que le micro reçoit de lui.
     if (avant < AVANT) return false;
     // Le plus souvent, rien n'est assez fort : le reste du calcul ne sert à rien.
-    if (!this.assez(avant, END_OF_SPEECH_RMS)) return false;
+    const plancher = Math.max(END_OF_SPEECH_RMS, this.elle * PAS_ELLE);
+    if (!this.assez(avant, plancher)) return false;
     const lui = volume(this.tranches.slice(0, avant));
     const prudent = lui * (PLUS_FORT_AU_DEBUT + (PLUS_FORT - PLUS_FORT_AU_DEBUT) * Math.min(1, (avant - AVANT) / (CONNUE - AVANT)));
-    return this.assez(avant, Math.max(END_OF_SPEECH_RMS, lui * PLUS_FORT, this.elle > 0 ? Math.min(prudent, this.elle * COMME_ELLE) : prudent));
+    return this.assez(avant, Math.max(plancher, lui * PLUS_FORT, this.elle > 0 ? Math.min(prudent, this.elle * PRESQUE_ELLE) : prudent));
   }
 
   private assez(avant: number, seuil: number): boolean {
@@ -112,7 +116,9 @@ export class CouperLaParole {
 
   /** La voix a continué après qu'il s'est tu : ce n'était pas la sienne. */
   get continue(): boolean {
-    return enSuite(this.phrase.slice(PLUS_LUI).map((x) => x > END_OF_SPEECH_RMS)) >= ASSEZ;
+    // Une télé dans la pièce ne compte pas : il faut un son comparable à celui qui l'a coupé.
+    const assez = Math.max(END_OF_SPEECH_RMS, this.ouverture * 0.3);
+    return enSuite(this.phrase.slice(PLUS_LUI).map((x) => x > assez)) >= ASSEZ;
   }
 
   /** Ce qui l'a coupé était aussi fort que la personne d'habitude. */

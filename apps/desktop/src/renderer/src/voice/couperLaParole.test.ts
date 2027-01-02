@@ -33,6 +33,10 @@ describe('il parle sur des haut-parleurs, le micro reste ouvert (18b)', () => {
     return lui;
   };
 
+  it('dix fois plus bas qu’elle, il ne se coupe jamais, même s’il commence presque muet', () => {
+    for (const bas of [0.4, 0.15, 0.05]) expect(coupe(apresElle(0.15), voix(3, monte(0.015, bas)))).toBe(false);
+  });
+
   it('elle parle dès le début de sa réponse : elle le coupe, comme d’habitude', () => {
     for (const debut of [0.5, 1]) expect(coupe(apresElle(0.1), avec(voix(4, () => 0.03), debut, voix(3, () => 0.1)))).toBe(true);
     expect(coupe(apresElle(0.1), avec(voix(3, () => 0.03), 1, stop(0.1)))).toBe(true);

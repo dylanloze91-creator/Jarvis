@@ -73,14 +73,19 @@ describe('ce que le micro reprend de Jarvis pendant un appel (18b)', () => {
     ['ajoute du lait à la liste de courses', 'J’ai ajouté du pain à la liste de courses.'],
     ['sur le PC', 'Sur la Devialet ou sur le PC ?'],
     ['celle de la chambre', 'Tu veux la lumière du salon ou celle de la chambre ?'],
+    ['annule le minuteur de 10 minutes', 'C’est parti pour un minuteur de 10 min.'],
+    ['arrête la musique', 'Je mets la musique dans le salon.'],
+    ['laisse la lumière du salon', 'J’ai allumé la lumière du salon.'],
     ['et après', 'Le soleil descend, et après le coucher le ciel rougit.'],
   ])('« %s » dit par quelqu’un pendant « %s » n’est pas pris pour lui', (entendu, dit) => expect(sansSonEcho(entendu, dit, QUELQU_UN)).toBe(entendu));
 
   it('un mot court, aussi fort que la personne d’habitude, est d’elle ; un nombre qu’il vient de lire, non', () => {
     const fort = { continue: false, commeElle: true };
     expect(sansSonEcho('Pourquoi ?', 'Le bleu se disperse, c’est pourquoi le ciel est bleu.', fort)).toBe('Pourquoi ?');
-    expect(sansSonEcho('sur le PC', 'Sur la Devialet ou sur le PC ?', fort)).toBe('sur le PC');
-    expect(sansSonEcho('12 fois', '12 × 14 = 168.', fort)).toBe('');
+    expect(sansSonEcho('demain à 10 heures', 'C’est noté, je te rappelle demain à 9 h.', fort)).toBe('demain à 10 heures');
+    for (const echo of ['12 fois', 'Douze fois', 'cent soixante', '12 fois 14 égale']) expect(sansSonEcho(echo, '12 × 14 = 168.', fort)).toBe('');
+    // Haut-parleurs aussi forts qu'elle : il ne répond pas à sa propre question.
+    expect(sansSonEcho('Sur la Devialet', 'Sur la Devialet ou sur le PC ?', fort)).toBe('');
   });
 
   it('« stop » au milieu de ses mots, ou suivi de « s’il te plaît »', () => {

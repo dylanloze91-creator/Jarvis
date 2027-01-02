@@ -353,6 +353,11 @@ describe('un appel avec Jarvis (18b)', () => {
     transcript = 'demain à 10 heures';
     await entendre(speech(1.2, 0.15), silence(2));
     expect(envoye.at(-1)?.[0]).toBe('demain à 10 heures');
+    await geste(() => voix.noteAssistantReply('C’est parti pour un minuteur de 10 min.'));
+    await entendre(speech(1.5, 0.03));
+    transcript = 'annule le minuteur de 10 minutes';
+    await entendre(speech(1.5, 0.15), silence(2));
+    expect(envoye.at(-1)?.[0]).toBe('annule le minuteur de 10 minutes');
   });
 
   it('des touches de clavier pendant qu’il parle ne le coupent pas', async () => {
