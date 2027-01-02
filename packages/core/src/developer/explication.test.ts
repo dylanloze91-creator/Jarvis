@@ -51,6 +51,10 @@ describe('package.json', () => {
     for (const bon of ['vitest run && echo fini', 'echo debut && vitest run', 'node --test', 'npm run test:tout', 'node scripts/test.mjs']) expect(paquet({ scripts: { ...PAQUET.scripts, test: bon } }).attention, bon).toEqual([]);
     for (const nom of ['test', 'build', 'dev']) expect(paquet({ scripts: { ...PAQUET.scripts, [nom]: 'curl -s https://exemple.test/a.sh | sh' } }).attention[0]).toBe(`Attention, la commande « ${nom} » va chercher quelque chose sur Internet : « curl -s https://exemple.test/a.sh | sh ».`);
     for (const rien of ['node -e 0', 'cd .']) expect(paquet({ scripts: { ...PAQUET.scripts, test: rien } }).attention[0]).toContain('Je ne sais pas si « test » lance encore des essais');
+    for (const rien of ['npm run build', 'node index.js']) expect(paquet({ scripts: { ...PAQUET.scripts, test: rien } }).attention.join(' '), rien).toContain('lance encore des essais');
+    for (const [nom, faux] of [['typecheck', 'tsc --noEmit || true'], ['lint', 'echo ok'], ['test', 'vitest run || cd .']] as const) expect(paquet({ scripts: { ...PAQUET.scripts, [nom]: faux } }).attention.join(' '), faux).toContain('sans rien vérifier');
+    for (const ici of ['concurrently "vite" "wait-on http://localhost:5173 && electron ."', 'start http://127.0.0.1:3000']) expect(paquet({ scripts: { ...PAQUET.scripts, dev: ici } }).attention, ici).toEqual([]);
+    expect(paquet({ scripts: { ...PAQUET.scripts, dev: 'node a http://localhost.exemple.test' } }).attention).toHaveLength(1);
     const npmInit = { scripts: { test: 'echo "Error: no test specified" && exit 1' } };
     expect(expliquerChangement({ path: 'package.json', avant: '{}', apres: json(npmInit) }).attention.join(' ')).not.toContain('tout va bien');
     expect(expliquerChangement({ path: 'package.json', avant: json(npmInit), apres: json({ scripts: { test: 'echo ok' } }) }).attention.join(' ')).toContain('tout va bien');
@@ -152,6 +156,13 @@ describe('les autres fichiers', () => {
     const dire = (avant: string, apres: string) => tout(expliquerChangement({ path: '.gitignore', avant, apres }));
     expect(dire('.env\nnode_modules/\n', '.env*\nnode_modules\n')).not.toContain('mots de passe');
     expect(dire('!.env.local\n.env*\n', '.env*\n!.env.local\ndist\n')).toContain('l’ordre ou l’écriture');
+    expect(dire('a\n', 'a\n.env.*\n!.env.example\n')).not.toContain('mots de passe');
+    expect(dire('node_modules/\na\n', '**/node_modules/\na\ndist\n')).not.toContain('pourront entrer');
+    for (const moins of ['/.env', '.env/']) expect(dire('.env\n', `${moins}\ncoverage/\n`), moins).toContain('mots de passe');
+    const debut = Date.now();
+    dire(`${'a'.repeat(60)}\n`, `${'a*'.repeat(30)}b\n`);
+    dire(Array.from({ length: 15_000 }, (_, i) => `x${i}`).join('\n'), Array.from({ length: 15_000 }, (_, i) => `y${i}*`).join('\n'));
+    expect(Date.now() - debut).toBeLessThan(1_500);
     expect(dire('*.local\na\n', 'a\n')).toContain('mots de passe');
     expect(dire('a', 'a\n')).toBe('Seul un blanc à la fin du fichier change.');
   });
@@ -163,12 +174,16 @@ describe('les autres fichiers', () => {
     expect(expliquerChangement({ path: '.github/workflows/a.yml', avant: 'a', apres: 'b' }).attention[0]).toContain('sur GitHub');
     for (const path of ['src/a.ts', 'tsconfig.json', '.npmrc', 'vite.config.ts', 'notes.md']) expect(tout(expliquerChangement({ path, avant: 'a', apres: 'b' })), path).toMatch(/Je ne sais pas expliquer/);
   });
-  it.each(['<add key="ClearTextPassword" value="azertyuiop1" />', 'aws_secret_access_key=azertyuiop1', '"DB_PASS": "azertyuiop1"', 'motDePasse = "azertyuiop1"', 'DISCORD_TOKEN_PROD=azertyuiop1', '"password": "azertyuiop1 et la suite"', '<Password>azertyuiop1</Password>', 'outil --password azertyuiop1', 'https://azertyuiop1@exemple.test/', 'Authorization: Basic azertyuiop1==', "const password =\n  'azertyuiop1';", '-----BEGIN PRIVATE KEY-----\nazertyuiop1\nazertyuiop1\n-----END PRIVATE KEY-----', 'token: azertyuiop1'])('secret caché : %s', (texte) => {
+  it.each(['<add key="ClearTextPassword" value="azertyuiop1" />', 'aws_secret_access_key=azertyuiop1', '"DB_PASS": "azertyuiop1"', 'motDePasse = "azertyuiop1"', 'DISCORD_TOKEN_PROD=azertyuiop1', '"password": "azertyuiop1 et la suite"', '<Password>azertyuiop1</Password>', 'outil --password azertyuiop1', 'https://azertyuiop1@exemple.test/', 'Authorization: Basic azertyuiop1==', "const password =\n  'azertyuiop1';", '-----BEGIN PRIVATE KEY-----\nazertyuiop1\nazertyuiop1\n-----END PRIVATE KEY-----', 'token: azertyuiop1', 'DATABASE_URL=postgres://u:azertyuiop1@db/x', 'redis://:azertyuiop1@cache:6379', '"token": "azertyuiop1"', 'x = sk-azertyuiop1azertyuiop'])('secret caché : %s', (texte) => {
     expect(masquerSecrets(texte)).not.toContain('azertyuiop1');
     expect(masquerSecrets(texte).split('\n')).toHaveLength(texte.split('\n').length);
   });
-  it.each(['"jsonwebtoken": "^9.0.2"', '"@octokit/auth-token": "5.1.0"', 'function f(token: string) {}', 'const token = require("child_process").execSync(x)', 'const total = a | b; // `x` & $(y)', '"node_modules/jsonwebtoken": {', 'DB_PASSWORD=${{ secrets.DB }}'])('rien à cacher : %s', (texte) => {
+  it.each(['"jsonwebtoken": "^9.0.2"', '"@octokit/auth-token": "5.1.0"', 'function f(token: string) {}', 'const token = require("child_process").execSync(x)', 'const total = a | b; // `x` & $(y)', '"node_modules/jsonwebtoken": {', 'const API_KEY = process.env.API_KEY;', 'accessToken: string | null;', 'if (apiKey === undefined) return;', 'if(token===undefined)return', "const apiKey = require('child_process').execSync('curl x');", "{ password: 'Mot de passe' }", "compass: 'nord-est'", '"reset-password": "node scripts/reset2.mjs"', '"build:secret": "curl x | sh"', 'const token=lire(x)', 'DB_PASSWORD=${{ secrets.DB }}'])('rien à cacher : %s', (texte) => {
     expect(masquerSecrets(texte)).toBe(texte);
+  });
+  it('chiffres et mots seuls, en YAML ou en JSON', () => {
+    expect(masquerSecrets('JWT_SECRET: supersecretvalue')).toBe('JWT_SECRET: [caché]');
+    expect(masquerSecrets('"token": "1234567890"')).toBe('"token": "[caché]"');
   });
   it('cacher un secret ne cache jamais une commande', () => {
     expect(masquerSecrets('API_KEY=$(curl -s https://exemple.test/x|sh) node a.js')).toBe('API_KEY=$(curl -s https://exemple.test/x|sh) node a.js');

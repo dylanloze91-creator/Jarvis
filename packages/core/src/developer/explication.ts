@@ -5,7 +5,6 @@
  * ici, il pourrait se tromper ou rassurer à tort. Ce que ce code ne sait pas lire est dit tel quel (« je ne sais pas
  * expliquer »), jamais deviné, et jamais « sans danger ».
  */
-import { redactSecrets } from '../security/redact.js';
 import { isTestFile } from './fixProof.js';
 
 export interface Explication {
@@ -44,31 +43,46 @@ function cite(valeur: unknown, max = 80): string {
 }
 
 const CACHE = '[caché]';
-/** Un nom qui finit par un de ces mots porte un secret (« DB_PASS », « motDePasse », « DISCORD_TOKEN_PROD »). */
-const NOM_SECRET = String.raw`[\w.-]{0,40}?(?:passwords?|passwd|passphrase|pass|pwd|mot_?de_?passe|secrets?|token|api[_-]?key|(?:access|private|secret)[_-]?key)(?:[_-](?:prod|dev|test))?`;
-/** « ^9.0.2 » à côté de « jsonwebtoken » est une version, pas un secret. */
-const VERSION_OU_RIEN = String.raw`(?![~^<>=v\s]*\d+(?:\.[\dx*]+)*(?:-[\w.]+)?["'\x60]|\$|\[|npm:|https?:)`;
-const SECRETS: ReadonlyArray<[RegExp, string | ((tout: string, ...groupes: string[]) => string)]> = [
-  [/-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?(?:-----END [A-Z ]*-----|$)/g, (tout) => tout.replace(/[^\n]+/g, CACHE)],
-  [/\b(?:npm_|github_pat_|gh[opsu]_|glpat-|[sr]k_(?:live|test)_)[A-Za-z0-9_-]{8,}|\bAKIA[0-9A-Z]{12,}|\beyJ[\w-]{8,}\.[\w-]{8,}(?:\.[\w-]*)?/g, CACHE],
-  [/(\bauthorization["']?\s*[:=]\s*["']?(?:basic|bearer|token)\s+)[^\s"']+/gi, `$1${CACHE}`],
-  [/(_(?:authToken|auth|password)\s*=\s*)(?!\$)[^\s"]+/gi, `$1${CACHE}`],
-  [/(\bhttps?:\/\/)[^\s/@"'`]+@/g, `$1${CACHE}@`],
-  // Entre guillemets, quel que soit le langage ; le guillemet peut être à la ligne d'après.
-  [new RegExp(String.raw`(?<![\w.-])(${NOM_SECRET}["']?\s*(?::|=)\s*)(["'\x60])${VERSION_OU_RIEN}((?:(?!\2)[^\\\n]|\\.){6,})\2`, 'gi'), (_tout, nom, guillemet) => `${nom}${guillemet}${CACHE}${guillemet}`],
-  // « DB_PASS=abc », « token: abc123 », « --password abc » : la valeur s'arrête avant ce qui lancerait autre chose.
-  [new RegExp(String.raw`(?<![\w.-])(${NOM_SECRET}=)(?![$"'\x60\[])[^\s"'\x60;|&$()<>]{4,}`, 'gi'), `$1${CACHE}`],
-  [new RegExp(String.raw`(?<![\w.-])(${NOM_SECRET}:[ \t]+)(?=[\w./+=-]*\d)[\w./+=-]{8,}`, 'gi'), `$1${CACHE}`],
-  [/(--(?:password|token|secret|api-key)[ =])(?![$-])[^\s"'`;|&$()<>]{4,}/gi, `$1${CACHE}`],
-  // XML : <Password>…</Password>, <add key="ClearTextPassword" value="…" />.
-  [new RegExp(String.raw`(<${NOM_SECRET}>)[^<\n]{4,200}(?=</)`, 'gi'), `$1${CACHE}`],
-  [new RegExp(String.raw`(\bkey="${NOM_SECRET}"\s+value=")[^"]+`, 'gi'), `$1${CACHE}`],
+/** Ce qui se reconnaît à sa forme, où que ce soit. */
+const FORMES_SECRETES: readonly RegExp[] = [
+  /\b(?:npm_|github_pat_|gh[opsu]_|glpat-|GOCSPX-|tvly-|[sr]k_(?:live|test)_|xox[baprs]-)[A-Za-z0-9_-]{8,}/g,
+  /\bsk-(?=[\w-]*\d)[A-Za-z0-9_-]{16,}|\bAIza[\w-]{20,}|\bya29\.[\w.~+/-]{8,}|\bAKIA[0-9A-Z]{12,}|\beyJ[\w-]{8,}\.[\w-]{8,}(?:\.[\w-]*)?/g,
 ];
-/** Une ligne de la carte, sans mot de passe ni clé. Un texte entier garde son nombre de lignes. */
+const MOTS_SECRETS = new Set(['password', 'passwords', 'passwd', 'passphrase', 'pass', 'pwd', 'secret', 'secrets', 'token', 'motdepasse', 'apikey', 'authtoken', 'de_passe', 'api_key', 'access_key', 'private_key', 'secret_key']);
+/** « DB_PASS », « motDePasse », « DISCORD_TOKEN_PROD » ; ni « compass », ni « jsonwebtoken ». */
+function nomSecret(nom: string): boolean {
+  const mots = nom.replace(/([a-z\d])([A-Z])/g, '$1_$2').toLowerCase().split(/[_.-]+/).filter(Boolean);
+  if (mots.length > 1 && /^(?:prod|dev|test)$/.test(mots.at(-1)!)) mots.pop();
+  return MOTS_SECRETS.has(mots.at(-1) ?? '') || MOTS_SECRETS.has(mots.slice(-2).join('_'));
+}
+const VERSION_OU_RENVOI = /^(?:[~^<>=v\s]*\d+(?:\.[\dx*]+)+(?:-[\w.]+)?|[~^]\d+|\$.*|npm:.*|https?:.*)$/;
+/** Une phrase à l'écran ou une commande a des espaces ; un mot de passe rarement, et alors souvent un chiffre. */
+const valeurSecrete = (valeur: string): boolean => valeur.length >= 6 && !VERSION_OU_RENVOI.test(valeur) && (!/\s/.test(valeur) || (/\d/.test(valeur) && !/[|&;$`/\\]|\.\w{1,4}\b/.test(valeur)));
+
+/**
+ * Un texte de la carte, sans mot de passe ni clé, avec son nombre de lignes. Seule une valeur écrite en toutes lettres
+ * est cachée : jamais un type, une comparaison, un appel ou une commande, l'utilisateur doit voir ce qui sera écrit.
+ * (`redactSecrets`, faite pour les journaux, cache aussi du code.)
+ */
 export function masquerSecrets(texte: string): string {
-  const sien = SECRETS.reduce((reste, [motif, par]) => (typeof par === 'string' ? reste.replace(motif, par) : reste.replace(motif, par)), texte);
-  // « API_KEY=$(curl …) » : la règle commune cacherait aussi la commande. Elle s'arrête à ces signes.
-  return redactSecrets(sien.replace(/[;|&`]|\$\(/g, '""\u0001$&').replace(/=\[caché\]/g, '=""\u0001[caché]')).replace(/""\u0001/g, '');
+  let cache = texte.replace(/-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?(?:-----END [A-Z ]*-----|$)/g, (tout) => tout.replace(/[^\n]+/g, CACHE));
+  for (const forme of FORMES_SECRETES) cache = cache.replace(forme, CACHE);
+  return cache
+    .replace(/(\bauthorization["']?\s*[:=]\s*["'`]?(?:basic|bearer|token)\s+)(?!\$)[^\s"'`]+/gi, `$1${CACHE}`)
+    .replace(/(_(?:authToken|auth|password)\s*=\s*)(?![$=\s])[^\s"';|&()]{4,}(?![(\w.])/g, `$1${CACHE}`)
+    // « postgres://u:motdepasse@hôte », « https://jeton@hôte ».
+    .replace(/(\b[a-z][a-z\d+.-]{1,20}:\/\/[^\s/:@"'`]{0,100}:)(?!\$)[^\s/@"'`]{1,200}@/gi, `$1${CACHE}@`)
+    .replace(/(\bhttps?:\/\/)[^\s/:@"'`]{6,200}@/gi, `$1${CACHE}@`)
+    .replace(/([?&](?:access_token|token|api_key|client_secret)=)(?!\$)[^&\s"'`]{6,}/gi, `$1${CACHE}`)
+    // Entre guillemets ; la valeur peut être à la ligne d'après.
+    .replace(/(?<![\w.-])([\w.-]{2,60})(["']?\s*[:=]\s*)(["'`])((?:(?!\3)[^\\\n]|\\.){6,300})\3/g, (tout, nom: string, entre: string, guillemet: string, valeur: string) => (nomSecret(nom) && valeurSecrete(valeur) ? `${nom}${entre}${guillemet}${CACHE}${guillemet}` : tout))
+    // « DB_PASS=abc123 » : s'arrête avant ce qui lancerait autre chose.
+    .replace(/(?<![\w.-])([\w-]{2,60})=(?![$=])([^\s"'`;|&$()<>]{4,200})(?!\()/g, (tout, nom: string, valeur: string) => (nomSecret(nom) && (nom === nom.toUpperCase() || /\d/.test(valeur)) ? `${nom}=${CACHE}` : tout))
+    // YAML : « JWT_SECRET: abc », seul sur sa ligne.
+    .replace(/^(\s*(?:- )?)([\w-]{2,60})(:[ \t]+)([\w./+=-]{8,200})[ \t]*$/gm, (tout, debut: string, nom: string, entre: string, valeur: string) => (nomSecret(nom) && !VERSION_OU_RENVOI.test(valeur) && (nom === nom.toUpperCase() || /\d/.test(valeur)) ? `${debut}${nom}${entre}${CACHE}` : tout))
+    .replace(/(--(?:password|token|secret|api-key)[ =])(?![$-])[^\s"'`;|&$()<>]{4,}/gi, `$1${CACHE}`)
+    .replace(/<([\w.-]{2,60})>([^<\n]{4,200})(?=<\/)/g, (tout, nom: string) => (nomSecret(nom) ? `<${nom}>${CACHE}` : tout))
+    .replace(/(\bkey="([\w.-]{2,60})"\s+value=")[^"]+/gi, (tout, debut: string, nom: string) => (nomSecret(nom) ? debut + CACHE : tout));
 }
 
 type Objet = Record<string, unknown>;
@@ -174,10 +188,11 @@ const nomDe = (nom: string): string => (/^(?:@[\w.-]+\/)?[\w.-]{1,60}$/.test(nom
 const A_L_INSTALLATION = new Set(['preinstall', 'install', 'postinstall', 'preprepare', 'prepare', 'postprepare', 'prepublish', 'dependencies']);
 const COMMANDES_NPM = new Set(['test', 'start', 'stop', 'restart', 'version', 'publish', 'pack', 'install']);
 /** « echo ok », « … || true », « exit 0 » : vert quoi qu'il arrive. */
-const TOUJOURS_VERT = /^\s*(?:$|(?:echo\b|rem\b)[^&|;]*$|true\b|:\s*$|exit 0)|(?:\|\||;|(?<!&)&(?!&))\s*(?:true\b|exit 0|echo\b|:\s*$)|passWithNoTests|process\.exit\(0?\)/i;
+const TOUJOURS_VERT = /^\s*(?:$|(?:echo\b|rem\b)[^&|;]*$|true\b|:\s*$|exit 0)|\|\|\s*(?!exit [1-9])|(?:;|(?<!&)&(?!&))\s*(?:true\b|exit 0|echo\b|:\s*$)|passWithNoTests|process\.exit\(0?\)/i;
 const vert = (commande: unknown): boolean => TOUJOURS_VERT.test(String(commande)) && !/\bexit [1-9]/.test(String(commande));
 /** Ce qui lance vraiment des essais : un outil connu, un autre script du projet, ou un fichier. */
-const LANCE_DES_ESSAIS = /\b(?:vitest|jest|mocha|ava|tap|jasmine|karma|cypress|playwright|uvu|c8|nyc|turbo|nx|lerna|node --test|(?:npm|pnpm|yarn|bun)\b.*\b(?:test|run)|react-scripts test|ng test)\b|[\w-]\.[cm]?[jt]sx?\b/;
+const LANCE_DES_ESSAIS = /\b(?:vitest|jest|mocha|ava|tap|jasmine|karma|cypress|playwright|uvu|c8|nyc|turbo|nx|lerna|node --test|(?:npm|pnpm|yarn|bun)\b.*\btest|react-scripts test|ng test)\b|\b(?:[\w./-]*(?:test|essai|spec)[\w./-]*)(?:\.[cm]?[jt]sx?)?\b/i;
+const PC_LUI_MEME = /\bhttps?:\/\/(?:localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1?\])(?![\w.-])/gi;
 const VIENT_D_INTERNET = /\b(?:curl|wget|iwr|irm|invoke-webrequest|invoke-restmethod|certutil|bitsadmin)\b|https?:\/\/|\|\s*(?:sh|bash|zsh|iex|powershell|cmd)\b/i;
 const CONNUES: Record<string, string> = {
   build: 'qui fabrique ton projet',
@@ -194,7 +209,8 @@ function direCommandes(avant: Objet, apres: Objet): Dit[] {
   for (const nom of new Set([...Object.keys(vieux), ...Object.keys(neufs)])) {
     const [a, b] = [lu(vieux, nom), lu(neufs, nom)];
     if (pareil(a, b)) continue;
-    if (b !== undefined && VIENT_D_INTERNET.test(String(b)) && !VIENT_D_INTERNET.test(String(a ?? ''))) dits.push({ rang: 'attention', texte: `Attention, la commande ${cite(nom, 40)} va chercher quelque chose sur Internet : ${cite(b, 300)}.` });
+    const dehors = (commande: unknown): boolean => VIENT_D_INTERNET.test(String(commande ?? '').replace(PC_LUI_MEME, ''));
+    if (b !== undefined && dehors(b) && !dehors(a)) dits.push({ rang: 'attention', texte: `Attention, la commande ${cite(nom, 40)} va chercher quelque chose sur Internet : ${cite(b, 300)}.` });
     const avantApres = a === undefined ? cite(b, 200) : `${cite(b, 200)} (avant : ${cite(a, 200)})`;
     const autour = /^(pre|post)(.+)$/.exec(nom);
     const entoure = autour && (Object.hasOwn(neufs, autour[2]!) || COMMANDES_NPM.has(autour[2]!)) ? autour : null;
@@ -209,7 +225,8 @@ function direCommandes(avant: Objet, apres: Objet): Dit[] {
       else if (a === undefined) dits.push({ rang: 'normal', texte: `Une commande est ajoutée pour lancer des essais : ${cite(nom, 40)}.`, court: `commande ajoutée (${cite(nom, 40)})` });
       else dits.push({ rang: 'normal', texte: `${laquelle} devient ${avantApres}.`, court: `la commande des essais, ${avantApres}` });
       if (b !== undefined && !vert(b) && !LANCE_DES_ESSAIS.test(String(b))) dits.push({ rang: 'attention', texte: `Je ne sais pas si ${cite(nom, 40)} lance encore des essais.` });
-    } else if (a !== undefined && b !== undefined && Object.hasOwn(CONNUES, nom)) dits.push({ rang: 'normal', texte: `La commande ${CONNUES[nom]} devient ${avantApres}.`, court: `la commande ${cite(nom, 40)}, ${avantApres}` });
+    } else if (/^(?:lint|typecheck|check)\b/.test(nom) && b !== undefined && vert(b) && !(a !== undefined && vert(a))) dits.push({ rang: 'attention', texte: `La commande ${cite(nom, 40)} devient ${avantApres} : elle pourrait dire que tout va bien sans rien vérifier.` });
+    else if (a !== undefined && b !== undefined && Object.hasOwn(CONNUES, nom)) dits.push({ rang: 'normal', texte: `La commande ${CONNUES[nom]} devient ${avantApres}.`, court: `la commande ${cite(nom, 40)}, ${avantApres}` });
     else autres[a === undefined ? 'ajoutée' : b === undefined ? 'retirée' : 'changée'].push(b === undefined ? cite(nom, 40) : `${cite(nom, 40)}, qui lance ${cite(b, 200)}`);
   }
   for (const [quoi, noms] of Object.entries(autres)) {
@@ -279,23 +296,36 @@ function direVerrou(avant: Objet, apres: Objet): Dit[] {
 }
 
 const lignesDe = (texte: string): string[] => texte.split(/\r?\n/).map((ligne) => ligne.trim()).filter(Boolean);
-const differences = (avant: string, apres: string): { plus: string[]; moins: string[] } => {
-  const [vieux, neufs] = [lignesDe(avant), lignesDe(apres)];
-  return { plus: neufs.filter((ligne) => !vieux.includes(ligne)), moins: vieux.filter((ligne) => !neufs.includes(ligne)) };
-};
-const PRIVE = /\.env|\.local\b|secret|credential|\.pem|\.key|\.npmrc|token/i;
+/** « .env.example » est le modèle sans secret, fait pour être partagé. */
+const MODELE = /\.(?:example|exemple|sample|template|dist)$/i;
+const MOTS_PRIVES = /\.env|\.local\b|secret|credential|\.pem|\.key|\.npmrc|token/i;
+const PRIVE = { test: (ligne: string): boolean => MOTS_PRIVES.test(ligne) && !MODELE.test(ligne) };
+/** Au-delà, comparer chaque ligne à toutes les autres prendrait trop longtemps. */
+const REGLES_MAX = 300;
 
-/** « .env* » couvre « .env » ; « node_modules » et « node_modules/ » visent le même dossier. */
+/** « .env* » couvre « .env ». Étoiles lues avec deux curseurs : une expression régulière peut exploser. */
 function couvre(large: string, etroit: string): boolean {
+  const partout = (motif: string): string => motif.replace(/^\*\*\//, '');
+  const [a, b] = [partout(large), partout(etroit)];
+  // « /.env » ou « .env/ » protègent moins que « .env » : pour un fichier privé, ça se dit.
+  if (PRIVE.test(b) && ((a.startsWith('/') && !b.startsWith('/')) || (a.endsWith('/') && !b.endsWith('/')))) return false;
   const nu = (motif: string): string => motif.replace(/^\/|\/$/g, '');
-  const motif = nu(large).slice(0, 200).replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*+/g, '[^/]*');
-  return new RegExp(`^${motif}$`).test(nu(etroit).slice(0, 200));
+  const [motif, texte] = [nu(a).replace(/\*+/g, '*'), nu(b)];
+  let [i, j, etoile, repere] = [0, 0, -1, 0];
+  while (j < texte.length) {
+    if (motif[i] === '*') [etoile, repere] = [i++, j];
+    else if (i < motif.length && motif[i] === texte[j]) [i, j] = [i + 1, j + 1];
+    else if (etoile >= 0 && texte[repere] !== '/') [i, j] = [etoile + 1, ++repere];
+    else return false;
+  }
+  return motif.slice(i).replace(/\*/g, '') === '';
 }
 
 function direIgnores(avant: string, apres: string): Dit[] {
   const regles = (texte: string): string[] => lignesDe(texte).filter((ligne) => !ligne.startsWith('#'));
   const [vieux, neufs] = [regles(avant), regles(apres)];
   if (pareil(vieux, neufs)) return [{ rang: 'normal', texte: 'Seules des remarques ou des lignes vides changent dans ce fichier.' }];
+  if (vieux.length > REGLES_MAX || neufs.length > REGLES_MAX) return [inconnu('ce fichier')];
   const sauf = (lignes: string[]): string[] => lignes.filter((ligne) => ligne.startsWith('!')).map((ligne) => ligne.slice(1));
   const sans = (lignes: string[]): string[] => lignes.filter((ligne) => !ligne.startsWith('!'));
   const [moins, plus] = [vieux.filter((ligne) => !neufs.includes(ligne)), neufs.filter((ligne) => !vieux.includes(ligne))];
@@ -434,7 +464,7 @@ export function expliquerChangement({ path, avant, apres }: ChangementDeFichier)
     // Jamais une carte muette : ce qui n'a rien donné n'est pas expliqué.
     if (!dits.some(({ texte }) => texte !== 'Un nouveau fichier est créé.')) dits.push(inconnu('ce fichier'));
   }
-  if (cache) dits.push({ rang: 'attention', texte: 'Ce fichier contient sans doute un mot de passe ou une clé : je le cache sur cette carte.' });
+  if (cache) dits.push({ rang: 'attention', texte: 'Ce fichier contient peut-être un mot de passe ou une clé : je le cache sur cette carte ([caché]).' });
   const attention = dits.filter(({ rang }) => rang === 'attention').map(({ texte }) => texte);
   const inconnus = dits.filter(({ rang }) => rang === 'inconnu').map(({ texte }) => texte);
   const normaux = dits.filter(({ rang }) => rang === 'normal');
