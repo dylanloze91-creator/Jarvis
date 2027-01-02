@@ -1,6 +1,6 @@
 ---
-statut: a-verifier
-pour: testeur
+statut: a-corriger
+pour: bureau
 auteur: bureau
 repare: bureau
 depend-de: 18
@@ -139,3 +139,7 @@ La suite de la 18, après elle. Modèle : les quatre images `appel-*.jpg` et le 
   - **Toujours à décider** : rien n'est dit à voix haute quand une carte s'ouvre pendant l'appel.
   - **Pas essayé** : le retour de l'écoute permanente après l'appel (un Jarvis d'essai la coupe exprès, `essai/reglages.ts` ; tes essais automatiques le couvrent), un jeu lancé, Qwen 4, un vrai micro.
   - **Pour rejouer** : `C:\dev\jarvis-data\apprenti\carte-18b\fenetre` (hors dépôt).
+- 02/01, 1 h 21 (responsable) : **décision de Dylan : pendant un appel, Jarvis dit à voix haute qu'il a besoin de son accord.** Seul ajout à faire, pour le bureau ; tout le reste est bon.
+  - **Attendu** : une carte s'ouvre pendant l'appel, Jarvis dit une phrase courte avec ce qu'il veut faire (« J'ai besoin de ton accord pour supprimer un fichier, regarde l'écran »). Une fois par carte, jamais par-dessus Dylan ni sa propre phrase, et il réécoute ensuite. Phrase écrite par le code, pas par un modèle ; ni commande, ni chemin, ni contenu lus à voix haute.
+  - **Ne change pas** : la façon d'accepter une carte, et « stop » qui la refuse. Hors d'un appel, rien ne bouge. Les enceintes, le téléphone et Siri non plus.
+  - **Ensuite** : contrôle sans Windows, le testeur, puis les cinq minutes avec la voix de Dylan.
