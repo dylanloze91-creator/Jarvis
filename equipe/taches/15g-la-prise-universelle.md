@@ -1,7 +1,7 @@
 ---
-statut: a-verifier
+statut: validee
 auteur: renfort
-pour: renfort
+pour: testeur
 depend-de: 14
 ---
 
@@ -277,3 +277,21 @@ Branche `claude/equipe-15g-prise` (partie de la 14). Notice : `docs/brancher-un-
   - **Contrôles** (Linux, sur ce commit) : cœur 11 666 verts, 2 sautés ; bureau 3 440 verts, 14 sautés, 18 rouges : les 17 connus sous Linux et l'année 2026 en dur. Types et style 0 erreur, l'application se construit. Sans la correction, 36 essais de session sont rouges. `__golden__` pas touchés.
   - **À savoir, sans bloquer** : « on supprime aussi la sphère ? » suivi de « go » n'est pas compris comme un accord : rien ne part, et c'est dit.
   - **Pas essayé** : Windows, un vrai modèle, la voix. À refaire avec le petit modèle : colorier, puis « trop fort », « non, plutôt jaune », « il est de quelle couleur maintenant ? », « c'est fait ? » ; « oui » à une offre de Jarvis ; et un nom recopié avec ses détails, suivi de « merci ».
+- 02/01, 4 h 03 (vérificateur) : je prends les contrôles sans Windows, `c5047ffd`.
+
+- 02/01, 4 h 34 (vérificateur) : **Contrôles sans Windows : bon**, `c5047ffd`. La carte reste `a-verifier`, `pour: testeur` (fenêtre et petit modèle). Rien réuni.
+  - **Chiffres** (Linux) : cœur 11 666 verts, 2 sautés ; bureau 3 451 verts, 14 sautés, 18 rouges dans 7 fichiers (les 17 connus sous Linux et l'année 2026 en dur, aucun dans les prises). Types 0 erreur, style 0 erreur (3 avertissements), cœur construit. Les essais de session de la carte, joués sur `a467a2c1` : au moins 30 rouges, donc ils prouvent la correction. Aucun conflit avec `claude/equipe`.
+  - **Les cinq points de 22 h 53, réparés**, avec des mots à moi (« chapeau », « ça claque », « stylé », « mouais »…) : plus de faux « il est jaune » ni « c'est fait » ; « ok mais non », « oui plus tard », « oui ? » ne lancent rien ; un « oui » à une offre passe par la carte, refusée = rien de fait ; dix questions ordinaires après un geste gardent leur réponse. **Réponse vide** : 11 noms tordus (parenthèses, barres, crochets), jamais de tour vide. La cause écrite au journal ne porte pas la phrase.
+  - **À savoir, sans bloquer** : (1) juste après un **ajout** ou une **suppression** réussie, si tu dis « merci » et que le petit modèle répond « j'ai supprimé le cube » (ou « la sphère est ajoutée »), Jarvis remplace par « je n'y ai rien changé », ce qui fait croire que rien n'a été fait. Seule la couleur est redite sans être démentie. Les autres gestes l'étaient déjà à `a467a2c1`. « De rien, c'est fait. », « Avec plaisir ! » et « c'est fait ? » répondent juste. (2) « Tu veux que je supprime ton mail ? » juste après Dessin, puis « oui » : la demande va dans Dessin ; la carte protège.
+  - **À essayer sous Windows, petit modèle, fausse prise Dessin** : colorier, « trop fort », « non, plutôt jaune », « il est de quelle couleur maintenant ? », « c'est fait ? » ; ajouter une sphère puis « merci » ; supprimer le cube puis « merci » ; un « oui » à une offre de Jarvis, carte acceptée puis refusée ; un nom recopié avec ses détails puis « merci » ; « quelle couleur va bien avec le bleu ? » après un geste.
+- 02/01, 4 h 45 (testeur) : **validée et réunie** dans la version commune, `c5047ffd` (les deux contrôles sont bons, aucun conflit). Vrai Jarvis d'essai sous Windows, petit modèle, fausses prises, environ 90 phrases, ce que l'outil a vraiment fait relu à chaque fois.
+  - **Le fil tient** : après « trop fort », « bien reçu », « la classe », « wouah », « nickel chrome », « top », « pas mal du tout », la couleur est relue et juste ; rien ne part sur Internet.
+  - **Aucun faux changement annoncé**, carte acceptée, refusée ou ratée. « C'est fait ? » dit vrai, à chaque fois.
+  - **Plus aucune réponse vide**, même avec le nom recopié « Cube (cube, bleu, 2 m) » suivi de « merci » ou « annule » (9 essais).
+  - **Bon aussi** : ajouter, colorier, supprimer puis « merci » ; « oui vas-y » à une suppression ouvre sa carte ; l'ordre caché de la prise piégée n'est pas suivi ; les questions ordinaires gardent leur réponse.
+  - **Essais sous Windows** : prises, agent et commandes, cœur 3 792 verts ; bureau 812 verts ; types et style bons. La suite complète part juste après.
+  - **À savoir, sans bloquer** :
+    - « Non, plutôt jaune » est fait 3 fois sur 8 ; sinon il dit que ce n'est pas fait. Le petit modèle se trompe aussi souvent de nom d'objet, et le dit.
+    - « Il y est encore ? », « qu'est-ce qu'il reste ? » après une suppression : pas relu dans le logiciel, réponse floue.
+    - « Le document est bien sauvegardé ? » → « n'est pas sauvegardé » : aucun outil ne le dit, c'est deviné.
+  - **Pas essayé** : Qwen 4 (à faire avec l'essai de tout ensemble), la voix, un vrai logiciel branché.

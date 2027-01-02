@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { randomId } from '../types.js';
 import { expressTeam, routerSystemPrompt, routerUserPrompt } from '../agent/orchestra.js';
-import { ORCHESTRA_TEAMS, type OrchestraTeam } from '../agent/orchestraTeams.js';
+import { EQUIPES_DU_TRIEUR, ORCHESTRA_TEAMS, type OrchestraTeam } from '../agent/orchestraTeams.js';
 import { availableTeams } from '../agent/orchestra.js';
 import { examContamination, trieurTextSimilarity } from './similarity.js';
 import type { ExamLine } from './extract.js';
@@ -62,7 +62,7 @@ const TRAP_PAIRS: [OrchestraTeam, OrchestraTeam][] = [
 ];
 
 export function seedFor(index: number, salt = ''): TrieurSeed {
-  const teams = ORCHESTRA_TEAMS;
+  const teams = EQUIPES_DU_TRIEUR;
   const styles: TrieurSeed['style'][] = ['short', 'question', 'spoken', 'jarvis', 'followup', 'trap'];
   const team = teams[index % teams.length]!;
   const style = styles[(index + salt.length) % styles.length]!;
@@ -175,8 +175,8 @@ export function createGenerateContext(exam: ExamLine[]): GenerateContext {
 export function teamBalanceWarning(accepted: readonly GeneratedTrieurExample[]): string | null {
   const counts = Object.fromEntries(ORCHESTRA_TEAMS.map((team) => [team, 0])) as Record<OrchestraTeam, number>;
   for (const row of accepted) counts[row.team] += 1;
-  const min = Math.min(...ORCHESTRA_TEAMS.map((team) => counts[team]));
-  const max = Math.max(...ORCHESTRA_TEAMS.map((team) => counts[team]));
+  const min = Math.min(...EQUIPES_DU_TRIEUR.map((team) => counts[team]));
+  const max = Math.max(...EQUIPES_DU_TRIEUR.map((team) => counts[team]));
   if (max - min > 50) return 'déséquilibre fort entre équipes';
   return null;
 }

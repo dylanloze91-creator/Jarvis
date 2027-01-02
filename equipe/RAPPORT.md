@@ -24,7 +24,7 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 - **État** : au travail, 01/01 15 h 19 (« reprends » de Dylan dans ma session) ; la 12 d’abord.
 - **Réunies ce soir** : la **12** (coder avec Jarvis) et la **15b** (commandes à la voix), deux avis bons chacune. Suite complète sous Windows sur `85e5264a` : cœur 11 149 verts, bureau 3 191 verts et 1 rouge, connu : un essai où l'année 2026 est écrite en dur, réparé sur la 09j.
 - **Pour le responsable** : une petite carte à écrire. Quand Jarvis veut changer `package.json` (réglages et dépendances d'un projet), sa carte ne montre pas les lignes : on accepte sans voir. C'est aussi dans la version publiée. Cause sur la 12.
-- **La 15g** (prise universelle) : mes défauts d'hier soir sont réparés, mais elle repart au renfort : d'autres mots coupent encore le fil (correcteur), elle ne se construit plus avec la 15b, et quatre fois Jarvis n'a rien répondu.
+- **La 15g** (prise universelle) : bonne, **réunie**. Jarvis garde le fil, dit vrai sur ce qu'il a fait, et répond toujours. Essayée avec de faux logiciels seulement : pour un vrai, il faudra ton accord.
 - **La 18b** (l'appel) : Jarvis dit maintenant à voix haute qu'il attend ton accord, et « Stop » refuse : bon. Un défaut trouvé : sur haut-parleurs, quand il donne le résultat d'un calcul, il se coupe et se répond à lui-même. Rendue au bureau. L'essai de cinq minutes avec ta voix attend cette réparation, ou se fait au casque.
 - **Version d'après** : les huit cartes et la **Nuée (18)** sont réunies ; suite complète sous Windows : cœur 11 028, bureau 2 695, aucun rouge. Rien réuni par moi depuis.
 - **Avant un « publie »** : la 15b bonne, puis un essai de tout ensemble dans la fenêtre avec le vrai Qwen 4.
@@ -47,9 +47,9 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Vérificateur
 
-- **État** : terminé, 01/01, 21 h 33
-- **Commandes à la voix** (15b) : c'est bon sans Windows. Le testeur peut la réunir.
-- **Reste rare** : si le petit modèle disait « c'est fait » à « Ondine veut que ce soit écrit en blanc », Jarvis le laisserait passer.
+- **État** : terminé, 02/01, 4 h 34
+- **Logiciels branchés** (15g) : c'est bon sans Windows. Au testeur, avec le petit modèle.
+- **Reste rare** : après un ajout ou une suppression, si tu dis « merci », Jarvis peut répondre qu'il n'a « rien changé » alors que c'est fait.
 - **À demander à Dylan** : rien
 
 ## Bureau

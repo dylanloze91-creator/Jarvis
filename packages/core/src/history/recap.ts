@@ -106,7 +106,7 @@ export function recapWork(conversation: { messages: readonly ChatMessage[]; reca
 const shortResult = (message: ChatMessage): ChatMessage => (message.role === 'tool' && message.content.length > 600 ? { ...message, content: message.content.slice(0, 600) } : message);
 
 /** Outils dont le texte vient d'ailleurs (Internet, mail, fichier) : la réponse le répète, ce n'est pas l'utilisateur qui parle. */
-const READS_ELSEWHERE = /web|page|actualites|gmail|drive|docs|sheets|piece_jointe|read_|document|youtube|transcript|video/u;
+const READS_ELSEWHERE = /logiciel_|web|page|actualites|gmail|drive|docs|sheets|piece_jointe|read_|document|youtube|transcript|video/u;
 
 /** Ce que le modèle lit : les phrases et les réponses, sans privé, sans image, sans résultat d'outil. */
 function transcript(exchanges: readonly ChatMessage[][]): string {

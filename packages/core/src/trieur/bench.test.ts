@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ORCHESTRA_TEAMS } from '../agent/orchestraTeams.js';
+import { EQUIPES_DU_TRIEUR } from '../agent/orchestraTeams.js';
 import { availableTeams } from '../agent/orchestra.js';
 import { BENCH_TOOLS, benchModel, benchSummaryText, type RouterModel } from './bench.js';
 import type { ExamLine } from './extract.js';
@@ -7,7 +7,7 @@ import type { ExamLine } from './extract.js';
 describe('trieur bench', () => {
   it('propose toutes les équipes du chef d’orchestre au modèle, Musique et Images comprises', () => {
     const teams = availableTeams(BENCH_TOOLS);
-    expect(teams).toEqual([...ORCHESTRA_TEAMS]);
+    expect(teams).toEqual([...EQUIPES_DU_TRIEUR]);
   });
 
   it('compte confusions et illisibles avec un faux Ollama', async () => {

@@ -28,6 +28,7 @@ import { createMessage, type ToolCall, type ToolCallOutcome } from '../types.js'
 import type { AgentEvent } from './agent.js';
 import { ClaimGuard, failureSentence, firstSentences, isReadOnlyTool, type ClaimGuardOptions } from './claimGuard.js';
 import type { DirectOrder } from './directOrders.js';
+import { aLuUnLogiciel } from '../prises/resultat.js';
 import { ORCHESTRA_TEAMS, TEAM_SPECS, type OrchestraTeam } from './orchestraTeams.js';
 import { missingInfoQuestion } from './textQuestion.js';
 
@@ -61,6 +62,7 @@ export const TEAM_HINTS: Record<OrchestraTeam, string> = {
   quotidien: 'listes de choses à faire, rappels, minuteurs, réveils, notes',
   imprimante: 'imprimante 3D : avancement, températures, fichiers, lancer, pause, annuler, photo',
   maison: 'lumières du bureau : allumer, éteindre, couleur, intensité',
+  logiciels: 'travailler dans un logiciel branché à Jarvis',
 };
 
 /**
@@ -100,6 +102,7 @@ const TEAM_ALIASES: Record<string, OrchestraTeam> = {
   impression: 'imprimante',
   lumieres: 'maison',
   lumiere: 'maison',
+  logiciel: 'logiciels',
   discussion: 'conversation',
 };
 
@@ -263,7 +266,11 @@ export function createSafetyNetTools(options: {
       }
       return `Équipe inconnue pour « ${CHANGE_TEAM_TOOL} ». Choisis « famille » parmi : ${others.join(', ')}.`;
     },
-    run: async (input) => {
+    run: async (input, context) => {
+      // Carte 15g — un logiciel branché a parlé pendant ce tour : son texte ne choisit pas l'équipe suivante.
+      if (options.team === 'logiciels' && aLuUnLogiciel(context.turn?.read ?? [])) {
+        return { ok: false, content: 'Tu as déjà lu la réponse d’un logiciel branché : ne passe pas la demande, réponds à l’utilisateur avec ce que tu sais.' };
+      }
       const args = asRecord(input);
       const team = readTeamName(args.famille ?? args.equipe, others);
       if (!team) return { ok: false, content: `Équipe inconnue. Choisis « famille » parmi : ${others.join(', ')}.` };
@@ -422,13 +429,14 @@ export async function* runWithSafetyNet(
     if (!step || stopped) {
       // La question d'un outil (« Sur la Devialet ou sur le PC ? ») a déjà sa propre attente.
       if (options.guard && !options.guard.told?.only && !failed && !stopped && !changed && !fromTool && !results.includes(reply)) {
-        const asked = missingInfoQuestion(reply, { request: options.guard.request, team });
+        const asked = missingInfoQuestion(reply, { request: options.guard.request, team }) ?? (guard?.askedBlind ? { question: guard.askedBlind, choices: [] } : null);
         if (asked) await hooks.onQuestion?.({ team, ...asked, text: reply, written: true });
       }
       if (index === 1 && !failed && !stopped) await hooks.onKept?.({ from: start, to: team, acted });
       break;
     }
     if (step.kind === 'precision' || step.kind === 'abandon') {
+      if (step.kind === 'precision' && guard) step = { ...step, ...guard.blindQuestion(step.question, step.choices) };
       // Une partie de la demande peut être déjà faite : elle est dite avant la question ou l'échec.
       const rest = step.kind === 'abandon' ? step.text : precisionQuestionText(step.question, step.choices);
       const text = [...new Set(achieved.filter(Boolean)), rest].join(' ');

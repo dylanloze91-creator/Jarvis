@@ -149,6 +149,9 @@ const TOOL_LABELS: Record<string, string> = {
 export function toolLabel(name: string): string {
   const known = TOOL_LABELS[name];
   if (known) return known;
+  // Carte 15g — un outil venu d'un logiciel branché : son logiciel d'abord.
+  const branche = /^logiciel_(?:lire|agir)_([^_]+)__(.+)$/u.exec(name);
+  if (branche) return `${branche[1]!.charAt(0).toUpperCase()}${branche[1]!.slice(1)} (logiciel branché) : ${branche[2]!.replace(/_/g, ' ')}`;
   const words = name.replace(/[_-]+/g, ' ').trim();
   return words.length > 0 ? words : 'outil';
 }

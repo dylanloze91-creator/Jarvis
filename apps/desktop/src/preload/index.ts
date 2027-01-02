@@ -271,6 +271,15 @@ const api: JarvisApi = {
     },
     voice: (busy: boolean) => ipcRenderer.send(IpcChannel.initiativeVoice, busy),
   },
+  prises: {
+    liste: () => ipcRenderer.invoke(IpcChannel.prisesListe),
+    ajouter: (formulaire, variables) => ipcRenderer.invoke(IpcChannel.prisesAjouter, formulaire, variables),
+    regler: (id, outil, reglage) => ipcRenderer.invoke(IpcChannel.prisesRegler, id, outil, reglage),
+    accepter: (id) => ipcRenderer.invoke(IpcChannel.prisesAccepter, id),
+    activer: (id, active) => ipcRenderer.invoke(IpcChannel.prisesActiver, id, active),
+    retirer: (id) => ipcRenderer.invoke(IpcChannel.prisesRetirer, id),
+    essayer: (id) => ipcRenderer.invoke(IpcChannel.prisesEssayer, id),
+  },
   maison: {
     lights: () => ipcRenderer.invoke(IpcChannel.maisonLights),
     blink: (id: string) => ipcRenderer.invoke(IpcChannel.maisonBlink, id),

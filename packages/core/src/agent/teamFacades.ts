@@ -543,7 +543,7 @@ export const TEAM_FACADES: readonly ToolFacade[] = teamFacades();
 
 /** Le gestionnaire d'outils tel qu'une équipe le voit. Le gestionnaire d'origine n'est pas modifié. */
 export function teamToolView(base: ToolManager, team?: OrchestraTeam, options: TeamToolViewOptions = {}): TeamToolView {
-  return new TeamToolView(base, teamFacades(team), options);
+  return new TeamToolView(base, teamFacades(team), team && team !== 'logiciels' ? { ...options, withoutSoftware: true } : options);
 }
 
 /**
