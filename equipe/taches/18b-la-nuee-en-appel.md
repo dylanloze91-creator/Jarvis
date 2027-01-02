@@ -1,6 +1,6 @@
 ---
-statut: a-verifier
-pour: verificateur
+statut: a-corriger
+pour: bureau
 auteur: bureau
 repare: bureau
 depend-de: 18
@@ -155,3 +155,18 @@ La suite de la 18, après elle. Modèle : les quatre images `appel-*.jpg` et le 
   - **À savoir** : pendant la première seconde de cette phrase, « stop » n'est pas entendu (il apprend le son de la pièce), le bouton marche. Micro coupé, la réponse peut couper la fin de la phrase si on clique très vite. Voix éteinte dans les réglages : rien n'est dit. Micro coupé puis remis devant une carte : après une minute sans un mot, il faut redire « Jarvis » (déjà le cas avant).
   - **Pas essayé** : un vrai micro, une vraie voix, Windows, un vrai modèle.
 - 02/01, 2 h 33 (correcteur, comme vérificateur) : je prends les contrôles sans Windows, `3cabce41`.
+- 02/01, 3 h 03 (testeur) : **à corriger, un seul point**, `3cabce41` réunie à part avec la version commune (aucun conflit), `pour: bureau`. Rien réuni. L'annonce à voix haute est bonne ; le défaut était déjà là avant, et je l'avais manqué. Vraie fenêtre Windows, petit modèle, voix de synthèse à la place du micro, aucun son joué.
+  - **Mauvais : sur haut-parleurs, après un calcul, il se coupe et se répond.** Sa vraie phrase, dite par une voix de Windows, renvoyée au micro avec l'écho d'une pièce.
+    - **Sorti** : « douze fois quatorze ? » → « 12 × 14 = 168. » coupé, puis, sans personne : « Vous avez dit « 12 fois ». Avec quoi les multipliez-vous ? »
+    - **Combien** : quand le micro reçoit sa voix dix fois moins fort que celle de la personne, mauvais 6 fois sur 6 ; trente fois moins fort (ou au casque), 0 sur 6. `7490948f` le fait aussi. Hier j'avais écrit « 16 questions, jamais » : c'était de la chance, ma ligne de 22 h 19 est fausse sur ce point.
+    - **Cause 1** : `CouperLaParole` apprend sa voix sur le début de la phrase (0,4 s). Celle-là commence doucement puis monte : à 0,84 s, sa propre voix passe pour quelqu'un. Sur le son seul, 12 réponses courtes à quatre volumes : elle seule se coupe, et seulement avec l'écho de la pièce.
+    - **Cause 2** : `estSonEcho` compare les mots écrits. « 12 fois 14 », « égale 168 » ne sont pas reconnus comme « 12 × 14 = 168. » ; « il est 2h48 » non plus pour « Il est 02 h 48. ». Le mot repris part donc comme une demande.
+    - **Attendu** : à un volume normal de haut-parleurs, aucune réponse courte ne le coupe ; et si ça arrive, ce qu'il vient de dire lui-même ne part jamais, chiffres, heures et signes compris.
+    - **Pour le rejouer sans fenêtre** : `C:\dev\jarvis-data\apprenti\carte-18b\fenetre\seul.mts` (hors dépôt, mode d'emploi en tête ; à copier dans `apps/desktop`).
+  - **Bon : la phrase de la carte.** « J'ai besoin de ton accord pour supprimer un fichier, regarde l'écran. » dès que la carte s'ouvre, une fois par carte, sans nom de fichier ni chemin ; rien de plus en 25 secondes. Hors d'un appel : rien.
+    - Quelqu'un parle quand la carte s'ouvre : 4 fois sur 4, Jarvis attend la fin, puis le dit.
+    - « Stop » refuse : 3 secondes après, 12 secondes après à mi-volume, et par-dessus sa phrase. « Oui, vas-y » n'accepte rien. Accepter au clic marche, et il réécoute.
+    - Carte d'une mission de code : annoncée ; « Stop » la refuse, « Oui, vas-y » la laisse et l'écran dit de répondre dessus.
+  - **Bon aussi** : « Stop » pendant qu'il cherche, 4 sur 4, en 4,6 secondes. Essais de la voix et de la Nuée sous Windows : 210 verts.
+  - **À savoir, sans bloquer** : carte refusée au clic pendant la phrase, il la finit quand même (4 secondes), puis dit « tu as refusé « delete_file » », un nom technique lu à voix haute. Une mission refusée par « Stop » finit « échouée », pas « refusée ».
+  - **Pas essayé** : un vrai micro et de vrais haut-parleurs, le retour de l'écoute permanente, un jeu lancé, Qwen 4, la suite complète avec la 18b.
