@@ -6,7 +6,7 @@ import { ToolManager } from '@jarvis/core';
 import { applyExactEdit, createFileTools } from '../tools/fileTools.js';
 import { TASK_MODEL_TOOLS, TASK_TOOLS, createTaskToolManager } from '../tools/taskTools.js';
 import { ChatActivity } from './chatActivity.js';
-import { previewWrite } from './preview.js';
+import { previewCard } from './preview.js';
 import type { Sandbox } from './sandbox.js';
 import { resolveForWrite } from './writeJail.js';
 
@@ -102,7 +102,7 @@ describe('écriture enfermée dans la copie isolée', () => {
   });
 
   it('aperçu exact pour la carte de confirmation', async () => {
-    const [edit] = await previewWrite(root, 'dev_edit_file', {
+    const { diff: [edit] } = await previewCard(root, 'dev_edit_file', {
       path: 'src/a.ts',
       search: 'const b = 3;',
       replace: 'const b = 4;\nconst c = 5;',
@@ -114,11 +114,38 @@ describe('écriture enfermée dans la copie isolée', () => {
       'add:const c = 5;',
       'context:const a2 = 1;',
     ]);
-    const [created] = await previewWrite(root, 'dev_create_file', {
+    const { diff: [created] } = await previewCard(root, 'dev_create_file', {
       path: 'src/z.ts',
       content: 'a\nb\n',
     });
     expect(created).toMatchObject({ status: 'added', additions: 2 });
+  });
+
+  it('carte 12b : un fichier réécrit en entier ne montre que ce qui change, en morceaux', async () => {
+    const before = Array.from({ length: 300 }, (_, i) => `ligne ${i + 1}`);
+    writeFileSync(join(root, 'src/long.txt'), `${before.join('\r\n')}\r\n`);
+    const after = before.filter((_, i) => i !== 9);
+    after[199] = 'changée';
+    const { diff } = await previewCard(root, 'dev_write_file', { path: 'src/long.txt', content: `${after.join('\n')}\n` });
+    expect(diff[0]).toMatchObject({ additions: 1, deletions: 2 });
+    expect(diff[0]!.hunks.map((hunk) => hunk.lines.filter((line) => line.kind !== 'context').map((line) => `${line.oldLine ?? ''}|${line.newLine ?? ''}|${line.text}`))).toEqual([['10||ligne 10'], ['201||ligne 201', '|200|changée']]);
+    expect(diff[0]!.hunks.map((hunk) => hunk.header)).toEqual(['@@ -7,7 +7,6 @@', '@@ -198,7 +197,7 @@']);
+  });
+
+  it('carte 12b : suppression entière, lignes en trop comptées, secret caché, refus dit', async () => {
+    writeFileSync(join(root, 'src/part.txt'), `${Array.from({ length: 500 }, (_, i) => `l${i}`).join('\n')}\n`);
+    const gone = await previewCard(root, 'dev_delete_file', { path: 'src/part.txt' });
+    expect(gone.diff[0]).toMatchObject({ status: 'deleted', deletions: 500, additions: 0 });
+    expect(gone.diff[0]!.hunks[0]!.lines).toHaveLength(200);
+    expect(gone.explication.attention).toEqual(['Ce fichier sera supprimé.']);
+    const secret = await previewCard(root, 'dev_create_file', { path: 'src/jeton.txt', content: 'x:_authToken=npm_abcdefghijklmnop\n' });
+    expect(JSON.stringify(secret)).not.toContain('abcdefghijklmnop');
+    for (const [tool, args] of [['dev_create_file', { path: '.env', content: 'CLE=azertyuiop' }], ['dev_create_file', { path: 'src/part.txt', content: 'x' }], ['dev_edit_file', { path: 'src/part.txt', search: 'absent', replace: 'x' }], ['dev_delete_file', { path: 'src/absent.txt' }], ['dev_delete_file', { path: 'src' }], ['dev_write_file', { path: '../dehors.txt', content: 'x' }]] as const) {
+      const card = await previewCard(root, tool, args);
+      expect(card.diff, `${tool} ${args.path}`).toEqual([]);
+      expect(card.explication.phrases).toEqual(['Je n’arrive pas à montrer ce changement : dans le doute, refuse.']);
+      expect(JSON.stringify(card)).not.toContain('azertyuiop');
+    }
   });
 });
 

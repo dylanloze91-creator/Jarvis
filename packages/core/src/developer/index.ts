@@ -24,6 +24,7 @@ export * from './repoNotReady.js';
 export * from './environmentCheck.js';
 export * from './coreFiles.js';
 export * from './unifiedDiff.js';
+export * from './explication.js';
 export * from './diffScan.js';
 export * from './testOutput.js';
 export * from './taskPlan.js';

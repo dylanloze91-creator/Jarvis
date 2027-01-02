@@ -1,4 +1,4 @@
-import { parseUnifiedDiff, suiteCommand, type TestRunSummary } from '@jarvis/core';
+import { expliquerChangement, parseUnifiedDiff, suiteCommand, type TestRunSummary } from '@jarvis/core';
 import type { CodeTaskState, DevStep, DeveloperState } from '../../../shared/developerIpc';
 
 /** Données d'aperçu (captures seulement) : « ajoute un outil qui donne la version de Jarvis ». */
@@ -348,6 +348,40 @@ export function applyTaskScene(scene: string | null, state: DeveloperState): voi
       reason:
         'fichier du cœur (registre des outils, commandes et suppressions) : toujours confirmé',
       diff: [{ ...index[0]!, hunks: [index[0]!.hunks[0]!] }],
+    };
+  } else if (scene === 'developer-explique') {
+    // Carte 12b : un programme ajouté, une commande qui part toute seule, une ligne que Jarvis ne sait pas lire.
+    const avant = { name: 'photos', version: '1.0.0', private: true, scripts: { test: 'vitest run' }, dependencies: { react: '^19.0.0' } };
+    const apres = { ...avant, type: 'module', scripts: { test: 'vitest run --coverage', postinstall: 'node outils/suite.mjs' }, dependencies: { react: '^19.0.0', marked: '^12.0.0' } };
+    const command = 'Modifier package.json (−4 +7 lignes)';
+    state.busy = true;
+    state.task = task(steps(6, 'edit', {}));
+    state.confirmation = {
+      requestId: 'apercu-explique',
+      toolName: 'dev_edit_file',
+      details: 'Modifier package.json (remplacement exact).',
+      command,
+      safety: { command, level: 'always-confirm', label: 'Toujours à confirmer', reasons: ['dépendances et scripts npm'], runsWithoutAsking: false },
+      reason: 'dépendances et scripts npm',
+      explication: expliquerChangement({ path: 'package.json', avant: JSON.stringify(avant), apres: JSON.stringify(apres) }),
+      diff: parseUnifiedDiff(`diff --git a/package.json b/package.json
+--- a/package.json
++++ b/package.json
+@@ -3,8 +3,11 @@
+   "private": true,
++  "type": "module",
+   "scripts": {
+-    "test": "vitest run"
++    "test": "vitest run --coverage",
++    "postinstall": "node outils/suite.mjs"
+   },
+   "dependencies": {
+-    "react": "^19.0.0"
++    "react": "^19.0.0",
++    "marked": "^12.0.0"
+   }
+ }
+`),
     };
   } else if (scene === 'developer-task-report') {
     state.task = task(

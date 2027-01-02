@@ -158,6 +158,9 @@ describe('mode direct : couverture du plan (5.0.78)', () => {
     expect(fileCards[0]!.safety.level).toBe('confirm');
     expect(fileCards[0]!.diff?.some((d) => d.path === 'src/rules.ts')).toBe(true);
     expect(fileCards[1]!.safety.level).toBe('always-confirm');
+    // Carte 12b : les vraies lignes du fichier protégé, et ce qu'elles font (ce projet a déjà une description, plus bas).
+    expect(fileCards[1]!.diff?.[0]?.hunks[0]?.lines.filter((line) => line.kind !== 'context').map((line) => `${line.kind} ${line.text.trim()}`)).toContain('add "description": "hors plan et protégé",');
+    expect(fileCards[1]!.explication?.phrases).toEqual([expect.stringContaining('Une même clé est écrite deux fois')]);
     expect(h.cards.some((c) => c.toolName === 'dev_create_file' && c.command?.includes('version.ts'))).toBe(false);
 
     // Journal : « Validé par le plan » seulement pour src/version.ts ; la carte refusée est un refus.

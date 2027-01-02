@@ -23,6 +23,8 @@ function DiffFileView({
   const [open, setOpen] = useState(initiallyOpen);
   const status = STATUS[file.status];
   const Icon = status.icon;
+  const changed = file.hunks.reduce((total, hunk) => total + hunk.lines.filter((line) => line.kind !== 'context').length, 0);
+  const missing = file.additions + file.deletions - changed;
   return (
     <div
       className="overflow-hidden rounded-lg border border-white/8 bg-black/25"
@@ -81,6 +83,11 @@ function DiffFileView({
               ))}
             </div>
           ))}
+          {!file.binary && missing > 0 ? (
+            <p className="px-3 py-1 text-amber-200" data-diff-missing>
+              {missing > 1 ? `${missing} autres lignes changent et ne sont pas montrées ici.` : 'Une autre ligne change et n’est pas montrée ici.'}
+            </p>
+          ) : null}
         </div>
       ) : null}
     </div>

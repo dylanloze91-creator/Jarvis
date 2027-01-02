@@ -2,7 +2,7 @@ import { Lock, ShieldAlert } from 'lucide-react';
 import { SCAN_LABELS } from '@jarvis/core';
 import { Button } from '@/components/ui/button';
 import type { DevConfirmation } from '../../../../shared/developerIpc';
-import { SafetyBadge, SafetyReasons } from './parts';
+import { ExplicationView, SafetyBadge, SafetyReasons } from './parts';
 import { DiffView } from './task/DiffView';
 
 /**
@@ -43,9 +43,10 @@ export function DeveloperConfirmationCard({
               Pourquoi Jarvis redemande : {confirmation.reason}.
             </p>
           ) : null}
+          {confirmation.explication ? <ExplicationView explication={confirmation.explication} /> : null}
           {confirmation.diff?.length ? (
             <div className="mt-2">
-              <DiffView files={confirmation.diff} openFirst={confirmation.diff.length} />
+              <DiffView files={confirmation.diff} openFirst={confirmation.explication?.replie ? 0 : confirmation.diff.length} />
             </div>
           ) : null}
           {confirmation.findings?.length ? (

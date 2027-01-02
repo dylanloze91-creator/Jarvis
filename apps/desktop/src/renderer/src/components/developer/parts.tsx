@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { CommandClassification, CommandSafetyLevel, DevCheck } from '@jarvis/core';
+import type { CommandClassification, CommandSafetyLevel, DevCheck, Explication } from '@jarvis/core';
 import {
   AlertTriangle,
   Ban,
@@ -19,6 +19,25 @@ import { cn } from '@/lib/utils';
 export function SectionTitle({ children }: { children: string }) {
   return (
     <p className="text-[11px] font-medium tracking-wide text-slate-400 uppercase">{children}</p>
+  );
+}
+
+/** Ce que font les lignes de la carte, calculé par Jarvis : ce qui mérite attention d'abord (carte 12b). */
+export function ExplicationView({ explication }: { explication: Explication }) {
+  return (
+    <div className="mt-2 flex flex-col gap-1 text-[13px] leading-snug" data-explication>
+      {explication.attention.map((phrase) => (
+        <p key={phrase} className="flex items-start gap-1.5 font-medium text-amber-100" data-attention>
+          <AlertTriangle className="mt-0.5 size-3.5 shrink-0 text-amber-300" />
+          <span className="min-w-0 break-words">{phrase}</span>
+        </p>
+      ))}
+      {explication.phrases.map((phrase) => (
+        <p key={phrase} className="break-words text-slate-100">
+          {phrase}
+        </p>
+      ))}
+    </div>
   );
 }
 

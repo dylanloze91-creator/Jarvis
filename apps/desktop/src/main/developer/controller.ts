@@ -2266,7 +2266,7 @@ export class DeveloperController {
       command: request.command,
       forced: request.forced,
       safety,
-      ...(extra ? { reason: extra.reason, diff: extra.diff, findings: extra.findings } : {}),
+      ...(extra ? { reason: extra.reason, diff: extra.diff, ...(extra.explication ? { explication: extra.explication } : {}), findings: extra.findings } : {}),
     };
     this.emit();
     return new Promise<boolean>((resolve) => {
