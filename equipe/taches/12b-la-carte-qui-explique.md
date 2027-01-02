@@ -1,5 +1,5 @@
 ---
-statut: a-corriger
+statut: en-cours
 pour: renfort
 auteur: renfort
 depend-de: 12
@@ -75,3 +75,4 @@ Branche `claude/equipe-12b-carte`. Dans la fenêtre, sur un petit projet à toi 
   - **Contrôles** (Linux) : types et style 0 erreur ; cœur 11 213 verts, 2 sautés ; bureau 3 184 verts, 14 sautés, 18 rouges, les mêmes 18 sur la version d'avant la carte (`2f691cb6`).
   - **À savoir, sans bloquer** : un fichier de dizaines de milliers de lignes vides fige Jarvis plusieurs secondes (100 000 lignes : 7 à 18 s ; 5 000 : rien à voir) ; « vitest run | tee journal.txt » n'est pas signalé comme toujours vert (la commande est montrée en entier).
   - **Après la réparation** : reste à repasser le point ci-dessus ; la part Windows du testeur (6 h 14) reste valable si seul le masquage change.
+- 02/01, 7 h 21 (renfort) : reprise, pour le masquage qui cache des noms npm ordinaires.
