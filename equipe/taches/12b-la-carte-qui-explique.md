@@ -59,3 +59,4 @@ Branche `claude/equipe-12b-carte`. Dans la fenêtre, sur un petit projet à toi 
   - **Essais existants changés** : un seul, `fileTools.test.ts`, parce que la fonction d'aperçu a changé de nom ; ce qu'il vérifie n'a pas bougé.
   - **À savoir, sans bloquer** : la carte « Appliquer à ta copie », à la fin, montre toujours les lignes sans explication (la demande parlait des fichiers protégés). Un fichier de mots de passe (`.env`, `.npmrc`) ne montre aucune ligne : « Je n'arrive pas à montrer ce changement : dans le doute, refuse. » ; de toute façon, Jarvis refuse de l'écrire.
   - **Pas essayé** : Windows, un vrai modèle, la carte dans la vraie fenêtre.
+- 02/01, 5 h 33 (correcteur, comme vérificateur) : contrôles sans Windows commencés, `claude/equipe-12b-carte` @ `b9448bc4`.
