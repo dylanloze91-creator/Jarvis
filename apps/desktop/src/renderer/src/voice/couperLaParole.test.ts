@@ -1,0 +1,65 @@
+import { describe, expect, it } from 'vitest';
+import { CouperLaParole } from './couperLaParole';
+
+const RATE = 16_000;
+/** Une voix : des syllabes d'un cinquième de seconde, et son volume qui change avec le temps. */
+const voix = (secondes: number, fort: (t: number) => number): Float32Array =>
+  new Float32Array(Math.round(secondes * RATE)).map((_, i) => (i % 3840 < 2880 ? fort(i / RATE) * Math.sin(i / 5) : 0));
+/** « 12 × 14 = 168 » : doux au début, puis deux à trois fois plus fort. */
+const monte = (haut: number, bas = 0.4) => (t: number) => haut * (t < 0.45 ? bas : t < 0.85 ? bas + ((1 - bas) * (t - 0.45)) / 0.4 : 1);
+const avec = (son: Float32Array, a: number, ajout: Float32Array): Float32Array => {
+  const tout = son.slice();
+  ajout.forEach((x, i) => (tout[Math.round(a * RATE) + i]! += x));
+  return tout;
+};
+const coupe = (lui: CouperLaParole, son: Float32Array, trame = 1024): boolean => {
+  for (let i = 0; i < son.length; i += trame) if (lui.entendre(son.slice(i, i + trame), RATE)) return true;
+  return false;
+};
+const stop = (fort: number) => new Float32Array(Math.round(0.14 * RATE)).map((_, i) => fort * Math.sin(i * 1.3));
+
+describe('il parle sur des haut-parleurs, le micro reste ouvert (18b)', () => {
+  // Renvoi du 2 janvier : sa propre voix, plus forte qu'au début de la phrase, passait pour quelqu'un.
+  it.each([0.02, 0.05, 0.15, 0.3])('une réponse courte qui commence doucement ne le coupe pas (volume %f)', (haut) => {
+    for (const trame of [512, 700, 1024, 1360]) expect(coupe(new CouperLaParole(), voix(2.2, monte(haut)), trame)).toBe(false);
+  });
+
+  it('ce qu’il a appris de sa voix sert à la réponse suivante, même quand elle commence presque muette', () => {
+    const lui = new CouperLaParole();
+    expect(coupe(lui, voix(2, () => 0.15))).toBe(false);
+    lui.finie();
+    expect(coupe(lui, voix(2.2, monte(0.15, 0.1)))).toBe(false);
+  });
+
+  it('coupé par lui-même une fois, il ne l’est plus', () => {
+    const lui = new CouperLaParole();
+    const dure = voix(2.2, monte(0.15, 0.05));
+    expect(coupe(lui, dure)).toBe(true);
+    lui.coupee();
+    lui.cetaitLui();
+    expect(coupe(lui, dure)).toBe(false);
+  });
+
+  it('une personne qui l’a coupé n’est pas prise pour lui ensuite', () => {
+    const lui = new CouperLaParole();
+    expect(coupe(lui, avec(voix(4, () => 0.03), 2.5, voix(1, () => 0.2)))).toBe(true);
+    lui.coupee();
+    expect(coupe(lui, avec(voix(3, () => 0.03), 1, stop(0.12)))).toBe(true);
+  });
+
+  it('le son monté en cours d’appel ne le coupe pas', () => {
+    const lui = new CouperLaParole();
+    coupe(lui, voix(2, () => 0.02));
+    lui.finie();
+    expect(coupe(lui, voix(2.2, monte(0.15)))).toBe(false);
+  });
+
+  it('« stop » l’arrête : au casque dès la première seconde, sur haut-parleurs ensuite, après des touches de clavier aussi', () => {
+    expect(coupe(new CouperLaParole(), avec(voix(2, () => 0.001), 1, stop(0.08)))).toBe(true);
+    expect(coupe(new CouperLaParole(), avec(voix(4, () => 0.03), 2.8, stop(0.12)))).toBe(true);
+    let tape = voix(4, () => 0.03);
+    for (let t = 0.3; t < 2.6; t += 0.14) tape = avec(tape, t, new Float32Array(300).fill(0.3));
+    expect(coupe(new CouperLaParole(), tape)).toBe(false);
+    expect(coupe(new CouperLaParole(), avec(tape, 2.9, stop(0.15)))).toBe(true);
+  });
+});

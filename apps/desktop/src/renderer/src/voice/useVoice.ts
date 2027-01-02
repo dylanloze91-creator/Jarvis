@@ -26,7 +26,8 @@ import type { MicrophoneStatus } from './microphone';
 import { createSttRegistry, createTtsRegistry, createWakeWordEngine } from './registries';
 import { wavBlobFromBytes } from './piperWavPlayback';
 import { voixSortante } from './voixSortante';
-import { CouperLaParole, EntendreUnMot, estSonEcho } from './couperLaParole';
+import { CouperLaParole, EntendreUnMot } from './couperLaParole';
+import { sansSonEcho } from './sonEcho';
 import { startWakeWhenWindowVisible } from './voiceStartup';
 import { wakeLearningSession } from './wakeLearning/session';
 import { describeWhisperProgress, getWhisperPipeline, subscribeWhisperProgress } from './whisper/pipelineLoader';
@@ -370,7 +371,8 @@ export function useVoice({
       enSuspens.current = null;
       const disait = disaitRef.current;
       disaitRef.current = null;
-      const heard = appelRef.current && estSonEcho(text, disait) ? '' : text;
+      const heard = appelRef.current ? sansSonEcho(text, disait) : text;
+      if (text && !heard) parDessus.current.cetaitLui();
       const decision = conversationRef.current.deliver(heard, wakeMatch());
       const sent = decision.kind === 'send' ? decision.text : '';
       const timing = timingRef.current;
@@ -584,7 +586,7 @@ export function useVoice({
             if (!parDessus.current.entendre(frame, sampleRate)) return;
           } else if (parDessus.current.actif) {
             // Sa phrase est finie : ce que le micro a reçu de lui n'est pas un début de phrase.
-            parDessus.current.oublier();
+            parDessus.current.finie();
             endOfSpeechRef.current = null;
             unMot.current = null;
             hotTailRef.current.clear();
@@ -599,7 +601,7 @@ export function useVoice({
               if (lit && !(news && news.reply === null && session.awaitingReply)) session.replyCut(at);
               enSuspens.current = news?.reply ?? null;
               disaitRef.current = lit;
-              parDessus.current.oublier();
+              if (lit) parDessus.current.coupee();
               unMot.current = null;
               detector.begin();
               ttsGenerationRef.current += 1;
@@ -709,6 +711,8 @@ export function useVoice({
   const appeler = useCallback(() => {
     if (appelRef.current) return;
     tairLaSuite.current = false;
+    // Casque ou haut-parleurs : ça a pu changer depuis le dernier appel.
+    parDessus.current = new CouperLaParole();
     // Une lecture en cours s'arrête : il a demandé la parole.
     ttsGenerationRef.current += 1;
     stopPlayback();

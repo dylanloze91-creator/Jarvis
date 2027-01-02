@@ -322,6 +322,33 @@ describe('un appel avec Jarvis (18b)', () => {
     expect(envoye).toHaveLength(1);
   });
 
+  // Renvoi du 2 janvier : « 12 × 14 = 168. » commence doucement, il se coupait puis se répondait.
+  it('après un calcul sur haut-parleurs, il ne se coupe pas ; et s’il se coupe, ses propres mots ne partent pas', async () => {
+    const enMontant = (haut: number, bas: number) => speech(2.2, haut).map((x, i) => x * Math.min(1, Math.max(bas, bas + ((1 - bas) * (i / RATE - 0.45)) / 0.4)));
+    await geste(voix.appeler);
+    await dire('douze fois quatorze');
+    await geste(() => voix.noteAssistantReply('12 × 14 = 168.'));
+    const avant = coupees;
+    await entendre(enMontant(0.05, 0.4));
+    expect(coupees).toBe(avant);
+    await geste(finDeLaVoix);
+
+    ouvrir(true);
+    await geste(voix.appeler);
+    await dire('douze fois quatorze');
+    await geste(() => voix.noteAssistantReply('12 × 14 = 168.'));
+    transcript = '12 fois';
+    await entendre(enMontant(0.15, 0.05), silence(2));
+    expect(voix.speakingText).toBeNull();
+    expect(envoye).toHaveLength(1);
+    // Il sait maintenant à quel volume il s'entend : la réponse suivante va au bout.
+    await dire('et douze fois quinze');
+    expect(envoye).toHaveLength(2);
+    await geste(() => voix.noteAssistantReply('12 × 15 = 180.'));
+    await entendre(enMontant(0.15, 0.05));
+    expect(voix.speakingText).toBe('12 × 15 = 180.');
+  });
+
   it('des touches de clavier pendant qu’il parle ne le coupent pas', async () => {
     await geste(voix.appeler);
     await dire('raconte');
