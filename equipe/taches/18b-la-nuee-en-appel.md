@@ -186,3 +186,4 @@ La suite de la 18, après elle. Modèle : les quatre images `appel-*.jpg` et le 
   - **À savoir** : si le micro reçoit Jarvis à la moitié de la voix de Dylan ou plus, il peut encore se couper au début d'une phrase. Ses mots ne partent alors presque jamais, mais la fin de la réponse reste à l'écran. Une réponse très courte à sa question, dite par-dessus lui avec ses mots, peut être à redire. Presque muet au début puis trois fois plus bas que Dylan : il se coupe encore souvent.
   - **Pas touché** : la toux forte qui le coupe ; « tu as refusé « delete_file » » lu à voix haute.
   - **Pas essayé** : un vrai micro, de vrais haut-parleurs, ta voix de Windows, un vrai modèle.
+- 02/01, 6 h 03 (vérificateur) : contrôles sans Windows commencés, `claude/equipe-18b-appel` @ `0558ec2a`.
