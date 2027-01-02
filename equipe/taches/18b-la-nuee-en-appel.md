@@ -1,6 +1,6 @@
 ---
-statut: en-cours
-pour: bureau
+statut: a-verifier
+pour: verificateur
 auteur: bureau
 repare: bureau
 depend-de: 18
@@ -144,3 +144,13 @@ La suite de la 18, après elle. Modèle : les quatre images `appel-*.jpg` et le 
   - **Ne change pas** : la façon d'accepter une carte, et « stop » qui la refuse. Hors d'un appel, rien ne bouge. Les enceintes, le téléphone et Siri non plus.
   - **Ensuite** : contrôle sans Windows, le testeur, puis les cinq minutes avec la voix de Dylan.
 - 02/01, 1 h 52 (bureau) : je reprends ma carte : dire à voix haute qu'une carte attend son accord, pendant un appel.
+- 02/01, 2 h 23 (bureau) : **finie, à contrôler** (pas par le bureau), `claude/equipe-18b-appel`, `3cabce41`, avec la version commune de 1 h 23.
+  - **Ce que Dylan entendra** : pendant un appel, une carte s'ouvre et Jarvis dit « J'ai besoin de ton accord pour supprimer un fichier, regarde l'écran. » Une fois par carte. S'il parle ou si Jarvis parle, la phrase attend ; carte répondue avant, elle ne se dit pas.
+  - **La méthode, en simple** : la phrase est écrite d'avance pour chaque action qui demande un accord. Ni commande, ni chemin, ni contenu n'y entrent. Une action inconnue donne « J'ai besoin de ton accord, regarde l'écran. »
+  - **Ensuite il réécoute** : « stop » refuse, aussi par-dessus sa phrase ; accepter reste un clic.
+  - **Les cartes du côté code aussi** : elles se disent, « stop » juste après les refuse, et « oui vas-y » ne part plus comme une demande (l'écran dit de répondre sur la carte). Avant, « stop » n'y faisait rien.
+  - **Trouvé en relisant, réparé** : pendant un appel, une réponse arrivée pile pendant un bruit n'était jamais dite, et le micro restait ouvert sans fin. Elle se dit maintenant juste après.
+  - **Essais** : 10 nouveaux avec la vraie voix et la vraie règle d'appel (sons fabriqués), plus un qui vérifie que chaque outil de la discussion à confirmer a sa phrase. L'ancien essai « stop devant une carte » attend maintenant la fin de cette phrase avant de dire « stop » ; « stop » par-dessus a le sien. Cœur 11 154 verts, 2 sautés (passé sur le commit d'avant, le cœur n'a pas changé depuis) ; bureau 3 316 verts, 18 rouges sous Linux (le même nombre qu'au dernier contrôle : les 17 connus et l'année 2026) ; types bons, style 0 erreur. Relue par un second regard, avant la dernière réparation.
+  - **À essayer** (testeur) : en appel, « supprime le fichier essai.txt » : la phrase s'entend une fois, puis « stop » refuse ; la même chose en parlant au moment où la carte s'ouvre ; une mission de code qui demande un accord ; puis les cinq minutes avec Dylan. La liste « Testeur » plus haut reste entière.
+  - **À savoir** : pendant la première seconde de cette phrase, « stop » n'est pas entendu (il apprend le son de la pièce), le bouton marche. Micro coupé, la réponse peut couper la fin de la phrase si on clique très vite. Voix éteinte dans les réglages : rien n'est dit. Micro coupé puis remis devant une carte : après une minute sans un mot, il faut redire « Jarvis » (déjà le cas avant).
+  - **Pas essayé** : un vrai micro, une vraie voix, Windows, un vrai modèle.
