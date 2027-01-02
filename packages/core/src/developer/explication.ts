@@ -45,7 +45,9 @@ function cite(valeur: unknown, max = 80): string {
 const CACHE = '[caché]';
 /** Ce qui se reconnaît à sa forme, où que ce soit. */
 const FORMES_SECRETES: readonly RegExp[] = [
-  /\b(?:npm_|github_pat_|gh[opsu]_|glpat-|GOCSPX-|tvly-|[sr]k_(?:live|test)_|xox[baprs]-)[A-Za-z0-9_-]{8,}/g,
+  // Une clé npm : 36 lettres et chiffres d'affilée. « npm_config_registry » est un nom, et il dit d'où viennent les programmes.
+  /\bnpm_[A-Za-z0-9]{36,}/g,
+  /\b(?:github_pat_|gh[opsu]_|glpat-|GOCSPX-|tvly-|[sr]k_(?:live|test)_|xox[baprs]-)[A-Za-z0-9_-]{8,}/g,
   /\bsk-(?=[\w-]*\d)[A-Za-z0-9_-]{16,}|\bAIza[\w-]{20,}|\bya29\.[\w.~+/-]{8,}|\bAKIA[0-9A-Z]{12,}|\beyJ[\w-]{8,}\.[\w-]{8,}(?:\.[\w-]*)?/g,
 ];
 const MOTS_SECRETS = new Set(['password', 'passwords', 'passwd', 'passphrase', 'pass', 'pwd', 'secret', 'secrets', 'token', 'motdepasse', 'apikey', 'authtoken', 'de_passe', 'api_key', 'access_key', 'private_key', 'secret_key']);
@@ -55,13 +57,14 @@ function nomSecret(nom: string): boolean {
   if (mots.length > 1 && /^(?:prod|dev|test)$/.test(mots.at(-1)!)) mots.pop();
   return MOTS_SECRETS.has(mots.at(-1) ?? '') || MOTS_SECRETS.has(mots.slice(-2).join('_'));
 }
-const VERSION_OU_RENVOI = /^(?:[~^<>=v\s]*\d+(?:\.[\dx*]+)+(?:-[\w.]+)?|[~^]\d+|\$.*|npm:.*|https?:.*)$/;
+const VERSION_OU_RENVOI = /^(?:[~^<>=v\s]*\d+(?:\.[\dx*]+)+(?:-[\w.]+)?|[~^]\d+|\$.*|%\w+%|npm:.*|https?:.*)$/;
 /** Une phrase à l'écran ou une commande a des espaces ; un mot de passe rarement, et alors souvent un chiffre. */
 const valeurSecrete = (valeur: string): boolean => valeur.length >= 6 && !VERSION_OU_RENVOI.test(valeur) && (!/\s/.test(valeur) || (/\d/.test(valeur) && !/[|&;$`/\\]|\.\w{1,4}\b/.test(valeur)));
 
 /**
  * Un texte de la carte, sans mot de passe ni clé, avec son nombre de lignes. Seule une valeur écrite en toutes lettres
  * est cachée : jamais un type, une comparaison, un appel ou une commande, l'utilisateur doit voir ce qui sera écrit.
+ * Un renvoi (« $NOM », « %NOM% » sous Windows) n'est pas une valeur.
  * (`redactSecrets`, faite pour les journaux, cache aussi du code.)
  */
 export function masquerSecrets(texte: string): string {
@@ -69,18 +72,18 @@ export function masquerSecrets(texte: string): string {
   for (const forme of FORMES_SECRETES) cache = cache.replace(forme, CACHE);
   return cache
     .replace(/(\bauthorization["']?\s*[:=]\s*["'`]?(?:basic|bearer|token)\s+)(?!\$)[^\s"'`]+/gi, `$1${CACHE}`)
-    .replace(/(_(?:authToken|auth|password)\s*=\s*)(?![$=\s])[^\s"';|&()]{4,}(?![(\w.])/g, `$1${CACHE}`)
+    .replace(/(_(?:authToken|auth|password)\s*=\s*)(?![$=\s])(?!%\w+%(?:[\s"'`;|&@<>()]|$))[^\s"';|&()]{4,}(?![(\w.])/g, `$1${CACHE}`)
     // « postgres://u:motdepasse@hôte », « https://jeton@hôte ».
-    .replace(/(\b[a-z][a-z\d+.-]{1,20}:\/\/[^\s/:@"'`]{0,100}:)(?!\$)[^\s/@"'`]{1,200}@/gi, `$1${CACHE}@`)
-    .replace(/(\bhttps?:\/\/)[^\s/:@"'`]{6,200}@/gi, `$1${CACHE}@`)
-    .replace(/([?&](?:access_token|token|api_key|client_secret)=)(?!\$)[^&\s"'`]{6,}/gi, `$1${CACHE}`)
+    .replace(/(\b[a-z][a-z\d+.-]{1,20}:\/\/[^\s/:@"'`]{0,100}:)(?!\$)(?!%\w+%(?:[\s"'`;|&@<>()]|$))[^\s/@"'`]{1,200}@/gi, `$1${CACHE}@`)
+    .replace(/(\bhttps?:\/\/)(?!%\w+%(?:[\s"'`;|&@<>()]|$))[^\s/:@"'`]{6,200}@/gi, `$1${CACHE}@`)
+    .replace(/([?&](?:access_token|token|api_key|client_secret)=)(?!\$)(?!%\w+%(?:[\s"'`;|&@<>()]|$))[^&\s"'`]{6,}/gi, `$1${CACHE}`)
     // Entre guillemets ; la valeur peut être à la ligne d'après.
     .replace(/(?<![\w.-])([\w.-]{2,60})(["']?\s*[:=]\s*)(["'`])((?:(?!\3)[^\\\n]|\\.){6,300})\3/g, (tout, nom: string, entre: string, guillemet: string, valeur: string) => (nomSecret(nom) && valeurSecrete(valeur) ? `${nom}${entre}${guillemet}${CACHE}${guillemet}` : tout))
     // « DB_PASS=abc123 » : s'arrête avant ce qui lancerait autre chose.
-    .replace(/(?<![\w.-])([\w-]{2,60})=(?![$=])([^\s"'`;|&$()<>]{4,200})(?!\()/g, (tout, nom: string, valeur: string) => (nomSecret(nom) && (nom === nom.toUpperCase() || /\d/.test(valeur)) ? `${nom}=${CACHE}` : tout))
+    .replace(/(?<![\w.-])([\w-]{2,60})=(?![$=])(?!%\w+%(?:[\s"'`;|&@<>()]|$))([^\s"'`;|&$()<>]{4,200})(?!\()/g, (tout, nom: string, valeur: string) => (nomSecret(nom) && (nom === nom.toUpperCase() || /\d/.test(valeur)) ? `${nom}=${CACHE}` : tout))
     // YAML : « JWT_SECRET: abc », seul sur sa ligne.
-    .replace(/^(\s*(?:- )?)([\w-]{2,60})(:[ \t]+)([\w./+=-]{8,200})[ \t]*$/gm, (tout, debut: string, nom: string, entre: string, valeur: string) => (nomSecret(nom) && !VERSION_OU_RENVOI.test(valeur) && (nom === nom.toUpperCase() || /\d/.test(valeur)) ? `${debut}${nom}${entre}${CACHE}` : tout))
-    .replace(/(--(?:password|token|secret|api-key)[ =])(?![$-])[^\s"'`;|&$()<>]{4,}/gi, `$1${CACHE}`)
+    .replace(/^([ \t]*(?:- )?)([\w-]{2,60})(:[ \t]+)([\w./+=-]{8,200})[ \t]*$/gm, (tout, debut: string, nom: string, entre: string, valeur: string) => (nomSecret(nom) && !VERSION_OU_RENVOI.test(valeur) && (nom === nom.toUpperCase() || /\d/.test(valeur)) ? `${debut}${nom}${entre}${CACHE}` : tout))
+    .replace(/(--(?:password|token|secret|api-key)[ =])(?![$-])(?!%\w+%(?:[\s"'`;|&@<>()]|$))[^\s"'`;|&$()<>]{4,}/gi, `$1${CACHE}`)
     .replace(/<([\w.-]{2,60})>([^<\n]{4,200})(?=<\/)/g, (tout, nom: string) => (nomSecret(nom) ? `<${nom}>${CACHE}` : tout))
     .replace(/(\bkey="([\w.-]{2,60})"\s+value=")[^"]+/gi, (tout, debut: string, nom: string) => (nomSecret(nom) ? debut + CACHE : tout));
 }
