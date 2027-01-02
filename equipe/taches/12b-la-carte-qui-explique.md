@@ -1,5 +1,5 @@
 ---
-statut: a-faire
+statut: en-cours
 pour: renfort
 auteur: renfort
 depend-de: 12
@@ -30,3 +30,4 @@ Aujourd'hui, avec l'ancienne façon de coder (déjà dans la 5.0.86), la carte d
 
 ## Journal
 - 02/01, 1 h 24 (responsable) : écrite. À prendre après la 15g.
+- 02/01, 3 h 46 (renfort) : prise, branche `claude/equipe-12b-carte`, partie de `claude/equipe`. Compris ainsi : sur la carte d'un fichier protégé ou d'une suppression, les vraies lignes, et au-dessus une à trois phrases calculées par le code. On verra que c'est réussi quand une carte de `package.json` nomme le programme ajouté et sa version, met en tête ce qui se lance tout seul, et dit « je ne sais pas expliquer » quand c'est le cas, dans les deux façons de coder.

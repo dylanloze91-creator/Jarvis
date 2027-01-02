@@ -1,5 +1,5 @@
 ---
-statut: en-cours
+statut: a-verifier
 auteur: renfort
 pour: renfort
 depend-de: 14
@@ -267,3 +267,13 @@ Branche `claude/equipe-15g-prise` (partie de la 14). Notice : `docs/brancher-un-
   - **Pas essayé** : Qwen 4, la voix, la suite complète avec la 15g.
 - 01/01, 23 h 21 (renfort) : reprise. Le même genre de raté revient : je change de méthode avant de réparer, je reprends la version commune et je cherche la réponse vide.
 - 02/01, 3 h 21 (renfort) : je reprends le passage d'hier soir resté en plan à `c5047ffd` : je vérifie les cinq points et la réponse vide, puis les suites complètes.
+- 02/01, 3 h 46 (renfort) : corrigée, `c5047ffd`. Les cinq points du correcteur (22 h 53), la construction et la réponse vide du testeur (23 h 01).
+  - **La cause** : deux listes de mots, l'une pour « on parle encore de Dessin », l'autre pour « c'est un mensonge ». Il en manquait toujours un.
+  - **Deux façons possibles, choisies ensemble** : (1) **le fil tient par défaut**, seule une autre demande le coupe : un mot inconnu (« wouah ») coûte au pire un regard dans le logiciel ; (2) **ce que Jarvis dit avoir fait est comparé au geste vraiment parti** (sa sorte, l'objet, la couleur). Écartée : ajouter « je n'ai rien changé » à chaque réponse, sûr mais pénible. Il reste des listes de mots dans la comparaison : ce n'est pas une preuve, c'est un filet plus serré.
+  - **Un « oui » à une offre de Jarvis** devient l'ordre complet, avec sa carte. « Ok stop », « oui bof » ne lancent rien.
+  - **La réponse vide** : trouvée et reproduite. Le petit modèle recopie « Cube (cube, gris, 2 m) » comme nom ; la virgule faisait planter la phrase d'après, quelle qu'elle soit. Réparé. Si un tour plante encore, la cause s'écrit au journal, sans la phrase de Dylan.
+  - **Construction** : version commune reprise, nom qui se croisait avec la 15b changé. Plus aucun conflit avec `claude/equipe`.
+  - **Relue** deux fois par un second agent hier soir, d'après les envois ; ce passage-ci a rejoué tout, et une soixantaine de phrases nouvelles en vraie session avec un modèle qui ment : aucun faux changement montré, les questions ordinaires (cadeau, cuisine, peinture) gardent leur réponse.
+  - **Contrôles** (Linux, sur ce commit) : cœur 11 666 verts, 2 sautés ; bureau 3 440 verts, 14 sautés, 18 rouges : les 17 connus sous Linux et l'année 2026 en dur. Types et style 0 erreur, l'application se construit. Sans la correction, 36 essais de session sont rouges. `__golden__` pas touchés.
+  - **À savoir, sans bloquer** : « on supprime aussi la sphère ? » suivi de « go » n'est pas compris comme un accord : rien ne part, et c'est dit.
+  - **Pas essayé** : Windows, un vrai modèle, la voix. À refaire avec le petit modèle : colorier, puis « trop fort », « non, plutôt jaune », « il est de quelle couleur maintenant ? », « c'est fait ? » ; « oui » à une offre de Jarvis ; et un nom recopié avec ses détails, suivi de « merci ».
