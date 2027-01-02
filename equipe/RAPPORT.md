@@ -65,8 +65,8 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Correcteur
 
-- **État** : terminé, 02/01, 3 h 04
-- **Jarvis dit qu'une carte attend** (18b) : bon sans Windows. La carte repart quand même au bureau, pour le calcul sur haut-parleurs trouvé par le testeur.
+- **État** : au travail, 02/01 6 h 22
+- **La carte qui explique** (12b) : renvoyée à son auteur, un seul point : elle cache des bouts de commande en disant que c'est un mot de passe. Le reste est bon.
 - **À demander à Dylan** : rien
 
 ## Testeur Windows
