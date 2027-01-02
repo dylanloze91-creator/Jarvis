@@ -187,3 +187,9 @@ La suite de la 18, après elle. Modèle : les quatre images `appel-*.jpg` et le 
   - **Pas touché** : la toux forte qui le coupe ; « tu as refusé « delete_file » » lu à voix haute.
   - **Pas essayé** : un vrai micro, de vrais haut-parleurs, ta voix de Windows, un vrai modèle.
 - 02/01, 6 h 03 (vérificateur) : contrôles sans Windows commencés, `claude/equipe-18b-appel` @ `0558ec2a`.
+- 02/01, 6 h 14 (testeur) : **ma part Windows, sans la voix de Dylan : bon**, `0558ec2a`, avec la version commune et la 12b réunies à part. Pas réunie : il manque « Contrôles sans Windows : bon » et les cinq minutes avec Dylan. Vraie fenêtre, petit modèle, voix de Windows, écho simulé.
+  - **Il ne se répond plus** : calcul, heure et question, à dix fois et trois fois plus bas que la personne : 0 raté sur 16 (le même calcul ratait 6 fois sur 6 avant).
+  - **« Stop », « Arrête », « Tais-toi » par-dessus sa voix**, avec l'écho, jusqu'à la moitié du volume : 11 sur 11, en 0,3 à 0,6 seconde. Dits tôt dans sa phrase : 9 sur 10. Un « Tais-toi » a été manqué une fois sur une réponse très courte, et un autre dans l'essai des bruits.
+  - **La carte en appel** : dite une fois ; « Stop » refuse, même à mi-volume ; « oui, vas-y » à voix haute n'accorde rien ; un clic accepte ou refuse.
+  - **Bruits** (toux, clavier, porte, souffle) quand il écoute : rien ne part. Une toux forte le coupe encore quand il parle, connu.
+  - **Pas essayé** : un vrai micro, de vrais haut-parleurs, Qwen 4.
