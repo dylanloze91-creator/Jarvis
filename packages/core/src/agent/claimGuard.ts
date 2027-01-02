@@ -38,6 +38,12 @@ import { musicLibraryRequest } from '../media/library.js';
 import { isCommandLineRequest } from '../media/playIntent.js';
 import { UNASKED_DETAIL } from './askedFor.js';
 import { programOrderDoneBy } from './directOrders.js';
+import { annonceDansLeLogiciel, apresLecture } from '../prises/apresLecture.js';
+import { acquiesce, geste } from '../prises/intention.js';
+import { estOutilLogiciel } from '../prises/outils.js';
+import { PAS_ENCORE_REGARDE, questionSeule, QUESTION_SANS_REGARDER, RIEN_CHANGE, supposeUnContenu } from '../prises/sansRegarder.js';
+import { ENTETE_RESULTAT } from '../prises/resultat.js';
+import { isPlainChat } from '../vitesse/contexteTete.js';
 import { asksForLater, powerAction } from './pcIntents.js';
 import { looksLikeFileGesture } from './teamIntents.js';
 import { asksForExactData, asksForExample, DATA_RETRY_NOTE, exactDataIn, SeenData, sentenceEnd, UnseenDataFilter, unseenReply, type ExactDatum } from './unseenData.js';
@@ -48,7 +54,7 @@ import { looksLikeOpenPage, newsRequest, weatherFollowUp, weatherRequest } from 
  * réussite laisse alors passer la réponse (dans le doute, on ne corrige pas).
  */
 const READ_ONLY =
-  /^(?:get_|list_|search_|read_|web_|fetch_|youtube_transcript$|spotify_current_track$|siteblock_get_status$|images_etat$|images_dernieres$|musique_chercher$|rover_status$|cao_(?:catalogue|lire_|verifier_)|google_\w+_(?:list|search|read)$|contact_trouver$|piece_jointe_lire$|(?:taches|rappels|carnet)_(?:lire|chercher)$|changer_de_famille$|demander_precision$|proposer_mission$|memoire_chercher$|fichiers_trouver$|documents_chercher$|(?:meteo|actualites|presse_papiers)_lire$|imprimante_(?:etat|fichiers)$|lumieres_etat$)/;
+  /^(?:get_|list_|search_|read_|web_|fetch_|youtube_transcript$|spotify_current_track$|siteblock_get_status$|images_etat$|images_dernieres$|musique_chercher$|rover_status$|cao_(?:catalogue|lire_|verifier_)|google_\w+_(?:list|search|read)$|contact_trouver$|piece_jointe_lire$|(?:taches|rappels|carnet)_(?:lire|chercher)$|changer_de_famille$|demander_precision$|proposer_mission$|memoire_chercher$|fichiers_trouver$|documents_chercher$|(?:meteo|actualites|presse_papiers)_lire$|imprimante_(?:etat|fichiers)$|lumieres_etat$|logiciel_lire_)/;
 
 export function isReadOnlyTool(name: string): boolean {
   return READ_ONLY.test(name);
@@ -904,6 +910,16 @@ export const NOT_READ_REPLY =
 export const NOT_READ_AFTER_FAILURE = "Je n'ai pas réussi à le consulter, et je préfère ne pas inventer. Redemande-le-moi dans un instant.";
 const NOT_A_READING = /memo|memory|souvenir|carnet|personal|liste|rappels?_|notes?_/iu;
 const GIVES_A_VALUE = /\d|°|(?<!\p{L})(?:degrés?|euros?|dollars?|pour cent|points?|zéro|un|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze|treize|quatorze|quinze|seize|vingt|trente|quarante|cinquante|soixante|cent|mille)(?!\p{L})|(?<!\p{L})(?:soleil|ensoleillé|pleut|pluie|pluvieux|nuageux|neige|orage|brouillard|couvert|en hausse|en baisse)(?!\p{L})/iu;
+/** « Dessin ne sait pas faire tourner un objet, je n'ai pas cet outil. » */
+const CANNOT = /(?<!\p{L})ne (?:sai[st]|peu[xt]|permet) pas(?!\p{L})|(?<!\p{L})n'(?:ai|a) (?:pas|aucun) (?:cet |d'|l'|cette )?(?:outil|commande|moyen)/u;
+/** Carte 15g — ce qu'il y a dans un logiciel ne se devine pas. */
+export const NOT_LOOKED_REPLY = "Je n'ai pas regardé dans le logiciel et je n'y ai rien changé : je préfère ne pas inventer. Redemande-le-moi autrement et je regarderai.";
+export const NOT_DONE_IN_SOFTWARE = "Ce n'est pas fait : je n'ai rien lancé dans le logiciel. Il n'a peut-être pas d'outil pour ça. Sinon, redemande-le-moi avec le nom exact de l'objet.";
+/** Le modèle dit qu'il ne peut pas : Jarvis le dit avec ses mots, le reste de la phrase pouvait être inventé. */
+export const NO_TOOL_IN_SOFTWARE = "Je n'ai pas regardé dans le logiciel et je n'y ai rien changé : je n'ai pas trouvé d'outil pour ça parmi ceux qu'il me propose.";
+export const NOT_LOOKED_AFTER_FAILURE = "Je n'ai pas réussi à regarder dans le logiciel, et je préfère ne pas inventer ce qu'il contient.";
+export const MUST_LOOK_RETRY_NOTE =
+  "Tu as répondu sans te servir du logiciel : cette réponse n'a pas été montrée. Ce qu'il contient a pu changer. Si une lecture du logiciel vient après la demande, réponds avec ce qu'elle renvoie. Si rien n'a été relu, ou s'il y manque ce qui est demandé, appelle maintenant l'outil logiciel_* qu'il faut (logiciel_lire_* pour regarder), puis réponds avec ce qu'il renvoie. Si aucun de tes outils ne sait le faire, dis seulement ça. Si la demande n'a rien à voir avec ce logiciel, passe-la avec changer_de_famille.";
 export const MUST_READ_RETRY_NOTE =
   "Tu as répondu sans rien consulter : cette réponse n'a pas été montrée. La demande porte sur une information du moment (météo, cours, actualité). Appelle maintenant l'outil qui la lit, avec la valeur que l'utilisateur a dite en dernier (il s'est repris dans sa phrase). Ne réponds pas de mémoire.";
 /** « Mets du jazz et monte le volume » : le jazz est parti, pas le volume. */
@@ -1088,6 +1104,14 @@ export interface ClaimGuardOptions {
   running?: readonly RunningKind[];
   /** Les équipes de ce tour : la demande ne passe jamais à une équipe qui n'en est pas. */
   handable?: readonly OrchestraTeam[];
+  /** Carte 15g — la phrase porte sur un logiciel branché (`logicielsVises`). */
+  software?: boolean;
+  /** Carte 15g — la phrase dit-elle ce qu'il y a dans le logiciel dont la discussion parle (`affirmeSurLeLogiciel`) ? */
+  /** Carte 15g — le dernier geste demandé dans le logiciel a été fait (`dernierGesteFait`). */
+  softwareDone?: false | 'fait' | 'retire';
+  /** Carte 15g — ce geste, tel qu'il est parti (`dernierGeste`). */
+  softwareGesture?: string;
+  softwareClaim?: ((sentence: string) => boolean) | null;
   onCorrection?: (correction: ClaimCorrection) => void;
 }
 
@@ -1155,6 +1179,9 @@ export class ClaimGuard {
   private claim: ClaimKind | null = null;
   /** Il raconte : la phrase en cours, tant qu'elle n'est pas finie, et si l'une d'elles a été retirée. */
   private telling = '';
+  /** Carte 15g — la phrase en cours d'une autre équipe, et si l'une d'elles parlait du logiciel sans l'avoir vu. */
+  private sceneText = '';
+  private claimedSoftware = false;
   private dropped = false;
   /** Numéros, adresses, chemins : relus avant tout le reste. `null` : rien à relire (code, texte à rédiger, exemple). */
   private unseen: UnseenDataFilter | null = null;
@@ -1201,11 +1228,41 @@ export class ClaimGuard {
     return this.kinds.length > 0 && this.results.length === 0 && this.request.groups.size === 0 && this.options.recent?.acted === true && !this.declined;
   }
 
+  /**
+   * Carte 15g — la question posée par `demander_precision` avant d'avoir ouvert le logiciel : elle ne passe pas par
+   * `push`. Telle quelle si ce n'est qu'une question ; sinon, celle de Jarvis.
+   */
+  blindQuestion(question: string, choices: readonly string[]): { question: string; choices: string[] } {
+    if (this.onlyLooked() && annonceDansLeLogiciel(question)) return { question: `${RIEN_CHANGE} Qu'est-ce que tu veux y faire, avec le nom exact de l'objet ?`, choices: [] };
+    if (!this.unlooked()) return { question, choices: [...choices] };
+    if (!questionSeule(question)) return { question: QUESTION_SANS_REGARDER, choices: [] };
+    // « Cube bleu », « la lampe du plafond » : des choix qui supposent une scène ; « cube », « sphère » sont des formes.
+    const plain = choices.every((choice) => /^[\p{L}\d-]+$/u.test(choice.trim())) ? [...choices] : [];
+    return { question: this.mustSayNotLooked(question) ? `${PAS_ENCORE_REGARDE} ${question}` : question, choices: plain };
+  }
+
+  private mustSayNotLooked(question: string): boolean {
+    return !this.wantsGesture() || supposeUnContenu(question, this.options.request);
+  }
+
+  /** La question courte sortie sans avoir regardé : la réponse de l'utilisateur complète sa demande. */
+  askedBlind: string | null = null;
+
+  private wantsGesture(): boolean {
+    return this.request.groups.size > 0 || geste(this.options.request);
+  }
+
+  /** L'équipe Logiciels a eu la demande pendant ce tour. */
+  private fromSoftware = false;
+
   startHop(hop: { team: OrchestraTeam; canRetry: boolean }): void {
+    if (hop.team === 'logiciels') this.fromSoftware = true;
     this.handTo = null;
+    this.askedBlind = null;
     this.hop = { team: hop.team, canRetry: hop.canRetry && !this.retried && !this.options.told?.only };
     this.wantsRetry = false;
     this.emittedInHop = '';
+    this.heldUnread = '';
     this.resetMessage();
   }
 
@@ -1214,14 +1271,20 @@ export class ClaimGuard {
     switch (event.type) {
       case 'assistant_delta':
         // La phrase d'un outil après un ordre direct (`directOrders.ts`) : rien n'y vient du modèle.
-        if (event.fromTool) return [event];
-        if (this.unread()) {
+        if (event.fromTool) {
+          this.toolSpoke = true;
+          return [event];
+        }
+        if (this.unread() || this.onlyLooked()) {
           this.heldUnread += event.delta;
           return [];
         }
         return this.asDelta(this.read(event.delta));
       case 'assistant_message':
-        return this.unread() ? this.finishUnread(event) : this.finishMessage(event);
+        // La phrase de Jarvis après sa propre lecture (refusée, ratée) est déjà sortie, et elle est vraie.
+        if (this.toolSpoke && this.unlooked()) return [event];
+        if (this.unread()) return this.finishUnread(event);
+        return this.onlyLooked() ? this.finishLooked(event) : this.finishMessage(event);
       case 'tool_result':
         // Un geste que la phrase ne demandait pas, arrêté avant l'outil (`askedFor.ts`) : pas un essai de la demande.
         if (!NET_TOOL.test(event.outcome.name) && event.outcome.technicalDetail !== UNASKED_DETAIL) this.results.push({ outcome: event.outcome, round: this.round });
@@ -1230,6 +1293,7 @@ export class ClaimGuard {
         return [event];
       case 'error': {
         // Le message d'erreur dit déjà ce qui se passe ; une affirmation en attente ne part pas.
+        if (this.heldUnread && this.onlyLooked()) return [...this.releaseLooked(), event];
         const rest = this.claim ? '' : this.flush() + (this.unseen?.drain() ?? '');
         return [...this.asDelta(rest), event];
       }
@@ -1239,7 +1303,68 @@ export class ClaimGuard {
   }
 
   /** Carte 04m — une lecture du moment est demandée, et rien n'a encore été lu dans ce tour. */
+  private toolSpoke = false;
+
+  /**
+   * Carte 15g — l'équipe Logiciels n'affirme rien sans s'être servie du logiciel à ce tour. La phrase de l'utilisateur
+   * n'est **pas** jugée : trois fois de suite, une liste de tournures en a laissé passer d'ordinaires.
+   */
+  private unlooked(): boolean {
+    // Passée à une autre équipe, la question reste une question sur ce logiciel, qu'elle ne voit pas : elle ne parle
+    // qu'avec ce qu'un de ses outils a rendu.
+    if (this.hop.team !== 'logiciels') return this.fromSoftware && this.options.software === true && !this.results.some(({ outcome }) => outcome.status === 'ok');
+    // Une erreur écrite par le logiciel (« pas de lampe ») est aussi une réponse : le modèle a regardé.
+    return !this.results.some(({ outcome }) => estOutilLogiciel(outcome.name) && (outcome.status === 'ok' || outcome.content.includes(ENTETE_RESULTAT)));
+  }
+
+  /**
+   * Carte 15g — le logiciel a été regardé pendant ce tour, par le modèle ou par Jarvis, et rien n'y a été lancé : aucun
+   * changement ne peut être vrai. Dès qu'un outil qui agit est parti, les règles communes reprennent.
+   */
+  private onlyLooked(): boolean {
+    return this.hop.team === 'logiciels' && !this.unlooked() && this.actions().length === 0;
+  }
+
+  /** La réponse écrite après une simple lecture, jugée entière (`apresLecture`). */
+  private finishLooked(event: Extract<AgentEvent, { type: 'assistant_message' }>): AgentEvent[] {
+    // La phrase de Jarvis sur sa propre lecture est déjà sortie.
+    if (this.toolSpoke && !this.heldUnread) return [event];
+    const held = this.heldUnread || event.message.content;
+    this.heldUnread = '';
+    if ((event.message.toolCalls?.length ?? 0) > 0) {
+      // « Je le supprime. » avant l'outil : le modèle reparle après.
+      this.round += 1;
+      return [{ ...event, message: { ...event.message, content: '' } }];
+    }
+    if (!held.trim()) return this.finishMessage(event);
+    const read = this.results.map(({ outcome }) => outcome.content).join('\n');
+    const shown = apresLecture(held, this.options.request, read, this.options.softwareDone, this.options.softwareGesture);
+    if (shown.relancer && this.hop.canRetry && !this.emittedInHop.trim()) {
+      this.written = held;
+      return this.retry(CLAIM_RETRY_NOTE);
+    }
+    if (shown.corrige) this.options.onCorrection?.({ how: 'phrase', team: this.hop.team, said: held.trim().slice(0, 300) });
+    if (this.options.softwareDone) {
+      // Le geste d'avant a réussi et la réponse vient d'être jugée : « oui, j'ai ajouté le cylindre » est vrai, alors
+      // que les règles communes, qui ne voient que ce tour, y liraient une action jamais lancée.
+      this.resetMessage();
+      return [...this.asDelta(shown.texte), { ...event, message: { ...event.message, content: shown.texte } }];
+    }
+    const before = this.asDelta(this.read(shown.texte));
+    return [...before, ...this.finishMessage({ ...event, message: { ...event.message, content: shown.texte } })];
+  }
+
+  /** Arrêté ou en panne au milieu de sa réponse : ce qu'il avait écrit sort, jugé pareil. */
+  private releaseLooked(): AgentEvent[] {
+    const read = this.results.map(({ outcome }) => outcome.content).join('\n');
+    const { texte } = apresLecture(this.heldUnread, this.options.request, read, this.options.softwareDone, this.options.softwareGesture);
+    this.heldUnread = '';
+    this.resetMessage();
+    return this.asDelta(texte);
+  }
+
   private unread(): boolean {
+    if (this.unlooked()) return true;
     // Relecture, 30/12 : une recherche dans la mémoire réussie n'a rien lu du moment.
     return this.options.mustRead === true && !this.results.some(({ outcome }) => outcome.status === 'ok' && !NOT_A_READING.test(outcome.name));
   }
@@ -1260,23 +1385,36 @@ export class ClaimGuard {
     const failed = this.results.length > 0;
     // Relecture, 30/12 : une question ou un aveu qui portent quand même une valeur (« il fait 14 degrés. Tu veux
     // demain ? », « je n'ai pas pu, mais il fait environ 8 degrés ») ne sont pas honnêtes : la valeur vient de tête.
-    const honest = !GIVES_A_VALUE.test(text) && (/\?\s*[»"”)*]*$/u.test(text) || (failed && (ADMITS.test(text) || /(?<!\p{L})je (?:ne|n')/u.test(text))));
+    // Refusé par lui : la phrase de Jarvis le dit déjà. Dans un logiciel, « il n'y a plus rien, je t'aide ? » n'est pas une question.
+    const software = this.unlooked();
+    const refused = this.results.some(({ outcome }) => outcome.decision === 'refused');
+    const asks = software && !failed && questionSeule(text);
+    const honest = software ? asks || (refused && /^d'accord, je n'ai rien fait : tu as refusé [^\n]{1,300}\. rien n'a été modifié\.$/u.test(text)) : !GIVES_A_VALUE.test(text) && (/\?\s*[»"”)*]*$/u.test(text) || (failed && (ADMITS.test(text) || /(?<!\p{L})je (?:ne|n')/u.test(text))));
+    if (asks && this.hop.team === 'logiciels') this.askedBlind = held.trim();
+    if (asks && this.mustSayNotLooked(held)) {
+      const content = `${PAS_ENCORE_REGARDE} ${held.trim()}`;
+      this.emitted += content;
+      return [...this.asDelta(content), { ...event, message: { ...event.message, content } }];
+    }
     if (honest && text) {
       this.emitted += held;
       return [...this.asDelta(held), event];
     }
-    if (this.hop.canRetry && !failed) {
+    if (this.hop.canRetry && !failed && (!software || this.hop.team === 'logiciels')) {
       this.written = event.message.content;
-      return this.retry(MUST_READ_RETRY_NOTE);
+      return this.retry(software ? MUST_LOOK_RETRY_NOTE : MUST_READ_RETRY_NOTE);
     }
     this.options.onCorrection?.({ how: 'phrase', team: this.hop.team, said: event.message.content.trim().slice(0, 300) });
-    const sentence = failed ? NOT_READ_AFTER_FAILURE : NOT_READ_REPLY;
+    // La raison, dite par Jarvis (« ouvre le logiciel et sa prise ») ; jamais un texte écrit par le logiciel.
+    const reason = software ? this.results.findLast(({ outcome }) => estOutilLogiciel(outcome.name) && !outcome.content.includes(ENTETE_RESULTAT))?.outcome.content.trim() : undefined;
+    const sentence = software ? (failed ? [reason, NOT_LOOKED_AFTER_FAILURE].filter(Boolean).join(' ') : CANNOT.test(text) ? NO_TOOL_IN_SOFTWARE : this.wantsGesture() ? NOT_DONE_IN_SOFTWARE : NOT_LOOKED_REPLY) : failed ? NOT_READ_AFTER_FAILURE : NOT_READ_REPLY;
     this.emitted += sentence;
     return [...this.asDelta(sentence), { ...event, message: { ...event.message, content: sentence } }];
   }
 
   /** L'équipe s'est arrêtée sans finir son message (tour arrêté) : le texte ordinaire retenu part quand même. */
   endHop(): AgentEvent[] {
+    if (this.heldUnread && !this.wantsRetry && this.onlyLooked()) return this.releaseLooked();
     const rest = this.claim || this.wantsRetry ? '' : this.flush() + (this.unseen?.drain() ?? '');
     this.resetMessage();
     return this.asDelta(rest);
@@ -1431,7 +1569,27 @@ export class ClaimGuard {
   /** Rend le texte qui peut partir tout de suite. */
   private read(said: string, ended = false): string {
     const known = this.unseen ? this.unseen.push(said, ended) : said;
-    return this.take(this.options.told ? this.withoutPromises(known, ended) : known);
+    const kept = this.options.told ? this.withoutPromises(known, ended) : known;
+    return this.take(this.judgesSoftware() ? this.withoutSoftwareClaims(kept, ended) : kept);
+  }
+
+  /** Une autre équipe que Logiciels : ce qu'elle affirme de lui est retiré, phrase par phrase, sauf si elle vient d'agir. */
+  private withoutSoftwareClaims(delta: string, ended: boolean): string {
+    this.sceneText += delta;
+    let out = '';
+    while (this.sceneText) {
+      const at = sentenceEnd(this.sceneText, /^\s*/u.exec(this.sceneText)![0].length);
+      if (at < 0 && !ended) break;
+      const sentence = at < 0 ? this.sceneText : this.sceneText.slice(0, at);
+      this.sceneText = this.sceneText.slice(sentence.length);
+      if (this.options.softwareClaim!(sentence) && !this.actions().some(({ outcome }) => outcome.status === 'ok')) this.replaced = this.claimedSoftware = true;
+      else out += this.claimedSoftware && !`${this.written}${out}`.trim() ? sentence.trimStart() : sentence;
+    }
+    return out;
+  }
+
+  private judgesSoftware(): boolean {
+    return Boolean(this.options.softwareClaim) && this.hop.team !== 'logiciels';
   }
 
   private take(delta: string): string {
@@ -1599,7 +1757,20 @@ export class ClaimGuard {
   private finishMessage(event: Extract<AgentEvent, { type: 'assistant_message' }>): AgentEvent[] {
     const calls = event.message.toolCalls?.length ?? 0;
     this.round += 1;
-    let before = this.options.told || this.unseen ? this.read('', true) : '';
+    let before = this.options.told || this.unseen || this.judgesSoftware() ? this.read('', true) : '';
+    if (this.claimedSoftware && calls === 0) {
+      this.options.onCorrection?.({ how: 'phrase', team: this.hop.team, said: event.message.content.trim().slice(0, 300) });
+      // « De rien ! Le cube est bleu. » : « De rien ! » suffit. Une question ou un ordre, eux, attendent une réponse.
+      const thanked = acquiesce(this.options.request) || isPlainChat(this.options.request);
+      if (!thanked || !/\p{L}{2}/u.test(this.emitted + this.lead + this.pending)) {
+        before += this.claim ? '' : this.flush();
+        this.claim = null;
+        before += this.say(this.wantsGesture() ? NOT_DONE_IN_SOFTWARE : NOT_LOOKED_REPLY);
+        const content = this.emitted;
+        this.resetMessage();
+        return [...this.asDelta(before), { ...event, message: { ...event.message, content } }];
+      }
+    }
     const invented = this.unseen?.found;
     if (invented) {
       if (calls === 0 && this.hop.canRetry && this.results.length === 0 && !this.emittedInHop.trim()) {
@@ -1854,6 +2025,8 @@ export class ClaimGuard {
               ]),
           });
     this.telling = '';
+    this.sceneText = '';
+    this.claimedSoftware = false;
     this.dropped = false;
     this.repeating = true;
   }

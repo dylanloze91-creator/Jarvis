@@ -191,6 +191,8 @@ import { PhoneFileShare } from './phone/partage.js';
 import { screenshotFolder } from './tools/screenshot.js';
 import { createPrinterPort, printerClient } from './imprimante/port.js';
 import { PrintWatch } from './imprimante/suivi.js';
+import { adresseImprimante } from './atelier/atelierPC.js';
+import { PrisesService } from './prises/service.js';
 import { HouseLights } from './maison/lumieres.js';
 import { listLights } from './maison/reglages.js';
 import { phoneAnnounceChannel } from './phone/pensebeteChannel.js';
@@ -539,6 +541,28 @@ function caoDisponible(): boolean {
 const outils3dActifs = (): boolean => outils3dOn(settings.orchestra) && caoDisponible();
 const exemplesStyle = creerExemplesStyle(cheminsCao.phrases);
 
+/** Carte 15g — la prise universelle : les logiciels que l'utilisateur branche lui-même. */
+const prises = new PrisesService({
+  userDataPath: () => app.getPath('userData'),
+  cipher: safeStorage,
+  imprimante: () => {
+    const adresse = adresseImprimante(settings.printer, true);
+    if (!adresse) return [];
+    try {
+      return [new URL(adresse).hostname];
+    } catch {
+      return [adresse];
+    }
+  },
+  demander: async ({ titre, texte, oui }) => {
+    const options = { type: 'warning' as const, title: 'Jarvis', message: titre, detail: texte, buttons: ['Annuler', oui], defaultId: 0, cancelId: 0, noLink: true };
+    const fenetre = overlay?.browserWindow;
+    const { response } = await (fenetre && !fenetre.isDestroyed() ? dialog.showMessageBox(fenetre, options) : dialog.showMessageBox(options));
+    return response === 1;
+  },
+  log: (ligne) => console.info(ligne),
+});
+
 function buildTools() {
   const phone = {
     devices: () => (phoneStore.enabled ? phoneStore.devices() : null),
@@ -616,6 +640,8 @@ function buildTools() {
         gameHolds: () => gameWatch.holds(),
       }),
   });
+  // Carte 15g — les logiciels branchés : relus à chaque tour, réservés aux équipes. Aucun : le catalogue d'avant.
+  catalogue.brancher(() => prises.outils());
   return essai ? garderOutils(catalogue, essai.racine) : catalogue;
 }
 
@@ -1769,6 +1795,7 @@ async function bootstrap(): Promise<void> {
   void store.ids().then((ids) => (ids?.length ? knowledge.pruneConversations(ids) : undefined)).catch(() => undefined);
   strata.start();
   gameWatch.sync();
+  await prises.charger().catch((error: unknown) => console.error('[jarvis] logiciels branchés non lus :', error));
   tools = buildTools();
   if (settings.machine?.profile === 'modest' && settings.spotifyClientId.trim()) {
     void spotify.status();
@@ -2619,6 +2646,13 @@ function registerIpc(): void {
 
   // Les lumières du bureau : cherchées sur le réseau à l'ouverture de la section des réglages.
   const lightId = (id: unknown): string => (typeof id === 'string' && id.length <= 200 ? id : '');
+  ipcMain.handle(IpcChannel.prisesListe, () => prises.liste());
+  ipcMain.handle(IpcChannel.prisesAjouter, (_event, formulaire: unknown, variables: unknown) => prises.ajouter(formulaire, variables));
+  ipcMain.handle(IpcChannel.prisesRegler, (_event, id: unknown, outil: unknown, reglage: unknown) => prises.regler(id, outil, reglage));
+  ipcMain.handle(IpcChannel.prisesAccepter, (_event, id: unknown) => prises.accepter(id));
+  ipcMain.handle(IpcChannel.prisesActiver, (_event, id: unknown, active: unknown) => prises.activer(id, active));
+  ipcMain.handle(IpcChannel.prisesRetirer, (_event, id: unknown) => prises.retirer(id));
+  ipcMain.handle(IpcChannel.prisesEssayer, (_event, id: unknown) => prises.essayer(id));
   ipcMain.handle(IpcChannel.maisonLights, async () => listLights(await houseLights.look(true)));
   ipcMain.handle(IpcChannel.maisonBlink, (_event, id: unknown) =>
     houseLights.blink(lightId(id)).then(
@@ -2836,6 +2870,7 @@ app.on('will-quit', (event) => {
     releaseBeforeQuit(() => modelIdle.releaseNow()),
     releaseBeforeQuit(() => ollamaSplit.stop(), 8_000),
     releaseBeforeQuit(() => strata.stop(), 8_000),
+    releaseBeforeQuit(() => prises.arreter(), 8_000),
   ]).finally(() => app.quit());
   printWatch.stop();
   initiative.stop();

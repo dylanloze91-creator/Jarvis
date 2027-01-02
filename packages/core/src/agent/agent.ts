@@ -46,6 +46,7 @@ import { localTimeZone } from '../search/dates.js';
 import type { CurrentSearchResult } from '../search/currentSearch.js';
 import { COMPARE_TURN_PROMPT } from './compareIntent.js';
 import { asksForIdea, type CurrentInfoPlan } from './currentInfo.js';
+import { estOutilLogiciel, nomOutilLisible } from '../prises/outils.js';
 import { directOrderReply, type DirectOrder } from './directOrders.js';
 import { missingQuestion, RepeatFilter } from './teamReply.js';
 import { LOCATION_ASK_REPLY, planCurrentInfoTurn, weatherFocusFromQuestion } from './homePlace.js';
@@ -313,6 +314,8 @@ export class Agent {
       // « On regarde quoi ce soir ? » dit à une équipe : ses goûts, pas une recherche. Sans équipe, comme avant.
       (this.options.allowedTools !== undefined && asksForIdea(lastUser)) ||
       teamHas(PRINTER_STATE_TOOL) ||
+      // Carte 15g : l'équipe Logiciels lit le logiciel. « … dans Dessin maintenant ? » ne part jamais sur Internet.
+      (this.options.allowedTools !== undefined && this.tools.schemas().some((tool) => estOutilLogiciel(tool.name) && teamHas(tool.name))) ||
       (teamHas(WEATHER_TOOL) && (weatherRequest(lastUser, now) !== null || weatherFollowUp(lastUser, before, now) !== null)) || (teamHas(OPEN_PAGE_TOOL) && looksLikeOpenPage(lastUser)) || (teamHas(MUSIC_SEARCH_TOOL) && musicLibraryRequest(lastUser) !== null) || (teamHas(CONTACT_TOOL) && contactAsked(lastUser) !== null) || (teamHas(ATTACHMENT_READ_TOOL) && attachmentRequest(lastUser) !== null);
     const currentInfoTurn =
       // Une phrase qui parle d'un rappel ou d'une note n'est pas une question d'actualité (« demain », « aujourd'hui »).
@@ -708,7 +711,7 @@ export class Agent {
       // Tout refusé : on ne relance pas le modèle. qwen2.5:3b répondait
       // « le dossier a été créé » juste après un clic sur « Refuser ».
       if (outcomes.every((outcome) => outcome.decision === 'refused')) {
-        const names = [...new Set(outcomes.map((outcome) => `« ${outcome.name} »`))].join(', ');
+        const names = [...new Set(outcomes.map((outcome) => nomOutilLisible(outcome.name) ?? `« ${outcome.name} »`))].join(', ');
         const text = `D'accord, je n'ai rien fait : tu as refusé ${names}. Rien n'a été modifié.`;
         yield { type: 'assistant_delta', delta: text };
         const reply = createMessage('assistant', text);

@@ -170,6 +170,22 @@ import {
   looksLikeHealthIntent,
   musicDoubt,
   musicSoundOrder,
+  lectureDuContenu,
+  affirmeSurLeLogiciel,
+  annonceDansLeLogiciel,
+  dernierGeste,
+  dernierGesteFait,
+  offreAcceptee,
+  reditLeGeste,
+  filDuLogiciel,
+  suiteDuLogiciel,
+  lectureDOffice,
+  logicielsVises,
+  MUST_LOOK_RETRY_NOTE,
+  NOTE_AUTRE_EQUIPE,
+  nommeUnLogiciel,
+  prisesBranchees,
+  sansReponsesDeLogiciels,
   CANCEL_POWER_TOOL,
   stopsPowerAction,
   vagueOffDoubt,
@@ -1142,19 +1158,26 @@ export class ChatSession {
       !repair && !replayed && !pasted && !attachments.length && !how.instead && !how.team && asked === undefined && !this.memory.dailyQuestions.has(conversation.id) &&
       Boolean(activeOrchestra(settings)) && tellsOfOthers(input.text);
     const unsure = pasted || repaired;
-    const noRules = unsure || narrated;
+    /**
+     * Carte 15g — « dans Blender, ajoute un cube » : la phrase nomme un logiciel branché. Même porte : aucune règle
+     * (atelier, lumières, listes, suites) ne la prend, elle va à l'équipe Logiciels.
+     */
+    const software =
+      !repair && !replayed && !pasted && !narrated && !attachments.length && !how.instead && !how.team && asked === undefined && !this.memory.dailyQuestions.has(conversation.id) &&
+      Boolean(activeOrchestra(settings)) && logicielsVises(input.text, this.software()).length > 0;
+    const noRules = unsure || narrated || software;
     const repairTeam = !repaired
       ? undefined
       : looksLikePenseBeteIntent(input.text)
         ? ('quotidien' as OrchestraTeam)
-        : (expressTeam({ text: input.text, history: [], available: new Set(availableTeams(this.deps.tools.teamSchemas().map((tool) => tool.name))) }) ??
+        : (expressTeam({ text: input.text, history: [], available: new Set(availableTeams(this.deps.tools.teamSchemas().map((tool) => tool.name))), logiciels: this.software() }) ??
           directOrder(input.text)?.team ??
           undefined);
     // L'atelier 3D n'a pas de modèle pour une reprise, et Imager dessine la phrase mot pour mot : Jarvis demande de redire.
     const unsureRepair =
       repaired &&
       (repairTeam === 'images' || (!repairTeam && Boolean(this.deps.atelier) && pourAtelier(input.text, conversation.messages)));
-    const precisionTeam = askedTeam ?? repairTeam;
+    const precisionTeam = askedTeam ?? repairTeam ?? (software ? ('logiciels' as OrchestraTeam) : undefined);
     // Mode direct de Jarvis Imager : `/image …` ou une demande repérée par règles part à Imager sans
     // aucun modèle de langage ; le tour est marqué `direct` et jamais renvoyé au modèle ensuite.
     // Atelier 3D : une demande de pièce passe avant (« dessine-moi un boîtier… »).
@@ -1538,6 +1561,8 @@ export class ChatSession {
       const teamsNow = route.teams ?? [];
       const afterQuestion = endsWithQuestion(conversation.messages);
       const facts = turnFacts(conversation.messages);
+      /** Carte 15g — ce que les logiciels branchés ont répondu pendant ce tour, relances comprises. */
+      const softwareSaid: string[] = [];
       /** Les consignes du tour (fiches, préférences, résumé), sans les phrases d'exemple du recueil. */
       let toldToModel = '';
       /** Le tour d'une équipe sur la demande : la première (choisie par le tri), ou celle à qui on l'a passée. */
@@ -1585,6 +1610,7 @@ export class ChatSession {
               ...(withoutScreen(input.place) ? { noCard: true as const } : {}),
               ...facts,
             },
+            ...(team === 'logiciels' ? { lus: softwareSaid } : {}),
             // La tête qui a un long texte sous les yeux répond elle-même : aucune autre équipe ne l'a. Toujours les
             // mêmes outils d'une question à l'autre, sinon Ollama relit tout le texte.
             net: !listens && !holdsText,
@@ -1592,6 +1618,10 @@ export class ChatSession {
         );
         const turnTools = setup.tools;
         shownTools = turnTools;
+        const softwareTools = team === 'logiciels' ? turnTools.schemas().filter((tool) => setup.allowed(tool.name) && tool.name.startsWith('logiciel_')) : [];
+        const looks = lectureDuContenu(softwareTools, asks());
+        // Il a répondu de mémoire à « et le cube ? » : on ne lui redemande pas seulement de regarder, Jarvis le fait.
+        const looksAgain = team === 'logiciels' && hop.retry && hop.retryNote === MUST_LOOK_RETRY_NOTE ? lectureDOffice(softwareTools, asks(), messages) : null;
         // La tête qui a les outils 3D dessine elle-même : elle reçoit leur mode d'emploi, pas la note
         // « ce n'est pas toi qui dessines » des autres équipes.
         const nomsOutils = turnTools.schemas().map((tool) => tool.name);
@@ -1601,7 +1631,8 @@ export class ChatSession {
         const blocExemples = this.deps.exemplesStyle?.(asks(), team, nomsOutils) ?? '';
         const exemples = blocExemples ? `\n\n${blocExemples}` : '';
         const note = first ? route.note : hopNote(hop, startTeam);
-        const net = setup.safetyNetNote ? `\n\n${setup.safetyNetNote}` : '';
+        const softwareNote = team !== 'logiciels' && this.software().length > 0 && (nommeUnLogiciel(asks(), this.software()) || filDuLogiciel(messages, this.software()) !== null) ? `\n\n${NOTE_AUTRE_EQUIPE}` : '';
+        const net = softwareNote + (setup.safetyNetNote ? `\n\n${setup.safetyNetNote}` : '');
         toldToModel = [turn.systemPrompt, recap, character, note].filter(Boolean).join('\n');
         const clockNote = clockLinePrompt(new Date());
         const covered = new Set([...coveredByRecap(stored.messages, stored.recap), ...droppedTexts(messages)]);
@@ -1642,14 +1673,20 @@ export class ChatSession {
           ...(setup.finishReply ? { finishReply: setup.finishReply } : {}),
           context: longText ? { limit, covered: new Set([...coveredBefore(modelMessages, covered, longText.id), ...droppedAfterText(modelMessages, longText.id, room)]), tail } : { limit, covered: left },
           // Une règle qui sait quoi faire de la demande passée (`ruleForTurn`) appelle l'outil elle-même.
-          directOrder: hop.retry ? null : ((first ? route.order : hop.order) ?? null),
+          directOrder: hop.retry
+            ? looksAgain && { team: 'logiciels' as const, ...looksAgain, explain: 'toujours' as const }
+            : ((first ? route.order : hop.order) ??
+              // Carte 15g — « qu'est-ce qu'il y a dans Dessin ? » : Jarvis regarde lui-même, le modèle répond avec ce qu'il a lu.
+              (looks ? { team: 'logiciels' as const, tool: looks, arguments: {}, explain: 'toujours' as const } : null)),
           spotifyAskDevice: settings.spotifyAskDevice === true,
           spotifyVoiceSessionId: this.spotifyVoiceSessionId,
           ...(turn.learningReview ? { learningReview: turn.learningReview } : {}),
           ...(turn.learningFinalize ? { learningFinalize: turn.learningFinalize } : {}),
         });
+        // Carte 15g — ce qu'un logiciel branché a écrit n'est relu que par l'équipe qui s'en sert.
+        const ownMessages = team === 'logiciels' ? modelMessages : sansReponsesDeLogiciels(modelMessages);
         // La Conversation ne relit pas les détails des images quand il parle d'autre chose (tâche 04a).
-        const runTeam = (): AsyncGenerator<AgentEvent> => agent.run(team === 'conversation' ? talkHistory(modelMessages, input.text) : modelMessages, {
+        const runTeam = (): AsyncGenerator<AgentEvent> => agent.run(team === 'conversation' ? talkHistory(ownMessages, input.text) : ownMessages, {
           signal: controller.signal,
           policies: settings.toolPolicies,
           debug: settings.debugLogging,
@@ -1747,11 +1784,18 @@ export class ChatSession {
             // Carte 04n : dire arrêté ce qui tourne, sans outil, est faux quelle que soit la demande.
             running: [...(running.musique ? (['musique'] as const) : []), ...(running.minuteurs?.length && !timerJustStopped(conversation.messages) ? (['minuteur'] as const) : [])],
             handable: teamsNow,
+            // Carte 15g : la phrase porte sur ce logiciel, quelle que soit l'équipe qui finit par répondre.
+            ...(logicielsVises(asks(), this.software()).length > 0 ? { software: true } : {}),
+            // Et tant que la discussion en parle, une autre équipe ne dit pas ce qu'il y a dedans.
+            softwareDone: dernierGesteFait(messages),
+            softwareGesture: dernierGeste(messages),
+            softwareClaim: this.software().length > 0 ? affirmeSurLeLogiciel(messages, asks(), this.software(), annonceDansLeLogiciel, reditLeGeste) : null,
             // Carte 04m : la lecture d'office est coupée quand on se reprend ; une météo ou un cours ne sort alors jamais sans relevé.
             ...(repaired && planCurrentInfoTurn(input.text, new Date(), settings.homeLocation ?? null).action !== 'none' ? { mustRead: true } : {}),
           },
           // Une équipe veut passer la demande : si une règle connaît la bonne, le modèle ne choisit pas.
-          rule: repaired ? undefined : ruleForTurn(asks(), {
+          // Une suite dans un logiciel branché ne se comprend qu'avec l'échange d'avant : la règle, elle, ne lit que la phrase.
+          rule: repaired || startTeam === 'logiciels' ? undefined : ruleForTurn(asks(), {
             history: messages,
             teams: teamsNow,
             toolNames: this.deps.tools.teamSchemas().map((tool) => tool.name),
@@ -1803,7 +1847,7 @@ export class ChatSession {
         ...(turn.learningReview ? { learningReview: turn.learningReview } : {}),
         ...(turn.learningFinalize ? { learningFinalize: turn.learningFinalize } : {}),
       });
-      run = agent.run(modelMessages, {
+      run = agent.run(sansReponsesDeLogiciels(modelMessages), {
         signal: controller.signal,
         policies: settings.toolPolicies,
         debug: settings.debugLogging,
@@ -2118,9 +2162,11 @@ export class ChatSession {
     }
     emit({ type: 'done', conversationId: updated.id, messages: updated.messages });
     void discussion?.note(updated.id, 'reponse', device);
-    } catch {
+    } catch (error) {
       this.release(controller);
       if (superseded()) return;
+      // Sans la cause, ce tour vide restait inexpliqué (carte 15g). Jamais la phrase : ni le message d'erreur, qui peut la citer.
+      console.error('[jarvis] tour interrompu avant la réponse :', error instanceof Error ? `${error.name} ${(error.stack ?? '').split('\n').filter((ligne) => /^\s+at /u.test(ligne)).slice(0, 4).map((ligne) => ligne.trim()).join(' < ')}` : typeof error);
       emit({
         type: 'error',
         message: "Le message n'a pas pu être envoyé. Réessaie dans un instant.",
@@ -2130,13 +2176,18 @@ export class ChatSession {
   }
 
   /** Le tour est fini : plus rien à arrêter, sauf si un plan joue encore ses étapes. */
+  /** Carte 15g — les logiciels branchés dont au moins un outil est proposé. Aucun : rien ne change. */
+  private software(): string[] {
+    return prisesBranchees(this.deps.tools.teamSchemas().map((tool) => tool.name));
+  }
+
   private release(controller: AbortController): void {
     if (this.controller === controller && this.planController !== controller) this.controller = null;
   }
 
   /** La mémoire et l'apprentissage lisent la discussion, sans rien de privé. */
   private learnFrom(updated: Conversation, settings: Settings): void {
-    const open = withoutHandoffNotices(withoutPrivateTurns(settledMessages(updated.messages)));
+    const open = sansReponsesDeLogiciels(withoutHandoffNotices(withoutPrivateTurns(settledMessages(updated.messages))));
     const exchanges: ExchangeToKeep[] = toldHere(updated.messages).map((message) => ({
       text: `user: ${message.content}`,
       at: message.createdAt,
@@ -2218,6 +2269,8 @@ export class ChatSession {
     if (this.deps.idees && !isLongText(text) && (this.ideaReply ? this.ideaReply.kept !== 'non' : lireIdeeDictee(text))) return null;
     // Carte 04m — une phrase où l'on se reprend ne se coupe pas en étapes : la première moitié serait faite.
     if (!isLongText(text) && (lireReprise(text) || tellsOfOthers(text))) return null;
+    // Carte 15g — « dans Blender, crée un cube et mets-le en rouge » : un seul travail, pour l'équipe Logiciels.
+    if (!isLongText(text) && logicielsVises(text, this.software()).length) return null;
     if (isLongText(text)) return (await this.longTextForHead(settings, orchestra, input)) ? { kind: 'tete' } : null;
     const initiative = this.deps.initiative?.on() === true;
     const vx = this.vxOrder(input);
@@ -2866,6 +2919,11 @@ export class ChatSession {
     if (!activeOrchestra(settings)) return null;
     // La pièce 3D à l'écran a ses propres suites (« plus haut », « non, 80 de large »).
     if (this.deps.atelier && pourAtelier(text, conversation.messages)) return null;
+    // Carte 15g — « non, plutôt jaune » dans un logiciel branché : collé à la demande d'avant, l'ordre devenait une
+    // question, ou recréait l'objet. L'équipe Logiciels reçoit la phrase telle quelle, avec la discussion sous les yeux.
+    const offre = offreAcceptee(text, conversation.messages, this.software());
+    if (offre) return { request: offre, team: 'logiciels', by: 'logiciel' };
+    if (suiteDuLogiciel(text, conversation.messages, this.software())) return null;
     return readFollowUp(text, {
       history: conversation.messages.filter((message) => !message.news),
       lastTeam: this.memory.lastTeam.get(conversation.id) ?? null,
@@ -3440,6 +3498,7 @@ export class ChatSession {
             speakerScreen: toolNames.includes(SPEAKER_SCREEN_TOOL),
             speakerVoice: toolNames.includes(SPEAKER_VOLUME_TOOL),
             contacts: toolNames.includes(CONTACT_TOOL),
+            logiciels: prisesBranchees(toolNames),
             fromSpeaker: saidFrom === 'enceinte',
           });
     // Un long texte encore sous les yeux de la tête ; le petit modèle ne l'a jamais eu.
@@ -3987,7 +4046,7 @@ export class ChatSession {
     let reply = '';
     try {
       for await (const event of provider.streamChat({
-        system: routerSystemPrompt(teams, { incompris: true, ...(maybeFollows ? { suite: true } : {}), ...(running.length ? { enCours: running } : {}) }),
+        system: routerSystemPrompt(teams, { incompris: true, ...(maybeFollows ? { suite: true } : {}), ...(running.length ? { enCours: running } : {}), ...(teams.includes('logiciels') ? { logiciels: this.software() } : {}) }),
         messages: [createMessage('user', routerUserPrompt(text, history, notice))],
         temperature: 0,
         maxTokens: 12,
@@ -4004,6 +4063,8 @@ export class ChatSession {
     }
     if (maybeFollows && routerSaysFollowUp(reply, teams)) return 'suite';
     const team = parseRouterReply(reply, teams);
+    // « Merci », « ça va ? » juste après un travail dans un logiciel : il n'y a rien à y regarder.
+    if (team === 'logiciels' && (isPlainChat(text) || isThanks(text))) return 'conversation';
     if (team || !routerSaysNotUnderstood(reply, teams)) return team;
     // « incompris » : seulement si le cerveau confirme qu'on ne peut pas deviner ce qui est demandé.
     // Une demande claire que personne ne sait faire va à l'équipe Conversation, qui le dit.

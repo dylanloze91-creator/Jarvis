@@ -155,6 +155,8 @@ export interface ToolExecutionEvents {
  */
 export class ToolManager {
   private readonly tools = new Map<string, RegisteredTool>();
+  /** Carte 15g — outils qui vont et viennent pendant que Jarvis tourne (la prise universelle). */
+  private source: (() => readonly RegisteredTool[]) | null = null;
 
   register(tool: RegisteredTool): this {
     if (this.tools.has(tool.name)) {
@@ -169,6 +171,20 @@ export class ToolManager {
     return this;
   }
 
+  /**
+   * Une source d'outils relue à chaque tour : brancher un logiciel dans les réglages ne demande ni code, ni
+   * redémarrage. Ses outils sont toujours réservés aux équipes, et ne remplacent jamais un outil enregistré.
+   */
+  brancher(source: () => readonly RegisteredTool[]): this {
+    this.source = source;
+    return this;
+  }
+
+  /** Les outils de la source, seulement. */
+  branches(): RegisteredTool[] {
+    return (this.source?.() ?? []).filter((tool) => tool.teamsOnly === true && !this.tools.has(tool.name));
+  }
+
   /** Copie les outils enregistrés et ajoute des outils réservés à un tour (ex. proposer_mission). */
   compose(...extras: RegisteredTool[]): ToolManager {
     const next = new ToolManager();
@@ -178,15 +194,15 @@ export class ToolManager {
   }
 
   get(name: string): RegisteredTool | undefined {
-    return this.tools.get(name);
+    return this.tools.get(name) ?? (this.source ? this.branches().find((tool) => tool.name === name) : undefined);
   }
 
   list(): RegisteredTool[] {
-    return [...this.tools.values()];
+    return this.source ? [...this.tools.values(), ...this.branches()] : [...this.tools.values()];
   }
 
   riskOf(name: string): RiskLevel | undefined {
-    return this.tools.get(name)?.risk;
+    return this.get(name)?.risk;
   }
 
   /**
@@ -237,7 +253,7 @@ export class ToolManager {
     events: ToolExecutionEvents = {},
   ): Promise<ToolCallOutcome> {
     const startedAt = Date.now();
-    const known = this.tools.get(call.name);
+    const known = this.get(call.name);
     // Un outil réservé aux équipes n'existe pas hors d'une vue d'équipe, même si un modèle devine son nom.
     const tool = known?.teamsOnly && !context.turn ? undefined : known;
 

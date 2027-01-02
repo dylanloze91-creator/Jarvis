@@ -3,6 +3,7 @@ import { plainWords } from '../vitesse/contexteTete.js';
 import { misnamedChange } from '../agent/safetyNet.js';
 import { allowsOverwrite, canOverwrite, overwriteTarget } from '../agent/overwriteGuard.js';
 import { redactValue } from '../security/redact.js';
+import { estOutilLogiciel } from '../prises/outils.js';
 import type { ToolSchema } from '../providers/types.js';
 import type { ToolCall, ToolCallOutcome } from '../types.js';
 import { auditedArguments, ToolManager, type ToolExecutionEvents } from './manager.js';
@@ -56,7 +57,7 @@ export const REPEAT_WAIT_MS = 700;
  * Un relevé de météo n'y est pas : il se relit en une seconde, sans rien changer.
  */
 const NEVER_REPEATED =
-  /^(?:spotify_(?:next|previous)|generer_image|image_|web_|fetch_page|youtube_|taches_|rappels_|carnet_|pc_|arret_|presse_papiers_|page_ouvrir|actualites_|telephone_|fichier_ouvrir|musique_|piece_jointe_|file_attente_|titre_aimer|playlist_|volume_enceinte|annonce_vocale|choisir_enceinte|changer_de_famille|demander_precision|proposer_mission)/;
+  /^(?:spotify_(?:next|previous)|generer_image|image_|web_|fetch_page|youtube_|taches_|rappels_|carnet_|pc_|arret_|presse_papiers_|page_ouvrir|actualites_|telephone_|fichier_ouvrir|musique_|piece_jointe_|file_attente_|titre_aimer|playlist_|volume_enceinte|annonce_vocale|choisir_enceinte|changer_de_famille|demander_precision|proposer_mission|logiciel_)/;
 
 /**
  * § 8 des outils manquants : une seule nouvelle tentative, et seulement pour un raté passager
@@ -113,6 +114,13 @@ export interface TeamToolViewOptions {
   request?: string;
   /** Le reste de ce que les outils réservés aux équipes savent du tour (`ToolContext.turn`, `turnFacts`). */
   turn?: Partial<Omit<ToolTurn, 'request'>>;
+  /**
+   * Carte 15g — ce que les logiciels branchés ont répondu pendant ce tour, ratés compris. Le même tableau pour
+   * toutes les étapes du tour : une relance ne doit pas oublier qu'une réponse était piégée.
+   */
+  lus?: string[];
+  /** Une autre équipe que « logiciels » : aucun outil d'un logiciel branché ne part. */
+  withoutSoftware?: true;
 }
 
 /** Longueur gardée du résultat d'un outil, pour retrouver une adresse déjà lue. */
@@ -147,7 +155,7 @@ export class TeamToolView extends ToolManager {
     base: ToolManager,
     facades: readonly ToolFacade[],
     options: TeamToolViewOptions = {},
-    state: TurnState = { failures: new Map(), done: new Map(), read: [...(options.turn?.read ?? [])], unshared: [] },
+    state: TurnState = { failures: new Map(), done: new Map(), read: [...(options.turn?.read ?? []), ...(options.lus ?? [])], unshared: [] },
   ) {
     super();
     this.base = base;
@@ -186,10 +194,17 @@ export class TeamToolView extends ToolManager {
    * Manager reste le seul passage. Les outils ajoutés pour ce tour (`compose`) s'exécutent ici.
    */
   private async once(call: ToolCall, asked: ToolContext, events: ToolExecutionEvents): Promise<ToolCallOutcome> {
+    // Carte 15g — les outils d'un logiciel branché ne partent que de son équipe, même si un modèle en écrit le nom.
+    if (estOutilLogiciel(call.name) && this.options.withoutSoftware) {
+      return { callId: call.id, name: call.name, status: 'error', content: 'Cet outil n’est pas disponible ici.', arguments: call.arguments, decision: 'blocked', durationMs: 0, outcome: 'definitive' };
+    }
     const real = this.base.get(call.name);
     const context: ToolContext = { ...asked, turn: this.turn() };
     const outcome = await (real && real === this.get(call.name) ? this.base.execute(call, context, events) : super.execute(call, context, events));
-    if (outcome.status === 'ok') (outcome.private ? this.state.unshared : this.state.read).push(outcome.content.slice(0, READ_KEPT));
+    if (estOutilLogiciel(outcome.name)) {
+      this.state.read.push(outcome.content.slice(0, READ_KEPT));
+      this.options.lus?.push(outcome.content.slice(0, READ_KEPT));
+    } else if (outcome.status === 'ok') (outcome.private ? this.state.unshared : this.state.read).push(outcome.content.slice(0, READ_KEPT));
     return outcome;
   }
 

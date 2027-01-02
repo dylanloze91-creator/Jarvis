@@ -59,6 +59,16 @@ export function OrchestraSettingsSection({ baseUrl, chatModel, value, onChange, 
     };
   }, [active]);
 
+  // Carte 15g : l'équipe des logiciels branchés ne se montre que s'il y en a un.
+  const [software, setSoftware] = useState(false);
+  useEffect(() => {
+    if (!active) return;
+    void window.jarvis.prises
+      .liste()
+      .then((prises) => setSoftware(prises.length > 0))
+      .catch(() => undefined);
+  }, [active]);
+
   // « Une carte graphique par modèle » : l'état des deux serveurs de Jarvis (réglages enregistrés, pas le brouillon).
   useEffect(() => {
     if (!active) return;
@@ -340,7 +350,7 @@ export function OrchestraSettingsSection({ baseUrl, chatModel, value, onChange, 
                 Proposition pour ce PC
               </Button>
             </div>
-            {ORCHESTRA_TEAMS.filter((team) => team !== 'tete').map((team) => {
+            {ORCHESTRA_TEAMS.filter((team) => team !== 'tete' && (team !== 'logiciels' || software || current.teams?.logiciels)).map((team) => {
               const assignment = current.teams?.[team];
               return (
                 <div key={team} className="grid grid-cols-[1fr_1.4fr_0.9fr] items-center gap-2">

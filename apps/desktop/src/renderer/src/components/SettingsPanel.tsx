@@ -1,5 +1,6 @@
 import { AtelierSettingsSection } from '@/components/AtelierSettingsSection';
 import { InitiativeSettingsSection } from '@/components/InitiativeSettingsSection';
+import { PrisesSettingsSection } from '@/components/PrisesSettingsSection';
 import { MaisonSettingsSection } from '@/components/MaisonSettingsSection';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
@@ -456,6 +457,7 @@ export function SettingsPanel({
           <AtelierSettingsSection value={draft.printer} onChange={(printer) => patch({ printer })} />,
         )}
         {accordion('maison', 'Maison', 'Lumières du bureau', <MaisonSettingsSection />)}
+        {accordion('prises', 'Logiciels branchés', 'Relier Blender, FreeCAD ou un autre à Jarvis', <PrisesSettingsSection />)}
         {accordion('phone', 'Téléphone', 'Jarvis via Tailscale', <PhoneSettingsSection />)}
         {accordion('speakers', 'Enceintes', 'Cartes ESP32 sur le Wi-Fi', <SpeakerSettingsSection />)}
         {accordion(
