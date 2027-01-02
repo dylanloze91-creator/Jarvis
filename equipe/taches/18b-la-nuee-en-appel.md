@@ -1,6 +1,6 @@
 ---
 statut: a-verifier
-pour: bureau
+pour: testeur
 auteur: bureau
 repare: bureau
 depend-de: 18
@@ -193,3 +193,9 @@ La suite de la 18, après elle. Modèle : les quatre images `appel-*.jpg` et le 
   - **La carte en appel** : dite une fois ; « Stop » refuse, même à mi-volume ; « oui, vas-y » à voix haute n'accorde rien ; un clic accepte ou refuse.
   - **Bruits** (toux, clavier, porte, souffle) quand il écoute : rien ne part. Une toux forte le coupe encore quand il parle, connu.
   - **Pas essayé** : un vrai micro, de vrais haut-parleurs, Qwen 4.
+- 02/01, 6 h 40 (vérificateur) : **Contrôles sans Windows : bon**, `0558ec2a`. Pas réunie : il reste les cinq minutes avec la voix de Dylan. `pour: testeur`.
+  - **Passé** (Linux) : types 0 ; style 0 erreur (3 avertissements) ; cœur 11 672 verts, 2 sautés ; bureau 3 654 verts, 14 sautés, 18 rouges, dans les 7 fichiers rouges habituels sous Linux (pas rejoués à part cette fois). Voix et Nuée seules : 283 verts.
+  - **Sans la réparation** (ancien `useVoice` et `CouperLaParole`) : l'essai du calcul sur haut-parleurs est rouge.
+  - **Mes cas** (sons fabriqués) : 20 reprises de ses mots (chiffres, heures, %, °C, €, décimales), 18 reconnues ; les phrases de quelqu'un restent des demandes ; seule, sa voix à un dixième ou un cinquième ne le coupe plus (avant, un cinquième le coupait) ; à la moitié et au tiers, une forte montée le coupe encore, déjà noté par le bureau.
+  - **À savoir, sans bloquer** : (1) « Stop » dit nettement moins fort que d'habitude (le quart ou la moitié), dans la première seconde d'une phrase, avec un écho, n'est pas toujours entendu ; redit, il passe. (2) Au casque, un « stop » cinq fois plus bas que sa voix habituelle ne le coupe plus. (3) « 60 / 4 » relu « divisé par », ou « 2 + 2 = 4 » relu « 2 et 2 font 4 », ne sont pas reconnus comme ses mots : ils partiraient s'il se coupait. (4) Répondre « mets de la musique » à « Tu veux que je mette de la musique ? » est ignoré si la phrase ne dépasse pas la coupure.
+  - **Réunion** : la part Windows (testeur, 6 h 14) est faite sur ce même commit.
