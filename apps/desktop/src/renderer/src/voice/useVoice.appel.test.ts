@@ -115,6 +115,9 @@ vi.mock('./voiceStartup', () => ({ startWakeWhenWindowVisible: async (_window: u
 const { parseSettings } = await import('@jarvis/core');
 const { useVoice } = await import('./useVoice');
 const { usePhraseEnAppel } = await import('@/nuee/phraseEnAppel');
+const { useAccordEnAppel } = await import('@/nuee/accordEnAppel');
+/** Les cartes du côté développement. */
+let code: (etat: { confirmation: object | null }) => void = () => undefined;
 
 const silence = (seconds: number) => new Float32Array(Math.round(seconds * RATE));
 const speech = (seconds: number, fort = 0.15) => silence(seconds).map((_, i) => (i % 3840 < 2880 ? fort * Math.sin(i / 5) : 0));
@@ -124,7 +127,7 @@ let voix: ReturnType<typeof useVoice>;
 let reglages: ReturnType<typeof parseSettings>;
 /** Le vrai `usePhraseEnAppel` derrière la vraie voix, branchés comme dans `App.tsx` ; seule la discussion est imitée. */
 let enAppel: ReturnType<typeof usePhraseEnAppel> | null = null;
-const discussion = { busy: false, confirmation: null as object | null, items: [], cancel: () => void ((annules += 1), (discussion.busy = false)) };
+const discussion = { busy: false, confirmation: null as object | null, items: [], cancel: () => void ((annules += 1), (discussion.busy = false), (discussion.confirmation = null)) };
 let annules = 0;
 function rendre(): void {
   do {
@@ -132,6 +135,7 @@ function rendre(): void {
     rang = 0;
     voix = useVoice({ settings: reglages, voiceKeyConfigured: false, onTranscript: (text, meta) => void (enAppel?.prendre(text) || envoye.push([text, meta])), onStop: () => enAppel?.stop() });
     enAppel = usePhraseEnAppel({ enAppel: voix.appel !== null, chat: { ...discussion } as never, envoyer: (dite) => envoye.push([dite, undefined]), arrete: () => voix.noteAssistantReply('') });
+    useAccordEnAppel(voix, discussion.confirmation as never);
     const aFaire = effets;
     effets = [];
     for (const effet of aFaire) effet();
@@ -170,7 +174,7 @@ function ouvrir(ecoute: boolean): void {
   vi.stubGlobal('window', {
     setTimeout: () => 0,
     clearTimeout: () => undefined,
-    jarvis: { voice: { setListening: () => undefined, sendLevel: () => undefined, log: () => undefined }, window: {} },
+    jarvis: { voice: { setListening: () => undefined, sendLevel: () => undefined, log: () => undefined }, window: {}, developer: { onEvent: (ecouter: typeof code) => ((code = ecouter), () => undefined) } },
   });
   rendre();
 }
@@ -355,12 +359,15 @@ describe('un appel avec Jarvis (18b)', () => {
   });
 
   it.each(['stop', 'Stop !', 'Jarvis stop', 'stop Jarvis', 'arrête Jarvis', 'annule, Jarvis', 'tais-toi', 'Tais-toi.', 'annule', 'arrête', 'laisse tomber', 'stop arrête', 'non, stop', 'arrête tout'])('« %s » pendant qu’il travaille arrête le tour, carte affichée ou non, et le micro réécoute', async (mot) => {
-    for (const carte of [null, {}]) {
+    for (const carte of [null, { requestId: 'c1', toolName: 'delete_file' }]) {
       ouvrir(true);
       await geste(voix.appeler);
       await dire('cherche-moi tout sur les bandeaux');
       Object.assign(discussion, { busy: true, confirmation: carte });
       rendre();
+      // Il a dit qu'il attend son accord ; « stop » par-dessus cette phrase a son essai plus bas.
+      expect(dit).toHaveLength(carte ? 1 : 0);
+      if (carte) await geste(finDeLaVoix);
       await dire(mot);
       expect(annules).toBe(1);
       expect(envoye).toHaveLength(1);
@@ -416,5 +423,134 @@ describe('un appel avec Jarvis (18b)', () => {
     rendre();
     await dire('stop');
     expect(annules).toBe(0);
+  });
+
+  // Décision de Dylan, 2 janvier : une carte qui attend son accord se dit à voix haute, pendant un appel.
+  const SUPPRIMER = 'J’ai besoin de ton accord pour supprimer un fichier, regarde l’écran.';
+  const carte = (toolName = 'delete_file', requestId = 'c1') => geste(() => void Object.assign(discussion, { busy: true, confirmation: { requestId, toolName, details: 'Supprimer C:\\prive\\secret.txt ?', command: 'C:\\prive\\secret.txt' } }));
+
+  it('une carte s’ouvre : il le dit une seule fois, sans chemin ni commande, puis réécoute longtemps et « stop » la refuse', async () => {
+    await geste(voix.appeler);
+    await dire('supprime ce fichier');
+    await carte();
+    expect(dit).toEqual([SUPPRIMER]);
+    await geste(finDeLaVoix);
+    // Le tour attend toujours : pas de retour en veille au bout d'une minute, et rien n'est redit.
+    await entendre(silence(90));
+    expect(dit).toHaveLength(1);
+    await dire('oui vas-y');
+    expect(discussion.confirmation).not.toBeNull();
+    expect(dit).toHaveLength(1);
+    await dire('stop');
+    expect(annules).toBe(1);
+    await carte('google_gmail_send', 'c2');
+    expect(dit.at(-1)).toBe('J’ai besoin de ton accord pour envoyer un mail, regarde l’écran.');
+  });
+
+  it('jamais par-dessus lui : sa phrase finit d’abord', async () => {
+    await geste(voix.appeler);
+    await dire('supprime ce fichier');
+    transcript = 'et après mets du jazz';
+    await entendre(speech(1));
+    expect(voix.entend).toBe(true);
+    await carte();
+    await entendre(speech(1));
+    expect(dit).toEqual([]);
+    await entendre(silence(2));
+    expect(dit).toEqual([SUPPRIMER]);
+  });
+
+  it('jamais par-dessus sa propre phrase, ni l’inverse : la réponse arrivée pendant l’annonce la suit', async () => {
+    await geste(voix.appeler);
+    await dire('supprime ce fichier');
+    await geste(() => voix.sayWhileWorking('Je cherche.'));
+    await carte();
+    expect(dit).toEqual(['Je cherche.']);
+    await geste(finDeLaVoix);
+    expect(dit).toEqual(['Je cherche.', SUPPRIMER]);
+    const avant = coupees;
+    await geste(() => void Object.assign(discussion, { busy: false, confirmation: null }));
+    await geste(() => voix.noteAssistantReply('C’est à la corbeille.'));
+    expect(coupees).toBe(avant);
+    expect(dit).toHaveLength(2);
+    await geste(finDeLaVoix);
+    expect(dit.at(-1)).toBe('C’est à la corbeille.');
+    await geste(finDeLaVoix);
+    await dire('merci, et la météo');
+    expect(envoye).toHaveLength(2);
+    await entendre(silence(1));
+  });
+
+  it('« stop » pendant l’annonce la coupe et refuse la carte ; un bruit qui la coupe ne rend pas l’appel sourd', async () => {
+    await geste(voix.appeler);
+    await dire('supprime ce fichier');
+    await carte();
+    await entendre(silence(1.2));
+    await dire('stop');
+    expect(voix.speakingText).toBeNull();
+    expect(annules).toBe(1);
+
+    ouvrir(true);
+    await geste(voix.appeler);
+    await dire('supprime ce fichier');
+    await carte();
+    await entendre(silence(1.2));
+    await dire('...');
+    expect(voix.speakingText).toBeNull();
+    await entendre(silence(90));
+    expect(dit).toHaveLength(1);
+    await dire('stop');
+    expect(annules).toBe(1);
+  });
+
+  it('répondue avant d’avoir été dite, ou appel raccroché : rien ne se dit ; hors d’un appel non plus', async () => {
+    await geste(wake);
+    await dire('Jarvis, supprime ce fichier');
+    await carte();
+    expect(dit).toEqual([]);
+
+    ouvrir(true);
+    await geste(voix.appeler);
+    await dire('supprime ce fichier');
+    await geste(() => voix.sayWhileWorking('Je cherche.'));
+    await carte();
+    await geste(() => void (discussion.confirmation = null));
+    await geste(finDeLaVoix);
+    expect(dit).toEqual(['Je cherche.']);
+    await geste(() => voix.sayWhileWorking('Je cherche encore.'));
+    await carte('run_command', 'c3');
+    await geste(() => voix.raccrocher({ reponseEnRoute: true }));
+    expect(dit).toEqual(['Je cherche.', 'Je cherche encore.']);
+  });
+
+  it('une carte du côté développement se dit aussi, même si l’appel dormait ; il réécoute, mais une minute au plus', async () => {
+    await geste(voix.appeler);
+    await entendre(silence(62));
+    expect(voix.inVoiceConversation).toBe(false);
+    for (let i = 0; i < 3; i++) await geste(() => code({ confirmation: { requestId: 'd1', toolName: 'dev_delete_file', command: 'src/prive.ts' } }));
+    expect(dit).toEqual(['J’ai besoin de ton accord pour continuer le travail sur le code, regarde l’écran.']);
+    await geste(finDeLaVoix);
+    expect(voix.inVoiceConversation).toBe(true);
+    await entendre(silence(62));
+    expect(voix.inVoiceConversation).toBe(false);
+    expect(dit).toHaveLength(1);
+  });
+
+  it('micro coupé : il le dit quand même, et le micro reste fermé ; voix éteinte dans les réglages : il se tait', async () => {
+    await geste(voix.appeler);
+    await dire('supprime ce fichier');
+    await geste(() => voix.couperMicro(true));
+    await carte();
+    expect(dit).toEqual([SUPPRIMER]);
+    await geste(finDeLaVoix);
+    expect(baux).toBe(0);
+    expect(voix.state).toBe('idle');
+
+    ouvrir(true);
+    reglages = parseSettings({ voice: { enabled: true, ttsEnabled: false } });
+    await geste(voix.appeler);
+    await dire('supprime ce fichier');
+    await carte();
+    expect(dit).toEqual([]);
   });
 });

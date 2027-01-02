@@ -91,6 +91,11 @@ export interface UseVoiceResult {
   noteAssistantReply: (text: string) => void;
   /** Lot 5a — une phrase dite pendant que Jarvis travaille ; la réponse la suit, sans la couper. */
   sayWhileWorking: (text: string) => void;
+  /**
+   * Pendant un appel : une carte attend son accord. Le micro reste ouvert (« stop » la refuse), et le tour n'est pas fini.
+   * `false` : pas dite, il parle ou Jarvis parle déjà.
+   */
+  direAccord: (text: string) => boolean;
   /** Vrai tant que l'utilisateur n'a pas fermé la session vocale (après « Jarvis »). */
   inVoiceConversation: boolean;
   /** Ferme la session d'écoute et revient en veille (mot de réveil à nouveau requis). */
@@ -217,7 +222,7 @@ export function useVoice({
   const hotTailRef = useRef(new FrameTail());
   const ttsGenerationRef = useRef(0);
   /** Une phrase d'attente se dit (« Je cherche. ») ; la réponse arrivée entre-temps la suit. */
-  const newsRef = useRef<{ generation: number; reply: string | null } | null>(null);
+  const newsRef = useRef<{ generation: number; reply: string | null; accord: boolean } | null>(null);
 
   useEffect(() => microphone.subscribe(setMic), []);
 
@@ -556,7 +561,8 @@ export function useVoice({
 
         if (session.phase === 'hot') {
           // Pendant « Je cherche. », le micro n'écoute pas : Jarvis s'entendrait et arrêterait son propre travail.
-          if (newsRef.current && newsRef.current.generation === ttsGenerationRef.current) {
+          const news = newsRef.current?.generation === ttsGenerationRef.current ? newsRef.current : null;
+          if (news && !news.accord) {
             endOfSpeechRef.current = null;
             hotTailRef.current.clear();
             return;
@@ -583,7 +589,8 @@ export function useVoice({
           if (appelRef.current ? lit || mot : !started && detector.commandStarted) {
             const decision = session.noteHotSpeech(at, COMMAND_STARTED_SPEECH_MS);
             if (decision === 'capture') {
-              if (lit) session.replyCut(at);
+              // Coupé pendant « J'ai besoin de ton accord » : ce n'est pas sa réponse, le tour attend toujours.
+              if (lit && !(news && news.reply === null && session.awaitingReply)) session.replyCut(at);
               disaitRef.current = lit;
               parDessus.current.oublier();
               unMot.current = null;
@@ -807,12 +814,12 @@ export function useVoice({
 
   const speakInConversation = useCallback(
     /** `then` : après cette phrase, au lieu de finir la réponse (« Je cherche. », la réponse arrive). */
-    (text: string, then?: () => void) => {
+    (text: string, then?: () => void, accord = false) => {
       const current = settingsRef.current;
       if (!current) return;
       stopPlayback();
       const generation = (ttsGenerationRef.current += 1);
-      newsRef.current = then ? { generation, reply: null } : null;
+      newsRef.current = then ? { generation, reply: null, accord } : null;
       const provider = resolveTts();
       setSpeakingText(text);
       if (stateRef.current !== 'listening') setVoiceState('listening');
@@ -879,6 +886,8 @@ export function useVoice({
     (text: string) => {
       const session = conversationRef.current;
       if (!settingsRef.current?.voice.ttsEnabled || session.phase !== 'hot' || !session.awaitingReply) return;
+      // Une carte attend son accord et il est en train de le dire : rien ne passe par-dessus.
+      if (newsRef.current?.accord && newsRef.current.generation === ttsGenerationRef.current) return;
       speakInConversation(text, () => {
         const reply = newsRef.current?.reply ?? null;
         newsRef.current = null;
@@ -886,6 +895,32 @@ export function useVoice({
       });
     },
     [speakInConversation],
+  );
+
+  const direAccord = useCallback(
+    (text: string): boolean => {
+      const session = conversationRef.current;
+      if (!appelRef.current || !settingsRef.current?.voice.ttsEnabled || litRef.current !== null) return false;
+      if (session.phase === 'command' || session.phase === 'follow-up') return false;
+      if (appelRef.current.coupe) {
+        speak(text);
+        return true;
+      }
+      // Une minute sans un mot : l'appel dormait. Il réécoute, pour une minute au plus.
+      if (session.phase === 'standby') attendre();
+      speakInConversation(
+        text,
+        () => {
+          const reply = newsRef.current?.reply ?? null;
+          newsRef.current = null;
+          if (reply) speakInConversation(reply);
+          else if (!session.awaitingReply) session.replyFinished(audioMs());
+        },
+        true,
+      );
+      return true;
+    },
+    [attendre, audioMs, speak, speakInConversation],
   );
 
   useEffect(
@@ -931,6 +966,7 @@ export function useVoice({
     speak,
     noteAssistantReply,
     sayWhileWorking,
+    direAccord,
     inVoiceConversation,
     endConversation,
     listMicrophones,

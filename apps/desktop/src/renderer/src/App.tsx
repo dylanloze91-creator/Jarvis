@@ -20,6 +20,7 @@ import { Dashboard } from '@/dashboard/Dashboard';
 import { useWideLayout } from '@/dashboard/useWideLayout';
 import type { View } from '@/dashboard/useAccueil';
 import { NueeShell } from '@/nuee/NueeShell';
+import { useAccordEnAppel } from '@/nuee/accordEnAppel';
 import { usePhraseEnAppel } from '@/nuee/phraseEnAppel';
 import { HistoryPanel } from '@/components/HistoryPanel';
 import { HealthBanner } from '@/components/HealthBanner';
@@ -186,6 +187,7 @@ export default function App() {
     arrete: () => voice.noteAssistantReply(''),
   });
   enAppelRef.current = enAppel;
+  useAccordEnAppel(voice, chat.confirmation);
   // L'aspect change pendant un appel : sans la Nuée, plus de bouton « Raccrocher ». L'appel finit, le micro avec lui.
   const nueeAllumee = settings?.aspect === 'nuee';
   useEffect(() => {

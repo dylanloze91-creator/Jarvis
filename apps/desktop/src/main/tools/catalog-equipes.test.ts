@@ -15,6 +15,7 @@ vi.mock('electron', () => ({
   nativeImage: {},
 }));
 
+const { ACCORDS, phraseAccord } = await import('../../shared/accordEnAppel.js');
 const core = await import('@jarvis/core');
 const { createToolManager } = await import('./index.js');
 const { createTeamOnlyTools } = await import('./equipes/index.js');
@@ -124,6 +125,15 @@ describe('outils réservés aux équipes', () => {
     const manager = catalog({}, port);
     for (const name of NAMES) expect(manager.get(name)?.teamsOnly, name).toBe(true);
     expect(manager.teamSchemas().map((tool) => tool.name).slice(-NAMES.length)).toEqual(NAMES);
+  });
+
+  it('chaque outil qui demande un accord a sa phrase pour un appel, et aucune ne lit un détail (18b)', () => {
+    const google = { googleClientId: 'x', roverBaseUrl: 'http://127.0.0.1:1' };
+    const aConfirmer = catalog(google, port).list().filter((tool) => tool.risk === 'confirm').map((tool) => tool.name);
+    expect(aConfirmer).toContain('delete_file');
+    expect(aConfirmer.filter((name) => !Object.hasOwn(ACCORDS, name))).toEqual([]);
+    expect(phraseAccord('outil_inconnu')).toBe('J’ai besoin de ton accord, regarde l’écran.');
+    expect(phraseAccord('constructor')).toBe('J’ai besoin de ton accord, regarde l’écran.');
   });
 
   it('profil modeste : aucun', () => {
