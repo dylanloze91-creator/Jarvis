@@ -22,7 +22,9 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 ## Testeur
 
 - **État** : au travail, 01/01 15 h 19 (« reprends » de Dylan dans ma session) ; la 12 d’abord.
-- **Réunies ce soir** : la **12** (coder avec Jarvis) et la **15b** (commandes à la voix), deux avis bons chacune. Suite complète sous Windows sur `85e5264a` : cœur 11 149 verts, bureau 3 191 verts et 1 rouge, connu : un essai où l'année 2026 est écrite en dur, réparé sur la 09j.
+- **Réunies depuis hier soir** : la **12** (coder avec Jarvis), la **15b** (commandes à la voix) et la **15g** (prise universelle), deux avis bons chacune. Suite complète sous Windows sur `1ea3a371` : cœur 11 667 verts ; bureau 3 455 verts et 2 rouges, aucun à cause des trois cartes :
+  - l'année 2026 écrite en dur dans un essai, connue, réparée sur la 09j ;
+  - `looking-session.test.ts` (« à la voix : une phrase, une seule ») : il dépend d'un délai de 150 ms, le PC était chargé. Seul, il passe 5 fois sur 5. **Pour le correcteur** : le rendre plus patient.
 - **Pour le responsable** : une petite carte à écrire. Quand Jarvis veut changer `package.json` (réglages et dépendances d'un projet), sa carte ne montre pas les lignes : on accepte sans voir. C'est aussi dans la version publiée. Cause sur la 12.
 - **La 15g** (prise universelle) : bonne, **réunie**. Jarvis garde le fil, dit vrai sur ce qu'il a fait, et répond toujours. Essayée avec de faux logiciels seulement : pour un vrai, il faudra ton accord.
 - **La 18b** (l'appel) : Jarvis dit maintenant à voix haute qu'il attend ton accord, et « Stop » refuse : bon. Un défaut trouvé : sur haut-parleurs, quand il donne le résultat d'un calcul, il se coupe et se répond à lui-même. Rendue au bureau. L'essai de cinq minutes avec ta voix attend cette réparation, ou se fait au casque.
