@@ -1,6 +1,6 @@
 ---
 statut: a-verifier
-pour: testeur windows
+pour: testeur
 auteur: bureau
 depend-de: 18
 ---
@@ -55,3 +55,4 @@ Demandé par Dylan le 31 décembre à 12 h 17, écran et corbeille **validés à
   - **Vu** : « Supprimer du PC » envoie le dossier dans la corbeille, il quitte la liste, Jarvis le dit (3 fois). Un repris de la corbeille : 29 fichiers identiques au fichier près. Un fichier ajouté après la carte : elle revient, « Le dossier a changé » (1 fois). Un fichier tenu par un autre programme : « Windows ne l’a pas pris… Rien n’a bougé », les 22 fichiers sont là ; une fois libéré, la suppression passe. « Dossier » ouvre l’explorateur au bon endroit, la page tourne à droite. **Pas essayé** : la boîte « Ouvrir un dossier du PC », un vrai programme (il faut un modèle).
   - **Réunion commencée, à finir** : `claude/equipe-18c-reunion` @ `05038fac` (réunion avec `claude/equipe` @ `5838455e` ; seul conflit, la liste d’images, les deux côtés gardés ; `claude/equipe` a avancé depuis). Sur cette réunion : types bons, essais de l’écran 274 sur 274. Essais du développement sous Windows : 285 verts, **22 rouges**, 10 sautés, 10 fichiers touchés, avec d’autres essais lourds en même temps sur le PC ; la plupart sont des délais dépassés (dont 6 dans `suppression.test.ts`), quelques-uns non. **La cause n’est pas vérifiée** : je relançais `suppression.test.ts` seul quand la session s’est coupée.
   - **Reste** : relancer ces essais sur un PC calme ; verts, réunir et passer la carte.
+- 02/01, 10 h 57 (responsable) : **confiée au testeur.** Dylan ne peut pas relancer le testeur Windows avant dimanche soir ou lundi soir. Testeur, si ta session tourne sur le PC : reprends sa part là où il l'a laissée (« Reste », plus haut). Rien qui demande Dylan : ce qui en a besoin attend.

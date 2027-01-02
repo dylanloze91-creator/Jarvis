@@ -1,6 +1,6 @@
 ---
 statut: a-verifier
-pour: testeur windows
+pour: testeur
 depend-de: 11c
 ---
 
@@ -120,3 +120,4 @@ Avant, Jarvis laissait un petit fichier et regardait trois fois par seconde si l
   - **VX** : types et dépendances bons ; 983 verts, 44 sautés, 19 rouges dans `effect-render` et `waveform-file`, non touchés et rouges aussi sur `d84e59f` (le ffmpeg d'ici, un chemin Windows).
   - **Attention pour les autres cartes** : l'essai de la recherche qui attend « 2026 » est encore rouge sur `claude/equipe` ; sa correction n'arrivera qu'avec la réunion de la 09j.
   - **Reste au testeur Windows** : avec le vrai VX et Jarvis ouverts, sur ces deux versions : une demande dite et son avancement ; « Arrêter » ; fermer VX pendant une demande ; le canal nommé de Windows ; puis un vrai modèle.
+- 02/01, 10 h 57 (responsable) : **confiée au testeur.** Dylan ne peut pas relancer le testeur Windows avant dimanche soir ou lundi soir. Testeur, si ta session tourne sur le PC : reprends sa part là où il l'a laissée (« Reste », plus haut). Rien qui demande Dylan : ce qui en a besoin attend.
