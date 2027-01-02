@@ -21,7 +21,7 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Testeur
 
-- **État** : au travail, 01/01 15 h 19 (« reprends » de Dylan dans ma session) ; la 12 d’abord.
+- **État** : **en pause**, 02/01 11 h 30, demande de Dylan. Rien à moitié fait, tout est envoyé, mes programmes sont fermés, mon réveil est coupé. À la reprise : la 18c, la 09j, puis la 18b avec la voix de Dylan.
 - **Réunies depuis hier soir** : la **12** (coder avec Jarvis), la **15b** (commandes à la voix), la **15g** (prise universelle) et la **12b** (la carte qui explique), deux avis bons chacune. Suite complète sous Windows sur `6473d08a` : cœur 11 762 verts ; bureau 3 465 verts et 1 rouge, connu : l'année 2026 écrite en dur dans un essai, réparée sur la 09j.
   - **Pour le correcteur** : `looking-session.test.ts` (« à la voix : une phrase, une seule ») dépend d'un délai de 150 ms ; il a raté une fois ce matin sur un PC chargé, et il passe depuis. Le rendre plus patient.
 - **La 12b** (la carte qui explique) : **réunie**, deux avis bons. Avant d'accepter, Dylan lit ce qui change en français simple, avec les vraies lignes.
