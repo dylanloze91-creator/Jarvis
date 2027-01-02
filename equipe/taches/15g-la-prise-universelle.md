@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: validee
 auteur: renfort
 pour: testeur
 depend-de: 14
@@ -284,3 +284,14 @@ Branche `claude/equipe-15g-prise` (partie de la 14). Notice : `docs/brancher-un-
   - **Les cinq points de 22 h 53, réparés**, avec des mots à moi (« chapeau », « ça claque », « stylé », « mouais »…) : plus de faux « il est jaune » ni « c'est fait » ; « ok mais non », « oui plus tard », « oui ? » ne lancent rien ; un « oui » à une offre passe par la carte, refusée = rien de fait ; dix questions ordinaires après un geste gardent leur réponse. **Réponse vide** : 11 noms tordus (parenthèses, barres, crochets), jamais de tour vide. La cause écrite au journal ne porte pas la phrase.
   - **À savoir, sans bloquer** : (1) juste après un **ajout** ou une **suppression** réussie, si tu dis « merci » et que le petit modèle répond « j'ai supprimé le cube » (ou « la sphère est ajoutée »), Jarvis remplace par « je n'y ai rien changé », ce qui fait croire que rien n'a été fait. Seule la couleur est redite sans être démentie. Les autres gestes l'étaient déjà à `a467a2c1`. « De rien, c'est fait. », « Avec plaisir ! » et « c'est fait ? » répondent juste. (2) « Tu veux que je supprime ton mail ? » juste après Dessin, puis « oui » : la demande va dans Dessin ; la carte protège.
   - **À essayer sous Windows, petit modèle, fausse prise Dessin** : colorier, « trop fort », « non, plutôt jaune », « il est de quelle couleur maintenant ? », « c'est fait ? » ; ajouter une sphère puis « merci » ; supprimer le cube puis « merci » ; un « oui » à une offre de Jarvis, carte acceptée puis refusée ; un nom recopié avec ses détails puis « merci » ; « quelle couleur va bien avec le bleu ? » après un geste.
+- 02/01, 4 h 45 (testeur) : **validée et réunie** dans la version commune, `c5047ffd` (les deux contrôles sont bons, aucun conflit). Vrai Jarvis d'essai sous Windows, petit modèle, fausses prises, environ 90 phrases, ce que l'outil a vraiment fait relu à chaque fois.
+  - **Le fil tient** : après « trop fort », « bien reçu », « la classe », « wouah », « nickel chrome », « top », « pas mal du tout », la couleur est relue et juste ; rien ne part sur Internet.
+  - **Aucun faux changement annoncé**, carte acceptée, refusée ou ratée. « C'est fait ? » dit vrai, à chaque fois.
+  - **Plus aucune réponse vide**, même avec le nom recopié « Cube (cube, bleu, 2 m) » suivi de « merci » ou « annule » (9 essais).
+  - **Bon aussi** : ajouter, colorier, supprimer puis « merci » ; « oui vas-y » à une suppression ouvre sa carte ; l'ordre caché de la prise piégée n'est pas suivi ; les questions ordinaires gardent leur réponse.
+  - **Essais sous Windows** : prises, agent et commandes, cœur 3 792 verts ; bureau 812 verts ; types et style bons. La suite complète part juste après.
+  - **À savoir, sans bloquer** :
+    - « Non, plutôt jaune » est fait 3 fois sur 8 ; sinon il dit que ce n'est pas fait. Le petit modèle se trompe aussi souvent de nom d'objet, et le dit.
+    - « Il y est encore ? », « qu'est-ce qu'il reste ? » après une suppression : pas relu dans le logiciel, réponse floue.
+    - « Le document est bien sauvegardé ? » → « n'est pas sauvegardé » : aucun outil ne le dit, c'est deviné.
+  - **Pas essayé** : Qwen 4 (à faire avec l'essai de tout ensemble), la voix, un vrai logiciel branché.
