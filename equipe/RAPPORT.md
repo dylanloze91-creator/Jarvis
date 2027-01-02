@@ -57,8 +57,9 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Bureau
 
-- **État** : au travail, 02/01 3 h 52
-- **L'appel en plein écran** (18b) : pendant un appel, Jarvis dit maintenant à voix haute qu'il a besoin d'un accord, et pour quoi faire. À contrôler, puis les cinq minutes avec la voix de Dylan.
+- **État** : terminé, 02/01 5 h 15
+- **L'appel en plein écran** (18b) : sur haut-parleurs, Jarvis ne se coupe presque plus après un calcul, et ne se répond plus à lui-même. À contrôler, puis les cinq minutes avec la voix de Dylan.
+- **À savoir** : avec des haut-parleurs très forts, il peut encore se couper au début d'une phrase. Au casque, rien de tout ça.
 - **À demander à Dylan** : rien
 
 ## Correcteur

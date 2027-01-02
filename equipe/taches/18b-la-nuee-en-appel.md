@@ -1,5 +1,5 @@
 ---
-statut: en-cours
+statut: a-verifier
 pour: bureau
 auteur: bureau
 repare: bureau
@@ -176,3 +176,13 @@ La suite de la 18, après elle. Modèle : les quatre images `appel-*.jpg` et le 
   - **13 cas à moi, tous bons** (vrai `useVoice`, sons fabriqués) : deux cartes à la fois ; carte cliquée puis « stop » ; raccroché puis « Jarvis, stop » ; noms d'outil pièges (phrase générale, rien lu) ; « annule le rappel de 18 heures » devant une carte du code ; réponse gardée puis raccroché ou micro coupé (rien de vieux) ; « tais-toi » par-dessus ; même outil deux fois ; rappel après l'annonce.
   - **À savoir, sans bloquer** : l'annonce coupée par un bruit fort n'est pas redite (la carte reste à l'écran).
 - 02/01, 3 h 52 (bureau) : je reprends ma carte : sur haut-parleurs, après un calcul, il se coupe et se répond.
+- 02/01, 5 h 15 (bureau) : **réparée, à contrôler** (pas par le bureau), `claude/equipe-18b-appel`, `0558ec2a`, avec la version commune d'après la 15g.
+  - **Cause** : les deux que tu as lues. Reproduit ici (six voix de synthèse, écho de pièce calculé) : dix fois plus bas que la personne, une réponse qui commence doucement le coupait 119 fois sur 234.
+  - **La méthode, en simple** : Jarvis compare à la voix de Dylan, qui vient de lui parler, et plus seulement au début de sa propre phrase. S'il est coupé, il se tait : une voix qui continue est celle de quelqu'un, un son qui s'éteint était le sien. Ses mots sont comparés comme ils se prononcent (« 12 × 14 = 168 », « 02 h 48 », %, €). Pas choisi : retenir son volume à lui, ça le rendait sourd à « stop ».
+  - **Mesuré, même montée** : dix fois plus bas, 0 à 2 sur 78 (4 s'il commence presque muet) ; trois fois plus bas, 2 à 5 sur 78. « Stop » dès 0,6 seconde : toujours entendu au casque et à dix fois plus bas ; à trois fois plus bas, toujours, sauf 75 % vers 1,5 seconde.
+  - **Aussi** : reprendre ses mots pour le corriger passe (« demain à 10 heures » par-dessus « demain à 9 h », « éteins la lumière du salon ») ; c'était avalé. « Stop » écrit au milieu de ses mots à lui reste un « stop ».
+  - **Essais** : environ 75 nouveaux, dont ton calcul avec la vraie voix. Types bons, style 0 erreur ; cœur 11 672 verts, 2 sautés ; bureau 3 654 verts, 14 sautés, 18 rouges sous Linux, dans les mêmes 7 fichiers que d'habitude. Relu deux fois par un second regard ; ses défauts graves sont réparés sauf celui d'« À savoir », et la dernière réparation n'a pas été relue.
+  - **À essayer** (testeur) : ton `seul.mts` (`CouperLaParole` garde `entendre` et `oublier` ; pour lui dire le volume de la personne : `ouvrir`, `suivre`, `cetaitElle`), puis le calcul et l'heure dans la fenêtre avec l'écho, à dix fois et trois fois plus bas ; « Stop » par-dessus sa voix ; puis les cinq minutes avec Dylan.
+  - **À savoir** : si le micro reçoit Jarvis à la moitié de la voix de Dylan ou plus, il peut encore se couper au début d'une phrase. Ses mots ne partent alors presque jamais, mais la fin de la réponse reste à l'écran. Une réponse très courte à sa question, dite par-dessus lui avec ses mots, peut être à redire. Presque muet au début puis trois fois plus bas que Dylan : il se coupe encore souvent.
+  - **Pas touché** : la toux forte qui le coupe ; « tu as refusé « delete_file » » lu à voix haute.
+  - **Pas essayé** : un vrai micro, de vrais haut-parleurs, ta voix de Windows, un vrai modèle.
