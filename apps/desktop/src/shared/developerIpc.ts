@@ -13,6 +13,7 @@ import type {
   CommandClassification,
   DevCheck,
   DiffFile,
+  Explication,
   HardwareFacts,
   ManualPassageView,
   OllamaModelInfo,
@@ -383,6 +384,8 @@ export interface DevConfirmation {
   reason?: string;
   /** Diff exact de la modification demandée. */
   diff?: DiffFile[];
+  /** Ce que font ces lignes, en français simple : calculé par Jarvis, jamais écrit par le modèle. */
+  explication?: Explication;
   /** Revue du diff avant les tests : code sensible trouvé. */
   findings?: ScanFinding[];
 }

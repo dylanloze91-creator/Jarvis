@@ -681,6 +681,13 @@ une enceinte non modifiée garde exactement le même comportement ; `orchestra.c
 - un modèle rechargé pendant le changement (`modelSwitch.ts`) n'est pas une panne : attendre, recommencer, et couper net sur « annule » ; une erreur à cet endroit finit la mission, elle ne reste jamais « en cours » ;
 - « Nouveau projet » sur la carte de la discussion crée un projet (`NEW_PROJECT_SCOPE` n'est jamais cherché dans les projets).
 
+### La carte qui montre et explique ce qui change (carte 12b, branche `claude/equipe-12b-carte`, 2 janvier 2027)
+
+- toute carte d'un fichier à écrire ou à supprimer porte ses vraies lignes et son explication (`previewCard`, dans les deux façons de coder) ; aucune confirmation n'est ajoutée ni retirée par là ;
+- les phrases sont **calculées** en comparant les deux fichiers (`packages/core/src/developer/explication.ts`), jamais écrites par le modèle ; ce que le code ne sait pas lire est dit (« je ne sais pas expliquer »), jamais deviné, jamais « sans danger », et une carte n'est jamais muette ;
+- ce qui mérite attention (programme ajouté, commande qui se lance toute seule, essai retiré) passe en premier et n'est jamais résumé ; une ligne pas montrée est comptée ;
+- un secret est caché (`masquerSecrets`), et c'est dit ; le cacher ne doit jamais cacher un bout de commande ni une version ; un nom (`npm_config_registry`) ou un renvoi (`$NOM`, `%NOM%`) n'est pas un secret.
+
 ## Sections détaillées
 
 Titres à chercher dans `docs/historique/CLAUDE-complet-2026-12-28.md` :

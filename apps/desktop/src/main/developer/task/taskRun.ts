@@ -9,6 +9,7 @@ import {
   type ConfirmationRequest,
   type CoverageRequest,
   type DiffFile,
+  type Explication,
   type OllamaCodeOptions,
   type PlanApproval,
   type ProjectProfile,
@@ -28,7 +29,7 @@ import type { CodeTaskState, DevStepStatus, DeveloperState } from '../../../shar
 import type { OllamaApi } from '../models/ollamaApi.js';
 import type { Runner } from '../runner.js';
 import type { ChatActivity } from './chatActivity.js';
-import { previewWrite } from './preview.js';
+import { previewCard, type CardPreview } from './preview.js';
 import type { Sandbox } from './sandbox.js';
 import type { StyleCheck } from './style.js';
 import type { NodeTools } from './suites.js';
@@ -132,6 +133,8 @@ export interface AskExtra {
   safety: CommandClassification;
   reason: string;
   diff?: DiffFile[];
+  /** Carte 12b — ce que font ces lignes, calculé par Jarvis. */
+  explication?: Explication;
   findings?: ScanFinding[];
 }
 
@@ -235,7 +238,7 @@ export class TaskRunBase {
     this.state.asked += 1;
     const firstLine = (request.command ?? '').split('\n')[0] ?? '';
     let safety: CommandClassification;
-    let diff: DiffFile[] | undefined;
+    let shown: Partial<CardPreview> = {};
     if (FILE_TOOLS.has(call.name)) {
       const level =
         call.name === 'dev_delete_file' || /cœur/.test(coverage.reason)
@@ -248,14 +251,17 @@ export class TaskRunBase {
         reasons: [coverage.reason],
         runsWithoutAsking: false,
       };
-      diff = this.sandbox
-        ? await previewWrite(this.sandbox.path, call.name, call.arguments)
-        : undefined;
+      shown = await this.showChange(call);
     } else {
       safety = classifyCommand(firstLine, await this.commandContext());
     }
     if (safety.level === 'denied') return false;
-    return this.host.ask(request, { safety, reason: coverage.reason, diff }, signal);
+    return this.host.ask(request, { safety, reason: coverage.reason, ...shown }, signal);
+  }
+
+  /** Carte 12b — les vraies lignes d'un fichier à écrire ou à supprimer, et ce qu'elles font. */
+  protected async showChange(call: { name: string; arguments: Record<string, unknown> }): Promise<Partial<CardPreview>> {
+    return this.sandbox && FILE_TOOLS.has(call.name) ? previewCard(this.sandbox.path, call.name, call.arguments) : {};
   }
 
   /** Exécute un outil de la tâche avec la règle de confirmation, et l'inscrit au journal. */

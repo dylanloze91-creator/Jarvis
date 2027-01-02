@@ -1,7 +1,7 @@
 import { ShieldAlert } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import type { DevConfirmation } from '../../../../shared/developerIpc';
-import { SafetyBadge } from './parts';
+import { ExplicationView, SafetyBadge } from './parts';
 import { DiffView } from './task/DiffView';
 
 /**
@@ -42,6 +42,7 @@ export function DeveloperConfirmationDock({
         {confirmation.reason ? (
           <p className="mt-1.5 text-[11px] text-amber-200/90">{confirmation.reason}</p>
         ) : null}
+        {confirmation.explication ? <ExplicationView explication={confirmation.explication} /> : null}
         {confirmation.command ? (
           <pre className="mt-2 max-h-24 overflow-auto rounded-md border border-white/10 bg-black/50 px-2 py-1.5 font-mono text-[10px] text-slate-300">
             {confirmation.command}
@@ -49,7 +50,7 @@ export function DeveloperConfirmationDock({
         ) : null}
         {confirmation.diff?.length ? (
           <div className="mt-2 max-h-48 overflow-auto rounded-md border border-white/10 bg-black/40 p-2">
-            <DiffView files={confirmation.diff} />
+            <DiffView files={confirmation.diff} openFirst={confirmation.explication?.replie ? 0 : 1} />
           </div>
         ) : null}
         <div className="mt-3 flex flex-wrap justify-end gap-2">

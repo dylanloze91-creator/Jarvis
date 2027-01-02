@@ -6,7 +6,7 @@ import { ToolManager } from '@jarvis/core';
 import { applyExactEdit, createFileTools } from '../tools/fileTools.js';
 import { TASK_MODEL_TOOLS, TASK_TOOLS, createTaskToolManager } from '../tools/taskTools.js';
 import { ChatActivity } from './chatActivity.js';
-import { previewWrite } from './preview.js';
+import { previewCard } from './preview.js';
 import type { Sandbox } from './sandbox.js';
 import { resolveForWrite } from './writeJail.js';
 
@@ -102,7 +102,7 @@ describe('écriture enfermée dans la copie isolée', () => {
   });
 
   it('aperçu exact pour la carte de confirmation', async () => {
-    const [edit] = await previewWrite(root, 'dev_edit_file', {
+    const { diff: [edit] } = await previewCard(root, 'dev_edit_file', {
       path: 'src/a.ts',
       search: 'const b = 3;',
       replace: 'const b = 4;\nconst c = 5;',
@@ -114,11 +114,71 @@ describe('écriture enfermée dans la copie isolée', () => {
       'add:const c = 5;',
       'context:const a2 = 1;',
     ]);
-    const [created] = await previewWrite(root, 'dev_create_file', {
+    const { diff: [created] } = await previewCard(root, 'dev_create_file', {
       path: 'src/z.ts',
       content: 'a\nb\n',
     });
     expect(created).toMatchObject({ status: 'added', additions: 2 });
+  });
+
+  it('carte 12b : un fichier réécrit en entier ne montre que ce qui change, en morceaux', async () => {
+    const before = Array.from({ length: 300 }, (_, i) => `ligne ${i + 1}`);
+    writeFileSync(join(root, 'src/long.txt'), `${before.join('\r\n')}\r\n`);
+    const after = before.filter((_, i) => i !== 9);
+    after[199] = 'changée';
+    const { diff } = await previewCard(root, 'dev_write_file', { path: 'src/long.txt', content: `${after.join('\n')}\n` });
+    expect(diff[0]).toMatchObject({ additions: 1, deletions: 2 });
+    expect(diff[0]!.hunks.map((hunk) => hunk.lines.filter((line) => line.kind !== 'context').map((line) => `${line.oldLine ?? ''}|${line.newLine ?? ''}|${line.text}`))).toEqual([['10||ligne 10'], ['201||ligne 201', '|200|changée']]);
+    expect(diff[0]!.hunks.map((hunk) => hunk.header)).toEqual(['@@ -7,7 +7,6 @@', '@@ -198,7 +197,7 @@']);
+  });
+
+  it('carte 12b : un long verrou npm ne montre que ce qui change, vite', async () => {
+    const lock = (names: string[]) => `${JSON.stringify({ packages: Object.fromEntries(names.map((name) => [`node_modules/${name}`, { version: '1.0.0', dev: true, license: 'MIT', engines: { node: '>=18' } }])) }, null, 2)}\n`;
+    const names = Array.from({ length: 1_500 }, (_, i) => `p${i}`);
+    writeFileSync(join(root, 'src/verrou.json'), lock(names));
+    const at = performance.now();
+    const { diff: [file] } = await previewCard(root, 'dev_write_file', { path: 'src/verrou.json', content: lock(['debut', ...names.slice(0, 1_400), 'marked', ...names.slice(1_401)]) });
+    expect(performance.now() - at).toBeLessThan(3_000);
+    expect(file!.additions + file!.deletions).toBeLessThan(40);
+    const added = file!.hunks.flatMap((hunk) => hunk.lines).filter((line) => line.kind === 'add').map((line) => line.text).join();
+    expect(added).toContain('node_modules/debut');
+    expect(added).toContain('node_modules/marked');
+  });
+
+  it('carte 12b : appliquer les lignes montrées redonne exactement le fichier écrit', async () => {
+    let seed = 7;
+    const pick = (n: number) => (seed = (seed * 48271) % 2147483647) % n;
+    for (let turn = 0; turn < 60; turn += 1) {
+      const old = Array.from({ length: pick(30) + 1 }, () => `x${pick(6)}`);
+      const fresh = old.flatMap((line) => (pick(4) === 0 ? [] : pick(4) === 0 ? [line, `y${pick(3)}`] : [line]));
+      if (!fresh.length) fresh.push('z');
+      writeFileSync(join(root, 'src/alea.txt'), `${old.join('\n')}\n`);
+      const { diff: [file] } = await previewCard(root, 'dev_write_file', { path: 'src/alea.txt', content: `${fresh.join('\n')}\n` });
+      const shown = file!.hunks.flatMap((hunk) => hunk.lines);
+      const rebuilt = old.map((line): string | null => line);
+      const out: string[] = [];
+      for (const line of shown) if (line.kind === 'del') { expect(rebuilt[line.oldLine! - 1]).toBe(line.text); rebuilt[line.oldLine! - 1] = null; }
+      const added = new Map(shown.filter((line) => line.kind === 'add').map((line) => [line.newLine!, line.text]));
+      const kept = rebuilt.filter((line): line is string => line !== null);
+      while (out.length < fresh.length) out.push(added.get(out.length + 1) ?? kept.shift()!);
+      expect(out).toEqual(fresh);
+    }
+  });
+
+  it('carte 12b : suppression entière, lignes en trop comptées, secret caché, refus dit', async () => {
+    writeFileSync(join(root, 'src/part.txt'), `${Array.from({ length: 500 }, (_, i) => `l${i}`).join('\n')}\n`);
+    const gone = await previewCard(root, 'dev_delete_file', { path: 'src/part.txt' });
+    expect(gone.diff[0]).toMatchObject({ status: 'deleted', deletions: 500, additions: 0 });
+    expect(gone.diff[0]!.hunks[0]!.lines).toHaveLength(200);
+    expect(gone.explication.attention).toEqual(['Ce fichier sera supprimé.']);
+    const secret = await previewCard(root, 'dev_create_file', { path: 'src/jeton.txt', content: 'x:_authToken=npm_abcdefghijklmnop\n' });
+    expect(JSON.stringify(secret)).not.toContain('abcdefghijklmnop');
+    for (const [tool, args] of [['dev_create_file', { path: '.env', content: 'CLE=azertyuiop' }], ['dev_create_file', { path: 'src/part.txt', content: 'x' }], ['dev_edit_file', { path: 'src/part.txt', search: 'absent', replace: 'x' }], ['dev_delete_file', { path: 'src/absent.txt' }], ['dev_delete_file', { path: 'src' }], ['dev_write_file', { path: '../dehors.txt', content: 'x' }]] as const) {
+      const card = await previewCard(root, tool, args);
+      expect(card.diff, `${tool} ${args.path}`).toEqual([]);
+      expect(card.explication.phrases).toEqual(['Je n’arrive pas à montrer ce changement : dans le doute, refuse.']);
+      expect(JSON.stringify(card)).not.toContain('azertyuiop');
+    }
   });
 });
 

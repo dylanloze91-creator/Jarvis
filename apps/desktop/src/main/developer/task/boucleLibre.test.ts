@@ -418,6 +418,25 @@ describe('les limites de la boucle libre', () => {
     if (!oui) expect(h.ran.filter((one) => one.display.startsWith('npm run test') || one.display === 'npm test')).toHaveLength(1);
   }, 90_000);
 
+  it('carte 12b : la carte d’un fichier protégé montre ses lignes et les explique, suppression comprise', async () => {
+    const { h } = await mission(
+      'explique',
+      [
+        ecrire('package.json', '"private": true', '"private": true,\n  "dependencies": { "marked": "^12.0.0" }'),
+        appel('dev_delete_file', { path: '.gitignore' }),
+        ecrire('src/calcul.mjs', AVANT, JUSTE),
+        FINI,
+      ],
+      { answer: () => false },
+    );
+    const [paquet, retire] = h.cards;
+    expect(h.cards.map((card) => card.toolName)).toEqual(['dev_edit_file', 'dev_delete_file']);
+    expect(paquet!.explication).toEqual({ attention: ['Ton projet va utiliser un nouveau programme : marked, version 12.'], phrases: [], replie: false });
+    expect(JSON.stringify(paquet!.diff)).toContain('marked');
+    expect(retire!.explication!.attention).toEqual(['Ce fichier sera supprimé.']);
+    expect(retire!.diff?.[0]).toMatchObject({ status: 'deleted', deletions: 2 });
+  }, 90_000);
+
   it('un fichier protégé garde sa carte, et un programme qui le change en douce est défait', async () => {
     const { cartes, dans, task } = await mission(
       'limitetrois',

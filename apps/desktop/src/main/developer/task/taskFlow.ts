@@ -323,6 +323,7 @@ export class TaskRun extends TaskRunBase {
             runsWithoutAsking: false,
           },
           reason: core,
+          ...(await this.showChange(call)),
         },
         signal,
       );
@@ -338,7 +339,7 @@ export class TaskRun extends TaskRunBase {
       const safety = classifyCommand(firstLine, await this.safetyCtx());
       return this.host.ask(
         request,
-        { safety, reason: 'suppression de fichier : confirmation requise' },
+        { safety, reason: 'suppression de fichier : confirmation requise', ...(await this.showChange(call)) },
         signal,
       );
     }
