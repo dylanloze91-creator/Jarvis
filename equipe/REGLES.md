@@ -6,9 +6,9 @@ Décidées avec Dylan, le patron, le 28 décembre 2026. Elles valent pour les tr
 
 Dylan est rentré plus tôt et a dit de reprendre les tâches qui restent. L'arrêt du week-end est fini, les quatre tâches du cloud sont rallumées.
 
-- **Seulement les tâches qui restent**, la liste est toujours fermée : 15g, 18b, 18c, 09j, et la 12b ajoutée par Dylan le 2 janvier. Les 12 et 15b sont validées.
+- **Seulement les tâches qui restent**, la liste est toujours fermée : 15g, 18b, 18c, 09j, et la 12c ajoutée par Dylan le 2 janvier. Les 12, 12b, 15b et 15g sont validées.
 - **Rien n'est réuni ni publié** sans l'essai sur le PC.
-- **Ordre** : bureau : 18b ; renfort : 15g, puis la 12b ; testeur : ce qui est réparé d'abord ; testeur Windows : 09j étape 2, puis la fin de la 18c : la suppression est essayée et bonne (oui écrit de Dylan), restent les 22 essais rouges à relancer sur un PC calme, en cherchant la cause, avant de réunir. Puis tout ensemble.
+- **Ordre** : bureau : 18b ; renfort : 12c ; testeur : ce qui est réparé d'abord ; testeur Windows : 09j étape 2, puis la fin de la 18c : la suppression est essayée et bonne (oui écrit de Dylan), restent les 22 essais rouges à relancer sur un PC calme, en cherchant la cause, avant de réunir. Puis tout ensemble.
 
 ## Qui fait quoi
 
