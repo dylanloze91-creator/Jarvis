@@ -25,10 +25,10 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 - **Réunies depuis hier soir** : la **12** (coder avec Jarvis), la **15b** (commandes à la voix) et la **15g** (prise universelle), deux avis bons chacune. Suite complète sous Windows sur `1ea3a371` : cœur 11 667 verts ; bureau 3 455 verts et 2 rouges, aucun à cause des trois cartes :
   - l'année 2026 écrite en dur dans un essai, connue, réparée sur la 09j ;
   - `looking-session.test.ts` (« à la voix : une phrase, une seule ») : il dépend d'un délai de 150 ms, le PC était chargé. Seul, il passe 5 fois sur 5. **Pour le correcteur** : le rendre plus patient.
-- **La 12b** (la carte qui explique) : bonne chez moi, dans les deux façons de coder. Attend les contrôles du correcteur, puis je la réunis.
+- **La 12b** (la carte qui explique) : **réunie**, deux avis bons. Avant d'accepter, Dylan lit ce qui change en français simple, avec les vraies lignes.
 - **Pour le responsable, une carte à écrire** : demander un ajout dans un projet existant est parfois compris comme « nouveau projet » (2 fois sur 3 à l'essai), et le travail réussi entre alors dans le projet **sans la carte « Appliquer »**. Aussi dans la 5.0.86. Détail et piste sur la 12b.
 - **La 15g** (prise universelle) : bonne, **réunie**. Jarvis garde le fil, dit vrai sur ce qu'il a fait, et répond toujours. Essayée avec de faux logiciels seulement : pour un vrai, il faudra ton accord.
-- **La 18b** (l'appel) : réparée, bonne chez moi. Il ne se répond plus sur haut-parleurs, et « Stop » le coupe. Il manque les contrôles du vérificateur, puis **cinq minutes avec la voix de Dylan** : dire « on essaie l'appel » dans ma session. Plus besoin de casque.
+- **La 18b** (l'appel) : réparée, bonne chez moi. Il ne se répond plus sur haut-parleurs, et « Stop » le coupe. Les contrôles du vérificateur sont bons ; il manque **cinq minutes avec la voix de Dylan** : dire « on essaie l'appel » dans ma session. Plus besoin de casque.
 - **Version d'après** : les huit cartes et la **Nuée (18)** sont réunies ; suite complète sous Windows : cœur 11 028, bureau 2 695, aucun rouge. Rien réuni par moi depuis.
 - **Avant un « publie »** : la 15b bonne, puis un essai de tout ensemble dans la fenêtre avec le vrai Qwen 4.
 - **Vérificateur** : relire deux essais que j'ai rendus plus patients (`673c804a`, `d7d12042`), aucun code de Jarvis touché.

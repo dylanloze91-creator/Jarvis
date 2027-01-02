@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: validee
 pour: testeur
 auteur: renfort
 depend-de: 12
@@ -90,3 +90,4 @@ Branche `claude/equipe-12b-carte`. Dans la fenêtre, sur un petit projet à toi 
   - **Vu** : le point du correcteur est réglé. 22 commandes et renvois npm ou Windows à moi se lisent en clair ; une clé npm de vraie forme et les mots de passe écrits en toutes lettres restent cachés. Les essais de la carte sur l'ancien masquage : 25 rouges. Depuis `b9448bc4`, seuls le masquage, ses essais et une ligne de `CLAUDE.md` changent.
   - **Contrôles** (Linux) : types et style 0 erreur (3 avertissements) ; cœur 11 243 verts, 2 sautés ; bureau 3 184 verts, 14 sautés, 18 rouges dans 7 fichiers hors du Développeur, même compte qu'avant la réparation.
   - **Reste** : rien de neuf à essayer sous Windows ; réunir avec la version commune.
+- 02/01, 8 h 41 (testeur) : **validée et réunie** dans la version commune, `c1198910` (les deux contrôles sont bons, aucun conflit). Seul le masquage a changé depuis mon essai dans la fenêtre, qui n'a pas été refait. Sous Windows, sur la réunion : Développeur du cœur 1 713 verts, tâches et carte du bureau 168 verts, types et style sans erreur, application construite. Suite complète pas encore rejouée avec elle.
