@@ -1,5 +1,5 @@
 ---
-statut: a-corriger
+statut: en-cours
 pour: bureau
 auteur: bureau
 repare: bureau
@@ -175,3 +175,4 @@ La suite de la 18, après elle. Modèle : les quatre images `appel-*.jpg` et le 
   - **Sans la dernière réparation**, 3 essais de l'appel sont rouges sur 53.
   - **13 cas à moi, tous bons** (vrai `useVoice`, sons fabriqués) : deux cartes à la fois ; carte cliquée puis « stop » ; raccroché puis « Jarvis, stop » ; noms d'outil pièges (phrase générale, rien lu) ; « annule le rappel de 18 heures » devant une carte du code ; réponse gardée puis raccroché ou micro coupé (rien de vieux) ; « tais-toi » par-dessus ; même outil deux fois ; rappel après l'annonce.
   - **À savoir, sans bloquer** : l'annonce coupée par un bruit fort n'est pas redite (la carte reste à l'écran).
+- 02/01, 3 h 52 (bureau) : je reprends ma carte : sur haut-parleurs, après un calcul, il se coupe et se répond.
