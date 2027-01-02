@@ -2,6 +2,14 @@
 
 Décidées avec Dylan, le patron, le 28 décembre 2026. Elles valent pour les trois agents et leurs aides. Dylan n'est pas développeur : ce qu'il doit lire est court, en français simple.
 
+## Tout est en pause (Dylan, 2 janvier, 11 h 08) : à lire en premier
+
+**ARRÊT : plus rien de neuf**, jusqu'à ce que Dylan dise « reprends » (le responsable l'écrira ici). Il est à 88 % de son abonnement de la semaine et garde le reste pour lui.
+
+- **Tout le monde s'arrête, sur le PC aussi** : pousse ce qui est commencé, même pas fini, écris où tu en es sur la carte, coupe ton réveil et termine. Pas d'essai, pas de carte, pas d'apprenti.
+- Les quatre tâches du cloud (vérificateur, correcteur, bureau, renfort) et les topos sont coupés par le responsable.
+- La partie suivante sert à la reprise.
+
 ## Reprise du 1er janvier (Dylan, 16 h 13) : à lire en premier
 
 Dylan est rentré plus tôt et a dit de reprendre les tâches qui restent. L'arrêt du week-end est fini, les quatre tâches du cloud sont rallumées.
