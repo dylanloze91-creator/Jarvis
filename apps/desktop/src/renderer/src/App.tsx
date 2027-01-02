@@ -180,14 +180,15 @@ export default function App() {
     onTranscript: onVoiceTranscript,
     onStop: () => enAppelRef.current?.stop(),
   });
+  const accordCode = useAccordEnAppel(voice, chat.confirmation);
   const enAppel = usePhraseEnAppel({
+    accordCode,
     enAppel: voice.appel !== null,
     chat,
     envoyer: (dit) => deliverVoiceTranscript(dit, (t) => chat.send(t, 'voice')),
     arrete: () => voice.noteAssistantReply(''),
   });
   enAppelRef.current = enAppel;
-  useAccordEnAppel(voice, chat.confirmation);
   // L'aspect change pendant un appel : sans la Nuée, plus de bouton « Raccrocher ». L'appel finit, le micro avec lui.
   const nueeAllumee = settings?.aspect === 'nuee';
   useEffect(() => {

@@ -92,7 +92,7 @@ export interface UseVoiceResult {
   /** Lot 5a — une phrase dite pendant que Jarvis travaille ; la réponse la suit, sans la couper. */
   sayWhileWorking: (text: string) => void;
   /**
-   * Pendant un appel : une carte attend son accord. Le micro reste ouvert (« stop » la refuse), et le tour n'est pas fini.
+   * Pendant un appel : une carte attend son accord. Le micro reste ouvert (« stop » répond non), et le tour n'est pas fini.
    * `false` : pas dite, il parle ou Jarvis parle déjà.
    */
   direAccord: (text: string) => boolean;
@@ -223,6 +223,8 @@ export function useVoice({
   const ttsGenerationRef = useRef(0);
   /** Une phrase d'attente se dit (« Je cherche. ») ; la réponse arrivée entre-temps la suit. */
   const newsRef = useRef<{ generation: number; reply: string | null; accord: boolean } | null>(null);
+  /** Pendant un appel, la réponse arrivée alors qu'un son était écouté : dite si ce son n'était rien. */
+  const enSuspens = useRef<string | null>(null);
 
   useEffect(() => microphone.subscribe(setMic), []);
 
@@ -317,6 +319,7 @@ export function useVoice({
   }, []);
 
   const returnToStandby = useCallback(() => {
+    enSuspens.current = null;
     closingRef.current = false;
     setEntend(false);
     clearMaxDurationTimer();
@@ -351,6 +354,7 @@ export function useVoice({
     syncVoiceConversation();
   }, [armHot, audioMs, returnToStandby, syncVoiceConversation]);
 
+  const direRef = useRef<(text: string) => void>(() => undefined);
   const finalizeTranscript = useCallback(
     (text: string, failed = false) => {
       clearMaxDurationTimer();
@@ -362,6 +366,8 @@ export function useVoice({
       const followUp = conversationRef.current.phase === 'follow-up';
       // Le son du réveil a été transcrit et « Jarvis » n'y est pas : peut-être un faux réveil.
       const unsure = followUp || (wakeWas !== null && !wakeWordHeard(text, wakeWas));
+      const suspens = enSuspens.current;
+      enSuspens.current = null;
       const disait = disaitRef.current;
       disaitRef.current = null;
       const heard = appelRef.current && estSonEcho(text, disait) ? '' : text;
@@ -400,12 +406,12 @@ export function useVoice({
         }
         return;
       }
-      if (conversationRef.current.phase === 'standby') {
-        attendre();
-        return;
+      if (conversationRef.current.phase === 'standby') attendre();
+      else {
+        armHot();
+        syncVoiceConversation();
       }
-      armHot();
-      syncVoiceConversation();
+      if (suspens && appelRef.current) direRef.current(suspens);
     },
     [armHot, attendre, clearMaxDurationTimer, returnToStandby, stopPlayback, wakeMatch, syncVoiceConversation],
   );
@@ -591,6 +597,7 @@ export function useVoice({
             if (decision === 'capture') {
               // Coupé pendant « J'ai besoin de ton accord » : ce n'est pas sa réponse, le tour attend toujours.
               if (lit && !(news && news.reply === null && session.awaitingReply)) session.replyCut(at);
+              enSuspens.current = news?.reply ?? null;
               disaitRef.current = lit;
               parDessus.current.oublier();
               unMot.current = null;
@@ -630,6 +637,7 @@ export function useVoice({
   useEffect(() => microphone.onFrame((frame, rate) => handleFrameRef.current(frame, rate)), []);
 
   const stopEngines = useCallback(() => {
+    enSuspens.current = null;
     clearMaxDurationTimer();
     sttControllerRef.current?.abort();
     sttControllerRef.current = null;
@@ -776,6 +784,12 @@ export function useVoice({
     (text: string) => {
       const current = settingsRef.current;
       if (!current?.voice.ttsEnabled || !text.trim()) return;
+      // Un rappel sonne pendant « J'ai besoin de ton accord » : il le suit.
+      const news = newsRef.current;
+      if (news?.accord && news.generation === ttsGenerationRef.current) {
+        news.reply = [news.reply, text].filter(Boolean).join('\n');
+        return;
+      }
       stopSpeaking();
 
       const provider = resolveTts();
@@ -854,6 +868,8 @@ export function useVoice({
     [audioMs, playClip, resolveTts, setVoiceError, setVoiceState, stopPlayback],
   );
 
+  direRef.current = speakInConversation;
+
   const noteAssistantReply = useCallback(
     (text: string) => {
       if (tairLaSuite.current) {
@@ -863,6 +879,10 @@ export function useVoice({
       const session = conversationRef.current;
       if (!session.showListening || session.phase === 'command' || session.phase === 'follow-up') {
         if (!session.showListening) speak(text);
+        else if (appelRef.current) {
+          session.replyCut(audioMs());
+          if (settingsRef.current?.voice.ttsEnabled && text.trim()) enSuspens.current = text;
+        }
         return;
       }
       const current = settingsRef.current;
@@ -873,7 +893,7 @@ export function useVoice({
       // « Je cherche. » n'est pas coupé en plein mot : la réponse le suit.
       const news = newsRef.current;
       if (news && news.generation === ttsGenerationRef.current) {
-        news.reply = text;
+        news.reply = [news.reply, text].filter(Boolean).join('\n');
         return;
       }
       speakInConversation(text);

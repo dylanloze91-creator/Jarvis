@@ -117,6 +117,7 @@ const { useVoice } = await import('./useVoice');
 const { usePhraseEnAppel } = await import('@/nuee/phraseEnAppel');
 const { useAccordEnAppel } = await import('@/nuee/accordEnAppel');
 /** Les cartes du côté développement. */
+const refuses: string[] = [];
 let code: (etat: { confirmation: object | null }) => void = () => undefined;
 
 const silence = (seconds: number) => new Float32Array(Math.round(seconds * RATE));
@@ -134,8 +135,8 @@ function rendre(): void {
     aRefaire = false;
     rang = 0;
     voix = useVoice({ settings: reglages, voiceKeyConfigured: false, onTranscript: (text, meta) => void (enAppel?.prendre(text) || envoye.push([text, meta])), onStop: () => enAppel?.stop() });
-    enAppel = usePhraseEnAppel({ enAppel: voix.appel !== null, chat: { ...discussion } as never, envoyer: (dite) => envoye.push([dite, undefined]), arrete: () => voix.noteAssistantReply('') });
-    useAccordEnAppel(voix, discussion.confirmation as never);
+    const accordCode = useAccordEnAppel(voix, discussion.confirmation as never);
+    enAppel = usePhraseEnAppel({ accordCode, enAppel: voix.appel !== null, chat: { ...discussion } as never, envoyer: (dite) => envoye.push([dite, undefined]), arrete: () => voix.noteAssistantReply('') });
     const aFaire = effets;
     effets = [];
     for (const effet of aFaire) effet();
@@ -169,12 +170,13 @@ function ouvrir(ecoute: boolean): void {
   coupees = 0;
   annules = 0;
   enAppel = null;
+  refuses.length = 0;
   Object.assign(discussion, { busy: false, confirmation: null });
   reglages = parseSettings({ voice: { enabled: ecoute, ttsEnabled: true } });
   vi.stubGlobal('window', {
     setTimeout: () => 0,
     clearTimeout: () => undefined,
-    jarvis: { voice: { setListening: () => undefined, sendLevel: () => undefined, log: () => undefined }, window: {}, developer: { onEvent: (ecouter: typeof code) => ((code = ecouter), () => undefined) } },
+    jarvis: { voice: { setListening: () => undefined, sendLevel: () => undefined, log: () => undefined }, window: {}, developer: { onEvent: (ecouter: typeof code) => ((code = ecouter), () => undefined), respondConfirmation: async (id: string, oui: boolean) => void refuses.push(`${id} ${oui}`) } },
   });
   rendre();
 }
@@ -528,7 +530,7 @@ describe('un appel avec Jarvis (18b)', () => {
     await entendre(silence(62));
     expect(voix.inVoiceConversation).toBe(false);
     for (let i = 0; i < 3; i++) await geste(() => code({ confirmation: { requestId: 'd1', toolName: 'dev_delete_file', command: 'src/prive.ts' } }));
-    expect(dit).toEqual(['J’ai besoin de ton accord pour continuer le travail sur le code, regarde l’écran.']);
+    expect(dit).toEqual(['J’ai besoin de ton accord pour supprimer un fichier du projet, regarde l’écran.']);
     await geste(finDeLaVoix);
     expect(voix.inVoiceConversation).toBe(true);
     await entendre(silence(62));
@@ -552,5 +554,66 @@ describe('un appel avec Jarvis (18b)', () => {
     await dire('supprime ce fichier');
     await carte();
     expect(dit).toEqual([]);
+  });
+
+  it('carte du côté développement, annoncée, discussion au repos : « stop » la refuse, « oui vas-y » ne part pas', async () => {
+    const attend = { confirmation: { requestId: 'd2', toolName: 'dev_sans_cage' } };
+    for (const mot of ['stop', 'annule', 'oui vas-y']) {
+      ouvrir(true);
+      await geste(voix.appeler);
+      await geste(() => code(attend));
+      await geste(finDeLaVoix);
+      await dire(mot);
+      expect(refuses, mot).toEqual(mot === 'oui vas-y' ? [] : ['d2 false']);
+      expect(envoye).toEqual([]);
+      if (mot === 'oui vas-y') expect(enAppel?.note).toContain('Une carte attend');
+      await entendre(silence(62));
+      expect(voix.inVoiceConversation).toBe(false);
+    }
+    // Il a dit autre chose depuis : « stop » ne répond plus à la carte.
+    ouvrir(true);
+    await geste(voix.appeler);
+    await geste(() => code(attend));
+    await geste(finDeLaVoix);
+    await dire('quelle heure est-il');
+    expect(envoye).toHaveLength(1);
+    await geste(() => voix.noteAssistantReply('Il est midi.'));
+    await geste(finDeLaVoix);
+    await dire('stop');
+    expect(refuses).toEqual([]);
+  });
+
+  it('un bruit n’avale pas la réponse : arrivée derrière l’annonce, ou pendant qu’il l’écoute, elle se dit ensuite', async () => {
+    await geste(voix.appeler);
+    await dire('supprime ce fichier');
+    await carte();
+    await entendre(silence(1.2));
+    await geste(() => void Object.assign(discussion, { busy: false, confirmation: null }));
+    await geste(() => voix.noteAssistantReply('C’est à la corbeille.'));
+    await dire('...');
+    expect(dit).toEqual([SUPPRIMER, 'C’est à la corbeille.']);
+
+    ouvrir(true);
+    await geste(voix.appeler);
+    await dire('supprime ce fichier');
+    transcript = '...';
+    await entendre(speech(1));
+    await geste(() => voix.noteAssistantReply('C’est fait.'));
+    expect(dit).toEqual([]);
+    await entendre(silence(2));
+    expect(dit).toEqual(['C’est fait.']);
+    await geste(finDeLaVoix);
+    await entendre(silence(62));
+    expect(voix.inVoiceConversation).toBe(false);
+  });
+
+  it('un rappel qui sonne pendant l’annonce la suit ; aucune des deux n’est perdue', async () => {
+    await geste(voix.appeler);
+    await dire('supprime ce fichier');
+    await carte();
+    await geste(() => voix.speak('Rappel : sortir le bac.'));
+    expect(dit).toEqual([SUPPRIMER]);
+    await geste(finDeLaVoix);
+    expect(dit).toEqual([SUPPRIMER, 'Rappel : sortir le bac.']);
   });
 });

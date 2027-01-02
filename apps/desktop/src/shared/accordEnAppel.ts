@@ -45,17 +45,37 @@ export const ACCORDS: Readonly<Record<string, string>> = {
   google_sheets_append: 'ajouter des lignes à un tableau',
   google_sheets_write: 'écrire dans un tableau',
   piece_jointe_enregistrer: 'enregistrer une pièce jointe',
-  atelier: 'lancer une impression 3D',
+  // La même carte sert à imprimer et à mettre en file d'attente.
+  atelier: 'l’imprimante 3D',
   imprimante_lancer: 'lancer une impression 3D',
   imprimante_reprendre: 'reprendre l’impression 3D',
   imprimante_annuler: 'annuler l’impression 3D',
   rover_move: 'faire avancer le robot',
   rover_turn: 'faire tourner le robot',
   rover_release_emergency: 'lever l’arrêt d’urgence du robot',
+  dev_create_file: 'créer un fichier du projet',
+  dev_write_file: 'changer un fichier du projet',
+  dev_edit_file: 'changer un fichier du projet',
+  dev_delete_file: 'supprimer un fichier du projet',
+  dev_install_dependencies: 'installer les dépendances du projet',
+  dev_install_sandbox: 'installer les dépendances du projet',
+  dev_run_tests: 'lancer les essais du projet',
+  dev_lancer: 'lancer le programme du projet',
+  dev_try_project: 'lancer le programme du projet',
+  dev_sans_cage: 'lancer du code sans protection',
+  dev_rollback: 'revenir en arrière dans le code',
+  dev_discard_sandbox: 'jeter une copie de travail',
+  dev_apply_task: 'appliquer le travail au projet',
+  dev_revert_apply: 'annuler un travail appliqué au projet',
+  dev_build_project: 'construire le projet',
+  dev_create_project: 'créer un projet',
+  dev_clone_repository: 'copier un dépôt de code',
+  dev_pull_model: 'télécharger un modèle',
+  dev_pull_ollama_model: 'télécharger un modèle',
+  dev_project_chat_web_search: 'chercher sur Internet',
 };
 
 export function phraseAccord(outil: string): string {
-  // Le côté développement a ses propres cartes : leur détail se lit, il ne se dit pas.
-  const quoi = Object.hasOwn(ACCORDS, outil) ? ACCORDS[outil] : /^(?:dev|git)_/u.test(outil) ? 'continuer le travail sur le code' : null;
+  const quoi = Object.hasOwn(ACCORDS, outil) ? ACCORDS[outil] : null;
   return `J’ai besoin de ton accord${quoi ? ` pour ${quoi}` : ''}, regarde l’écran.`;
 }

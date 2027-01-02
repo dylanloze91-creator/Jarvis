@@ -31,6 +31,7 @@ function voice(overrides: Partial<UseVoiceResult>): UseVoiceResult {
     speak: () => undefined,
     noteAssistantReply: () => undefined,
     sayWhileWorking: () => undefined,
+    direAccord: () => false,
     inVoiceConversation: false,
     endConversation: () => undefined,
     entend: false,
